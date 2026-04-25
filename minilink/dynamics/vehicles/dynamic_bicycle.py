@@ -17,9 +17,12 @@ from minilink.graphical.primitives import (
     Arrow,
     Box,
     CustomLine,
+    ExtrudedPolygon,
     Plane,
     Rod,
+    Sphere,
     pose2d_matrix,
+    rotation_matrix_y,
     scale_pose2d_matrix,
     translation_matrix,
 )
@@ -130,9 +133,7 @@ class DynamicBicycle(DynamicSystem):
     def N_mat(self, q: np.ndarray) -> np.ndarray:
         theta = q[2]
         c, s = np.cos(theta), np.sin(theta)
-        return np.array(
-            [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=float
-        )
+        return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=float)
 
     def compute_wheel_velocities(
         self, v_body: np.ndarray, u_inputs: np.ndarray
@@ -170,7 +171,9 @@ class DynamicBicycle(DynamicSystem):
         Fx_r, Fy_r = self.tire_model_r.vel2forces(vx_r, vy_r, w_r, self.r_r, Fz_r)
         return Fx_f, Fy_f, Fx_r, Fy_r
 
-    def generalized_d(self, q: np.ndarray, v: np.ndarray, u_in: np.ndarray) -> np.ndarray:
+    def generalized_d(
+        self, q: np.ndarray, v: np.ndarray, u_in: np.ndarray
+    ) -> np.ndarray:
         Fx_f, Fy_f, Fx_r, Fy_r = self.compute_tire_physics(v, u_in)
         delta = u_in[1]
         c_d, s_d = np.cos(delta), np.sin(delta)
@@ -186,10 +189,14 @@ class DynamicBicycle(DynamicSystem):
         F_ext = np.array([Sum_Fx, Sum_Fy, Sum_Mz], dtype=float)
         return -F_ext
 
-    def f(self, x: np.ndarray, u: np.ndarray, t: float = 0.0, params=None) -> np.ndarray:
+    def f(
+        self, x: np.ndarray, u: np.ndarray, t: float = 0.0, params=None
+    ) -> np.ndarray:
         q = x[0:3]
         v = x[3:6]
-        u_in = np.array([self.u2input_signal(u, "w_rear")[0], self.u2input_signal(u, "delta")[0]])
+        u_in = np.array(
+            [self.u2input_signal(u, "w_rear")[0], self.u2input_signal(u, "delta")[0]]
+        )
 
         M = self.M_mat(q)
         C = self.C_mat(q, v)
@@ -198,7 +205,9 @@ class DynamicBicycle(DynamicSystem):
         dq = self.N_mat(q) @ v
         return np.concatenate([dq, dv])
 
-    def h(self, x: np.ndarray, u: np.ndarray, t: float = 0.0, params=None) -> np.ndarray:
+    def h(
+        self, x: np.ndarray, u: np.ndarray, t: float = 0.0, params=None
+    ) -> np.ndarray:
         return x.copy()
 
     def get_kinematic_geometry(self):
@@ -322,9 +331,7 @@ class DynamicBicycleCar3D(DynamicBicycle):
             color="#151922",
             opacity=1.0,
         )
-        tire_rad = max(
-            0.045, self._visual_tire_radius_ratio * min(self.r_f, self.r_r)
-        )
+        tire_rad = max(0.045, self._visual_tire_radius_ratio * min(self.r_f, self.r_r))
         w_len = self._visual_wheel_width
         wheel = Rod(
             length=w_len,
@@ -393,7 +400,9 @@ class DynamicBicycleCar3D(DynamicBicycle):
         Frx_w = c * Fx_r - s * Fy_r
         Fry_w = s * Fx_r + c * Fy_r
 
-        def _body_to_world(bx: float, by: float, bz: float) -> tuple[float, float, float]:
+        def _body_to_world(
+            bx: float, by: float, bz: float
+        ) -> tuple[float, float, float]:
             wx = X + c * bx - s * by
             wy = Y + s * bx + c * by
             return wx, wy, bz
@@ -433,4 +442,289 @@ class DynamicBicycleCar3D(DynamicBicycle):
             _force_arrow(Frx_w, Fry_w, -self.b, -0.5 * tr, self.r_r),
             _force_arrow(Ffx_w, Ffy_w, self.a, 0.5 * tr, self.r_f),
             _force_arrow(Ffx_w, Ffy_w, self.a, -0.5 * tr, self.r_f),
+        ]
+
+
+class DynamicBicycleCar3DRealistic(DynamicBicycleCar3D):
+    """
+    Richer additive 3D body styling for the dynamic bicycle.
+
+    Keeps the same dynamics as :class:`DynamicBicycleCar3D` while composing a
+    more car-like silhouette from layered body shells, aero parts, wheels, and
+    wheel hubs.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.name = "Dynamic Bicycle (3D realistic car)"
+        self.track = 1.82
+        self.ground_plane_size = 140.0
+        self._visual_wheel_width = 0.22
+        self._visual_tire_radius_ratio = 0.62
+        self._hub_radius = 0.11
+        self._body_color = "#c62828"
+        self._carbon_color = "#111111"
+        self._glass_color = "#89aee6"
+
+    def get_kinematic_geometry(self):
+        tire_rad = max(0.05, self._visual_tire_radius_ratio * min(self.r_f, self.r_r))
+        wheel = Rod(
+            length=self._visual_wheel_width,
+            radius=tire_rad,
+            color=self._carbon_color,
+            opacity=1.0,
+        )
+        hub = Sphere(radius=self._hub_radius, color="#9aa3ad", opacity=1.0)
+
+        ground = Plane(
+            normal=[0.0, 0.0, 1.0],
+            offset=0.0,
+            size=self.ground_plane_size,
+            thickness=0.04,
+            color=[0.72, 0.74, 0.78],
+            opacity=0.5,
+        )
+
+        floor_pan = ExtrudedPolygon(
+            pts_xy=[
+                [-1.18, -0.54],
+                [0.78, -0.54],
+                [1.18, -0.34],
+                [1.28, 0.00],
+                [1.18, 0.34],
+                [0.78, 0.54],
+                [-1.18, 0.54],
+            ],
+            height=0.08,
+            center=(0.0, 0.0, 0.15),
+            color="#20252d",
+            opacity=1.0,
+        )
+        sidepod_l = ExtrudedPolygon(
+            pts_xy=[
+                [-0.94, 0.26],
+                [0.42, 0.26],
+                [0.82, 0.50],
+                [-0.80, 0.66],
+            ],
+            height=0.18,
+            center=(0.0, 0.0, 0.25),
+            color=self._body_color,
+            opacity=1.0,
+        )
+        sidepod_r = ExtrudedPolygon(
+            pts_xy=[
+                [-0.94, -0.26],
+                [-0.80, -0.66],
+                [0.82, -0.50],
+                [0.42, -0.26],
+            ],
+            height=0.18,
+            center=(0.0, 0.0, 0.25),
+            color=self._body_color,
+            opacity=1.0,
+        )
+        cockpit = ExtrudedPolygon(
+            pts_xy=[
+                [-0.80, -0.22],
+                [0.04, -0.22],
+                [0.26, 0.00],
+                [0.04, 0.22],
+                [-0.80, 0.22],
+                [-0.92, 0.00],
+            ],
+            height=0.22,
+            center=(0.0, 0.0, 0.38),
+            color=self._body_color,
+            opacity=1.0,
+        )
+        nose = ExtrudedPolygon(
+            pts_xy=[
+                [0.18, -0.12],
+                [1.22, -0.09],
+                [1.46, 0.00],
+                [1.22, 0.09],
+                [0.18, 0.12],
+                [0.02, 0.00],
+            ],
+            height=0.14,
+            center=(0.0, 0.0, 0.26),
+            color=self._body_color,
+            opacity=1.0,
+        )
+        rear_deck = ExtrudedPolygon(
+            pts_xy=[
+                [-1.42, -0.18],
+                [-0.52, -0.18],
+                [-0.26, 0.00],
+                [-0.52, 0.18],
+                [-1.42, 0.18],
+                [-1.58, 0.00],
+            ],
+            height=0.18,
+            center=(0.0, 0.0, 0.34),
+            color=self._body_color,
+            opacity=1.0,
+        )
+        windshield = Box(
+            length_x=0.24,
+            length_y=0.24,
+            length_z=0.12,
+            center=(-0.06, 0.0, 0.46),
+            color=self._glass_color,
+            opacity=0.48,
+        )
+        front_splitter = Box(
+            length_x=0.34,
+            length_y=0.92,
+            length_z=0.03,
+            center=(1.34, 0.0, 0.07),
+            color=self._carbon_color,
+            opacity=1.0,
+        )
+        rear_wing = Box(
+            length_x=0.20,
+            length_y=0.92,
+            length_z=0.04,
+            center=(-1.20, 0.0, 0.60),
+            color=self._carbon_color,
+            opacity=1.0,
+        )
+        rear_pylon_l = Box(
+            length_x=0.05,
+            length_y=0.05,
+            length_z=0.24,
+            center=(-1.04, 0.16, 0.46),
+            color=self._carbon_color,
+            opacity=1.0,
+        )
+        rear_pylon_r = Box(
+            length_x=0.05,
+            length_y=0.05,
+            length_z=0.24,
+            center=(-1.04, -0.16, 0.46),
+            color=self._carbon_color,
+            opacity=1.0,
+        )
+
+        arr_v = Arrow(color="#1976d2", linewidth=2, origin="base")
+        arr_f = Arrow(color="#d32f2f", linewidth=2, origin="base")
+
+        return [
+            ground,
+            floor_pan,
+            sidepod_l,
+            sidepod_r,
+            cockpit,
+            nose,
+            rear_deck,
+            windshield,
+            front_splitter,
+            rear_wing,
+            rear_pylon_l,
+            rear_pylon_r,
+            wheel,
+            wheel,
+            wheel,
+            wheel,
+            hub,
+            hub,
+            hub,
+            hub,
+            arr_v,
+            arr_v,
+            arr_v,
+            arr_v,
+            arr_f,
+            arr_f,
+            arr_f,
+            arr_f,
+        ]
+
+    def get_kinematic_transforms(self, x: np.ndarray, u: np.ndarray, t: float):
+        X, Y, Theta = float(x[0]), float(x[1]), float(x[2])
+        vb = x[3:6]
+        u_in = np.array(
+            [self.u2input_signal(u, "w_rear")[0], self.u2input_signal(u, "delta")[0]]
+        )
+        delta = float(u_in[1])
+        tr = self.track
+
+        T_wb = pose2d_matrix(X, Y, Theta)
+        T_ground = np.eye(4, dtype=float)
+
+        T_rl = T_wb @ translation_matrix(-self.b, 0.5 * tr, self.r_r)
+        T_rr = T_wb @ translation_matrix(-self.b, -0.5 * tr, self.r_r)
+        R_steer = pose2d_matrix(0.0, 0.0, delta)
+        T_fl = T_wb @ translation_matrix(self.a, 0.5 * tr, self.r_f) @ R_steer
+        T_fr = T_wb @ translation_matrix(self.a, -0.5 * tr, self.r_f) @ R_steer
+
+        v_scale = 0.14
+        f_scale = 0.0008
+
+        uu, vv, wr = float(vb[0]), float(vb[1]), float(vb[2])
+        v_f_loc = np.array([uu, vv + self.a * wr])
+        v_r_loc = np.array([uu, vv - self.b * wr])
+
+        c, s = np.cos(Theta), np.sin(Theta)
+        vfx, vfy = c * v_f_loc[0] - s * v_f_loc[1], s * v_f_loc[0] + c * v_f_loc[1]
+        vrx, vry = c * v_r_loc[0] - s * v_r_loc[1], s * v_r_loc[0] + c * v_r_loc[1]
+
+        Fx_f, Fy_f, Fx_r, Fy_r = self.compute_tire_physics(vb, u_in)
+        cd, sd = np.cos(delta), np.sin(delta)
+        Fxf_b = Fx_f * cd - Fy_f * sd
+        Fyf_b = Fx_f * sd + Fy_f * cd
+        Ffx_w = c * Fxf_b - s * Fyf_b
+        Ffy_w = s * Fxf_b + c * Fyf_b
+        Frx_w = c * Fx_r - s * Fy_r
+        Fry_w = s * Fx_r + c * Fy_r
+
+        def _body_to_world(
+            bx: float, by: float, bz: float
+        ) -> tuple[float, float, float]:
+            wx = X + c * bx - s * by
+            wy = Y + s * bx + c * by
+            return wx, wy, bz
+
+        def _vel_arrow(dx: float, dy: float, bx: float, by: float, bz: float):
+            mag = v_scale * np.hypot(dx, dy)
+            if mag < 1e-9:
+                mag = 1e-9
+            th = np.arctan2(dy, dx)
+            px, py, pz = _body_to_world(bx, by, bz)
+            T = scale_pose2d_matrix(px, py, th, mag)
+            T[2, 3] = pz
+            return T
+
+        def _force_arrow(Fx: float, Fy: float, bx: float, by: float, bz: float):
+            mag = f_scale * np.hypot(Fx, Fy)
+            if mag < 1e-12:
+                mag = 1e-12
+            th = np.arctan2(Fy, Fx)
+            px, py, pz = _body_to_world(bx, by, bz)
+            T = scale_pose2d_matrix(px, py, th, mag)
+            T[2, 3] = pz
+            return T
+
+        body_transforms = [T_wb] * 11
+
+        return [
+            T_ground,
+            *body_transforms,
+            T_rl,
+            T_rr,
+            T_fl,
+            T_fr,
+            T_rl,
+            T_rr,
+            T_fl,
+            T_fr,
+            _vel_arrow(vrx, vry, -self.b, 0.5 * tr, self.r_r + 0.06),
+            _vel_arrow(vrx, vry, -self.b, -0.5 * tr, self.r_r + 0.06),
+            _vel_arrow(vfx, vfy, self.a, 0.5 * tr, self.r_f + 0.06),
+            _vel_arrow(vfx, vfy, self.a, -0.5 * tr, self.r_f + 0.06),
+            _force_arrow(Frx_w, Fry_w, -self.b, 0.5 * tr, self.r_r + 0.02),
+            _force_arrow(Frx_w, Fry_w, -self.b, -0.5 * tr, self.r_r + 0.02),
+            _force_arrow(Ffx_w, Ffy_w, self.a, 0.5 * tr, self.r_f + 0.02),
+            _force_arrow(Ffx_w, Ffy_w, self.a, -0.5 * tr, self.r_f + 0.02),
         ]
