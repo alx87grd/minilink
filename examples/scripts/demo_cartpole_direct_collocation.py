@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-
 import numpy as np
 
 from minilink.core.costs import QuadraticCost
@@ -13,7 +11,6 @@ from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationPlanner,
 )
-
 
 sys = CartPole()
 
@@ -41,7 +38,7 @@ problem = PlanningProblem(
 optimizer = ScipyMinimizeOptimizer(
     options={
         "disp": True,
-        "maxiter": int(500),
+        "maxiter": int(1000),
         "ftol": 1e-6,
     }
 )
