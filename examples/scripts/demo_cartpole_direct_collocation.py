@@ -18,7 +18,6 @@ from minilink.planning.trajectory_optimization.planner import (
 )
 
 sys = CartPole()
-
 sys.inputs["u"].lower_bound[0] = -10.0
 sys.inputs["u"].upper_bound[0] = 10.0
 
@@ -43,11 +42,10 @@ problem = PlanningProblem(
 optimizer = ScipyMinimizeOptimizer(
     options={
         "disp": True,
-        "maxiter": int(1000),
+        "maxiter": 1000,
         "ftol": 1e-2,
     }
 )
-
 
 planner = TrajectoryOptimizationPlanner(
     problem,
@@ -58,7 +56,6 @@ planner = TrajectoryOptimizationPlanner(
     options=TrajectoryOptimizationOptions(compile_backend="numpy"),
 )
 
-
 traj = planner.compute_solution()
 result = planner.last_optimization_result
 
@@ -67,5 +64,4 @@ print(f"message: {result.message}")
 print(f"cost: {result.cost:.6g}")
 
 planner.plot_solution(plot="xu")
-
 planner.problem.sys.animate(traj)

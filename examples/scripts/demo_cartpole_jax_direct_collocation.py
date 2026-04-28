@@ -18,11 +18,9 @@ from minilink.planning.trajectory_optimization.planner import (
     TrajectoryOptimizationPlanner,
 )
 
-configure_jax(enable_x64=False)
-# configure_jax(enable_x64=True)
+configure_jax(enable_x64=True)
 
 sys = JaxCartPole()
-
 sys.inputs["u"].lower_bound[0] = -10.0
 sys.inputs["u"].upper_bound[0] = 10.0
 
@@ -73,7 +71,5 @@ print(f"message: {result.message}")
 if result.cost is not None:
     print(f"cost: {result.cost:.6g}")
 
-
 planner.plot_solution(plot="xu")
-
 planner.problem.sys.animate(traj)
