@@ -2,8 +2,8 @@
 
 Tracks a sinusoidal lane ``y(x) = A sin(2 pi x / lambda)`` with
 :class:`~minilink.dynamics.catalog.vehicles.dynamic_bicycle.DynamicBicycleCar3D`.
-Diagram: cruise task → velocity PID → ``w_rear``; plant ``y`` feeds pure pursuit
-→ heading reference → yaw-rate reference → steering ``delta``. Run from repo root::
+Diagram: PathPlanner → ``path`` → Tracking + ``y`` ``→ theta_ref``; planner ``u_ref``
+→ velocity PID ``→ w_rear``; heading / yaw-rate loops ``→ delta``. Run from repo root::
 
     conda run -n dev-h26 python \\
         examples/scripts/diagrams/demo_dynamic_bicycle_cascade_path_tracking.py
@@ -11,14 +11,13 @@ Diagram: cruise task → velocity PID → ``w_rear``; plant ``y`` feeds pure pur
 For meshcat instead of the default renderer, call ``diagram.animate(renderer="meshcat")``.
 
 Animation overlays (world frame): reference sinusoid, pure-pursuit chord, heading-error
-arc, steer arc, and paired speed arrows for the velocity loop.
+arc, and steer arc (velocity loop has no drawing primitives).
 """
 
 import numpy as np
 
-from minilink.core.blocks.sources import Source
 from minilink.core.diagram import DiagramSystem
-from minilink.core.system import DynamicSystem, StaticSystem
+from minilink.core.system import DynamicSystem, StaticSystem, System
 from minilink.dynamics.catalog.vehicles.dynamic_bicycle import DynamicBicycleCar3D
 from minilink.graphical.primitives import (
     Arrow,
@@ -31,6 +30,7 @@ from minilink.graphical.primitives import (
 # Path and motion setpoints (shared by pursuit law and XY plot)
 A = 2.0
 LAMBDA = 20.0
+# Pure-pursuit lookahead along +x [m]; Tracking block parameter (not on path message).
 LD = 7.0
 U_REF = 5.0
 
@@ -39,20 +39,44 @@ _PATH_X0 = -8.0
 _PATH_X1 = 95.0
 
 
-class SinusoidalCruiseTask(Source):
-    """Constant longitudinal speed reference and animated reference path polyline."""
+class PathPlanner(System):
+    """Hardcoded sinusoid lane definition and cruise speed broadcast.
+
+    Output ``path`` is ``[A, lambda]'`` for ``y(x) = A sin(2 pi x / lambda)``.
+    Pure-pursuit lookahead is a separate parameter on :class:`Tracking`.
+
+    Outputs
+    -------
+    u_ref
+        Reference body surge speed [m/s] for the velocity loop (single scalar).
+    path
+        ``[amplitude, wavelength]'`` [m].
+    """
 
     def __init__(
         self,
         u_ref: float = U_REF,
+        *,
         path_a: float = A,
         path_lambda: float = LAMBDA,
     ):
-        super().__init__(1)
-        self.name = "Sinusoidal cruise task"
-        self.params["value"] = np.array([u_ref], dtype=float)
+        super().__init__(0, 0, 1)
+        self.name = "Path planner"
+        self.inputs = {}
+        self.outputs = {}
+        self.recompute_input_properties()
+        self._u_ref = float(u_ref)
         self.path_a = float(path_a)
         self.path_lambda = float(path_lambda)
+        self.add_output_port(1, "u_ref", function=self.h_u_ref, dependencies=[])
+        self.add_output_port(2, "path", function=self.h_path, dependencies=[])
+        self.p = 3
+
+    def h_u_ref(self, x, u, t=0.0, params=None):
+        return np.array([self._u_ref], dtype=float)
+
+    def h_path(self, x, u, t=0.0, params=None):
+        return np.array([self.path_a, self.path_lambda], dtype=float)
 
     def get_kinematic_geometry(self):
         xs = np.linspace(_PATH_X0, _PATH_X1, 320)
@@ -64,46 +88,51 @@ class SinusoidalCruiseTask(Source):
         return [np.eye(4)]
 
 
-class SinusoidalPursuit(StaticSystem):
-    """Kinematic pure pursuit on ``y(x) = A sin(2 pi x / lambda)``.
+class Tracking(StaticSystem):
+    """Pure pursuit targeting ``y(x) = A sin(2 pi x / lambda)`` from planner ``path``.
 
     Parameters
     ----------
-    path_a :
-        Sinusoid amplitude [m].
-    path_lambda :
-        Wavelength [m].
-    Ld :
-        Look-ahead distance along +x [m].
+    ld :
+        Look-ahead distance along world +x [m].
 
     Notes
     -----
-    Uses a single forward look-ahead point at ``(px + Ld, y(px + Ld))``. The
-    output is the heading of the vehicle-to-point ray, ``theta_ref`` [rad].
+    Port order in ``u``: ``path`` (2 entries : ``[A, lambda]``), then plant ``y``
+    (6).
 
-    Animation: unit :class:`~minilink.graphical.primitives.Arrow` along the
-    vehicle–lookahead chord (scaled by chord length).
+    Uses a forward look-ahead ``(px + Ld, y(px + Ld))``. The output is ``theta_ref``
+    [rad] for the heading loop.
+
+    Animation: chord :class:`~minilink.graphical.primitives.Arrow` from pose to lookahead.
     """
 
-    def __init__(self, path_a: float, path_lambda: float, ld: float):
-        super().__init__(6, 1)
-        self.name = "Pure pursuit (sinusoid)"
-        self.params = {"A": path_a, "lambda": path_lambda, "Ld": ld}
+    def __init__(self, ld: float = LD):
+        super().__init__(8, 1)
+        self.name = "Tracking"
+        self.params = {"Ld": float(ld)}
         self.inputs = {}
+        self.add_input_port(
+            2,
+            "path",
+            nominal_value=np.array([A, LAMBDA], dtype=float),
+        )
         self.add_input_port(6, "y", nominal_value=np.zeros(6))
         self.outputs = {}
         self.add_output_port(
             1,
             "theta_ref",
             function=self.guidance,
-            dependencies=["y"],
+            dependencies=["path", "y"],
         )
 
     def guidance(self, x, u, t=0.0, params=None):
         p = self.params if params is None else params
-        px, py = u[0], u[1]
-        x_la = px + p["Ld"]
-        y_la = p["A"] * np.sin(2.0 * np.pi * x_la / p["lambda"])
+        ld = float(p["Ld"])
+        amp, wavelength = float(u[0]), float(u[1])
+        px, py = float(u[2]), float(u[3])
+        x_la = px + ld
+        y_la = amp * np.sin(2.0 * np.pi * x_la / wavelength)
         theta_ref = np.arctan2(y_la - py, x_la - px)
         return np.array([theta_ref], dtype=float)
 
@@ -111,10 +140,12 @@ class SinusoidalPursuit(StaticSystem):
         return [Arrow(color="darkorange", linewidth=2.5, origin="base")]
 
     def get_kinematic_transforms(self, x, u, t):
-        px, py = float(u[0]), float(u[1])
         p = self.params
-        x_la = px + p["Ld"]
-        y_la = p["A"] * np.sin(2.0 * np.pi * x_la / p["lambda"])
+        ld = float(p["Ld"])
+        amp, wavelength = float(u[0]), float(u[1])
+        px, py = float(u[2]), float(u[3])
+        x_la = px + ld
+        y_la = amp * np.sin(2.0 * np.pi * x_la / wavelength)
         dx = x_la - px
         dy = y_la - py
         L = float(np.hypot(dx, dy))
@@ -252,9 +283,6 @@ class VelocityPID(DynamicSystem):
     Feed-forward ``u_ref / r_rear`` is added to the PID correction. Integration
     stops increasing when the unconstrained command is saturated and ``e`` would
     deepen saturation.
-
-    Animation: two body-aligned arrows at the CG, lengths tied to ``u_ref`` and
-    measured ``u`` (offset laterally to separate them).
     """
 
     def __init__(self, r_rear: float):
@@ -320,22 +348,10 @@ class VelocityPID(DynamicSystem):
         return np.array([w_cmd], dtype=float)
 
     def get_kinematic_geometry(self):
-        return [
-            Arrow(color="steelblue", linewidth=2.2, origin="base"),
-            Arrow(color="dimgray", linewidth=2.0, origin="base"),
-        ]
+        return []
 
-    def get_kinematic_transforms(self, x, u, t):
-        px, py, theta = float(u[1]), float(u[2]), float(u[3])
-        u_ref, u_b = float(u[0]), float(u[4])
-        s_ref = float(np.clip(u_ref / 4.0, 0.35, 5.0))
-        s_b = float(np.clip(abs(u_b) / 4.0, 0.35, 5.0))
-        ox = 0.45 * float(-np.sin(theta))
-        oy = 0.45 * float(np.cos(theta))
-        return [
-            scale_pose2d_matrix(px, py, theta, s_ref),
-            scale_pose2d_matrix(px + ox, py + oy, theta, s_b),
-        ]
+    def get_kinematic_transforms(self, _x, _u, _t):
+        return []
 
 
 def plot_xy_vs_path(px, py, t, a_amp: float, wavelength: float):
@@ -364,25 +380,26 @@ def plot_xy_vs_path(px, py, t, a_amp: float, wavelength: float):
 vehicle = DynamicBicycleCar3D()
 vehicle.x0 = np.array([-10.0, 0.4, 0.05, 0.0, 0.0, 0.0], dtype=float)
 
-task = SinusoidalCruiseTask(U_REF, A, LAMBDA)
-pure_pursuit = SinusoidalPursuit(A, LAMBDA, LD)
+planner = PathPlanner(U_REF, path_a=A, path_lambda=LAMBDA)
+tracking = Tracking(LD)
 heading_loop = HeadingLoop()
 yaw_rate_loop = YawRateLoop()
 vel_pid = VelocityPID(vehicle.r_r)
 
 diagram = DiagramSystem()
 diagram.name = "Cascade sinusoid tracking"
-diagram.add_subsystem(task, "task")
-diagram.add_subsystem(pure_pursuit, "pure_pursuit")
+diagram.add_subsystem(planner, "planner")
+diagram.add_subsystem(tracking, "tracking")
 diagram.add_subsystem(heading_loop, "heading_loop")
 diagram.add_subsystem(yaw_rate_loop, "yaw_rate_loop")
 diagram.add_subsystem(vel_pid, "vel_pid")
 diagram.add_subsystem(vehicle, "vehicle")
 
-diagram.connect("task", "y", "vel_pid", "u_ref")
+diagram.connect("planner", "u_ref", "vel_pid", "u_ref")
+diagram.connect("planner", "path", "tracking", "path")
 diagram.connect("vehicle", "y", "vel_pid", "y")
-diagram.connect("vehicle", "y", "pure_pursuit", "y")
-diagram.connect("pure_pursuit", "theta_ref", "heading_loop", "theta_ref")
+diagram.connect("vehicle", "y", "tracking", "y")
+diagram.connect("tracking", "theta_ref", "heading_loop", "theta_ref")
 diagram.connect("vehicle", "y", "heading_loop", "y")
 diagram.connect("heading_loop", "r_ref", "yaw_rate_loop", "r_ref")
 diagram.connect("vehicle", "y", "yaw_rate_loop", "y")
@@ -405,5 +422,5 @@ plot_xy_vs_path(px, py, diagram.traj.t, A, LAMBDA)
 
 # diagram.animate()
 diagram.animate(renderer="meshcat")
-
+diagram.animate(renderer="matplotlib")
 diagram.animate(renderer="plotly")
