@@ -3,48 +3,86 @@
 Python-native block-diagram framework for modeling, simulating, optimizing, and
 visualizing dynamical systems.
 
-![diagram](https://github.com/user-attachments/assets/b5c2c740-ae0b-42ab-afba-e90f2dd92a26)
+diagram
 
-Colab: https://drive.google.com/file/d/1eMrC_8h1iZbq6lMvk4e68M6YysupJ7dg/view?usp=sharing
+Colab: [https://drive.google.com/file/d/1eMrC_8h1iZbq6lMvk4e68M6YysupJ7dg/view?usp=sharing](https://drive.google.com/file/d/1eMrC_8h1iZbq6lMvk4e68M6YysupJ7dg/view?usp=sharing)
+
+## Tech Stack
+
+- **Core**: NumPy
+- **Simulation**: `minilink.simulation` with SciPy or custom jit-accelerated backends
+- **Compilation**: `DynamicsEvaluator` on NumPy or JAX
+- **Visualization**: Matplotlib, MeshCat, Pygame, Graphviz
+- **Acceleration**: optional JAX JIT and autodiff
 
 ## Quick start
 
-Compose → simulate → plot on one object. No manual `compile()` for everyday work.
+```python
+from minilink.control.pendulum_pd import PendulumPDController
+from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+controller = PendulumPDController()  # u = Kp * (r - theta) - Kd * theta_dot
+plant = Pendulum()  # theta_ddot = -(g / l) * sin(theta) + tau / (m * l**2)
+
+plant.x0[0] = 2.0
+plant.params["l"] = 5.0
+plant.params["m"] = 1.0
+
+diagram = controller @ plant
+diagram.compute_trajectory(tf=10.0)
+diagram.plot_diagram()
+diagram.plot_trajectory()
+diagram.animate()
+```
 
 ```python
-from minilink.core.blocks.basic import Integrator
+
+import numpy as np
+from minilink.core.system import DynamicSystem
 from minilink.core.blocks.sources import Step
 
-diagram = Step() >> Integrator()
-traj = diagram.compute_trajectory(tf=10.0)
-diagram.plot_trajectory(traj, signals=("x", "u"))
+class MassSpringDamper(DynamicSystem):
+
+    def __init__(self):
+        super().__init__(n=2, input_dim=1, expose_state=True)
+        self.params = {"m": 1.0, "k": 4.0, "c": 0.3}
+
+    def f(self, x, u, t=0, params=None):
+        params = self.params if params is None else params
+        m, k, c = params["m"], params["k"], params["c"]
+
+        position, velocity = x
+        force = u[0]
+
+        dx = np.zeros(2)
+        dx[0] = velocity
+        dx[1] = (force - c * velocity - k * position) / m
+        return dx
+
+# Standalone system
+sys = MassSpringDamper()
+sys.x0[0] = 1.0  # released from rest at position 1
+sys.plot_diagram()
+sys.compute_trajectory(tf=20.0)
+sys.plot_trajectory()
+
+# Source
+step = Step()
+step.params["final_value"] = np.array([10.0])
+step.params["step_time"] = 2.0
+
+# Diagram source + system
+diagram = step >> sys
+diagram.plot_diagram()
+diagram.compute_trajectory(tf=20.0)
+diagram.plot_trajectory(signals=("x", "step:y"))
 ```
 
-Closed loop: `Controller() @ Plant()` (`r`, `y`, `u` ports). Catalog plants:
-`minilink.dynamics.catalog.*`. Demos: `examples/scripts/`.
+Catalog of plants: `minilink.dynamics.catalog.*`. 
+Demos: `examples/scripts/`.
 
-## Easy interface
-
-| Goal | Call |
-| --- | --- |
-| Simulate / force | `compute_trajectory(...)`, `compute_forced(u, ...)` |
-| Plot / phase / diagram | `plot_trajectory`, `plot_phase_plane`, `plot_diagram` |
-| Animate | `animate(traj)` |
-| Compose | `+`, `>>`, `@`, `.autowire()` |
-
-Results cache on `sys.traj`. Lower level when needed: `Simulator`, `compile()`,
+Lower level API when needed: `Simulator`, `compile()`,
 explicit `DiagramSystem.connect` — see [flows.md](flows.md).
-
-## Install
-
-```bash
-pip install minilink
-pip install "minilink[jax]" "minilink[plotting]" "minilink[visualization]"  # optional
-pip install -e ".[dev]" && pytest   # dev clone
-```
-
-Requires system `graphviz` for diagrams. Import from defining modules (no top-level
-re-exports yet), e.g. `minilink.core.system`, `minilink.core.blocks.basic`.
 
 ## Docs
 
