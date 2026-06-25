@@ -45,7 +45,7 @@ from minilink.planning.trajectory_optimization.planner import (
     TrajectoryOptimizationPlanner,
 )
 
-U_TARGET = 5.5
+U_TARGET = 10.5
 TF_SIM = 7.0
 VX0 = 5.0
 
@@ -80,6 +80,24 @@ DELTA_MAX = 0.55
 W_REAR_DOT_MAX = 80.0
 DELTA_DOT_MAX = 2.0
 CAMERA_SCALE = 14.0
+TRACK_ANIM_SAMPLES = 200
+
+
+def _sample_track_boundaries(track, n_samples=TRACK_ANIM_SAMPLES):
+    """Centerline plus corridor upper/lower edges (same geometry as ``plot_track``)."""
+    path = track.path
+    ss = np.linspace(0.0, path.total_length, n_samples)
+    center = np.array([path.sample(s) for s in ss])
+    tangents = np.array([path.tangent(s) for s in ss])
+    normals = np.stack([-tangents[:, 1], tangents[:, 0]], axis=1)
+    half = float(track.half_width)
+    upper = center + half * normals
+    lower = center - half * normals
+    return center, upper, lower
+
+
+def _line3(xy):
+    return np.hstack([xy, np.zeros((xy.shape[0], 1))])
 
 
 def _quarter_arc_waypoints(cx, cy, radius, angle_start, n=12):
@@ -159,7 +177,7 @@ x_cruise = np.array([0.0, 0.0, 0.0, U_TARGET, 0.0, 0.0, w_rear_ref, 0.0])
 ubar = np.array([0.0, 0.0])
 
 track = ReferenceTrack(from_waypoints(WAYPOINTS), half_width=CORRIDOR_HALF_WIDTH)
-robot = car(length=2.4, width=1.1, position=(0, 1), heading=2, margin=0.05)
+robot = car(length=2.4, width=0.2, position=(0, 1), heading=2, margin=0.05)
 scene = Scene(
     obstacles=tuple(Sphere(center, keepout_radius) for center in OBSTACLE_CENTERS)
 )
@@ -321,16 +339,27 @@ plt.show()
 
 class MpcCurvyPathBicycleRate(JaxDynamicBicycleRateInputs):
     def __init__(
-        self, waypoints, mpc_plans, executed_traj, *, obstacle_centers, keepout_radius
+        self, track, mpc_plans, executed_traj, *, obstacle_centers, keepout_radius
     ):
         super().__init__()
-        wp = np.asarray(waypoints, dtype=float)
-        z = np.zeros((wp.shape[0], 1))
-        self._ref = CustomLine(
-            np.hstack([wp, z]),
-            color="k",
+        center, upper, lower = _sample_track_boundaries(track)
+        self._upper = CustomLine(
+            _line3(upper),
+            color="#98df8a",
             linewidth=1.2,
-            style="--",
+            style="-",
+        )
+        self._lower = CustomLine(
+            _line3(lower),
+            color="#98df8a",
+            linewidth=1.2,
+            style="-",
+        )
+        self._centerline = CustomLine(
+            _line3(center),
+            color="#2ca02c",
+            linewidth=2.0,
+            style="-",
         )
         self._obstacles = [
             Circle(
@@ -351,7 +380,7 @@ class MpcCurvyPathBicycleRate(JaxDynamicBicycleRateInputs):
     def get_kinematic_geometry(self):
         vehicle = super().get_kinematic_geometry()
         return (
-            [self._ref]
+            [self._upper, self._lower, self._centerline]
             + self._obstacles
             + [self._executed]
             + vehicle
@@ -362,7 +391,7 @@ class MpcCurvyPathBicycleRate(JaxDynamicBicycleRateInputs):
         vehicle = super().get_kinematic_transforms(x, u, t)
         n_obstacles = len(self._obstacles)
         return (
-            [np.eye(4)]
+            [np.eye(4)] * 3
             + [np.eye(4)] * n_obstacles
             + [time_channel_matrix(t)]
             + list(vehicle)
@@ -371,7 +400,7 @@ class MpcCurvyPathBicycleRate(JaxDynamicBicycleRateInputs):
 
 
 mpc_anim_sys = MpcCurvyPathBicycleRate(
-    WAYPOINTS,
+    track,
     mpc_plans,
     traj,
     obstacle_centers=OBSTACLE_CENTERS,
