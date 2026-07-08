@@ -109,11 +109,19 @@ planner = TrajectoryOptimizationPlanner(
 
 traj = planner.compute_solution()
 
+planner.plot_solution(signals=("x", "u"))
+sys.traj = traj
+sys.animate(traj, overlays=[scene.as_visualizer(color="tab:red", opacity=0.45)])
+
+
+# Plot the obstacle cost field
+
 cost_grid = sample_field_costs(
     [obstacle_cost],
     bounds=PLOT_BOUNDS,
     state_dim=sys.n,
     grid=(120, 120),
+    u=np.zeros(sys.m),
 )
 _, ax = plot_cost_field(
     cost_grid,
@@ -128,7 +136,3 @@ scene.plot(show=False, ax=ax, bounds=PLOT_BOUNDS, show_density=False, title="")
 ax.plot(traj.x[0, :], traj.x[1, :], color="k", linewidth=1.5, label="planned")
 ax.legend(loc="upper left")
 plt.show()
-
-planner.plot_solution(signals=("x", "u"))
-sys.traj = traj
-sys.animate(traj, overlays=[scene.as_visualizer(color="tab:red", opacity=0.45)])
