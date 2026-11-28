@@ -35,7 +35,7 @@ as the maintainer would and logged in the run's record.
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
-| One home for each shared number: its two open details | A6 | v0.4 | the collision bodies (`mount`) in the same change or the next; `Link` a public name or internal ([shared-parameters.md](shared-parameters.md) §6) |
+| One home for each shared number: its open detail | A6 | v0.4 | the collision bodies (`mount`) in the same change or the next ([shared-parameters.md](shared-parameters.md) §6) |
 | One owner per rule, its two public items | S65 | v0.4 | one set of Monte Carlo defaults for `evaluate` and the planners' evidence; one empty-cache rule for the `compute_*` facades (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
@@ -137,9 +137,9 @@ mechanical names (S32, §2). What is left:
 - [ ] **One home for each shared number** (A6): a part two composites hold (a field's system
   that is the plant, a track a law and a cost read) has one path in every tool's tree, the
   repeats `Link`s to it; steps SP-1–SP-6 of [shared-parameters.md](shared-parameters.md).
-  Done when an edit, a port, a compiled parameter and a draw at the home reach every reader
-  (the plan's tests 1–9), and DESIGN's rules 2 and 4 say so. The collision bodies and the
-  public name `Link` are the plan's two open details **[ask]**.
+  Done when an edit, a port, a compiled parameter and a draw at the home reach every reader,
+  inside an MPC loop too (the plan's tests 1–14), and DESIGN's rules 2 and 4 say so. The
+  collision bodies are the plan's open detail **[ask]**.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step, V1 step 8):
   - the robust-tuning and identification demos run on the export;
