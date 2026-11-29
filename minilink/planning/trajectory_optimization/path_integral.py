@@ -262,7 +262,7 @@ class CompiledMPPIPlanner:
         self.defaults = copy.deepcopy(planner.params)
 
         # The parts the tree holds at two paths: each read at its first path
-        self.shared = shared_paths(self.defaults)
+        self.shared_params = shared_paths(self.defaults)
 
         # The step and its cost: the problem sampled at dt, the one owner of the exit
         # rule, the failure cost and the terminal cost; the plan scored on the stage cost
@@ -540,7 +540,7 @@ class CompiledMPPIPlanner:
 
     def merged(self, params):
         """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared)
+        return tied(checked(params, self.defaults), self.shared_params)
 
     def sequence(self, z):
         """``U``, the plan's ``(N, m)`` held inputs."""

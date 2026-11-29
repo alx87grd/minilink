@@ -121,8 +121,8 @@ others, so `with_leaf` needs to know nothing of the sharing.
 A tool reads the table once at build and ties on every call:
 
 ```python
-self.shared = shared_paths(view)                    # at build
-merged = tied(checked(params, self.defaults), self.shared)      # on each call
+self.shared_params = shared_paths(view)                           # at build
+merged = tied(checked(params, self.defaults), self.shared_params)  # on each call
 ```
 
 Two rules fix where the tie runs:
@@ -343,7 +343,10 @@ option the plan allows:
 - **The review**: two independent reviewers. Applied: `planner.params` kept live on a
   stochastic problem (the transcriptions had tied it, so an edit of `U` or a cost weight there
   was lost); MPPI's `x0`; a one-use tree helper inlined; one binding per line in the step
-  judge; DESIGN names `bounds` beside `wrt`; the Simulator entry's Fix line. Left for the
-  maintainer: the tools' `.shared` table as a documented attribute or a renamed one; the role
-  order kept in `core/params.py` beside `PlanningProblem.ROLES`; the compiled diagram's sink
-  copy carried by the plan's snapshot instead of a memo; `law_draws`' own copy of the tie.
+  judge; DESIGN names `bounds` beside `wrt`; the Simulator entry's Fix line.
+- **The maintainer's rulings on the review's open points**: the tools' table is the attribute
+  `shared_params`, documented in DESIGN rule 2; `FIRST_ROLES` stays in `core/params.py`, its
+  comment pointing to DESIGN rule 2 as the order's one home; `law_draws` keeps its own loop;
+  the compiled diagram's sink copy from the compile snapshot is a follow-up (its TODO row
+  beside A6); the workbench supervisor is unchanged (its MPC can take one friction input at
+  `plant.terrain.friction`).
