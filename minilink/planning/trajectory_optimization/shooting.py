@@ -283,7 +283,6 @@ class ShootingTranscription(FixedGridTranscription):
         for role in shooting_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        # The plant at its design point, at every path that holds its numbers
         return at_design_point(tree, problem)
 
     def jax_constraints(self, problem, unpack_jax, rollout, grid):

@@ -291,7 +291,6 @@ class DirectCollocationTranscription(FixedGridTranscription):
         for role in constrained_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        # The plant at its design point, at every path that holds its numbers
         return at_design_point(tree, problem)
 
     def jax_objective_and_defects(self, problem: PlanningProblem, jax):

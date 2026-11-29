@@ -213,6 +213,7 @@ class Evaluator(JacobianMixin):
                 )
                 cache[key] = fn
             return fn(x0s, u_seq, *shared)
+        # A ParamTree, as the axes tree map_leaves builds: in_axes matches its type
         if not isinstance(params, ParamTree):
             params = ParamTree(params)
         axes = self.params_batch_axes(params, batch)

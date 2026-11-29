@@ -39,8 +39,12 @@ from minilink.learning.reinforcement_learning.policy import (
     SquashedGaussianHead,
 )
 from minilink.planning.environment import RolloutEnvironment
-from minilink.planning.planner import Planner, planner_at, planner_evidence
-from minilink.planning.problems import at_design_point
+from minilink.planning.planner import (
+    Planner,
+    planner_at,
+    planner_evidence,
+    planner_view_of,
+)
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.step_model import is_continuous
 
@@ -306,7 +310,7 @@ class ReinforcementLearningPlanner(Planner):
         number of the tree. On a problem with a law on the plant, the plant is a
         copy at its design point, as on every planner's tree.
         """
-        problem = at_design_point(self.problem.parts_view(), self.problem)
+        problem = planner_view_of(self.problem)
 
         return ParamTree(
             {**problem, "method": self.algorithm.method_params, "seed": self.seed}

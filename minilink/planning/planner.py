@@ -24,7 +24,11 @@ from minilink.core.params import (
 )
 from minilink.core.roles import command_port
 from minilink.planning.evaluation import Evaluation
-from minilink.planning.problems import PlanningProblem, at_design_point
+from minilink.planning.problems import (
+    PlanningProblem,
+    at_design_point,
+    plant_entries,
+)
 from minilink.planning.results import (
     PlanningSolution,
     episode_ticks_of,
@@ -112,7 +116,7 @@ class Planner(ABC):
         that draws nothing.
         """
         method = {name: getattr(self, name) for name in self.number_names}
-        problem = at_design_point(self.problem.parts_view(), self.problem)
+        problem = planner_view_of(self.problem)
 
         return ParamTree({**problem, "method": method, "seed": self.seed})
 
@@ -507,6 +511,15 @@ def planner_at(planner, params) -> Planner:
     return planner.rebuilt_on(problem, kwargs)
 
 
+def planner_view_of(problem):
+    """The problem's part of a planner's tree: the problem's own dicts, the plant a copy at its design point when a law is on its numbers (:func:`at_design_point`)."""
+    view = problem.parts_view()
+    if not plant_entries(problem.distributions, view):
+        return view
+
+    return at_design_point(view, problem)
+
+
 def given_numbers(**numbers) -> dict:
     """The numbers the caller gave (``None``: derived from the problem, left out)."""
     return {name: value for name, value in numbers.items() if value is not None}
@@ -545,11 +558,6 @@ def host_tree(tree):
     if not isinstance(tree, dict):
         return tree
 
-    return host_subtree(tree)
-
-
-def host_subtree(tree):
-    """Every leaf of ``tree`` a NumPy value, its subtrees kept, the empty ones too."""
     return map_leaves(host_leaf, tree)
 
 

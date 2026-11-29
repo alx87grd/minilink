@@ -1668,3 +1668,34 @@ def test_a_body_that_places_itself_reads_its_own_numbers():
 
     field = Scene(obstacles=[Sphere((2.5, 0.0), 0.2)]).clearance_field(OffsetBody())
     np.testing.assert_allclose(field.value(np.zeros(2)), 1.2)
+
+
+def test_a_random_plant_without_a_law_keeps_its_seeds_in_a_planners_tree():
+    from minilink import DiagramSystem, NoisyPendulum, WhiteNoise
+    from minilink.planning import DynamicProgrammingPlanner
+    from minilink.planning.planner import planner_at
+
+    plant = DiagramSystem()
+    plant.add_subsystem(NoisyPendulum(), "plant")
+    plant.add_subsystem(WhiteNoise(seed=5), "sensor_noise")
+    plant.connect("sensor_noise", "y", "plant", "n")
+    plant.add_input_port("u", dim=1)
+    plant.connect("input", "u", "plant", "u")
+    plant.inputs["u"].lower = np.array([-2.0])
+    plant.inputs["u"].upper = np.array([2.0])
+    problem = PlanningProblem(
+        plant,
+        x0=np.array([0.5, 0.0]),
+        cost=QuadraticCost.from_system(plant),
+        horizon=1.0,
+        U=plant.input_box,
+    )
+    planner = DynamicProgrammingPlanner(
+        problem, x_grid=(5, 5), u_grid=(3,), dt=0.1, max_iterations=5
+    )
+
+    # The tree is live, its seed the source's; a copy of it rebuilds a random plant
+    tree = planner.params
+    assert tree["plant"]["plant"] is plant.subsystems["plant"].params
+    assert tree["plant"]["sensor_noise"]["seed"] == 5
+    assert planner_at(planner, copy.deepcopy(tree)).problem.sys.is_random

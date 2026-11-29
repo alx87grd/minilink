@@ -1153,6 +1153,8 @@ def nominal_plant_params(problem):
     is declared on it; the same numbers ``problem.nominal()`` plans with.
     """
     plant = problem.sys.realize(None) if problem.sys.is_random else None
+    if not problem.distributions:
+        return plant
     means = plant_entries(problem.sample_params(None), problem.parts_view())
     if not means:
         return plant
