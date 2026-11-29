@@ -11,7 +11,7 @@ from minilink.core.compile.evaluators.base import (
     ContinuousEvaluator,
     added,
     assigned,
-    every_subsystem,
+    compiled_tree,
     gather_u,
     gathered_on_host,
     require_jax_traceable,
@@ -38,14 +38,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
         super().__init__(plan.state_dim, diagram.m, p, backend, diagram.u_nominal)
         self.plan = plan
-        self._frozen_params = every_subsystem(
-            {
-                op.sys_id: op.bound_params
-                for op in (*plan.port_ops, *plan.state_ops)
-                if op.sys_id
-            },
-            diagram,
-        )
+        self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.state_ops))
         self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
         self._subsystem_ids = tuple(diagram.subsystems)
 

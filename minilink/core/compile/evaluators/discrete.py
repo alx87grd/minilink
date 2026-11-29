@@ -12,7 +12,7 @@ from minilink.core.compile.evaluators.base import (
     Evaluator,
     added,
     assigned,
-    every_subsystem,
+    compiled_tree,
     gather_u,
     outputs_from_ports,
     require_jax_evaluator,
@@ -240,14 +240,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
         super().__init__(plan.state_dim, diagram.m, p, backend, diagram.u_nominal)
         self.plan = plan
         self.dtype = self.xp.float64
-        self._frozen_params = every_subsystem(
-            {
-                op.sys_id: op.bound_params
-                for op in (*plan.port_ops, *plan.step_ops)
-                if op.sys_id
-            },
-            diagram,
-        )
+        self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.step_ops))
         self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
         self._subsystem_ids = tuple(diagram.subsystems)
 
