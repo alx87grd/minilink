@@ -1670,7 +1670,8 @@ def test_a_body_that_places_itself_reads_its_own_numbers():
     np.testing.assert_allclose(field.value(np.zeros(2)), 1.2)
 
 
-def test_a_random_plant_without_a_law_keeps_its_seeds_in_a_planners_tree():
+@pytest.mark.parametrize("law", [False, True])
+def test_a_random_plant_keeps_its_seeds_in_a_planners_tree(law):
     from minilink import DiagramSystem, NoisyPendulum, WhiteNoise
     from minilink.planning import DynamicProgrammingPlanner
     from minilink.planning.planner import planner_at
@@ -1689,13 +1690,18 @@ def test_a_random_plant_without_a_law_keeps_its_seeds_in_a_planners_tree():
         cost=QuadraticCost.from_system(plant),
         horizon=1.0,
         U=plant.input_box,
+        distributions={"plant": {"plant": {"m": Uniform(0.8, 1.2)}}} if law else None,
     )
     planner = DynamicProgrammingPlanner(
         problem, x_grid=(5, 5), u_grid=(3,), dt=0.1, max_iterations=5
     )
 
-    # The tree is live, its seed the source's; a copy of it rebuilds a random plant
+    # The tree's seed is the source's (the tree live without a law, the law's mean
+    # with one); a copy of it rebuilds a random plant
     tree = planner.params
-    assert tree["plant"]["plant"] is plant.subsystems["plant"].params
     assert tree["plant"]["sensor_noise"]["seed"] == 5
+    if law:
+        assert tree["plant"]["plant"]["m"] == 1.0
+    else:
+        assert tree["plant"]["plant"] is plant.subsystems["plant"].params
     assert planner_at(planner, copy.deepcopy(tree)).problem.sys.is_random

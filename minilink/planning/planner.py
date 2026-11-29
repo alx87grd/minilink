@@ -24,11 +24,7 @@ from minilink.core.params import (
 )
 from minilink.core.roles import command_port
 from minilink.planning.evaluation import Evaluation
-from minilink.planning.problems import (
-    PlanningProblem,
-    at_design_point,
-    plant_entries,
-)
+from minilink.planning.problems import PlanningProblem, planner_view_of
 from minilink.planning.results import (
     PlanningSolution,
     episode_ticks_of,
@@ -509,15 +505,6 @@ def planner_at(planner, params) -> Planner:
         kwargs["seed"] = seed
 
     return planner.rebuilt_on(problem, kwargs)
-
-
-def planner_view_of(problem):
-    """The problem's part of a planner's tree: the problem's own dicts, the plant a copy at its design point when a law is on its numbers (:func:`at_design_point`)."""
-    view = problem.parts_view()
-    if not plant_entries(problem.distributions, view):
-        return view
-
-    return at_design_point(view, problem)
 
 
 def given_numbers(**numbers) -> dict:

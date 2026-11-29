@@ -25,7 +25,6 @@ from minilink.core.params import (
     flat_leaves,
     flatten,
     float_leaves,
-    holds_path,
     lookup,
     map_leaves,
     merge_tree,
@@ -549,7 +548,7 @@ class ProblemEvaluator:
                 x0s = tree["x0"]
             # Each draw at its number's first path: two laws on one part write one dict
             for path in problem.drawn_paths()[1:]:
-                at = first_path(params, path) if holds_path(params, path) else path
+                at = first_path(params, path) or path
                 set_leaf(overrides, at, lookup(tree, path))
 
         # Each trial's seeds of the loop's random blocks override theirs
@@ -1294,7 +1293,7 @@ def require_undrawn(base, wrt, laws):
     drawn = {
         number_of(base, path): ".".join(path)
         for path, _ in flatten(laws)
-        if holds_path(base, path)
+        if first_path(base, path) is not None
     }
     for path in wrt:
         law = drawn.get(number_of(base, path))

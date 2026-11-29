@@ -39,12 +39,8 @@ from minilink.learning.reinforcement_learning.policy import (
     SquashedGaussianHead,
 )
 from minilink.planning.environment import RolloutEnvironment
-from minilink.planning.planner import (
-    Planner,
-    planner_at,
-    planner_evidence,
-    planner_view_of,
-)
+from minilink.planning.planner import Planner, planner_at, planner_evidence
+from minilink.planning.problems import planner_view_of
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.step_model import is_continuous
 
