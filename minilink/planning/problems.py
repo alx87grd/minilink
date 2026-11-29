@@ -1187,6 +1187,25 @@ def design_params(problem):
     return at_design_point(problem.parts_view(), problem)
 
 
+def planner_view_of(problem):
+    """
+    The problem's part of a planner's tree: the problem's own dicts, the plant a copy with each law on its numbers at its mean.
+
+    A copy wherever a part holds the plant; a random plant's seeds stay its own,
+    so a solve at a copy of the tree draws its noise as the problem does.
+    """
+    view = problem.parts_view()
+    means = (
+        plant_entries(problem.sample_params(None), view)
+        if problem.distributions
+        else {}
+    )
+    if not means:
+        return view
+
+    return merge_tree(view, {"plant": means})
+
+
 def at_design_point(tree, problem):
     """
     A tool's tree of the problem's parts with the plant at ``problem``'s design point (:func:`nominal_plant_params`), merged at ``"plant"``.

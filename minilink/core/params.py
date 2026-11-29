@@ -247,7 +247,9 @@ def number_of(tree, path):
 
 
 def first_path(tree, path):
-    """The first path, in the tree's order, that reaches the number at ``path``: the one name of a number held at two paths (``("plant", "k")`` for ``"U.field.k"``)."""
+    """The first path, in the tree's order, that reaches the number at ``path``: the one name of a number held at two paths (``("plant", "k")`` for ``"U.field.k"``); ``None`` when ``tree`` has no entry at ``path``."""
+    if not holds_path(tree, path):
+        return None
     holder, last = holder_of(tree, path)
 
     return path_to(tree, holder, last)
