@@ -986,7 +986,8 @@ ONE_HELPER = {
         "minilink.planning.trajectory_optimization.path_integral",
         "minilink.planning.step_model",
     ),
-    "planner_parts": (
+    "planner_tree_parts": (
+        "minilink.planning.planner",
         "minilink.planning.trajectory_optimization.planner",
         "minilink.planning.trajectory_optimization.compiled",
     ),

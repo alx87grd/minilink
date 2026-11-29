@@ -1160,15 +1160,14 @@ def test_a_tuned_number_named_with_slashes_moves_the_failure_charge():
 
 
 def test_a_number_set_in_a_solves_tree_drops_its_own_law_only():
-    from minilink.planning.planner import problem_with
+    from minilink.planning.planner import planner_tree_parts, problem_with
     from minilink.planning.trajectory_optimization.planner import (
         TrajectoryOptimizationPlanner,
-        planner_parts,
     )
 
     def solved(problem, edit):
         own = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").params
-        tree, _ = planner_parts(copy.deepcopy(own))
+        tree, _, _ = planner_tree_parts(copy.deepcopy(own))
         edit(tree)
         return problem_with(problem, tree, own)
 

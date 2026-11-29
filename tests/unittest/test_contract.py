@@ -15,7 +15,7 @@ import minilink
 import minilink.core as core
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.geometry import from_waypoints
-from minilink.core.params import flatten, with_leaf
+from minilink.core.params import ParamTree, flatten, holds_own_tree, with_leaf
 from minilink.core.system import DynamicSystem, System
 
 # The public systems a walk cannot build with no arguments, and the ones the contract excepts
@@ -269,6 +269,15 @@ def test_params_none_reads_the_defaults_and_twice_is_the_same(name, obj, call):
 
     np.testing.assert_allclose(with_defaults, first, rtol=1e-12, atol=1e-15)
     np.testing.assert_array_equal(again, first)
+
+
+@pytest.mark.parametrize(("name", "obj", "call"), CASES, ids=[c[0] for c in CASES])
+def test_a_composites_tree_is_a_param_tree(name, obj, call):
+    # A tree of parts (a composite, a diagram, a sum) may hold one part twice: JAX
+    # reads it once only as a ParamTree
+    obj, _ = case_of(name, obj, call)
+    if not holds_own_tree(obj):
+        assert isinstance(obj.params, ParamTree), f"{name}.params is a plain dict"
 
 
 @pytest.mark.jax

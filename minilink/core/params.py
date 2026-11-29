@@ -87,35 +87,6 @@ def own_params(
     return OwnParams(get, set_, doc=doc)
 
 
-def write_in_place(own, value):
-    """
-    Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
-
-    Every entry is read before the first write: a dict of ``own`` given at
-    another key (its subtrees swapped) gives the numbers it held.
-    """
-    held = set()
-
-    def collect(node):
-        if isinstance(node, dict) and id(node) not in held:
-            held.add(id(node))
-            for entry in node.values():
-                collect(entry)
-
-    def write(node, entry):
-        for key in [key for key in node if key not in entry]:
-            del node[key]
-        for key, item in entry.items():
-            inner = node.get(key)
-            if isinstance(inner, dict) and isinstance(item, dict) and inner is not item:
-                write(inner, item)
-            else:
-                node[key] = item
-
-    collect(own)
-    write(own, read_before_write(value, held, {}))
-
-
 def param_view(key):
     """An attribute that reads and writes ``self.params[key]``: a view of the one home of the number."""
 
@@ -138,9 +109,10 @@ def held_params(
     """
     The ``params`` of a composite value: the tree it holds, each part's own dict at its key.
 
-    The tree is built once, by the constructor's assignment, holding each
-    part's ``params`` by reference beside the composite's own numbers, so a
-    number has one home and an edit anywhere lands in it. Assigned again, the
+    The tree is built once, by the constructor's assignment, a
+    :class:`ParamTree` holding each part's ``params`` by reference beside the
+    composite's own numbers, so a number has one home and an edit anywhere
+    lands in it. Assigned again, the
     tree is routed: a part's entry goes to that part (merged onto its numbers
     and checked: an unknown key or a new shape raises), and an own number is
     written in place. The class names its parts with ``param_parts()``, a
@@ -153,7 +125,7 @@ def held_params(
     def set_(self, value):
         tree = self.__dict__.get("params")
         if tree is None:
-            self.__dict__["params"] = value
+            self.__dict__["params"] = ParamTree(value)
             return
         route_tree(tree, value, self.param_parts())
 
@@ -219,12 +191,6 @@ def holds_own_tree(obj) -> bool:
         return holds_own_tree(getattr(obj, descriptor.attribute))
 
     return descriptor is None or isinstance(descriptor, OwnParams)
-
-
-def require_complete_part(tree, part, path=()):
-    """Refuse a tree for ``part`` that would wipe its other numbers: checked when its assignment replaces its tree whole."""
-    if holds_own_tree(part):
-        require_complete(tree, part.params, path)
 
 
 def route_tree(tree, value, parts, path=()):
@@ -567,6 +533,49 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 
 
+def write_in_place(own, value):
+    """
+    Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
+
+    Every entry is read before the first write: a dict of ``own`` given at
+    another key (its subtrees swapped) gives the numbers it held.
+    """
+    held = set()
+
+    def collect(node):
+        if isinstance(node, dict) and id(node) not in held:
+            held.add(id(node))
+            for entry in node.values():
+                collect(entry)
+
+    def write(node, entry):
+        for key in [key for key in node if key not in entry]:
+            del node[key]
+        for key, item in entry.items():
+            inner = node.get(key)
+            if isinstance(inner, dict) and isinstance(item, dict) and inner is not item:
+                write(inner, item)
+            else:
+                node[key] = item
+
+    collect(own)
+    write(own, read_before_write(value, held, {}))
+
+
+def read_before_write(value, held, memo):
+    """``value`` with each dict of ``held`` (ids of the dicts a write changes) copied as it is now, recursively, so a write in place never reads its own result; a part held twice stays one copy."""
+    if not isinstance(value, dict):
+        return value
+    if id(value) not in memo:
+        copied = {
+            key: read_before_write(entry, held, memo) for key, entry in value.items()
+        }
+        same = id(value) not in held and all(copied[key] is value[key] for key in value)
+        memo[id(value)] = value if same else copied
+
+    return memo[id(value)]
+
+
 def register_with_loaded_jax():
     """
     Register :class:`ParamTree` with JAX once JAX is loaded: the one entry to the registration.
@@ -764,20 +773,6 @@ def merged_once(tree, override, checked_keys):
     merge(tree, override, ())
 
     return rebuilt(tree, merged)
-
-
-def read_before_write(value, held, memo):
-    """``value`` with each dict of ``held`` (ids of the dicts a write changes) copied as it is now, recursively, so a write in place never reads its own result; a part held twice stays one copy."""
-    if not isinstance(value, dict):
-        return value
-    if id(value) not in memo:
-        copied = {
-            key: read_before_write(entry, held, memo) for key, entry in value.items()
-        }
-        same = id(value) not in held and all(copied[key] is value[key] for key in value)
-        memo[id(value)] = value if same else copied
-
-    return memo[id(value)]
 
 
 def where_of(path):

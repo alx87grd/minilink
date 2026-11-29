@@ -10,6 +10,7 @@ of a continuous evaluator (``step``, ``rollout``, ``rollout_batch``) lives here.
 from __future__ import annotations
 
 import copy
+import functools
 
 import numpy as np
 
@@ -84,7 +85,6 @@ class Evaluator(JacobianMixin):
         self.params_reader = None
         self.frozen_on_device = None
         self.frozen_large = None
-        self.held_twice_pairs = None
 
     @property
     def params(self):
@@ -105,17 +105,15 @@ class Evaluator(JacobianMixin):
 
         return live
 
+    @functools.cached_property
     def pairs_held_twice(self) -> list:
-        """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`), read once."""
-        if self.held_twice_pairs is None:
-            self.held_twice_pairs = held_twice(self._frozen_params)
-
-        return self.held_twice_pairs
+        """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`): the compiled tree is frozen, so they are read once."""
+        return held_twice(self._frozen_params)
 
     def require_parts_once(self, params):
         """Refuse a tree given to a verb that holds as two dicts a part the compiled tree holds once (``None`` passes)."""
-        if params is not None and self.pairs_held_twice():
-            require_held_once(params, self.pairs_held_twice())
+        if params is not None and self.pairs_held_twice:
+            require_held_once(params, self.pairs_held_twice)
 
     def call_tree(self, params):
         """What a compiled method receives for ``params``: the frozen form, or a tree in its compiled types.
