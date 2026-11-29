@@ -202,6 +202,8 @@ def route_tree(tree, value, parts, path=()):
     composite part routes its entry itself, an own number is written in place.
     """
     require_complete(value, tree, path)
+    if not path:
+        value = detached(value, tree)
     for key, entry in value.items():
         part = parts.get(key)
         if isinstance(part, dict):
@@ -531,16 +533,9 @@ def write_in_place(own, value):
     """
     Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
 
-    Every entry is read before the first write: a dict of ``own`` given at
-    another key (its subtrees swapped) gives the numbers it held.
+    Every entry is read before the first write (:func:`detached`): a dict of
+    ``own`` given at another key (its subtrees swapped) gives the numbers it held.
     """
-    held = set()
-
-    def collect(node):
-        if isinstance(node, dict) and id(node) not in held:
-            held.add(id(node))
-            for entry in node.values():
-                collect(entry)
 
     def write(node, entry):
         for key in [key for key in node if key not in entry]:
@@ -552,8 +547,22 @@ def write_in_place(own, value):
             else:
                 node[key] = item
 
-    collect(own)
-    write(own, read_before_write(value, held, {}))
+    write(own, detached(value, own))
+
+
+def detached(value, tree):
+    """``value`` with every dict ``tree`` holds copied as it is now: a write into ``tree`` never reads its own result (two of its dicts given swapped)."""
+    held = set()
+
+    def collect(node):
+        if isinstance(node, dict) and id(node) not in held:
+            held.add(id(node))
+            for entry in node.values():
+                collect(entry)
+
+    collect(tree)
+
+    return read_before_write(value, held, {})
 
 
 def read_before_write(value, held, memo):
