@@ -82,13 +82,13 @@ class CompiledMethod:
     def checked_on_numpy(self, bound, evaluator):
         """The NumPy method itself, or, when the compiled tree shares a part, the method behind the check of a given tree."""
         names = [name for name, _ in self.arguments]
-        if "params" not in names or not evaluator.held_twice():
+        if "params" not in names or not evaluator.pairs_held_twice():
             return bound
         index = names.index("params")
 
         def checked_call(*args, **kwargs):
             params = args[index] if index < len(args) else kwargs.get("params")
-            evaluator.entry_tree(params)
+            evaluator.require_parts_once(params)
             return bound(*args, **kwargs)
 
         return checked_call

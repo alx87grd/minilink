@@ -36,6 +36,16 @@ class ParamTree(dict):
       the paths that reach one dict).
     """
 
+    # Whether JAX knows the type: set by register_param_tree
+    registered = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # JAX loaded after this module and before minilink loads it: known on first build
+        if not ParamTree.registered and sys.modules.get("jax") is not None:
+            register_param_tree(sys.modules["jax"])
+
 
 @dataclass(frozen=True)
 class Batched:
@@ -100,7 +110,7 @@ def param_view(key):
 
 
 class OwnParams(property):
-    """The ``params`` property of a base class (:func:`own_params`): an assignment replaces the object's tree whole."""
+    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
 
 
 def held_params(
@@ -179,7 +189,7 @@ def member_keys(members) -> list:
 
 def holds_own_tree(obj) -> bool:
     """
-    Whether assigning ``obj.params`` replaces its tree whole: a leaf's own dict, not a composite's routing.
+    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
 
     A system's plain attribute or the base classes' :func:`own_params` holds
     the tree; a composite's own ``params`` property routes each entry to its
@@ -252,35 +262,6 @@ def with_leaf(tree, path, value):
     return rebuilt(tree, {id(holder): {**holder, last: value}})
 
 
-def rebuilt(tree, replaced):
-    """
-    ``tree`` with each dict whose ``id`` is in ``replaced`` swapped for its new dict, wherever it is held.
-
-    Each dict is rebuilt once, so a part held at two paths stays one dict; a
-    dict above a replaced one is copied, every other one is shared with
-    ``tree``. A new dict's own subtrees are rebuilt the same way. The result is
-    a :class:`ParamTree`.
-    """
-    memo = {}
-
-    def walk(node):
-        if not isinstance(node, dict):
-            return node
-        if memo.get(id(node), False) is None:
-            require_no_cycle()
-        if id(node) not in memo:
-            memo[id(node)] = None
-            base = replaced.get(id(node), node)
-            children = {key: walk(value) for key, value in base.items()}
-            same = base is node and all(children[key] is node[key] for key in node)
-            memo[id(node)] = node if same else ParamTree(children)
-        return memo[id(node)]
-
-    root = walk(tree)
-
-    return root if isinstance(root, ParamTree) else ParamTree(root)
-
-
 def require_named_once(tree, paths):
     """Refuse two paths of ``paths`` that reach one number or one part: a part held at two paths is named once."""
     seen = {}
@@ -293,6 +274,14 @@ def require_named_once(tree, paths):
                 "it is held at both paths. Name it once."
             )
         seen[number] = name
+
+
+def number_of(tree, path):
+    """What ``path`` names, by identity: a part's dict, or a number as its holding dict and key (the same at every path that reaches it)."""
+    holder, last = holder_of(tree, path)
+    target = holder[last]
+
+    return id(target) if isinstance(target, dict) else (id(holder), last)
 
 
 def held_twice(tree) -> list:
@@ -318,8 +307,7 @@ def held_twice(tree) -> list:
 def require_held_once(tree, pairs):
     """Refuse ``tree`` when a pair of :func:`held_twice` holds two dicts: a part given as two copies."""
     for first, other in pairs:
-        if lookup(tree, first) is not lookup(tree, other):
-            require_one_dict(other, first)
+        require_one_dict(lookup(tree, other), lookup(tree, first), other, first)
 
 
 def holds(tree, part, path):
@@ -365,8 +353,7 @@ def map_leaves(fn, tree, *others):
     def walk(node, *rest):
         if not isinstance(node, dict):
             return fn(node, *rest)
-        if memo.get(id(node), False) is None:
-            require_no_cycle()
+        require_no_cycle(memo, node)
         if id(node) not in memo:
             memo[id(node)] = None
             memo[id(node)] = ParamTree(
@@ -577,18 +564,39 @@ def register_param_tree(jax):
 
     # Registered once: at this module's import when JAX was loaded first, else when
     # minilink loads JAX
+    ParamTree.registered = True
     try:
         jax.tree_util.register_pytree_node(ParamTree, flatten_tree, unflatten_tree)
     except ValueError:
         return
 
 
-def number_of(tree, path):
-    """What ``path`` names, by identity: a part's dict, or a number as its holding dict and key (the same at every path that reaches it)."""
-    holder, last = holder_of(tree, path)
-    target = holder[last]
+def rebuilt(tree, replaced):
+    """
+    ``tree`` with each dict whose ``id`` is in ``replaced`` swapped for its new dict, wherever it is held.
 
-    return id(target) if isinstance(target, dict) else (id(holder), last)
+    Each dict is rebuilt once, so a part held at two paths stays one dict; a
+    dict above a replaced one is copied, every other one is shared with
+    ``tree``. A new dict's own subtrees are rebuilt the same way. The result is
+    a :class:`ParamTree`.
+    """
+    memo = {}
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return node
+        require_no_cycle(memo, node)
+        if id(node) not in memo:
+            memo[id(node)] = None
+            base = replaced.get(id(node), node)
+            children = {key: walk(value) for key, value in base.items()}
+            same = base is node and all(children[key] is node[key] for key in node)
+            memo[id(node)] = node if same else ParamTree(children)
+        return memo[id(node)]
+
+    root = walk(tree)
+
+    return root if isinstance(root, ParamTree) else ParamTree(root)
 
 
 def holder_of(tree, path):
@@ -617,8 +625,7 @@ def merged_once(tree, override, checked_keys):
     def merge(node, value, path):
         if id(node) in given:
             first, first_path = given[id(node)]
-            if value is not first:
-                require_one_dict(path, first_path)
+            require_one_dict(value, first, path, first_path)
             return
         given[id(node)] = (value, path)
         own = merged[id(node)] = dict(node)
@@ -641,16 +648,22 @@ def merged_once(tree, override, checked_keys):
     return rebuilt(tree, merged)
 
 
-def require_no_cycle():
-    """Refuse a parameter tree that holds itself: a dict met again inside its own walk."""
+def require_no_cycle(memo, node):
+    """Refuse a parameter tree that holds itself: ``node`` met again inside its own walk (its ``memo`` entry still open)."""
+    if memo.get(id(node), False) is not None:
+        return
+
     raise ValueError(
         "a parameter tree holds itself (a dict inside its own entries): a tree of "
         "numbers is nested dicts without cycles"
     )
 
 
-def require_one_dict(path, first_path):
-    """Refuse a part given as two dicts: the tree holds it at both paths as one."""
+def require_one_dict(given, first, path, first_path):
+    """Refuse a part given as two dicts: ``given`` at ``path`` is not ``first``, the dict at ``first_path``."""
+    if given is first:
+        return
+
     raise ValueError(
         f"{'.'.join(path)!r} and {'.'.join(first_path)!r} hold one part, given here as "
         "two dicts: pass the tool's own tree, edited (p = copy.deepcopy(tool.params)), "
