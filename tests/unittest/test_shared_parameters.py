@@ -19,6 +19,7 @@ from minilink.core.backends import array_module
 from minilink.core.fields import OutputField
 from minilink.core.params import (
     ParamTree,
+    held_twice,
     lookup,
     merge_known,
     require_named_once,
@@ -1128,3 +1129,112 @@ def test_a_family_finds_its_batch_axis_by_path_in_any_key_order():
             x0s[i], np.zeros((50, 1)), 0.0, 0.01, {"w": given["w"], "k": float(k)}
         )
         np.testing.assert_allclose(np.asarray(xs[i]), np.asarray(single), atol=1e-12)
+
+
+# Every tool: its tree a ParamTree, the shared part one dict, its entry refusing a split
+
+
+def spring_loop():
+    """A law and a cart holding one spring: a diagram whose two blocks share a part."""
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.x0 = np.array([1.0, 0.0])
+    return SpringLaw(spring) @ cart
+
+
+def tools():
+    """``{name: (tree, entry)}``: each tool's tree and the call that takes a tree back."""
+    from minilink.planning import RRTPlanner
+    from minilink.planning.environment import RolloutEnvironment
+    from minilink.planning.planner import planner_at
+    from minilink.simulation.simulator import Simulator
+
+    problem = cart_problem()
+    stepped = problem.discretize(0.1)
+    J = cart_evaluator(problem)
+    rrt = RRTPlanner(cart_problem())
+    loop = spring_loop()
+    sim = Simulator(loop, tf=0.1, dt=0.01)
+    evaluator = spring_loop().compile()
+    env = RolloutEnvironment(cart_problem(), dt=0.1, reward="stage", backend="numpy")
+    x, u = np.array([1.0, 0.0]), np.zeros(0)
+
+    def assign(holder):
+        def entry(tree):
+            holder.params = tree
+
+        return entry
+
+    return {
+        "problem": (problem.params, assign(problem)),
+        "step problem": (stepped.params, assign(stepped)),
+        "evaluator J": (J.params, J),
+        "host planner": (rrt.params, lambda tree: planner_at(rrt, tree)),
+        "diagram": (loop.params, assign(loop)),
+        "simulator": (sim.params, lambda tree: sim.solve(params=tree)),
+        "compiled evaluator": (
+            evaluator.params,
+            lambda tree: evaluator.f(x, u, 0.0, tree),
+        ),
+        "RL environment": (env.nominal_tree, None),
+    }
+
+
+@pytest.mark.parametrize("name", list(tools()))
+def test_every_tool_holds_a_shared_part_once_and_refuses_it_split(name):
+    tree, entry = tools()[name]
+    assert isinstance(tree, ParamTree)
+
+    # The shared part: one dict, and an edit at either path one write
+    pairs = held_twice(tree)
+    assert pairs, "the tool's problem shares a part"
+    first, other = pairs[0]
+    assert lookup(tree, first) is lookup(tree, other)
+    key = next(k for k, v in lookup(tree, first).items() if not isinstance(v, dict))
+    edited = with_leaf(tree, (*other, key), np.asarray(7.0))
+    assert lookup(edited, (*first, key)) == 7.0
+
+    # The tool's entry takes its own tree, and refuses the part given as two dicts
+    if entry is None:
+        return
+    entry(copy.deepcopy(tree))
+    split = copy.deepcopy(tree)
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        entry(split)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+@pytest.mark.parametrize("planner_kind", ["trajectory", "mppi"])
+def test_a_compiled_planners_tree_and_face_hold_a_shared_part_once(planner_kind):
+    pytest.importorskip("jax")
+    from minilink.planning import MPPIPlanner
+
+    if planner_kind == "trajectory":
+        planner = cart_planner()
+    else:
+        cart = Cart()
+        cart.inputs["u"].lower = np.array([-5.0])
+        cart.inputs["u"].upper = np.array([5.0])
+        X = OutputField(cart, "spring", "F").as_set(upper=10.0)
+        problem = PlanningProblem(
+            cart,
+            x0=np.zeros(2),
+            cost=QuadraticCost.from_system(cart),
+            horizon=0.5,
+            X=X,
+            U=cart.input_box,
+        )
+        planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8)
+    face = planner.compile()
+
+    for tree in (planner.params, face.params):
+        assert isinstance(tree, ParamTree)
+        first, other = held_twice(tree)[0]
+        assert lookup(tree, first) is lookup(tree, other)
+
+    split = copy.deepcopy(face.params)
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        face.merged(split)

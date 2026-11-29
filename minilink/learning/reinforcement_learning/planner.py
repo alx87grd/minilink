@@ -11,6 +11,7 @@ import numpy as np
 
 from minilink.control.neural import NeuralPolicy
 from minilink.core.backends import require_jax, require_jax_numpy
+from minilink.core.params import ParamTree
 from minilink.core.roles import command_port
 from minilink.core.sets import BoxSet
 from minilink.graphical.figure import FigureSpec, Panel, PlotResult, Trace, draw
@@ -303,11 +304,13 @@ class ReinforcementLearningPlanner(Planner):
         holding the tree's leaves). The network's weights are learned, never a
         number of the tree.
         """
-        return {
-            **self.problem.parts_view(),
-            "method": self.algorithm.method_params,
-            "seed": self.seed,
-        }
+        return ParamTree(
+            {
+                **self.problem.parts_view(),
+                "method": self.algorithm.method_params,
+                "seed": self.seed,
+            }
+        )
 
     @property
     def number_names(self) -> tuple:
