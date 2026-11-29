@@ -30,6 +30,15 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ## Planning
 
+### A NumPy single-shooting plan reports success on incompatible constraints
+- **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
+  backend="numpy").solve()` on the cart of
+  [shared-parameters.md](../plans/shared-parameters.md) §1 (no `X` set) stays at `u = 0`
+  (`J = 4.0`) while its record reads `success=True`, with the message "Inequality
+  constraints incompatible".
+- **Workaround:** give the problem a finite state box `X`, or use `direct_collocation`.
+- **Fix:** **A failed host solve reported as failed** (TODO §1.1).
+
 ### A diagram whose two blocks hold one part splits it under `with_leaf`
 - **Symptom:** a `Simulator` on a diagram where two blocks hold the same part (the same dict
   given to both) holds that part once in its tree, so an item edit of a deep copy of
