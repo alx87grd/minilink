@@ -8,7 +8,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.base import assigned
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.params import ParamTree, checked
+from minilink.core.params import checked
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import OptimizationResult
 from minilink.planning.initial_guess import default_initial_trajectory
@@ -141,7 +141,7 @@ class CompiledTrajectoryPlanner:
         for i in range(x_default.size):
             x_i = x_default.copy()
             x_i[i] += 1.0
-            z_i = self.host_initial(ParamTree({**self.defaults, "x0": x_i}))
+            z_i = self.host_initial({**self.defaults, "x0": x_i})
             columns.append(z_i[:-1] - z_default[:-1])
         sensitivity = np.stack(columns, axis=1) if columns else np.zeros((0, 0))
 
@@ -168,7 +168,7 @@ class CompiledTrajectoryPlanner:
             result = optimizer.solve(params=numbers, z0=z_dec0)
         else:
             result = self.optimizer.solve(
-                params=ParamTree({**problem_params, **numbers}), z0=z_dec0
+                params={**problem_params, **numbers}, z0=z_dec0
             )
 
         # z = [z*, t0]: the decision vector and the origin it was solved from
@@ -371,7 +371,6 @@ class CompiledTrajectoryPlanner:
 
     def problem_at(self, params):
         """A copy of the problem holding the compiled tree with ``params`` merged over it (its parts copied): the face's values, never a later edit of the problem's."""
-
         problem_params, _, _ = planner_tree_parts(self.merged(params))
 
         return problem_with(self.problem, host_tree(problem_params), self.defaults)
