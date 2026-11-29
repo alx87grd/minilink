@@ -21,7 +21,6 @@ from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
     Batched,
     canonical_tree,
-    checked,
     flat_leaves,
     flatten,
     float_leaves,
@@ -29,6 +28,7 @@ from minilink.core.params import (
     map_leaves,
     merge_tree,
     path_in,
+    require_complete,
     require_named_once,
     set_leaf,
     split_path,
@@ -477,7 +477,9 @@ class ProblemEvaluator:
         if params is None:
             return defaults
 
-        return canonical_tree(checked(params, defaults), defaults)
+        require_complete(params, defaults)
+
+        return canonical_tree(params, defaults)
 
     def run_compiled(self, params, x0):
         """:meth:`run` jitted once, at its first call: the recorded run in one dispatch."""
@@ -1356,11 +1358,11 @@ def integer_seeds(system, params):
 
 
 def batch_axes(params):
-    """``(tree, axes)``: ``0`` on the drawn leaves (a leading trial axis), ``None`` on the shared ones."""
+    """``(tree, axes)``: ``0`` on the drawn leaves (a leading trial axis), ``None`` on the shared ones; ``None`` for the whole tree of a run that draws nothing."""
     if isinstance(params, Batched):
         return params.tree, params.axes
 
-    return params, axes_like(params, None)
+    return params, None
 
 
 def axes_like(tree, value):
@@ -1381,6 +1383,8 @@ def tree_signature(axes):
 def take_trial(params, i):
     """The parameters of trial ``i``: each drawn leaf indexed, the shared ones as they are."""
     tree, axes = batch_axes(params)
+    if axes is None:
+        return tree
 
     return index_tree(tree, axes, i)
 

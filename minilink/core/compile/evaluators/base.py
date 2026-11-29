@@ -146,7 +146,6 @@ class Evaluator(JacobianMixin):
         # The tree checked, in its compiled types, passed as the traced argument: a host
         # leaf is transferred by the call, a device leaf in its types is passed as is
         self.require_parts_once(params)
-        params = ParamTree(params)
 
         return canonical_tree(params, frozen)
 
