@@ -290,3 +290,40 @@ and "other paths". They supersede the 2026-11-28 rulings (the `Link` marker, `pl
 a value tree, `J`'s root reordered), the first 2026-11-29 ruling that refused an edit at another path, and the later one that made
 `with_leaf` keep the sharing (`with_leaf` is internal, and every path it writes is a first
 path).
+
+## 9. Decisions taken during the run
+
+The automatic run that built SP-1 to SP-6 settled these details itself, each the simplest
+option the plan allows:
+
+- **The walk.** `FIRST_ROLES = ("plant", "cost", "X", "U", "X0", "Xf")`, then the tree's
+  other entries in their order; inside a part, its own key order. An empty dict is no part.
+- **The refusal's words** when the first path is deeper than a role: "the numbers at
+  'cost.FieldCost.field.track.path'", and "build the path on a copy.deepcopy of its part".
+- **`float_leaves`** memoizes non-empty dicts only; `J`'s table is read from `J.defaults`,
+  which keeps the live view's identities.
+- **Where `J` ties**: in `score` (inside `vmap`, after the draws and `z`), in `trajectory`
+  before the run, and in `failure_cost_and_bound` for a tree at other numbers; `run` itself
+  reads the tree it is given.
+- **The draws**: a deterministic problem's `realize` returns its live view, already one dict;
+  a stochastic one ties after the sources' seeds. `sample_params`' sparse draws copy each drawn
+  first path to its other paths, in `law_draws`, one owner for both problem kinds.
+- **The setter** ties, on both problem kinds; `problem_with`, `planner.solve(params=)`,
+  `problem_at` and `nominal()` reach the tie through it, with no tie of their own.
+- **The design point**: one helper, `at_design_point(tree, plant)` in `problems.py`, for the
+  JAX transcriptions' `program_params`, MPPI's tree and the step model's;
+  `nominal_plant_params` is unchanged. MPPI builds its tree from the live parts and copies it
+  once.
+- **The faces** read their table from their defaults (a deep copy of `planner.params`, which
+  keeps the sharing) and tie in `merged`; `solution` binds the merged tree.
+- **The step judge** reads `Xf`'s margin on the trial's tree too.
+- **The environment** holds the tied nominal tree (the model's, `X`'s and `U`'s); the unused
+  `set_params` attribute left with the sets' reads.
+- **Value iteration** keeps reading its sets live (`dp.py`, the reference, untouched); the
+  step model's tree holds the plant and the cost only.
+- **The compiled diagram**: a sink's numbers are copied with a memo of the compiled copies,
+  the originals held during the copy (a diagram's tree is assembled at each read).
+- **Left**: a NumPy trajectory program reads the cost and the sets live, so with a law on a
+  shared plant number it plans the limits at the plant's own value; a KNOWN_ISSUES entry and
+  the A6 row's follow-up.
+- **The tests** live in one file, `tests/unittest/test_shared_parameters.py`.

@@ -30,20 +30,16 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ## Planning
 
-### An edit at the plant's path misses the fields built on the plant
-- **Symptom:** a number of a part held twice, such as a car that is the plant and the system
-  of an `OutputField` limit, has one path per holder in a tool's tree (`plant.k`,
-  `cost.FieldCost.field.k`, `U.field.k`). An edit at one path leaves the others:
-  `J.evaluate(with_leaf(J.params, "plant.k", 3.0))` scores as the defaults,
-  `J.program(wrt=["plant.k"])` has a zero gradient, `problem.params = tree` and
-  `planner.solve(params=tree)` undo a plant edit, a law on `plant.k` misses the limits, and an
-  MPC needs one port per copy. Reproduced on a cart with an `OutputField` cost and input set
-  ([shared-parameters.md](../plans/shared-parameters.md), §1).
-- **Workaround:** edit every path that holds the number (each ends in the same key); edit a
-  `copy.deepcopy(planner.params)` by item, not with `with_leaf` (that copy keeps the sharing;
-  `J.params` is already split); or write in place on the live part (`plant.params["k"] = 3.0`)
-  before the tool is built.
-- **Fix:** **One home for each shared number** (TODO §1.1, A6).
+### A NumPy trajectory program reads a shared limit at the plant's own numbers
+- **Symptom:** with a law on a plant number that a limit also reads (an `OutputField` on the
+  plant), a `TrajectoryOptimizationPlanner` on `backend="numpy"` plans the plant at the law's
+  mean but the cost and the sets at the plant's own value: on the cart of
+  [shared-parameters.md](../plans/shared-parameters.md) §1 with `k ~ U(2.5, 3.5)` and
+  `P ≤ 0.5`, the plan's power at `k = 3` reaches 1.5 (0.5 on JAX). The NumPy program reads
+  the parts live, not the program's tree.
+- **Workaround:** `backend="jax"`, or plan on `problem.nominal()`.
+- **Fix:** a follow-up of **One home for each shared number** (TODO §1.1, A6): the NumPy
+  transcription on the design point's tree.
 
 ### A diagram whose two blocks hold one part splits it under `with_leaf`
 - **Symptom:** a `Simulator` on a diagram where two blocks hold the same part (the same dict
