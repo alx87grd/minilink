@@ -16,7 +16,6 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -281,18 +280,18 @@ class DirectCollocationTranscription(FixedGridTranscription):
         when not the start's singleton, ``Xf``), with its numbers. A box lowered
         to the bounds is the program's structure, not a leaf.
         """
+        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params,
+            "plant": problem.sys.params if plant is None else plant,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }
         for role in constrained_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        # The plant at its design point, a part it holds read there too
-        return at_design_point(tree, nominal_plant_params(problem))
+        return tree
 
     def jax_objective_and_defects(self, problem: PlanningProblem, jax):
         """The objective and the defects as traceable JAX closures of ``(z, params)``.

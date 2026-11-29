@@ -406,7 +406,8 @@ def step_evaluation(
         # The judge's facts: finite, the least margin to X and U, the margin to Xf,
         # each set on the trial's numbers
         finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
-        X_params, U_params = params.get("X"), params.get("U")
+        X_params = params["X"]
+        U_params = params["U"]
         margin_X = min(
             float(np.min(problem.X.margin(x, t_k, X_params))) for x, t_k in zip(xs, t)
         )

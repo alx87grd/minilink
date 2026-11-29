@@ -300,8 +300,8 @@ class RolloutEnvironment:
         params = params or {}
         plant = params.get("plant")
         cost = params.get("cost")
-        own = ("discount_rate", "X")
-        if not plant and cost is None and not any(key in params for key in own):
+        replaced = ("discount_rate", "X")
+        if not plant and cost is None and not any(key in params for key in replaced):
             return self.nominal_tree
 
         tree = dict(self.nominal_tree)
@@ -309,7 +309,7 @@ class RolloutEnvironment:
             tree["plant"] = merge_tree(self.model_params["plant"], plant)
         if cost is not None:
             tree["cost"] = merge_tree(self.model_params["cost"], cost)
-        for key in own:
+        for key in replaced:
             if key in params:
                 tree[key] = params[key]
 

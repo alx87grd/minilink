@@ -19,7 +19,6 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -268,18 +267,18 @@ class ShootingTranscription(FixedGridTranscription):
 
     def program_params(self, problem: PlanningProblem) -> dict:
         """The JAX program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
+        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params,
+            "plant": problem.sys.params if plant is None else plant,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }
         for role in shooting_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        # The plant at its design point, a part it holds read there too
-        return at_design_point(tree, nominal_plant_params(problem))
+        return tree
 
     def jax_constraints(self, problem, unpack_jax, rollout, grid):
         """The terminal set and the path sets on the rollout as functions of ``(z, params)``: ``(equalities, inequalities)``."""
