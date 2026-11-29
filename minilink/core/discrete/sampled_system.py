@@ -13,7 +13,7 @@ from minilink.core.compile.evaluators.stepping import (
     step_with_cost,
 )
 from minilink.core.discrete.step_system import StepSystem
-from minilink.core.params import DelegatedParams, written_in_place
+from minilink.core.params import DelegatedParams, write_in_place
 from minilink.core.system import DynamicSystem, System, automatic_step_of
 
 SAMPLED_SOLVERS = ("rk4", "euler", "exact")
@@ -364,7 +364,7 @@ class NativeSampledSystem(SampledSystem):
 
         # The new numbers in the held dicts: a part another block holds stays shared
         if isinstance(own, dict) and isinstance(value, dict) and own is not value:
-            written_in_place(own, value)
+            write_in_place(own, value)
             return
         self.params_override = value
 

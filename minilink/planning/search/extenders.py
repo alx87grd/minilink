@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from minilink.planning.problems import nominal_plant_params
+from minilink.planning.problems import design_params
 from minilink.planning.search.edge import Edge
 
 ###############################################################################
@@ -72,8 +72,7 @@ class KinodynamicExtender(TrajectoryExtender):
 
         # The plant's numbers now (a random plant's design point): an edit of the
         # plant between solves reaches the edges
-        plant = nominal_plant_params(problem)
-        params = problem.sys.params if plant is None else plant
+        params = design_params(problem)["plant"]
 
         # One fixed-time rollout per control
         edges = [

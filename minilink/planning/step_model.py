@@ -95,7 +95,7 @@ class StepModel:
 
     @property
     def params(self) -> dict:
-        """The numbers every call reads: ``plant`` (a random plant at its mean), ``cost``, ``x0``, ``t0``, and the discount."""
+        """The numbers every call reads: ``plant`` (a random plant at its mean), ``cost``, the sets ``X`` and ``U``, ``x0``, ``t0``, and the discount; a set holding the plant reads it at its mean too."""
         problem = self.problem
         continuous = is_continuous(problem)
 
@@ -105,6 +105,8 @@ class StepModel:
         tree = {
             "plant": problem.sys.params,
             "cost": None if problem.cost is None else problem.cost.params,
+            "X": problem.X.params,
+            "U": problem.U.params,
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": problem.t0,
         }

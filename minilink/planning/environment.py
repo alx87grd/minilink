@@ -15,11 +15,11 @@ from minilink.core.backends import (
 )
 from minilink.core.compile.evaluators.stepping import require_step_knobs
 from minilink.core.distributions import child_seed
-from minilink.core.params import flatten, merge_tree
+from minilink.core.params import flatten, merge_tree, path_in
 from minilink.core.roles import command_port
 from minilink.core.wiring import WiredDiagramMixin
 from minilink.planning.evaluator import EPISODE_LENGTH
-from minilink.planning.problems import require_cost
+from minilink.planning.problems import plant_entries, require_cost
 from minilink.planning.step_model import is_continuous, step_model_of
 
 ###############################################################################
@@ -134,8 +134,9 @@ class RolloutEnvironment:
         self.reward = reward if is_continuous(problem) else "stage"
 
         # The episode's realization: the plant's laws drawn, a seed per random source
-        require_plant_laws_only(problem.distributions)
-        self.laws = problem.distributions.get("plant", {})
+        view = problem.parts_view()
+        require_plant_laws_only(problem.distributions, view)
+        self.laws = plant_entries(problem.distributions, view)
         self.sources = dict(problem.disturbances)
         require_stepped_sources(self.sys, self.sources)
         random_sources = any(block.is_random for block in self.sources.values())
@@ -146,16 +147,6 @@ class RolloutEnvironment:
         self.X = problem.X
         self.U = problem.U
 
-        # The episode's numbers: the live parts with the model's plant merged in, so
-        # X and U read the model's numbers wherever they hold the plant
-        live = {
-            **self.model_params,
-            "plant": self.sys.params,
-            "cost": self.cost.params,
-            "X": self.X.params,
-            "U": self.U.params,
-        }
-        self.nominal_tree = merge_tree(live, {"plant": self.model_params["plant"]})
         self.training_zone = (
             self.sys.state.box if training_zone is None else training_zone
         )
@@ -194,8 +185,10 @@ class RolloutEnvironment:
         if not self.randomizes_params:
             return {}
 
-        draws = self.problem.sample_params(key) if self.laws else {}
-        realization = {"plant": draws.get("plant", {})} if self.laws else {}
+        realization = {}
+        if self.laws:
+            draws = self.problem.sample_params(key)
+            realization["plant"] = plant_entries(draws, self.problem.parts_view())
         realization.update(self.source_seeds(key))
 
         return realization
@@ -300,14 +293,14 @@ class RolloutEnvironment:
         cost = params.get("cost")
         replaced = ("discount_rate", "X")
         if not plant and cost is None and not any(key in params for key in replaced):
-            return self.nominal_tree
+            return self.model_params
 
         override = {"plant": plant} if plant else {}
         if cost is not None:
             override["cost"] = cost
         override.update({key: params[key] for key in replaced if key in params})
 
-        return merge_tree(self.nominal_tree, override)
+        return merge_tree(self.model_params, override)
 
     def input_vector(self, u, t, params=None):
         """
@@ -398,9 +391,13 @@ def episode_seed(key, port):
     return int(numpy_generator(key).integers(0, MAX_SEED))
 
 
-def require_plant_laws_only(laws):
-    """Refuse a law on anything but the plant: an episode draws the plant's laws only (the start's law is the problem's ``x0``)."""
-    others = [".".join(path) for path, _ in flatten(laws) if path[0] != "plant"]
+def require_plant_laws_only(laws, view):
+    """Refuse a law on anything but the plant's numbers, at any path that reaches them: an episode draws the plant's laws only (the start's law is the problem's ``x0``)."""
+    others = [
+        ".".join(path)
+        for path, _ in flatten(laws)
+        if path_in(view, "plant", path) is None
+    ]
     if others:
         raise ValueError(
             f"the RL episode draws the plant's laws only; the laws on {sorted(others)} "

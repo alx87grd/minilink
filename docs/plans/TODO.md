@@ -148,7 +148,7 @@ mechanical names (S32, §2). What is left:
     - the split refusal lives in `require_complete`, so a composite set or cost refuses a
       shared part given as two dicts, and the four setters drop their extra merge (A6.3);
     - an assignment that swaps an object's own subtrees reads every entry before it
-      writes (`written_in_place`) (A6.4).
+      writes (`write_in_place`) (A6.4).
   - *Regressions against the merged design*:
     - a path that names no number, or a whole part, is refused naming the path
       (`number_of` through `lookup`), for `wrt` and MPC ports (A6.5);
@@ -173,7 +173,7 @@ mechanical names (S32, §2). What is left:
     - the seven `ParamTree(...)` wraps whose tree is re-rooted before any transform go;
       the three helpers that drop `method` and `seed` become one; `NativeSampledSystem`
       holds its numbers through `own_params`; the evaluator's pairs one cached property;
-      registration from one place; module order, `written_in_place` renamed
+      registration from one place; module order, `write_in_place` renamed
       `write_in_place`, the dead `require_complete_part` removed (A6.13);
     - the contract test asserts that every composite's and tool's `.params` is a
       `ParamTree` (A6.14).

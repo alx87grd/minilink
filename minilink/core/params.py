@@ -77,24 +77,40 @@ def own_params(
         own = self.__dict__.get("params")
         if isinstance(own, dict) and isinstance(value, dict) and own is not value:
             # The new numbers in the held dicts: every holder sees them
-            written_in_place(own, value)
+            write_in_place(own, value)
             return
         self.__dict__["params"] = value
 
     return OwnParams(get, set_, doc=doc)
 
 
-def written_in_place(own, value):
-    """Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped."""
-    fresh = dict(value)
-    for key in [key for key in own if key not in fresh]:
-        del own[key]
-    for key, entry in fresh.items():
-        node = own.get(key)
-        if isinstance(node, dict) and isinstance(entry, dict) and node is not entry:
-            written_in_place(node, entry)
-        else:
-            own[key] = entry
+def write_in_place(own, value):
+    """
+    Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
+
+    Every entry is read before the first write: a dict of ``own`` given at
+    another key (its subtrees swapped) gives the numbers it held.
+    """
+    held = set()
+
+    def collect(node):
+        if isinstance(node, dict) and id(node) not in held:
+            held.add(id(node))
+            for entry in node.values():
+                collect(entry)
+
+    def write(node, entry):
+        for key in [key for key in node if key not in entry]:
+            del node[key]
+        for key, item in entry.items():
+            inner = node.get(key)
+            if isinstance(inner, dict) and isinstance(item, dict) and inner is not item:
+                write(inner, item)
+            else:
+                node[key] = item
+
+    collect(own)
+    write(own, read_before_write(value, held, {}))
 
 
 def param_view(key):
@@ -310,20 +326,30 @@ def require_held_once(tree, pairs):
         require_one_dict(lookup(tree, other), lookup(tree, first), other, first)
 
 
-def holds(tree, part, path):
-    """Whether the subtree ``tree[part]`` holds the number at ``path``: the same dict holds it, at any depth."""
-    holder, _ = holder_of(tree, path)
+def path_in(tree, part, path):
+    """
+    The path under ``tree[part]`` of the number at ``path``, a tuple of keys; ``None`` when the part does not hold it.
+
+    A number held at two paths is the part's when the dict that holds it is
+    one of the part's, at any depth: ``("k",)`` for ``"U.field.k"`` when the
+    limit's field holds the plant's dict.
+    """
+    holder, last = holder_of(tree, path)
     seen = set()
 
-    def walk(node):
+    def walk(node, keys):
         if node is holder:
-            return True
+            return (*keys, last)
         if not isinstance(node, dict) or id(node) in seen:
-            return False
+            return None
         seen.add(id(node))
-        return any(walk(value) for value in node.values())
+        for key, value in node.items():
+            found = walk(value, (*keys, key))
+            if found is not None:
+                return found
+        return None
 
-    return part in tree and walk(tree[part])
+    return walk(tree[part], ()) if part in tree else None
 
 
 def set_leaf(tree, path, value):
@@ -405,7 +431,8 @@ def require_complete(tree, reference, path=(), checked_parts=None):
     the same keys, a leaf where a leaf is, a subtree where a subtree is, and
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
-    shape-checked. A part both trees hold at two paths is checked once.
+    shape-checked. A part ``reference`` holds at two paths is given as one
+    dict, and checked once: given as two dicts, it is refused.
     """
     where = "params" + "".join(f"[{key!r}]" for key in path)
     if isinstance(reference, dict):
@@ -414,11 +441,12 @@ def require_complete(tree, reference, path=(), checked_parts=None):
                 f"{where} is a subtree: give a dict of its entries, got "
                 f"{type(tree).__name__}"
             )
-        checked_parts = set() if checked_parts is None else checked_parts
-        pair = (id(tree), id(reference))
-        if pair in checked_parts:
+        checked_parts = {} if checked_parts is None else checked_parts
+        if reference and id(reference) in checked_parts:
+            first, first_path = checked_parts[id(reference)]
+            require_one_dict(tree, first, path, first_path)
             return
-        checked_parts.add(pair)
+        checked_parts[id(reference)] = (tree, path)
         unknown = [key for key in tree if key not in reference]
         missing = [key for key in reference if key not in tree]
         if unknown or missing:
@@ -646,6 +674,20 @@ def merged_once(tree, override, checked_keys):
     merge(tree, override, ())
 
     return rebuilt(tree, merged)
+
+
+def read_before_write(value, held, memo):
+    """``value`` with each dict of ``held`` (ids of the dicts a write changes) copied as it is now, recursively, so a write in place never reads its own result; a part held twice stays one copy."""
+    if not isinstance(value, dict):
+        return value
+    if id(value) not in memo:
+        copied = {
+            key: read_before_write(entry, held, memo) for key, entry in value.items()
+        }
+        same = id(value) not in held and all(copied[key] is value[key] for key in value)
+        memo[id(value)] = value if same else copied
+
+    return memo[id(value)]
 
 
 def require_no_cycle(memo, node):

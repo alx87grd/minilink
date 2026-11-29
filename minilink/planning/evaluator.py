@@ -25,10 +25,10 @@ from minilink.core.params import (
     flat_leaves,
     flatten,
     float_leaves,
-    holds,
     lookup,
     map_leaves,
     merge_tree,
+    path_in,
     require_named_once,
     set_leaf,
     split_path,
@@ -329,7 +329,9 @@ class ProblemEvaluator:
 
         # The draws, the failure cost and the cost bound stay fixed when no tuned leaf
         # is the start or a number the cost holds
-        freeze = not tunes(wrt, "x0") and not any(holds(base, "cost", p) for p in wrt)
+        freeze = not tunes(wrt, "x0") and all(
+            path_in(base, "cost", p) is None for p in wrt
+        )
         if freeze:
             x0s, trial_params = self.realize(base, key, n_trials)
             failure_cost, bound = self.failure_cost_and_bound(base)
