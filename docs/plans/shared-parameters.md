@@ -328,9 +328,12 @@ option the plan allows:
   step model's tree holds the plant and the cost only.
 - **The compiled diagram**: a sink's numbers are copied with a memo of the compiled copies,
   the originals held during the copy (a diagram's tree is assembled at each read).
-- **Left**: a NumPy trajectory program reads the cost and the sets live, so with a law on a
-  shared plant number it plans the limits at the plant's own value; a KNOWN_ISSUES entry and
-  the A6 row's follow-up.
+- **The trajectory programs** read one tree, `tied_program_params` (`transcription.py`):
+  `program_params` with each shared part at its first path, the plant at its design point.
+  The NumPy program's cost and margins, the JAX program's default tree and the plan's cost
+  signals read it, so with a law on a shared plant number the limits are planned at the
+  law's mean on both backends (the rebuild path on JAX had read its limits at the plant's own
+  value too). A problem with no shared part keeps its tree as it is.
 - **The tests** live in one file, `tests/unittest/test_shared_parameters.py`.
 - **The collision bodies** (§7): `CollisionBody.system` names the system that places a body
   (`None` for a body that places its own parts, whose field then holds `{}` at `"system"`);

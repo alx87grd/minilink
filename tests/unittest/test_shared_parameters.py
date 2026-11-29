@@ -430,6 +430,46 @@ def test_an_edit_of_a_stochastic_planners_tree_reaches_its_face():
     assert defaults["cost"]["FieldCost"]["weight"] == 7.0
 
 
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("transcription", ["collocation", "shooting"])
+def test_a_stochastic_plan_holds_the_limit_at_the_laws_mean(transcription, backend):
+    from minilink.core.sets import BoxSet
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+    from minilink.planning.trajectory_optimization.shooting import (
+        ShootingTranscription,
+    )
+
+    # The cart toward x̄ = 2 under P = k u ẋ ≤ 0.5, k ~ U(2.5, 3.5)
+    cart = Cart()
+    power = OutputField(cart, "power", "P")
+    cost = QuadraticCost.from_system(
+        cart, R=1e-4 * np.eye(1), x_bar=np.array([2.0, 0.0])
+    )
+    problem = PlanningProblem(
+        cart,
+        x0=np.zeros(2),
+        cost=cost,
+        horizon=1.0,
+        X=BoxSet([-10.0, -10.0], [10.0, 10.0]),
+        U=power.as_input_set(upper=0.5),
+        distributions={"plant": {"k": Uniform(2.5, 3.5)}},
+    )
+    if transcription == "shooting":
+        grid = {"transcription": ShootingTranscription(n_steps=10)}
+    else:
+        grid = {"n_steps": 10}
+    planner = TrajectoryOptimizationPlanner(
+        problem, backend=backend, options={"maxiter": 100}, **grid
+    )
+
+    # The plan's power at the design point k = 3 rides the limit
+    plan = planner.solve().trajectory
+    power_at_mean = 3.0 * plan.u[0] * plan.x[1]
+    assert np.max(power_at_mean) == pytest.approx(0.5, abs=1e-3)
+
+
 def test_a_law_on_the_plant_moves_every_step_tool():
     from minilink.planning.environment import RolloutEnvironment
     from minilink.planning.planner import step_evaluation
