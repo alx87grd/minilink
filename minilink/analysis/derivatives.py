@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from minilink.core.backends import require_jax
+from minilink.core.params import map_leaves
 
 ###############################################################################
 # Public API
@@ -161,10 +162,8 @@ def is_tracing_error(exc):
 
 
 def as_numpy(value):
-    """NumPy float arrays all the way down (dict trees included)."""
-    if isinstance(value, dict):
-        return {key: as_numpy(leaf) for key, leaf in value.items()}
-    return np.asarray(value, dtype=float)
+    """NumPy float arrays all the way down (dict trees included, a part held twice one dict)."""
+    return map_leaves(lambda leaf: np.asarray(leaf, dtype=float), value)
 
 
 if __name__ == "__main__":

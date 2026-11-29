@@ -1,4 +1,4 @@
-"""A part two holders hold (DESIGN §4, "Parameters", rule 2): read at its first path, its other paths following it."""
+"""A part two holders hold (DESIGN §4, "Parameters", rule 2): one dict at every path, in every copy of the tree."""
 
 import copy
 import re
@@ -16,12 +16,14 @@ from minilink import (
 )
 from minilink.blocks import Step
 from minilink.core.backends import array_module
+from minilink.core.discrete.sampled_system import NativeSampledSystem
 from minilink.core.fields import OutputField
 from minilink.core.params import (
+    ParamTree,
+    held_twice,
     lookup,
-    require_first,
-    shared_paths,
-    tied,
+    merge_known,
+    require_named_once,
     tree_digest,
     with_leaf,
 )
@@ -34,74 +36,61 @@ pytestmark = [
     ),
 ]
 
-# The pieces: the table of a tree's shared parts, and the tie
+# The pieces: a part held twice is one dict, and every tree function keeps it one
 
 
-def test_the_table_maps_each_other_path_to_its_first_and_the_tie_copies_it():
+def test_a_part_held_twice_stays_one_dict_through_every_tree_function():
     inner = {"s": np.array([1.0])}
     plant = {"k": np.array([1.0]), "terrain": inner}
     track = {"width": np.array([2.0]), "terrain": inner}
-    view = {
-        "controller": {"path": track, "empty": {}},
-        "U": {"field": plant},
-        "cost": {"T": {"path": track}, "empty": {}},
-        "plant": plant,
-        "x0": np.zeros(2),
-    }
+    view = {"plant": plant, "U": {"field": plant}, "cost": {"path": track}}
 
-    # The walk: plant, cost, the sets, then the other entries; an empty dict is no part
-    shared = shared_paths(view)
-    assert shared == {
-        ("cost", "T", "path", "terrain"): ("plant", "terrain"),
-        ("U", "field"): ("plant",),
-        ("controller", "path"): ("cost", "T", "path"),
-    }
-    assert list(shared) == [
-        ("cost", "T", "path", "terrain"),
-        ("U", "field"),
-        ("controller", "path"),
-    ]
-    assert list(view) == ["controller", "U", "cost", "plant", "x0"]
+    # An edit at any path is one write, the ground under the plant and the track too
+    for path in ("plant.terrain.s", "U.field.terrain.s", "cost.path.terrain.s"):
+        tree = with_leaf(view, path, np.array([9.0]))
+        assert tree["U"]["field"] is tree["plant"]
+        assert tree["cost"]["path"]["terrain"] is tree["plant"]["terrain"]
+        np.testing.assert_array_equal(tree["cost"]["path"]["terrain"]["s"], [9.0])
+    np.testing.assert_array_equal(inner["s"], [1.0])  # the parts untouched
 
-    # A share inside a share: met once, under its first holder
-    nested = {"cost": {"a": inner}, "X": {"b": track}, "U": {"b": track}}
-    assert shared_paths(nested) == {
-        ("X", "b", "terrain"): ("cost", "a"),
-        ("U", "b"): ("X", "b"),
-    }
+    # The part given as one dict merges; given as two dicts, equal or not, it is refused
+    merged = merge_known(view, copy.deepcopy(view))
+    assert merged["U"]["field"] is merged["plant"]
+    plain = copy.deepcopy(view)
+    plain["U"]["field"] = copy.deepcopy(plain["plant"])
+    with pytest.raises(ValueError, match="'U.field' and 'plant' hold one part"):
+        merge_known(view, plain)
+    with pytest.raises(ValueError, match="hold one part"):
+        merge_known(view, {"plant": {"k": [2.0]}, "U": {"field": {"k": [2.0]}}})
 
-    # The tie: each other path holds its first path's subtree, in the table's order
-    tree = copy.deepcopy(nested)
-    tree["X"]["b"] = {"width": np.array([5.0]), "terrain": {"s": np.array([9.0])}}
-    tree["U"]["b"] = {"width": np.array([7.0]), "terrain": {"s": np.array([8.0])}}
-    out = tied(tree, shared_paths(nested))
-    assert (
-        out["U"]["b"] is out["X"]["b"] and out["X"]["b"]["terrain"] is out["cost"]["a"]
-    )
-    np.testing.assert_array_equal(out["U"]["b"]["terrain"]["s"], [1.0])
-    np.testing.assert_array_equal(out["U"]["b"]["width"], [5.0])
-    np.testing.assert_array_equal(tree["X"]["b"]["terrain"]["s"], [9.0])  # a copy
-
-    # A path through an other path is refused, naming the first
-    require_first("plant.k", shared)
-    with pytest.raises(ValueError, match="'U.field.k' is 'plant.k'"):
-        require_first("U.field.k", shared)
+    # Two names of one number, or of one part, in one list: refused
+    require_named_once(view, ["plant.k", "cost.path.width"])
+    with pytest.raises(ValueError, match="'U.field.k' and 'plant.k' are one number"):
+        require_named_once(view, ["plant.k", "U.field.k"])
+    with pytest.raises(ValueError, match="'U.field' and 'plant' are one number"):
+        require_named_once(view, ["plant", "U.field"])
 
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_the_tie_runs_under_jit():
-    jax = pytest.importorskip("jax")
+def test_jax_reads_each_number_once():
+    pytest.importorskip("jax")
+    from minilink.core.backends import ensure_jax_x64
+
+    jax = ensure_jax_x64()
     plant = {"k": np.array([1.0])}
-    shared = shared_paths({"plant": plant, "U": {"field": plant}})
+    tree = ParamTree({"plant": plant, "U": {"field": plant}})
+    assert len(jax.tree_util.tree_leaves(tree)) == 1
 
     @jax.jit
     def read(tree):
-        tree = tied(tree, shared)
         return tree["U"]["field"]["k"] * 10.0 + tree["plant"]["k"]
 
-    tree = {"plant": {"k": np.array([2.0])}, "U": {"field": {"k": np.array([5.0])}}}
-    np.testing.assert_array_equal(read(tree), [22.0])
+    # The derivative of the one number, read at either path
+    np.testing.assert_array_equal(read(tree), [11.0])
+    dread = jax.grad(lambda tree: read(tree)[0])(tree)
+    assert dread["U"]["field"] is dread["plant"]
+    np.testing.assert_array_equal(dread["plant"]["k"], [11.0])
 
 
 # The cart: m ẍ = u, the power P = k u ẋ a limit and a cost term on the plant itself
@@ -156,10 +145,8 @@ BACKENDS = ["numpy", pytest.param("jax", marks=[pytest.mark.optional, pytest.mar
 @pytest.mark.parametrize("path", CART_PATHS)
 def test_an_item_edit_of_a_deep_copy_lands_at_every_path_of_the_cart(path, backend):
     J = cart_evaluator(backend=backend)
-    assert J.shared_params == {
-        ("cost", "FieldCost", "field"): ("plant",),
-        ("U", "field"): ("plant",),
-    }
+    tree = J.params
+    assert tree["U"]["field"] is tree["plant"]
 
     # The defaults: J = 18.95, the power's margin 5 − 9 = −4
     report = J.evaluate()
@@ -176,49 +163,87 @@ def test_an_item_edit_of_a_deep_copy_lands_at_every_path_of_the_cart(path, backe
         [report.J[0], report.feasibility_margin[0]], [27.95, -22.0], atol=1e-9
     )
 
-    # An edit along one path only: the first path wins
-    split = with_leaf(J.params, path + ("k",), np.asarray(3.0))
-    expected = 27.95 if path == ("plant",) else 18.95
-    np.testing.assert_allclose(J(split), expected, atol=1e-8)
+    # An edit along any path is the same write
+    edited = with_leaf(J.params, path + ("k",), np.asarray(3.0))
+    np.testing.assert_allclose(J(edited), 27.95, atol=1e-8)
+
+
+def test_every_tool_hands_out_a_tree_jax_reads_once():
+    problem = cart_problem()
+    J = cart_evaluator(problem)
+    trees = (problem.params, problem.parts_view(), J.params, problem.realize(None, 1))
+    for tree in trees:
+        assert isinstance(tree, ParamTree)
+        assert tree["U"]["field"] is tree["plant"]
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_a_split_tree_is_refused_at_the_evaluator(backend):
+    J = cart_evaluator(backend=backend)
+
+    # A shallow copy keeps the part one dict: it runs
+    np.testing.assert_allclose(J(dict(J.params)), 18.95, atol=1e-8)
+
+    # The plant's numbers given as two equal copies (a tree read back from a file)
+    split = {key: copy.deepcopy(value) for key, value in J.params.items()}
+    assert split["U"]["field"] is not split["plant"]
+    with pytest.raises(ValueError, match="hold one part, given here as two dicts"):
+        J(split)
 
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_the_gradient_of_a_shared_number_is_summed_at_its_first_path():
+def test_a_plain_dict_split_by_a_jax_transform_is_refused():
     jax = pytest.importorskip("jax")
     J = cart_evaluator(backend="jax")
 
-    # dJ/dk = 4.5 by central differences, every use summed at plant.k, 0 elsewhere
+    # JAX flattens a plain dict's entries apart: the part arrives as two dicts
+    with pytest.raises(ValueError, match="hold one part"):
+        jax.grad(J)(dict(J.params))
+    assert jax.grad(J)(J.params)["plant"]["k"] == pytest.approx(4.5)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_the_gradient_of_a_shared_number_is_one_number():
+    jax = pytest.importorskip("jax")
+    J = cart_evaluator(backend="jax")
+
+    # dJ/dk = 4.5 by central differences, every use summed, read at every path
     h = 1e-5
     up = J(with_leaf(J.params, "plant.k", np.asarray(1.0 + h)))
     down = J(with_leaf(J.params, "plant.k", np.asarray(1.0 - h)))
     dJ = jax.grad(J)(J.params)
     np.testing.assert_allclose(dJ["plant"]["k"], (up - down) / (2 * h), rtol=1e-6)
     np.testing.assert_allclose(dJ["plant"]["k"], 4.5, rtol=1e-6)
-    assert dJ["U"]["field"]["k"] == 0.0 == dJ["cost"]["FieldCost"]["field"]["k"]
+    assert dJ["U"]["field"] is dJ["plant"] is dJ["cost"]["FieldCost"]["field"]
 
-    # The program over the first path: one entry of z, the same gradient
-    program = J.program(wrt=["plant.k"])
-    assert program.n_z == 1
-    np.testing.assert_allclose(program.grad_J(program.z0), [4.5], rtol=1e-6)
+    # The program over the number, named at either path: one entry of z, 4.5
+    for path in ("plant.k", "U.field.k"):
+        program = J.program(wrt=[path])
+        assert program.n_z == 1
+        np.testing.assert_allclose(program.grad_J(program.z0), [4.5], rtol=1e-6)
 
 
-def test_an_entry_named_through_another_path_is_refused():
+def test_one_number_named_twice_is_refused():
     J = cart_evaluator()
-    message = (
-        "'U.field.k' is 'plant.k': the field holds the plant's numbers. Name "
-        "'plant.k', or build the field on copy.deepcopy(plant) to give it its own."
-    )
+    message = "'U.field.k' and 'plant.k' are one number"
     with pytest.raises(ValueError, match=re.escape(message)):
-        J.program(wrt=["U.field.k"])
-    with pytest.raises(ValueError, match="'cost.FieldCost.field.k' is 'plant.k'"):
-        J.program(wrt=["plant.k"], bounds={"cost.FieldCost.field.k": (0.0, 2.0)})
+        J.program(wrt=["plant.k", "U.field.k"])
     with pytest.raises(ValueError, match=re.escape(message)):
-        J.unpack(np.array([3.0]), ["U.field.k"])
-    with pytest.raises(ValueError, match=re.escape(message)):
-        J.pack(J.params, ["U.field.k"])
-    with pytest.raises(ValueError, match=re.escape(message)):
-        cart_problem(distributions={"U": {"field": {"k": Uniform(0.5, 1.5)}}})
+        cart_problem(
+            distributions={
+                "plant": {"k": Uniform(0.5, 1.5)},
+                "U": {"field": {"k": Uniform(0.5, 1.5)}},
+            }
+        )
+
+
+def test_a_law_at_a_limits_path_draws_the_plant_too():
+    problem = cart_problem(distributions={"U": {"field": {"k": Uniform(0.5, 1.5)}}})
+    for tree in (problem.realize(3, 4), problem.discretize(0.1).realize(3, 4)):
+        np.testing.assert_array_equal(tree["plant"]["k"], tree["U"]["field"]["k"])
+        assert np.ptp(tree["plant"]["k"]) > 0.01
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
@@ -240,12 +265,6 @@ def test_a_program_on_a_plant_leaf_charges_a_failure_at_the_costs_moved_numbers(
     np.testing.assert_allclose(direct, 441.4993, atol=1e-4)
 
 
-def test_a_law_at_another_path_is_refused_on_a_step_problem_too():
-    problem = cart_problem().discretize(0.1)
-    with pytest.raises(ValueError, match="'U.field.k' is 'plant.k'"):
-        problem.replace(distributions={"U": {"field": {"k": Uniform(0.5, 1.5)}}})
-
-
 def test_a_law_on_a_plant_leaf_moves_the_limits_copy_in_every_draw():
     problem = cart_problem(distributions={"plant": {"k": Uniform(0.5, 1.5)}})
 
@@ -256,7 +275,7 @@ def test_a_law_on_a_plant_leaf_moves_the_limits_copy_in_every_draw():
         tree["cost"]["FieldCost"]["field"]["k"], tree["plant"]["k"]
     )
     draw = problem.sample_params(5)
-    assert draw["U"]["field"]["k"] == draw["plant"]["k"]
+    assert list(draw) == ["plant"]  # the number once, at the path its law names
     assert problem.sys.params["k"] == 1.0  # the parts untouched
 
     # The margin of P ≤ 5 follows each trial's k: 5 − 9 k
@@ -266,12 +285,14 @@ def test_a_law_on_a_plant_leaf_moves_the_limits_copy_in_every_draw():
     )
 
 
-def test_a_field_on_another_system_has_its_own_first_path():
+def test_a_field_on_another_system_has_its_own_numbers():
     # The limit on a deep copy of the plant, mismatched on purpose: k = 2 there
     model = copy.deepcopy(Cart())
     model.params["k"] = 2.0
     J = cart_evaluator(cart_problem(field_system=model))
-    assert J.shared_params == {("U", "field"): ("cost", "FieldCost", "field")}
+    tree = J.params
+    assert tree["U"]["field"] is not tree["plant"]
+    assert tree["U"]["field"] is tree["cost"]["FieldCost"]["field"]
 
     # An edit of the plant's k does not reach the model's limit
     p = copy.deepcopy(J.params)
@@ -285,7 +306,6 @@ def test_a_problem_with_no_shared_part_keeps_its_tree_and_digest():
         plant, x0=[0.3, 0.0], cost=QuadraticCost.from_system(plant), horizon=0.5
     )
     J = problem.compile(Step(final_value=[0.0]), dt=0.05, backend="numpy")
-    assert J.shared_params == {}
     assert list(J.params) == [
         "controller",
         "plant",
@@ -328,15 +348,15 @@ def test_a_law_on_the_mass_keeps_one_trial_axis_and_the_gradient_at_k():
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_a_tree_rebuilt_by_tree_map_reads_the_first_path():
+def test_a_tree_rebuilt_by_tree_map_holds_the_part_once():
     jax = pytest.importorskip("jax")
     J = cart_evaluator(backend="jax")
 
-    # The rebuilt tree holds two copies: an edit at the other path alone is not read
+    # The rebuilt tree holds one dict: an edit at the limit's path is read
     rebuilt = jax.tree_util.tree_map(lambda leaf: leaf, J.params)
-    assert rebuilt["U"]["field"] is not rebuilt["plant"]
+    assert rebuilt["U"]["field"] is rebuilt["plant"]
     rebuilt["U"]["field"]["k"] = np.asarray(3.0)
-    np.testing.assert_allclose(J(rebuilt), 18.95, atol=1e-8)
+    np.testing.assert_allclose(J(rebuilt), 27.95, atol=1e-8)
 
 
 # The planners, the step tools and the RL environment
@@ -363,17 +383,11 @@ def test_an_item_edit_of_a_planners_deep_copy_lands_at_every_path():
     for tree in (copy.deepcopy(planner.params), pv.params):
         tree["U"]["field"]["k"] = 3.0
         assert tree["plant"]["k"] == 3.0 == tree["cost"]["FieldCost"]["field"]["k"]
-    assert pv.shared_params == {
-        ("cost", "FieldCost", "field"): ("plant",),
-        ("U", "field"): ("plant",),
-    }
 
-    # The face reads an edit along the plant's path at every path, and one along
-    # another path not at all
-    face = pv.merged(with_leaf(pv.params, "plant.k", np.asarray(3.0)))
-    assert face["U"]["field"]["k"] == 3.0
-    face = pv.merged(with_leaf(pv.params, "U.field.k", np.asarray(3.0)))
-    assert face["U"]["field"]["k"] == 1.0
+    # The face reads an edit along any path at every path
+    for path in ("plant.k", "U.field.k"):
+        face = pv.merged(with_leaf(pv.params, path, np.asarray(3.0)))
+        assert face["U"]["field"]["k"] == 3.0 == face["plant"]["k"]
 
 
 @pytest.mark.optional
@@ -397,7 +411,8 @@ def test_mppis_tree_holds_a_shared_part_once():
     planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8)
     tree = copy.deepcopy(planner.params)
     assert tree["X"]["field"] is tree["plant"]
-    assert planner.compile().shared_params == {("X", "field"): ("plant",)}
+    face = planner.compile().params
+    assert face["X"]["field"] is face["plant"]
 
 
 @pytest.mark.optional
@@ -426,11 +441,10 @@ def test_a_stochastic_planners_limits_read_the_laws_mean():
     problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
     planner = cart_planner(problem)
 
-    # The planner's tree stays live: the plant at its design point, the other roles
-    # the problem's own dicts
+    # The planner's tree: the plant at its design point, at every path that holds it
     tree = planner.params
     assert tree["plant"]["k"] == 3.0
-    assert tree["U"] is problem.U.params
+    assert tree["U"]["field"] is tree["plant"]
     assert problem.sys.params["k"] == 1.0
 
     # The face reads the limit's copy of k at the design point
@@ -445,12 +459,19 @@ def test_an_edit_of_a_stochastic_planners_tree_reaches_its_face():
     pytest.importorskip("jax")
     problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
     planner = cart_planner(problem)
+
+    # The limit holds the plant at its design point: its entry is the planner's copy,
+    # not the problem's own dict
     tree = planner.params
+    assert tree["U"] is not problem.U.params
+
+    # A solve at an edited copy reaches the face, the limit and the cost alike
+    tree = copy.deepcopy(planner.params)
     tree["U"]["upper"] = 0.5
     tree["cost"]["FieldCost"]["weight"] = 7.0
-    defaults = planner.compile().params
-    assert defaults["U"]["upper"] == 0.5
-    assert defaults["cost"]["FieldCost"]["weight"] == 7.0
+    face = planner.compile().merged(tree)
+    assert face["U"]["upper"] == 0.5
+    assert face["cost"]["FieldCost"]["weight"] == 7.0
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
@@ -572,20 +593,15 @@ def track_problem():
 TRACK = ("cost", "FieldCost", "field", "track")
 
 
-def test_a_track_read_by_a_law_and_the_cost_has_its_first_path_under_the_cost():
+def test_a_track_read_by_a_law_and_the_cost_is_one_dict():
     problem, track = track_problem()
     J = problem.compile(LaneKeeper(track.path), dt=0.05, backend="numpy")
-    assert J.shared_params == {
-        ("X", "field", "track"): TRACK,
-        ("controller", "path"): (*TRACK, "path"),
-    }
 
-    # The law's tuning names the track under the cost
+    # The law's tuning names the track at the law's path or at the cost's alike
     leaf = next(iter(track.path.params))
-    with pytest.raises(
-        ValueError, match=f"'controller.path.{leaf}' is '{'.'.join(TRACK)}.path.{leaf}'"
-    ):
-        J.program(wrt=[f"controller.path.{leaf}"])
+    at_law = J.program(wrt=[f"controller.path.{leaf}"])
+    at_cost = J.program(wrt=[f"{'.'.join(TRACK)}.path.{leaf}"])
+    np.testing.assert_allclose(at_law.J(at_law.z0), at_cost.J(at_cost.z0))
 
     # A deep copy holds the track once: an item edit of it reaches the law and X
     p = copy.deepcopy(J.params)
@@ -595,7 +611,7 @@ def test_a_track_read_by_a_law_and_the_cost_has_its_first_path_under_the_cost():
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_a_planners_track_has_its_first_path_under_the_cost():
+def test_a_planners_track_is_one_dict():
     pytest.importorskip("jax")
     from minilink.planning.trajectory_optimization.planner import (
         TrajectoryOptimizationPlanner,
@@ -605,15 +621,16 @@ def test_a_planners_track_has_its_first_path_under_the_cost():
     planner = TrajectoryOptimizationPlanner(
         problem, n_steps=5, backend="jax", options={"maxiter": 10}
     )
-    assert planner.compile().shared_params == {("X", "field", "track"): TRACK}
+    face = planner.compile().params
+    assert lookup(face, ("X", "field", "track")) is lookup(face, TRACK)
 
 
-# The MPC: a port binds the first path, and its tree is its own
+# The MPC: a port binds the number at any path, and its tree is its own
 
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_an_mpc_port_at_the_plant_reaches_the_limits_and_another_is_refused():
+def test_an_mpc_port_at_the_plant_reaches_the_limits():
     pytest.importorskip("jax")
     from minilink.control import ModelPredictiveController
 
@@ -628,8 +645,14 @@ def test_an_mpc_port_at_the_plant_reaches_the_limits_and_another_is_refused():
     P, _ = solve.solve_inputs(np.zeros(0), ports, 0.0)
     assert mpc.pv.merged(P)["U"]["field"]["k"] == 2.0
 
-    with pytest.raises(ValueError, match="'U.field.k' is 'plant.k'"):
-        ModelPredictiveController(planner, inputs={"x0": "y", "U.field.k": "k"})
+    # The same number at the limit's path binds the same port; both at once refused
+    at_limit = ModelPredictiveController(planner, inputs={"x0": "y", "U.field.k": "k"})
+    P, _ = at_limit.subsystems["solve"].solve_inputs(np.zeros(0), ports, 0.0)
+    assert at_limit.pv.merged(P)["plant"]["k"] == 2.0
+    with pytest.raises(ValueError, match="are one number"):
+        ModelPredictiveController(
+            planner, inputs={"x0": "y", "plant.k": "k", "U.field.k": "k2"}
+        )
 
 
 @pytest.mark.optional
@@ -653,22 +676,18 @@ def test_an_mpc_in_a_loop_keeps_its_models_numbers():
     mpc = ModelPredictiveController(cart_planner(model_problem))
     J = cart_problem().compile(mpc % 0.2, backend="numpy")
 
-    # The loop's table: the MPC's limits read its model, never the true plant
-    solve = ("controller", "solve")
-    assert J.shared_params[(*solve, "U", "field")] == (*solve, "plant")
-    assert all(
-        first != ("plant",)
-        for other, first in J.shared_params.items()
-        if other[0] == "controller"
-    )
+    # The MPC's limits hold its model, never the true plant
+    solve = J.params["controller"]["solve"]
+    assert solve["U"]["field"] is solve["plant"]
+    assert solve["plant"] is not J.params["plant"]
     p = copy.deepcopy(J.params)
     p["plant"]["k"] = 3.0
-    assert tied(p, J.shared_params)["controller"]["solve"]["U"]["field"]["k"] == 2.0
+    assert p["controller"]["solve"]["U"]["field"]["k"] == 2.0
 
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_an_mpc_on_a_shared_track_binds_it_under_the_cost():
+def test_an_mpc_on_a_shared_track_binds_it_at_either_path():
     pytest.importorskip("jax")
     from minilink.control import ModelPredictiveController
     from minilink.planning.trajectory_optimization.planner import (
@@ -682,10 +701,10 @@ def test_an_mpc_on_a_shared_track_binds_it_under_the_cost():
     at_cost = ".".join((*TRACK, "half_width"))
     mpc = ModelPredictiveController(planner, inputs={"x0": "y", at_cost: "w"})
     assert list(mpc.inputs) == ["y", "w"]
-    with pytest.raises(ValueError, match=f"'X.field.track.half_width' is '{at_cost}'"):
-        ModelPredictiveController(
-            planner, inputs={"x0": "y", "X.field.track.half_width": "w"}
-        )
+    at_set = ModelPredictiveController(
+        planner, inputs={"x0": "y", "X.field.track.half_width": "w"}
+    )
+    assert list(at_set.inputs) == ["y", "w"]
 
 
 # A diagram whose two blocks hold one part: the compiled tree holds it once
@@ -790,17 +809,17 @@ def arm_evaluator(problem=None, backend="numpy"):
 def test_the_gradient_of_a_link_length_reaches_the_clearance():
     jax = pytest.importorskip("jax")
     J = arm_evaluator(backend="jax")
-    assert J.shared_params[("cost", "FieldCost", "field", "system")] == ("plant",)
-    assert J.shared_params[("X", "field", "system")] == ("plant",)
+    tree = J.params
+    assert tree["X"]["field"]["system"] is tree["plant"]
 
-    # dJ/dl2 by central differences, at plant.l2; the field's own path reads 0
+    # dJ/dl2 by central differences, read at every path of the one number
     h = 1e-5
     up = J(with_leaf(J.params, "plant.l2", np.asarray(1.0 + h)))
     down = J(with_leaf(J.params, "plant.l2", np.asarray(1.0 - h)))
     dJ = jax.grad(J)(J.params)
     assert abs(dJ["plant"]["l2"]) > 0.1
     np.testing.assert_allclose(dJ["plant"]["l2"], (up - down) / (2 * h), rtol=1e-6)
-    assert dJ["X"]["field"]["system"]["l2"] == 0.0
+    assert dJ["X"]["field"]["system"] is dJ["plant"]
 
     # The margin: clearance 2.5 − (1 + l2) − 0.2 − 0.1 at the start, so −1 per metre of l2
     p = copy.deepcopy(J.params)
@@ -842,22 +861,157 @@ def test_an_mpc_port_at_a_link_length_reaches_the_obstacle_limit():
     assert mpc.pv.merged(P)["X"]["field"]["system"]["l2"] == 0.8
 
 
-def test_an_entry_at_the_bodys_path_is_refused_naming_the_plant():
+def test_an_entry_at_the_bodys_path_is_the_plants_number():
     J = arm_evaluator()
-    with pytest.raises(ValueError, match="'X.field.system.l2' is 'plant.l2'"):
-        J.program(wrt=["X.field.system.l2"])
+    at_body = J.program(wrt=["X.field.system.l2"])
+    at_plant = J.program(wrt=["plant.l2"])
+    z = np.array([1.1])
+    np.testing.assert_allclose(at_body.J(z), at_plant.J(z))
 
 
 def test_a_body_on_a_copy_of_the_plant_keeps_its_own_numbers():
     model = copy.deepcopy(TwoLinkArm())
     model.params["l2"] = 1.1
     J = arm_evaluator(arm_problem(body_system=model))
-    assert ("plant",) not in J.shared_params.values()
+    tree = J.params
+    assert tree["X"]["field"]["system"] is not tree["plant"]
 
     # The plant's l2 does not reach the body: the margin reads the copy's 1.1
     p = copy.deepcopy(J.params)
     p["plant"]["l2"] = 0.9
     np.testing.assert_allclose(J.evaluate(p).feasibility_margin, [0.1], atol=1e-9)
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_a_parameter_jacobian_reads_the_shared_number_once(backend):
+    # ẍ = −k x − k x: the cart's spring and the law's, one dict
+    spring = {"k": 1.0}
+    evaluator = (SpringLaw(spring) @ SpringCart(spring)).compile(backend=backend)
+    x = np.array([1.0, 0.0])
+    jacobian = evaluator.jacobian("f", "params", x, np.zeros(0), 0.0, evaluator.params)
+
+    # ∂ẍ/∂k = −2 x at either path
+    for path in (("plant", "spring", "k"), ("controller", "spring", "k")):
+        np.testing.assert_allclose(np.ravel(lookup(jacobian, path)), [0.0, -2.0])
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_a_simulators_tree_holds_a_shared_spring_once(backend):
+    from minilink.simulation.simulator import Simulator
+
+    # A law and a cart holding one spring, simulated
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.x0 = np.array([1.0, 0.0])
+    loop = SpringLaw(spring) @ cart
+    sim = Simulator(
+        loop, x0=np.array([1.0, 0.0]), tf=1.0, dt=0.001, solver="rk4", backend=backend
+    )
+
+    # The tree holds the spring once: an edit at the plant reaches the law, ẍ = −2 k x
+    p = sim.params
+    assert isinstance(p, ParamTree)
+    assert p["controller"]["spring"] is p["plant"]["spring"]
+    p = with_leaf(p, "plant.spring.k", 2.0)
+    assert p["controller"]["spring"] is p["plant"]["spring"]
+    traj = sim.solve(params=p)
+    np.testing.assert_allclose(traj.x[0, -1], np.cos(2.0), atol=1e-4)
+
+    # The spring given as two dicts: refused
+    bad = copy.deepcopy(sim.params)
+    bad["controller"]["spring"] = {"k": 2.0}
+    with pytest.raises(ValueError, match="one dict"):
+        sim.solve(params=bad)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_compiled_evaluators_gradient_and_family_read_the_spring_once():
+    jax = pytest.importorskip("jax")
+    spring = {"k": 1.0}
+    loop = SpringLaw(spring) @ SpringCart(spring)
+    ev = loop.compile(backend="jax")
+    x = np.array([1.0, 0.0])
+
+    # ∂ẍ/∂k = −2 x: the total, read at either path
+    g = jax.grad(lambda p: ev.f(x, np.zeros(0), 0.0, p)[1])(ev.params)
+    np.testing.assert_allclose(g["plant"]["spring"]["k"], -2.0)
+    assert g["controller"]["spring"] is g["plant"]["spring"]
+
+    # A family on k: each member's spring one dict, x(1) = cos(√(2k))
+    ks = np.array([0.5, 2.0])
+    xs = ev.rollout_batch(
+        np.tile(x, (2, 1)),
+        t0=0.0,
+        dt=0.002,
+        n_steps=500,
+        params=with_leaf(ev.params, "plant.spring.k", ks),
+    )
+    np.testing.assert_allclose(xs[:, -1, 0], [np.cos(1.0), np.cos(2.0)], atol=1e-4)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_random_problems_solve_at_an_edited_tree_plans_on_the_edit():
+    pytest.importorskip("jax")
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    problem = cart_problem(distributions={"plant": {"m": Uniform(0.9, 1.1)}})
+    planner = TrajectoryOptimizationPlanner(
+        problem, n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+    # m set by hand drops its law: the plan is the deterministic problem's at the edit
+    p = copy.deepcopy(planner.params)
+    p["plant"]["m"] = 2.0
+    p["plant"]["k"] = 3.0
+    sol = planner.solve(params=p)
+
+    det_sol = TrajectoryOptimizationPlanner(
+        cart_problem(), n_steps=5, backend="jax", options={"maxiter": 10}
+    ).solve(params=p)
+    np.testing.assert_allclose(sol.trajectory.x, det_sol.trajectory.x, atol=1e-6)
+
+
+def test_a_tuned_number_named_with_slashes_moves_the_failure_charge():
+    # A nested box's path written "plant/k" is the path "plant.k"
+    J = cart_evaluator(cart_problem(penalize_failure=True), backend="numpy")
+    z = np.array([3.0])
+    np.testing.assert_allclose(
+        J.program(wrt=["plant/k"]).J(z), J.program(wrt=["plant.k"]).J(z)
+    )
+
+
+def test_a_number_set_in_a_solves_tree_drops_its_own_law_only():
+    from minilink.planning.planner import problem_with
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+        planner_parts,
+    )
+
+    def solved(problem, edit):
+        own = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").params
+        tree, _ = planner_parts(copy.deepcopy(own))
+        edit(tree)
+        return problem_with(problem, tree, own)
+
+    laws = {"plant": {"m": Uniform(0.9, 1.1), "k": Uniform(2.5, 3.5)}}
+    problem = cart_problem(distributions=laws)
+
+    # The tree as it is: every law stays
+    assert solved(problem, lambda tree: None).distributions == laws
+
+    # m set by hand: its law goes, the law on k stays
+    copy_at_m = solved(problem, lambda tree: tree["plant"].update(m=2.0))
+    assert copy_at_m.distributions == {"plant": {"k": laws["plant"]["k"]}}
+    assert copy_at_m.sys.params["m"] == 2.0
+
+    # A law written at the limit's path is the plant's number: setting it drops it
+    at_limit = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
+    assert (
+        solved(at_limit, lambda tree: tree["plant"].update(k=4.0)).distributions == {}
+    )
 
 
 @pytest.mark.optional
@@ -882,3 +1036,271 @@ def test_a_body_on_a_catalog_arm_reads_its_link_lengths_on_jax():
     ]
     np.testing.assert_allclose(margins[1], margins[0], rtol=1e-12)
     np.testing.assert_allclose(margins[0], [2.2495], atol=1e-4)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_random_problems_planner_reads_an_edit_at_the_limits_path():
+    pytest.importorskip("jax")
+
+    # A law on the plant: the planner's tree holds the plant at the law's mean
+    problem = cart_problem(distributions={"plant": {"m": Uniform(0.9, 1.1)}})
+    pv = cart_planner(problem).compile()
+
+    # k written at the limit's path is the plant's k: the face reads it at both
+    p = pv.params
+    p["U"]["field"]["k"] = 3.0
+    face = pv.merged(p)
+    assert face["U"]["field"] is face["plant"]
+    assert face["plant"]["k"] == 3.0
+
+
+def test_assigning_a_tree_writes_numbers_in_place_and_keeps_one_dict():
+    spring = {"k": 1.0}
+    cart, law = SpringCart(spring), SpringLaw(spring)
+    loop = law @ cart
+    assert isinstance(loop.params, ParamTree)
+
+    # A tree edited from a copy: every holder, and the part itself, read the new k
+    p = copy.deepcopy(loop.params)
+    p["plant"]["spring"]["k"] = 4.0
+    loop.params = p
+    assert law.params["spring"] is cart.params["spring"] is spring
+    assert spring["k"] == 4.0
+
+    # A leaf's own assignment writes into the dict it holds
+    cart.params = {"spring": {"k": 5.0}}
+    assert law.params["spring"] is spring and spring["k"] == 5.0
+
+    # A tree giving the shared part as two dicts is refused before any write
+    split = copy.deepcopy(loop.params)
+    split["controller"]["spring"] = {"k": 9.0}
+    with pytest.raises(ValueError, match="hold one part"):
+        loop.params = split
+    assert spring["k"] == 5.0
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_every_evaluator_verb_refuses_a_shared_part_given_as_two_dicts(backend):
+    spring = {"k": 1.0}
+    evaluator = (SpringLaw(spring) @ SpringCart(spring)).compile(backend=backend)
+    x, u = np.array([1.0, 0.0]), np.zeros(0)
+    split = copy.deepcopy(evaluator.params)
+    split["controller"]["spring"] = {"k": 4.0}
+
+    calls = (
+        lambda p: evaluator.f(x, u, 0.0, p),
+        lambda p: evaluator.jacobian("f", "params", x, u, 0.0, p),
+        lambda p: evaluator.rollout_batch(
+            np.tile(x, (2, 1)), t0=0.0, dt=0.01, n_steps=3, params=p
+        ),
+    )
+    for call in calls:
+        call(evaluator.params)
+        with pytest.raises(ValueError, match="hold one part"):
+            call(split)
+
+
+class Damped(DynamicSystem):
+    """``ẍ = −k x − w · x``: a family on ``k`` beside a vector leaf ``w``."""
+
+    def __init__(self):
+        super().__init__(state_dim=2, input_dim=1, output_dim=2)
+        self.params = {"w": np.array([1.0, 0.5]), "k": 1.0}
+
+    def f(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(x, u)
+
+        k = params["k"]
+        w = params["w"]
+
+        ddx = -k * x[0] - xp.sum(w * x)
+        dx = xp.stack([x[1], ddx])
+
+        return dx
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_family_finds_its_batch_axis_by_path_in_any_key_order():
+    pytest.importorskip("jax")
+    evaluator = Damped().compile(backend="jax")
+    x0s = np.tile([1.0, 0.0], (2, 1))
+    ks = np.array([1.0, 4.0])
+
+    # The family on k, the tree's keys in another order than the compiled one
+    given = {"k": ks, "w": np.array([1.0, 0.5])}
+    xs = evaluator.rollout_batch(x0s, n_steps=50, dt=0.01, params=given)
+    for i, k in enumerate(ks):
+        single = evaluator.rollout(
+            x0s[i], np.zeros((50, 1)), 0.0, 0.01, {"w": given["w"], "k": float(k)}
+        )
+        np.testing.assert_allclose(np.asarray(xs[i]), np.asarray(single), atol=1e-12)
+
+
+# Every tool: its tree a ParamTree, the shared part one dict, its entry refusing a split
+
+
+def spring_loop():
+    """A law and a cart holding one spring: a diagram whose two blocks share a part."""
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.x0 = np.array([1.0, 0.0])
+    return SpringLaw(spring) @ cart
+
+
+def tools():
+    """``{name: (tree, entry)}``: each tool's tree and the call that takes a tree back."""
+    from minilink.planning import RRTPlanner
+    from minilink.planning.environment import RolloutEnvironment
+    from minilink.planning.planner import planner_at
+    from minilink.simulation.simulator import Simulator
+
+    problem = cart_problem()
+    stepped = problem.discretize(0.1)
+    J = cart_evaluator(problem)
+    rrt = RRTPlanner(cart_problem())
+    loop = spring_loop()
+    sim = Simulator(loop, tf=0.1, dt=0.01)
+    evaluator = spring_loop().compile()
+    env = RolloutEnvironment(cart_problem(), dt=0.1, reward="stage", backend="numpy")
+    x, u = np.array([1.0, 0.0]), np.zeros(0)
+
+    def assign(holder):
+        def entry(tree):
+            holder.params = tree
+
+        return entry
+
+    return {
+        "problem": (problem.params, assign(problem)),
+        "step problem": (stepped.params, assign(stepped)),
+        "evaluator J": (J.params, J),
+        "host planner": (rrt.params, lambda tree: planner_at(rrt, tree)),
+        "diagram": (loop.params, assign(loop)),
+        "simulator": (sim.params, lambda tree: sim.solve(params=tree)),
+        "compiled evaluator": (
+            evaluator.params,
+            lambda tree: evaluator.f(x, u, 0.0, tree),
+        ),
+        "RL environment": (env.nominal_tree, None),
+    }
+
+
+@pytest.mark.parametrize("name", list(tools()))
+def test_every_tool_holds_a_shared_part_once_and_refuses_it_split(name):
+    tree, entry = tools()[name]
+    assert isinstance(tree, ParamTree)
+
+    # The shared part: one dict, and an edit at either path one write
+    pairs = held_twice(tree)
+    assert pairs, "the tool's problem shares a part"
+    first, other = pairs[0]
+    assert lookup(tree, first) is lookup(tree, other)
+    key = next(k for k, v in lookup(tree, first).items() if not isinstance(v, dict))
+    edited = with_leaf(tree, (*other, key), np.asarray(7.0))
+    assert lookup(edited, (*first, key)) == 7.0
+
+    # The tool's entry takes its own tree, and refuses the part given as two dicts
+    if entry is None:
+        return
+    entry(copy.deepcopy(tree))
+    split = copy.deepcopy(tree)
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        entry(split)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+@pytest.mark.parametrize("planner_kind", ["trajectory", "mppi"])
+def test_a_compiled_planners_tree_and_face_hold_a_shared_part_once(planner_kind):
+    pytest.importorskip("jax")
+    from minilink.planning import MPPIPlanner
+
+    if planner_kind == "trajectory":
+        planner = cart_planner()
+    else:
+        cart = Cart()
+        cart.inputs["u"].lower = np.array([-5.0])
+        cart.inputs["u"].upper = np.array([5.0])
+        X = OutputField(cart, "spring", "F").as_set(upper=10.0)
+        problem = PlanningProblem(
+            cart,
+            x0=np.zeros(2),
+            cost=QuadraticCost.from_system(cart),
+            horizon=0.5,
+            X=X,
+            U=cart.input_box,
+        )
+        planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8)
+    face = planner.compile()
+
+    for tree in (planner.params, face.params):
+        assert isinstance(tree, ParamTree)
+        first, other = held_twice(tree)[0]
+        assert lookup(tree, first) is lookup(tree, other)
+
+    split = copy.deepcopy(face.params)
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        face.merged(split)
+
+
+class SampledSpringLaw(NativeSampledSystem):
+    """``u = −k y₀`` every 0.01 s, ``k`` the cart's spring: a native sampled law sharing a part."""
+
+    def __init__(self, spring):
+        super().__init__(
+            0, sample_period=0.01, input_dim=2, output_dim=1, y_dependencies=("u",)
+        )
+        self.params = {"spring": spring}
+
+    def update(self, x, u, t, params=None):
+        return x
+
+    def h(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(u)
+
+        k = params["spring"]["k"]
+
+        y = xp.stack([-k * u[0]])
+
+        return y
+
+
+def test_every_holder_writes_an_assigned_tree_in_place():
+    # A native sampled law and a cart holding one spring: still one dict after the loop's
+    spring = {"k": 1.0}
+    cart, law = SpringCart(spring), SampledSpringLaw(spring)
+    loop = law @ cart
+    p = copy.deepcopy(loop.params)
+    p["plant"]["spring"]["k"] = 2.0
+    loop.params = p
+    assert law.params["spring"] is cart.params["spring"] is spring
+    assert spring["k"] == 2.0
+
+    # A sum cost whose two terms hold one cart refuses the cart given as two dicts
+    cart = Cart()
+    cost = (
+        OutputField(cart, "power", "P").as_cost()
+        + OutputField(cart, "spring", "F").as_cost()
+    )
+    split = copy.deepcopy(cost.params)
+    first, other = held_twice(cost.params)[0]
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        cost.params = split
+
+
+def test_a_law_standing_for_a_vector_number_is_assigned_to_a_diagram():
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.params["w"] = np.zeros(2)
+    loop = SpringLaw(spring) @ cart
+    p = copy.deepcopy(loop.params)
+    p["plant"]["w"] = Uniform(np.zeros(2), np.ones(2))
+    loop.params = p
+    assert isinstance(cart.params["w"], Uniform)
