@@ -108,7 +108,9 @@ class Planner(ABC):
         """
         method = {name: getattr(self, name) for name in self.number_names}
 
-        return {**self.problem.parts_view(), "method": method, "seed": self.seed}
+        return ParamTree(
+            {**self.problem.parts_view(), "method": method, "seed": self.seed}
+        )
 
     def build_kwargs(self) -> dict:
         """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""

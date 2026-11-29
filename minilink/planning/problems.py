@@ -1173,7 +1173,7 @@ def at_design_point(tree, plant):
     numbers) keeps the tree as it is.
     """
     if plant is None:
-        return tree
+        return ParamTree(tree)
 
     return merge_tree(tree, {"plant": plant})
 
