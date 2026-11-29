@@ -284,9 +284,9 @@ Four rounds of independent reviews, fourteen reviewers in all, each reproducing 
 
 The rulings: the tie at entry; the first path in the order plant, cost, sets, other blocks,
 for the table only; an item edit of a deep copy lands at every path, and `with_leaf` stays an
-internal edit along one path; `wrt`, laws and ports name the first path; no value check, the first path wins; `planner.params`
-live; the `Simulator` out of scope; the words "first path" and "other paths". They supersede
-the 2026-11-28 rulings (the `Link` marker, `planner.params` a value tree, `J`'s root reordered)
-the first 2026-11-29 ruling that refused an edit at another path, and the later one that made
+internal edit along one path; `wrt`, laws and ports name the first path; no value check, the
+first path wins; `planner.params` live; the `Simulator` out of scope; the words "first path"
+and "other paths". They supersede the 2026-11-28 rulings (the `Link` marker, `planner.params`
+a value tree, `J`'s root reordered), the first 2026-11-29 ruling that refused an edit at another path, and the later one that made
 `with_leaf` keep the sharing (`with_leaf` is internal, and every path it writes is a first
 path).
