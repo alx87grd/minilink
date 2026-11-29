@@ -13,6 +13,7 @@ from minilink.blocks.sources import TrajectorySource
 from minilink.core.params import (
     ParamTree,
     checked,
+    first_path,
     flatten,
     lookup,
     map_leaves,
@@ -568,18 +569,42 @@ def problem_with(problem, params, reference):
     merged = merge_known(problem.parts_view(), params)
     copy = deepcopy(problem)
     copy.params = merged
-    copy.distributions = laws_kept(problem.distributions, params, reference)
+    copy.distributions = laws_kept(
+        problem.distributions, params, reference, problem.parts_view()
+    )
 
     return copy
 
 
-def laws_kept(laws, params, reference):
-    """The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is no longer drawn."""
+def laws_kept(laws, params, reference, view):
+    """
+    The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is no longer drawn.
+
+    A law's number is read at its first path in the problem's ``view`` (the
+    plant's, for a law written at a limit's path); a number the tool's tree does
+    not hold (a box lowered to the program's bounds) is not set by it, and its
+    law stays.
+    """
     kept = {}
     for path, law in flatten(laws):
-        given = np.asarray(lookup(params, path))
-        own = np.asarray(lookup(reference, path))
+        number = first_path(view, path)
+        if not holds_path(params, number):
+            set_leaf(kept, path, law)
+            continue
+        given = np.asarray(lookup(params, number))
+        own = np.asarray(lookup(reference, number))
         if given.shape == own.shape and np.array_equal(given, own):
             set_leaf(kept, path, law)
 
     return kept
+
+
+def holds_path(tree, path):
+    """Whether ``tree`` has an entry at every key of ``path``."""
+    node = tree
+    for key in path:
+        if not isinstance(node, dict) or key not in node:
+            return False
+        node = node[key]
+
+    return True

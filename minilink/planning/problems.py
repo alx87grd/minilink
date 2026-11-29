@@ -21,6 +21,7 @@ from minilink.core.inspect import (
 from minilink.core.options import caller_stacklevel
 from minilink.core.params import (
     ParamTree,
+    first_path,
     flatten,
     lookup,
     merge_tree,
@@ -1060,10 +1061,11 @@ def stream_of(key, name):
 
 
 def with_law_draws(tree, laws, key, n):
-    """The tree with each law's leaf drawn ``n`` times in its number's shape, from the stream named by its path (copied along the path)."""
+    """The tree with each law's leaf drawn ``n`` times in its number's shape, from the stream named by its number's first path (:func:`first_path`: one stream wherever the law is written), copied along the path."""
     for path, law in flatten(laws):
         nominal = np.shape(lookup(tree, path))
-        values = law.sample(stream_of(key, ".".join(path)), n)
+        name = ".".join(first_path(tree, path))
+        values = law.sample(stream_of(key, name), n)
         tree = with_leaf(tree, path, values.reshape((n, *nominal)))
 
     return tree

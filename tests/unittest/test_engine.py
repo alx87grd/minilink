@@ -318,7 +318,7 @@ def test_pack_and_unpack_round_trip():
     assert params["controller"]["Kp"].tolist() == [3.0]
     assert params["x0"].tolist() == [0.1, 0.2]
     assert params["controller"]["Kd"].tolist() == [8.0]
-    with pytest.raises(KeyError, match="no leaf"):
+    with pytest.raises(KeyError, match="names no number"):
         pe.pack(pe.params, ["controller.K"])
 
 

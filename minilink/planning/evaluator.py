@@ -324,6 +324,7 @@ class ProblemEvaluator:
 
         base = self.merged(params)
         require_named_once(base, wrt)
+        require_undrawn(base, wrt, self.problem.distributions)
         z0 = self.pack(base, wrt)
         key, n_trials = self.draws_of(key, n_trials)
         rows = declared_rows(self.problem)
@@ -1282,6 +1283,18 @@ def box_of(bounds, wrt, base):
         upper.append(np.full(size, np.inf) if hi is None else np.broadcast_to(hi, size))
 
     return np.concatenate(lower).astype(float), np.concatenate(upper).astype(float)
+
+
+def require_undrawn(base, wrt, laws):
+    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value."""
+    drawn = {number_of(base, path): ".".join(path) for path, _ in flatten(laws)}
+    for path in wrt:
+        law = drawn.get(number_of(base, path))
+        if law is not None:
+            raise ValueError(
+                f"{path!r} is drawn by the law at {law!r}: each trial draws it, so "
+                "it cannot be tuned; tune it on the problem without that law"
+            )
 
 
 def require_bounds_in_wrt(bounds, wrt, base):
