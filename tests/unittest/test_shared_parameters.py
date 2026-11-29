@@ -214,7 +214,30 @@ def test_an_entry_named_through_another_path_is_refused():
     with pytest.raises(ValueError, match="'cost.FieldCost.field.k' is 'plant.k'"):
         J.program(wrt=["plant.k"], bounds={"cost.FieldCost.field.k": (0.0, 2.0)})
     with pytest.raises(ValueError, match=re.escape(message)):
+        J.unpack(np.array([3.0]), ["U.field.k"])
+    with pytest.raises(ValueError, match=re.escape(message)):
+        J.pack(J.params, ["U.field.k"])
+    with pytest.raises(ValueError, match=re.escape(message)):
         cart_problem(distributions={"U": {"field": {"k": Uniform(0.5, 1.5)}}})
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_a_program_on_a_plant_leaf_charges_a_failure_at_the_costs_moved_numbers(
+    backend,
+):
+    # Finite boxes and the failure switch: the failure charge reads the cost's k
+    problem = cart_problem(penalize_failure=True)
+    problem.sys.inputs["u"].lower = np.array([-5.0])
+    problem.sys.inputs["u"].upper = np.array([5.0])
+    problem.sys.state.lower = np.array([-10.0, -10.0])
+    problem.sys.state.upper = np.array([10.0, 10.0])
+    J = cart_evaluator(problem, backend=backend)
+
+    # plant.k moves the cost's copy: the program and J read the same charge
+    program = J.program(wrt=["plant.k"])
+    direct = J(with_leaf(J.params, "plant.k", np.asarray(3.0)))
+    np.testing.assert_allclose(program.J(np.array([3.0])), direct, rtol=1e-12)
+    np.testing.assert_allclose(direct, 441.4993, atol=1e-4)
 
 
 def test_a_law_at_another_path_is_refused_on_a_step_problem_too():
@@ -835,3 +858,27 @@ def test_a_body_on_a_copy_of_the_plant_keeps_its_own_numbers():
     p = copy.deepcopy(J.params)
     p["plant"]["l2"] = 0.9
     np.testing.assert_allclose(J.evaluate(p).feasibility_margin, [0.1], atol=1e-9)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_body_on_a_catalog_arm_reads_its_link_lengths_on_jax():
+    pytest.importorskip("jax")
+    from minilink.dynamics.catalog.manipulators.arms import TwoLinkManipulator
+    from minilink.planning import Scene, Sphere, mount
+    from minilink.planning.spatial.collision import disc
+
+    arm = TwoLinkManipulator()
+    body = mount(disc(0.1), on=arm, frame="link1")
+    X = Scene(obstacles=[Sphere((2.5, 0.0), 0.2)]).clearance_field(body).as_set()
+    cost = QuadraticCost.from_system(arm)
+    problem = PlanningProblem(arm, x0=np.zeros(4), cost=cost, X=X, horizon=0.2)
+
+    # The arm's frames on the tree's numbers, traced on JAX: both backends agree
+    hold = Step(final_value=np.zeros(2), step_time=0.0)
+    margins = [
+        problem.compile(hold, dt=0.05, backend=backend).evaluate().feasibility_margin
+        for backend in ("numpy", "jax")
+    ]
+    np.testing.assert_allclose(margins[1], margins[0], rtol=1e-12)
+    np.testing.assert_allclose(margins[0], [2.2495], atol=1e-4)

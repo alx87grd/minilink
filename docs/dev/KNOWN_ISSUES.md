@@ -51,6 +51,18 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 - **Fix:** none planned: `with_leaf` is an internal edit along one path, and no real diagram
   needs it on a shared part.
 
+### On a random problem, a planner ignores an edit at a limit's copy of the plant's numbers
+- **Symptom:** a trajectory-optimization planner on a problem with a law on the plant plans on
+  the plant at the law's mean, a new dict at `"plant"`, while a limit on the plant's output
+  (`OutputField(cart, "power", "P").as_input_set(upper=5.0)`) still holds the plant's own
+  numbers. In `p = copy.deepcopy(planner.params)`, `p["U"]["field"]["k"] = 3.0` is then not
+  read (the plan reads `plant.k`, still 1.0), with no message; on a problem with no law the
+  same edit lands. Reproduced on a cart `m ẍ = u` with the power `P = k u ẋ`, a law
+  `Uniform(0.9, 1.1)` on `plant.m`, direct collocation on JAX.
+- **Workaround:** edit the plant's numbers at the plant: `p["plant"]["k"] = 3.0`.
+- **Fix:** waits on the design question "One home for a shared number": a limit that reads
+  the plant's numbers instead of holding them has no second copy to edit.
+
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** `RRTStarPlanner(problem, seed=0, max_iterations=300).solve(evaluate=True)` on
   the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "dt must be
