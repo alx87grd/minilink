@@ -34,6 +34,8 @@ as the maintainer would and logged in the run's record.
 | Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which demos and features stay; nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the MPC-tuning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
+| `planner.params` a copy on every problem, as every tool's tree | A6.15 | v0.4 | keep the two cases (live, a copy with a law on the plant) or a copy always (§1.1) |
+| `ParamTree` and `with_leaf` public, a saved tree read back | A6.16 | v0.4 | export them with a documented reload, or keep editing the tool's own tree the only route (§1.1) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
 | One owner per rule, its two public items | S65 | v0.4 | one set of Monte Carlo defaults for `evaluate` and the planners' evidence; one empty-cache rule for the `compute_*` facades (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
@@ -133,19 +135,57 @@ mechanical names (S32, §2). What is left:
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
-- [ ] **One home for each shared number** (A6; in review on `dev-one-dict`): a part two
+- [ ] **One home for each shared number** (A6; landed on `dev-alex`, d25c7ea7): a part two
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
-  path to a number is that number; [shared-parameters.md](shared-parameters.md) (its §7 the
-  status). Done when the maintainer merges it.
+  path to a number is that number; [shared-parameters.md](shared-parameters.md). The
+  review of the landed system (2026-11-29) left these rows, each done with a test:
+  - *Wrong numbers, silently* (KNOWN_ISSUES, "Parameter trees"):
+    - the design point reads a law at any path of the plant's number, not only under
+      `plant` (`nominal_plant_params`), and the RL environment accepts such a law (A6.1);
+    - dynamic programming and RRT read their limits at the design point, as their dynamics
+      do (A6.2);
+    - the split refusal lives in `require_complete`, so a composite set or cost refuses a
+      shared part given as two dicts, and the four setters drop their extra merge (A6.3);
+    - an assignment that swaps an object's own subtrees reads every entry before it
+      writes (`written_in_place`) (A6.4).
+  - *Regressions against the merged design*:
+    - a path that names no number, or a whole part, is refused naming the path
+      (`number_of` through `lookup`), for `wrt` and MPC ports (A6.5);
+    - `ParamTree` registers with keyed paths, so `keystr` and path-based masks read
+      `['U']['field']['k']`, not a flat index (A6.6).
+  - *Speed*: one walk at a tool's entry (the completeness and split checks together, then
+    `canonical_tree`), so `J(q)` on JAX returns to its 135 µs from 180 µs, and `ev.f` to
+    21 µs from 26 µs (Pendulum, warm, median of 300 and 2000) (A6.7).
+  - *Messages and docs*:
+    - the split refusal names its three causes and their remedies: a part's dict
+      replaced at one path, a plain dict given to a JAX transform, a tree read back from
+      JSON (A6.8);
+    - `PlanningProblem.params`' docstring drops the partial assignment it shows, and
+      `Planner.params`' states the random plant's copy (A6.9);
+    - `Optimizer.params` is a `ParamTree`; a bound named at another path of a tuned
+      number is refused naming the `wrt` path (A6.10);
+    - a tree built before JAX is imported reaches JAX as a `ParamTree` (registration
+      when the tree is flattened or copied, not only built) (A6.11).
+  - *Simpler, names and behaviour kept* (about −90 lines, under the seeded baseline):
+    - the compile plan carries its snapshot, `every_subsystem` and `record_copies` go:
+      a sink's numbers read from `params_snapshot` (A6.12);
+    - the seven `ParamTree(...)` wraps whose tree is re-rooted before any transform go;
+      the three helpers that drop `method` and `seed` become one; `NativeSampledSystem`
+      holds its numbers through `own_params`; the evaluator's pairs one cached property;
+      registration from one place; module order, `written_in_place` renamed
+      `write_in_place`, the dead `require_complete_part` removed (A6.13);
+    - the contract test asserts that every composite's and tool's `.params` is a
+      `ParamTree` (A6.14).
+  - **[ask]** `planner.params` a copy on every problem, as every other tool's tree (today
+    live, a copy only with a law on the plant); options: keep the two cases, or a copy
+    always (an in-place edit of `planner.params` no longer changes the problem) (A6.15).
+  - **[ask]** `ParamTree` and `with_leaf` exported, with a documented way to read a saved
+    tree back; options: export them, or keep "edit the tool's own tree" the only route
+    (A6.16).
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
-- [ ] **The compiled diagram's sink copy from the compile snapshot** (A6's follow-up): a
-  sink's numbers read from the compile snapshot (`params_snapshot`, `core/compile/plan.py`)
-  in place of `every_subsystem`'s memo of the compiled copies
-  (`core/compile/evaluators/base.py`). Done when its seeded baseline and `sim.params`' key
-  order are unchanged.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step, V1 step 8):
   - the robust-tuning and identification demos run on the export;
