@@ -33,6 +33,7 @@ from minilink.core.compile.plan import (
     NOMINAL,
 )
 from minilink.core.params import (
+    ParamTree,
     canonical_tree,
     flat_leaves,
     is_tracer,
@@ -196,6 +197,8 @@ class Evaluator(JacobianMixin):
                 )
                 cache[key] = fn
             return fn(x0s, u_seq, *shared)
+        if not isinstance(params, ParamTree):
+            params = ParamTree(params)
         axes = self.params_batch_axes(params, batch)
         leaves, treedef = jax.tree_util.tree_flatten(axes, is_leaf=lambda a: a is None)
         key = (tag, u_axis, str(treedef), tuple(leaves))
@@ -450,7 +453,7 @@ class ContinuousEvaluator(Evaluator):
 
 def subsystems_params(diagram, frozen):
     """A diagram's parameters now, by the block ids its compiled tree holds."""
-    return {sys_id: diagram.subsystems[sys_id].params for sys_id in frozen}
+    return ParamTree({sys_id: diagram.subsystems[sys_id].params for sys_id in frozen})
 
 
 def every_subsystem(frozen, diagram):
@@ -473,7 +476,7 @@ def every_subsystem(frozen, diagram):
     }
     frozen.update(copy.deepcopy(sinks, memo))
 
-    return frozen
+    return ParamTree(frozen)
 
 
 def record_copies(original, copied, memo):

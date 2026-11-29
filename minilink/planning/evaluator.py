@@ -1301,7 +1301,10 @@ def paths_of(wrt):
 
 def tunes(wrt, name):
     """Whether ``wrt`` names ``name`` or a leaf under it (``"cost"``, ``"cost.Q"``)."""
-    return any(path == name or path.startswith(name + ".") for path in wrt)
+    return any(
+        dot == name or dot.startswith(name + ".")
+        for dot in (path.replace("/", ".") for path in wrt)
+    )
 
 
 def trial_seeds(loop, key, n_trials):

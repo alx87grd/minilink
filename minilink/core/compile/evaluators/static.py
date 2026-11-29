@@ -8,6 +8,7 @@ from minilink.core.backends import BACKEND_JAX
 from minilink.core.compile.evaluators.base import Evaluator, outputs_from_ports
 from minilink.core.compile.evaluators.compiled import body_of, compiled
 from minilink.core.compile.evaluators.dynamic import check_leaf_traces
+from minilink.core.params import ParamTree
 from minilink.core.system import DynamicSystem, System
 
 ###############################################################################
@@ -25,7 +26,7 @@ class StaticEvaluator(Evaluator):
             raise TypeError(f"static evaluator requires n=0, got n={system.n}")
         super().__init__(0, system.m, system.p, backend, system.u_nominal)
         self._system = system
-        self._frozen_params = copy.deepcopy(system.params)
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
         self.params_reader = lambda: system.params
 
         if backend == BACKEND_JAX:
