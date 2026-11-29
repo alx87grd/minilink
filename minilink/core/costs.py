@@ -9,7 +9,6 @@ from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_p
 from minilink.core.params import (
     ParamTree,
     held_params,
-    merge_known,
     own_params,
     param_view,
     require_complete,
@@ -402,7 +401,6 @@ class SumCost(CostFunction):
         # The whole tree checked before the first write, a part two terms hold given as
         # one dict
         require_complete(value, self.params)
-        value = merge_known(self.params, value)
         for term_id, term_params in value.items():
             self.terms[term_id].params = term_params
 

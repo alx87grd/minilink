@@ -246,6 +246,122 @@ def test_a_law_at_a_limits_path_draws_the_plant_too():
         assert np.ptp(tree["plant"]["k"]) > 0.01
 
 
+def test_a_law_at_a_limits_path_is_the_plants_law_at_the_design_point():
+    from minilink.planning.environment import RolloutEnvironment
+    from minilink.planning.problems import nominal_plant_params
+    from minilink.planning.step_model import step_model_of
+
+    at_plant = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    at_limit = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
+
+    # The design point: the plant at the law's mean k = 3, as problem.nominal() reads
+    assert nominal_plant_params(at_limit)["k"] == 3.0
+    assert at_limit.nominal().sys.params["k"] == 3.0
+    model = step_model_of(at_limit, 0.1)
+    assert model.params["plant"]["k"] == 3.0 == model.params["U"]["field"]["k"]
+
+    # The RL episode draws it as the plant's law
+    envs = [
+        RolloutEnvironment(problem, dt=0.1, reward="stage", backend="numpy")
+        for problem in (at_plant, at_limit)
+    ]
+    draws = [env.sample_params(7) for env in envs]
+    assert draws[1]["plant"]["k"] == draws[0]["plant"]["k"]
+    assert "randomized params ['k']" in envs[1].describe()
+    x, u = np.array([0.0, 1.0]), np.array([1.0])
+    rewards = [env.step(x, u, 0.0, None, d)[2] for env, d in zip(envs, draws)]
+    assert rewards[0] == rewards[1]
+
+
+def boxed_cart_problem(k_law=None):
+    """The cart in a box under |u| ≤ 2 and P = k u ẋ ≤ 5, toward x ≥ 1."""
+    from minilink.core.sets import BoxSet
+
+    cart = Cart()
+    cart.inputs["u"].lower = np.array([-2.0])
+    cart.inputs["u"].upper = np.array([2.0])
+    power = OutputField(cart, "power", "P")
+    return PlanningProblem(
+        cart,
+        x0=np.zeros(2),
+        cost=QuadraticCost.from_system(cart),
+        horizon=1.0,
+        X=BoxSet([-2.0, -2.0], [2.0, 2.0]),
+        U=cart.input_box & power.as_input_set(upper=5.0),
+        Xf=BoxSet([1.0, -2.0], [2.0, 2.0]),
+        distributions=None if k_law is None else {"plant": {"k": k_law}},
+    )
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_dynamic_programmings_limits_read_the_design_point(backend):
+    from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
+
+    # The admissible pairs at k ~ U(2.5, 3.5): those of the plant at its mean k = 3
+    random_k = boxed_cart_problem(Uniform(2.5, 3.5))
+    fixed_k = boxed_cart_problem()
+    fixed_k.sys.params["k"] = 3.0
+    counts = [
+        np.sum(
+            StateSpaceGrid(
+                problem,
+                x_grid=(11, 11),
+                u_grid=(5,),
+                dt=0.1,
+                precompute_backend=backend,
+            ).action_ok
+        )
+        for problem in (random_k, fixed_k)
+    ]
+    assert counts[0] == counts[1] == 517
+
+
+def test_rrts_limits_read_the_design_point():
+    from minilink.planning import RRTPlanner
+    from minilink.planning.search.edge import Edge
+
+    # u = 2 at ẋ = 1: P = 6 > 5 at the law's mean k = 3, P = 2 at the live k = 1
+    edge = Edge(
+        states=np.array([[0.0, 1.0], [0.1, 1.2]]),
+        inputs=np.array([[2.0]]),
+        times=np.array([0.0, 0.1]),
+        cost=0.1,
+    )
+    assert not RRTPlanner(boxed_cart_problem(Uniform(2.5, 3.5))).edge_is_free(edge)
+    assert RRTPlanner(boxed_cart_problem()).edge_is_free(edge)
+
+
+def test_a_composite_set_refuses_a_shared_part_given_as_two_dicts():
+    car = Cart()
+    S = OutputField(car, "power").as_set(upper=5) & OutputField(car, "spring").as_set(
+        upper=3
+    )
+    tree = copy.deepcopy(S.params)
+    assert tree["FieldSet"]["field"] is tree["FieldSet_2"]["field"]
+    tree["FieldSet"]["field"]["m"] = 2.0
+    S.params = tree
+    assert car.params["m"] == 2.0
+
+    split = with_leaf(tree, "FieldSet_2.field", {"m": 3.0, "k": 1.0})
+    with pytest.raises(ValueError, match="hold one part"):
+        S.params = split
+    assert car.params["m"] == 2.0
+
+
+def test_an_assignment_swapping_two_subtrees_reads_them_before_writing():
+    from minilink.core.params import own_params
+
+    class Axles:
+        params = own_params()
+
+    axles = Axles()
+    axles.params = {"front": {"a": 1.0}, "rear": {"a": 2.0}}
+    front, rear = axles.params["front"], axles.params["rear"]
+    axles.params = {"front": axles.params["rear"], "rear": axles.params["front"]}
+    assert axles.params == {"front": {"a": 2.0}, "rear": {"a": 1.0}}
+    assert axles.params["front"] is front and axles.params["rear"] is rear
+
+
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_a_program_on_a_plant_leaf_charges_a_failure_at_the_costs_moved_numbers(
     backend,
@@ -1184,7 +1300,7 @@ def tools():
             evaluator.params,
             lambda tree: evaluator.f(x, u, 0.0, tree),
         ),
-        "RL environment": (env.nominal_tree, None),
+        "RL environment": (env.model_params, None),
     }
 
 

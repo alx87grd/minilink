@@ -23,8 +23,8 @@ from minilink.core.params import (
     ParamTree,
     flatten,
     lookup,
-    merge_known,
     merge_tree,
+    path_in,
     require_complete,
     require_named_once,
     set_leaf,
@@ -330,10 +330,6 @@ class PlanningProblem:
         require_roles(value, view)
         require_numbers(value or {})
         require_complete(value, view)
-
-        # A part two roles hold is one dict in the tree routed: each role writes the
-        # same numbers
-        value = merge_known(view, value)
 
         for role, entry in value.items():
             if role == "plant":
@@ -1153,7 +1149,7 @@ def nominal_plant_params(problem):
     is declared on it; the same numbers ``problem.nominal()`` plans with.
     """
     plant = problem.sys.realize(None) if problem.sys.is_random else None
-    means = problem.sample_params(None).get("plant")
+    means = plant_entries(problem.sample_params(None), problem.parts_view())
     if not means:
         return plant
 
@@ -1162,6 +1158,27 @@ def nominal_plant_params(problem):
     design = merge_tree(base, means)
 
     return design
+
+
+def plant_entries(tree, view):
+    """
+    The entries of ``tree`` (a draw, a law: leaves at paths of the problem's ``view``) on the plant's numbers, at their paths under ``"plant"``.
+
+    A number the plant holds is the plant's at any path: a law written at a
+    limit's path of the plant's ``k`` is a law on the plant's ``k``.
+    """
+    entries = {}
+    for path, leaf in flatten(tree):
+        inner = path_in(view, "plant", path)
+        if inner is not None:
+            set_leaf(entries, inner, leaf)
+
+    return entries
+
+
+def design_params(problem):
+    """The problem's tree at its design point (:func:`nominal_plant_params`): a set holding the plant reads it there too, as the plan's dynamics do."""
+    return at_design_point(problem.parts_view(), nominal_plant_params(problem))
 
 
 def at_design_point(tree, plant):

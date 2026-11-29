@@ -490,6 +490,8 @@ class DynamicProgrammingPlanner(Planner):
         params = model.params
         X = self.problem.X
         U = self.problem.U
+        X_params = params["X"]
+        U_params = params["U"]
         gamma = self.gamma
         INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
 
@@ -514,9 +516,9 @@ class DynamicProgrammingPlanner(Planner):
                 x_next, c = model.transition_at(x, u, t, params)
 
                 # If action is in allowable set
-                if U.contains(u, x, t):
+                if U.contains(u, x, t, U_params):
                     # If the next state is in X and on the grid (the table's domain)
-                    if X.contains(x_next, t) and grid.X.contains(x_next):
+                    if X.contains(x_next, t, X_params) and grid.X.contains(x_next):
                         # Estimated (interpolation) cost-to-go of the arrival state
                         # (the interpolator takes a batch of states: [0] is this one)
                         J_arrival = J_interpol(x_next)[0]
@@ -577,6 +579,8 @@ class DynamicProgrammingPlanner(Planner):
         U = self.problem.U
         tree = grid.model.params
         sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
         N = grid.n_nodes  # Number of nodes
         n = grid.n  # State dimension
         INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
@@ -601,8 +605,8 @@ class DynamicProgrammingPlanner(Planner):
             # An admissible action, and a successor in X and on the grid (the
             # table's domain)
             valid = (
-                U.contains(u, x, t)
-                and X.contains(x_next, t)
+                U.contains(u, x, t, U_params)
+                and X.contains(x_next, t, X_params)
                 and grid.X.contains(x_next)
             )
 

@@ -7,7 +7,7 @@ import numpy as np
 from minilink.core.costs import SampledCost, StepCost, box_samples
 from minilink.core.distributions import Distribution
 from minilink.core.inspect import repr_pretty
-from minilink.core.params import ParamTree, merge_known, require_complete
+from minilink.core.params import ParamTree, require_complete
 from minilink.core.sets import Set, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.planning.problems import (
@@ -203,10 +203,6 @@ class StepPlanningProblem:
         require_roles(value, view)
         require_numbers(value or {})
         require_complete(value, view)
-
-        # A part two roles hold is one dict in the tree routed: each role writes the
-        # same numbers
-        value = merge_known(view, value)
 
         for role, entry in value.items():
             if role == "plant":

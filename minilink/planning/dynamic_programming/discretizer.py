@@ -253,8 +253,10 @@ class StateSpaceGrid:
         """Build the successors of the step model and the input/state validity masks."""
         X = self.problem.X
         U = self.problem.U
-        sys_params = self.model.params["plant"]
-        set_params = None
+        tree = self.model.params
+        sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
         states = self.states
         inputs = self.inputs
         N = self.n_nodes
@@ -284,8 +286,8 @@ class StateSpaceGrid:
 
                 # Admissible input, and a successor in X and on the grid (the table's
                 # domain)
-                action_ok[s, a] = U.contains(u, x, t, set_params)
-                x_next_ok[s, a] = X.contains(xnext, t, set_params) and bool(
+                action_ok[s, a] = U.contains(u, x, t, U_params)
+                x_next_ok[s, a] = X.contains(xnext, t, X_params) and bool(
                     self.on_grid(xnext)
                 )
 
@@ -299,10 +301,12 @@ class StateSpaceGrid:
         N = self.n_nodes
         A = self.n_actions
         n = self.n
-        sys_params = self.model.params["plant"]
+        tree = self.model.params
+        sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
         X = self.problem.X
         U = self.problem.U
-        set_params = None
         verbose = self.verbose
 
         # The nodes, the actions and the grid's box, on device
@@ -325,8 +329,8 @@ class StateSpaceGrid:
 
             # Validity from the problem's sets and the grid: u ∈ U(x, t), x_next ∈ X(t)
             # and on the grid (the table's domain; off the grid is infeasible)
-            action_ok = jnp.all(U.margin(u, x, t, set_params) >= 0.0)
-            x_next_ok = jnp.all(X.margin(xnext, t, set_params) >= 0.0) & jnp.all(
+            action_ok = jnp.all(U.margin(u, x, t, U_params) >= 0.0)
+            x_next_ok = jnp.all(X.margin(xnext, t, X_params) >= 0.0) & jnp.all(
                 grid_box.margin(xnext) >= 0.0
             )
 

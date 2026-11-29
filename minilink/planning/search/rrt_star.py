@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from minilink.planning.planner import planner_at
+from minilink.planning.problems import design_params
 from minilink.planning.results import PlanningSolution
 from minilink.planning.search.extenders import KinodynamicExtender, SteeringExtender
 from minilink.planning.search.metric import euclidean
@@ -413,8 +414,9 @@ class RRTStarPlanner(RRTPlanner):
             None if best_goal_node is None else float(best_goal_node.cost_to_come)
         )
 
+        Xf_params = design_params(self.problem)["Xf"]
         for node in self.tree.nodes:
-            if not goal_region.contains(node.x):
+            if not goal_region.contains(node.x, 0.0, Xf_params):
                 continue
             if (
                 best_goal_node is None

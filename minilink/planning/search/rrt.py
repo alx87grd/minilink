@@ -17,7 +17,7 @@ from minilink.planning.planner import (
     planner_at,
     planner_evidence,
 )
-from minilink.planning.problems import PlanningProblem
+from minilink.planning.problems import PlanningProblem, design_params
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.search.extenders import KinodynamicExtender
 from minilink.planning.search.metric import euclidean
@@ -153,6 +153,7 @@ class RRTPlanner(Planner):
 
         rng = np.random.default_rng(self.seed)
         goal_region = self.goal_region()
+        Xf_params = design_params(self.problem)["Xf"]
         x0 = np.asarray(self.problem.x0, dtype=float)
 
         # The tree, rooted at the start
@@ -182,7 +183,7 @@ class RRTPlanner(Planner):
             n_iterations += 1
 
             # Stop at the first node inside the goal region
-            if goal_region.contains(node.x):
+            if goal_region.contains(node.x, 0.0, Xf_params):
                 reached_goal = True
                 self.solution_node = node
                 report("explore", n_iterations, reached_goal)
@@ -370,11 +371,12 @@ class RRTPlanner(Planner):
         """A state of ``X``: drawn from ``X`` itself, or by rejection from the sampling box."""
         problem = self.problem
         X = problem.X
+        X_params = design_params(problem)["X"]
 
         # A set that samples itself, when its draw lands in it
         try:
             sample = X.sample(rng)
-            if X.contains(sample):
+            if X.contains(sample, 0.0, X_params):
                 return np.asarray(sample, dtype=float)
         except NotImplementedError:
             pass
@@ -382,7 +384,7 @@ class RRTPlanner(Planner):
         # Otherwise by rejection: at most max_sample_attempts draws from the box
         for _ in range(self.max_sample_attempts):
             candidate = self.sample_box.sample(rng)
-            if X.contains(candidate):
+            if X.contains(candidate, 0.0, X_params):
                 return np.asarray(candidate, dtype=float)
 
         raise RuntimeError(
@@ -416,15 +418,20 @@ class RRTPlanner(Planner):
     def edge_is_free(self, edge) -> bool:
         """Every state of the edge in ``X`` and every input in ``U``."""
         problem = self.problem
+        tree = design_params(problem)
 
         if problem.X is not None:
-            if not all(problem.X.contains(state) for state in self.edge_states(edge)):
+            if not all(
+                problem.X.contains(state, 0.0, tree["X"])
+                for state in self.edge_states(edge)
+            ):
                 return False
 
         # Each input at the state it is applied from: u_k ∈ U(x_k)
         if problem.U is not None:
             if not all(
-                problem.U.contains(u, x) for x, u in zip(edge.states[:-1], edge.inputs)
+                problem.U.contains(u, x, 0.0, tree["U"])
+                for x, u in zip(edge.states[:-1], edge.inputs)
             ):
                 return False
 
