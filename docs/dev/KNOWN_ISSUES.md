@@ -30,17 +30,6 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ## Planning
 
-### A NumPy trajectory program reads a shared limit at the plant's own numbers
-- **Symptom:** with a law on a plant number that a limit also reads (an `OutputField` on the
-  plant), a `TrajectoryOptimizationPlanner` on `backend="numpy"` plans the plant at the law's
-  mean but the cost and the sets at the plant's own value: on the cart of
-  [shared-parameters.md](../plans/shared-parameters.md) §1 with `k ~ U(2.5, 3.5)` and
-  `P ≤ 0.5`, the plan's power at `k = 3` reaches 1.5 (0.5 on JAX). The NumPy program reads
-  the parts live, not the program's tree.
-- **Workaround:** `backend="jax"`, or plan on `problem.nominal()`.
-- **Fix:** a follow-up of **One home for each shared number** (TODO §1.1, A6): the NumPy
-  transcription on the design point's tree.
-
 ### A diagram whose two blocks hold one part splits it under `with_leaf`
 - **Symptom:** a `Simulator` on a diagram where two blocks hold the same part (the same dict
   given to both) holds that part once in its tree, so an item edit of a deep copy of

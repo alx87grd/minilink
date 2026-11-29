@@ -13,6 +13,7 @@ from minilink.core.backends import (
     ensure_jax_x64,
     normalize_backend,
 )
+from minilink.core.params import tied
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
@@ -20,6 +21,7 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
+    live_shared_paths,
     nominal_plant_params,
     require_finite_horizon,
 )
@@ -211,6 +213,19 @@ def dynamics_function(problem: PlanningProblem, backend: str):
     f = problem.sys.compile(backend=key).f
 
     return lambda x, u, t: f(x, u, t, params)
+
+
+def tied_program_params(transcription, problem) -> dict:
+    """
+    The tree the program's equations read: the transcription's ``program_params``, a part held at two paths read at its first path.
+
+    The plant is at its design point and every other role is the problem's
+    own, so a limit or a cost on the plant's own output reads the design point
+    too. A problem with no shared part keeps its tree as it is.
+    """
+    tree = transcription.program_params(problem)
+
+    return tied(tree, live_shared_paths(tree, problem))
 
 
 def native_concatenate(values, like):
