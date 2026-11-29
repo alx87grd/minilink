@@ -378,23 +378,26 @@ def map_leaves(fn, tree, *others):
     ``others`` are trees of ``tree``'s shape (an axes tree), read at the same
     paths.
     """
+    if not isinstance(tree, dict):
+        return fn(tree, *others)
     memo = {}
 
-    def walk(node, *rest):
-        if not isinstance(node, dict):
-            return fn(node, *rest)
+    def walk(node, rest):
         require_no_cycle(memo, node)
-        if id(node) not in memo:
-            memo[id(node)] = None
-            memo[id(node)] = ParamTree(
-                {
-                    key: walk(value, *(other[key] for other in rest))
-                    for key, value in node.items()
-                }
-            )
-        return memo[id(node)]
+        if id(node) in memo:
+            return memo[id(node)]
+        memo[id(node)] = None
+        mapped = ParamTree()
+        for key, value in node.items():
+            at_key = [other[key] for other in rest]
+            if isinstance(value, dict):
+                mapped[key] = walk(value, at_key)
+            else:
+                mapped[key] = fn(value, *at_key)
+        memo[id(node)] = mapped
+        return mapped
 
-    return walk(tree, *others)
+    return walk(tree, others)
 
 
 def merge_known(tree, override):
@@ -438,11 +441,10 @@ def require_complete(tree, reference, path=(), checked_parts=None):
     shape-checked. A part ``reference`` holds at two paths is given as one
     dict, and checked once: given as two dicts, it is refused.
     """
-    where = "params" + "".join(f"[{key!r}]" for key in path)
     if isinstance(reference, dict):
         if not isinstance(tree, dict):
             raise ValueError(
-                f"{where} is a subtree: give a dict of its entries, got "
+                f"{where_of(path)} is a subtree: give a dict of its entries, got "
                 f"{type(tree).__name__}"
             )
         checked_parts = {} if checked_parts is None else checked_parts
@@ -455,7 +457,7 @@ def require_complete(tree, reference, path=(), checked_parts=None):
         missing = [key for key in reference if key not in tree]
         if unknown or missing:
             raise ValueError(
-                f"{where} is a complete tree: "
+                f"{where_of(path)} is a complete tree: "
                 + "; ".join(
                     f"{label} {keys}"
                     for label, keys in (("unknown", unknown), ("missing", missing))
@@ -468,12 +470,12 @@ def require_complete(tree, reference, path=(), checked_parts=None):
             require_complete(value, reference[key], (*path, key), checked_parts)
         return
     if isinstance(tree, dict):
-        raise ValueError(f"{where} is a leaf, got a dict")
+        raise ValueError(f"{where_of(path)} is a leaf, got a dict")
     if tree is None or reference is None or is_law(tree) or is_law(reference):
         return
     if np.shape(tree) != np.shape(reference):
         raise ValueError(
-            f"{where} has shape {np.shape(reference)}, got {np.shape(tree)}"
+            f"{where_of(path)} has shape {np.shape(reference)}, got {np.shape(tree)}"
         )
 
 
@@ -520,21 +522,26 @@ def canonical_tree(tree, reference, memo=None):
     from its reference (a batch axis in front) keeps its shape. A part both
     trees hold at two paths is converted once: one dict in the result too.
     """
-    if isinstance(tree, dict):
-        memo = {} if memo is None else memo
-        pair = (id(tree), id(reference))
-        if pair not in memo:
-            own = reference if isinstance(reference, dict) else {}
+    if not isinstance(tree, dict):
+        return canonical_leaf(tree, reference)
+    memo = {} if memo is None else memo
+    pair = (id(tree), id(reference))
+    if pair not in memo:
+        own = reference if isinstance(reference, dict) else {}
 
-            # In the reference's key order: a tree whose keys come reordered is one trace
-            keys = [key for key in own if key in tree]
-            keys += [key for key in tree if key not in own]
-            memo[pair] = ParamTree(
-                {key: canonical_tree(tree[key], own.get(key), memo) for key in keys}
-            )
-        return memo[pair]
+        # In the reference's key order: a tree whose keys come reordered is one trace
+        keys = [key for key in own if key in tree]
+        keys += [key for key in tree if key not in own]
+        converted = ParamTree()
+        for key in keys:
+            value = tree[key]
+            if isinstance(value, dict):
+                converted[key] = canonical_tree(value, own.get(key), memo)
+            else:
+                converted[key] = canonical_leaf(value, own.get(key))
+        memo[pair] = converted
 
-    return canonical_leaf(tree, reference)
+    return memo[pair]
 
 
 def tree_digest(tree) -> bytes:
@@ -753,6 +760,11 @@ def read_before_write(value, held, memo):
         memo[id(value)] = value if same else copied
 
     return memo[id(value)]
+
+
+def where_of(path):
+    """A path as a refusal names it: ``params['plant']['k']``."""
+    return "params" + "".join(f"[{key!r}]" for key in path)
 
 
 def require_no_cycle(memo, node):
