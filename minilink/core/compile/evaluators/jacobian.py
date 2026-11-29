@@ -43,7 +43,9 @@ class JacobianMixin:
         evaluators. The derivative is built once per ``(of, wrt)`` and kept, so
         a loop takes the method as its function, ``partial(ev.jacobian, "f", "x")``.
         """
-        params = self.call_params() if params is None else self.entry_tree(params)
+        if params is None:
+            params = self.call_params()
+        self.require_parts_once(params)
 
         key = (of, wrt, float(eps))
         jac = self.jacobians.get(key)
@@ -286,7 +288,8 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
         # dict), keep the rest fixed; its block is read at every path that reaches it
         numbers = {}
         for path, leaf in _float_leaves(params):
-            numbers.setdefault(number_of(params, path), (leaf, []))[1].append(path)
+            leaf_and_paths = numbers.setdefault(number_of(params, path), (leaf, []))
+            leaf_and_paths[1].append(path)
         values = [jnp.asarray(leaf, dtype=float) for leaf, _ in numbers.values()]
 
         def with_leaves(new_values):
