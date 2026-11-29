@@ -67,8 +67,12 @@ def test_a_part_held_twice_stays_one_dict_through_every_tree_function():
     require_named_once(view, ["plant.k", "cost.path.width"])
     with pytest.raises(ValueError, match="'U.field.k' and 'plant.k' are one number"):
         require_named_once(view, ["plant.k", "U.field.k"])
-    with pytest.raises(ValueError, match="'U.field' and 'plant' are one number"):
+    with pytest.raises(ValueError, match="'plant' names a part"):
         require_named_once(view, ["plant", "U.field"])
+
+    # A path that names no number: refused, naming the path and the entries there
+    with pytest.raises(KeyError, match=re.escape("'plant.kk' names no number")):
+        require_named_once(view, ["plant.kk"])
 
 
 @pytest.mark.optional
@@ -91,6 +95,29 @@ def test_jax_reads_each_number_once():
     dread = jax.grad(lambda tree: read(tree)[0])(tree)
     assert dread["U"]["field"] is dread["plant"]
     np.testing.assert_array_equal(dread["plant"]["k"], [11.0])
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_jax_names_each_number_by_its_first_path():
+    pytest.importorskip("jax")
+    from minilink.core.backends import ensure_jax_x64
+
+    jax = ensure_jax_x64()
+    J = cart_evaluator(backend="jax")
+    paths = [
+        jax.tree_util.keystr(path, simple=True, separator=".")
+        for path, _ in jax.tree_util.tree_flatten_with_path(J.params)[0]
+    ]
+    assert "plant.k" in paths and "U.upper" in paths
+    assert not any(path.startswith("U.field") for path in paths)
+
+    # A mask by path, the plant's k alone: one tree, the part still one dict
+    mask = jax.tree_util.tree_map_with_path(
+        lambda path, _: jax.tree_util.keystr(path) == "['plant']['k']", J.params
+    )
+    assert mask["U"]["field"] is mask["plant"]
+    assert mask["plant"]["k"] and not mask["plant"]["m"]
 
 
 # The cart: m ẍ = u, the power P = k u ẋ a limit and a cost term on the plant itself
@@ -230,6 +257,12 @@ def test_one_number_named_twice_is_refused():
     message = "'U.field.k' and 'plant.k' are one number"
     with pytest.raises(ValueError, match=re.escape(message)):
         J.program(wrt=["plant.k", "U.field.k"])
+
+    # A misspelled path and a whole part: refused, naming the path
+    with pytest.raises(KeyError, match=re.escape("'plant.kk' names no number")):
+        J.program(wrt=["plant.kk"])
+    with pytest.raises(ValueError, match="'plant' names a part"):
+        J.program(wrt=["plant"])
     with pytest.raises(ValueError, match=re.escape(message)):
         cart_problem(
             distributions={

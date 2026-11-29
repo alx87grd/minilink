@@ -669,7 +669,7 @@ class TestTheMPCsSeamFixes(unittest.TestCase):
         planner = integrator_planner()
         mpc = ModelPredictiveController(planner, inputs={"x0": "y", "cost.x_bar": "r"})
         np.testing.assert_array_equal(mpc.inputs["r"].nominal_value, [2.0])
-        with pytest.raises(ValueError, match="subtree"):
+        with pytest.raises(ValueError, match="'cost' names a part"):
             ModelPredictiveController(planner, inputs={"x0": "y", "cost": "c"})
 
     def test_the_controllers_tree_is_its_own(self):

@@ -306,9 +306,7 @@ def declare_bound_inputs(block, pv, bindings):
     defaults = pv.params
     require_named_once(defaults, list(bindings))
     for path, port in bindings.items():
-        leaf = lookup(defaults, path)
-        require_bindable_leaf(path, leaf)
-        value = np.asarray(leaf, dtype=float).reshape(-1)
+        value = np.asarray(lookup(defaults, path), dtype=float).reshape(-1)
         block.add_input_port(port, dim=int(value.size), nominal_value=value)
 
 
@@ -426,12 +424,3 @@ def require_unique_ports(bindings):
     ports = list(bindings.values())
     if len(set(ports)) != len(ports):
         raise ValueError(f"each bound leaf needs its own port, got {bindings}")
-
-
-def require_bindable_leaf(path, leaf):
-    """Refuse a binding that names a subtree: a port carries one leaf."""
-    if isinstance(leaf, dict):
-        raise ValueError(
-            f"{path!r} names a subtree of the planner's tree ({sorted(leaf)}): bind "
-            "each leaf to its own port"
-        )
