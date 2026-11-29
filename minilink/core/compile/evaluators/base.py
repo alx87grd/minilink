@@ -466,37 +466,16 @@ def subsystems_params(diagram, frozen):
     return ParamTree({sys_id: diagram.subsystems[sys_id].params for sys_id in frozen})
 
 
-def every_subsystem(frozen, diagram):
+def compiled_tree(plan, ops):
     """
-    ``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied.
+    The compiled tree of a diagram: each block's numbers as compiled (``plan.params``), the blocks of ``ops`` first, in their order, then the others (a sink).
 
-    The sinks are copied in one deep copy that knows the compiled copies, so
-    a part a sink and a compiled block both hold stays one dict.
+    Every entry is a dict of the plan's one snapshot, so a part two blocks
+    hold is one dict.
     """
-    # A diagram's tree is assembled at each read: the originals are held while the
-    # memo names them by identity
-    originals = subsystems_params(diagram, frozen)
-    memo = {}
-    for sys_id, tree in frozen.items():
-        record_copies(originals[sys_id], tree, memo)
-    sinks = {
-        sys_id: sub.params
-        for sys_id, sub in diagram.subsystems.items()
-        if sys_id not in frozen
-    }
-    frozen.update(copy.deepcopy(sinks, memo))
+    ids = dict.fromkeys([op.sys_id for op in ops if op.sys_id] + list(plan.params))
 
-    return ParamTree(frozen)
-
-
-def record_copies(original, copied, memo):
-    """Record in a deep-copy ``memo`` each dict of ``original`` against its copy in ``copied``, the same shape."""
-    if not isinstance(original, dict) or not isinstance(copied, dict):
-        return
-    memo[id(original)] = copied
-    for key, value in original.items():
-        if key in copied:
-            record_copies(value, copied[key], memo)
+    return ParamTree({sys_id: plan.params[sys_id] for sys_id in ids})
 
 
 def has_large_leaf(tree) -> bool:

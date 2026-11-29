@@ -181,6 +181,9 @@ class ExecutionPlan:
         :attr:`~minilink.core.diagram.DiagramSystem.outputs` on the diagram) to
         the slice in the internal buffer that holds the connected source
         subsystem port's signal. Empty when the diagram has no external outputs.
+    params : dict
+        Every block's ``params`` as compiled, by block id (:func:`params_snapshot`):
+        the operations' bound trees, and a block with none (a sink) beside them.
     """
 
     state_dim: int
@@ -189,6 +192,7 @@ class ExecutionPlan:
     state_ops: tuple[StateOperation, ...]
     output_slices: dict[tuple[str, str], slice]
     external_output_slices: dict[str, slice]
+    params: dict
 
 
 @dataclass(frozen=True)
@@ -224,6 +228,7 @@ class StepExecutionPlan:
     step_ops: tuple[StepOperation, ...]
     output_slices: dict[tuple[str, str], slice]
     external_output_slices: dict[str, slice]
+    params: dict
 
 
 def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
@@ -235,7 +240,7 @@ def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
        :func:`~minilink.core.topology.evaluation_order_of`.
     2. Assigns each output port a slice in the flat signal buffer.
     3. Builds the gather-source recipes for each port and state operation, each
-       with its block's ``params`` as compiled (one deep copy per block).
+       with its block's ``params`` as compiled (one deep copy of the whole tree).
     4. Returns a frozen :class:`ExecutionPlan`.
 
     Parameters
@@ -286,6 +291,7 @@ def execution_plan_from_order(
         state_ops=state_ops,
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(diagram, output_slices),
+        params=snapshot,
     )
 
 
@@ -313,6 +319,7 @@ def step_execution_plan_from_order(
         step_ops=step_ops,
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(diagram, output_slices),
+        params=snapshot,
     )
 
 
