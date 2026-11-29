@@ -68,7 +68,7 @@ The invariants are written in `ParamTree`'s docstring and DESIGN §4, rules 2, 3
 | What tools do | build a table, tie at each entry | fill the copies at each call | nothing |
 | Lines handling sharing outside `params.py` | 36 | 81 | 36: 24 `ParamTree(...)` wraps, 12 entry checks |
 | A missed site | silent (a stale copy) | loud (`KeyError`) | loud (refused at the next entry) |
-| Library lines vs 16cce89b | +481 / −136 | +771 / −268 | +822 / −279 after hardening (`params.py` 799 lines) |
+| Library lines vs 16cce89b | +481 / −136 | +771 / −268 | +822 / −279 after hardening (`params.py` 799 lines; 960 after the review's rows) |
 
 ## 6. Decisions taken during the hardening run
 

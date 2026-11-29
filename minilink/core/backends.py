@@ -9,6 +9,8 @@ import types
 
 import numpy as np
 
+from minilink.core.params import register_with_loaded_jax
+
 # Minilink is NumPy-first; JAX is optional (``pip install jax jaxlib``) and always imported
 # lazily. The backend strings are validated by ``normalize_backend``.
 BACKEND_NUMPY = "numpy"
@@ -246,7 +248,6 @@ def register_jax_pytrees() -> None:
     import jax
 
     # A real cycle: the trajectory module imports this one
-    from minilink.core.params import register_with_loaded_jax
     from minilink.core.trajectory import register_trajectory_pytree
 
     register_trajectory_pytree(jax)

@@ -284,7 +284,7 @@ class ShootingTranscription(FixedGridTranscription):
             tree[role] = getattr(problem, role).params
 
         # The plant at its design point, at every path that holds its numbers
-        return at_design_point(tree, nominal_plant_params(problem))
+        return at_design_point(tree, problem)
 
     def jax_constraints(self, problem, unpack_jax, rollout, grid):
         """The terminal set and the path sets on the rollout as functions of ``(z, params)``: ``(equalities, inequalities)``."""

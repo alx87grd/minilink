@@ -24,7 +24,6 @@ from minilink.planning.planner import (
 )
 from minilink.planning.problems import (
     at_design_point,
-    nominal_plant_params,
     require_cost,
     require_finite_horizon,
 )
@@ -135,7 +134,7 @@ class MPPIPlanner(Planner):
 
         # The plant at its design point, then one copy of the whole tree: a part two
         # roles hold stays one dict
-        tree = copy.deepcopy(at_design_point(tree, nominal_plant_params(problem)))
+        tree = copy.deepcopy(at_design_point(tree, problem))
         tree = ParamTree(
             {
                 "x0": np.asarray(problem.x0, dtype=float),

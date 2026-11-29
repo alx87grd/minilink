@@ -1183,17 +1183,18 @@ def plant_entries(tree, view):
 
 def design_params(problem):
     """The problem's tree at its design point (:func:`nominal_plant_params`): a set holding the plant reads it there too, as the plan's dynamics do."""
-    return at_design_point(problem.parts_view(), nominal_plant_params(problem))
+    return at_design_point(problem.parts_view(), problem)
 
 
-def at_design_point(tree, plant):
+def at_design_point(tree, problem):
     """
-    A tool's tree of the problem's parts with the plant at its design point: ``plant`` (from :func:`nominal_plant_params`) merged at ``"plant"``.
+    A tool's tree of the problem's parts with the plant at ``problem``'s design point (:func:`nominal_plant_params`), merged at ``"plant"``.
 
     The plant's dict is replaced wherever the tree holds it, so a limit on the
-    plant's own output reads the design point too. ``None`` (the plant's own
-    numbers) keeps the tree as it is.
+    plant's own output reads the design point too. A plant that draws nothing
+    and has no law keeps the tree as it is.
     """
+    plant = nominal_plant_params(problem)
     if plant is None:
         return ParamTree(tree)
 

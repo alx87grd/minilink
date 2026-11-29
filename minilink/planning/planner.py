@@ -485,12 +485,13 @@ def planner_at(planner, params) -> Planner:
     through the face.
     """
     require_known_numbers(planner, (params or {}).get("method"))
-    params = checked(params, planner.params)
+    reference = planner.params
+    params = checked(params, reference)
     problem_leaves, method, seed = planner_tree_parts(params)
-    problem = problem_with(planner.problem, host_tree(problem_leaves), planner.params)
+    problem = problem_with(planner.problem, host_tree(problem_leaves), reference)
 
     # The numbers the tree changes: the others stay derived (or given) as they were
-    own = planner.params["method"]
+    own = reference["method"]
     changed = {
         name: value
         for name, value in (method or {}).items()

@@ -217,9 +217,10 @@ class TrajectoryOptimizationPlanner(Planner):
         per iterate in the record (one rollout each: leave it off for
         production solves).
         """
-        tree = self.params if params is None else checked(params, self.params)
+        reference = self.params
+        tree = reference if params is None else checked(params, reference)
         problem_params, method, _ = planner_tree_parts(None if params is None else tree)
-        problem = problem_with(self.problem, host_tree(problem_params), self.params)
+        problem = problem_with(self.problem, host_tree(problem_params), reference)
 
         return self.solve_on(
             problem,

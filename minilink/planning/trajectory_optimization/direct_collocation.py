@@ -17,7 +17,6 @@ from minilink.optimization.mathematical_program import (
 from minilink.planning.problems import (
     PlanningProblem,
     at_design_point,
-    nominal_plant_params,
     require_cost,
 )
 from minilink.planning.trajectory_optimization.transcription import (
@@ -293,7 +292,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
             tree[role] = getattr(problem, role).params
 
         # The plant at its design point, at every path that holds its numbers
-        return at_design_point(tree, nominal_plant_params(problem))
+        return at_design_point(tree, problem)
 
     def jax_objective_and_defects(self, problem: PlanningProblem, jax):
         """The objective and the defects as traceable JAX closures of ``(z, params)``.
