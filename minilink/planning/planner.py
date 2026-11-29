@@ -10,7 +10,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
-from minilink.core.params import checked, flatten, lookup, merge_known, with_leaf
+from minilink.core.params import (
+    checked,
+    flatten,
+    lookup,
+    merge_known,
+    shared_paths,
+    tied,
+    with_leaf,
+)
 from minilink.core.roles import command_port
 from minilink.planning.evaluation import Evaluation
 from minilink.planning.problems import PlanningProblem
@@ -379,12 +387,13 @@ def step_evaluation(
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
     drawn = [("x0",), *(path for path, _ in flatten(problem.distributions))]
+    shared = shared_paths(problem.parts_view())
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = trial_of(draws, drawn, i)
+        params = tied(trial_of(draws, drawn, i), shared)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
@@ -394,17 +403,25 @@ def step_evaluation(
         raw_cost = traj.signals["J"][0, -1]
         t = [model.time_of(k, params) for k in range(N + 1)]
 
-        # The judge's facts: finite, the least margin to X and U, the margin to Xf
+        # The judge's facts: finite, the least margin to X and U, the margin to Xf,
+        # each set on the trial's numbers
         finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
-        margin_X = min(float(np.min(problem.X.margin(x, t_k))) for x, t_k in zip(xs, t))
+        X_params = params["X"]
+        U_params = params["U"]
+        margin_X = min(
+            float(np.min(problem.X.margin(x, t_k, X_params))) for x, t_k in zip(xs, t)
+        )
         margin_U = min(
-            float(np.min(problem.U.margin(u, x, t_k))) for u, x, t_k in zip(us, xs, t)
+            float(np.min(problem.U.margin(u, x, t_k, U_params)))
+            for u, x, t_k in zip(us, xs, t)
         )
         feasibility_margin = min(margin_X, margin_U)
         failed = not finite or feasibility_margin < 0.0
         reachability_margin = np.inf
         if problem.Xf is not None:
-            reachability_margin = float(np.min(problem.Xf.margin(xs[-1], t[-1])))
+            reachability_margin = float(
+                np.min(problem.Xf.margin(xs[-1], t[-1], params.get("Xf")))
+            )
         reached = finite and reachability_margin >= 0.0
 
         # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or

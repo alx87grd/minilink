@@ -1637,6 +1637,9 @@ def test_bound_frame_mismatch_raises():
 
 
 class _TwoFramePlant:
+    def __init__(self):
+        self.params = {}
+
     def tf(self, x, u=None, t=0.0, params=None):
         from minilink.core.kinematics import translation
 

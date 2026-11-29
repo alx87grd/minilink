@@ -27,8 +27,11 @@ from minilink.core.params import (
     lookup,
     merge_tree,
     require_complete,
+    require_first,
     set_leaf,
+    shared_paths,
     split_path,
+    tied,
     with_leaf,
 )
 from minilink.core.sets import has_finite_face
@@ -184,6 +187,9 @@ class ProblemEvaluator:
         # gives a tree (a later edit of the problem is a new compile's)
         self.defaults = self.tree_of_objects()
 
+        # The parts the tree holds at two paths: each read at its first path
+        self.shared_params = shared_paths(self.defaults)
+
         # The failure cost and the cost bound at the compile's numbers (a call at
         # other numbers computes its own)
         self.failure_cost = failure_cost_of(
@@ -247,6 +253,7 @@ class ProblemEvaluator:
             x0, params = self.realize(params, key, 1)
             x0 = x0[0]
             params = take_trial(params, 0)
+        params = tied(params, self.shared_params)
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
@@ -313,6 +320,8 @@ class ProblemEvaluator:
 
         wrt = paths_of(wrt)
         require_no_seed(wrt)
+        for path in [*wrt, *(bounds or {})]:
+            require_first(path, self.shared_params)
         if tunes(wrt, "x0") and self.problem.is_stochastic:
             raise ValueError(
                 "cannot put 'x0' in wrt on a stochastic problem: the starts are drawn"
@@ -494,9 +503,10 @@ class ProblemEvaluator:
         carries no gradient).
         """
         problem = self.problem
+        own_numbers = params is self.defaults
+        params = tied(params, self.shared_params)
         cost_params = params.get("cost")
         rate = params.get("discount_rate", problem.discount_rate)
-        own_numbers = params is self.defaults
         traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
         if own_numbers or traced:
             return self.failure_cost, self.cost_bound
@@ -707,7 +717,8 @@ class ProblemEvaluator:
         return us
 
     def score(self, params, x0, trajectories, failure_cost, bound):
-        """One trial's row of the record (and its trajectory when ``trajectories``)."""
+        """One trial's row of the record (and its trajectory when ``trajectories``), on its tree tied after every draw and ``z`` are written."""
+        params = tied(params, self.shared_params)
         traj = self.run(params, x0)
         plant_run = traj.of("plant")
 

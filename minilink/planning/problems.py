@@ -24,7 +24,10 @@ from minilink.core.params import (
     lookup,
     merge_tree,
     require_complete,
+    require_first,
     set_leaf,
+    shared_paths,
+    tied,
     with_leaf,
 )
 from minilink.core.sets import (
@@ -328,6 +331,10 @@ class PlanningProblem:
         require_numbers(value or {})
         require_complete(value, view)
 
+        # A part two roles hold is written from its first path: the last role routed
+        # writes the same numbers
+        value = tied(value, shared_paths(view))
+
         for role, entry in value.items():
             if role == "plant":
                 self.sys.params = entry
@@ -424,6 +431,7 @@ class PlanningProblem:
         """
         n = int(n)
         tree = self.parts_view()
+        shared = shared_paths(tree)
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
@@ -448,6 +456,9 @@ class PlanningProblem:
                     seeds = source_seeds(block, key, sys_id, n)
                 tree = with_leaf(tree, (sys_id,), merge_tree(tree[sys_id], seeds))
 
+        # A part two roles hold: its other paths read the draws at its first
+        tree = tied(tree, shared)
+
         return tree
 
     def drawn_paths(self):
@@ -470,7 +481,7 @@ class PlanningProblem:
         return self.start_law.sample(key, n)
 
     def sample_params(self, key):
-        """One draw of each law, at its path in the problem's tree (empty when nothing is drawn)."""
+        """One draw of each law, at its path in the problem's tree and at every other path of a part two roles hold (empty when nothing is drawn)."""
         return law_draws(self.distributions, self.parts_view(), key)
 
     def nominal(self) -> PlanningProblem:
@@ -1003,8 +1014,9 @@ def coerce_disturbances(disturbances, sys) -> dict:
 
 
 def coerce_laws(laws, view) -> dict:
-    """The laws over the parameters, in the tree's own shape; refuse a path the tree lacks."""
+    """The laws over the parameters, in the tree's own shape; refuse a path the tree lacks, or another path of a shared part."""
     laws = {} if laws is None else dict(laws)
+    shared = shared_paths(view)
     for path, law in flatten(laws):
         name = ".".join(path)
         if not isinstance(law, Distribution):
@@ -1013,6 +1025,7 @@ def coerce_laws(laws, view) -> dict:
             )
         if path[0] == "x0":
             raise ValueError("a law over the start is x0=law, not distributions=")
+        require_first(path, shared)
         try:
             leaf = lookup(view, path)
         except KeyError:
@@ -1065,7 +1078,7 @@ def with_law_draws(tree, laws, key, n):
 
 
 def law_draws(laws, view, key):
-    """One draw of each law, at its path, in the shape of its number in the tree ``view`` (empty when nothing is drawn)."""
+    """One draw of each law, at its path, in the shape of its number in the tree ``view``, and at the other paths of a part ``view`` holds twice (empty when nothing is drawn)."""
     paths = [path for path, _ in flatten(laws)]
     keys = split_keys(key, len(paths))
 
@@ -1074,6 +1087,14 @@ def law_draws(laws, view, key):
         # One draw, in the nominal entry's shape, at its path
         value = lookup(laws, path).sample(k)
         set_leaf(draws, path, value.reshape(np.shape(lookup(view, path))))
+
+    # A shared part's draws at its first path, read again at its other paths
+    for other, first in shared_paths(view).items():
+        try:
+            drawn = lookup(draws, first)
+        except KeyError:
+            continue
+        set_leaf(draws, other, drawn)
 
     return draws
 
@@ -1154,6 +1175,33 @@ def nominal_plant_params(problem):
     design = merge_tree(base, means)
 
     return design
+
+
+def at_design_point(tree, plant):
+    """
+    A tool's tree of the problem's parts, read live, with the plant at its design point: ``plant`` (from :func:`nominal_plant_params`) at ``"plant"``.
+
+    The table is read from the live tree, before the plant is replaced, so
+    every other path of a part the plant holds (a limit on the plant's own
+    output) reads the design point too. ``None`` (the plant's own numbers)
+    keeps the tree as it is.
+    """
+    if plant is None:
+        return tree
+    shared = shared_paths(tree)
+
+    return tied({**tree, "plant": plant}, shared)
+
+
+def live_shared_paths(tree, problem):
+    """
+    The parts a tool's tree of the problem's parts holds at two paths (:func:`shared_paths`), read with the plant live.
+
+    A tree whose plant is at its design point holds a new dict at ``"plant"``;
+    the parts the plant holds are found at their other paths through the live
+    plant, and its first path stays ``"plant"``.
+    """
+    return shared_paths({**tree, "plant": problem.sys.params})
 
 
 def require_roles(value, view):

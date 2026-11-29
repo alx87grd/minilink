@@ -481,8 +481,17 @@ One model for every object, in seven rules:
    box, a uniform law its box, a margin field its set, a sampled view its source); a diagram
    and a sum, with no numbers of their own, assemble the view from their parts at each read.
    A subsystem is added to a diagram once, a cost to a sum once.
+   A part two holders of a tree hold (a car that is the plant and a limit's system; a track a
+   law and a cost both read) is read at its first path: under the plant when the plant holds
+   it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
+   an item edit of a deep copy of the tree lands at every path, and a tool copies the first
+   path into the others before its equations run; a tool's `shared_params` maps each other
+   path of a shared part to its first path. `wrt`, `bounds`, a law and an MPC port name
+   the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
+   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
-   leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has.
+   leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
+   which part a holder holds.
    A value is written by item, `plant.params["m"] = 2.0`; a named attribute is a view of its
    leaf (`box.upper`, `law.mean`, `cost.Q`, `problem.discount_rate`), never a second home.
    Assigning a leaf's `params` declares it anew inside the dict it already holds, so a
@@ -492,7 +501,8 @@ One model for every object, in seven rules:
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
-   initial`, `Optimizer.solve`). Nothing merges anywhere. A one-off
+   initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part
+   (rule 2) copies a tree into itself; it is not a merge. A one-off
    tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
    p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
    that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
@@ -597,7 +607,8 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
 - **Diagram params are nested by subsystem id**: `{"plant": {…}, "controller": {…}}`,
   each the subsystem's own dict (rule 2); nested diagrams nest recursively. A tree passed to `f`
   / `outputs` / `step`, or assigned to `diagram.params`, names every subsystem and every key.
-- Compile: a diagram's compile copies every subsystem's params into the plan, as a leaf's does.
+- Compile: a diagram's compile copies every subsystem's params into the plan, as a leaf's does,
+  in one deep copy of the whole tree, so a part two blocks hold stays one dict.
   The evaluator's `params` is that snapshot; `params=None` reads it (rule 6). On JAX the dict is a pytree argument
   (numeric leaves required): values vary without retracing, and
   `evaluator.jacobian("f", "params")` / `jax.grad` differentiate dynamics
@@ -1953,6 +1964,9 @@ clearance with `quadratic_hinge` or `inverse_barrier` (`core/shaping.py`). Compo
 leaves of the tree of every set and cost built from it, under `"scene"` in the field's tree
 (`problem.params["X"]["FieldSet"]["field"]["scene"]["obstacles"]["Sphere"]["center"]` for
 `X = box & scene.clearance_field(body).as_set()`), so an obstacle moves by an edit of the tree.
+A workspace field holds its body's system too, under `"system"`, so its probes follow that
+system's numbers: a body mounted on the plant is another path of the plant (rule 2), and a
+link length's edit, law or gradient at `plant` moves the clearance.
 
 **Reference track** (`core/geometry/paths.py`, `planning/spatial/track.py`): workspace centerlines
 from waypoint polylines via `from_waypoints` (default `kind="polyline"`; `closed=True` adds the

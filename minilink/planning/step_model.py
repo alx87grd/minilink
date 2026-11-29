@@ -11,6 +11,7 @@ from minilink.core.trajectory import Trajectory
 from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
     PlanningProblem,
+    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -101,9 +102,8 @@ class StepModel:
         # The design point, a random plant at its mean: a continuous problem's, the one
         # a discretized problem samples, or a native step problem's own
         source = problem if continuous or problem.origin is None else problem.origin
-        plant = nominal_plant_params(source)
         tree = {
-            "plant": problem.sys.params if plant is None else plant,
+            "plant": problem.sys.params,
             "cost": None if problem.cost is None else problem.cost.params,
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": problem.t0,
@@ -111,7 +111,7 @@ class StepModel:
         if continuous:
             tree["discount_rate"] = problem.discount_rate
 
-        return tree
+        return at_design_point(tree, nominal_plant_params(source))
 
     @property
     def period(self) -> float:
