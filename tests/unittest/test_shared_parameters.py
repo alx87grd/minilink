@@ -521,3 +521,83 @@ def test_a_planners_track_has_its_first_path_under_the_cost():
         problem, n_steps=5, backend="jax", options={"maxiter": 10}
     )
     assert planner.compile().shared == {("X", "field", "track"): TRACK}
+
+
+# The MPC: a port binds the first path, and its tree is its own
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_mpc_port_at_the_plant_reaches_the_limits_and_another_is_refused():
+    pytest.importorskip("jax")
+    from minilink.control import ModelPredictiveController
+
+    problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    planner = cart_planner(problem)
+    mpc = ModelPredictiveController(planner, inputs={"x0": "y", "plant.k": "k"})
+    assert list(mpc.inputs) == ["y", "k"]
+
+    # One estimate on the port: the plant and its limit read it at the solve
+    solve = mpc.subsystems["solve"]
+    ports = np.concatenate([[0.0, 0.0], [2.0], mpc.pv.initial()])
+    P, _ = solve.solve_inputs(np.zeros(0), ports, 0.0)
+    assert mpc.pv.merged(P)["U"]["field"]["k"] == 2.0
+
+    with pytest.raises(ValueError, match="'U.field.k' is 'plant.k'"):
+        ModelPredictiveController(planner, inputs={"x0": "y", "U.field.k": "k"})
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_mpc_in_a_loop_keeps_its_models_numbers():
+    pytest.importorskip("jax")
+    from minilink.control import ModelPredictiveController
+
+    # The model: a copy of the cart with k = 2, its limit on the copy; the plant k = 1
+    model = Cart()
+    model.params["k"] = 2.0
+    power = OutputField(model, "power", "P")
+    cost = QuadraticCost.from_system(model, x_bar=np.array([2.0, 0.0]))
+    model_problem = PlanningProblem(
+        model,
+        x0=np.zeros(2),
+        cost=cost + power.as_cost(),
+        horizon=1.0,
+        U=power.as_input_set(upper=5.0),
+    )
+    mpc = ModelPredictiveController(cart_planner(model_problem))
+    J = cart_problem().compile(mpc % 0.2, backend="numpy")
+
+    # The loop's table: the MPC's limits read its model, never the true plant
+    solve = ("controller", "solve")
+    assert J.shared[(*solve, "U", "field")] == (*solve, "plant")
+    assert all(
+        first != ("plant",)
+        for other, first in J.shared.items()
+        if other[0] == "controller"
+    )
+    p = copy.deepcopy(J.params)
+    p["plant"]["k"] = 3.0
+    assert tied(p, J.shared)["controller"]["solve"]["U"]["field"]["k"] == 2.0
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_mpc_on_a_shared_track_binds_it_under_the_cost():
+    pytest.importorskip("jax")
+    from minilink.control import ModelPredictiveController
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    problem, _ = track_problem()
+    planner = TrajectoryOptimizationPlanner(
+        problem, n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+    at_cost = ".".join((*TRACK, "half_width"))
+    mpc = ModelPredictiveController(planner, inputs={"x0": "y", at_cost: "w"})
+    assert list(mpc.inputs) == ["y", "w"]
+    with pytest.raises(ValueError, match=f"'X.field.track.half_width' is '{at_cost}'"):
+        ModelPredictiveController(
+            planner, inputs={"x0": "y", "X.field.track.half_width": "w"}
+        )
