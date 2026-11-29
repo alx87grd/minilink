@@ -1044,3 +1044,28 @@ def test_a_random_problems_planner_reads_an_edit_at_the_limits_path():
     face = pv.merged(p)
     assert face["U"]["field"] is face["plant"]
     assert face["plant"]["k"] == 3.0
+
+
+def test_assigning_a_tree_writes_numbers_in_place_and_keeps_one_dict():
+    spring = {"k": 1.0}
+    cart, law = SpringCart(spring), SpringLaw(spring)
+    loop = law @ cart
+    assert isinstance(loop.params, ParamTree)
+
+    # A tree edited from a copy: every holder, and the part itself, read the new k
+    p = copy.deepcopy(loop.params)
+    p["plant"]["spring"]["k"] = 4.0
+    loop.params = p
+    assert law.params["spring"] is cart.params["spring"] is spring
+    assert spring["k"] == 4.0
+
+    # A leaf's own assignment writes into the dict it holds
+    cart.params = {"spring": {"k": 5.0}}
+    assert law.params["spring"] is spring and spring["k"] == 5.0
+
+    # A tree giving the shared part as two dicts is refused before any write
+    split = copy.deepcopy(loop.params)
+    split["controller"]["spring"] = {"k": 9.0}
+    with pytest.raises(ValueError, match="hold one part"):
+        loop.params = split
+    assert spring["k"] == 5.0
