@@ -872,3 +872,84 @@ def test_a_parameter_jacobian_reads_the_shared_number_once(backend):
     # ∂ẍ/∂k = −2 x at either path
     for path in (("plant", "spring", "k"), ("controller", "spring", "k")):
         np.testing.assert_allclose(np.ravel(lookup(jacobian, path)), [0.0, -2.0])
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_simulator_and_evaluator_param_tree_shares_dict_and_refuses_split(backend):
+    from minilink.simulation.simulator import Simulator
+
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.x0 = np.array([1.0, 0.0])
+    loop = SpringLaw(spring) @ cart
+    sim = Simulator(
+        loop, x0=np.array([1.0, 0.0]), tf=1.0, dt=0.001, solver="rk4", backend=backend
+    )
+
+    p = sim.params
+    assert isinstance(p, ParamTree)
+    assert p["controller"]["spring"] is p["plant"]["spring"]
+    p = with_leaf(p, "plant.spring.k", 2.0)
+    assert p["controller"]["spring"] is p["plant"]["spring"]
+    traj = sim.solve(params=p)
+    np.testing.assert_allclose(traj.x[0, -1], np.cos(2.0), atol=1e-4)
+
+    bad = copy.deepcopy(sim.params)
+    bad["controller"]["spring"] = {"k": 2.0}
+    with pytest.raises(ValueError, match="one dict"):
+        sim.solve(params=bad)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_evaluator_jax_grad_and_rollout_batch_share_one_dict():
+    jax = pytest.importorskip("jax")
+    spring = {"k": 1.0}
+    loop = SpringLaw(spring) @ SpringCart(spring)
+    ev = loop.compile(backend="jax")
+    x = np.array([1.0, 0.0])
+
+    g = jax.grad(lambda p: ev.f(x, np.zeros(0), 0.0, p)[1])(ev.params)
+    np.testing.assert_allclose(g["plant"]["spring"]["k"], -2.0)
+    assert g["controller"]["spring"] is g["plant"]["spring"]
+
+    ks = np.array([0.5, 2.0])
+    xs = ev.rollout_batch(
+        np.tile(x, (2, 1)),
+        t0=0.0,
+        dt=0.002,
+        n_steps=500,
+        params=with_leaf(ev.params, "plant.spring.k", ks),
+    )
+    np.testing.assert_allclose(xs[:, -1, 0], [np.cos(1.0), np.cos(2.0)], atol=1e-4)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_stochastic_planner_solve_with_explicit_params_keeps_edited_plant():
+    pytest.importorskip("jax")
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    problem = cart_problem(distributions={"plant": {"m": Uniform(0.9, 1.1)}})
+    planner = TrajectoryOptimizationPlanner(
+        problem, n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+    p = copy.deepcopy(planner.params)
+    p["plant"]["m"] = 2.0
+    p["plant"]["k"] = 3.0
+    sol = planner.solve(params=p)
+
+    det_sol = TrajectoryOptimizationPlanner(
+        cart_problem(), n_steps=5, backend="jax", options={"maxiter": 10}
+    ).solve(params=p)
+    np.testing.assert_allclose(sol.trajectory.x, det_sol.trajectory.x, atol=1e-6)
+
+
+def test_tunes_failure_cost_accepts_slash_separator():
+    J = cart_evaluator(cart_problem(penalize_failure=True), backend="numpy")
+    z = np.array([3.0])
+    np.testing.assert_allclose(
+        J.program(wrt=["plant/k"]).J(z), J.program(wrt=["plant.k"]).J(z)
+    )

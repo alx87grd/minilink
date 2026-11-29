@@ -558,5 +558,6 @@ def problem_with(problem, params):
     merged = merge_known(problem.parts_view(), params)
     copy = deepcopy(problem)
     copy.params = merged
+    copy.distributions = {}
 
     return copy
