@@ -1963,6 +1963,9 @@ clearance with `quadratic_hinge` or `inverse_barrier` (`core/shaping.py`). Compo
 leaves of the tree of every set and cost built from it, under `"scene"` in the field's tree
 (`problem.params["X"]["FieldSet"]["field"]["scene"]["obstacles"]["Sphere"]["center"]` for
 `X = box & scene.clearance_field(body).as_set()`), so an obstacle moves by an edit of the tree.
+A workspace field holds its body's system too, under `"system"`, so its probes follow that
+system's numbers: a body mounted on the plant is another path of the plant (rule 2), and a
+link length's edit, law or gradient at `plant` moves the clearance.
 
 **Reference track** (`core/geometry/paths.py`, `planning/spatial/track.py`): workspace centerlines
 from waypoint polylines via `from_waypoints` (default `kind="polyline"`; `closed=True` adds the

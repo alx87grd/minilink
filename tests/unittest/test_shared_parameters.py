@@ -671,3 +671,127 @@ def test_an_item_edit_of_a_simulators_deep_copy_reaches_both_blocks():
     run = sim.solve(params=p)
     np.testing.assert_allclose(run.x[0, -1], np.cos(2.0), atol=1e-4)
     assert spring["k"] == 1.0
+
+
+# A collision body on the plant: the workspace fields hold its system's numbers
+
+
+class TwoLinkArm(DynamicSystem):
+    """``q̇ = u``, a planar arm of links ``l1``, ``l2``; its frame ``"tip"`` at the effector."""
+
+    def __init__(self):
+        super().__init__(state_dim=2, input_dim=2, output_dim=2)
+        self.params = {"l1": 1.0, "l2": 1.0}
+
+    def f(self, x, u, t=0.0, params=None):
+        xp = array_module(u)
+        return xp.asarray(u)
+
+    def tf(self, x, u, t=0.0, params=None):
+        from minilink.core.kinematics import translation
+
+        params = self.params if params is None else params
+        xp = array_module(x, params["l1"], params["l2"])
+        l1 = params["l1"]
+        l2 = params["l2"]
+
+        # p = l1 (cos q1, sin q1) + l2 (cos(q1 + q2), sin(q1 + q2))
+        px = l1 * xp.cos(x[0]) + l2 * xp.cos(x[0] + x[1])
+        py = l1 * xp.sin(x[0]) + l2 * xp.sin(x[0] + x[1])
+
+        return {"tip": translation(px, py, 0.0)}
+
+
+def arm_problem(body_system=None, **fields):
+    """The arm from ``q = 0`` (its tip at (2, 0)), a disc of 0.1 at the tip, an obstacle of 0.2 at (2.5, 0): ``X`` the free states, the clearance a running cost."""
+    from minilink.planning import Scene, Sphere, mount
+    from minilink.planning.spatial.collision import disc
+
+    arm = TwoLinkArm()
+    body = mount(disc(0.1), on=arm if body_system is None else body_system, frame="tip")
+    scene = Scene(obstacles=[Sphere((2.5, 0.0), 0.2)])
+    cost = QuadraticCost.from_system(arm) + scene.clearance_field(body).as_cost()
+    X = scene.clearance_field(body).as_set()
+    return PlanningProblem(arm, x0=np.zeros(2), cost=cost, horizon=1.0, X=X, **fields)
+
+
+def arm_evaluator(problem=None, backend="numpy"):
+    """The arm turned by ``q̇1 = 0.2`` for 1 s, ``dt = 0.05``: the tip leaves the obstacle."""
+    problem = arm_problem() if problem is None else problem
+    turn = Step(final_value=[0.2, 0.0], step_time=0.0)
+    return problem.compile(turn, dt=0.05, backend=backend)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_the_gradient_of_a_link_length_reaches_the_clearance():
+    jax = pytest.importorskip("jax")
+    J = arm_evaluator(backend="jax")
+    assert J.shared[("cost", "FieldCost", "field", "system")] == ("plant",)
+    assert J.shared[("X", "field", "system")] == ("plant",)
+
+    # dJ/dl2 by central differences, at plant.l2; the field's own path reads 0
+    h = 1e-5
+    up = J(with_leaf(J.params, "plant.l2", np.asarray(1.0 + h)))
+    down = J(with_leaf(J.params, "plant.l2", np.asarray(1.0 - h)))
+    dJ = jax.grad(J)(J.params)
+    assert abs(dJ["plant"]["l2"]) > 0.1
+    np.testing.assert_allclose(dJ["plant"]["l2"], (up - down) / (2 * h), rtol=1e-6)
+    assert dJ["X"]["field"]["system"]["l2"] == 0.0
+
+    # The margin: clearance 2.5 − (1 + l2) − 0.2 − 0.1 at the start, so −1 per metre of l2
+    p = copy.deepcopy(J.params)
+    p["plant"]["l2"] = 1.1
+    np.testing.assert_allclose(J.evaluate(p).feasibility_margin, [0.1], atol=1e-9)
+
+
+def test_a_law_on_a_link_length_moves_the_clearance_margin():
+    problem = arm_problem(distributions={"plant": {"l2": Uniform(0.9, 1.1)}})
+
+    # Each trial's body follows its plant: the margin 1.2 − l2
+    tree = problem.realize(3, 4)
+    np.testing.assert_array_equal(
+        tree["X"]["field"]["system"]["l2"], tree["plant"]["l2"]
+    )
+    margins = arm_evaluator(problem).evaluate(n_trials=4, key=3).feasibility_margin
+    np.testing.assert_allclose(margins, 1.2 - tree["plant"]["l2"], atol=1e-9)
+    assert np.ptp(margins) > 0.01
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_mpc_port_at_a_link_length_reaches_the_obstacle_limit():
+    pytest.importorskip("jax")
+    from minilink.control import ModelPredictiveController
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    planner = TrajectoryOptimizationPlanner(
+        arm_problem(), n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+    mpc = ModelPredictiveController(planner, inputs={"x0": "y", "plant.l2": "l2"})
+
+    # One estimate on the port: the plant and the body on it read it at the solve
+    solve = mpc.subsystems["solve"]
+    ports = np.concatenate([[0.0, 0.0], [0.8], mpc.pv.initial()])
+    P, _ = solve.solve_inputs(np.zeros(0), ports, 0.0)
+    assert mpc.pv.merged(P)["X"]["field"]["system"]["l2"] == 0.8
+
+
+def test_an_entry_at_the_bodys_path_is_refused_naming_the_plant():
+    J = arm_evaluator()
+    with pytest.raises(ValueError, match="'X.field.system.l2' is 'plant.l2'"):
+        J.program(wrt=["X.field.system.l2"])
+
+
+def test_a_body_on_a_copy_of_the_plant_keeps_its_own_numbers():
+    model = copy.deepcopy(TwoLinkArm())
+    model.params["l2"] = 1.1
+    J = arm_evaluator(arm_problem(body_system=model))
+    assert ("plant",) not in J.shared.values()
+
+    # The plant's l2 does not reach the body: the margin reads the copy's 1.1
+    p = copy.deepcopy(J.params)
+    p["plant"]["l2"] = 0.9
+    np.testing.assert_allclose(J.evaluate(p).feasibility_margin, [0.1], atol=1e-9)

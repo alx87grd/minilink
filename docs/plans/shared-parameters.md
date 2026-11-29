@@ -263,10 +263,11 @@ The tests, each in the step that makes it pass:
   another path, the draws, the shared track and the jit checks in about 90 lines; the step
   tools and the RL environment add about 30.
 
-**Open detail [ask]**: the collision bodies. `mount` reads the plant's `tf` with no `params`
-(`planning/spatial/collision.py`), so the plant's numbers are constants there, with no
-gradient; holding `{"system": on.params}` would put them under this rule. In this change or
-the next: the maintainer's pick.
+**The collision bodies**, ruled into this change: a workspace field (`ClearanceField`,
+`CostDensityField`, `PathDistanceField`, `CorridorMarginField`) holds its body's system's
+numbers at `"system"` beside the scene's or the track's, and its probes read them, so a body
+mounted on the plant is another path of the plant and its `tf` follows the plant's numbers
+(an edit, a law, a port, a gradient).
 
 ## 8. Why this design
 
@@ -331,6 +332,11 @@ option the plan allows:
   shared plant number it plans the limits at the plant's own value; a KNOWN_ISSUES entry and
   the A6 row's follow-up.
 - **The tests** live in one file, `tests/unittest/test_shared_parameters.py`.
+- **The collision bodies** (§7): `CollisionBody.system` names the system that places a body
+  (`None` for a body that places its own parts, whose field then holds `{}` at `"system"`);
+  a mounted body exposes the system it is mounted on. The racecar's link frames
+  (`graphical/catalog/racecar_skin.py`: `origin`, `ackermann_angles`) take their backend from
+  the wheel radius and the wheelbase too, so its `tf` traces in its numbers.
 - **The review**: two independent reviewers. Applied: `planner.params` kept live on a
   stochastic problem (the transcriptions had tied it, so an edit of `U` or a cost weight there
   was lost); MPPI's `x0`; a one-use tree helper inlined; one binding per line in the step
