@@ -11,12 +11,13 @@ import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
 from minilink.core.params import (
+    ParamTree,
     checked,
     flatten,
     lookup,
+    map_leaves,
     merge_known,
-    shared_paths,
-    tied,
+    set_leaf,
     with_leaf,
 )
 from minilink.core.roles import command_port
@@ -107,7 +108,9 @@ class Planner(ABC):
         """
         method = {name: getattr(self, name) for name in self.number_names}
 
-        return {**self.problem.parts_view(), "method": method, "seed": self.seed}
+        return ParamTree(
+            {**self.problem.parts_view(), "method": method, "seed": self.seed}
+        )
 
     def build_kwargs(self) -> dict:
         """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""
@@ -387,13 +390,12 @@ def step_evaluation(
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
     drawn = [("x0",), *(path for path, _ in flatten(problem.distributions))]
-    shared = shared_paths(problem.parts_view())
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = tied(trial_of(draws, drawn, i), shared)
+        params = trial_of(draws, drawn, i)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
@@ -484,7 +486,7 @@ def planner_at(planner, params) -> Planner:
     require_known_numbers(planner, (params or {}).get("method"))
     params = checked(params, planner.params)
     problem_leaves, method, seed = planner_tree_parts(params)
-    problem = problem_with(planner.problem, host_tree(problem_leaves))
+    problem = problem_with(planner.problem, host_tree(problem_leaves), planner.params)
 
     # The numbers the tree changes: the others stay derived (or given) as they were
     own = planner.params["method"]
@@ -509,9 +511,9 @@ def planner_tree_parts(params):
     """``(problem, method, seed)``: a planner's tree split into the problem's leaves, the method's numbers and the seed."""
     if not params:
         return None, None, None
-    problem = {
-        key: value for key, value in params.items() if key not in ("method", "seed")
-    }
+    problem = ParamTree(
+        {key: value for key, value in params.items() if key not in ("method", "seed")}
+    )
 
     return problem, params.get("method"), params.get("seed")
 
@@ -543,10 +545,7 @@ def host_tree(tree):
 
 def host_subtree(tree):
     """Every leaf of ``tree`` a NumPy value, its subtrees kept, the empty ones too."""
-    return {
-        key: host_subtree(value) if isinstance(value, dict) else host_leaf(value)
-        for key, value in tree.items()
-    }
+    return map_leaves(host_leaf, tree)
 
 
 def host_leaf(value):
@@ -554,13 +553,33 @@ def host_leaf(value):
     return None if value is None else np.asarray(value)
 
 
-def problem_with(problem, params):
-    """The problem itself for no values, else a copy holding them: its parts copied, so the caller's stay as they are."""
+def problem_with(problem, params, reference):
+    """
+    The problem itself for no values, else a copy holding them: its parts copied, so the caller's stay as they are.
+
+    ``reference`` is the tree ``params`` was edited from (the tool's own). A law
+    whose number ``params`` changes is dropped: that number is the one given. A
+    law whose number is as in ``reference`` stays, so the copy draws it as the
+    problem does.
+    """
     if not params:
         return problem
 
     merged = merge_known(problem.parts_view(), params)
     copy = deepcopy(problem)
     copy.params = merged
+    copy.distributions = laws_kept(problem.distributions, params, reference)
 
     return copy
+
+
+def laws_kept(laws, params, reference):
+    """The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is no longer drawn."""
+    kept = {}
+    for path, law in flatten(laws):
+        given = np.asarray(lookup(params, path))
+        own = np.asarray(lookup(reference, path))
+        if given.shape == own.shape and np.array_equal(given, own):
+            set_leaf(kept, path, law)
+
+    return kept

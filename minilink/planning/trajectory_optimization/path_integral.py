@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from minilink.core.backends import array_module, require_jax, require_jax_numpy
-from minilink.core.params import checked, shared_paths, tied
+from minilink.core.params import ParamTree, checked
 from minilink.core.roles import command_port
 from minilink.core.trajectory import Trajectory
 from minilink.planning.environment import RolloutEnvironment
@@ -136,11 +136,13 @@ class MPPIPlanner(Planner):
         # The plant at its design point, then one copy of the whole tree: a part two
         # roles hold stays one dict
         tree = copy.deepcopy(at_design_point(tree, nominal_plant_params(problem)))
-        tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
-            **tree,
-        }
+        tree = ParamTree(
+            {
+                "x0": np.asarray(problem.x0, dtype=float),
+                "t0": float(problem.t0),
+                **tree,
+            }
+        )
         tree["method"] = self.method_numbers
         tree["seed"] = self.seed
 
@@ -260,9 +262,6 @@ class CompiledMPPIPlanner:
         # The tree the face is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
         self.defaults = copy.deepcopy(planner.params)
-
-        # The parts the tree holds at two paths: each read at its first path
-        self.shared_params = shared_paths(self.defaults)
 
         # The step and its cost: the problem sampled at dt, the one owner of the exit
         # rule, the failure cost and the terminal cost; the plan scored on the stage cost
@@ -497,7 +496,9 @@ class CompiledMPPIPlanner:
 
         return PlanningSolution(
             problem=problem_with(
-                self.problem, host_tree(problem_part(self.merged(params)))
+                self.problem,
+                host_tree(problem_part(self.merged(params))),
+                self.defaults,
             ),
             controller=controller,
             record=record,
@@ -539,8 +540,8 @@ class CompiledMPPIPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared_params)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
+        return checked(params, self.defaults)
 
     def sequence(self, z):
         """``U``, the plan's ``(N, m)`` held inputs."""
@@ -681,4 +682,6 @@ def tick_key(jax, seed, t0, t_origin, dt):
 
 def problem_part(tree) -> dict:
     """The problem's leaves of a face's tree: the method's numbers and the seed dropped."""
-    return {key: value for key, value in tree.items() if key not in ("method", "seed")}
+    return ParamTree(
+        {key: value for key, value in tree.items() if key not in ("method", "seed")}
+    )

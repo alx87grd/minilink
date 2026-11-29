@@ -12,6 +12,7 @@ from minilink.core.compile.evaluators.base import (
     require_jax_traceable,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
+from minilink.core.params import ParamTree
 from minilink.core.system import DynamicSystem
 
 ###############################################################################
@@ -27,7 +28,7 @@ class DynamicEvaluator(ContinuousEvaluator):
             raise TypeError("DynamicEvaluator requires a DynamicSystem")
         super().__init__(system.n, system.m, system.p, backend, system.u_nominal)
         self._system = system
-        self._frozen_params = copy.deepcopy(system.params)
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
         self.params_reader = lambda: system.params
 
         if backend == BACKEND_JAX:

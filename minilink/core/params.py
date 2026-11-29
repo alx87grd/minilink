@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -13,10 +14,37 @@ import numpy as np
 ###############################################################################
 
 
-# The roles a shared part's first path is looked for in, in order, before the
-# tree's other entries: the plant, the cost, the sets. DESIGN §4, "Parameters",
-# rule 2, is the order's one home
-FIRST_ROLES = ("plant", "cost", "X", "U", "X0", "Xf")
+class ParamTree(dict):
+    """
+    A tree of numbers, nested dicts whose leaves are numbers: a part held at two paths is one dict.
+
+    A car that is the plant and the system of a limit is one dict at ``"plant"``
+    and at ``"U.field"``, as the live objects hold it, so an edit at either path
+    is one write. JAX reads the tree as it is: each number once, whatever the
+    paths that reach it, so a gradient, a batch axis or a ``tree_map`` acts on the
+    number once and every path reads the result.
+
+    What keeps a shared part one dict, in every tree:
+
+    - a part is shared as a dict, by identity; an array two dicts hold is two numbers;
+    - every tree minilink hands out is a ``ParamTree`` (a tool's, a problem's, a
+      diagram's and a sum cost's view), and a tree is rebuilt through this module's
+      functions, never by a hand-written walk;
+    - assigning a tree to an object writes its numbers into the dicts already held;
+    - a tree a tool or a verb takes is refused when a shared part arrives as two dicts;
+    - a sum over a tree's numbers reads each number once (:func:`held_twice` names
+      the paths that reach one dict).
+    """
+
+    # Whether JAX knows the type: set by register_param_tree
+    registered = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # JAX loaded after this module and before minilink loads it: known on first build
+        if not ParamTree.registered and sys.modules.get("jax") is not None:
+            register_param_tree(sys.modules["jax"])
 
 
 @dataclass(frozen=True)
@@ -36,9 +64,10 @@ def own_params(
     Read, it is the instance's own tree, or a new empty dict for an instance
     that holds none (nothing is written on read, and no dict is shared between
     instances). Assigned a dict, it declares the instance's numbers anew in the
-    dict it already holds: that dict keeps its identity, so a composite holding
-    it (``{"plant": plant.params}``) stays current. The first assignment, or
-    anything but a dict, is stored as given.
+    dict it already holds, its nested dicts too: each keeps its identity, so a
+    composite holding it (``{"plant": plant.params}``) and a part another object
+    also holds stay current. The first assignment, or anything but a dict, is
+    stored as given.
     """
 
     def get(self):
@@ -46,15 +75,26 @@ def own_params(
 
     def set_(self, value):
         own = self.__dict__.get("params")
-        if type(own) is dict and type(value) is dict and own is not value:
-            # The new numbers in the held dict: every holder sees them
-            fresh = dict(value)
-            own.clear()
-            own.update(fresh)
+        if isinstance(own, dict) and isinstance(value, dict) and own is not value:
+            # The new numbers in the held dicts: every holder sees them
+            written_in_place(own, value)
             return
         self.__dict__["params"] = value
 
     return OwnParams(get, set_, doc=doc)
+
+
+def written_in_place(own, value):
+    """Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped."""
+    fresh = dict(value)
+    for key in [key for key in own if key not in fresh]:
+        del own[key]
+    for key, entry in fresh.items():
+        node = own.get(key)
+        if isinstance(node, dict) and isinstance(entry, dict) and node is not entry:
+            written_in_place(node, entry)
+        else:
+            own[key] = entry
 
 
 def param_view(key):
@@ -70,7 +110,7 @@ def param_view(key):
 
 
 class OwnParams(property):
-    """The ``params`` property of a base class (:func:`own_params`): an assignment replaces the object's tree whole."""
+    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
 
 
 def held_params(
@@ -149,7 +189,7 @@ def member_keys(members) -> list:
 
 def holds_own_tree(obj) -> bool:
     """
-    Whether assigning ``obj.params`` replaces its tree whole: a leaf's own dict, not a composite's routing.
+    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
 
     A system's plain attribute or the base classes' :func:`own_params` holds
     the tree; a composite's own ``params`` property routes each entry to its
@@ -209,71 +249,81 @@ def lookup(tree, path):
 
 
 def with_leaf(tree, path, value):
-    """A copy of ``tree`` (copied along ``path`` only) with the leaf at ``path`` replaced.
-
-    ``path`` is a dotted string or a sequence of keys.
     """
-    head, *rest = split_path(path) if isinstance(path, str) else path
-    copy = dict(tree)
-    copy[head] = value if not rest else with_leaf(tree[head], rest, value)
+    A copy of ``tree`` with the leaf at ``path`` replaced, at every path that reaches it.
 
-    return copy
-
-
-def shared_paths(view) -> dict:
+    ``path`` is a dotted string or a sequence of keys. The dict that holds the
+    leaf is copied with the new value, and every dict that holds it, at any
+    path, is copied in turn: a part held at two paths stays one dict. The
+    rest of the tree is shared with ``tree``, not copied.
     """
-    The parts a tree holds at two paths or more: ``{other path: first path}``, each a tuple of keys.
+    holder, last = holder_of(tree, path)
 
-    A part two holders hold (a car that is the plant and a limit's system) is
-    one dict at two paths of a live view. The view is walked in the order
-    :data:`FIRST_ROLES`, then its other entries in their order, each subtree
-    in its own order; each non-empty dict met again, by identity, maps to the
-    path it was first met at, and is not walked again. The walk fixes the
-    table only: the tree's keys keep their order.
-    """
+    return rebuilt(tree, {id(holder): {**holder, last: value}})
+
+
+def require_named_once(tree, paths):
+    """Refuse two paths of ``paths`` that reach one number or one part: a part held at two paths is named once."""
     seen = {}
-    shared = {}
-    first_keys = [key for key in FIRST_ROLES if key in view]
-    keys = first_keys + [key for key in view if key not in first_keys]
-    for key in keys:
-        walk_shared(view[key], (key,), seen, shared)
-
-    return shared
-
-
-def tied(tree, shared):
-    """
-    The tree the equations read: each other path of :func:`shared_paths` holding its first path's subtree, the same objects.
-
-    The table's order is the order the parts were met, so a part held inside
-    a shared part is tied after it. The first path wins: nothing is compared.
-    """
-    for other, first in shared.items():
-        tree = with_leaf(tree, other, lookup(tree, first))
-
-    return tree
-
-
-def require_first(path, shared):
-    """Refuse a path through another path of a shared part (:func:`shared_paths`): a tool's entry names the first path."""
-    keys = tuple(split_path(path)) if isinstance(path, str) else tuple(path)
-    for other, first in shared.items():
-        if keys[: len(other)] != other:
-            continue
-        name = ".".join(keys)
-        at_first = ".".join((*first, *keys[len(other) :]))
-        holder = other[-1]
-        if len(first) == 1:
-            owner, remedy = f"the {first[0]}'s numbers", f"copy.deepcopy({first[0]})"
-        else:
-            owner, remedy = (
-                f"the numbers at {'.'.join(first)!r}",
-                "a copy.deepcopy of its part",
+    for path in paths:
+        name = path if isinstance(path, str) else ".".join(path)
+        number = number_of(tree, path)
+        if number in seen:
+            raise ValueError(
+                f"{name!r} and {seen[number]!r} are one number: the part that holds "
+                "it is held at both paths. Name it once."
             )
-        raise ValueError(
-            f"{name!r} is {at_first!r}: the {holder} holds {owner}. Name "
-            f"{at_first!r}, or build the {holder} on {remedy} to give it its own."
-        )
+        seen[number] = name
+
+
+def number_of(tree, path):
+    """What ``path`` names, by identity: a part's dict, or a number as its holding dict and key (the same at every path that reaches it)."""
+    holder, last = holder_of(tree, path)
+    target = holder[last]
+
+    return id(target) if isinstance(target, dict) else (id(holder), last)
+
+
+def held_twice(tree) -> list:
+    """The pairs ``(first path, other path)`` at which ``tree`` holds one dict, each a tuple of keys, in the order the walk meets them."""
+    seen = {}
+    pairs = []
+
+    def walk(node, path):
+        if not isinstance(node, dict) or not node:
+            return
+        if id(node) in seen:
+            pairs.append((seen[id(node)], path))
+            return
+        seen[id(node)] = path
+        for key, value in node.items():
+            walk(value, (*path, key))
+
+    walk(tree, ())
+
+    return pairs
+
+
+def require_held_once(tree, pairs):
+    """Refuse ``tree`` when a pair of :func:`held_twice` holds two dicts: a part given as two copies."""
+    for first, other in pairs:
+        require_one_dict(lookup(tree, other), lookup(tree, first), other, first)
+
+
+def holds(tree, part, path):
+    """Whether the subtree ``tree[part]`` holds the number at ``path``: the same dict holds it, at any depth."""
+    holder, _ = holder_of(tree, path)
+    seen = set()
+
+    def walk(node):
+        if node is holder:
+            return True
+        if not isinstance(node, dict) or id(node) in seen:
+            return False
+        seen.add(id(node))
+        return any(walk(value) for value in node.values())
+
+    return part in tree and walk(tree[part])
 
 
 def set_leaf(tree, path, value):
@@ -284,21 +334,40 @@ def set_leaf(tree, path, value):
 
 
 def merge_tree(tree, override):
-    """``tree`` with the entries of ``override`` replacing its own, recursively."""
+    """``tree`` with the entries of ``override`` replacing its own, recursively; a part held at two paths stays one dict (:func:`merged_once`)."""
     if isinstance(override, Batched):
         override = override.tree
 
-    merged = dict(tree)
-    for key, value in override.items():
-        if isinstance(value, dict) and isinstance(merged.get(key), dict):
-            merged[key] = merge_tree(merged[key], value)
-        else:
-            merged[key] = value
-
-    return merged
+    return merged_once(tree, override, checked_keys=False)
 
 
-def merge_known(tree, override, memo=None):
+def map_leaves(fn, tree, *others):
+    """
+    ``tree`` with ``fn(leaf, *other_leaves)`` at each leaf: a part held at two paths stays one dict, its leaves mapped once.
+
+    ``others`` are trees of ``tree``'s shape (an axes tree), read at the same
+    paths.
+    """
+    memo = {}
+
+    def walk(node, *rest):
+        if not isinstance(node, dict):
+            return fn(node, *rest)
+        require_no_cycle(memo, node)
+        if id(node) not in memo:
+            memo[id(node)] = None
+            memo[id(node)] = ParamTree(
+                {
+                    key: walk(value, *(other[key] for other in rest))
+                    for key, value in node.items()
+                }
+            )
+        return memo[id(node)]
+
+    return walk(tree, *others)
+
+
+def merge_known(tree, override):
     """
     ``tree`` with the leaves of ``override`` replacing its own: the one merge at a boundary.
 
@@ -306,28 +375,10 @@ def merge_known(tree, override, memo=None):
     tree lacks raises and names the known ones, a subtree given as a leaf (or a
     leaf as a subtree) raises, and a leaf of a new shape raises (a ``None``
     leaf, such as a seed at its mean, takes any value). A list or tuple leaf
-    becomes an array: a tree's containers are dicts. A part both trees hold at
-    two paths is merged once: one dict in the result too.
+    becomes an array: a tree's containers are dicts. A part ``tree`` holds at
+    two paths is one dict in the result too, and given as one (:func:`merged_once`).
     """
-    memo = {} if memo is None else memo
-    pair = (id(tree), id(override))
-    if pair in memo:
-        return memo[pair]
-
-    merged = memo[pair] = dict(tree)
-    for key, value in override.items():
-        require_known_key(key, tree)
-        node = tree[key]
-        if isinstance(node, dict):
-            require_subtree(key, value)
-            merged[key] = merge_known(node, value, memo)
-        else:
-            require_same_shape(key, value, node)
-            merged[key] = (
-                np.asarray(value) if isinstance(value, (list, tuple)) else value
-            )
-
-    return merged
+    return merged_once(tree, override, checked_keys=True)
 
 
 def checked(tree, reference):
@@ -372,9 +423,14 @@ def require_complete(tree, reference, path=(), checked_parts=None):
         missing = [key for key in reference if key not in tree]
         if unknown or missing:
             raise ValueError(
-                f"{where} is a complete tree: unknown {unknown}, missing {missing}; "
-                f"the known entries are {list(reference)} (a tree at other numbers is "
-                "the tool's own, edited: p = tool.params, a copy on a tool)"
+                f"{where} is a complete tree: "
+                + "; ".join(
+                    f"{label} {keys}"
+                    for label, keys in (("unknown", unknown), ("missing", missing))
+                    if keys
+                )
+                + f"; the known entries are {list(reference)} (a tree at other numbers "
+                "is the tool's own, edited: p = tool.params, a copy on a tool)"
             )
         for key, value in tree.items():
             require_complete(value, reference[key], (*path, key), checked_parts)
@@ -414,21 +470,11 @@ def flat_leaves(tree):
     return [tree]
 
 
-def float_leaves(tree, memo=None):
+def float_leaves(tree):
     """``tree`` with every leaf a float NumPy array (``None``, an empty entry, kept); a part held at two paths is one dict in the copy too."""
-    memo = {} if memo is None else memo
-    if isinstance(tree, dict):
-        if not tree:
-            return {}
-        if id(tree) not in memo:
-            memo[id(tree)] = {
-                key: float_leaves(value, memo) for key, value in tree.items()
-            }
-        return memo[id(tree)]
-    if tree is None:
-        return None
-
-    return np.asarray(tree, dtype=float)
+    return map_leaves(
+        lambda leaf: None if leaf is None else np.asarray(leaf, dtype=float), tree
+    )
 
 
 def canonical_tree(tree, reference, memo=None):
@@ -447,10 +493,13 @@ def canonical_tree(tree, reference, memo=None):
         pair = (id(tree), id(reference))
         if pair not in memo:
             own = reference if isinstance(reference, dict) else {}
-            memo[pair] = {
-                key: canonical_tree(value, own.get(key), memo)
-                for key, value in tree.items()
-            }
+
+            # In the reference's key order: a tree whose keys come reordered is one trace
+            keys = [key for key in own if key in tree]
+            keys += [key for key in tree if key not in own]
+            memo[pair] = ParamTree(
+                {key: canonical_tree(tree[key], own.get(key), memo) for key in keys}
+            )
         return memo[pair]
 
     return canonical_leaf(tree, reference)
@@ -476,16 +525,150 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 
 
-def walk_shared(node, path, seen, shared):
-    """Walk ``node`` at ``path`` for :func:`shared_paths`: a dict met again is an other path, one met first is walked."""
-    if not isinstance(node, dict) or not node:
+def register_param_tree(jax):
+    """Register :class:`ParamTree` as a JAX pytree: its distinct numbers are its leaves, its paths and its shared dicts its structure."""
+
+    def flatten_tree(tree):
+        leaves = []
+        seen = {}
+
+        def walk(node):
+            if not isinstance(node, dict):
+                leaves.append(node)
+                return None
+            if id(node) in seen:
+                return seen[id(node)]
+            seen[id(node)] = len(seen)
+            keys = tuple(node)
+            return (keys, tuple(walk(node[key]) for key in keys))
+
+        return leaves, walk(tree)
+
+    def unflatten_tree(structure, leaves):
+        leaves = iter(leaves)
+        made = []
+
+        def build(spec):
+            if spec is None:
+                return next(leaves)
+            if isinstance(spec, int):
+                return made[spec]
+            node = ParamTree()
+            made.append(node)
+            keys, children = spec
+            for key, child in zip(keys, children):
+                node[key] = build(child)
+            return node
+
+        return build(structure)
+
+    # Registered once: at this module's import when JAX was loaded first, else when
+    # minilink loads JAX
+    ParamTree.registered = True
+    try:
+        jax.tree_util.register_pytree_node(ParamTree, flatten_tree, unflatten_tree)
+    except ValueError:
         return
-    if id(node) in seen:
-        shared[path] = seen[id(node)]
+
+
+def rebuilt(tree, replaced):
+    """
+    ``tree`` with each dict whose ``id`` is in ``replaced`` swapped for its new dict, wherever it is held.
+
+    Each dict is rebuilt once, so a part held at two paths stays one dict; a
+    dict above a replaced one is copied, every other one is shared with
+    ``tree``. A new dict's own subtrees are rebuilt the same way. The result is
+    a :class:`ParamTree`.
+    """
+    memo = {}
+
+    def walk(node):
+        if not isinstance(node, dict):
+            return node
+        require_no_cycle(memo, node)
+        if id(node) not in memo:
+            memo[id(node)] = None
+            base = replaced.get(id(node), node)
+            children = {key: walk(value) for key, value in base.items()}
+            same = base is node and all(children[key] is node[key] for key in node)
+            memo[id(node)] = node if same else ParamTree(children)
+        return memo[id(node)]
+
+    root = walk(tree)
+
+    return root if isinstance(root, ParamTree) else ParamTree(root)
+
+
+def holder_of(tree, path):
+    """``(holder, key)``: the dict of ``tree`` that holds the entry at ``path``, and the entry's key."""
+    *keys, last = split_path(path) if isinstance(path, str) else path
+    holder = tree
+    for key in keys:
+        holder = holder[key]
+
+    return holder, last
+
+
+def merged_once(tree, override, checked_keys):
+    """
+    ``tree`` with ``override``'s entries merged in, each dict of ``tree`` merged once wherever it is held.
+
+    A part ``tree`` holds at two paths is one dict, and ``override`` gives it as
+    that one dict (its own copy, ``copy.deepcopy(tool.params)``, keeps it so): a
+    part given as two dicts is refused, under a JAX trace too. ``checked_keys``
+    refuses a key ``tree`` lacks and checks each leaf's shape; without it, a new
+    key is added.
+    """
+    merged = {}
+    given = {}
+
+    def merge(node, value, path):
+        if id(node) in given:
+            first, first_path = given[id(node)]
+            require_one_dict(value, first, path, first_path)
+            return
+        given[id(node)] = (value, path)
+        own = merged[id(node)] = dict(node)
+        for key, entry in value.items():
+            if checked_keys:
+                require_known_key(key, node)
+            if isinstance(node.get(key), dict) and isinstance(entry, dict):
+                merge(node[key], entry, (*path, key))
+                continue
+            if checked_keys:
+                if isinstance(node[key], dict):
+                    require_subtree(key, entry)
+                if not (is_law(entry) or is_law(node[key])):
+                    require_same_shape(key, entry, node[key])
+                entry = np.asarray(entry) if isinstance(entry, (list, tuple)) else entry
+            own[key] = entry
+
+    merge(tree, override, ())
+
+    return rebuilt(tree, merged)
+
+
+def require_no_cycle(memo, node):
+    """Refuse a parameter tree that holds itself: ``node`` met again inside its own walk (its ``memo`` entry still open)."""
+    if memo.get(id(node), False) is not None:
         return
-    seen[id(node)] = path
-    for key, value in node.items():
-        walk_shared(value, (*path, key), seen, shared)
+
+    raise ValueError(
+        "a parameter tree holds itself (a dict inside its own entries): a tree of "
+        "numbers is nested dicts without cycles"
+    )
+
+
+def require_one_dict(given, first, path, first_path):
+    """Refuse a part given as two dicts: ``given`` at ``path`` is not ``first``, the dict at ``first_path``."""
+    if given is first:
+        return
+
+    raise ValueError(
+        f"{'.'.join(path)!r} and {'.'.join(first_path)!r} hold one part, given here as "
+        "two dicts: pass the tool's own tree, edited (p = copy.deepcopy(tool.params)), "
+        "where the part is one dict"
+    )
 
 
 def canonical_leaf(leaf, reference):
@@ -608,3 +791,9 @@ def require_same_shape(key, value, node):
             f"params[{key!r}] has shape {expected}, got {shape}: a value may change, "
             "its shape is the program's structure"
         )
+
+
+# JAX already loaded (imported before minilink): ParamTree is its pytree from the start,
+# as minilink registers it when it loads JAX itself
+if sys.modules.get("jax") is not None:
+    register_param_tree(sys.modules["jax"])

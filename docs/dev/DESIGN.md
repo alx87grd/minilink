@@ -77,7 +77,7 @@ describes package ownership. Every package belongs to one of four bands; schedul
 
 | Package | Role |
 | --- | --- |
-| `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: the path lookup, merge and flatten of nested `params`, one owner), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
+| `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
 | `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
 | `core/compile/` | the compiler, the two execution plans, one evaluator per system kind |
 
@@ -482,37 +482,46 @@ One model for every object, in seven rules:
    and a sum, with no numbers of their own, assemble the view from their parts at each read.
    A subsystem is added to a diagram once, a cost to a sum once.
    A part two holders of a tree hold (a car that is the plant and a limit's system; a track a
-   law and a cost both read) is read at its first path: under the plant when the plant holds
-   it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
-   an item edit of a deep copy of the tree lands at every path, and a tool copies the first
-   path into the others before its equations run; a tool's `shared_params` maps each other
-   path of a shared part to its first path. `wrt`, `bounds`, a law and an MPC port name
-   the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
-   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
+   law and a cost both read) is one dict at every path, in the live objects and in every
+   tool's tree (`ParamTree`, `core/params.py`): every path to a number is that number. An
+   edit, a law, an MPC port or `wrt` at `plant.k` or at `U.field.k` acts on the one number
+   (`bounds` name it as `wrt` does), and naming it twice in one list is refused
+   (`require_named_once`); `jax.grad` gives the number's derivative, read the same at every
+   path. Sharing is by dict, never by array: an array two dicts hold is two numbers. A part
+   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`. How every tree keeps
+   a shared part one dict is `ParamTree`'s docstring.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
    leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
    which part a holder holds.
    A value is written by item, `plant.params["m"] = 2.0`; a named attribute is a view of its
    leaf (`box.upper`, `law.mean`, `cost.Q`, `problem.discount_rate`), never a second home.
-   Assigning a leaf's `params` declares it anew inside the dict it already holds, so a
-   composite holding that dict stays current (`own_params`). Derived quantities (`dim`,
+   Assigning a leaf's `params` declares it anew inside the dict it already holds, its
+   nested dicts too, so a composite holding that dict, and a part another object also
+   holds, stay current (`own_params`). Derived quantities (`dim`,
    `cov`, a uniform law's and a particle law's `mean`) are computed, never stored.
 4. **A `params` argument is `None` or the whole tree**, the same shape as `.params`: on an
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
-   initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part
-   (rule 2) copies a tree into itself; it is not a merge. A one-off
+   initial`, `Optimizer.solve`). Nothing merges anywhere. A one-off
    tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
    p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
    that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
-   that does not care edits the problem and calls `planner.solve()`. A copy of an object at
+   that does not care edits the problem and calls `planner.solve()`. On a problem with a law
+   on the plant, the planner's tree holds the plant at the law's mean wherever the plant is
+   held, so a role that holds the plant (a limit on its output) is the planner's copy there,
+   not the problem's dict: edit a deep copy and pass it to `solve(params=)`. A copy of an object at
    other numbers is Python's own, `copy.deepcopy(plant)` then the edit; there is no copying
    verb.
 5. **A tree that crosses a boundary is checked** against the structure it enters (`checked`,
    `require_complete` in `core/params.py`): a tool's `params=`, a composite's assignment. An
    unknown key, a missing one, a subtree for a leaf or a leaf of another shape raises, naming
-   the known entries; a distribution standing where a number goes is not shape-checked. The
+   the known entries; a distribution standing where a number goes is not shape-checked. A
+   part the structure holds at two paths is given as one dict: given as two (a tree read back
+   from a file, a plain dict a JAX transform flattened), it is refused, so a tree comes from
+   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. A diagram's
+   and a sum cost's assignment check it before any write, and a compiled evaluator's verbs
+   against the paths its compiled tree holds once. The
    bare item write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
 6. **A tool snapshots at build**: `tool.params` is what `params=None` runs on (the compiled
    evaluators, the `Simulator`, the problem evaluator, the planner's compiled face, the

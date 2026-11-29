@@ -7,7 +7,9 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
 from minilink.core.params import (
+    ParamTree,
     held_params,
+    merge_known,
     own_params,
     param_view,
     require_complete,
@@ -390,14 +392,17 @@ class SumCost(CostFunction):
     @property
     def params(self):
         """Nested live view ``{term_id: cost.params}``."""
-        return {term_id: cost.params for term_id, cost in self.terms.items()}
+        return ParamTree({term_id: cost.params for term_id, cost in self.terms.items()})
 
     @params.setter
     def params(self, value):
         validate_cost_params(value, self.terms)
         if value is None:
             return
+        # The whole tree checked before the first write, a part two terms hold given as
+        # one dict
         require_complete(value, self.params)
+        value = merge_known(self.params, value)
         for term_id, term_params in value.items():
             self.terms[term_id].params = term_params
 

@@ -16,6 +16,7 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
+    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -27,7 +28,6 @@ from minilink.planning.trajectory_optimization.transcription import (
     program_backend_for_compile,
     stack_constraints,
     stack_parametric,
-    tied_program_params,
     trajectory_cost,
     trapezoidal_defect,
 )
@@ -65,7 +65,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         require_cost(problem)
         if dynamics is None:
             dynamics = dynamics_function(problem, backend)
-        params = tied_program_params(self, problem)
+        params = self.program_params(problem)
 
         # Dynamics: the trapezoidal defect of every interval vanishes
         equalities: list[ConstraintFunction] = [
@@ -130,7 +130,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The trajectory, with the cost signals when the problem has a cost
         traj = Trajectory(t=t, x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            params = tied_program_params(self, problem) if params is None else params
+            params = self.program_params(problem) if params is None else params
             traj = traj.with_cost(
                 problem.cost,
                 discount_rate=params["discount_rate"],
@@ -238,8 +238,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
     ) -> MathematicalProgram:
         """Build the JAX program on the problem's tree, ``J(z, params)``, ``h(z, params)``, ``g(z, params)``.
 
-        The tree is :meth:`program_params`, a shared part at its first path
-        (``tied_program_params``): the start, its time, the plant's, the cost's
+        The tree is :meth:`program_params`: the start, its time, the plant's, the cost's
         and the discount, and each set read as a constraint. One program is compiled once and solved for any value of
         them, a moved target or a new friction, without a rebuild. Direct
         collocation is performance-sensitive because SLSQP repeatedly calls the
@@ -270,7 +269,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
                 "transcription": self.name if name is None else name,
                 "backend": backend,
             },
-            params=tied_program_params(self, problem),
+            params=self.program_params(problem),
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
@@ -283,18 +282,18 @@ class DirectCollocationTranscription(FixedGridTranscription):
         when not the start's singleton, ``Xf``), with its numbers. A box lowered
         to the bounds is the program's structure, not a leaf.
         """
-        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params if plant is None else plant,
+            "plant": problem.sys.params,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }
         for role in constrained_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        return tree
+        # The plant at its design point, at every path that holds its numbers
+        return at_design_point(tree, nominal_plant_params(problem))
 
     def jax_objective_and_defects(self, problem: PlanningProblem, jax):
         """The objective and the defects as traceable JAX closures of ``(z, params)``.

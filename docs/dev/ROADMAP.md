@@ -956,7 +956,7 @@ review left it (2026-11-18), tracked `.py` files and notebooks only, and the two
 
 | § | Workstream | Left (TODO §1.N) |
 | --- | --- | --- |
-| 1 | Every object pure, every number a parameter (invariant) | one home for each shared number, a part two composites hold edited at one path in every tool's tree (A6, [shared-parameters.md](../plans/shared-parameters.md)); the later nouns, each with its first consumer (A5); the sets-as-costs demos on the program export |
+| 1 | Every object pure, every number a parameter (invariant) | one home for each shared number, a part two holders hold is one dict in every tool's tree (A6, [shared-parameters.md](../plans/shared-parameters.md)); the later nouns, each with its first consumer (A5); the sets-as-costs demos on the program export |
 | 2 | The step algebra first-class (invariant) | two points of one owner per rule (S65) waiting for the maintainer's go: the Monte Carlo defaults, the empty-cache rule |
 | 3 | The draws | nothing (the contract is DESIGN §4 and §6) |
 | 4 | The seeded stochastic policy | nothing |

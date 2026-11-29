@@ -31,7 +31,7 @@ from minilink.core.compile.plan import (
 from minilink.core.diagram import check_diagram_params
 from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.discrete.step_system import StepSystem
-from minilink.core.params import lookup
+from minilink.core.params import ParamTree, lookup
 
 ###############################################################################
 # Public API
@@ -166,7 +166,7 @@ class StepEvaluator(DiscreteEvaluator):
             raise TypeError("StepEvaluator requires a StepSystem")
         super().__init__(system.n, system.m, system.p, backend, system.u_nominal)
         self._system = system
-        self._frozen_params = copy.deepcopy(system.params)
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
         self.params_reader = lambda: system.params
 
         # A system on a clock steps its seconds face at t0 + k Δ
@@ -432,7 +432,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         )
         self.plan = plan
         self.dtype = self.xp.float64
-        self._frozen_params = copy.deepcopy(diagram.params)
+        self._frozen_params = ParamTree(copy.deepcopy(diagram.params))
         self.params_reader = lambda: diagram.params
         self._subsystem_ids = tuple(diagram.subsystems)
         self.sample_period = plan.base_period
