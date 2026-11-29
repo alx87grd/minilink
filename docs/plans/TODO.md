@@ -135,8 +135,9 @@ mechanical names (S32, §2). What is left:
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
 - [ ] **One home for each shared number** (A6): a part two composites hold (a field's system
-  that is the plant, a track a law and a cost read) has one path in every tool's tree, the
-  repeats `Link`s to it; steps SP-1–SP-6 of [shared-parameters.md](shared-parameters.md).
+  that is the plant, a track a law and a cost read) is written at one path in every tool's tree,
+  the home, the repeats tied to it before the equations run; steps SP-1–SP-6 of
+  [shared-parameters.md](shared-parameters.md).
   Done when an edit, a port, a compiled parameter and a draw at the home reach every reader,
   inside an MPC loop too (the plan's tests 1–14), and DESIGN's rules 2 and 4 say so. The
   collision bodies are the plan's open detail **[ask]**.
