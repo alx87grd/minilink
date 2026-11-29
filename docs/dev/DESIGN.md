@@ -485,9 +485,10 @@ One model for every object, in seven rules:
    law and a cost both read) is one dict at every path, in the live objects and in every
    tool's tree (`ParamTree`, `core/params.py`): every path to a number is that number. An
    edit, a law, an MPC port or `wrt` at `plant.k` or at `U.field.k` acts on the one number
-   (`bounds` name it as `wrt` does), and naming it twice in one list is refused
-   (`require_named_once`); `jax.grad` gives the number's derivative, read the same at every
-   path. Sharing is by dict, never by array: an array two dicts hold is two numbers. A part
+   (`bounds` name it as `wrt` does; a law at `U.field.k` is the plant's law, read at the
+   design point and drawn by the RL episode), and naming it twice in one list, or naming a
+   whole part, is refused (`require_named_once`); `jax.grad` gives the number's derivative,
+   read the same at every path, and JAX names it by its first path. Sharing is by dict, never by array: an array two dicts hold is two numbers. A part
    that should differ is a copy: `OutputField(copy.deepcopy(car), …)`. How every tree keeps
    a shared part one dict is `ParamTree`'s docstring.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
@@ -519,9 +520,9 @@ One model for every object, in seven rules:
    the known entries; a distribution standing where a number goes is not shape-checked. A
    part the structure holds at two paths is given as one dict: given as two (a tree read back
    from a file, a plain dict a JAX transform flattened), it is refused, so a tree comes from
-   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. A diagram's
-   and a sum cost's assignment check it before any write, and a compiled evaluator's verbs
-   against the paths its compiled tree holds once. The
+   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. A composite's
+   assignment (a diagram's, a sum's, a problem's, a composite value's) checks it before any
+   write, and a compiled evaluator's verbs against the paths its compiled tree holds once. The
    bare item write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
 6. **A tool snapshots at build**: `tool.params` is what `params=None` runs on (the compiled
    evaluators, the `Simulator`, the problem evaluator, the planner's compiled face, the
