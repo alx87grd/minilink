@@ -74,17 +74,16 @@ class CompiledMethod:
         if self.name not in forms:
             jitted = evaluator.jax.jit(bound, static_argnames=self.static or None)
             forms[self.name] = CompiledCall(
-                jitted, evaluator, self.arguments, self.static
+                jitted, evaluator, self.arguments, self.static, self.params_index
             )
 
         return forms[self.name]
 
     def checked_on_numpy(self, bound, evaluator):
         """The NumPy method itself, or, when the compiled tree shares a part, the method behind the check of a given tree."""
-        names = [name for name, _ in self.arguments]
-        if "params" not in names or not evaluator.pairs_held_twice:
+        index = self.params_index
+        if index is None or not evaluator.pairs_held_twice:
             return bound
-        index = names.index("params")
 
         def checked_call(*args, **kwargs):
             params = args[index] if index < len(args) else kwargs.get("params")
@@ -92,6 +91,13 @@ class CompiledMethod:
             return bound(*args, **kwargs)
 
         return checked_call
+
+    @functools.cached_property
+    def params_index(self):
+        """The position of the ``params`` argument after ``self`` (``None`` when the method takes none)."""
+        names = [name for name, _ in self.arguments]
+
+        return names.index("params") if "params" in names else None
 
     @functools.cached_property
     def arguments(self) -> tuple:
@@ -115,15 +121,13 @@ class CompiledCall:
     form, each leaf in its compiled dtype and shape.
     """
 
-    def __init__(self, jitted, evaluator, arguments, static):
+    def __init__(self, jitted, evaluator, arguments, static, params_index):
         self.jitted = jitted
         self.evaluator = evaluator
         self.names = tuple(name for name, _ in arguments)
         self.counts = {name for name, counts in arguments if counts}
         self.static = static
-        self.params_index = (
-            self.names.index("params") if "params" in self.names else None
-        )
+        self.params_index = params_index
 
     def __call__(self, *args, **kwargs):
         args = list(args)

@@ -12,7 +12,6 @@ from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
     PlanningProblem,
     at_design_point,
-    nominal_plant_params,
     require_cost,
 )
 from minilink.planning.step_problems import (
@@ -113,7 +112,7 @@ class StepModel:
         if continuous:
             tree["discount_rate"] = problem.discount_rate
 
-        return at_design_point(tree, nominal_plant_params(source))
+        return at_design_point(tree, source)
 
     @property
     def period(self) -> float:

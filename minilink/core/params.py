@@ -28,12 +28,18 @@ class ParamTree(dict):
 
     - a part is shared as a dict, by identity; an array two dicts hold is two numbers;
     - every tree minilink hands out is a ``ParamTree`` (a tool's, a problem's, a
-      diagram's and a sum cost's view), and a tree is rebuilt through this module's
-      functions, never by a hand-written walk;
+      diagram's, a sum's and a composite value's), and a tree is rebuilt through this
+      module's functions, never by a hand-written walk;
     - assigning a tree to an object writes its numbers into the dicts already held;
-    - a tree a tool or a verb takes is refused when a shared part arrives as two dicts;
-    - a sum over a tree's numbers reads each number once (:func:`held_twice` names
-      the paths that reach one dict).
+    - a tree a tool or a verb takes is refused when a shared part arrives as two dicts
+      (:func:`require_complete`; a compiled evaluator checks the pairs of paths
+      :func:`held_twice` names).
+
+    JAX names each number by its first path and keeps the keys in their order, so
+    two trees of one structure have one key order (a tool's entry puts a tree in
+    its own, :func:`canonical_tree`). JAX knows the type once it is loaded and a
+    tree is built or copied: a tree built before JAX was imported is JAX's pytree
+    once copied (``copy.deepcopy(tool.params)``).
     """
 
     # Whether JAX knows the type: set by register_param_tree
@@ -113,8 +119,8 @@ def held_params(
     :class:`ParamTree` holding each part's ``params`` by reference beside the
     composite's own numbers, so a number has one home and an edit anywhere
     lands in it. Assigned again, the
-    tree is routed: a part's entry goes to that part (merged onto its numbers
-    and checked: an unknown key or a new shape raises), and an own number is
+    tree is complete, checked whole before the first write, and routed: a
+    part's entry goes to that part, written in place, and an own number is
     written in place. The class names its parts with ``param_parts()``, a
     nested mapping of the tree's shape whose leaves are the part objects.
     """
@@ -183,8 +189,8 @@ def holds_own_tree(obj) -> bool:
     Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
 
     A system's plain attribute or the base classes' :func:`own_params` holds
-    the tree; a composite's own ``params`` property routes each entry to its
-    parts, and keeps the entries it is not given; a wrapper is what it wraps.
+    the tree; a composite's own ``params`` property routes each entry of a
+    complete tree to its parts; a wrapper is what it wraps.
     """
     descriptor = inspect.getattr_static(type(obj), "params", None)
     if isinstance(descriptor, DelegatedParams):
@@ -253,13 +259,13 @@ def require_named_once(tree, paths):
     seen = {}
     for path in paths:
         name = path if isinstance(path, str) else ".".join(path)
-        leaf = lookup(tree, path)
-        if isinstance(leaf, dict):
+        holder, last = holder_of(tree, path)
+        if isinstance(holder[last], dict):
             raise ValueError(
-                f"{name!r} names a part of the parameters ({list(leaf)}), not a "
-                "number: name each of its numbers"
+                f"{name!r} names a part of the parameters ({list(holder[last])}), "
+                "not a number: name each of its numbers"
             )
-        number = number_of(tree, path)
+        number = (id(holder), last)
         if number in seen:
             raise ValueError(
                 f"{name!r} and {seen[number]!r} are one number: the part that holds "
@@ -392,7 +398,8 @@ def checked(tree, reference):
         return reference
     require_complete(tree, reference)
 
-    return merge_known(reference, tree)
+    # Checked whole: the merge only rebuilds it in the reference's dicts
+    return merged_once(reference, tree, checked_keys=False)
 
 
 def require_complete(tree, reference, path=(), checked_parts=None):
@@ -789,8 +796,9 @@ def merged_once(tree, override, checked_keys):
                     require_subtree(key, entry)
                 if not (is_law(entry) or is_law(node[key])):
                     require_same_shape(key, entry, node[key])
-                entry = np.asarray(entry) if isinstance(entry, (list, tuple)) else entry
-            own[key] = entry
+
+            # A list or tuple leaf becomes an array: a tree's containers are dicts
+            own[key] = np.asarray(entry) if isinstance(entry, (list, tuple)) else entry
 
     merge(tree, override, ())
 
