@@ -68,10 +68,9 @@ through a second holder, and no test asserts a value this change moves.
 holds it, else in the order cost, sets, then the loop's other blocks. Its other paths follow
 it.**
 
-- **An edit lands at every path.** `with_leaf` keeps the sharing: an edit through a shared
-  dict copies that dict once and puts the copy at every path the tree holds it at, as
-  `copy.deepcopy` does. `with_leaf(J.params, "U.field.k", 3.0)` and
-  `with_leaf(J.params, "plant.k", 3.0)` give the same tree.
+- **An edit lands at every path.** A tool's tree holds a shared part once, as the live tree
+  does, so an item edit of its deep copy (DESIGN rule 4's recipe) lands at every path:
+  `p["plant"]["k"] = 3.0` and `p["U"]["field"]["k"] = 3.0` are one write.
 - **One entry, one name.** A path that becomes one entry of something (`wrt`, `bounds`, a law,
   an MPC port) names the first path; another path of the part is refused:
   `'U.field.k' is 'plant.k': the field holds the plant's numbers. Name 'plant.k', or build the
@@ -111,8 +110,13 @@ Internal functions in `core/params.py`, no new public name:
   its first path's subtree, the same objects, in the order `shared_paths` met them (a shared
   part inside a shared part comes out right).
 - **`require_first(path, shared)`** refuses a path through another holder, with §2's message.
-- **`with_leaf`** keeps the sharing (§2); **`float_leaves`** gains an identity memo, so
-  `J.params` and its deep copy hold the shared dict once, as the live tree does.
+- **`float_leaves`** gains an identity memo, so `J.params` and its deep copy hold the shared
+  dict once, as the live tree does.
+
+`with_leaf` stays as it is: an internal edit along one path, used where a tool writes a value
+at a path it chose (`unpack` at the `wrt` paths, the MPC's `bound_tree`, the draws, a trial's
+values, the Jacobian's probes). Those paths are first paths, and the tie copies them into the
+others, so `with_leaf` needs to know nothing of the sharing.
 
 A tool reads the table once at build and ties on every call:
 
@@ -139,10 +143,11 @@ DESIGN rule 6 ("nothing compares trees per call") holds.
 The code a student writes without knowing of the share is right:
 
 ```python
-J(with_leaf(J.params, "plant.k", 3.0))                 # the cost and the limit follow
-J(with_leaf(J.params, "U.field.k", 3.0))               # the same tree: one part, one dict
+p = copy.deepcopy(J.params)
+p["plant"]["k"] = 3.0
+J(p)                                                    # the cost and the limit follow
 program = J.program(wrt=["plant.k"])                    # one entry of z, every use summed
-jax.grad(lambda k: J(with_leaf(J.params, "plant.k", k)))(1.0)   # 4.5, under jit too
+jax.grad(J)(J.params)["plant"]["k"]                     # 4.5: every use, at the first path
 mpc = ModelPredictiveController(
     planner, inputs={"x0": "x0", "plant.terrain.friction": "friction"}
 )
@@ -154,7 +159,8 @@ J.program(wrt=["U.field.k"])     # 'U.field.k' is 'plant.k': ... Name 'plant.k',
 What a student meets:
 - in `jax.grad(J)(J.params)` the other paths read 0: the derivative is summed at the first;
 - a tree rebuilt by `jax.tree_util.tree_map`, an optimizer step or a JSON round trip has lost
-  the sharing; an item edit at another path of such a tree is not read (the first path wins);
+  the sharing, and so has a tree edited with the internal `with_leaf`; an edit at another path
+  of such a tree is not read (the first path wins);
   an optimizer that moves every leaf (decoupled weight decay) moves the other paths for
   nothing.
 
@@ -163,8 +169,8 @@ The DESIGN text (rule 2):
 > A part two holders of a tree hold (a car that is the plant and a limit's system; a track a
 > law and a cost both read) is read at its first path: under the plant when the plant holds
 > it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it: an
-> edit lands at every path, and a tool copies the first path into the others before its
-> equations run. `wrt`, a law and an MPC port name the first path. `jax.grad` gives the part's
+> item edit of a deep copy of the tree lands at every path, and a tool copies the first path
+> into the others before its equations run. `wrt`, a law and an MPC port name the first path. `jax.grad` gives the part's
 > derivative at its first path and 0 at the others. A part that should differ is a copy:
 > `OutputField(copy.deepcopy(car), …)`.
 
@@ -190,8 +196,7 @@ tie is not a merge.
 
 ## 6. Steps and tests
 
-- **SP-1, the pieces**: `shared_paths`, `tied`, `require_first`, `with_leaf` keeping the
-  sharing, the memo in `float_leaves`.
+- **SP-1, the pieces**: `shared_paths`, `tied`, `require_first`, the memo in `float_leaves`.
 - **SP-2, the compiled problem and the draws**: the tie in `J`, the refusals, the problem's and
   the step problem's draws.
 - **SP-3, the planners and the step tools**: the planner face, the MPPI, the design-point
@@ -207,12 +212,12 @@ The tests, each in the step that makes it pass:
 1. `shared_paths` finds each other path and its first on a hand-built graph (a nested share,
    an empty dict, a share inside a share), in the rule's order; `tied` puts the first path's
    subtree at every other path, in that order; a jitted call runs.
-2. `with_leaf` at any path of a shared part lands at every path, on `J.params` and on
-   `planner.params`, eager and under `jit`.
-3. The cart: an edit at `plant.k` or at `U.field.k` gives 27.95 and −22.0.
-4. `jax.grad` at the first path equals a central difference (4.5 on the cart); `z` has one
-   entry; the other paths read 0 in `jax.grad(J)(J.params)`; a grad through
-   `with_leaf(…, "U.field.k", k)` is 4.5 too.
+2. An item edit at any path of a shared part in `copy.deepcopy(J.params)` and in
+   `copy.deepcopy(planner.params)` lands at every path; a `with_leaf` edit at another path is
+   overwritten by the first path.
+3. The cart: an item edit at `plant.k` or at `U.field.k` gives 27.95 and −22.0.
+4. `jax.grad(J)(J.params)` at the first path equals a central difference (4.5 on the cart) and
+   reads 0 at the other paths; `J.program(wrt=["plant.k"])` has one entry of `z`.
 5. `wrt`, `bounds`, a law and an MPC binding at another path raise with §2's message.
 6. `planner.solve(params=)` and `problem.params = tree` keep a `with_leaf` edit at the plant
    made on `copy.deepcopy(problem.params)` (today they give `k = 1`).
@@ -242,9 +247,10 @@ The tests, each in the step that makes it pass:
 
 - **The tree shows every copy**: the rally problem keeps its 105 leaves; the other paths are
   inert in a gradient (0) and in a tree that lost its sharing (the first path wins).
-- **One silent case is accepted**: an item edit at another path of a tree that has lost its
-  sharing (`tree_map`, an optimizer step, a JSON round trip, `host_tree`) is not read. DESIGN
-  says the first path wins; `with_leaf` and `deepcopy` never lose the sharing.
+- **One silent case is accepted**: an edit at another path of a tree that has lost its
+  sharing (`tree_map`, an optimizer step, a JSON round trip, `host_tree`, the internal
+  `with_leaf`) is not read. DESIGN says the first path wins; `copy.deepcopy` never loses the
+  sharing.
 - **The first path follows the holders' order**: the plant is always first for what it
   holds; reordering cost terms can still move the first path of a part the plant does not
   hold. Every refusal names it.
@@ -255,7 +261,7 @@ The tests, each in the step that makes it pass:
   16.5 ms on NumPy; 0.24–0.38 ms on both sides on JAX. No comparison runs per call.
 - **Size**: two prototypes passed the cart, the MPC loop, the stochastic gradient, the law at
   another path, the draws, the shared track and the jit checks in about 90 lines; the step
-  tools, the RL environment and the alias-keeping `with_leaf` add about 40.
+  tools and the RL environment add about 30.
 
 **Open detail [ask]**: the collision bodies. `mount` reads the plant's `tf` with no `params`
 (`planning/spatial/collision.py`), so the plant's numbers are constants there, with no
@@ -277,8 +283,10 @@ Four rounds of independent reviews, fourteen reviewers in all, each reproducing 
 | A guard only, no mechanism | Safe, but the MPC on one estimate and a law on a shared number become impossible |
 
 The rulings: the tie at entry; the first path in the order plant, cost, sets, other blocks,
-for the table only; `with_leaf` keeps the sharing, so an edit at any path lands at every path;
-`wrt`, laws and ports name the first path; no value check, the first path wins; `planner.params`
+for the table only; an item edit of a deep copy lands at every path, and `with_leaf` stays an
+internal edit along one path; `wrt`, laws and ports name the first path; no value check, the first path wins; `planner.params`
 live; the `Simulator` out of scope; the words "first path" and "other paths". They supersede
 the 2026-11-28 rulings (the `Link` marker, `planner.params` a value tree, `J`'s root reordered)
-and the first 2026-11-29 ruling that refused an edit at another path.
+the first 2026-11-29 ruling that refused an edit at another path, and the later one that made
+`with_leaf` keep the sharing (`with_leaf` is internal, and every path it writes is a first
+path).
