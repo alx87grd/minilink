@@ -32,8 +32,8 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ### A NumPy single-shooting plan reports success on incompatible constraints
 - **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
-  backend="numpy").solve()` on the cart of
-  [shared-parameters.md](../plans/shared-parameters.md) §1 (no `X` set) stays at `u = 0`
+  backend="numpy").solve()` on a cart `m ẍ = u` from rest toward `x̄ = 2` (`J = ‖x − x̄‖²_Q +
+  R u² + P`, the power `P = k u ẋ` bounded `P ≤ 5` as `U`, no `X` set) stays at `u = 0`
   (`J = 4.0`) while its record reads `success=True`, with the message "Inequality
   constraints incompatible".
 - **Workaround:** give the problem a finite state box `X`, or use `direct_collocation`.

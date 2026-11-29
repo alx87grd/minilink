@@ -23,6 +23,17 @@ class ParamTree(dict):
     is one write. JAX reads the tree as it is: each number once, whatever the
     paths that reach it, so a gradient, a batch axis or a ``tree_map`` acts on the
     number once and every path reads the result.
+
+    What keeps a shared part one dict, in every tree:
+
+    - a part is shared as a dict, by identity; an array two dicts hold is two numbers;
+    - every tree minilink hands out is a ``ParamTree`` (a tool's, a problem's, a
+      diagram's and a sum cost's view), and a tree is rebuilt through this module's
+      functions, never by a hand-written walk;
+    - assigning a tree to an object writes its numbers into the dicts already held;
+    - a tree a tool or a verb takes is refused when a shared part arrives as two dicts;
+    - a sum over a tree's numbers reads each number once (:func:`held_twice` names
+      the paths that reach one dict).
     """
 
 
@@ -769,5 +780,5 @@ def require_same_shape(key, value, node):
 
 # JAX already loaded (imported before minilink): ParamTree is its pytree from the start,
 # as minilink registers it when it loads JAX itself
-if "jax" in sys.modules:
+if sys.modules.get("jax") is not None:
     register_param_tree(sys.modules["jax"])

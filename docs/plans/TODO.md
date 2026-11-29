@@ -133,13 +133,12 @@ mechanical names (S32, §2). What is left:
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
-- [ ] **One home for each shared number** (A6; in review on `claude/shared-parameters`): a
-  part two composites hold (a field's system that is the plant, a track a law and a cost read)
-  is written at one path in every tool's tree, its first path, the other paths tied to it
-  before the equations run; steps SP-1–SP-6 of [shared-parameters.md](shared-parameters.md).
-  Done when an edit, a port, a compiled parameter and a draw reach every reader,
-  inside an MPC loop too (the plan's tests 1–17), and DESIGN's rules 2, 3 and 4 say so. The
-  workspace fields hold their collision body's system, in the same change (the plan's §7).
+- [ ] **One home for each shared number** (A6; in review on `dev-one-dict`): a part two
+  holders hold (a field's system that is the plant, a track a law and a cost read) is one
+  dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
+  path to a number is that number; [shared-parameters.md](shared-parameters.md). Done when
+  the gates pass on the branch and DESIGN's rules 2, 3, 4 and 5 say so (written); open on
+  the branch: the regression gates, the demos and the workbench supervisor run.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).

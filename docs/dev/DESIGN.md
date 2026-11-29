@@ -489,16 +489,21 @@ One model for every object, in seven rules:
    (`require_named_once`). Every tree
    function keeps the dict one (`with_leaf`, `merge_tree`, `merge_known`, `map_leaves`,
    `copy.deepcopy`), and JAX reads a `ParamTree` with each number once, so `jax.grad` gives
-   the number's derivative, read the same at every path. A tree is rebuilt through these
-   functions, never by a hand-written walk, which would split the dict. A part that should
-   differ is a copy: `OutputField(copy.deepcopy(car), …)`.
+   the number's derivative, read the same at every path. Sharing is by dict, never by
+   array: an array two dicts hold is two numbers. Every tree minilink hands out is a
+   `ParamTree` (a tool's, `problem.params`, a diagram's and a sum cost's view); a tree is
+   rebuilt through these functions, never by a hand-written walk, which would split the
+   dict; and a sum over a tree's numbers reads each number once, not each path. A part
+   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
    leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
    which part a holder holds.
    A value is written by item, `plant.params["m"] = 2.0`; a named attribute is a view of its
    leaf (`box.upper`, `law.mean`, `cost.Q`, `problem.discount_rate`), never a second home.
-   Assigning a leaf's `params` declares it anew inside the dict it already holds, so a
-   composite holding that dict stays current (`own_params`). Derived quantities (`dim`,
+   Assigning a leaf's `params` declares it anew inside the dict it already holds, its
+   nested dicts too, so a composite holding that dict, and a part another object also
+   holds, stay current (`own_params`); a diagram's assignment refuses a shared part given
+   as two dicts before any write. Derived quantities (`dim`,
    `cov`, a uniform law's and a particle law's `mean`) are computed, never stored.
 4. **A `params` argument is `None` or the whole tree**, the same shape as `.params`: on an
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
@@ -520,8 +525,9 @@ One model for every object, in seven rules:
    the known entries; a distribution standing where a number goes is not shape-checked. A
    part the structure holds at two paths is given as one dict: given as two (a tree read back
    from a file, a plain dict a JAX transform flattened), it is refused, so a tree comes from
-   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. The bare item
-   write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
+   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. A compiled
+   evaluator's verbs check it too, against the paths its compiled tree holds once. The
+   bare item write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
 6. **A tool snapshots at build**: `tool.params` is what `params=None` runs on (the compiled
    evaluators, the `Simulator`, the problem evaluator, the planner's compiled face, the
    `Optimizer`), and reading it gives a copy, so an edit of it never changes the tool (whose
