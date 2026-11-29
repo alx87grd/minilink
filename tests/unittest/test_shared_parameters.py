@@ -1575,3 +1575,37 @@ def test_a_law_on_a_number_the_planners_tree_leaves_out_is_kept():
         distributions=law,
     )
     MPPIPlanner(problem, dt=0.1, n_rollouts=8).solve()
+
+
+def test_a_program_beside_a_law_the_evaluators_tree_leaves_out():
+    from minilink.control import PID
+    from minilink.core.sets import BoxSet
+
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        x0=BoxSet([0.1, -0.1], [0.3, 0.1]),
+        horizon=1.0,
+        distributions={"X0": {"upper": Uniform([0.3, 0.1], [0.5, 0.2])}},
+    )
+    J = problem.compile(PID(Kp=5.0, Kd=1.0), dt=0.05)
+    program = J.program(wrt=["controller.Kp"], n_trials=2, key=1)
+    np.testing.assert_allclose(
+        program.J(program.z0), J.evaluate(n_trials=2, key=1).objective
+    )
+
+
+def test_a_leafs_assignment_refuses_its_own_part_given_as_two_dicts():
+    tire = {"mu": 1.0}
+    cart = SpringCart({"k": 1.0})
+    cart.params = {"spring": cart.params["spring"], "front": tire, "rear": tire}
+    p = copy.deepcopy(cart.params)
+    p["rear"] = {"mu": 2.0}
+    with pytest.raises(ValueError, match="'rear' and 'front' hold one part"):
+        cart.params = p
+    assert tire["mu"] == 1.0
+
+    # None is no numbers, {}
+    cart.params = None
+    assert cart.params == {}

@@ -33,7 +33,6 @@ from minilink.planning.initial_guess import default_initial_trajectory
 from minilink.planning.planner import (
     Planner,
     host_copy,
-    host_tree,
     open_loop_controller_of,
     planner_evidence,
     planner_tree_parts,
@@ -220,7 +219,7 @@ class TrajectoryOptimizationPlanner(Planner):
         reference = self.params
         tree = reference if params is None else checked(params, reference)
         problem_params, method, _ = planner_tree_parts(None if params is None else tree)
-        problem = problem_with(self.problem, host_tree(problem_params), reference)
+        problem = problem_with(self.problem, problem_params, reference)
 
         return self.solve_on(
             problem,

@@ -24,6 +24,7 @@ from minilink.core.params import (
     flat_leaves,
     flatten,
     float_leaves,
+    holds_path,
     lookup,
     map_leaves,
     merge_tree,
@@ -1286,8 +1287,12 @@ def box_of(bounds, wrt, base):
 
 
 def require_undrawn(base, wrt, laws):
-    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value."""
-    drawn = {number_of(base, path): ".".join(path) for path, _ in flatten(laws)}
+    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
+    drawn = {
+        number_of(base, path): ".".join(path)
+        for path, _ in flatten(laws)
+        if holds_path(base, path)
+    }
     for path in wrt:
         law = drawn.get(number_of(base, path))
         if law is not None:

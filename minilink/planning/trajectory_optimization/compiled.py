@@ -373,7 +373,7 @@ class CompiledTrajectoryPlanner:
         """A copy of the problem holding the compiled tree with ``params`` merged over it (its parts copied): the face's values, never a later edit of the problem's."""
         problem_params, _, _ = planner_tree_parts(self.merged(params))
 
-        return problem_with(self.problem, host_tree(problem_params), self.defaults)
+        return problem_with(self.problem, problem_params, self.defaults)
 
 
 ###############################################################################

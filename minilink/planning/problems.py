@@ -21,13 +21,12 @@ from minilink.core.inspect import (
 from minilink.core.options import caller_stacklevel
 from minilink.core.params import (
     ParamTree,
-    detached,
+    assigned_tree,
     first_path,
     flatten,
     lookup,
     merge_tree,
     path_in,
-    require_complete,
     require_named_once,
     set_leaf,
     with_leaf,
@@ -332,8 +331,7 @@ class PlanningProblem:
         view = self.params
         require_roles(value, view)
         require_numbers(value or {})
-        require_complete(value, view)
-        value = detached(value, view)
+        value = assigned_tree(value, view)
 
         for role, entry in value.items():
             if role == "plant":
