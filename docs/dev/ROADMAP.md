@@ -320,7 +320,7 @@ v0.9 they go to `CHANGELOG.md`, step V5):
     `coerce_state`, `require_type`, `check_state_shape`, `require_member`) and the
     `Optimizer`'s `start_vector`, `decision_vector` and solve panel
     (`print_program_preamble`, `print_program_report`) are module functions, no longer
-    methods; `steps_of`, `planner_parts` and `require_cost_to_go` have one body each (MPPI's
+    methods; `steps_of`, `planner_tree_parts` and `require_cost_to_go` have one body each (MPPI's
     refusal of a `dt` that does not divide the horizon now says `dt=… must divide the horizon
     …`); MPPI's episode tree is `episode_leaves` and the step problem's check
     `coerce_n_steps`, beside `problem_leaves` and `coerce_horizon`. A sampled block's

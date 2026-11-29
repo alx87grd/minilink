@@ -34,14 +34,22 @@ jax.grad(J)(p)["plant"]["k"]    # the total derivative, read the same at every p
 
 ## 3. How it works (`core/params.py`)
 
-1. `ParamTree`: a `dict` registered with JAX, each distinct number one leaf, a shared dict
-   rebuilt as one dict; registered when minilink loads JAX, or at import when JAX came first.
+1. `ParamTree`: a `dict` registered with JAX, each distinct number one leaf named by its
+   first path, a shared dict rebuilt as one dict; registered through one entry
+   (`register_with_loaded_jax`) when minilink loads JAX, at import, and when a tree is built
+   or copied.
 2. One rebuild that keeps the sharing (`rebuilt`), under `with_leaf`, `merge_tree` and
-   `merge_known`; `map_leaves` keeps it by its own walk.
-3. One check at each entry: `checked` (tools), `merge_known` (setters), and a compiled
-   evaluator's check against the pairs of paths its compiled tree holds once (`held_twice`).
-4. `own_params` writes an assigned tree in place, nested dicts included.
-5. Every tree minilink hands out is a `ParamTree`.
+   `merge_known`; `map_leaves` and `canonical_tree` keep it by their own walks.
+3. One check at each entry: `require_complete` (a tool's `params=` and every composite's
+   assignment), `merge_known` (a partial tree at a boundary), and a compiled evaluator's
+   check against the pairs of paths its compiled tree holds once (`held_twice`).
+4. `own_params` writes an assigned tree in place, nested dicts included, every entry read
+   before the first write (`write_in_place`).
+5. Every tree minilink hands out is a `ParamTree`: a tool's, a problem's, a diagram's, a
+   sum's and a composite value's.
+6. A number held at two paths is the plant's when the plant holds it (`path_in`): a law at
+   a limit's path is the plant's law at the design point, and the sets the grid planners
+   and RRT check read the design point too (`design_params`, the step model's tree).
 
 The invariants are written in `ParamTree`'s docstring and DESIGN §4, rules 2, 3 and 5.
 
@@ -77,11 +85,10 @@ flagship demos, the workbench supervisor scripts (identical with the Stanley law
 MPC's program identical to 1e-15, its unconverged solves path-sensitive), and the rally
 loop's timings within noise.
 
-A review of the landed system (2026-11-29, three independent reviewers) measured what the
-rally loop hid: a small JAX call is slower than before shared parameters, `J(q)` 180 µs
-against 135 µs and `ev.f` 26 µs against 21 µs (Pendulum, warm, median of 300 and 2000,
-alternated twice with 16cce89b), the entry walking the tree twice before `canonical_tree`
-copies it; NumPy calls within 2%. It also found four ways to a silent wrong number and two
-regressions in the messages and JAX's leaf names. Each is a row of TODO §1.1 (A6.1–A6.16),
-the ones a user can hit in KNOWN_ISSUES, "Parameter trees". This document is deleted when
-the work merges into `dev`.
+A review of the landed system (2026-11-29, three independent reviewers) left fourteen rows
+(A6.1–A6.14: four silent wrong numbers, two regressions, the small JAX call's speed, the
+messages, the simplifications) and two asks (A6.15, A6.16). The fourteen are fixed on
+`claude/minilink-shared-params-review-u21um7`, each fix with a test that fails before it, the
+seeded baseline byte-identical through the refactors; `J(q)` on JAX returns within 5% of
+16cce89b (229 µs against 219 µs, Pendulum, warm, the median of nine alternated runs on a
+4-core cloud machine). This document is deleted when the work merges into `dev`.

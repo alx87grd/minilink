@@ -139,44 +139,8 @@ mechanical names (S32, §2). What is left:
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
   path to a number is that number; [shared-parameters.md](shared-parameters.md). The
-  review of the landed system (2026-11-29) left these rows, each done with a test:
-  - *Wrong numbers, silently* (KNOWN_ISSUES, "Parameter trees"):
-    - the design point reads a law at any path of the plant's number, not only under
-      `plant` (`nominal_plant_params`), and the RL environment accepts such a law (A6.1);
-    - dynamic programming and RRT read their limits at the design point, as their dynamics
-      do (A6.2);
-    - the split refusal lives in `require_complete`, so a composite set or cost refuses a
-      shared part given as two dicts, and the four setters drop their extra merge (A6.3);
-    - an assignment that swaps an object's own subtrees reads every entry before it
-      writes (`write_in_place`) (A6.4).
-  - *Regressions against the merged design*:
-    - a path that names no number, or a whole part, is refused naming the path
-      (`number_of` through `lookup`), for `wrt` and MPC ports (A6.5);
-    - `ParamTree` registers with keyed paths, so `keystr` and path-based masks read
-      `['U']['field']['k']`, not a flat index (A6.6).
-  - *Speed*: one walk at a tool's entry (the completeness and split checks together, then
-    `canonical_tree`), so `J(q)` on JAX returns to its 135 µs from 180 µs, and `ev.f` to
-    21 µs from 26 µs (Pendulum, warm, median of 300 and 2000) (A6.7).
-  - *Messages and docs*:
-    - the split refusal names its three causes and their remedies: a part's dict
-      replaced at one path, a plain dict given to a JAX transform, a tree read back from
-      JSON (A6.8);
-    - `PlanningProblem.params`' docstring drops the partial assignment it shows, and
-      `Planner.params`' states the random plant's copy (A6.9);
-    - `Optimizer.params` is a `ParamTree`; a bound named at another path of a tuned
-      number is refused naming the `wrt` path (A6.10);
-    - a tree built before JAX is imported reaches JAX as a `ParamTree` (registration
-      when the tree is flattened or copied, not only built) (A6.11).
-  - *Simpler, names and behaviour kept* (about −90 lines, under the seeded baseline):
-    - the compile plan carries its snapshot, `every_subsystem` and `record_copies` go:
-      a sink's numbers read from `params_snapshot` (A6.12);
-    - the seven `ParamTree(...)` wraps whose tree is re-rooted before any transform go;
-      the three helpers that drop `method` and `seed` become one; `NativeSampledSystem`
-      holds its numbers through `own_params`; the evaluator's pairs one cached property;
-      registration from one place; module order, `write_in_place` renamed
-      `write_in_place`, the dead `require_complete_part` removed (A6.13);
-    - the contract test asserts that every composite's and tool's `.params` is a
-      `ParamTree` (A6.14).
+  review's fourteen rows (A6.1–A6.14) are in review on
+  `claude/minilink-shared-params-review-u21um7`; two asks remain:
   - **[ask]** `planner.params` a copy on every problem, as every other tool's tree (today
     live, a copy only with a law on the plant); options: keep the two cases, or a copy
     always (an in-place edit of `planner.params` no longer changes the problem) (A6.15).
