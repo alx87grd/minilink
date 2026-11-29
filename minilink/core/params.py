@@ -13,6 +13,11 @@ import numpy as np
 ###############################################################################
 
 
+# The roles a shared part's first path is looked for in, in order, before the
+# tree's other entries: the plant, the cost, the sets
+FIRST_ROLES = ("plant", "cost", "X", "U", "X0", "Xf")
+
+
 @dataclass(frozen=True)
 class Batched:
     """A parameter tree whose drawn leaves carry a leading trial axis, and its axes tree (``0`` drawn, ``None`` shared)."""
@@ -214,6 +219,62 @@ def with_leaf(tree, path, value):
     return copy
 
 
+def shared_paths(view) -> dict:
+    """
+    The parts a tree holds at two paths or more: ``{other path: first path}``, each a tuple of keys.
+
+    A part two holders hold (a car that is the plant and a limit's system) is
+    one dict at two paths of a live view. The view is walked in the order
+    :data:`FIRST_ROLES`, then its other entries in their order, each subtree
+    in its own order; each non-empty dict met again, by identity, maps to the
+    path it was first met at, and is not walked again. The walk fixes the
+    table only: the tree's keys keep their order.
+    """
+    seen = {}
+    shared = {}
+    first_keys = [key for key in FIRST_ROLES if key in view]
+    keys = first_keys + [key for key in view if key not in first_keys]
+    for key in keys:
+        walk_shared(view[key], (key,), seen, shared)
+
+    return shared
+
+
+def tied(tree, shared):
+    """
+    The tree the equations read: each other path of :func:`shared_paths` holding its first path's subtree, the same objects.
+
+    The table's order is the order the parts were met, so a part held inside
+    a shared part is tied after it. The first path wins: nothing is compared.
+    """
+    for other, first in shared.items():
+        tree = with_leaf(tree, other, lookup(tree, first))
+
+    return tree
+
+
+def require_first(path, shared):
+    """Refuse a path through another path of a shared part (:func:`shared_paths`): a tool's entry names the first path."""
+    keys = tuple(split_path(path)) if isinstance(path, str) else tuple(path)
+    for other, first in shared.items():
+        if keys[: len(other)] != other:
+            continue
+        name = ".".join(keys)
+        at_first = ".".join((*first, *keys[len(other) :]))
+        holder = other[-1]
+        if len(first) == 1:
+            owner, remedy = f"the {first[0]}'s numbers", f"copy.deepcopy({first[0]})"
+        else:
+            owner, remedy = (
+                f"the numbers at {'.'.join(first)!r}",
+                "a copy.deepcopy of its part",
+            )
+        raise ValueError(
+            f"{name!r} is {at_first!r}: the {holder} holds {owner}. Name "
+            f"{at_first!r}, or build the {holder} on {remedy} to give it its own."
+        )
+
+
 def set_leaf(tree, path, value):
     """Insert ``value`` at the keys ``path`` of ``tree`` in place, creating nested dicts."""
     for key in path[:-1]:
@@ -341,10 +402,17 @@ def flat_leaves(tree):
     return [tree]
 
 
-def float_leaves(tree):
-    """``tree`` with every leaf a float NumPy array (``None``, an empty entry, kept)."""
+def float_leaves(tree, memo=None):
+    """``tree`` with every leaf a float NumPy array (``None``, an empty entry, kept); a part held at two paths is one dict in the copy too."""
+    memo = {} if memo is None else memo
     if isinstance(tree, dict):
-        return {key: float_leaves(value) for key, value in tree.items()}
+        if not tree:
+            return {}
+        if id(tree) not in memo:
+            memo[id(tree)] = {
+                key: float_leaves(value, memo) for key, value in tree.items()
+            }
+        return memo[id(tree)]
     if tree is None:
         return None
 
@@ -381,6 +449,18 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def walk_shared(node, path, seen, shared):
+    """Walk ``node`` at ``path`` for :func:`shared_paths`: a dict met again is an other path, one met first is walked."""
+    if not isinstance(node, dict) or not node:
+        return
+    if id(node) in seen:
+        shared[path] = seen[id(node)]
+        return
+    seen[id(node)] = path
+    for key, value in node.items():
+        walk_shared(value, (*path, key), seen, shared)
 
 
 def canonical_leaf(leaf, reference):
