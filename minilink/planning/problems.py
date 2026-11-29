@@ -1184,6 +1184,22 @@ def nominal_plant_params(problem):
     return design
 
 
+def at_design_point(tree, plant):
+    """
+    A tool's tree of the problem's parts, read live, with the plant at its design point: ``plant`` (from :func:`nominal_plant_params`) at ``"plant"``.
+
+    The table is read from the live tree, before the plant is replaced, so
+    every other path of a part the plant holds (a limit on the plant's own
+    output) reads the design point too. ``None`` (the plant's own numbers)
+    keeps the tree as it is.
+    """
+    if plant is None:
+        return tree
+    shared = shared_paths(tree)
+
+    return tied({**tree, "plant": plant}, shared)
+
+
 def require_roles(value, view):
     """Refuse a params assignment with a role the problem does not have."""
     unknown = sorted(set(value or {}) - set(view))

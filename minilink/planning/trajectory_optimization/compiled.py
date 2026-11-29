@@ -8,7 +8,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.base import assigned
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.params import checked
+from minilink.core.params import checked, shared_paths, tied
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import OptimizationResult
 from minilink.planning.initial_guess import default_initial_trajectory
@@ -63,6 +63,9 @@ class CompiledTrajectoryPlanner:
         # The tree the program is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
         self.defaults = copy.deepcopy(planner.params)
+
+        # The parts the tree holds at two paths: each read at its first path
+        self.shared = shared_paths(self.defaults)
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
@@ -301,7 +304,8 @@ class CompiledTrajectoryPlanner:
             evaluator = self.optimizer_at(params, z_dec).program_evaluator
         else:
             evaluator = self.optimizer.program_evaluator
-            evaluator.bind(planner_parts(params)[0])
+            tree = None if params is None else self.merged(params)
+            evaluator.bind(planner_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)
         tol = float(self.planner.feasibility_tol)
         feasible = bool(
@@ -348,8 +352,8 @@ class CompiledTrajectoryPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
-        return checked(params, self.defaults)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
+        return tied(checked(params, self.defaults), self.shared)
 
     def optimizer_at(self, params, z_dec):
         """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""

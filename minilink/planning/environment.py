@@ -15,7 +15,7 @@ from minilink.core.backends import (
 )
 from minilink.core.compile.evaluators.stepping import require_step_knobs
 from minilink.core.distributions import child_seed
-from minilink.core.params import flatten, merge_tree
+from minilink.core.params import flatten, merge_tree, shared_paths, tied
 from minilink.core.roles import command_port
 from minilink.core.wiring import WiredDiagramMixin
 from minilink.planning.evaluator import EPISODE_LENGTH
@@ -145,7 +145,20 @@ class RolloutEnvironment:
         # checked at the sample), and the training zone, whose exit is a truncation
         self.X = problem.X
         self.U = problem.U
-        self.set_params = None
+
+        # The episode's numbers: the model's, X's and U's, a part two of them hold read
+        # at its first path (the table from the live parts)
+        self.shared = shared_paths(
+            {
+                "plant": self.sys.params,
+                "cost": self.cost.params,
+                "X": self.X.params,
+                "U": self.U.params,
+            }
+        )
+        self.nominal_tree = tied(
+            {**self.model_params, "X": self.X.params, "U": self.U.params}, self.shared
+        )
         self.training_zone = (
             self.sys.state.box if training_zone is None else training_zone
         )
@@ -222,9 +235,9 @@ class RolloutEnvironment:
         U = self.U
         zone = self.training_zone
         failure_cost = self.failure_cost
-        X_params = (params or {}).get("X", self.set_params)
-        U_params = self.set_params
         tree = self.episode_tree(params)
+        X_params = tree["X"]
+        U_params = tree["U"]
         gamma = (
             model.gamma_at(tree) if "discount_rate" in (params or {}) else model.gamma
         )
@@ -279,22 +292,28 @@ class RolloutEnvironment:
         return self.model.step_at(x, u_full, t, tree["plant"])
 
     def episode_tree(self, params=None):
-        """The model's tree with the episode's plant draws, and a planner's cost and discount, merged in (none: the model's own)."""
+        """
+        The model's tree and the sets' with the episode's plant draws, and a planner's cost, discount and ``X``, merged in (none: the model's own).
+
+        A part two of them hold reads the episode's numbers at its first path.
+        """
         params = params or {}
         plant = params.get("plant")
         cost = params.get("cost")
-        if not plant and cost is None and "discount_rate" not in params:
-            return self.model_params
+        own = ("discount_rate", "X")
+        if not plant and cost is None and not any(key in params for key in own):
+            return self.nominal_tree
 
-        tree = dict(self.model_params)
+        tree = dict(self.nominal_tree)
         if plant:
             tree["plant"] = merge_tree(self.model_params["plant"], plant)
         if cost is not None:
             tree["cost"] = merge_tree(self.model_params["cost"], cost)
-        if "discount_rate" in params:
-            tree["discount_rate"] = params["discount_rate"]
+        for key in own:
+            if key in params:
+                tree[key] = params[key]
 
-        return tree
+        return tied(tree, self.shared)
 
     def input_vector(self, u, t, params=None):
         """
