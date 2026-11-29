@@ -308,21 +308,15 @@ def path_in(tree, part, path):
     limit's field holds the plant's dict.
     """
     holder, last = holder_of(tree, path)
-    seen = set()
 
-    def walk(node, keys):
-        if node is holder:
-            return (*keys, last)
-        if not isinstance(node, dict) or id(node) in seen:
-            return None
-        seen.add(id(node))
-        for key, value in node.items():
-            found = walk(value, (*keys, key))
-            if found is not None:
-                return found
-        return None
+    return path_to(tree[part], holder, last) if part in tree else None
 
-    return walk(tree[part], ()) if part in tree else None
+
+def first_path(tree, path):
+    """The first path, in the tree's order, that reaches the number at ``path``: the one name of a number held at two paths (``("plant", "k")`` for ``"U.field.k"``)."""
+    holder, last = holder_of(tree, path)
+
+    return path_to(tree, holder, last)
 
 
 def set_leaf(tree, path, value):
@@ -708,6 +702,25 @@ def rebuilt(tree, replaced):
     root = walk(tree)
 
     return root if isinstance(root, ParamTree) else ParamTree(root)
+
+
+def path_to(node, holder, last):
+    """The first path under ``node``, depth first, to the entry ``last`` of the dict ``holder``; ``None`` when ``node`` does not hold it."""
+    seen = set()
+
+    def walk(node, keys):
+        if node is holder:
+            return (*keys, last)
+        if not isinstance(node, dict) or id(node) in seen:
+            return None
+        seen.add(id(node))
+        for key, value in node.items():
+            found = walk(value, (*keys, key))
+            if found is not None:
+                return found
+        return None
+
+    return walk(node, ())
 
 
 def holder_of(tree, path):

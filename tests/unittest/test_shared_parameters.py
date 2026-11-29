@@ -1501,3 +1501,61 @@ def test_a_tree_built_before_jax_is_jaxs_pytree_once_copied():
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     )
     assert run.stdout.strip() == str(len(Pendulum().params))
+
+
+def test_a_law_draws_one_stream_wherever_it_is_written():
+    at_plant = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    at_limit = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
+    np.testing.assert_array_equal(
+        at_plant.realize(3, 3)["plant"]["k"], at_limit.realize(3, 3)["plant"]["k"]
+    )
+    np.testing.assert_array_equal(
+        cart_evaluator(at_plant).evaluate(key=3, n_trials=3).J,
+        cart_evaluator(at_limit).evaluate(key=3, n_trials=3).J,
+    )
+
+
+def test_a_number_a_law_draws_is_not_tuned():
+    problem = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
+    J = cart_evaluator(problem)
+    with pytest.raises(
+        ValueError, match="'plant.k' is drawn by the law at 'U.field.k'"
+    ):
+        J.program(wrt=["plant.k"], key=3, n_trials=4)
+    assert J.program(wrt=["plant.m"], key=3, n_trials=4).n_z == 1
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_law_on_a_number_the_planners_tree_leaves_out_is_kept():
+    pytest.importorskip("jax")
+    from minilink.planning import MPPIPlanner
+
+    # Trajectory optimization lowers the input box to its bounds: the box's law stays
+    cart = Cart()
+    cart.inputs["u"].lower = np.array([-5.0])
+    cart.inputs["u"].upper = np.array([5.0])
+    problem = PlanningProblem(
+        cart,
+        x0=np.zeros(2),
+        cost=QuadraticCost.from_system(cart, x_bar=np.array([2.0, 0.0])),
+        horizon=1.0,
+        U=cart.input_box,
+        distributions={"U": {"upper": Uniform([4.0], [6.0])}},
+    )
+    planner = cart_planner(problem)
+    face = planner.compile()
+    assert face.problem_at(None).distributions == problem.distributions
+
+    # MPPI's tree has no U: a law at the limit's path is read at the plant's path
+    U = cart.input_box & OutputField(cart, "power", "P").as_input_set(upper=5.0)
+    law = {"U": {"FieldInputSet": {"field": {"k": Uniform(0.5, 1.5)}}}}
+    problem = PlanningProblem(
+        cart,
+        x0=np.zeros(2),
+        cost=QuadraticCost.from_system(cart),
+        horizon=0.5,
+        U=U,
+        distributions=law,
+    )
+    MPPIPlanner(problem, dt=0.1, n_rollouts=8).solve()
