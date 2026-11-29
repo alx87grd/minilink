@@ -341,8 +341,9 @@ class TwoLinkManipulator(Manipulator):
     def lengths(self, params=None):
         """The link lengths ``[l1, l2]``."""
         params = self.params if params is None else params
+        xp = array_module(params["l1"], params["l2"])
 
-        lengths = np.array([params["l1"], params["l2"]])
+        lengths = xp.array([params["l1"], params["l2"]])
 
         return lengths
 
