@@ -27,7 +27,7 @@ class DynamicEvaluator(ContinuousEvaluator):
             raise TypeError("DynamicEvaluator requires a DynamicSystem")
         super().__init__(system.n, system.m, system.p, backend, system.u_nominal)
         self._system = system
-        self._frozen_params = copy.deepcopy(system.params)
+        self.freeze_params(copy.deepcopy(system.params), system.params)
         self.params_reader = lambda: system.params
 
         if backend == BACKEND_JAX:
@@ -42,12 +42,12 @@ class DynamicEvaluator(ContinuousEvaluator):
 
     @compiled
     def f(self, x, u, t=0.0, params=None):
-        params = self._frozen_params if params is None else params
+        params = self.resolve_params(params)
         return self._system.f(x, u, t, params)
 
     @compiled
     def outputs(self, x, u, t=0.0, params=None):
-        params = self._frozen_params if params is None else params
+        params = self.resolve_params(params)
         return outputs_from_ports(self._system, x, u, t, params)
 
 

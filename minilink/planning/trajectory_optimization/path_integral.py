@@ -23,8 +23,7 @@ from minilink.planning.planner import (
     problem_with,
 )
 from minilink.planning.problems import (
-    at_design_point,
-    nominal_plant_params,
+    design_tree,
     require_cost,
     require_finite_horizon,
 )
@@ -122,26 +121,15 @@ class MPPIPlanner(Planner):
         self.seed = int(seed)
 
     @property
-    def params(self) -> dict:
-        """The planner's tree: the problem's leaves (the start, its time, the plant's at its design point, the cost's, the discount, ``X``'s), the method's numbers and the seed."""
-        problem = self.problem
-        tree = {
-            "plant": problem.sys.params or {},
-            "cost": require_cost(problem).params,
-            "discount_rate": float(problem.discount_rate),
-        }
-        if problem.X.params:
-            tree["X"] = problem.X.params
+    def shared_params(self) -> dict:
+        """The secondary paths of shared parts in :attr:`params`, mapped to their first path."""
+        return shared_paths(mppi_live_tree(self.problem))
 
-        # The plant at its design point, then one copy of the whole tree: a part two
-        # roles hold stays one dict
-        tree = copy.deepcopy(at_design_point(tree, nominal_plant_params(problem)))
-        tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
-            **tree,
-        }
-        tree["method"] = self.method_numbers
+    @property
+    def params(self) -> dict:
+        """The planner's tree: the problem's leaves (the start, its time, the plant's at its design point, the cost's, the discount, ``X``'s, each shared part once), the method's numbers and the seed."""
+        tree, _ = mppi_tree(self.problem)
+        tree["method"] = copy.deepcopy(self.method_numbers)
         tree["seed"] = self.seed
 
         return tree
@@ -259,10 +247,8 @@ class CompiledMPPIPlanner:
 
         # The tree the face is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
-        self.defaults = copy.deepcopy(planner.params)
-
-        # The parts the tree holds at two paths: each read at its first path
-        self.shared_params = shared_paths(self.defaults)
+        self.defaults = planner.params
+        self.shared_params = planner.shared_params
 
         # The step and its cost: the problem sampled at dt, the one owner of the exit
         # rule, the failure cost and the terminal cost; the plan scored on the stage cost
@@ -308,6 +294,7 @@ class CompiledMPPIPlanner:
     def solve_body(self, P, z0):
         """One path-integral solve from ``P["x0"]``: :meth:`passes`, then the plan's own rollout and the status."""
         jnp = self.jnp
+        P = tied(P, self.shared_params)
         rollout_cost = self.rollout_cost
 
         x0 = P["x0"]
@@ -406,6 +393,7 @@ class CompiledMPPIPlanner:
     def samples_body(self, P, z0, n_shown):
         """:meth:`samples` as a pure function of ``(P, z0)``."""
         jax = self.jax
+        P = tied(P, self.shared_params)
 
         U, last = self.passes(P, z0)
 
@@ -495,14 +483,17 @@ class CompiledMPPIPlanner:
             trajectory, self.planner.problem.sys, hold="zoh"
         )
 
+        P = self.merged(params)
+
         return PlanningSolution(
             problem=problem_with(
-                self.problem, host_tree(problem_part(self.merged(params)))
+                self.problem,
+                host_tree(problem_part(tied(P, self.shared_params))),
             ),
             controller=controller,
             record=record,
             trajectory=trajectory,
-            params=host_copy(self.merged(params)),
+            params=host_copy(P),
         )
 
     def planned_trajectory(self, z, params=None) -> Trajectory:
@@ -539,8 +530,8 @@ class CompiledMPPIPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared_params)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
+        return checked(params, self.defaults, self.shared_params)
 
     def sequence(self, z):
         """``U``, the plan's ``(N, m)`` held inputs."""
@@ -587,6 +578,7 @@ class CompiledMPPIPlanner:
         """The states ``(N + 1, n)`` of the plan held from ``P["x0"]``: the plan's evidence."""
         jax = self.jax
         jnp = self.jnp
+        P = tied(P, self.shared_params)
         env = self.env
         episode = episode_leaves(P)
 
@@ -677,6 +669,32 @@ def tick_key(jax, seed, t0, t_origin, dt):
     between = jax.random.fold_in(on_knot, offset)
 
     return jnp.where(offset == 0, on_knot, between)
+
+
+def mppi_live_tree(problem) -> dict:
+    """The live role dicts read by MPPI before pruning."""
+    live = {
+        "plant": problem.sys.params,
+        "cost": require_cost(problem).params,
+        "discount_rate": float(problem.discount_rate),
+    }
+    if problem.X.params:
+        live["X"] = problem.X.params
+
+    return live
+
+
+def mppi_tree(problem) -> tuple[dict, dict]:
+    """``(tree, shared)``: MPPI's problem tree pruned to each shared part's first path, a copy at the design point."""
+    tree, shared = design_tree(mppi_live_tree(problem), problem)
+    tree = copy.deepcopy(tree)
+    tree = {
+        "x0": np.asarray(problem.x0, dtype=float),
+        "t0": float(problem.t0),
+        **tree,
+    }
+
+    return tree, shared
 
 
 def problem_part(tree) -> dict:

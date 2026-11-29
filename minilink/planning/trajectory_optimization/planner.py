@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -9,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from minilink.core.backends import BACKEND_NUMPY
-from minilink.core.params import checked
+from minilink.core.params import checked, shared_paths, tied
 from minilink.core.reporting import (
     DISP_RULE_DIV,
     DISP_RULE_MAIN,
@@ -43,6 +44,7 @@ from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
     dynamics_function,
+    program_tree,
 )
 
 _TRANSCRIPTION_PRESETS = frozenset(
@@ -145,21 +147,26 @@ class TrajectoryOptimizationPlanner(Planner):
         # The rebuild path warns once, on JAX, that a compiled program is faster
 
     @property
+    def shared_params(self) -> dict:
+        """The secondary paths of shared parts in :attr:`params`, mapped to their first path."""
+        return shared_paths(self.transcription.program_params(self.problem))
+
+    @property
     def params(self) -> dict:
         """
-        The planner's tree: the problem's leaves the program reads, ``"method"`` and ``"seed"``.
+        The planner's tree, a copy: the problem's leaves the program reads (each shared part once), ``"method"`` and ``"seed"``.
 
-        ``x0``, ``t0``, the plant's, the cost's, the discount and the
-        sets the program reads; ``"method"`` the method's numbers (a native
-        law's learning rate and moments, ``{}`` for a host method, whose name
-        and tolerances are structure); ``"seed"`` ``None`` (a gradient method
-        draws nothing).
+        ``x0``, ``t0``, the plant's (a random plant's at its mean), the cost's,
+        the discount and the sets the program reads; ``"method"`` the method's
+        numbers (a native law's learning rate and moments, ``{}`` for a host
+        method, whose name and tolerances are structure); ``"seed"`` ``None`` (a
+        gradient method draws nothing).
         """
-        method = self.method_numbers
+        tree, _ = program_tree(self.transcription, self.problem)
 
         return {
-            **self.transcription.program_params(self.problem),
-            "method": method,
+            **tree,
+            "method": copy.deepcopy(self.method_numbers),
             "seed": None,
         }
 
@@ -211,8 +218,11 @@ class TrajectoryOptimizationPlanner(Planner):
         per iterate in the record (one rollout each: leave it off for
         production solves).
         """
-        tree = self.params if params is None else checked(params, self.params)
-        problem_params, method = planner_parts(None if params is None else tree)
+        shared = self.shared_params
+        tree = self.params if params is None else checked(params, self.params, shared)
+        problem_params, method = planner_parts(
+            None if params is None else tied(tree, shared)
+        )
         problem = problem_with(self.problem, host_tree(problem_params))
 
         return self.solve_on(

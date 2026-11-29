@@ -292,17 +292,8 @@ class ReinforcementLearningPlanner(Planner):
         """The one discount per control period the algorithm trains with."""
         return self.algorithm.gamma
 
-    @property
-    def params(self) -> dict:
-        """
-        The planner's tree: the problem's leaves by role, ``"method"`` the numbers it trains with (the discount ``gamma``, the algorithm's and its optimizer's), and ``"seed"``.
-
-        The numbers are read when the update is first traced: set them on the
-        algorithm before learning, or solve at another tree
-        (``solve(params=)``, which trains a planner rebuilt on the problem
-        holding the tree's leaves). The network's weights are learned, never a
-        number of the tree.
-        """
+    def live_params(self) -> dict:
+        """The planner's live tree before pruning: the problem's live roles, ``"method"`` and ``"seed"``."""
         return {
             **self.problem.parts_view(),
             "method": self.algorithm.method_params,

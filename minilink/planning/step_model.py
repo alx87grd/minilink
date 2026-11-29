@@ -6,13 +6,13 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.costs import SampledCost
+from minilink.core.params import tied
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
 from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
     PlanningProblem,
-    at_design_point,
-    nominal_plant_params,
+    design_tree,
     require_cost,
 )
 from minilink.planning.step_problems import (
@@ -111,7 +111,9 @@ class StepModel:
         if continuous:
             tree["discount_rate"] = problem.discount_rate
 
-        return at_design_point(tree, nominal_plant_params(source))
+        tree, shared = design_tree(tree, problem, source=source)
+
+        return tied(tree, shared)
 
     @property
     def period(self) -> float:

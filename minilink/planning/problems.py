@@ -23,6 +23,7 @@ from minilink.core.params import (
     flatten,
     lookup,
     merge_tree,
+    prune,
     require_complete,
     require_first,
     set_leaf,
@@ -1177,31 +1178,13 @@ def nominal_plant_params(problem):
     return design
 
 
-def at_design_point(tree, plant):
-    """
-    A tool's tree of the problem's parts, read live, with the plant at its design point: ``plant`` (from :func:`nominal_plant_params`) at ``"plant"``.
+def design_tree(live, problem, *, source=None) -> tuple[dict, dict]:
+    """``(tree, shared)``: the live roles' tree pruned to each part's first path, with the plant at its design point."""
+    shared = shared_paths(live)
+    plant = nominal_plant_params(problem if source is None else source)
+    tree = live if plant is None else {**live, "plant": plant}
 
-    The table is read from the live tree, before the plant is replaced, so
-    every other path of a part the plant holds (a limit on the plant's own
-    output) reads the design point too. ``None`` (the plant's own numbers)
-    keeps the tree as it is.
-    """
-    if plant is None:
-        return tree
-    shared = shared_paths(tree)
-
-    return tied({**tree, "plant": plant}, shared)
-
-
-def live_shared_paths(tree, problem):
-    """
-    The parts a tool's tree of the problem's parts holds at two paths (:func:`shared_paths`), read with the plant live.
-
-    A tree whose plant is at its design point holds a new dict at ``"plant"``;
-    the parts the plant holds are found at their other paths through the live
-    plant, and its first path stays ``"plant"``.
-    """
-    return shared_paths({**tree, "plant": problem.sys.params})
+    return prune(tree, shared), shared
 
 
 def require_roles(value, view):

@@ -21,11 +21,13 @@ from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
     Batched,
     canonical_tree,
+    first_path,
     flat_leaves,
     flatten,
     float_leaves,
     lookup,
     merge_tree,
+    prune,
     require_complete,
     require_first,
     set_leaf,
@@ -183,12 +185,11 @@ class ProblemEvaluator:
         self.trials_fn = {}
         self.run_fn = None
 
-        # The run's numbers, taken now: a held evaluator runs on them unless a call
-        # gives a tree (a later edit of the problem is a new compile's)
-        self.defaults = self.tree_of_objects()
-
-        # The parts the tree holds at two paths: each read at its first path
-        self.shared_params = shared_paths(self.defaults)
+        # The run's numbers, taken now: each shared part once at its first path,
+        # empty at the others (a later edit of the problem is a new compile's)
+        live = self.tree_of_objects()
+        self.shared_params = shared_paths(live)
+        self.defaults = float_leaves(prune(live, self.shared_params))
 
         # The failure cost and the cost bound at the compile's numbers (a call at
         # other numbers computes its own)
@@ -234,7 +235,7 @@ class ProblemEvaluator:
         for port in self.free_inputs:
             tree[port] = loop.inputs[port].nominal_value
 
-        return float_leaves(tree)
+        return tree
 
     def trajectory(self, params=None, key=None) -> Trajectory:
         """
@@ -253,13 +254,12 @@ class ProblemEvaluator:
             x0, params = self.realize(params, key, 1)
             x0 = x0[0]
             params = take_trial(params, 0)
-        params = tied(params, self.shared_params)
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
             return self.run_compiled(params, x0)
 
-        return self.run(params, x0)
+        return self.run(tied(params, self.shared_params), x0)
 
     def __call__(self, params=None, key=None, n_trials=None):
         """``J(p)``: the objective of :meth:`evaluate` at ``params``, so ``jax.grad(J)(J.params)`` is its gradient."""
@@ -318,9 +318,9 @@ class ProblemEvaluator:
         # Lazy import: the optimization package loads with its first program
         from minilink.optimization.mathematical_program import MathematicalProgram
 
-        wrt = paths_of(wrt)
+        wrt = self.tuned_paths(wrt)
         require_no_seed(wrt)
-        for path in [*wrt, *(bounds or {})]:
+        for path in bounds or {}:
             require_first(path, self.shared_params)
         if tunes(wrt, "x0") and self.problem.is_stochastic:
             raise ValueError(
@@ -332,9 +332,9 @@ class ProblemEvaluator:
         key, n_trials = self.draws_of(key, n_trials)
         rows = declared_rows(self.problem)
 
-        # The draws, the failure cost and the cost bound stay fixed when the start and
-        # the cost are not among the tuned leaves
-        freeze = not tunes(wrt, "x0") and not tunes(wrt, "cost")
+        # The draws, the failure cost and the cost bound stay fixed when no tuned leaf
+        # moves the start or the cost
+        freeze = not tunes(wrt, "x0") and not tunes(wrt, "cost", self.shared_params)
         if freeze:
             x0s, trial_params = self.realize(base, key, n_trials)
             failure_cost, bound = self.failure_cost_and_bound(base)
@@ -393,7 +393,7 @@ class ProblemEvaluator:
 
     def pack(self, params, wrt) -> np.ndarray:
         """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
-        wrt = paths_of(wrt)
+        wrt = self.tuned_paths(wrt)
         xp = array_module(*(lookup(params, path) for path in wrt))
 
         leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
@@ -402,7 +402,7 @@ class ProblemEvaluator:
 
     def unpack(self, z, wrt, params=None) -> dict:
         """``params`` (default :attr:`params`) with the leaves named by ``wrt`` read from ``z``."""
-        wrt = paths_of(wrt)
+        wrt = self.tuned_paths(wrt)
         tree = self.params if params is None else params
 
         # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
@@ -436,7 +436,7 @@ class ProblemEvaluator:
             LiveTrajectoryPlotCallback,
         )
 
-        wrt = paths_of(wrt)
+        wrt = self.tuned_paths(wrt)
         base = self.merged(params)
         plotter = LiveTrajectoryPlotCallback(
             self.problem.sys,
@@ -467,6 +467,14 @@ class ProblemEvaluator:
     # Internal machinery
     ###########################################################################
 
+    def tuned_paths(self, wrt):
+        """``wrt`` as a tuple of paths, each refused when it runs through another path of a shared part (:func:`require_first`)."""
+        wrt = paths_of(wrt)
+        for path in wrt:
+            require_first(path, self.shared_params)
+
+        return wrt
+
     def draws_of(self, key, n_trials):
         """The ``(key, n_trials)`` a call runs on: its own, else the compile's."""
         key = self.key if key is None else key
@@ -479,7 +487,7 @@ class ProblemEvaluator:
         defaults = self.defaults
         if params is None:
             return defaults
-        require_complete(params, defaults)
+        require_complete(params, defaults, shared=self.shared_params)
 
         return canonical_tree(params, defaults)
 
@@ -488,7 +496,9 @@ class ProblemEvaluator:
         jax = ensure_jax_x64()
 
         if self.run_fn is None:
-            self.run_fn = jax.jit(self.run)
+            self.run_fn = jax.jit(
+                lambda p, start: self.run(tied(p, self.shared_params), start)
+            )
 
         return self.run_fn(params, np.asarray(x0, dtype=float))
 
@@ -502,13 +512,13 @@ class ProblemEvaluator:
         no value, and the bound is the compile's (a failure cost is a step: it
         carries no gradient).
         """
+        if params is self.defaults:
+            return self.failure_cost, self.cost_bound
         problem = self.problem
-        own_numbers = params is self.defaults
         params = tied(params, self.shared_params)
         cost_params = params.get("cost")
         rate = params.get("discount_rate", problem.discount_rate)
-        traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
-        if own_numbers or traced:
+        if numbers_key(cost_params) is None or not is_concrete_number(rate):
             return self.failure_cost, self.cost_bound
 
         failure_cost = failure_cost_of(problem, self.horizon, cost_params, float(rate))
@@ -551,7 +561,12 @@ class ProblemEvaluator:
 
         # Each trial's seeds of the loop's random blocks override theirs
         if loop.is_random:
-            overrides = merge_tree(overrides, trial_seeds(loop, key, n_trials))
+            seeds = trial_seeds(loop, key, n_trials)
+            if self.shared_params:
+                for path, leaf in flatten(seeds):
+                    set_leaf(overrides, first_path(path, self.shared_params), leaf)
+            else:
+                overrides = merge_tree(overrides, seeds)
 
         axes = merge_tree(axes_like(params, None), axes_like(overrides, 0))
 
@@ -598,6 +613,8 @@ class ProblemEvaluator:
             for sys_id in self.subsystem_ids
         }
         loop_params = integer_seeds(loop, loop_params)
+        if ev.shared_params:
+            loop_params = prune(loop_params, ev.shared_params)
         rate = self.cost_rate(params)
         if self.sampled:
             xs, running, signals = ev.rollout_with_cost(
@@ -1307,9 +1324,26 @@ def paths_of(wrt):
     return (wrt,) if isinstance(wrt, str) else tuple(wrt)
 
 
-def tunes(wrt, name):
-    """Whether ``wrt`` names ``name`` or a leaf under it (``"cost"``, ``"cost.Q"``)."""
-    return any(path == name or path.startswith(name + ".") for path in wrt)
+def tunes(wrt, name, shared=None):
+    """
+    Whether ``wrt`` names ``name`` or a leaf under it (``"cost"``, ``"cost.Q"``), or a leaf of a part ``name`` also holds.
+
+    ``shared`` is the tree's table of shared parts (``shared_paths``): a part
+    ``name`` holds at another path is read at its first path, so a leaf named
+    there (``"plant.k"`` for a cost on the plant's output) moves ``name`` too.
+    """
+    roots = [name] + [
+        ".".join(first_path(first, shared))
+        for other, first in (shared or {}).items()
+        if other[0] == name
+    ]
+    paths = [".".join(split_path(path)) for path in wrt]
+
+    return any(
+        path == root or path.startswith(root + ".") or root.startswith(path + ".")
+        for path in paths
+        for root in roots
+    )
 
 
 def trial_seeds(loop, key, n_trials):

@@ -28,8 +28,10 @@ from minilink.planning.trajectory_optimization.transcription import (
     dynamics_function,
     native_concatenate,
     program_backend_for_compile,
+    program_tree,
     stack_constraints,
     stack_parametric,
+    tie_inputs,
     tied_program_params,
     trajectory_cost,
 )
@@ -256,12 +258,13 @@ class ShootingTranscription(FixedGridTranscription):
             problem, unpack_jax, rollout, grid
         )
         lower, upper = self.decision_bounds(problem)
+        params, shared = program_tree(self, problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=J,
-            h=stack_parametric(equalities),
-            g=stack_parametric(inequalities),
+            J=tie_inputs(J, shared),
+            h=tie_inputs(stack_parametric(equalities), shared),
+            g=tie_inputs(stack_parametric(inequalities), shared),
             lower=lower,
             upper=upper,
             backend=BACKEND_JAX,
@@ -269,16 +272,15 @@ class ShootingTranscription(FixedGridTranscription):
                 "transcription": "shooting",
                 "backend": backend,
             },
-            params=tied_program_params(self, problem),
+            params=params,
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
         """The JAX program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
-        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params if plant is None else plant,
+            "plant": problem.sys.params,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }

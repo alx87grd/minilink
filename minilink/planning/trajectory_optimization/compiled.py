@@ -18,7 +18,6 @@ from minilink.planning.planner import (
     open_loop_controller_of,
     problem_with,
 )
-from minilink.planning.problems import live_shared_paths
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
@@ -63,11 +62,8 @@ class CompiledTrajectoryPlanner:
 
         # The tree the program is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
-        self.defaults = copy.deepcopy(planner.params)
-
-        # The parts the tree holds at two paths: each read at its first path, the plant's
-        # at its design point
-        self.shared_params = live_shared_paths(planner.params, problem)
+        self.defaults = planner.params
+        self.shared_params = planner.shared_params
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
@@ -302,12 +298,12 @@ class CompiledTrajectoryPlanner:
 
         # Feasible to tol: max |h(z*)| ≤ tol, min g(z*) ≥ −tol, z* within its bounds,
         # on the program the plan was solved on
+        tree = self.merged(params)
         if self.program.params is None:
             evaluator = self.optimizer_at(params, z_dec).program_evaluator
         else:
             evaluator = self.optimizer.program_evaluator
-            tree = None if params is None else self.merged(params)
-            evaluator.bind(planner_parts(tree)[0])
+            evaluator.bind(None if params is None else planner_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)
         tol = float(self.planner.feasibility_tol)
         feasible = bool(
@@ -337,7 +333,7 @@ class CompiledTrajectoryPlanner:
             controller=controller,
             record=record,
             trajectory=trajectory,
-            params=host_copy(self.merged(params)),
+            params=host_copy(tree),
         )
 
     def pack(self, guess, params=None):
@@ -354,8 +350,8 @@ class CompiledTrajectoryPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared_params)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
+        return checked(params, self.defaults, self.shared_params)
 
     def optimizer_at(self, params, z_dec):
         """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""
@@ -377,7 +373,7 @@ class CompiledTrajectoryPlanner:
     def problem_at(self, params):
         """A copy of the problem holding the compiled tree with ``params`` merged over it (its parts copied): the face's values, never a later edit of the problem's."""
 
-        problem_params, _ = planner_parts(self.merged(params))
+        problem_params, _ = planner_parts(tied(self.merged(params), self.shared_params))
 
         return problem_with(self.problem, host_tree(problem_params))
 
@@ -410,10 +406,10 @@ def require_state_knots(pv):
 
 def model_prediction(pv, x, u, t, delta, params=None):
     """``x̂(t + Δ) = Φ(x, u, t)``: a face's plant model from ``x``, ``u`` held, RK4 steps a quarter of a knot apart."""
-    params = pv.params if params is None else params
+    P = tied(pv.merged(params), pv.shared_params)
 
     f = pv.problem.sys.f
-    plant = params.get("plant") or None
+    plant = P.get("plant") or None
     spacing = pv.knot_spacing
     substeps = max(1, int(np.ceil(4.0 * float(delta) / spacing)))
 

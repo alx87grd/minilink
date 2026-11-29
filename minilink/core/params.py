@@ -241,6 +241,14 @@ def shared_paths(view) -> dict:
     return shared
 
 
+def prune(tree, shared):
+    """``tree`` with each other path of :func:`shared_paths` replaced by ``{}``."""
+    for other in shared:
+        tree = with_leaf(tree, other, {})
+
+    return tree
+
+
 def tied(tree, shared):
     """
     The tree the equations read: each other path of :func:`shared_paths` holding its first path's subtree, the same objects.
@@ -254,26 +262,61 @@ def tied(tree, shared):
     return tree
 
 
+def resolve_shared(path, shared):
+    """Resolve ``path`` transitively through ``shared``; return ``(resolved, holder, first_root)``."""
+    keys = tuple(split_path(path)) if isinstance(path, str) else tuple(path)
+    resolved = keys
+    holder = None
+    first_root = None
+    while shared:
+        match = next(
+            (
+                (other, first)
+                for other, first in shared.items()
+                if resolved[: len(other)] == other
+            ),
+            None,
+        )
+        if match is None:
+            break
+        other, first = match
+        if holder is None:
+            holder = other[-1]
+        resolved = (*first, *resolved[len(other) :])
+        first_root = first
+
+    return resolved, holder, first_root
+
+
+def first_path(path, shared):
+    """``path`` resolved transitively through ``shared`` to its home path (tuple of keys)."""
+    resolved, _, _ = resolve_shared(path, shared)
+    return resolved
+
+
 def require_first(path, shared):
     """Refuse a path through another path of a shared part (:func:`shared_paths`): a tool's entry names the first path."""
     keys = tuple(split_path(path)) if isinstance(path, str) else tuple(path)
-    for other, first in shared.items():
-        if keys[: len(other)] != other:
-            continue
-        name = ".".join(keys)
-        at_first = ".".join((*first, *keys[len(other) :]))
-        holder = other[-1]
-        if len(first) == 1:
-            owner, remedy = f"the {first[0]}'s numbers", f"copy.deepcopy({first[0]})"
-        else:
-            owner, remedy = (
-                f"the numbers at {'.'.join(first)!r}",
-                "a copy.deepcopy of its part",
-            )
-        raise ValueError(
-            f"{name!r} is {at_first!r}: the {holder} holds {owner}. Name "
-            f"{at_first!r}, or build the {holder} on {remedy} to give it its own."
+    resolved, holder, first_root = resolve_shared(keys, shared)
+    if first_root is None:
+        return
+
+    name = ".".join(keys)
+    at_first = ".".join(resolved)
+    if len(first_root) == 1:
+        owner, remedy = (
+            f"the {first_root[0]}'s numbers",
+            f"copy.deepcopy({first_root[0]})",
         )
+    else:
+        owner, remedy = (
+            f"the numbers at {'.'.join(first_root)!r}",
+            "a copy.deepcopy of its part",
+        )
+    raise ValueError(
+        f"{name!r} is {at_first!r}: the {holder} holds {owner}. Name "
+        f"{at_first!r}, or build the {holder} on {remedy} to give it its own."
+    )
 
 
 def set_leaf(tree, path, value):
@@ -298,7 +341,7 @@ def merge_tree(tree, override):
     return merged
 
 
-def merge_known(tree, override, memo=None):
+def merge_known(tree, override):
     """
     ``tree`` with the leaves of ``override`` replacing its own: the one merge at a boundary.
 
@@ -306,21 +349,15 @@ def merge_known(tree, override, memo=None):
     tree lacks raises and names the known ones, a subtree given as a leaf (or a
     leaf as a subtree) raises, and a leaf of a new shape raises (a ``None``
     leaf, such as a seed at its mean, takes any value). A list or tuple leaf
-    becomes an array: a tree's containers are dicts. A part both trees hold at
-    two paths is merged once: one dict in the result too.
+    becomes an array: a tree's containers are dicts.
     """
-    memo = {} if memo is None else memo
-    pair = (id(tree), id(override))
-    if pair in memo:
-        return memo[pair]
-
-    merged = memo[pair] = dict(tree)
+    merged = dict(tree)
     for key, value in override.items():
         require_known_key(key, tree)
         node = tree[key]
         if isinstance(node, dict):
             require_subtree(key, value)
-            merged[key] = merge_known(node, value, memo)
+            merged[key] = merge_known(node, value)
         else:
             require_same_shape(key, value, node)
             merged[key] = (
@@ -330,7 +367,7 @@ def merge_known(tree, override, memo=None):
     return merged
 
 
-def checked(tree, reference):
+def checked(tree, reference, shared=None):
     """
     The tree a verb runs on: ``reference`` for ``None``, else ``tree`` checked complete against it.
 
@@ -341,12 +378,12 @@ def checked(tree, reference):
     """
     if tree is None:
         return reference
-    require_complete(tree, reference)
+    require_complete(tree, reference, shared=shared)
 
-    return merge_known(reference, tree)
+    return array_leaves(tree)
 
 
-def require_complete(tree, reference, path=(), checked_parts=None):
+def require_complete(tree, reference, path=(), shared=None):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -354,39 +391,10 @@ def require_complete(tree, reference, path=(), checked_parts=None):
     the same keys, a leaf where a leaf is, a subtree where a subtree is, and
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
-    shape-checked. A part both trees hold at two paths is checked once.
+    shape-checked. When ``shared`` is given, a non-empty entry at a pruned slot
+    raises naming the first path (:func:`require_first`).
     """
-    where = "params" + "".join(f"[{key!r}]" for key in path)
-    if isinstance(reference, dict):
-        if not isinstance(tree, dict):
-            raise ValueError(
-                f"{where} is a subtree: give a dict of its entries, got "
-                f"{type(tree).__name__}"
-            )
-        checked_parts = set() if checked_parts is None else checked_parts
-        pair = (id(tree), id(reference))
-        if pair in checked_parts:
-            return
-        checked_parts.add(pair)
-        unknown = [key for key in tree if key not in reference]
-        missing = [key for key in reference if key not in tree]
-        if unknown or missing:
-            raise ValueError(
-                f"{where} is a complete tree: unknown {unknown}, missing {missing}; "
-                f"the known entries are {list(reference)} (a tree at other numbers is "
-                "the tool's own, edited: p = tool.params, a copy on a tool)"
-            )
-        for key, value in tree.items():
-            require_complete(value, reference[key], (*path, key), checked_parts)
-        return
-    if isinstance(tree, dict):
-        raise ValueError(f"{where} is a leaf, got a dict")
-    if tree is None or reference is None or is_law(tree) or is_law(reference):
-        return
-    if np.shape(tree) != np.shape(reference):
-        raise ValueError(
-            f"{where} has shape {np.shape(reference)}, got {np.shape(tree)}"
-        )
+    check_complete(tree, reference, path, shared, reference)
 
 
 def flatten(tree, prefix=()):
@@ -414,24 +422,17 @@ def flat_leaves(tree):
     return [tree]
 
 
-def float_leaves(tree, memo=None):
-    """``tree`` with every leaf a float NumPy array (``None``, an empty entry, kept); a part held at two paths is one dict in the copy too."""
-    memo = {} if memo is None else memo
+def float_leaves(tree):
+    """``tree`` with every leaf a float NumPy array (``None``, an empty entry, kept)."""
     if isinstance(tree, dict):
-        if not tree:
-            return {}
-        if id(tree) not in memo:
-            memo[id(tree)] = {
-                key: float_leaves(value, memo) for key, value in tree.items()
-            }
-        return memo[id(tree)]
+        return {key: float_leaves(value) for key, value in tree.items()}
     if tree is None:
         return None
 
     return np.asarray(tree, dtype=float)
 
 
-def canonical_tree(tree, reference, memo=None):
+def canonical_tree(tree, reference):
     """
     ``tree`` with each leaf in the dtype and shape of the leaf at its path in ``reference``: one trace for every value.
 
@@ -439,19 +440,11 @@ def canonical_tree(tree, reference, memo=None):
     leaf compiled as a ``(1,)`` float array all become that array, so a jitted
     function of the tree traces once. A leaf with no reference (or a ``None``
     reference) becomes a NumPy array of its own type; a leaf whose size differs
-    from its reference (a batch axis in front) keeps its shape. A part both
-    trees hold at two paths is converted once: one dict in the result too.
+    from its reference (a batch axis in front) keeps its shape.
     """
     if isinstance(tree, dict):
-        memo = {} if memo is None else memo
-        pair = (id(tree), id(reference))
-        if pair not in memo:
-            own = reference if isinstance(reference, dict) else {}
-            memo[pair] = {
-                key: canonical_tree(value, own.get(key), memo)
-                for key, value in tree.items()
-            }
-        return memo[pair]
+        own = reference if isinstance(reference, dict) else {}
+        return {key: canonical_tree(value, own.get(key)) for key, value in tree.items()}
 
     return canonical_leaf(tree, reference)
 
@@ -474,6 +467,60 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def check_complete(tree, reference, path, shared, root):
+    """Recursive check for :func:`require_complete`, catching writes to pruned slots."""
+    where = "params" + "".join(f"[{key!r}]" for key in path)
+    if isinstance(reference, dict):
+        if shared and path in shared:
+            if not isinstance(tree, dict) or tree:
+                bad, node, ref = path, tree, lookup(root, shared[path])
+                while (
+                    isinstance(node, dict) and len(node) == 1 and isinstance(ref, dict)
+                ):
+                    key = next(iter(node))
+                    if key not in ref:
+                        break
+                    bad = (*bad, key)
+                    node, ref = node[key], ref[key]
+                    resolved = first_path(bad, shared)
+                    if resolved != bad:
+                        ref = lookup(root, resolved)
+                require_first(bad, shared)
+            return
+        if not isinstance(tree, dict):
+            raise ValueError(
+                f"{where} is a subtree: give a dict of its entries, got "
+                f"{type(tree).__name__}"
+            )
+        unknown = [key for key in tree if key not in reference]
+        missing = [key for key in reference if key not in tree]
+        if unknown or missing:
+            raise ValueError(
+                f"{where} is a complete tree: unknown {unknown}, missing {missing}; "
+                f"the known entries are {list(reference)} (a tree at other numbers is "
+                "the tool's own, edited: p = tool.params, a copy on a tool)"
+            )
+        for key, value in tree.items():
+            check_complete(value, reference[key], (*path, key), shared, root)
+        return
+    if isinstance(tree, dict):
+        raise ValueError(f"{where} is a leaf, got a dict")
+    if tree is None or reference is None or is_law(tree) or is_law(reference):
+        return
+    if np.shape(tree) != np.shape(reference):
+        raise ValueError(
+            f"{where} has shape {np.shape(reference)}, got {np.shape(tree)}"
+        )
+
+
+def array_leaves(tree):
+    """``tree`` with any list or tuple leaf converted to an array: a tree's containers are dicts."""
+    if isinstance(tree, dict):
+        return {key: array_leaves(value) for key, value in tree.items()}
+
+    return np.asarray(tree) if isinstance(tree, (list, tuple)) else tree
 
 
 def walk_shared(node, path, seen, shared):

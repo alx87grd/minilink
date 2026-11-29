@@ -166,7 +166,7 @@ class StepEvaluator(DiscreteEvaluator):
             raise TypeError("StepEvaluator requires a StepSystem")
         super().__init__(system.n, system.m, system.p, backend, system.u_nominal)
         self._system = system
-        self._frozen_params = copy.deepcopy(system.params)
+        self.freeze_params(copy.deepcopy(system.params), system.params)
         self.params_reader = lambda: system.params
 
         # A system on a clock steps its seconds face at t0 + k Δ
@@ -185,7 +185,7 @@ class StepEvaluator(DiscreteEvaluator):
     @compiled
     def step(self, x, u, k=0, params=None, *, t0=0.0):
         xp = self.xp
-        params = self._frozen_params if params is None else params
+        params = self.resolve_params(params)
         x, u = xp.asarray(x), xp.asarray(u)
         system = self._system
         if self.seconds:
@@ -195,7 +195,7 @@ class StepEvaluator(DiscreteEvaluator):
     @compiled
     def outputs(self, x, u, k=0, params=None, *, t0=0.0):
         xp = self.xp
-        params = self._frozen_params if params is None else params
+        params = self.resolve_params(params)
         system = self._system
 
         # The ports of a system on a clock read seconds, t_k = t0 + k Δ
@@ -209,7 +209,7 @@ class StepEvaluator(DiscreteEvaluator):
         xp = self.xp
         n = self.n
         system = self._system
-        params = self._frozen_params if params is None else params
+        params = self.resolve_params(params)
 
         x0 = xp.asarray(x0, dtype=float).reshape(n)
         u_seq = self.input_sequence_of(u_seq, n_steps)
@@ -240,13 +240,16 @@ class StepDiagramEvaluator(DiscreteEvaluator):
         super().__init__(plan.state_dim, diagram.m, p, backend, diagram.u_nominal)
         self.plan = plan
         self.dtype = self.xp.float64
-        self._frozen_params = every_subsystem(
-            {
-                op.sys_id: op.bound_params
-                for op in (*plan.port_ops, *plan.step_ops)
-                if op.sys_id
-            },
-            diagram,
+        self.freeze_params(
+            every_subsystem(
+                {
+                    op.sys_id: op.bound_params
+                    for op in (*plan.port_ops, *plan.step_ops)
+                    if op.sys_id
+                },
+                diagram,
+            ),
+            diagram.params,
         )
         self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
         self._subsystem_ids = tuple(diagram.subsystems)
@@ -260,6 +263,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
     def step(self, x, u, k=0, params=None, *, t0=0.0):
         """``x_{k+1}`` of every block, stacked; ``params=None`` reads each block's compiled parameters."""
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params)
         return self.next_from_signals(x, u, k, params, signals)
@@ -268,6 +272,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
     def tick(self, x, u, k=0, params=None, *, t0=0.0):
         """``(x_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass."""
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params)
         x_next = self.next_from_signals(x, u, k, params, signals)
@@ -276,12 +281,14 @@ class StepDiagramEvaluator(DiscreteEvaluator):
     @compiled
     def outputs(self, x, u, k=0, params=None):
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params)
         return self.boundary_outputs(signals)
 
     def compute_internal_signals_dict(self, x, u, k=0, params=None) -> dict:
         """Every block output at ``(x, u, k)``, keyed ``"block:port"``."""
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params)
         return {
@@ -316,7 +323,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
         dtype = self.dtype
         signals = xp.zeros(self.plan.signal_dim, dtype=dtype)
         x_arr = xp.asarray(x, dtype=dtype).reshape(self.plan.state_dim)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
         for op in self.plan.port_ops:
             local_x = x_arr[op.local_x_slice]
             local_u = gather_u(op.gather_sources, op.u_dim, signals, u, xp, dtype)
@@ -331,7 +338,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
         xp = self.xp
         dtype = self.dtype
         x_new = xp.array(x, dtype=dtype).reshape(self.plan.state_dim)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
         for op in self.plan.step_ops:
             local_x = x_new[op.local_x_slice]
             local_u = gather_u(op.gather_sources, op.u_dim, signals, u, xp, dtype)
@@ -354,6 +361,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
             next_of = self.next_from_signals
 
             def probe(x, u, k, params, delta):
+                params = self.resolve_params(params)
                 signals = signals_of(x, u, k, params, inject=(wire, delta))
                 return next_of(x, u, k, params, signals)
 
@@ -362,6 +370,7 @@ class StepDiagramEvaluator(DiscreteEvaluator):
         sl = self.plan.external_output_slices[key] if kind == "port" else key
 
         def probe(x, u, k, params, delta):
+            params = self.resolve_params(params)
             return signals_of(x, u, k, params, inject=(wire, delta))[sl]
 
         return probe
@@ -432,7 +441,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         )
         self.plan = plan
         self.dtype = self.xp.float64
-        self._frozen_params = copy.deepcopy(diagram.params)
+        self.freeze_params(copy.deepcopy(diagram.params), diagram.params)
         self.params_reader = lambda: diagram.params
         self._subsystem_ids = tuple(diagram.subsystems)
         self.sample_period = plan.base_period
@@ -446,6 +455,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
     def step(self, x, u, k=0, params=None, *, t0=0.0):
         """``X_{k+1}`` of the loop at tick ``k``, its clock's origin at ``t0``."""
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
         return self.next_from_signals(x, u, k, params, signals, t0=t0)
@@ -454,6 +464,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
     def tick(self, x, u, k=0, params=None, *, t0=0.0):
         """``(X_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass."""
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
         x_next = self.next_from_signals(x, u, k, params, signals, t0=t0)
@@ -462,6 +473,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
     @compiled
     def outputs(self, x, u, k=0, params=None, *, t0=0.0):
         self.require_params(params)
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
         return self.boundary_outputs(signals)
@@ -487,6 +499,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         tick's.
         """
         self.require_params(params)
+        params = self.resolve_params(params)
         xp = self.xp
         n = self.n
         S = self.plan.dense_points
@@ -566,6 +579,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         xp = self.xp
         n = self.n
         plant = self.plan.plant_op
+        params = self.resolve_params(params)
 
         x0 = xp.asarray(x0, dtype=float).reshape(n)
         u_seq = self.input_sequence_of(u_seq, n_steps)
@@ -604,6 +618,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
 
     def signals(self, x, u, k=0, params=None, *, t0=0.0):
         """The signal buffer at tick ``k``: every block output, flat (``plan.output_slices``)."""
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         return self.port_signals(x, u, k, params, t0=t0)
 
@@ -626,7 +641,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         dtype = self.dtype
         signals = xp.zeros(self.plan.signal_dim, dtype=dtype)
         x_arr = xp.asarray(x, dtype=dtype).reshape(self.plan.state_dim)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
         t_k = t0 + k * self.sample_period
         for op in self.plan.port_ops if ops is None else ops:
             local_x = x_arr[op.local_x_slice]
@@ -660,7 +675,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         dtype = self.dtype
         x_old = xp.asarray(x, dtype=dtype).reshape(self.plan.state_dim)
         x_new = xp.array(x_old, dtype=dtype)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
         t_k = t0 + k * self.sample_period
         for op in self.plan.step_ops:
             local_x = x_old[op.local_x_slice]
@@ -695,6 +710,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
         outputs it reads, then theirs: a block downstream of it (a solve fed by
         the measurement it reads) is not run.
         """
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         op = self.operation_of(path)
 
@@ -732,6 +748,7 @@ class SampledDiagramEvaluator(StepDiagramEvaluator):
 
     def plant_input(self, x, u, k=0, params=None, *, t0=0.0):
         """The input the loop feeds its plant at tick ``k``: the plant's gathered ``u``, held over the period."""
+        params = self.resolve_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
 

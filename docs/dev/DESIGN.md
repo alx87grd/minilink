@@ -482,13 +482,15 @@ One model for every object, in seven rules:
    and a sum, with no numbers of their own, assemble the view from their parts at each read.
    A subsystem is added to a diagram once, a cost to a sum once.
    A part two holders of a tree hold (a car that is the plant and a limit's system; a track a
-   law and a cost both read) is read at its first path: under the plant when the plant holds
-   it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
-   an item edit of a deep copy of the tree lands at every path, and a tool copies the first
-   path into the others before its equations run; a tool's `shared_params` maps each other
-   path of a shared part to its first path. `wrt`, `bounds`, a law and an MPC port name
-   the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
-   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
+   law and a cost both read) keeps its numbers by reference on the live objects and is stored
+   once in every tool's tree, at its first path: under the plant when the plant holds it, else
+   in the order cost, sets, then the loop's other blocks. Every other path of that part holds
+   ``{}`` in a tool's tree; a tool's `shared_params` maps each other path to its first path,
+   and `tied(params, shared_params)` copies the first path back into the others right before
+   the equations run. `wrt`, `bounds`, a law and an MPC port name the first path; a write at
+   another path is refused, naming the first path. `jax.grad` gives the part's total
+   derivative at its first path and ``{}`` at the others. A part that should differ is a copy:
+   `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
    leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
    which part a holder holds.
@@ -502,17 +504,18 @@ One model for every object, in seven rules:
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
    initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part
-   (rule 2) copies a tree into itself; it is not a merge. A one-off
-   tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
-   p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
-   that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
-   that does not care edits the problem and calls `planner.solve()`. A copy of an object at
+   (rule 2) fills its own `{}` slots from its first paths; it is not a merge. A one-off
+   tree is the tool's own, edited: every tool's `.params` is a fresh pruned copy (`p =
+   sim.params; p["m"] = 2.0; sim.solve(params=p)`), so an edit on a planner's `.params` never
+   mutates the problem, while `planner.solve()` with `params=None` reads the problem's live
+   objects. A copy of an object at
    other numbers is Python's own, `copy.deepcopy(plant)` then the edit; there is no copying
    verb.
 5. **A tree that crosses a boundary is checked** against the structure it enters (`checked`,
    `require_complete` in `core/params.py`): a tool's `params=`, a composite's assignment. An
-   unknown key, a missing one, a subtree for a leaf or a leaf of another shape raises, naming
-   the known entries; a distribution standing where a number goes is not shape-checked. The
+   unknown key, a missing one, a subtree for a leaf, a leaf of another shape or a write into
+   another path of a shared part (`{}` in a pruned tree) raises, naming the known entries or
+   the shared part's first path; a distribution standing where a number goes is not shape-checked. The
    bare item write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
 6. **A tool snapshots at build**: `tool.params` is what `params=None` runs on (the compiled
    evaluators, the `Simulator`, the problem evaluator, the planner's compiled face, the

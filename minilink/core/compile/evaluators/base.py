@@ -36,6 +36,9 @@ from minilink.core.params import (
     canonical_tree,
     flat_leaves,
     is_tracer,
+    prune,
+    shared_paths,
+    tied,
     tree_digest,
 )
 
@@ -77,9 +80,26 @@ class Evaluator(JacobianMixin):
             self.xp = np
         self._u_nominal = self.xp.array(np.asarray(u_nominal, dtype=float))
         self._frozen_params = None
+        self._frozen_tied = None
+        self.shared_params = {}
         self.params_reader = None
         self.frozen_on_device = None
         self.frozen_large = None
+
+    def freeze_params(self, snapshot, live_view):
+        """Store the compile snapshot pruned to each shared part's first path, and its tied form for ``params=None``."""
+        self.shared_params = shared_paths(live_view)
+        self._frozen_params = prune(snapshot, self.shared_params)
+        self._frozen_tied = tied(self._frozen_params, self.shared_params)
+
+    def resolve_params(self, params):
+        """The tied tree equations run on: the pre-tied snapshot for ``None``, else ``params`` filled from its first paths."""
+        if params is None:
+            return self._frozen_tied
+        if not self.shared_params:
+            return params
+
+        return tied(params, self.shared_params)
 
     @property
     def params(self):
@@ -93,8 +113,10 @@ class Evaluator(JacobianMixin):
         return copy.deepcopy(self._frozen_params)
 
     def call_params(self):
-        """``None`` when the system's parameters still equal the compiled ones (the frozen form), else the live tree."""
+        """``None`` when the system's parameters still equal the compiled ones (the frozen form), else the live tree pruned."""
         live = self.params_reader()
+        if self.shared_params:
+            live = prune(live, self.shared_params)
         if tree_digest(live) == tree_digest(self._frozen_params):
             return None
 
@@ -125,6 +147,13 @@ class Evaluator(JacobianMixin):
             if not any(is_tracer(leaf) for leaf in flat_leaves(on_device)):
                 self.frozen_on_device = on_device
             return on_device
+
+        # An unpruned tree passed directly (e.g. live system.params) is pruned to match
+        # the compiled tree's pytree structure
+        if self.shared_params and any(
+            has_key_path(params, other) for other in self.shared_params
+        ):
+            params = prune(params, self.shared_params)
 
         # The tree in its compiled types, passed as the traced argument: a host leaf
         # is transferred by the call, a device leaf already in its types is passed as is
@@ -454,36 +483,22 @@ def subsystems_params(diagram, frozen):
 
 
 def every_subsystem(frozen, diagram):
-    """
-    ``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied.
-
-    The sinks are copied in one deep copy that knows the compiled copies, so
-    a part a sink and a compiled block both hold stays one dict.
-    """
-    # A diagram's tree is assembled at each read: the originals are held while the
-    # memo names them by identity
-    originals = subsystems_params(diagram, frozen)
-    memo = {}
-    for sys_id, tree in frozen.items():
-        record_copies(originals[sys_id], tree, memo)
-    sinks = {
-        sys_id: sub.params
-        for sys_id, sub in diagram.subsystems.items()
-        if sys_id not in frozen
-    }
-    frozen.update(copy.deepcopy(sinks, memo))
+    """``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied."""
+    for sys_id, sub in diagram.subsystems.items():
+        if sys_id not in frozen:
+            frozen[sys_id] = copy.deepcopy(sub.params)
 
     return frozen
 
 
-def record_copies(original, copied, memo):
-    """Record in a deep-copy ``memo`` each dict of ``original`` against its copy in ``copied``, the same shape."""
-    if not isinstance(original, dict) or not isinstance(copied, dict):
-        return
-    memo[id(original)] = copied
-    for key, value in original.items():
-        if key in copied:
-            record_copies(value, copied[key], memo)
+def has_key_path(node, path) -> bool:
+    """Whether ``node`` holds a non-empty entry at ``path``."""
+    for key in path:
+        if not isinstance(node, dict) or key not in node:
+            return False
+        node = node[key]
+
+    return bool(node)
 
 
 def has_large_leaf(tree) -> bool:

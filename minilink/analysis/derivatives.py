@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from minilink.core.backends import require_jax
+from minilink.core.params import prune
 
 ###############################################################################
 # Public API
@@ -68,10 +69,13 @@ def jacobian(
         zero sensitivity, like every evaluator taking ``params``.
     """
     # The operating point, the family defaults filled in
+    default_params = params is None
     x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)
 
     # d(of)/d(wrt) at the point: exact under JAX, central differences otherwise
-    J = jacobian_with_fd_fallback(sys, of, wrt, (x_bar, u_bar, t, params), method, eps)
+    J = jacobian_with_fd_fallback(
+        sys, of, wrt, (x_bar, u_bar, t, params), method, eps, default_params
+    )
 
     return as_numpy(J)
 
@@ -117,7 +121,7 @@ def require_point_size(sys, x_bar, u_bar, nominal_u):
         )
 
 
-def jacobian_with_fd_fallback(sys, of, wrt, point, method, eps):
+def jacobian_with_fd_fallback(sys, of, wrt, point, method, eps, default_params=False):
     """The Jacobian at ``point`` from the evaluator ``method`` picks, or by finite differences.
 
     ``"auto"`` promised a derivative, not a backend: a block that traces with
@@ -125,6 +129,10 @@ def jacobian_with_fd_fallback(sys, of, wrt, point, method, eps):
     ``params``, ``wrt="params"``) falls back to finite differences.
     """
     evaluator = compiled(sys, method)
+    x_bar, u_bar, t, params = point
+    if default_params and evaluator.shared_params:
+        params = prune(params, evaluator.shared_params)
+    point = (x_bar, u_bar, t, params)
     try:
         J = evaluator.jacobian(of, wrt, *point, eps=eps)
     except Exception as exc:

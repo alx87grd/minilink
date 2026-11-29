@@ -15,6 +15,7 @@ from minilink.core.params import (
     flatten,
     lookup,
     merge_known,
+    prune,
     shared_paths,
     tied,
     with_leaf,
@@ -95,19 +96,29 @@ class Planner(ABC):
                 stacklevel=2,
             )
 
-    @property
-    def params(self) -> dict:
-        """
-        The planner's tree: the problem's leaves by role, ``"method"`` its numbers, ``"seed"`` its seed.
-
-        Its problem parts are the problem's own dicts (live); ``solve(params=...)``
-        takes the complete tree, a copy edited (``copy.deepcopy(planner.params)``),
-        and solves on the planner rebuilt there (:func:`planner_at`); the seed is
-        ``None`` for a planner that draws nothing.
-        """
+    def live_params(self) -> dict:
+        """The planner's live tree before pruning: the problem's live roles, ``"method"`` and ``"seed"``."""
         method = {name: getattr(self, name) for name in self.number_names}
 
         return {**self.problem.parts_view(), "method": method, "seed": self.seed}
+
+    @property
+    def shared_params(self) -> dict:
+        """The secondary paths of shared parts in :attr:`params`, mapped to their first path."""
+        return shared_paths(self.live_params())
+
+    @property
+    def params(self) -> dict:
+        """
+        The planner's tree, a copy: the problem's leaves by role (each shared part once), ``"method"`` its numbers, ``"seed"`` its seed.
+
+        ``solve(params=...)`` takes the complete tree, edited, and solves on the
+        planner rebuilt there (:func:`planner_at`); the seed is ``None`` for a
+        planner that draws nothing.
+        """
+        live = self.live_params()
+
+        return deepcopy(prune(live, shared_paths(live)))
 
     def build_kwargs(self) -> dict:
         """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""
@@ -482,7 +493,8 @@ def planner_at(planner, params) -> Planner:
     through the face.
     """
     require_known_numbers(planner, (params or {}).get("method"))
-    params = checked(params, planner.params)
+    shared = planner.shared_params
+    params = tied(checked(params, planner.params, shared), shared)
     problem_leaves, method, seed = planner_tree_parts(params)
     problem = problem_with(planner.problem, host_tree(problem_leaves))
 

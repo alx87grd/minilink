@@ -8,6 +8,7 @@ from minilink.core.backends import (
     ensure_jax_x64,
     normalize_backend,
 )
+from minilink.core.params import shared_paths, tied
 from minilink.core.sets import BoxInputSet, BoxSet, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
@@ -16,7 +17,6 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    nominal_plant_params,
     require_cost,
 )
 from minilink.planning.trajectory_optimization.transcription import (
@@ -25,8 +25,10 @@ from minilink.planning.trajectory_optimization.transcription import (
     dynamics_function,
     native_concatenate,
     program_backend_for_compile,
+    program_tree,
     stack_constraints,
     stack_parametric,
+    tie_inputs,
     tied_program_params,
     trajectory_cost,
     trapezoidal_defect,
@@ -130,7 +132,10 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The trajectory, with the cost signals when the problem has a cost
         traj = Trajectory(t=t, x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            params = tied_program_params(self, problem) if params is None else params
+            if params is None:
+                params = tied_program_params(self, problem)
+            else:
+                params = tied(params, shared_paths(self.program_params(problem)))
             traj = traj.with_cost(
                 problem.cost,
                 discount_rate=params["discount_rate"],
@@ -257,12 +262,13 @@ class DirectCollocationTranscription(FixedGridTranscription):
         equalities, inequalities = self.jax_constraints(problem, unpack_jax, jax)
         equalities = [dynamics_residual, *equalities]
         lower, upper = self.decision_bounds(problem, boxes_only=True)
+        params, shared = program_tree(self, problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=J,
-            h=stack_parametric(equalities),
-            g=stack_parametric(inequalities),
+            J=tie_inputs(J, shared),
+            h=tie_inputs(stack_parametric(equalities), shared),
+            g=tie_inputs(stack_parametric(inequalities), shared),
             lower=lower,
             upper=upper,
             backend=BACKEND_JAX,
@@ -270,24 +276,23 @@ class DirectCollocationTranscription(FixedGridTranscription):
                 "transcription": self.name if name is None else name,
                 "backend": backend,
             },
-            params=tied_program_params(self, problem),
+            params=params,
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
         """
-        The JAX program's tree: the problem's leaves it reads.
+        The JAX program's tree: the problem's live parts it reads.
 
-        ``x0``, ``t0``, the plant's (a random plant's at its mean),
-        the cost's and the discount rate; each set it reads as a constraint by
-        role (``X`` and ``U`` when not lowered to the decision bounds, ``X0``
-        when not the start's singleton, ``Xf``), with its numbers. A box lowered
-        to the bounds is the program's structure, not a leaf.
+        ``x0``, ``t0``, the plant's, the cost's and the discount rate; each set
+        it reads as a constraint by role (``X`` and ``U`` when not lowered to
+        the decision bounds, ``X0`` when not the start's singleton, ``Xf``), with
+        its numbers. A box lowered to the bounds is the program's structure, not
+        a leaf.
         """
-        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params if plant is None else plant,
+            "plant": problem.sys.params,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }

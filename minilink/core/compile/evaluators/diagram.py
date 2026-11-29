@@ -38,13 +38,16 @@ class DiagramEvaluator(ContinuousEvaluator):
         p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
         super().__init__(plan.state_dim, diagram.m, p, backend, diagram.u_nominal)
         self.plan = plan
-        self._frozen_params = every_subsystem(
-            {
-                op.sys_id: op.bound_params
-                for op in (*plan.port_ops, *plan.state_ops)
-                if op.sys_id
-            },
-            diagram,
+        self.freeze_params(
+            every_subsystem(
+                {
+                    op.sys_id: op.bound_params
+                    for op in (*plan.port_ops, *plan.state_ops)
+                    if op.sys_id
+                },
+                diagram,
+            ),
+            diagram.params,
         )
         self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
         self._subsystem_ids = tuple(diagram.subsystems)
@@ -58,6 +61,7 @@ class DiagramEvaluator(ContinuousEvaluator):
     def f(self, x, u, t=0.0, params=None):
         """``dx`` of every block, stacked; ``params=None`` reads each block's compiled parameters."""
         self.require_params(params)
+        params = self.resolve_params(params)
         dtype = self.dtype_of(x, u)
         signals = self.port_signals(x, u, t, dtype, params)
         return self.dx_from_signals(x, u, t, dtype, params, signals)
@@ -65,6 +69,7 @@ class DiagramEvaluator(ContinuousEvaluator):
     @compiled
     def outputs(self, x, u, t=0.0, params=None):
         self.require_params(params)
+        params = self.resolve_params(params)
         dtype = self.dtype_of(x, u)
         signals = self.port_signals(x, u, t, dtype, params)
         return {
@@ -76,6 +81,7 @@ class DiagramEvaluator(ContinuousEvaluator):
     def signals(self, x, u, t=0.0, params=None):
         """The internal signal buffer at ``(x, u, t)``: every block output."""
         self.require_params(params)
+        params = self.resolve_params(params)
         dtype = self.dtype_of(x, u)
         return self.port_signals(x, u, t, dtype, params)
 
@@ -106,6 +112,7 @@ class DiagramEvaluator(ContinuousEvaluator):
 
     def first_stage(self, x, u, t, params, layout):
         """``(k₁, record)``: ``f(x, u, t)`` and the recorded values, from one signal pass."""
+        params = self.resolve_params(params)
         dtype = self.dtype_of(x, u)
         signals = self.port_signals(x, u, t, dtype, params)
 
@@ -116,6 +123,7 @@ class DiagramEvaluator(ContinuousEvaluator):
 
     def record_at(self, x, u, t, params, layout):
         """The recorded values at one point ``(x, u, t)``, stacked: the signal pass alone."""
+        params = self.resolve_params(params)
         dtype = self.dtype_of(x, u)
         signals = self.port_signals(x, u, t, dtype, params)
 
@@ -126,6 +134,7 @@ class DiagramEvaluator(ContinuousEvaluator):
     def f_and_subsystem(self, x, u, t, params, sys_id):
         """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass."""
         self.require_params(params)
+        params = self.resolve_params(params)
         xp = self.xp
         dtype = self.dtype_of(x, u)
         signals = self.port_signals(x, u, t, dtype, params)
@@ -174,7 +183,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         """
         xp = self.xp
         n = self.n
-        f_aug = self.rhs_with_cost(params, sys_id, rate)
+        f_aug = self.rhs_with_cost(self.resolve_params(params), sys_id, rate)
 
         x0 = xp.asarray(x0, dtype=float).reshape(n)
         u_seq = self.input_sequence_of(u_seq, n_steps, "zoh")
@@ -223,7 +232,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         """Fill the signal buffer; ``inject=(wire_slice, delta)`` adds ``delta`` to one wire."""
         xp = self.xp
         signals = xp.zeros(self.plan.signal_dim, dtype=dtype)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
 
         # NumPy: the buffer written in place, the hot path of a host integration
         if xp is np and inject is None:
@@ -272,7 +281,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         """Every block's ``dx`` from the filled signal buffer."""
         xp = self.xp
         dx = xp.zeros(self.plan.state_dim, dtype=dtype)
-        params = self._frozen_params if params is None else params
+        params = self._frozen_tied if params is None else params
 
         # NumPy: every block's dx written in place
         if xp is np:
@@ -308,6 +317,7 @@ class DiagramEvaluator(ContinuousEvaluator):
             dx_of = self.dx_from_signals
 
             def probe(x, u, t, params, delta):
+                params = self.resolve_params(params)
                 dtype = dtype_of(x, u)
                 signals = signals_of(x, u, t, dtype, params, inject=(wire, delta))
                 return dx_of(x, u, t, dtype, params, signals)
@@ -317,6 +327,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         sl = self.plan.external_output_slices[key] if kind == "port" else key
 
         def probe(x, u, t, params, delta):
+            params = self.resolve_params(params)
             dtype = dtype_of(x, u)
             return signals_of(x, u, t, dtype, params, inject=(wire, delta))[sl]
 

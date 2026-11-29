@@ -1,5 +1,6 @@
 """Transcriptions: a planning problem as a finite-dimensional program, and back."""
 
+import copy
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
@@ -21,7 +22,7 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    live_shared_paths,
+    design_tree,
     nominal_plant_params,
     require_finite_horizon,
 )
@@ -215,17 +216,32 @@ def dynamics_function(problem: PlanningProblem, backend: str):
     return lambda x, u, t: f(x, u, t, params)
 
 
+def program_tree(transcription, problem) -> tuple[dict, dict]:
+    """``(tree, shared)``: the transcription's tree pruned to each shared part's first path, a copy with the plant at its design point."""
+    tree, shared = design_tree(transcription.program_params(problem), problem)
+
+    return copy.deepcopy(tree), shared
+
+
+def tie_inputs(fn, shared):
+    """Wrap ``fn(z, params)`` to fill pruned shared slots before the equations run."""
+    if fn is None or not shared:
+        return fn
+
+    return lambda z, params: fn(z, tied(params, shared))
+
+
 def tied_program_params(transcription, problem) -> dict:
     """
-    The tree the program's equations read: the transcription's ``program_params``, a part held at two paths read at its first path.
+    The tree the program's equations read: the transcription's ``program_params``, every shared part filled from its first path.
 
     The plant is at its design point and every other role is the problem's
     own, so a limit or a cost on the plant's own output reads the design point
-    too. A problem with no shared part keeps its tree as it is.
+    too.
     """
-    tree = transcription.program_params(problem)
+    tree, shared = program_tree(transcription, problem)
 
-    return tied(tree, live_shared_paths(tree, problem))
+    return tied(tree, shared)
 
 
 def native_concatenate(values, like):

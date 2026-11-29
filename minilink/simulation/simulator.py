@@ -312,7 +312,11 @@ class Simulator:
 
     def tree_of(self, params):
         """The tree a run takes: ``None`` (the compiled numbers), or ``params`` checked complete against them."""
-        return None if params is None else checked(params, self.evaluator.params)
+        return (
+            None
+            if params is None
+            else checked(params, self.evaluator.params, self.evaluator.shared_params)
+        )
 
     # Solver and time-grid selection
 
@@ -436,7 +440,7 @@ class Simulator:
                 start += dim
 
         if nested:
-            tree = self.evaluator.params if params is None else params
+            tree = self.evaluator.resolve_params(params)
             run = Trajectory(t=self.t, x=x_traj, u=u_traj)
             for name in nested:
                 signals[name] = self.sys.port_samples(run, name, tree)
