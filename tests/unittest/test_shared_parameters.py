@@ -1609,3 +1609,62 @@ def test_a_leafs_assignment_refuses_its_own_part_given_as_two_dicts():
     # None is no numbers, {}
     cart.params = None
     assert cart.params == {}
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_two_laws_on_one_part_written_at_two_paths(backend):
+    at_plant = {"plant": {"m": Uniform(1.9, 2.1), "k": Uniform(2.5, 3.5)}}
+    at_two = {
+        "plant": {"m": Uniform(1.9, 2.1)},
+        "U": {"field": {"k": Uniform(2.5, 3.5)}},
+    }
+    reports = [
+        cart_evaluator(cart_problem(distributions=laws), backend).evaluate(
+            key=3, n_trials=4
+        )
+        for laws in (at_plant, at_two)
+    ]
+    np.testing.assert_array_equal(reports[0].J, reports[1].J)
+    nominal = cart_problem(distributions=at_two).nominal()
+    assert nominal.sys.params == {"m": 2.0, "k": 3.0}
+
+
+def test_every_planners_tree_holds_the_plant_at_its_design_point():
+    from minilink.planning import RRTPlanner
+    from minilink.planning.planner import planner_at
+
+    rrt = RRTPlanner(boxed_cart_problem(Uniform(2.5, 3.5)))
+    tree = rrt.params
+    assert tree["plant"]["k"] == 3.0 and tree["U"]["FieldInputSet"]["field"]["k"] == 3.0
+    assert rrt.problem.sys.params["k"] == 1.0
+
+    # The tree as it is keeps the law; k set by hand, even at the live k, drops it
+    assert planner_at(rrt, copy.deepcopy(tree)).problem.distributions
+    edited = with_leaf(copy.deepcopy(tree), "plant.k", np.asarray(1.0))
+    at_one = planner_at(rrt, edited).problem
+    assert not at_one.distributions and at_one.sys.params["k"] == 1.0
+
+
+def test_a_body_that_places_itself_reads_its_own_numbers():
+    from minilink.planning import Sphere
+    from minilink.planning.spatial.collision import CollisionBody
+    from minilink.planning.spatial.scene import Scene
+
+    class OffsetBody(CollisionBody):
+        """A disc at the state's position shifted by its own ``dx``."""
+
+        def __init__(self):
+            self.params = {"dx": 1.0}
+
+        @property
+        def shapes(self):
+            return (Sphere(np.zeros(2), 0.1),)
+
+        def body_poses(self, x, u=None, t=0.0, params=None):
+            params = self.params if params is None else params
+            return (
+                np.array([[1.0, 0, x[0] + params["dx"]], [0, 1.0, x[1]], [0, 0, 1.0]]),
+            )
+
+    field = Scene(obstacles=[Sphere((2.5, 0.0), 0.2)]).clearance_field(OffsetBody())
+    np.testing.assert_allclose(field.value(np.zeros(2)), 1.2)

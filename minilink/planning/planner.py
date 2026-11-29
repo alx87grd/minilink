@@ -24,7 +24,7 @@ from minilink.core.params import (
 )
 from minilink.core.roles import command_port
 from minilink.planning.evaluation import Evaluation
-from minilink.planning.problems import PlanningProblem
+from minilink.planning.problems import PlanningProblem, at_design_point
 from minilink.planning.results import (
     PlanningSolution,
     episode_ticks_of,
@@ -103,16 +103,18 @@ class Planner(ABC):
         """
         The planner's tree: the problem's leaves by role, ``"method"`` its numbers, ``"seed"`` its seed.
 
-        Its problem parts are the problem's own dicts (live); ``solve(params=...)``
-        takes the complete tree, a copy edited (``copy.deepcopy(planner.params)``),
-        and solves on the planner rebuilt there (:func:`planner_at`); the seed is
-        ``None`` for a planner that draws nothing.
+        Its problem parts are the problem's own dicts (live), except on a
+        problem with a law on the plant: the plant is then a copy at its design
+        point (each law at its mean), wherever a part holds it, the numbers the
+        planner plans with. ``solve(params=...)`` takes the complete tree, a copy
+        edited (``copy.deepcopy(planner.params)``), and solves on the planner
+        rebuilt there (:func:`planner_at`); the seed is ``None`` for a planner
+        that draws nothing.
         """
         method = {name: getattr(self, name) for name in self.number_names}
+        problem = at_design_point(self.problem.parts_view(), self.problem)
 
-        return ParamTree(
-            {**self.problem.parts_view(), "method": method, "seed": self.seed}
-        )
+        return ParamTree({**problem, "method": method, "seed": self.seed})
 
     def build_kwargs(self) -> dict:
         """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""
@@ -581,7 +583,7 @@ def problem_with(problem, params, reference):
 
 def laws_kept(laws, params, reference, view):
     """
-    The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is no longer drawn.
+    The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is not drawn.
 
     A law's number is read at its first path in the problem's ``view`` (the
     plant's, for a law written at a limit's path); a number the tool's tree does

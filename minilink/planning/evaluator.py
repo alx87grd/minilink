@@ -21,6 +21,7 @@ from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
     Batched,
     canonical_tree,
+    first_path,
     flat_leaves,
     flatten,
     float_leaves,
@@ -546,8 +547,10 @@ class ProblemEvaluator:
             tree = problem.realize(key, n_trials)
             if problem.start_law is not None:
                 x0s = tree["x0"]
+            # Each draw at its number's first path: two laws on one part write one dict
             for path in problem.drawn_paths()[1:]:
-                set_leaf(overrides, path, lookup(tree, path))
+                at = first_path(params, path) if holds_path(params, path) else path
+                set_leaf(overrides, at, lookup(tree, path))
 
         # Each trial's seeds of the loop's random blocks override theirs
         if loop.is_random:

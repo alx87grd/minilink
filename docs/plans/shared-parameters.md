@@ -38,13 +38,15 @@ jax.grad(J)(p)["plant"]["k"]    # the total derivative, read the same at every p
    first path, a shared dict rebuilt as one dict; registered through one entry
    (`register_with_loaded_jax`) when minilink loads JAX, at import, and when a tree is built
    or copied.
-2. One rebuild that keeps the sharing (`rebuilt`), under `with_leaf`, `merge_tree` and
-   `merge_known`; `map_leaves` and `canonical_tree` keep it by their own walks.
+2. One rebuild that keeps the sharing (`rebuilt`), under `with_leaf`, `merge_tree`,
+   `merge_known` and `detached`; `map_leaves` and `canonical_tree` keep it by their own
+   walks.
 3. One check at each entry: `require_complete` (a tool's `params=` and every composite's
    assignment), `merge_known` (a partial tree at a boundary), and a compiled evaluator's
    check against the pairs of paths its compiled tree holds once (`held_twice`).
-4. `own_params` writes an assigned tree in place, nested dicts included, every entry read
-   before the first write (`write_in_place`).
+4. An assignment writes in place, nested dicts included, every entry read before the
+   first write (`detached`): a leaf's (`own_params`, `write_in_place`) and a composite's
+   (`assigned_tree`, checked complete first).
 5. Every tree minilink hands out is a `ParamTree`: a tool's, a problem's, a diagram's, a
    sum's and a composite value's.
 6. A number held at two paths is the plant's when the plant holds it (`path_in`): a law at

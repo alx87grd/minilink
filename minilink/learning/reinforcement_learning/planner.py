@@ -40,6 +40,7 @@ from minilink.learning.reinforcement_learning.policy import (
 )
 from minilink.planning.environment import RolloutEnvironment
 from minilink.planning.planner import Planner, planner_at, planner_evidence
+from minilink.planning.problems import at_design_point
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.step_model import is_continuous
 
@@ -302,14 +303,13 @@ class ReinforcementLearningPlanner(Planner):
         algorithm before learning, or solve at another tree
         (``solve(params=)``, which trains a planner rebuilt on the problem
         holding the tree's leaves). The network's weights are learned, never a
-        number of the tree.
+        number of the tree. On a problem with a law on the plant, the plant is a
+        copy at its design point, as on every planner's tree.
         """
+        problem = at_design_point(self.problem.parts_view(), self.problem)
+
         return ParamTree(
-            {
-                **self.problem.parts_view(),
-                "method": self.algorithm.method_params,
-                "seed": self.seed,
-            }
+            {**problem, "method": self.algorithm.method_params, "seed": self.seed}
         )
 
     @property

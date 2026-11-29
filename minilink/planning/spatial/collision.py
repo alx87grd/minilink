@@ -141,8 +141,10 @@ def iter_probes(body, x, u=None, t=0.0, params=None):
     Yield ``(world_center, radius)`` for each body-frame collision sphere.
 
     The spheres come from :func:`collision_spheres`, placed in the world by
-    :func:`~minilink.core.kinematics.apply`.
+    :func:`~minilink.core.kinematics.apply`. ``params`` is the numbers of the
+    body's system; a body that places itself reads its own.
     """
+    params = None if body.system is None else params
     for transform, shape in body.iter_placed_parts(x, u, t, params):
         for center, radius in collision_spheres(shape):
             # c_world = T c_body
