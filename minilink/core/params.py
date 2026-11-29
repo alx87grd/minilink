@@ -75,8 +75,9 @@ def own_params(
     instances). Assigned a dict, it declares the instance's numbers anew in the
     dict it already holds, its nested dicts too: each keeps its identity, so a
     composite holding it (``{"plant": plant.params}``) and a part another object
-    also holds stay current. The first assignment, or anything but a dict, is
-    stored as given.
+    also holds stay current; a part the dict holds at two keys is given as one
+    dict, else refused; ``None`` empties it. The first assignment, or anything
+    but a dict, is stored as given.
     """
 
     def get(self):
@@ -84,8 +85,15 @@ def own_params(
 
     def set_(self, value):
         own = self.__dict__.get("params")
+        if isinstance(own, dict) and value is None:
+            value = {}
         if isinstance(own, dict) and isinstance(value, dict) and own is not value:
             # The new numbers in the held dicts: every holder sees them
+            pairs = held_twice(own)
+            require_held_once(
+                value,
+                [pair for pair in pairs if all(holds_path(value, at) for at in pair)],
+            )
             write_in_place(own, value)
             return
         self.__dict__["params"] = value
@@ -182,47 +190,6 @@ def member_keys(members) -> list:
         keys.append(name if seen[name] == 1 else f"{name}_{seen[name]}")
 
     return keys
-
-
-def holds_own_tree(obj) -> bool:
-    """
-    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
-
-    A system's plain attribute or the base classes' :func:`own_params` holds
-    the tree; a composite's own ``params`` property routes each entry of a
-    complete tree to its parts; a wrapper is what it wraps.
-    """
-    descriptor = inspect.getattr_static(type(obj), "params", None)
-    if isinstance(descriptor, DelegatedParams):
-        return holds_own_tree(getattr(obj, descriptor.attribute))
-
-    return descriptor is None or isinstance(descriptor, OwnParams)
-
-
-def route_tree(tree, value, parts, path=()):
-    """
-    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
-
-    The tree given is complete (:func:`require_complete`, checked before the
-    first write): a part that holds its own tree takes its entry whole, a
-    composite part routes its entry itself, an own number is written in place.
-    """
-    require_complete(value, tree, path)
-    if not path:
-        value = detached(value, tree)
-    for key, entry in value.items():
-        part = parts.get(key)
-        if isinstance(part, dict):
-            route_tree(tree[key], entry, part, (*path, key))
-        elif part is not None and holds_own_tree(part):
-            # An empty entry moves nothing: a part with no numbers (a user's frozen
-            # field) is never written
-            if entry:
-                part.params = entry
-        elif part is not None:
-            part.params = entry
-        else:
-            tree[key] = entry
 
 
 def split_path(path):
@@ -327,6 +294,17 @@ def first_path(tree, path):
     return path_to(tree, holder, last)
 
 
+def holds_path(tree, path):
+    """Whether ``tree`` has an entry at every key of ``path`` (a dotted string or a sequence of keys)."""
+    node = tree
+    for key in split_path(path) if isinstance(path, str) else path:
+        if not isinstance(node, dict) or key not in node:
+            return False
+        node = node[key]
+
+    return True
+
+
 def set_leaf(tree, path, value):
     """Insert ``value`` at the keys ``path`` of ``tree`` in place, creating nested dicts."""
     for key in path[:-1]:
@@ -421,8 +399,8 @@ def require_complete(tree, reference, path=(), checked_parts=None):
             )
         checked_parts = {} if checked_parts is None else checked_parts
         if reference and id(reference) in checked_parts:
-            first, first_path = checked_parts[id(reference)]
-            require_one_dict(tree, first, path, first_path)
+            first, first_at = checked_parts[id(reference)]
+            require_one_dict(tree, first, path, first_at)
             return
         checked_parts[id(reference)] = (tree, path)
         unknown = [key for key in tree if key not in reference]
@@ -536,6 +514,46 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 
 
+def holds_own_tree(obj) -> bool:
+    """
+    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
+
+    A system's plain attribute or the base classes' :func:`own_params` holds
+    the tree; a composite's own ``params`` property routes each entry of a
+    complete tree to its parts; a wrapper is what it wraps.
+    """
+    descriptor = inspect.getattr_static(type(obj), "params", None)
+    if isinstance(descriptor, DelegatedParams):
+        return holds_own_tree(getattr(obj, descriptor.attribute))
+
+    return descriptor is None or isinstance(descriptor, OwnParams)
+
+
+def route_tree(tree, value, parts, path=()):
+    """
+    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
+
+    The tree given is complete (:func:`require_complete`, checked before the
+    first write): a part that holds its own tree takes its entry whole, a
+    composite part routes its entry itself, an own number is written in place.
+    """
+    if not path:
+        value = assigned_tree(value, tree)
+    for key, entry in value.items():
+        part = parts.get(key)
+        if isinstance(part, dict):
+            route_tree(tree[key], entry, part, (*path, key))
+        elif part is not None and holds_own_tree(part):
+            # An empty entry moves nothing: a part with no numbers (a user's frozen
+            # field) is never written
+            if entry:
+                part.params = entry
+        elif part is not None:
+            part.params = entry
+        else:
+            tree[key] = entry
+
+
 def write_in_place(own, value):
     """
     Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
@@ -555,6 +573,13 @@ def write_in_place(own, value):
                 node[key] = item
 
     write(own, detached(value, own))
+
+
+def assigned_tree(value, tree):
+    """The tree an assignment to a composite writes: ``value`` checked complete against the composite's ``tree`` (:func:`require_complete`) before any write, and :func:`detached` from it."""
+    require_complete(value, tree)
+
+    return detached(value, tree)
 
 
 def detached(value, tree):
@@ -636,10 +661,7 @@ def register_param_tree(jax):
         keys, kept, links = structure
         tree = ParamBranch.unflatten((keys, kept), children)
         for path, first in links:
-            holder = tree
-            for key in path[:-1]:
-                holder = holder[key]
-            holder[path[-1]] = lookup(tree, first)
+            set_leaf(tree, path, lookup(tree, first))
 
         return tree
 
@@ -779,9 +801,9 @@ def merged_once(tree, override, checked_keys):
     given = {}
 
     def merge(node, value, path):
-        if id(node) in given:
-            first, first_path = given[id(node)]
-            require_one_dict(value, first, path, first_path)
+        if node and id(node) in given:
+            first, first_at = given[id(node)]
+            require_one_dict(value, first, path, first_at)
             return
         given[id(node)] = (value, path)
         own = merged[id(node)] = dict(node)
@@ -821,17 +843,17 @@ def require_no_cycle(memo, node):
     )
 
 
-def require_one_dict(given, first, path, first_path):
-    """Refuse a part given as two dicts: ``given`` at ``path`` is not ``first``, the dict at ``first_path``."""
+def require_one_dict(given, first, path, first_at):
+    """Refuse a part given as two dicts: ``given`` at ``path`` is not ``first``, the dict at ``first_at``."""
     if given is first:
         return
 
-    other = ".".join(map(str, path))
-    first = ".".join(map(str, first_path))
-    item = "p" + "".join(f"[{key!r}]" for key in first_path)
+    at = ".".join(map(str, path))
+    first_name = ".".join(map(str, first_at))
+    item = "p" + "".join(f"[{key!r}]" for key in first_at)
 
     raise ValueError(
-        f"{other!r} and {first!r} hold one part, given here as two dicts: a dict set "
+        f"{at!r} and {first_name!r} hold one part, given here as two dicts: a dict set "
         f"at one path (write into the part instead, {item}[key] = value), a plain "
         "dict through a JAX transform (transform the tool's own tree, a ParamTree), "
         "or a tree read back from a file (write its numbers into a copy of the "
@@ -878,7 +900,7 @@ def canonical_leaf(leaf, reference):
 
 def strong_jax(value, dtype):
     """A JAX value in ``dtype`` with a strong type (a weak scalar would trace apart)."""
-    # Lazy import: only a JAX leaf reaches here
+    # A real cycle: backends imports this module
     from minilink.core.backends import require_jax
 
     return require_jax().lax.convert_element_type(value, dtype)
@@ -888,7 +910,7 @@ def is_tracer(value) -> bool:
     """Whether ``value`` is a JAX tracer: a value inside a trace, not an array."""
     if not is_jax_value(value):
         return False
-    # Lazy import: only a JAX value reaches here
+    # A real cycle: backends imports this module
     from minilink.core.backends import require_jax
 
     return isinstance(value, require_jax().core.Tracer)

@@ -17,9 +17,9 @@ from minilink.planning.evaluator import steps_of
 from minilink.planning.planner import (
     Planner,
     host_copy,
-    host_tree,
     open_loop_controller_of,
     planner_evidence,
+    planner_tree_parts,
     problem_with,
 )
 from minilink.planning.problems import (
@@ -495,9 +495,7 @@ class CompiledMPPIPlanner:
 
         return PlanningSolution(
             problem=problem_with(
-                self.problem,
-                host_tree(problem_part(self.merged(params))),
-                self.defaults,
+                self.problem, planner_tree_parts(self.merged(params))[0], self.defaults
             ),
             controller=controller,
             record=record,
@@ -677,10 +675,3 @@ def tick_key(jax, seed, t0, t_origin, dt):
     between = jax.random.fold_in(on_knot, offset)
 
     return jnp.where(offset == 0, on_knot, between)
-
-
-def problem_part(tree) -> dict:
-    """The problem's leaves of a face's tree: the method's numbers and the seed dropped."""
-    return ParamTree(
-        {key: value for key, value in tree.items() if key not in ("method", "seed")}
-    )

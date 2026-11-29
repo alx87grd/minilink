@@ -15,6 +15,7 @@ from minilink.core.params import (
     checked,
     first_path,
     flatten,
+    holds_path,
     lookup,
     map_leaves,
     merge_known,
@@ -488,7 +489,7 @@ def planner_at(planner, params) -> Planner:
     reference = planner.params
     params = checked(params, reference)
     problem_leaves, method, seed = planner_tree_parts(params)
-    problem = problem_with(planner.problem, host_tree(problem_leaves), reference)
+    problem = problem_with(planner.problem, problem_leaves, reference)
 
     # The numbers the tree changes: the others stay derived (or given) as they were
     own = reference["method"]
@@ -566,6 +567,7 @@ def problem_with(problem, params, reference):
     """
     if not params:
         return problem
+    params = host_tree(params)
 
     merged = merge_known(problem.parts_view(), params)
     copy = deepcopy(problem)
@@ -598,14 +600,3 @@ def laws_kept(laws, params, reference, view):
             set_leaf(kept, path, law)
 
     return kept
-
-
-def holds_path(tree, path):
-    """Whether ``tree`` has an entry at every key of ``path``."""
-    node = tree
-    for key in path:
-        if not isinstance(node, dict) or key not in node:
-            return False
-        node = node[key]
-
-    return True
