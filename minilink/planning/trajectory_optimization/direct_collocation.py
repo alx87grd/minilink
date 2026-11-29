@@ -27,6 +27,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     program_backend_for_compile,
     stack_constraints,
     stack_parametric,
+    tied_program_params,
     trajectory_cost,
     trapezoidal_defect,
 )
@@ -64,6 +65,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         require_cost(problem)
         if dynamics is None:
             dynamics = dynamics_function(problem, backend)
+        params = tied_program_params(self, problem)
 
         # Dynamics: the trapezoidal defect of every interval vanishes
         equalities: list[ConstraintFunction] = [
@@ -74,15 +76,16 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The boundary and path constraints, and the box bounds on the knots
         self.add_boundary_constraints(
             problem,
+            params,
             equalities=equalities,
             inequalities=inequalities,
         )
-        self.add_path_constraints(problem, inequalities=inequalities)
+        self.add_path_constraints(problem, params, inequalities=inequalities)
         lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=lambda z: self.objective(z, problem),
+            J=lambda z: self.objective(z, problem, params),
             h=stack_constraints(equalities),
             g=stack_constraints(inequalities),
             lower=lower,
@@ -108,7 +111,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         Prefer a compiled ``dynamics`` callable (a compiled face's);
         otherwise build one via ``backend``. ``params``, the tree a compiled
         program was solved with, gives the cost's numbers and the discount of
-        the cost signals; ``None`` reads the problem's.
+        the cost signals; ``None`` reads the program's own tree.
         """
         x, u = self.unpack(result.z, problem)
 
@@ -127,12 +130,11 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The trajectory, with the cost signals when the problem has a cost
         traj = Trajectory(t=t, x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            cost_params = problem.cost.params if params is None else params["cost"]
-            rho = problem.discount_rate if params is None else params["discount_rate"]
+            params = tied_program_params(self, problem) if params is None else params
             traj = traj.with_cost(
                 problem.cost,
-                discount_rate=rho,
-                params=cost_params,
+                discount_rate=params["discount_rate"],
+                params=params["cost"],
                 t0=problem.t0,
             )
 
@@ -236,8 +238,9 @@ class DirectCollocationTranscription(FixedGridTranscription):
     ) -> MathematicalProgram:
         """Build the JAX program on the problem's tree, ``J(z, params)``, ``h(z, params)``, ``g(z, params)``.
 
-        The tree is :meth:`program_params`: the start, its time, the plant's,
-        the cost's and the discount, and each set read as a constraint. One program is compiled once and solved for any value of
+        The tree is :meth:`program_params`, a shared part at its first path
+        (``tied_program_params``): the start, its time, the plant's, the cost's
+        and the discount, and each set read as a constraint. One program is compiled once and solved for any value of
         them, a moved target or a new friction, without a rebuild. Direct
         collocation is performance-sensitive because SLSQP repeatedly calls the
         objective, gradient, constraints, and constraint Jacobians; the whole
@@ -267,7 +270,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
                 "transcription": self.name if name is None else name,
                 "backend": backend,
             },
-            params=self.program_params(problem),
+            params=tied_program_params(self, problem),
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
@@ -423,20 +426,23 @@ class DirectCollocationTranscription(FixedGridTranscription):
     def add_boundary_constraints(
         self,
         problem: PlanningProblem,
+        params: dict,
         *,
         equalities: list[ConstraintFunction],
         inequalities: list[ConstraintFunction],
     ) -> None:
-        """Add the initial and the terminal boundary constraints."""
+        """Add the initial and the terminal boundary constraints, each set's numbers from ``params`` by role."""
         self.add_point_boundary(
             problem,
             boundary=problem.X0,
+            params=params.get("X0"),
             index=0,
             equalities=equalities,
             inequalities=inequalities,
         )
         self.add_terminal_constraints(
             problem,
+            params,
             equalities=equalities,
             inequalities=inequalities,
         )
@@ -446,11 +452,12 @@ class DirectCollocationTranscription(FixedGridTranscription):
         problem: PlanningProblem,
         *,
         boundary,
+        params,
         index: int,
         equalities: list[ConstraintFunction],
         inequalities: list[ConstraintFunction],
     ) -> None:
-        """Add one knot's boundary set: an equality for a singleton, its margins otherwise."""
+        """Add one knot's boundary set: an equality for a singleton, its margins on ``params`` otherwise."""
         if boundary is None:
             return
 
@@ -470,7 +477,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
                 return boundary.margin(
                     x[:, index],
                     t=t_i,
-                    params=None,
+                    params=params,
                 )
 
             inequalities.append(margin)
@@ -478,6 +485,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
     def add_terminal_constraints(
         self,
         problem: PlanningProblem,
+        params: dict,
         *,
         equalities: list[ConstraintFunction],
         inequalities: list[ConstraintFunction],
@@ -486,6 +494,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         self.add_point_boundary(
             problem,
             boundary=problem.Xf,
+            params=params.get("Xf"),
             index=-1,
             equalities=equalities,
             inequalities=inequalities,
@@ -494,10 +503,11 @@ class DirectCollocationTranscription(FixedGridTranscription):
     def add_path_constraints(
         self,
         problem: PlanningProblem,
+        params: dict,
         *,
         inequalities: list[ConstraintFunction],
     ) -> None:
-        """Add the state and input set margins at every knot."""
+        """Add the state and input set margins at every knot, each set's numbers from ``params`` by role."""
         # Lowering (RULES 4.3): a box is already in the decision bounds; any other
         # set contributes its margins as path inequalities
         if problem.X is not None and not isinstance(problem.X, BoxSet):
@@ -509,7 +519,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
                     margin = problem.X.margin(
                         x[:, k],
                         t=float(t_k),
-                        params=None,
+                        params=params["X"],
                     )
                     margins.append(margin)
                 return native_concatenate(margins, z)
@@ -526,20 +536,19 @@ class DirectCollocationTranscription(FixedGridTranscription):
                         u[:, k],
                         x=x[:, k],
                         t=float(t_k),
-                        params=None,
+                        params=params["U"],
                     )
                     margins.append(margin)
                 return native_concatenate(margins, z)
 
             inequalities.append(input_margins)
 
-    def objective(self, z: np.ndarray, problem: PlanningProblem):
-        """Bolza objective ``J(z)`` of the packed knots."""
+    def objective(self, z: np.ndarray, problem: PlanningProblem, params: dict):
+        """Bolza objective ``J(z)`` of the packed knots, the cost's numbers from ``params``."""
         cost = require_cost(problem)
         x, u = self.unpack(z, problem)
         t = self.t(problem)
         dt = self.dt(problem)
-        cost_params = problem.cost.params
 
         # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), w_k = e^{−ρ(t_k − t0)}
         J = trajectory_cost(
@@ -548,7 +557,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
             u,
             t,
             dt,
-            cost_params,
+            params["cost"],
             discount_rate=problem.discount_rate,
             t0=problem.t0,
         )

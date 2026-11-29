@@ -34,8 +34,15 @@ class CollisionBody(ABC):
 
     Subclasses expose :attr:`shapes` (static, one per rigid part) and
     :meth:`body_poses` (one homogeneous transform per part, aligned with
-    ``shapes``), or override :meth:`iter_placed_parts` directly.
+    ``shapes``), or override :meth:`iter_placed_parts` directly. A body placed
+    by a system's kinematics names it as :attr:`system`, whose ``params`` the
+    poses read.
     """
+
+    @property
+    def system(self):
+        """The system whose kinematics place the parts; ``None`` for a body that places them itself."""
+        return None
 
     @property
     @abstractmethod
@@ -176,6 +183,11 @@ class BoundCollisionBody(CollisionBody):
     def __init__(self, sys, bindings):
         self._sys = sys
         self._bindings = bindings
+
+    @property
+    def system(self):
+        """The system it is mounted on, whose ``tf`` places the parts."""
+        return self._sys
 
     @property
     def shapes(self) -> tuple[Shape, ...]:

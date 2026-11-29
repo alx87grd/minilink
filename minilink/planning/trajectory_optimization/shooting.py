@@ -30,6 +30,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     program_backend_for_compile,
     stack_constraints,
     stack_parametric,
+    tied_program_params,
     trajectory_cost,
 )
 
@@ -62,6 +63,7 @@ class ShootingTranscription(FixedGridTranscription):
 
         # The states are not decision variables: each function of z rolls them out
         rollout = self.make_rollout(problem, backend, dynamics)
+        params = tied_program_params(self, problem)
         equalities: list[ConstraintFunction] = []
         inequalities: list[ConstraintFunction] = []
 
@@ -69,16 +71,19 @@ class ShootingTranscription(FixedGridTranscription):
         # bounds on the input knots
         self.add_terminal_constraints(
             problem,
+            params,
             rollout=rollout,
             equalities=equalities,
             inequalities=inequalities,
         )
-        self.add_path_constraints(problem, rollout=rollout, inequalities=inequalities)
+        self.add_path_constraints(
+            problem, params, rollout=rollout, inequalities=inequalities
+        )
         lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=lambda z: self.objective(z, problem, rollout),
+            J=lambda z: self.objective(z, problem, params, rollout),
             h=stack_constraints(equalities),
             g=stack_constraints(inequalities),
             lower=lower,
@@ -116,10 +121,11 @@ class ShootingTranscription(FixedGridTranscription):
         # The trajectory, with the cost's signals when the problem has a cost
         traj = Trajectory(t=self.t(problem), x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
+            params = tied_program_params(self, problem)
             traj = traj.with_cost(
                 problem.cost,
-                discount_rate=problem.discount_rate,
-                params=problem.cost.params,
+                discount_rate=params["discount_rate"],
+                params=params["cost"],
                 t0=problem.t0,
             )
 
@@ -188,7 +194,8 @@ class ShootingTranscription(FixedGridTranscription):
         """
         Build the JAX scan-based single-shooting program on the problem's tree, ``J(z, params)``.
 
-        The tree is :meth:`program_params`: the rollout starts at
+        The tree is :meth:`program_params`, a shared part at its first path
+        (``tied_program_params``): the rollout starts at
         ``params["x0"]`` at ``params["t0"]`` on the plant's numbers,
         the cost reads the cost's and the discount, the sets their own.
         With no terminal set and no state or input set beyond the input box, the
@@ -262,7 +269,7 @@ class ShootingTranscription(FixedGridTranscription):
                 "transcription": "shooting",
                 "backend": backend,
             },
-            params=self.program_params(problem),
+            params=tied_program_params(self, problem),
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
@@ -397,12 +404,13 @@ class ShootingTranscription(FixedGridTranscription):
     def add_terminal_constraints(
         self,
         problem: PlanningProblem,
+        params: dict,
         *,
         rollout,
         equalities: list[ConstraintFunction],
         inequalities: list[ConstraintFunction],
     ) -> None:
-        """Add the terminal set on the last rolled-out state."""
+        """Add the terminal set on the last rolled-out state, its numbers from ``params["Xf"]``."""
         boundary = problem.Xf
         if boundary is None:
             return
@@ -423,7 +431,7 @@ class ShootingTranscription(FixedGridTranscription):
             return boundary.margin(
                 x[:, -1],
                 t=float(self.t(problem)[-1]),
-                params=None,
+                params=params["Xf"],
             )
 
         inequalities.append(margin)
@@ -431,11 +439,12 @@ class ShootingTranscription(FixedGridTranscription):
     def add_path_constraints(
         self,
         problem: PlanningProblem,
+        params: dict,
         *,
         rollout,
         inequalities: list[ConstraintFunction],
     ) -> None:
-        """Add the state and input set margins at every knot of the rollout."""
+        """Add the state and input set margins at every knot of the rollout, each set's numbers from ``params`` by role."""
         # m_X(x_k, t_k) ≥ 0 at every knot; the states are not decision variables, so
         # even a state box enters as margins
         if problem.X is not None:
@@ -447,7 +456,7 @@ class ShootingTranscription(FixedGridTranscription):
                     margin = problem.X.margin(
                         x[:, k],
                         t=float(t_k),
-                        params=None,
+                        params=params.get("X"),
                     )
                     margins.append(margin)
                 return native_concatenate(margins, z)
@@ -467,7 +476,7 @@ class ShootingTranscription(FixedGridTranscription):
                         u[:, k],
                         x=x[:, k],
                         t=float(t_k),
-                        params=None,
+                        params=params["U"],
                     )
                     margins.append(margin)
                 return native_concatenate(margins, z)
@@ -478,15 +487,15 @@ class ShootingTranscription(FixedGridTranscription):
         self,
         z: np.ndarray,
         problem: PlanningProblem,
+        params: dict,
         rollout,
     ):
-        """Bolza objective ``J(z)`` of the input knots, the states rolled out."""
+        """Bolza objective ``J(z)`` of the input knots, the states rolled out, the cost's numbers from ``params``."""
         cost = require_cost(problem)
         u = self.unpack(z, problem)
         x = rollout(u)
         t = self.t(problem)
         dt = self.dt(problem)
-        cost_params = problem.cost.params
 
         # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), w_k = e^{−ρ(t_k − t0)}
         J = trajectory_cost(
@@ -495,7 +504,7 @@ class ShootingTranscription(FixedGridTranscription):
             u,
             t,
             dt,
-            cost_params,
+            params["cost"],
             discount_rate=problem.discount_rate,
             t0=problem.t0,
         )

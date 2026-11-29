@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from minilink.core.backends import array_module, require_jax, require_jax_numpy
-from minilink.core.params import checked
+from minilink.core.params import checked, shared_paths, tied
 from minilink.core.roles import command_port
 from minilink.core.trajectory import Trajectory
 from minilink.planning.environment import RolloutEnvironment
@@ -23,6 +23,7 @@ from minilink.planning.planner import (
     problem_with,
 )
 from minilink.planning.problems import (
+    at_design_point,
     nominal_plant_params,
     require_cost,
     require_finite_horizon,
@@ -124,18 +125,22 @@ class MPPIPlanner(Planner):
     def params(self) -> dict:
         """The planner's tree: the problem's leaves (the start, its time, the plant's at its design point, the cost's, the discount, ``X``'s), the method's numbers and the seed."""
         problem = self.problem
-        plant = nominal_plant_params(problem)
         tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
-            "plant": copy.deepcopy(
-                (problem.sys.params if plant is None else plant) or {}
-            ),
-            "cost": copy.deepcopy(require_cost(problem).params),
+            "plant": problem.sys.params or {},
+            "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }
         if problem.X.params:
-            tree["X"] = copy.deepcopy(problem.X.params)
+            tree["X"] = problem.X.params
+
+        # The plant at its design point, then one copy of the whole tree: a part two
+        # roles hold stays one dict
+        tree = copy.deepcopy(at_design_point(tree, nominal_plant_params(problem)))
+        tree = {
+            "x0": np.asarray(problem.x0, dtype=float),
+            "t0": float(problem.t0),
+            **tree,
+        }
         tree["method"] = self.method_numbers
         tree["seed"] = self.seed
 
@@ -255,6 +260,9 @@ class CompiledMPPIPlanner:
         # The tree the face is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
         self.defaults = copy.deepcopy(planner.params)
+
+        # The parts the tree holds at two paths: each read at its first path
+        self.shared_params = shared_paths(self.defaults)
 
         # The step and its cost: the problem sampled at dt, the one owner of the exit
         # rule, the failure cost and the terminal cost; the plan scored on the stage cost
@@ -531,8 +539,8 @@ class CompiledMPPIPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
-        return checked(params, self.defaults)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
+        return tied(checked(params, self.defaults), self.shared_params)
 
     def sequence(self, z):
         """``U``, the plan's ``(N, m)`` held inputs."""
