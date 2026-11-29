@@ -156,7 +156,7 @@ BACKENDS = ["numpy", pytest.param("jax", marks=[pytest.mark.optional, pytest.mar
 @pytest.mark.parametrize("path", CART_PATHS)
 def test_an_item_edit_of_a_deep_copy_lands_at_every_path_of_the_cart(path, backend):
     J = cart_evaluator(backend=backend)
-    assert J.shared == {
+    assert J.shared_params == {
         ("cost", "FieldCost", "field"): ("plant",),
         ("U", "field"): ("plant",),
     }
@@ -248,7 +248,7 @@ def test_a_field_on_another_system_has_its_own_first_path():
     model = copy.deepcopy(Cart())
     model.params["k"] = 2.0
     J = cart_evaluator(cart_problem(field_system=model))
-    assert J.shared == {("U", "field"): ("cost", "FieldCost", "field")}
+    assert J.shared_params == {("U", "field"): ("cost", "FieldCost", "field")}
 
     # An edit of the plant's k does not reach the model's limit
     p = copy.deepcopy(J.params)
@@ -262,7 +262,7 @@ def test_a_problem_with_no_shared_part_keeps_its_tree_and_digest():
         plant, x0=[0.3, 0.0], cost=QuadraticCost.from_system(plant), horizon=0.5
     )
     J = problem.compile(Step(final_value=[0.0]), dt=0.05, backend="numpy")
-    assert J.shared == {}
+    assert J.shared_params == {}
     assert list(J.params) == [
         "controller",
         "plant",
@@ -340,7 +340,7 @@ def test_an_item_edit_of_a_planners_deep_copy_lands_at_every_path():
     for tree in (copy.deepcopy(planner.params), pv.params):
         tree["U"]["field"]["k"] = 3.0
         assert tree["plant"]["k"] == 3.0 == tree["cost"]["FieldCost"]["field"]["k"]
-    assert pv.shared == {
+    assert pv.shared_params == {
         ("cost", "FieldCost", "field"): ("plant",),
         ("U", "field"): ("plant",),
     }
@@ -374,7 +374,7 @@ def test_mppis_tree_holds_a_shared_part_once():
     planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8)
     tree = copy.deepcopy(planner.params)
     assert tree["X"]["field"] is tree["plant"]
-    assert planner.compile().shared == {("X", "field"): ("plant",)}
+    assert planner.compile().shared_params == {("X", "field"): ("plant",)}
 
 
 @pytest.mark.optional
@@ -552,7 +552,7 @@ TRACK = ("cost", "FieldCost", "field", "track")
 def test_a_track_read_by_a_law_and_the_cost_has_its_first_path_under_the_cost():
     problem, track = track_problem()
     J = problem.compile(LaneKeeper(track.path), dt=0.05, backend="numpy")
-    assert J.shared == {
+    assert J.shared_params == {
         ("X", "field", "track"): TRACK,
         ("controller", "path"): (*TRACK, "path"),
     }
@@ -582,7 +582,7 @@ def test_a_planners_track_has_its_first_path_under_the_cost():
     planner = TrajectoryOptimizationPlanner(
         problem, n_steps=5, backend="jax", options={"maxiter": 10}
     )
-    assert planner.compile().shared == {("X", "field", "track"): TRACK}
+    assert planner.compile().shared_params == {("X", "field", "track"): TRACK}
 
 
 # The MPC: a port binds the first path, and its tree is its own
@@ -632,15 +632,15 @@ def test_an_mpc_in_a_loop_keeps_its_models_numbers():
 
     # The loop's table: the MPC's limits read its model, never the true plant
     solve = ("controller", "solve")
-    assert J.shared[(*solve, "U", "field")] == (*solve, "plant")
+    assert J.shared_params[(*solve, "U", "field")] == (*solve, "plant")
     assert all(
         first != ("plant",)
-        for other, first in J.shared.items()
+        for other, first in J.shared_params.items()
         if other[0] == "controller"
     )
     p = copy.deepcopy(J.params)
     p["plant"]["k"] = 3.0
-    assert tied(p, J.shared)["controller"]["solve"]["U"]["field"]["k"] == 2.0
+    assert tied(p, J.shared_params)["controller"]["solve"]["U"]["field"]["k"] == 2.0
 
 
 @pytest.mark.optional
@@ -767,8 +767,8 @@ def arm_evaluator(problem=None, backend="numpy"):
 def test_the_gradient_of_a_link_length_reaches_the_clearance():
     jax = pytest.importorskip("jax")
     J = arm_evaluator(backend="jax")
-    assert J.shared[("cost", "FieldCost", "field", "system")] == ("plant",)
-    assert J.shared[("X", "field", "system")] == ("plant",)
+    assert J.shared_params[("cost", "FieldCost", "field", "system")] == ("plant",)
+    assert J.shared_params[("X", "field", "system")] == ("plant",)
 
     # dJ/dl2 by central differences, at plant.l2; the field's own path reads 0
     h = 1e-5
@@ -829,7 +829,7 @@ def test_a_body_on_a_copy_of_the_plant_keeps_its_own_numbers():
     model = copy.deepcopy(TwoLinkArm())
     model.params["l2"] = 1.1
     J = arm_evaluator(arm_problem(body_system=model))
-    assert ("plant",) not in J.shared.values()
+    assert ("plant",) not in J.shared_params.values()
 
     # The plant's l2 does not reach the body: the margin reads the copy's 1.1
     p = copy.deepcopy(J.params)

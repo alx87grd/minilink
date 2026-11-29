@@ -67,7 +67,7 @@ class CompiledTrajectoryPlanner:
 
         # The parts the tree holds at two paths: each read at its first path, the plant's
         # at its design point
-        self.shared = live_shared_paths(planner.params, problem)
+        self.shared_params = live_shared_paths(planner.params, problem)
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
@@ -355,7 +355,7 @@ class CompiledTrajectoryPlanner:
 
     def merged(self, params):
         """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared)
+        return tied(checked(params, self.defaults), self.shared_params)
 
     def optimizer_at(self, params, z_dec):
         """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""

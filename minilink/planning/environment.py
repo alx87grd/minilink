@@ -148,7 +148,7 @@ class RolloutEnvironment:
 
         # The episode's numbers: the model's, X's and U's, a part two of them hold read
         # at its first path (the table from the live parts)
-        self.shared = shared_paths(
+        self.shared_params = shared_paths(
             {
                 "plant": self.sys.params,
                 "cost": self.cost.params,
@@ -157,7 +157,8 @@ class RolloutEnvironment:
             }
         )
         self.nominal_tree = tied(
-            {**self.model_params, "X": self.X.params, "U": self.U.params}, self.shared
+            {**self.model_params, "X": self.X.params, "U": self.U.params},
+            self.shared_params,
         )
         self.training_zone = (
             self.sys.state.box if training_zone is None else training_zone
@@ -313,7 +314,7 @@ class RolloutEnvironment:
             if key in params:
                 tree[key] = params[key]
 
-        return tied(tree, self.shared)
+        return tied(tree, self.shared_params)
 
     def input_vector(self, u, t, params=None):
         """

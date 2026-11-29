@@ -140,6 +140,11 @@ mechanical names (S32, §2). What is left:
   Done when an edit, a port, a compiled parameter and a draw reach every reader,
   inside an MPC loop too (the plan's tests 1–17), and DESIGN's rules 2, 3 and 4 say so. The
   workspace fields hold their collision body's system, in the same change (the plan's §7).
+- [ ] **The compiled diagram's sink copy from the compile snapshot** (A6's follow-up): a
+  sink's numbers read from the compile snapshot (`params_snapshot`, `core/compile/plan.py`)
+  in place of `every_subsystem`'s memo of the compiled copies
+  (`core/compile/evaluators/base.py`). Done when its seeded baseline and `sim.params`' key
+  order are unchanged.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step, V1 step 8):
   - the robust-tuning and identification demos run on the export;

@@ -305,7 +305,7 @@ def declare_bound_inputs(block, pv, bindings):
     """One input port per bound leaf, sized as the leaf: a shared part's leaf bound at its first path."""
     defaults = pv.params
     for path, port in bindings.items():
-        require_first(path, pv.shared)
+        require_first(path, pv.shared_params)
         leaf = lookup(defaults, path)
         require_bindable_leaf(path, leaf)
         value = np.asarray(leaf, dtype=float).reshape(-1)

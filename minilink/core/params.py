@@ -14,7 +14,8 @@ import numpy as np
 
 
 # The roles a shared part's first path is looked for in, in order, before the
-# tree's other entries: the plant, the cost, the sets
+# tree's other entries: the plant, the cost, the sets. DESIGN §4, "Parameters",
+# rule 2, is the order's one home
 FIRST_ROLES = ("plant", "cost", "X", "U", "X0", "Xf")
 
 

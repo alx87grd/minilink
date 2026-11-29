@@ -485,7 +485,8 @@ One model for every object, in seven rules:
    law and a cost both read) is read at its first path: under the plant when the plant holds
    it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
    an item edit of a deep copy of the tree lands at every path, and a tool copies the first
-   path into the others before its equations run. `wrt`, `bounds`, a law and an MPC port name
+   path into the others before its equations run; a tool's `shared_params` maps each other
+   path of a shared part to its first path. `wrt`, `bounds`, a law and an MPC port name
    the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
    that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
