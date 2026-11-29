@@ -306,8 +306,9 @@ class PlanningProblem:
         port), read again from the parts at each access; ``x0``, ``t0`` and
         ``discount_rate`` live here, so ``problem.params["discount_rate"] = 0.5``
         sets the rate. The laws over the numbers are :attr:`distributions`.
-        Assigning a dictionary routes each entry to its part, so
-        ``problem.params = {"plant": {...}}`` sets the plant's parameters.
+        Assigning a tree, complete (a copy of this one, edited:
+        ``p = copy.deepcopy(problem.params)``), routes each entry to its part,
+        written into the dicts the parts hold.
         """
         tree = self.held_params
         parts = part_trees_of(self)

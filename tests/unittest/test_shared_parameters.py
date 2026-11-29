@@ -257,12 +257,6 @@ def test_one_number_named_twice_is_refused():
     message = "'U.field.k' and 'plant.k' are one number"
     with pytest.raises(ValueError, match=re.escape(message)):
         J.program(wrt=["plant.k", "U.field.k"])
-
-    # A misspelled path and a whole part: refused, naming the path
-    with pytest.raises(KeyError, match=re.escape("'plant.kk' names no number")):
-        J.program(wrt=["plant.kk"])
-    with pytest.raises(ValueError, match="'plant' names a part"):
-        J.program(wrt=["plant"])
     with pytest.raises(ValueError, match=re.escape(message)):
         cart_problem(
             distributions={
@@ -270,6 +264,39 @@ def test_one_number_named_twice_is_refused():
                 "U": {"field": {"k": Uniform(0.5, 1.5)}},
             }
         )
+
+    # A misspelled path and a whole part: refused, naming the path
+    with pytest.raises(KeyError, match=re.escape("'plant.kk' names no number")):
+        J.program(wrt=["plant.kk"])
+    with pytest.raises(ValueError, match="'plant' names a part"):
+        J.program(wrt=["plant"])
+
+    # A bound at another path of the tuned number names the path wrt gives it
+    with pytest.raises(ValueError, match="bound it as 'plant.k'"):
+        J.program(wrt=["plant.k"], bounds={"U.field.k": (0.0, 5.0)})
+
+
+def test_the_split_refusal_names_its_causes():
+    J = cart_evaluator()
+    split = with_leaf(J.params, "U.field", {"m": 1.0, "k": 3.0})
+    with pytest.raises(ValueError) as refusal:
+        J.evaluate(split)
+    message = str(refusal.value)
+    assert "'U.field' and 'plant' hold one part" in message
+    for cause in ("a dict set at one path", "JAX transform", "read back from a file"):
+        assert cause in message
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_optimizers_tree_holds_a_shared_part_once():
+    pytest.importorskip("jax")
+    planner = cart_planner()
+    planner.solve()
+    tree = planner.last_optimizer.params
+    assert isinstance(tree, ParamTree)
+    first, other = held_twice(tree)[0]
+    assert lookup(tree, first) is lookup(tree, other)
 
 
 def test_a_law_at_a_limits_path_draws_the_plant_too():
@@ -1069,7 +1096,7 @@ def test_a_simulators_tree_holds_a_shared_spring_once(backend):
     # The spring given as two dicts: refused
     bad = copy.deepcopy(sim.params)
     bad["controller"]["spring"] = {"k": 2.0}
-    with pytest.raises(ValueError, match="one dict"):
+    with pytest.raises(ValueError, match="hold one part"):
         sim.solve(params=bad)
 
 
@@ -1453,3 +1480,25 @@ def test_a_law_standing_for_a_vector_number_is_assigned_to_a_diagram():
     p["plant"]["w"] = Uniform(np.zeros(2), np.ones(2))
     loop.params = p
     assert isinstance(cart.params["w"], Uniform)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_tree_built_before_jax_is_jaxs_pytree_once_copied():
+    import subprocess
+    import sys
+
+    pytest.importorskip("jax")
+    script = (
+        "import copy, sys\n"
+        "from minilink import Pendulum\n"
+        "from minilink.core.params import ParamTree\n"
+        "assert 'jax' not in sys.modules\n"
+        "tree = ParamTree({'plant': Pendulum().params})\n"
+        "import jax\n"
+        "print(len(jax.tree_util.tree_leaves(copy.deepcopy(tree))))\n"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    assert run.stdout.strip() == str(len(Pendulum().params))
