@@ -506,11 +506,12 @@ def canonical_tree(tree, reference, memo=None):
         pair = (id(tree), id(reference))
         if pair not in memo:
             own = reference if isinstance(reference, dict) else {}
+
+            # In the reference's key order: a tree whose keys come reordered is one trace
+            keys = [key for key in own if key in tree]
+            keys += [key for key in tree if key not in own]
             memo[pair] = ParamTree(
-                {
-                    key: canonical_tree(value, own.get(key), memo)
-                    for key, value in tree.items()
-                }
+                {key: canonical_tree(tree[key], own.get(key), memo) for key in keys}
             )
         return memo[pair]
 
@@ -630,7 +631,8 @@ def merged_once(tree, override, checked_keys):
             if checked_keys:
                 if isinstance(node[key], dict):
                     require_subtree(key, entry)
-                require_same_shape(key, entry, node[key])
+                if not (is_law(entry) or is_law(node[key])):
+                    require_same_shape(key, entry, node[key])
                 entry = np.asarray(entry) if isinstance(entry, (list, tuple)) else entry
             own[key] = entry
 

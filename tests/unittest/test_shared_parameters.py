@@ -16,6 +16,7 @@ from minilink import (
 )
 from minilink.blocks import Step
 from minilink.core.backends import array_module
+from minilink.core.discrete.sampled_system import NativeSampledSystem
 from minilink.core.fields import OutputField
 from minilink.core.params import (
     ParamTree,
@@ -1238,3 +1239,61 @@ def test_a_compiled_planners_tree_and_face_hold_a_shared_part_once(planner_kind)
     split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
     with pytest.raises(ValueError, match="hold one part"):
         face.merged(split)
+
+
+class SampledSpringLaw(NativeSampledSystem):
+    """``u = −k y₀`` every 0.01 s, ``k`` the cart's spring: a native sampled law sharing a part."""
+
+    def __init__(self, spring):
+        super().__init__(
+            0, sample_period=0.01, input_dim=2, output_dim=1, y_dependencies=("u",)
+        )
+        self.params = {"spring": spring}
+
+    def update(self, x, u, t, params=None):
+        return x
+
+    def h(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(u)
+
+        k = params["spring"]["k"]
+
+        y = xp.stack([-k * u[0]])
+
+        return y
+
+
+def test_every_holder_writes_an_assigned_tree_in_place():
+    # A native sampled law and a cart holding one spring: still one dict after the loop's
+    spring = {"k": 1.0}
+    cart, law = SpringCart(spring), SampledSpringLaw(spring)
+    loop = law @ cart
+    p = copy.deepcopy(loop.params)
+    p["plant"]["spring"]["k"] = 2.0
+    loop.params = p
+    assert law.params["spring"] is cart.params["spring"] is spring
+    assert spring["k"] == 2.0
+
+    # A sum cost whose two terms hold one cart refuses the cart given as two dicts
+    cart = Cart()
+    cost = (
+        OutputField(cart, "power", "P").as_cost()
+        + OutputField(cart, "spring", "F").as_cost()
+    )
+    split = copy.deepcopy(cost.params)
+    first, other = held_twice(cost.params)[0]
+    split = with_leaf(split, other, copy.deepcopy(lookup(split, first)))
+    with pytest.raises(ValueError, match="hold one part"):
+        cost.params = split
+
+
+def test_a_law_standing_for_a_vector_number_is_assigned_to_a_diagram():
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.params["w"] = np.zeros(2)
+    loop = SpringLaw(spring) @ cart
+    p = copy.deepcopy(loop.params)
+    p["plant"]["w"] = Uniform(np.zeros(2), np.ones(2))
+    loop.params = p
+    assert isinstance(cart.params["w"], Uniform)
