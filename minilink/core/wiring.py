@@ -9,7 +9,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.distributions import child_seed
-from minilink.core.params import require_complete
+from minilink.core.params import ParamTree, merge_known, require_complete
 from minilink.core.roles import check_reserved_id
 from minilink.core.signals import OutputPort, VectorSignal
 from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT
@@ -112,9 +112,9 @@ class WiredDiagramMixin:
         ``diagram.params["plant"]["m"]`` mutates that subsystem's params —
         the same semantics as mutating ``sys.params`` on a leaf system.
         """
-        return {
-            sys_id: subsystem.params for sys_id, subsystem in self.subsystems.items()
-        }
+        return ParamTree(
+            {sys_id: subsystem.params for sys_id, subsystem in self.subsystems.items()}
+        )
 
     @params.setter
     def params(self, value):
@@ -122,8 +122,10 @@ class WiredDiagramMixin:
         if value is None:
             return
 
-        # The whole tree checked before the first write: a refused tree changes nothing
+        # The whole tree checked before the first write: a refused tree changes nothing,
+        # and a part two blocks hold is given as one dict
         require_complete(value, self.params)
+        value = merge_known(self.params, value)
         for sys_id, subsystem_params in value.items():
             self.subsystems[sys_id].params = subsystem_params
 

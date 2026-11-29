@@ -7,6 +7,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
 from minilink.core.params import (
+    ParamTree,
     held_params,
     own_params,
     param_view,
@@ -390,7 +391,7 @@ class SumCost(CostFunction):
     @property
     def params(self):
         """Nested live view ``{term_id: cost.params}``."""
-        return {term_id: cost.params for term_id, cost in self.terms.items()}
+        return ParamTree({term_id: cost.params for term_id, cost in self.terms.items()})
 
     @params.setter
     def params(self, value):

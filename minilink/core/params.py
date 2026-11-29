@@ -42,9 +42,10 @@ def own_params(
     Read, it is the instance's own tree, or a new empty dict for an instance
     that holds none (nothing is written on read, and no dict is shared between
     instances). Assigned a dict, it declares the instance's numbers anew in the
-    dict it already holds: that dict keeps its identity, so a composite holding
-    it (``{"plant": plant.params}``) stays current. The first assignment, or
-    anything but a dict, is stored as given.
+    dict it already holds, its nested dicts too: each keeps its identity, so a
+    composite holding it (``{"plant": plant.params}``) and a part another object
+    also holds stay current. The first assignment, or anything but a dict, is
+    stored as given.
     """
 
     def get(self):
@@ -53,14 +54,25 @@ def own_params(
     def set_(self, value):
         own = self.__dict__.get("params")
         if isinstance(own, dict) and isinstance(value, dict) and own is not value:
-            # The new numbers in the held dict: every holder sees them
-            fresh = dict(value)
-            own.clear()
-            own.update(fresh)
+            # The new numbers in the held dicts: every holder sees them
+            written_in_place(own, value)
             return
         self.__dict__["params"] = value
 
     return OwnParams(get, set_, doc=doc)
+
+
+def written_in_place(own, value):
+    """Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped."""
+    fresh = dict(value)
+    for key in [key for key in own if key not in fresh]:
+        del own[key]
+    for key, entry in fresh.items():
+        node = own.get(key)
+        if isinstance(node, dict) and isinstance(entry, dict) and node is not entry:
+            written_in_place(node, entry)
+        else:
+            own[key] = entry
 
 
 def param_view(key):
