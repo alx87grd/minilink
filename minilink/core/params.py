@@ -101,6 +101,10 @@ def own_params(
     return OwnParams(get, set_, doc=doc)
 
 
+class OwnParams(property):
+    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
+
+
 def param_view(key):
     """An attribute that reads and writes ``self.params[key]``: a view of the one home of the number."""
 
@@ -113,10 +117,6 @@ def param_view(key):
     return property(read, write, doc=f"View of ``params[{key!r}]``.")
 
 
-class OwnParams(property):
-    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
-
-
 def held_params(
     doc="The numbers of the parts, each at its key, and the object's own beside them.",
 ):
@@ -126,11 +126,11 @@ def held_params(
     The tree is built once, by the constructor's assignment, a
     :class:`ParamTree` holding each part's ``params`` by reference beside the
     composite's own numbers, so a number has one home and an edit anywhere
-    lands in it. Assigned again, the
-    tree is complete, checked whole before the first write, and routed: a
-    part's entry goes to that part, written in place, and an own number is
-    written in place. The class names its parts with ``param_parts()``, a
-    nested mapping of the tree's shape whose leaves are the part objects.
+    lands in it. Assigned again, the tree is complete, checked whole before the
+    first write, and routed: a part's entry goes to that part and an own
+    number is written, both in place. The class names its parts with
+    ``param_parts()``, a nested mapping of the tree's shape whose leaves are
+    the part objects.
     """
 
     def get(self):
@@ -143,11 +143,7 @@ def held_params(
             return
         route_tree(tree, value, self.param_parts())
 
-    return HeldParams(get, set_, doc=doc)
-
-
-class HeldParams(property):
-    """The ``params`` property of a composite value (:func:`held_params`): an assignment routes to the parts."""
+    return property(get, set_, doc=doc)
 
 
 def delegated_params(attribute, doc="The numbers of the object it wraps."):
@@ -192,6 +188,9 @@ def member_keys(members) -> list:
     return keys
 
 
+# Paths
+
+
 def split_path(path):
     """A dotted path (``"controller.Kp"``; a nested box ``"plant/motor.R"``) as its keys."""
     return path.replace("/", ".").split(".")
@@ -205,6 +204,23 @@ def lookup(tree, path):
         node = node[part]
 
     return node
+
+
+def holds_path(tree, path):
+    """Whether ``tree`` has an entry at every key of ``path`` (a dotted string or a sequence of keys)."""
+    try:
+        lookup(tree, path)
+    except KeyError:
+        return False
+
+    return True
+
+
+def set_leaf(tree, path, value):
+    """Insert ``value`` at the keys ``path`` of ``tree`` in place, creating nested dicts."""
+    for key in path[:-1]:
+        tree = tree.setdefault(key, {})
+    tree[path[-1]] = value
 
 
 def with_leaf(tree, path, value):
@@ -221,24 +237,7 @@ def with_leaf(tree, path, value):
     return rebuilt(tree, {id(holder): {**holder, last: value}})
 
 
-def require_named_once(tree, paths):
-    """Refuse a path of ``paths`` that names no number (a misspelled key, a whole part), and two that reach one number: a number held at two paths is named once."""
-    seen = {}
-    for path in paths:
-        name = path if isinstance(path, str) else ".".join(path)
-        holder, last = holder_of(tree, path)
-        if isinstance(holder[last], dict):
-            raise ValueError(
-                f"{name!r} names a part of the parameters ({list(holder[last])}), "
-                "not a number: name each of its numbers"
-            )
-        number = (id(holder), last)
-        if number in seen:
-            raise ValueError(
-                f"{name!r} and {seen[number]!r} are one number: the part that holds "
-                "it is held at both paths. Name it once."
-            )
-        seen[number] = name
+# Sharing: one number at two paths
 
 
 def number_of(tree, path):
@@ -246,6 +245,26 @@ def number_of(tree, path):
     holder, last = holder_of(tree, path)
 
     return (id(holder), last)
+
+
+def first_path(tree, path):
+    """The first path, in the tree's order, that reaches the number at ``path``: the one name of a number held at two paths (``("plant", "k")`` for ``"U.field.k"``)."""
+    holder, last = holder_of(tree, path)
+
+    return path_to(tree, holder, last)
+
+
+def path_in(tree, part, path):
+    """
+    The path under ``tree[part]`` of the number at ``path``, a tuple of keys; ``None`` when the part does not hold it.
+
+    A number held at two paths is the part's when the dict that holds it is
+    one of the part's, at any depth: ``("k",)`` for ``"U.field.k"`` when the
+    limit's field holds the plant's dict.
+    """
+    holder, last = holder_of(tree, path)
+
+    return path_to(tree[part], holder, last) if part in tree else None
 
 
 def held_twice(tree) -> list:
@@ -274,42 +293,27 @@ def require_held_once(tree, pairs):
         require_one_dict(lookup(tree, other), lookup(tree, first), other, first)
 
 
-def path_in(tree, part, path):
-    """
-    The path under ``tree[part]`` of the number at ``path``, a tuple of keys; ``None`` when the part does not hold it.
-
-    A number held at two paths is the part's when the dict that holds it is
-    one of the part's, at any depth: ``("k",)`` for ``"U.field.k"`` when the
-    limit's field holds the plant's dict.
-    """
-    holder, last = holder_of(tree, path)
-
-    return path_to(tree[part], holder, last) if part in tree else None
-
-
-def first_path(tree, path):
-    """The first path, in the tree's order, that reaches the number at ``path``: the one name of a number held at two paths (``("plant", "k")`` for ``"U.field.k"``)."""
-    holder, last = holder_of(tree, path)
-
-    return path_to(tree, holder, last)
-
-
-def holds_path(tree, path):
-    """Whether ``tree`` has an entry at every key of ``path`` (a dotted string or a sequence of keys)."""
-    node = tree
-    for key in split_path(path) if isinstance(path, str) else path:
-        if not isinstance(node, dict) or key not in node:
-            return False
-        node = node[key]
-
-    return True
+def require_named_once(tree, paths):
+    """Refuse a path of ``paths`` that names no number (a misspelled key, a whole part), and two that reach one number: a number held at two paths is named once."""
+    seen = {}
+    for path in paths:
+        name = path if isinstance(path, str) else ".".join(path)
+        holder, last = holder_of(tree, path)
+        if isinstance(holder[last], dict):
+            raise ValueError(
+                f"{name!r} names a part of the parameters ({list(holder[last])}), "
+                "not a number: name each of its numbers"
+            )
+        number = (id(holder), last)
+        if number in seen:
+            raise ValueError(
+                f"{name!r} and {seen[number]!r} are one number: the part that holds "
+                "it is held at both paths. Name it once."
+            )
+        seen[number] = name
 
 
-def set_leaf(tree, path, value):
-    """Insert ``value`` at the keys ``path`` of ``tree`` in place, creating nested dicts."""
-    for key in path[:-1]:
-        tree = tree.setdefault(key, {})
-    tree[path[-1]] = value
+# Merges and checks
 
 
 def merge_tree(tree, override):
@@ -318,35 +322,6 @@ def merge_tree(tree, override):
         override = override.tree
 
     return merged_once(tree, override, checked_keys=False)
-
-
-def map_leaves(fn, tree, *others):
-    """
-    ``tree`` with ``fn(leaf, *other_leaves)`` at each leaf: a part held at two paths stays one dict, its leaves mapped once.
-
-    ``others`` are trees of ``tree``'s shape (an axes tree), read at the same
-    paths.
-    """
-    if not isinstance(tree, dict):
-        return fn(tree, *others)
-    memo = {}
-
-    def walk(node, rest):
-        require_no_cycle(memo, node)
-        if id(node) in memo:
-            return memo[id(node)]
-        memo[id(node)] = None
-        mapped = ParamTree()
-        for key, value in node.items():
-            at_key = [other[key] for other in rest]
-            if isinstance(value, dict):
-                mapped[key] = walk(value, at_key)
-            else:
-                mapped[key] = fn(value, *at_key)
-        memo[id(node)] = mapped
-        return mapped
-
-    return walk(tree, others)
 
 
 def merge_known(tree, override):
@@ -378,6 +353,13 @@ def checked(tree, reference):
 
     # Checked whole: the merge only rebuilds it in the reference's dicts
     return merged_once(reference, tree, checked_keys=False)
+
+
+def assigned_tree(value, tree):
+    """The tree an assignment to a composite writes: ``value`` checked complete against the composite's ``tree`` (:func:`require_complete`) before any write, and :func:`detached` from it."""
+    require_complete(value, tree)
+
+    return detached(value, tree)
 
 
 def require_complete(tree, reference, path=(), checked_parts=None):
@@ -429,6 +411,9 @@ def require_complete(tree, reference, path=(), checked_parts=None):
         )
 
 
+# Leaves
+
+
 def flatten(tree, prefix=()):
     """Yield ``(keys, leaf)`` pairs of a nested parameter dict, depth-first; ``None`` has none."""
     if tree is None:
@@ -448,10 +433,8 @@ def flat_leaves(tree):
     """The leaves of a nested dict, in order (a tree that is not a dict is its one leaf)."""
     if isinstance(tree, Batched):
         tree = tree.tree
-    if isinstance(tree, dict):
-        return [leaf for value in tree.values() for leaf in flat_leaves(value)]
 
-    return [tree]
+    return [leaf for _, leaf in flatten_any(tree)]
 
 
 def float_leaves(tree):
@@ -459,6 +442,35 @@ def float_leaves(tree):
     return map_leaves(
         lambda leaf: None if leaf is None else np.asarray(leaf, dtype=float), tree
     )
+
+
+def map_leaves(fn, tree, *others):
+    """
+    ``tree`` with ``fn(leaf, *other_leaves)`` at each leaf: a part held at two paths stays one dict, its leaves mapped once.
+
+    ``others`` are trees of ``tree``'s shape (an axes tree), read at the same
+    paths.
+    """
+    if not isinstance(tree, dict):
+        return fn(tree, *others)
+    memo = {}
+
+    def walk(node, rest):
+        require_no_cycle(memo, node)
+        if id(node) in memo:
+            return memo[id(node)]
+        memo[id(node)] = None
+        mapped = ParamTree()
+        for key, value in node.items():
+            at_key = [other[key] for other in rest]
+            if isinstance(value, dict):
+                mapped[key] = walk(value, at_key)
+            else:
+                mapped[key] = fn(value, *at_key)
+        memo[id(node)] = mapped
+        return mapped
+
+    return walk(tree, others)
 
 
 def canonical_tree(tree, reference, memo=None):
@@ -509,106 +521,19 @@ def tree_digest(tree) -> bytes:
     return digest.digest()
 
 
+def is_tracer(value) -> bool:
+    """Whether ``value`` is a JAX tracer: a value inside a trace, not an array."""
+    if not is_jax_value(value):
+        return False
+    # A real cycle: backends imports this module
+    from minilink.core.backends import require_jax
+
+    return isinstance(value, require_jax().core.Tracer)
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def holds_own_tree(obj) -> bool:
-    """
-    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
-
-    A system's plain attribute or the base classes' :func:`own_params` holds
-    the tree; a composite's own ``params`` property routes each entry of a
-    complete tree to its parts; a wrapper is what it wraps.
-    """
-    descriptor = inspect.getattr_static(type(obj), "params", None)
-    if isinstance(descriptor, DelegatedParams):
-        return holds_own_tree(getattr(obj, descriptor.attribute))
-
-    return descriptor is None or isinstance(descriptor, OwnParams)
-
-
-def route_tree(tree, value, parts, path=()):
-    """
-    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
-
-    The tree given is complete (:func:`require_complete`, checked before the
-    first write): a part that holds its own tree takes its entry whole, a
-    composite part routes its entry itself, an own number is written in place.
-    """
-    if not path:
-        value = assigned_tree(value, tree)
-    for key, entry in value.items():
-        part = parts.get(key)
-        if isinstance(part, dict):
-            route_tree(tree[key], entry, part, (*path, key))
-        elif part is not None and holds_own_tree(part):
-            # An empty entry moves nothing: a part with no numbers (a user's frozen
-            # field) is never written
-            if entry:
-                part.params = entry
-        elif part is not None:
-            part.params = entry
-        else:
-            tree[key] = entry
-
-
-def write_in_place(own, value):
-    """
-    Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
-
-    Every entry is read before the first write (:func:`detached`): a dict of
-    ``own`` given at another key (its subtrees swapped) gives the numbers it held.
-    """
-
-    def write(node, entry):
-        for key in [key for key in node if key not in entry]:
-            del node[key]
-        for key, item in entry.items():
-            inner = node.get(key)
-            if isinstance(inner, dict) and isinstance(item, dict) and inner is not item:
-                write(inner, item)
-            else:
-                node[key] = item
-
-    write(own, detached(value, own))
-
-
-def assigned_tree(value, tree):
-    """The tree an assignment to a composite writes: ``value`` checked complete against the composite's ``tree`` (:func:`require_complete`) before any write, and :func:`detached` from it."""
-    require_complete(value, tree)
-
-    return detached(value, tree)
-
-
-def detached(value, tree):
-    """``value`` with every dict ``tree`` holds copied as it is now: a write into ``tree`` never reads its own result (two of its dicts given swapped)."""
-    held = set()
-
-    def collect(node):
-        if isinstance(node, dict) and id(node) not in held:
-            held.add(id(node))
-            for entry in node.values():
-                collect(entry)
-
-    collect(tree)
-
-    return read_before_write(value, held, {})
-
-
-def read_before_write(value, held, memo):
-    """``value`` with each dict of ``held`` (ids of the dicts a write changes) copied as it is now, recursively, so a write in place never reads its own result; a part held twice stays one copy."""
-    if not isinstance(value, dict):
-        return value
-    if id(value) not in memo:
-        copied = {
-            key: read_before_write(entry, held, memo) for key, entry in value.items()
-        }
-        same = id(value) not in held and all(copied[key] is value[key] for key in value)
-        memo[id(value)] = value if same else copied
-
-    return memo[id(value)]
 
 
 def register_with_loaded_jax():
@@ -619,11 +544,10 @@ def register_with_loaded_jax():
     is built or copied, so a tree built before the user imported JAX is JAX's
     pytree once copied (``copy.deepcopy(tool.params)``).
     """
-    jax = sys.modules.get("jax")
-    if ParamTree.registered or jax is None:
+    if ParamTree.registered or sys.modules.get("jax") is None:
         return
 
-    register_param_tree(jax)
+    register_param_tree(sys.modules["jax"])
 
 
 def register_param_tree(jax):
@@ -682,20 +606,13 @@ def register_param_tree(jax):
     def flatten_branch_with_keys(node):
         return keyed(node.kept), (node.keys, tuple(node.kept))
 
-    # Registered once, through register_with_loaded_jax; a module reloaded finds the
-    # types JAX already knows
+    # Registered once, through register_with_loaded_jax
     ParamTree.registered = True
     register = jax.tree_util.register_pytree_with_keys
-    try:
-        register(ParamTree, flatten_root_with_keys, unflatten_tree, flatten_root)
-        register(
-            ParamBranch,
-            flatten_branch_with_keys,
-            ParamBranch.unflatten,
-            flatten_branch,
-        )
-    except ValueError:
-        return
+    register(ParamTree, flatten_root_with_keys, unflatten_tree, flatten_root)
+    register(
+        ParamBranch, flatten_branch_with_keys, ParamBranch.unflatten, flatten_branch
+    )
 
 
 class ParamBranch:
@@ -712,6 +629,80 @@ class ParamBranch:
         entries = dict(zip(kept, children))
 
         return ParamTree({key: entries.get(key) for key in keys})
+
+
+def holds_own_tree(obj) -> bool:
+    """
+    Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
+
+    A system's plain attribute or the base classes' :func:`own_params` holds
+    the tree; a composite's own ``params`` property routes each entry of a
+    complete tree to its parts; a wrapper is what it wraps.
+    """
+    descriptor = inspect.getattr_static(type(obj), "params", None)
+    if isinstance(descriptor, DelegatedParams):
+        return holds_own_tree(getattr(obj, descriptor.attribute))
+
+    return descriptor is None or isinstance(descriptor, OwnParams)
+
+
+def route_tree(tree, value, parts, path=()):
+    """
+    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
+
+    The tree given is complete (:func:`require_complete`, checked before the
+    first write): a part that holds its own tree takes its entry whole, a
+    composite part routes its entry itself, an own number is written in place.
+    """
+    if not path:
+        value = assigned_tree(value, tree)
+    for key, entry in value.items():
+        part = parts.get(key)
+        if isinstance(part, dict):
+            route_tree(tree[key], entry, part, (*path, key))
+        elif part is not None:
+            # An empty entry moves nothing in a part that holds its own tree: a part
+            # with no numbers (a user's frozen field) is never written
+            if entry or not holds_own_tree(part):
+                part.params = entry
+        else:
+            tree[key] = entry
+
+
+def write_in_place(own, value):
+    """
+    Declare ``value``'s numbers anew inside the dict ``own``, each nested dict ``own`` holds written in place: no dict a holder holds is swapped.
+
+    Every entry is read before the first write (:func:`detached`): a dict of
+    ``own`` given at another key (its subtrees swapped) gives the numbers it held.
+    """
+
+    def write(node, entry):
+        for key in [key for key in node if key not in entry]:
+            del node[key]
+        for key, item in entry.items():
+            inner = node.get(key)
+            if isinstance(inner, dict) and isinstance(item, dict) and inner is not item:
+                write(inner, item)
+            else:
+                node[key] = item
+
+    write(own, detached(value, own))
+
+
+def detached(value, tree):
+    """``value`` with every dict ``tree`` holds copied as it is now (:func:`rebuilt`, a part held twice one copy): a write into ``tree`` never reads its own result (two of its dicts given swapped)."""
+    held = {}
+
+    def collect(node):
+        if isinstance(node, dict) and id(node) not in held:
+            held[id(node)] = dict(node)
+            for entry in node.values():
+                collect(entry)
+
+    collect(tree)
+
+    return rebuilt(value, held)
 
 
 def rebuilt(tree, replaced):
@@ -904,16 +895,6 @@ def strong_jax(value, dtype):
     from minilink.core.backends import require_jax
 
     return require_jax().lax.convert_element_type(value, dtype)
-
-
-def is_tracer(value) -> bool:
-    """Whether ``value`` is a JAX tracer: a value inside a trace, not an array."""
-    if not is_jax_value(value):
-        return False
-    # A real cycle: backends imports this module
-    from minilink.core.backends import require_jax
-
-    return isinstance(value, require_jax().core.Tracer)
 
 
 def is_jax_value(value) -> bool:

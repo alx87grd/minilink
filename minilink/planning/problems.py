@@ -492,12 +492,13 @@ class PlanningProblem:
         # The copy without its laws, the start at its mean
         nominal = deepcopy(self).replace(x0=self.x0, X0=None, distributions=None)
 
-        # Each law's mean in the copied part
+        # Each law's mean in the copied part, at its number's first path
         means = {}
+        view = nominal.parts_view()
         for path, _ in flatten(self.distributions):
-            set_leaf(means, path, lookup(tree, path)[0])
+            set_leaf(means, first_path(view, path), lookup(tree, path)[0])
         if means:
-            nominal.params = merge_tree(nominal.parts_view(), means)
+            nominal.params = merge_tree(view, means)
 
         # Each random source at its mean signal: its seed None
         for block in sources_of(nominal).values():
