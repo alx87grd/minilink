@@ -79,7 +79,29 @@ D4 no RULES line, the invariants in DESIGN and the docstring; D5 registration at
 JAX is loaded; D6 no print marking of shared parts; D7 commits on `dev-one-dict` only, never
 pushed by the agent.
 
-## 7. Status
+## 7. Decisions taken during the review run
+
+Five rounds of two independent reviewers (correctness, architecture) after the fourteen rows;
+each reproduced finding fixed with a test that fails before it.
+
+- R1 a law's random stream is named by its number's first path, so a law draws the same
+  numbers at `plant.k` and at `U.field.k`; a law written at a path that is not its
+  number's first draws other numbers than before.
+- R2 a planner's tree holds the plant with each law on it at its mean, its seeds its own
+  (`planner_view_of`), and is the problem's own when no law is on the plant.
+- R3 `None` assigned to an object holding numbers empties them in place; a first
+  assignment is stored as given.
+- R4 tuning a number a law draws is refused (`require_undrawn`).
+- R5 a shared empty dict is never a shared part.
+- R6 kept, against a reviewer's proposal: the split check inside `require_complete`'s own
+  walk (a second walk would cost every tool call), and RRT's design-point tree read per
+  edge (cheap once `nominal_plant_params` returns at once on a problem with no law; the
+  alternative threads a tree through RRT* and the extender's public `propose`).
+- Left to the maintainer: whether an assignment can tie two objects to one part
+  (QUESTIONS, "Can an assignment tie two objects to one part?"); one path format in every
+  refusal (`merge_known`'s messages name the last key only).
+
+## 8. Status
 
 Merged into `dev-alex` (d25c7ea7) after its gates passed: the full suite (only the
 examples-move failures `dev-alex` had too), the regression gates with the CI flags, the

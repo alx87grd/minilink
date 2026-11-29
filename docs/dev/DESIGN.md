@@ -510,8 +510,8 @@ One model for every object, in seven rules:
    that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
    that does not care edits the problem and calls `planner.solve()`. On a problem with a law
    on the plant, the planner's tree holds the plant at the law's mean wherever the plant is
-   held, so a role that holds the plant (a limit on its output) is the planner's copy there,
-   not the problem's dict: edit a deep copy and pass it to `solve(params=)`. A copy of an object at
+   held (a random plant's seeds its own), so a role that holds the plant (a limit on its
+   output) is the planner's copy there, not the problem's dict: edit a deep copy and pass it to `solve(params=)`. A copy of an object at
    other numbers is Python's own, `copy.deepcopy(plant)` then the edit; there is no copying
    verb.
 5. **A tree that crosses a boundary is checked** against the structure it enters (`checked`,
