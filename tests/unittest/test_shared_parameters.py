@@ -11,18 +11,28 @@ from minilink import (
     Pendulum,
     PlanningProblem,
     QuadraticCost,
+    System,
     Uniform,
 )
 from minilink.blocks import Step
 from minilink.core.backends import array_module
 from minilink.core.fields import OutputField
 from minilink.core.params import (
+    lookup,
     require_first,
     shared_paths,
     tied,
     tree_digest,
     with_leaf,
 )
+
+# The cart's boxes are open and its plan reads a law's mean: both are announced
+pytestmark = [
+    pytest.mark.filterwarnings("ignore:the state or input box has no finite bound"),
+    pytest.mark.filterwarnings(
+        "ignore:TrajectoryOptimizationPlanner is a deterministic"
+    ),
+]
 
 # The pieces: the table of a tree's shared parts, and the tie
 
@@ -94,12 +104,13 @@ def test_the_tie_runs_under_jit():
 
 
 class Cart(DynamicSystem):
-    """``m ẍ = u``, with the power ``P = k u ẋ`` on the port ``"power"``."""
+    """``m ẍ = u``, with the power ``P = k u ẋ`` on the port ``"power"`` and ``F = k x`` on ``"spring"``."""
 
     def __init__(self):
         super().__init__(state_dim=2, input_dim=1, output_dim=2)
         self.params = {"m": 1.0, "k": 1.0}
         self.add_output_port("power", function=self.power, labels=["P"])
+        self.add_output_port("spring", function=self.spring, labels=["F"])
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params
@@ -110,6 +121,11 @@ class Cart(DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
         return xp.stack([params["k"] * u[0] * x[1]])
+
+    def spring(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(x)
+        return xp.stack([params["k"] * x[0]])
 
 
 def cart_problem(field_system=None, **fields):
@@ -301,3 +317,207 @@ def test_a_tree_rebuilt_by_tree_map_reads_the_first_path():
     assert rebuilt["U"]["field"] is not rebuilt["plant"]
     rebuilt["U"]["field"]["k"] = np.asarray(3.0)
     np.testing.assert_allclose(J(rebuilt), 18.95, atol=1e-8)
+
+
+# The planners, the step tools and the RL environment
+
+
+def cart_planner(problem=None):
+    """Direct collocation on the cart, a few knots and iterations."""
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    problem = cart_problem() if problem is None else problem
+    return TrajectoryOptimizationPlanner(
+        problem, n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_item_edit_of_a_planners_deep_copy_lands_at_every_path():
+    pytest.importorskip("jax")
+    planner = cart_planner()
+    pv = planner.compile()
+    for tree in (copy.deepcopy(planner.params), pv.params):
+        tree["U"]["field"]["k"] = 3.0
+        assert tree["plant"]["k"] == 3.0 == tree["cost"]["FieldCost"]["field"]["k"]
+    assert pv.shared == {
+        ("cost", "FieldCost", "field"): ("plant",),
+        ("U", "field"): ("plant",),
+    }
+
+    # The face reads an edit along the plant's path at every path, and one along
+    # another path not at all
+    face = pv.merged(with_leaf(pv.params, "plant.k", np.asarray(3.0)))
+    assert face["U"]["field"]["k"] == 3.0
+    face = pv.merged(with_leaf(pv.params, "U.field.k", np.asarray(3.0)))
+    assert face["U"]["field"]["k"] == 1.0
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_mppis_tree_holds_a_shared_part_once():
+    pytest.importorskip("jax")
+    from minilink.planning import MPPIPlanner
+
+    cart = Cart()
+    cart.inputs["u"].lower = np.array([-5.0])
+    cart.inputs["u"].upper = np.array([5.0])
+    X = OutputField(cart, "spring", "F").as_set(upper=10.0)
+    problem = PlanningProblem(
+        cart,
+        x0=np.zeros(2),
+        cost=QuadraticCost.from_system(cart),
+        horizon=0.5,
+        X=X,
+        U=cart.input_box,
+    )
+    planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8)
+    tree = copy.deepcopy(planner.params)
+    assert tree["X"]["field"] is tree["plant"]
+    assert planner.compile().shared == {("X", "field"): ("plant",)}
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_routed_tree_keeps_an_edit_at_the_plant():
+    pytest.importorskip("jax")
+
+    # The problem's setter: the limit, routed after the plant, writes the same k
+    problem = cart_problem()
+    problem.params = with_leaf(copy.deepcopy(problem.params), "plant.k", 3.0)
+    assert problem.sys.params["k"] == 3.0 == problem.U.params["field"]["k"]
+
+    # A solve at a tree: the problem it solved holds k = 3, the planner's stays
+    planner = cart_planner()
+    tree = with_leaf(copy.deepcopy(planner.params), "plant.k", np.asarray(3.0))
+    solution = planner.solve(params=tree)
+    assert solution.problem.sys.params["k"] == 3.0
+    assert solution.problem.U.params["field"]["k"] == 3.0
+    assert planner.problem.sys.params["k"] == 1.0
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_stochastic_planners_limits_read_the_laws_mean():
+    pytest.importorskip("jax")
+    problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    tree = cart_planner(problem).params
+    assert tree["U"]["field"] is tree["plant"]
+    assert tree["U"]["field"]["k"] == 3.0
+    assert problem.sys.params["k"] == 1.0
+
+
+def test_a_law_on_the_plant_moves_every_step_tool():
+    from minilink.planning.environment import RolloutEnvironment
+    from minilink.planning.planner import step_evaluation
+    from minilink.planning.step_model import step_model_of
+
+    problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    stepped = problem.discretize(0.1)
+
+    # The step problem's draws, at the limit's path too
+    tree = stepped.realize(2, 3)
+    np.testing.assert_array_equal(tree["U"]["field"]["k"], tree["plant"]["k"])
+
+    # The step model's design point: the cost's copy of k at the law's mean
+    model = step_model_of(stepped)
+    assert model.params["cost"]["FieldCost"]["field"]["k"] == 3.0
+
+    # The judge's margin of P ≤ 5 on each trial, as on the problem at that k
+    push = lambda x, t: np.array([3.0])  # noqa: E731
+    report = step_evaluation(stepped, push, n_trials=3, key=2)
+    for i, k in enumerate(tree["plant"]["k"]):
+        fixed = cart_problem()
+        fixed.sys.params["k"] = float(k)
+        margin = step_evaluation(fixed.discretize(0.1), push).feasibility_margin
+        np.testing.assert_allclose(report.feasibility_margin[i], margin[0])
+
+    # The environment's reward at an episode's draw, as on the problem at that k
+    env = RolloutEnvironment(problem, dt=0.1, reward="stage", backend="numpy")
+    draw = env.sample_params(7)
+    fixed = cart_problem()
+    fixed.sys.params["k"] = float(draw["plant"]["k"])
+    env_k = RolloutEnvironment(fixed, dt=0.1, reward="stage", backend="numpy")
+    x, u = np.array([0.0, 1.0]), np.array([1.0])
+    assert env.step(x, u, 0.0, None, draw)[2] == env_k.step(x, u, 0.0, None)[2]
+    assert env.step(x, u, 0.0, None, draw)[2] != env.step(x, u, 0.0, None)[2]
+
+
+# A track a lane keeper and the cost both read
+
+
+class LaneKeeper(System):
+    """``u = [1, −K (y − y_path(s))]``: a holonomic robot held on the path's lateral position."""
+
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+        self.params = {"path": path.params, "gain": 2.0}
+        self.add_input_port("y", dim=2, nominal_value=np.zeros(2))
+        self.add_output_port("u", dim=2, function=self.ctl, dependencies=("y",))
+
+    def ctl(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(u)
+        s, _ = self.path.project(u, params=params["path"])
+        p_s = self.path.at(s, params=params["path"])
+        return xp.stack([1.0 + 0.0 * u[0], -params["gain"] * (u[1] - p_s[1])])
+
+
+def track_problem():
+    """A holonomic robot along a straight track: the distance to it a cost, its corridor ``X``."""
+    from minilink.core.geometry.paths import from_waypoints
+    from minilink.dynamics.catalog.vehicles.steering import HolonomicMobileRobot
+    from minilink.planning.spatial.collision import mount, point_probe
+    from minilink.planning.spatial.track import ReferenceTrack
+
+    robot = HolonomicMobileRobot()
+    track = ReferenceTrack(from_waypoints([[0.0, 0.0], [10.0, 0.0]]), half_width=1.0)
+    body = mount(point_probe(), on=robot)
+    effort = QuadraticCost.from_system(robot, Q=np.zeros((2, 2)), R=0.1 * np.eye(2))
+    cost = effort + track.distance_field(body).as_cost(weight=1.0)
+    X = track.corridor_field(body).as_set()
+    problem = PlanningProblem(robot, x0=[0.0, 0.5], cost=cost, horizon=1.0, X=X)
+    return problem, track
+
+
+TRACK = ("cost", "FieldCost", "field", "track")
+
+
+def test_a_track_read_by_a_law_and_the_cost_has_its_first_path_under_the_cost():
+    problem, track = track_problem()
+    J = problem.compile(LaneKeeper(track.path), dt=0.05, backend="numpy")
+    assert J.shared == {
+        ("X", "field", "track"): TRACK,
+        ("controller", "path"): (*TRACK, "path"),
+    }
+
+    # The law's tuning names the track under the cost
+    leaf = next(iter(track.path.params))
+    with pytest.raises(
+        ValueError, match=f"'controller.path.{leaf}' is '{'.'.join(TRACK)}.path.{leaf}'"
+    ):
+        J.program(wrt=[f"controller.path.{leaf}"])
+
+    # A deep copy holds the track once: an item edit of it reaches the law and X
+    p = copy.deepcopy(J.params)
+    assert lookup(p, ("controller", "path")) is lookup(p, (*TRACK, "path"))
+    assert lookup(p, ("X", "field", "track")) is lookup(p, TRACK)
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_planners_track_has_its_first_path_under_the_cost():
+    pytest.importorskip("jax")
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    problem, _ = track_problem()
+    planner = TrajectoryOptimizationPlanner(
+        problem, n_steps=5, backend="jax", options={"maxiter": 10}
+    )
+    assert planner.compile().shared == {("X", "field", "track"): TRACK}
