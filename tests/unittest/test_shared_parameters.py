@@ -601,3 +601,51 @@ def test_an_mpc_on_a_shared_track_binds_it_under_the_cost():
         ModelPredictiveController(
             planner, inputs={"x0": "y", "X.field.track.half_width": "w"}
         )
+
+
+# A diagram whose two blocks hold one part: the compiled tree holds it once
+
+
+class SpringCart(DynamicSystem):
+    """``ẍ = u − k x``: a cart on a spring, the spring a part of its numbers."""
+
+    def __init__(self, spring):
+        super().__init__(state_dim=2, input_dim=1, output_dim=2)
+        self.params = {"spring": spring}
+
+    def f(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(x, u)
+        return xp.stack([x[1], u[0] - params["spring"]["k"] * x[0]])
+
+
+class SpringLaw(System):
+    """``u = −k x``: a second spring of the same ``k``, the law holding the cart's spring."""
+
+    def __init__(self, spring):
+        super().__init__()
+        self.params = {"spring": spring}
+        self.add_input_port("y", dim=2, nominal_value=np.zeros(2))
+        self.add_output_port("u", dim=1, function=self.ctl, dependencies=("y",))
+
+    def ctl(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(u)
+        return xp.stack([-params["spring"]["k"] * u[0]])
+
+
+def test_an_item_edit_of_a_simulators_deep_copy_reaches_both_blocks():
+    from minilink.simulation.simulator import Simulator
+
+    spring = {"k": 1.0}
+    cart = SpringCart(spring)
+    cart.x0 = np.array([1.0, 0.0])
+    sim = Simulator(SpringLaw(spring) @ cart, tf=1.0, dt=0.001)
+    p = copy.deepcopy(sim.params)
+    assert p["controller"]["spring"] is p["plant"]["spring"]
+    p["controller"]["spring"]["k"] = 2.0
+
+    # ẍ = −2 k x with k = 2 in both blocks: x(t) = cos(2 t)
+    run = sim.solve(params=p)
+    np.testing.assert_allclose(run.x[0, -1], np.cos(2.0), atol=1e-4)
+    assert spring["k"] == 1.0

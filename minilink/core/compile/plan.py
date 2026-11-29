@@ -335,10 +335,10 @@ def signal_layout(diagram):
 
 
 def params_snapshot(diagram):
-    """Every block's ``params`` as compiled: one deep copy per block, by block id."""
-    return {
-        sys_id: copy.deepcopy(sys.params) for sys_id, sys in diagram.subsystems.items()
-    }
+    """Every block's ``params`` as compiled, by block id: one deep copy of the whole tree, so a part two blocks hold stays one dict."""
+    return copy.deepcopy(
+        {sys_id: sys.params for sys_id, sys in diagram.subsystems.items()}
+    )
 
 
 def port_operations(diagram, port_execution_order, output_slices, stateful, snapshot):
