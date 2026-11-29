@@ -10,7 +10,7 @@ import numpy as np
 from minilink.blocks.step import UnitDelay
 from minilink.core.backends import array_module
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
-from minilink.core.params import lookup, with_leaf
+from minilink.core.params import lookup, require_first, with_leaf
 from minilink.core.system import System
 
 # The default binding: the measured state on the input port y is the plan's start
@@ -302,9 +302,10 @@ def bindings_of(inputs):
 
 
 def declare_bound_inputs(block, pv, bindings):
-    """One input port per bound leaf, sized as the leaf."""
+    """One input port per bound leaf, sized as the leaf: a shared part's leaf bound at its first path."""
     defaults = pv.params
     for path, port in bindings.items():
+        require_first(path, pv.shared)
         leaf = lookup(defaults, path)
         require_bindable_leaf(path, leaf)
         value = np.asarray(leaf, dtype=float).reshape(-1)
