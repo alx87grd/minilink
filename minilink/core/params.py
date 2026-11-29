@@ -297,7 +297,7 @@ def merge_tree(tree, override):
     return merged
 
 
-def merge_known(tree, override):
+def merge_known(tree, override, memo=None):
     """
     ``tree`` with the leaves of ``override`` replacing its own: the one merge at a boundary.
 
@@ -305,15 +305,21 @@ def merge_known(tree, override):
     tree lacks raises and names the known ones, a subtree given as a leaf (or a
     leaf as a subtree) raises, and a leaf of a new shape raises (a ``None``
     leaf, such as a seed at its mean, takes any value). A list or tuple leaf
-    becomes an array: a tree's containers are dicts.
+    becomes an array: a tree's containers are dicts. A part both trees hold at
+    two paths is merged once: one dict in the result too.
     """
-    merged = dict(tree)
+    memo = {} if memo is None else memo
+    pair = (id(tree), id(override))
+    if pair in memo:
+        return memo[pair]
+
+    merged = memo[pair] = dict(tree)
     for key, value in override.items():
         require_known_key(key, tree)
         node = tree[key]
         if isinstance(node, dict):
             require_subtree(key, value)
-            merged[key] = merge_known(node, value)
+            merged[key] = merge_known(node, value, memo)
         else:
             require_same_shape(key, value, node)
             merged[key] = (
@@ -339,7 +345,7 @@ def checked(tree, reference):
     return merge_known(reference, tree)
 
 
-def require_complete(tree, reference, path=()):
+def require_complete(tree, reference, path=(), checked_parts=None):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -347,7 +353,7 @@ def require_complete(tree, reference, path=()):
     the same keys, a leaf where a leaf is, a subtree where a subtree is, and
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
-    shape-checked.
+    shape-checked. A part both trees hold at two paths is checked once.
     """
     where = "params" + "".join(f"[{key!r}]" for key in path)
     if isinstance(reference, dict):
@@ -356,6 +362,11 @@ def require_complete(tree, reference, path=()):
                 f"{where} is a subtree: give a dict of its entries, got "
                 f"{type(tree).__name__}"
             )
+        checked_parts = set() if checked_parts is None else checked_parts
+        pair = (id(tree), id(reference))
+        if pair in checked_parts:
+            return
+        checked_parts.add(pair)
         unknown = [key for key in tree if key not in reference]
         missing = [key for key in reference if key not in tree]
         if unknown or missing:
@@ -365,7 +376,7 @@ def require_complete(tree, reference, path=()):
                 "the tool's own, edited: p = tool.params, a copy on a tool)"
             )
         for key, value in tree.items():
-            require_complete(value, reference[key], (*path, key))
+            require_complete(value, reference[key], (*path, key), checked_parts)
         return
     if isinstance(tree, dict):
         raise ValueError(f"{where} is a leaf, got a dict")
@@ -419,7 +430,7 @@ def float_leaves(tree, memo=None):
     return np.asarray(tree, dtype=float)
 
 
-def canonical_tree(tree, reference):
+def canonical_tree(tree, reference, memo=None):
     """
     ``tree`` with each leaf in the dtype and shape of the leaf at its path in ``reference``: one trace for every value.
 
@@ -427,11 +438,19 @@ def canonical_tree(tree, reference):
     leaf compiled as a ``(1,)`` float array all become that array, so a jitted
     function of the tree traces once. A leaf with no reference (or a ``None``
     reference) becomes a NumPy array of its own type; a leaf whose size differs
-    from its reference (a batch axis in front) keeps its shape.
+    from its reference (a batch axis in front) keeps its shape. A part both
+    trees hold at two paths is converted once: one dict in the result too.
     """
     if isinstance(tree, dict):
-        own = reference if isinstance(reference, dict) else {}
-        return {key: canonical_tree(value, own.get(key)) for key, value in tree.items()}
+        memo = {} if memo is None else memo
+        pair = (id(tree), id(reference))
+        if pair not in memo:
+            own = reference if isinstance(reference, dict) else {}
+            memo[pair] = {
+                key: canonical_tree(value, own.get(key), memo)
+                for key, value in tree.items()
+            }
+        return memo[pair]
 
     return canonical_leaf(tree, reference)
 
@@ -439,9 +458,14 @@ def canonical_tree(tree, reference):
 def tree_digest(tree) -> bytes:
     """A digest of a tree's structure and values: every numeric leaf by its dtype, shape and bytes (a JAX array's too), a tracer by its identity."""
     digest = hashlib.blake2b(digest_size=16)
+
+    # A leaf held at two paths is read once
+    read = {}
     for path, leaf in flatten_any(tree):
+        if id(leaf) not in read:
+            read[id(leaf)] = leaf_bytes(leaf)
         digest.update(repr(path).encode())
-        digest.update(leaf_bytes(leaf))
+        digest.update(read[id(leaf)])
 
     return digest.digest()
 
