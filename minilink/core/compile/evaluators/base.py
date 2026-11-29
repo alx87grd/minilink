@@ -454,12 +454,36 @@ def subsystems_params(diagram, frozen):
 
 
 def every_subsystem(frozen, diagram):
-    """``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied."""
-    for sys_id, sub in diagram.subsystems.items():
-        if sys_id not in frozen:
-            frozen[sys_id] = copy.deepcopy(sub.params)
+    """
+    ``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied.
+
+    The sinks are copied in one deep copy that knows the compiled copies, so
+    a part a sink and a compiled block both hold stays one dict.
+    """
+    # A diagram's tree is assembled at each read: the originals are held while the
+    # memo names them by identity
+    originals = {sys_id: diagram.subsystems[sys_id].params for sys_id in frozen}
+    memo = {}
+    for sys_id, tree in frozen.items():
+        record_copies(originals[sys_id], tree, memo)
+    sinks = {
+        sys_id: sub.params
+        for sys_id, sub in diagram.subsystems.items()
+        if sys_id not in frozen
+    }
+    frozen.update(copy.deepcopy(sinks, memo))
 
     return frozen
+
+
+def record_copies(original, copied, memo):
+    """Record in a deep-copy ``memo`` each dict of ``original`` against its copy in ``copied``, the same shape."""
+    if not isinstance(original, dict) or not isinstance(copied, dict):
+        return
+    memo[id(original)] = copied
+    for key, value in original.items():
+        if key in copied:
+            record_copies(value, copied[key], memo)
 
 
 def has_large_leaf(tree) -> bool:
