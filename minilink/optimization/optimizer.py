@@ -17,7 +17,7 @@ from minilink.core.inspect import (
     repr_line,
     repr_pretty,
 )
-from minilink.core.params import require_complete
+from minilink.core.params import ParamTree, require_complete
 from minilink.core.reporting import (
     DISP_RULE_DIV,
     DISP_RULE_MAIN,
@@ -524,7 +524,9 @@ def split_method(params):
     """``(program, method)``: a solve's tree without its ``"method"`` entry (``None`` when nothing is left), and that entry (``None`` when absent)."""
     if not params or "method" not in params:
         return params, None
-    program = {key: value for key, value in params.items() if key != "method"}
+    program = ParamTree(
+        {key: value for key, value in params.items() if key != "method"}
+    )
 
     return (program or None), params["method"]
 

@@ -19,6 +19,7 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
+    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -30,7 +31,6 @@ from minilink.planning.trajectory_optimization.transcription import (
     program_backend_for_compile,
     stack_constraints,
     stack_parametric,
-    tied_program_params,
     trajectory_cost,
 )
 
@@ -63,7 +63,7 @@ class ShootingTranscription(FixedGridTranscription):
 
         # The states are not decision variables: each function of z rolls them out
         rollout = self.make_rollout(problem, backend, dynamics)
-        params = tied_program_params(self, problem)
+        params = self.program_params(problem)
         equalities: list[ConstraintFunction] = []
         inequalities: list[ConstraintFunction] = []
 
@@ -121,7 +121,7 @@ class ShootingTranscription(FixedGridTranscription):
         # The trajectory, with the cost's signals when the problem has a cost
         traj = Trajectory(t=self.t(problem), x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            params = tied_program_params(self, problem)
+            params = self.program_params(problem)
             traj = traj.with_cost(
                 problem.cost,
                 discount_rate=params["discount_rate"],
@@ -194,8 +194,7 @@ class ShootingTranscription(FixedGridTranscription):
         """
         Build the JAX scan-based single-shooting program on the problem's tree, ``J(z, params)``.
 
-        The tree is :meth:`program_params`, a shared part at its first path
-        (``tied_program_params``): the rollout starts at
+        The tree is :meth:`program_params`: the rollout starts at
         ``params["x0"]`` at ``params["t0"]`` on the plant's numbers,
         the cost reads the cost's and the discount, the sets their own.
         With no terminal set and no state or input set beyond the input box, the
@@ -269,23 +268,23 @@ class ShootingTranscription(FixedGridTranscription):
                 "transcription": "shooting",
                 "backend": backend,
             },
-            params=tied_program_params(self, problem),
+            params=self.program_params(problem),
         )
 
     def program_params(self, problem: PlanningProblem) -> dict:
         """The JAX program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
-        plant = nominal_plant_params(problem)
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
-            "plant": problem.sys.params if plant is None else plant,
+            "plant": problem.sys.params,
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
         }
         for role in shooting_roles(problem):
             tree[role] = getattr(problem, role).params
 
-        return tree
+        # The plant at its design point, at every path that holds its numbers
+        return at_design_point(tree, nominal_plant_params(problem))
 
     def jax_constraints(self, problem, unpack_jax, rollout, grid):
         """The terminal set and the path sets on the rollout as functions of ``(z, params)``: ``(equalities, inequalities)``."""

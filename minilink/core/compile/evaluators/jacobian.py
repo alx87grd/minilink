@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from minilink.core.params import flatten, set_leaf, with_leaf
+from minilink.core.params import flatten, holder_of, set_leaf, with_leaf
 
 ###############################################################################
 # Public API
@@ -282,21 +282,25 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
             return jax.jacfwd(lambda z: probe(x, u, t, params, z))(zero)
         if vkind == "t":
             return jax.jacfwd(lambda z: probe(x, u, z, params, zero))(t)
-        # params: differentiate the float leaves as one list, keep the rest fixed
-        leaves = _float_leaves(params)
-        paths = [path for path, leaf in leaves]
-        values = [jnp.asarray(leaf, dtype=float) for path, leaf in leaves]
+        # params: differentiate each float number once (a part held at two paths is one
+        # dict), keep the rest fixed; its block is read at every path that reaches it
+        numbers = {}
+        for path, leaf in _float_leaves(params):
+            holder, key = holder_of(params, path)
+            numbers.setdefault((id(holder), key), (leaf, []))[1].append(path)
+        values = [jnp.asarray(leaf, dtype=float) for leaf, _ in numbers.values()]
 
         def with_leaves(new_values):
             tree = params
-            for path, value in zip(paths, new_values):
-                tree = with_leaf(tree, path, value)
+            for (_, paths), value in zip(numbers.values(), new_values):
+                tree = with_leaf(tree, paths[0], value)
             return probe(x, u, t, tree, zero)
 
         blocks = jax.jacfwd(with_leaves)(values)
         result = {}
-        for path, block in zip(paths, blocks):
-            set_leaf(result, path, block)
+        for (_, paths), block in zip(numbers.values(), blocks):
+            for path in paths:
+                set_leaf(result, path, block)
         return result
 
     def call(x, u, t, params):
