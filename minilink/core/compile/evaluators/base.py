@@ -36,7 +36,10 @@ from minilink.core.params import (
     ParamTree,
     canonical_tree,
     flat_leaves,
+    held_twice,
     is_tracer,
+    map_leaves,
+    require_held_once,
     tree_digest,
 )
 
@@ -81,6 +84,7 @@ class Evaluator(JacobianMixin):
         self.params_reader = None
         self.frozen_on_device = None
         self.frozen_large = None
+        self.held_twice_pairs = None
 
     @property
     def params(self):
@@ -100,6 +104,20 @@ class Evaluator(JacobianMixin):
             return None
 
         return live
+
+    def held_twice(self) -> list:
+        """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`), read once."""
+        if self.held_twice_pairs is None:
+            self.held_twice_pairs = held_twice(self._frozen_params)
+
+        return self.held_twice_pairs
+
+    def entry_tree(self, params):
+        """A tree given to a verb, checked: a part the compiled tree holds once is one dict in it (``None`` as it is)."""
+        if params is not None and self.held_twice():
+            require_held_once(params, self.held_twice())
+
+        return params
 
     def call_tree(self, params):
         """What a compiled method receives for ``params``: the frozen form, or a tree in its compiled types.
@@ -127,8 +145,10 @@ class Evaluator(JacobianMixin):
                 self.frozen_on_device = on_device
             return on_device
 
-        # The tree in its compiled types, passed as the traced argument: a host leaf
-        # is transferred by the call, a device leaf already in its types is passed as is
+        # The tree checked, in its compiled types, passed as the traced argument: a host
+        # leaf is transferred by the call, a device leaf in its types is passed as is
+        params = ParamTree(self.entry_tree(params))
+
         return canonical_tree(params, frozen)
 
     @property
@@ -574,15 +594,18 @@ def member_params(params, reference, index):
     """Member ``index`` of a parameter family: each leaf with one more dimension than ``reference``'s is indexed, the others shared."""
     if params is None:
         return None
-    if isinstance(params, dict):
-        return {
-            key: member_params(value, reference.get(key), index)
-            for key, value in params.items()
-        }
-    if reference is not None and np.ndim(params) == np.ndim(reference) + 1:
-        return np.asarray(params)[index]
 
-    return params
+    return map_leaves(
+        lambda leaf, own: member_leaf(leaf, own, index), params, reference
+    )
+
+
+def member_leaf(leaf, reference, index):
+    """One leaf of member ``index``: indexed when it has one more dimension than ``reference``, else shared."""
+    if reference is not None and np.ndim(leaf) == np.ndim(reference) + 1:
+        return np.asarray(leaf)[index]
+
+    return leaf
 
 
 def require_family_size(params, reference, batch):
