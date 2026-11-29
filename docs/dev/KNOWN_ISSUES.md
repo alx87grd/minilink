@@ -50,8 +50,8 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
   ([shared-parameters.md](../plans/shared-parameters.md), §2).
 - **Workaround:** edit a `copy.deepcopy(sim.params)` by item, or write in place on the live
   part (`part.params["c"] = 2.0`) and build the `Simulator` again.
-- **Fix:** the item edit of a deep copy is fixed by **One home for each shared number**
-  (TODO §1.1, A6); `with_leaf` on such a diagram has no row: no real diagram needs it.
+- **Fix:** none planned: `with_leaf` is an internal edit along one path, and no real diagram
+  needs it on a shared part.
 
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** `RRTStarPlanner(problem, seed=0, max_iterations=300).solve(evaluate=True)` on

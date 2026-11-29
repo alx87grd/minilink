@@ -1090,20 +1090,13 @@ def law_draws(laws, view, key):
 
     # A shared part's draws at its first path, read again at its other paths
     for other, first in shared_paths(view).items():
-        if has_path(draws, first):
-            set_leaf(draws, other, lookup(draws, first))
+        try:
+            drawn = lookup(draws, first)
+        except KeyError:
+            continue
+        set_leaf(draws, other, drawn)
 
     return draws
-
-
-def has_path(tree, path):
-    """Whether ``tree`` has an entry at the keys ``path``."""
-    for key in path:
-        if not isinstance(tree, dict) or key not in tree:
-            return False
-        tree = tree[key]
-
-    return True
 
 
 def source_seeds(block, key, sys_id, n):
@@ -1198,6 +1191,17 @@ def at_design_point(tree, plant):
     shared = shared_paths(tree)
 
     return tied({**tree, "plant": plant}, shared)
+
+
+def live_shared_paths(tree, problem):
+    """
+    The parts a tool's tree of the problem's parts holds at two paths (:func:`shared_paths`), read with the plant live.
+
+    A tree whose plant is at its design point holds a new dict at ``"plant"``;
+    the parts the plant holds are found at their other paths through the live
+    plant, and its first path stays ``"plant"``.
+    """
+    return shared_paths({**tree, "plant": problem.sys.params})
 
 
 def require_roles(value, view):

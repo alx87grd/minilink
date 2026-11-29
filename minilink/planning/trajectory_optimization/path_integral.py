@@ -126,8 +126,6 @@ class MPPIPlanner(Planner):
         """The planner's tree: the problem's leaves (the start, its time, the plant's at its design point, the cost's, the discount, ``X``'s), the method's numbers and the seed."""
         problem = self.problem
         tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
             "plant": problem.sys.params or {},
             "cost": require_cost(problem).params,
             "discount_rate": float(problem.discount_rate),
@@ -138,6 +136,11 @@ class MPPIPlanner(Planner):
         # The plant at its design point, then one copy of the whole tree: a part two
         # roles hold stays one dict
         tree = copy.deepcopy(at_design_point(tree, nominal_plant_params(problem)))
+        tree = {
+            "x0": np.asarray(problem.x0, dtype=float),
+            "t0": float(problem.t0),
+            **tree,
+        }
         tree["method"] = self.method_numbers
         tree["seed"] = self.seed
 

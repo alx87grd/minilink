@@ -717,7 +717,7 @@ class ProblemEvaluator:
         return us
 
     def score(self, params, x0, trajectories, failure_cost, bound):
-        """One trial's row of the record (and its trajectory when ``trajectories``): on the tree tied, every draw and ``z`` written."""
+        """One trial's row of the record (and its trajectory when ``trajectories``), on its tree tied after every draw and ``z`` are written."""
         params = tied(params, self.shared)
         traj = self.run(params, x0)
         plant_run = traj.of("plant")

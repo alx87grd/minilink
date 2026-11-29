@@ -462,7 +462,7 @@ def every_subsystem(frozen, diagram):
     """
     # A diagram's tree is assembled at each read: the originals are held while the
     # memo names them by identity
-    originals = {sys_id: diagram.subsystems[sys_id].params for sys_id in frozen}
+    originals = subsystems_params(diagram, frozen)
     memo = {}
     for sys_id, tree in frozen.items():
         record_copies(originals[sys_id], tree, memo)

@@ -8,7 +8,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.base import assigned
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.params import checked, shared_paths, tied
+from minilink.core.params import checked, tied
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import OptimizationResult
 from minilink.planning.initial_guess import default_initial_trajectory
@@ -18,6 +18,7 @@ from minilink.planning.planner import (
     open_loop_controller_of,
     problem_with,
 )
+from minilink.planning.problems import live_shared_paths
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
@@ -64,8 +65,9 @@ class CompiledTrajectoryPlanner:
         # face's (compile again to take it)
         self.defaults = copy.deepcopy(planner.params)
 
-        # The parts the tree holds at two paths: each read at its first path
-        self.shared = shared_paths(self.defaults)
+        # The parts the tree holds at two paths: each read at its first path, the plant's
+        # at its design point
+        self.shared = live_shared_paths(planner.params, problem)
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)

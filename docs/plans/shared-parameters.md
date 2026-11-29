@@ -314,8 +314,12 @@ option the plan allows:
   JAX transcriptions' `program_params`, MPPI's tree and the step model's;
   `nominal_plant_params` is unchanged. MPPI builds its tree from the live parts and copies it
   once.
-- **The faces** read their table from their defaults (a deep copy of `planner.params`, which
-  keeps the sharing) and tie in `merged`; `solution` binds the merged tree.
+- **The faces** tie in `merged`; `solution` binds the merged tree. The trajectory face reads
+  its table from `planner.params` with the plant live (`live_shared_paths`): the
+  transcriptions' tree holds the design-point plant as a new dict and every other role live,
+  so `planner.params` stays live (DESIGN rule 4) on a stochastic problem too. MPPI's tree is a
+  copy whole, so its face reads the table from its defaults; its `x0` stays the problem's
+  array.
 - **The step judge** reads `Xf`'s margin on the trial's tree too.
 - **The environment** holds the tied nominal tree (the model's, `X`'s and `U`'s); the unused
   `set_params` attribute left with the sets' reads.
@@ -327,3 +331,10 @@ option the plan allows:
   shared plant number it plans the limits at the plant's own value; a KNOWN_ISSUES entry and
   the A6 row's follow-up.
 - **The tests** live in one file, `tests/unittest/test_shared_parameters.py`.
+- **The review**: two independent reviewers. Applied: `planner.params` kept live on a
+  stochastic problem (the transcriptions had tied it, so an edit of `U` or a cost weight there
+  was lost); MPPI's `x0`; a one-use tree helper inlined; one binding per line in the step
+  judge; DESIGN names `bounds` beside `wrt`; the Simulator entry's Fix line. Left for the
+  maintainer: the tools' `.shared` table as a documented attribute or a renamed one; the role
+  order kept in `core/params.py` beside `PlanningProblem.ROLES`; the compiled diagram's sink
+  copy carried by the plan's snapshot instead of a memo; `law_draws`' own copy of the tie.

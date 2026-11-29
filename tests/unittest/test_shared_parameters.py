@@ -56,7 +56,11 @@ def test_the_table_maps_each_other_path_to_its_first_and_the_tie_copies_it():
         ("U", "field"): ("plant",),
         ("controller", "path"): ("cost", "T", "path"),
     }
-    assert list(shared) == [("cost", "T", "path", "terrain"), *list(shared)[1:]]
+    assert list(shared) == [
+        ("cost", "T", "path", "terrain"),
+        ("U", "field"),
+        ("controller", "path"),
+    ]
     assert list(view) == ["controller", "U", "cost", "plant", "x0"]
 
     # A share inside a share: met once, under its first holder
@@ -144,13 +148,6 @@ def cart_evaluator(problem=None, backend="numpy"):
     return problem.compile(push, dt=0.01, backend=backend)
 
 
-def at(tree, path):
-    """The subtree of ``tree`` at the keys ``path``."""
-    for key in path:
-        tree = tree[key]
-    return tree
-
-
 CART_PATHS = [("plant",), ("U", "field"), ("cost", "FieldCost", "field")]
 BACKENDS = ["numpy", pytest.param("jax", marks=[pytest.mark.optional, pytest.mark.jax])]
 
@@ -172,7 +169,7 @@ def test_an_item_edit_of_a_deep_copy_lands_at_every_path_of_the_cart(path, backe
 
     # k = 3 written at any path of a deep copy: the cost and the limit follow
     p = copy.deepcopy(J.params)
-    at(p, path)["k"] = 3.0
+    lookup(p, path)["k"] = 3.0
     assert p["U"]["field"] is p["plant"]
     report = J.evaluate(p)
     np.testing.assert_allclose(
@@ -404,10 +401,33 @@ def test_a_routed_tree_keeps_an_edit_at_the_plant():
 def test_a_stochastic_planners_limits_read_the_laws_mean():
     pytest.importorskip("jax")
     problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
-    tree = cart_planner(problem).params
-    assert tree["U"]["field"] is tree["plant"]
-    assert tree["U"]["field"]["k"] == 3.0
+    planner = cart_planner(problem)
+
+    # The planner's tree stays live: the plant at its design point, the other roles
+    # the problem's own dicts
+    tree = planner.params
+    assert tree["plant"]["k"] == 3.0
+    assert tree["U"] is problem.U.params
     assert problem.sys.params["k"] == 1.0
+
+    # The face reads the limit's copy of k at the design point
+    merged = planner.compile().merged(None)
+    assert merged["U"]["field"] is merged["plant"]
+    assert merged["U"]["field"]["k"] == 3.0
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_an_edit_of_a_stochastic_planners_tree_reaches_its_face():
+    pytest.importorskip("jax")
+    problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
+    planner = cart_planner(problem)
+    tree = planner.params
+    tree["U"]["upper"] = 0.5
+    tree["cost"]["FieldCost"]["weight"] = 7.0
+    defaults = planner.compile().params
+    assert defaults["U"]["upper"] == 0.5
+    assert defaults["cost"]["FieldCost"]["weight"] == 7.0
 
 
 def test_a_law_on_the_plant_moves_every_step_tool():
@@ -427,7 +447,9 @@ def test_a_law_on_the_plant_moves_every_step_tool():
     assert model.params["cost"]["FieldCost"]["field"]["k"] == 3.0
 
     # The judge's margin of P ≤ 5 on each trial, as on the problem at that k
-    push = lambda x, t: np.array([3.0])  # noqa: E731
+    def push(x, t):
+        return np.array([3.0])
+
     report = step_evaluation(stepped, push, n_trials=3, key=2)
     for i, k in enumerate(tree["plant"]["k"]):
         fixed = cart_problem()

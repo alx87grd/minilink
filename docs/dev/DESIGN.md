@@ -485,8 +485,8 @@ One model for every object, in seven rules:
    law and a cost both read) is read at its first path: under the plant when the plant holds
    it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
    an item edit of a deep copy of the tree lands at every path, and a tool copies the first
-   path into the others before its equations run. `wrt`, a law and an MPC port name the first
-   path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
+   path into the others before its equations run. `wrt`, `bounds`, a law and an MPC port name
+   the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
    that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
    leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
@@ -500,8 +500,8 @@ One model for every object, in seven rules:
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
-   initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part (rule 2) copies a tree into
-   itself, it is not a merge. A one-off
+   initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part
+   (rule 2) copies a tree into itself; it is not a merge. A one-off
    tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
    p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
    that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
