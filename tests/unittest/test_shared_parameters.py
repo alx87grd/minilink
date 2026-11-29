@@ -953,3 +953,34 @@ def test_tunes_failure_cost_accepts_slash_separator():
     np.testing.assert_allclose(
         J.program(wrt=["plant/k"]).J(z), J.program(wrt=["plant.k"]).J(z)
     )
+
+
+def test_a_number_set_in_a_solves_tree_drops_its_own_law_only():
+    from minilink.planning.planner import problem_with
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+        planner_parts,
+    )
+
+    def solved(problem, edit):
+        own = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").params
+        tree, _ = planner_parts(copy.deepcopy(own))
+        edit(tree)
+        return problem_with(problem, tree, own)
+
+    laws = {"plant": {"m": Uniform(0.9, 1.1), "k": Uniform(2.5, 3.5)}}
+    problem = cart_problem(distributions=laws)
+
+    # The tree as it is: every law stays
+    assert solved(problem, lambda tree: None).distributions == laws
+
+    # m set by hand: its law goes, the law on k stays
+    copy_at_m = solved(problem, lambda tree: tree["plant"].update(m=2.0))
+    assert copy_at_m.distributions == {"plant": {"k": laws["plant"]["k"]}}
+    assert copy_at_m.sys.params["m"] == 2.0
+
+    # A law written at the limit's path is the plant's number: setting it drops it
+    at_limit = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
+    assert (
+        solved(at_limit, lambda tree: tree["plant"].update(k=4.0)).distributions == {}
+    )

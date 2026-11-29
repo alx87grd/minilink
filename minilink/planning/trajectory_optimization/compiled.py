@@ -374,7 +374,7 @@ class CompiledTrajectoryPlanner:
 
         problem_params, _ = planner_parts(self.merged(params))
 
-        return problem_with(self.problem, host_tree(problem_params))
+        return problem_with(self.problem, host_tree(problem_params), self.defaults)
 
 
 ###############################################################################
