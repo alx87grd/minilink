@@ -58,9 +58,9 @@ The invariants are written in `ParamTree`'s docstring and DESIGN §4, rules 2, 3
 | --- | --- | --- | --- |
 | A tool tree | every copy, the first path wins | each part once, the copies `{}` | each part once, one dict at every path |
 | What tools do | build a table, tie at each entry | fill the copies at each call | nothing |
-| Lines handling sharing outside `params.py` | 36 | 81 | 4 |
-| A missed site | silent (a stale copy) | loud (`KeyError`) | none to miss |
-| Library lines vs 16cce89b | +481 / −136 | +771 / −268 | +570 / −210 before hardening |
+| Lines handling sharing outside `params.py` | 36 | 81 | 36: 24 `ParamTree(...)` wraps, 12 entry checks |
+| A missed site | silent (a stale copy) | loud (`KeyError`) | loud (refused at the next entry) |
+| Library lines vs 16cce89b | +481 / −136 | +771 / −268 | +822 / −279 after hardening (`params.py` 799 lines) |
 
 ## 6. Decisions taken during the hardening run
 
@@ -69,8 +69,11 @@ D4 no RULES line, the invariants in DESIGN and the docstring; D5 registration at
 JAX is loaded; D6 no print marking of shared parts; D7 commits on `dev-one-dict` only, never
 pushed by the agent.
 
-## 7. Open
+## 7. Status
 
-The gates on the finished branch: the full suite, the regression gates, the MPC, MPPI and
-RL demos, the workbench supervisor scripts, a speed check against `dev-alex`. This document
-is deleted when the work merges into `dev`.
+The gates passed on the finished branch: the full suite (only the examples-move failures
+`dev-alex` has too), the regression gates with the CI flags, the flagship demos, the
+workbench supervisor scripts (identical to `dev-alex` with the Stanley law; the dynamic
+MPC's program identical to 1e-15, its unconverged solves path-sensitive), and speed within
+noise of `dev-alex`. Open: the maintainer's review and merge. This document is deleted when
+the work merges into `dev`.
