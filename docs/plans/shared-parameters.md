@@ -36,8 +36,8 @@ jax.grad(J)(p)["plant"]["k"]    # the total derivative, read the same at every p
 
 1. `ParamTree`: a `dict` registered with JAX, each distinct number one leaf, a shared dict
    rebuilt as one dict; registered when minilink loads JAX, or at import when JAX came first.
-2. One rebuild that keeps the sharing (`rebuilt`), under `with_leaf`, `merge_tree`,
-   `merge_known` and `map_leaves`.
+2. One rebuild that keeps the sharing (`rebuilt`), under `with_leaf`, `merge_tree` and
+   `merge_known`; `map_leaves` keeps it by its own walk.
 3. One check at each entry: `checked` (tools), `merge_known` (setters), and a compiled
    evaluator's check against the pairs of paths its compiled tree holds once (`held_twice`).
 4. `own_params` writes an assigned tree in place, nested dicts included.
@@ -71,9 +71,17 @@ pushed by the agent.
 
 ## 7. Status
 
-The gates passed on the finished branch: the full suite (only the examples-move failures
-`dev-alex` has too), the regression gates with the CI flags, the flagship demos, the
-workbench supervisor scripts (identical to `dev-alex` with the Stanley law; the dynamic
-MPC's program identical to 1e-15, its unconverged solves path-sensitive), and speed within
-noise of `dev-alex`. Open: the maintainer's review and merge. This document is deleted when
+Merged into `dev-alex` (d25c7ea7) after its gates passed: the full suite (only the
+examples-move failures `dev-alex` had too), the regression gates with the CI flags, the
+flagship demos, the workbench supervisor scripts (identical with the Stanley law; the dynamic
+MPC's program identical to 1e-15, its unconverged solves path-sensitive), and the rally
+loop's timings within noise.
+
+A review of the landed system (2026-11-29, three independent reviewers) measured what the
+rally loop hid: a small JAX call is slower than before shared parameters, `J(q)` 180 µs
+against 135 µs and `ev.f` 26 µs against 21 µs (Pendulum, warm, median of 300 and 2000,
+alternated twice with 16cce89b), the entry walking the tree twice before `canonical_tree`
+copies it; NumPy calls within 2%. It also found four ways to a silent wrong number and two
+regressions in the messages and JAX's leaf names. Each is a row of TODO §1.1 (A6.1–A6.16),
+the ones a user can hit in KNOWN_ISSUES, "Parameter trees". This document is deleted when
 the work merges into `dev`.
