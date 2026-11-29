@@ -239,19 +239,11 @@ class Evaluator(JacobianMixin):
         A leaf is a family when it has one more dimension than the compiled
         value at the same path.
         """
-        tree_util = self.jax.tree_util
-        reference = {
-            tree_util.keystr(path): np.ndim(leaf)
-            for path, leaf in tree_util.tree_leaves_with_path(self._frozen_params)
-        }
-
-        def axis(path, leaf):
-            ref_ndim = reference.get(tree_util.keystr(path))
-            if ref_ndim is None:
-                return None
-            return 0 if np.ndim(leaf) == ref_ndim + 1 else None
-
-        return tree_util.tree_map_with_path(axis, params)
+        return map_leaves(
+            lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
+            params,
+            self._frozen_params,
+        )
 
     def looped_rollout(self, run, x0s, u_sequences, n_steps, params, *shared):
         """``run(x0, u, p, *shared)`` over a family, one member after another (NumPy).
