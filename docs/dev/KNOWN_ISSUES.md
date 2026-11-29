@@ -40,9 +40,21 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
   MPC needs one port per copy. Reproduced on a cart with an `OutputField` cost and input set
   ([shared-parameters.md](../plans/shared-parameters.md), §1).
 - **Workaround:** edit every path that holds the number (each ends in the same key); edit a
-  `copy.deepcopy` of the tree by item, not with `with_leaf` (the copy keeps the sharing); or
-  write in place on the live part (`plant.params["k"] = 3.0`) before the tool is built.
+  `copy.deepcopy(planner.params)` by item, not with `with_leaf` (that copy keeps the sharing;
+  `J.params` is already split); or write in place on the live part (`plant.params["k"] = 3.0`)
+  before the tool is built.
 - **Fix:** **One home for each shared number** (TODO §1.1, A6).
+
+### A diagram whose two blocks hold one part splits it
+- **Symptom:** a `Simulator` on a diagram where two blocks hold the same part (the same dict
+  given to both) copies each block's dict apart: `sim.solve(params=with_leaf(sim.params,
+  "cart.part.c", 2.0))`, or an item edit of a deep copy of `sim.params`, reaches the first
+  block only. Reproduced on a cart and a gauge sharing one dict
+  ([shared-parameters.md](../plans/shared-parameters.md), §2).
+- **Workaround:** write in place on the live part (`part.params["c"] = 2.0`) and build the
+  `Simulator` again.
+- **Fix:** the item edit of a deep copy by **One home for each shared number** (TODO §1.1, A6,
+  step SP-5); `with_leaf` on such a diagram has no row: no real diagram needs it.
 
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** `RRTStarPlanner(problem, seed=0, max_iterations=300).solve(evaluate=True)` on
