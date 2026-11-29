@@ -496,7 +496,9 @@ class CompiledMPPIPlanner:
 
         return PlanningSolution(
             problem=problem_with(
-                self.problem, host_tree(problem_part(self.merged(params)))
+                self.problem,
+                host_tree(problem_part(self.merged(params))),
+                self.defaults,
             ),
             controller=controller,
             record=record,
