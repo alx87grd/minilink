@@ -422,6 +422,22 @@ def test_an_assignment_swapping_two_subtrees_reads_them_before_writing():
     assert axles.params["front"] is front and axles.params["rear"] is rear
 
 
+def test_an_assignment_swapping_two_parts_reads_them_before_writing():
+    from minilink.core.sets import BallSet
+
+    S = BallSet([0.0, 0.0], 1.0) & BallSet([1.0, 1.0], 2.0)
+    S.params = {"BallSet": S.params["BallSet_2"], "BallSet_2": S.params["BallSet"]}
+    assert S.params["BallSet"]["radius"] == 2.0
+    assert S.params["BallSet_2"]["radius"] == 1.0
+
+    loop = spring_loop()
+    loop.params = {
+        "plant": loop.params["controller"],
+        "controller": loop.params["plant"],
+    }
+    assert loop.params["plant"]["spring"] is loop.params["controller"]["spring"]
+
+
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_a_program_on_a_plant_leaf_charges_a_failure_at_the_costs_moved_numbers(
     backend,

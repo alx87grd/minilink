@@ -8,6 +8,7 @@ from minilink.core.backends import array_module
 from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
 from minilink.core.params import (
     ParamTree,
+    detached,
     held_params,
     own_params,
     param_view,
@@ -401,6 +402,7 @@ class SumCost(CostFunction):
         # The whole tree checked before the first write, a part two terms hold given as
         # one dict
         require_complete(value, self.params)
+        value = detached(value, self.params)
         for term_id, term_params in value.items():
             self.terms[term_id].params = term_params
 
