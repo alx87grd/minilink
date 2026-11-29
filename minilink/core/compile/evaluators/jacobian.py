@@ -43,7 +43,7 @@ class JacobianMixin:
         evaluators. The derivative is built once per ``(of, wrt)`` and kept, so
         a loop takes the method as its function, ``partial(ev.jacobian, "f", "x")``.
         """
-        params = self.call_params() if params is None else params
+        params = self.call_params() if params is None else self.entry_tree(params)
 
         key = (of, wrt, float(eps))
         jac = self.jacobians.get(key)

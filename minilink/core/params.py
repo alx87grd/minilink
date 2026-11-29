@@ -282,6 +282,33 @@ def require_named_once(tree, paths):
         seen[number] = name
 
 
+def held_twice(tree) -> list:
+    """The pairs ``(first path, other path)`` at which ``tree`` holds one dict, each a tuple of keys, in the order the walk meets them."""
+    seen = {}
+    pairs = []
+
+    def walk(node, path):
+        if not isinstance(node, dict) or not node:
+            return
+        if id(node) in seen:
+            pairs.append((seen[id(node)], path))
+            return
+        seen[id(node)] = path
+        for key, value in node.items():
+            walk(value, (*path, key))
+
+    walk(tree, ())
+
+    return pairs
+
+
+def require_held_once(tree, pairs):
+    """Refuse ``tree`` when a pair of :func:`held_twice` holds two dicts: a part given as two copies."""
+    for first, other in pairs:
+        if lookup(tree, first) is not lookup(tree, other):
+            require_one_dict(other, first)
+
+
 def holds(tree, part, path):
     """Whether the subtree ``tree[part]`` holds the number at ``path``: the same dict holds it, at any depth."""
     holder, _ = holder_of(tree, path)

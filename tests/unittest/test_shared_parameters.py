@@ -1069,3 +1069,24 @@ def test_assigning_a_tree_writes_numbers_in_place_and_keeps_one_dict():
     with pytest.raises(ValueError, match="hold one part"):
         loop.params = split
     assert spring["k"] == 5.0
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_every_evaluator_verb_refuses_a_shared_part_given_as_two_dicts(backend):
+    spring = {"k": 1.0}
+    evaluator = (SpringLaw(spring) @ SpringCart(spring)).compile(backend=backend)
+    x, u = np.array([1.0, 0.0]), np.zeros(0)
+    split = copy.deepcopy(evaluator.params)
+    split["controller"]["spring"] = {"k": 4.0}
+
+    calls = (
+        lambda p: evaluator.f(x, u, 0.0, p),
+        lambda p: evaluator.jacobian("f", "params", x, u, 0.0, p),
+        lambda p: evaluator.rollout_batch(
+            np.tile(x, (2, 1)), t0=0.0, dt=0.01, n_steps=3, params=p
+        ),
+    )
+    for call in calls:
+        call(evaluator.params)
+        with pytest.raises(ValueError, match="hold one part"):
+            call(split)
