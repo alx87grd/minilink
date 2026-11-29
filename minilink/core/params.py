@@ -256,9 +256,8 @@ def split_path(path):
 def lookup(tree, path):
     """The leaf of ``tree`` at ``path`` (a dotted string or a sequence of keys); refuse a path that names none."""
     node = tree
-    for part in split_path(path) if isinstance(path, str) else path:
-        if not isinstance(node, dict) or part not in node:
-            raise KeyError(f"{path!r} names no leaf of the parameters")
+    for depth, part in enumerate(split_path(path) if isinstance(path, str) else path):
+        require_entry(node, part, path, depth)
         node = node[part]
 
     return node
@@ -279,10 +278,16 @@ def with_leaf(tree, path, value):
 
 
 def require_named_once(tree, paths):
-    """Refuse two paths of ``paths`` that reach one number or one part: a part held at two paths is named once."""
+    """Refuse a path of ``paths`` that names no number (a misspelled key, a whole part), and two that reach one number: a number held at two paths is named once."""
     seen = {}
     for path in paths:
         name = path if isinstance(path, str) else ".".join(path)
+        leaf = lookup(tree, path)
+        if isinstance(leaf, dict):
+            raise ValueError(
+                f"{name!r} names a part of the parameters ({list(leaf)}), not a "
+                "number: name each of its numbers"
+            )
         number = number_of(tree, path)
         if number in seen:
             raise ValueError(
@@ -293,11 +298,10 @@ def require_named_once(tree, paths):
 
 
 def number_of(tree, path):
-    """What ``path`` names, by identity: a part's dict, or a number as its holding dict and key (the same at every path that reaches it)."""
+    """The number at ``path`` by identity, its holding dict and key: the same at every path that reaches it."""
     holder, last = holder_of(tree, path)
-    target = holder[last]
 
-    return id(target) if isinstance(target, dict) else (id(holder), last)
+    return (id(holder), last)
 
 
 def held_twice(tree) -> list:
@@ -554,49 +558,94 @@ def tree_digest(tree) -> bytes:
 
 
 def register_param_tree(jax):
-    """Register :class:`ParamTree` as a JAX pytree: its distinct numbers are its leaves, its paths and its shared dicts its structure."""
+    """
+    Register :class:`ParamTree` as a JAX pytree: its distinct numbers are its leaves, each named by its path, its shared dicts its structure.
+
+    A dict held at two paths is walked once, at its first path: its numbers
+    are leaves there, and the other path is a link the rebuilt tree restores.
+    Each nested dict is a :class:`ParamBranch`, so JAX names a leaf by its keys,
+    ``['U']['field']['k']``.
+    """
+    DictKey = jax.tree_util.DictKey
 
     def flatten_tree(tree):
-        leaves = []
         seen = {}
+        links = []
 
-        def walk(node):
-            if not isinstance(node, dict):
-                leaves.append(node)
-                return None
-            if id(node) in seen:
-                return seen[id(node)]
-            seen[id(node)] = len(seen)
-            keys = tuple(node)
-            return (keys, tuple(walk(node[key]) for key in keys))
+        def branch(node, path):
+            seen[id(node)] = path
+            kept = {}
+            for key, value in node.items():
+                if isinstance(value, dict) and id(value) in seen:
+                    links.append(((*path, key), seen[id(value)]))
+                    continue
+                if isinstance(value, dict):
+                    value = branch(value, (*path, key))
+                kept[key] = value
+            return ParamBranch(tuple(node), kept)
 
-        return leaves, walk(tree)
+        root = branch(tree, ())
 
-    def unflatten_tree(structure, leaves):
-        leaves = iter(leaves)
-        made = []
+        return root.kept, (root.keys, tuple(root.kept), tuple(links))
 
-        def build(spec):
-            if spec is None:
-                return next(leaves)
-            if isinstance(spec, int):
-                return made[spec]
-            node = ParamTree()
-            made.append(node)
-            keys, children = spec
-            for key, child in zip(keys, children):
-                node[key] = build(child)
-            return node
+    def unflatten_tree(structure, children):
+        keys, kept, links = structure
+        tree = ParamBranch.unflatten((keys, kept), children)
+        for path, first in links:
+            holder = tree
+            for key in path[:-1]:
+                holder = holder[key]
+            holder[path[-1]] = lookup(tree, first)
 
-        return build(structure)
+        return tree
+
+    def keyed(kept):
+        return [(DictKey(key), value) for key, value in kept.items()]
+
+    def flatten_root(tree):
+        kept, structure = flatten_tree(tree)
+        return tuple(kept.values()), structure
+
+    def flatten_root_with_keys(tree):
+        kept, structure = flatten_tree(tree)
+        return keyed(kept), structure
+
+    def flatten_branch(node):
+        return tuple(node.kept.values()), (node.keys, tuple(node.kept))
+
+    def flatten_branch_with_keys(node):
+        return keyed(node.kept), (node.keys, tuple(node.kept))
 
     # Registered once: at this module's import when JAX was loaded first, else when
     # minilink loads JAX
     ParamTree.registered = True
+    register = jax.tree_util.register_pytree_with_keys
     try:
-        jax.tree_util.register_pytree_node(ParamTree, flatten_tree, unflatten_tree)
+        register(ParamTree, flatten_root_with_keys, unflatten_tree, flatten_root)
+        register(
+            ParamBranch,
+            flatten_branch_with_keys,
+            ParamBranch.unflatten,
+            flatten_branch,
+        )
     except ValueError:
         return
+
+
+class ParamBranch:
+    """A nested dict of a :class:`ParamTree` as JAX walks it: its keys in order, and the entries walked there (a dict met again is a link of the root)."""
+
+    def __init__(self, keys, kept):
+        self.keys = keys
+        self.kept = kept
+
+    @staticmethod
+    def unflatten(structure, children):
+        """The dict rebuilt as a :class:`ParamTree`, in its keys' order; a link's key holds ``None`` until the root restores it."""
+        keys, kept = structure
+        entries = dict(zip(kept, children))
+
+        return ParamTree({key: entries.get(key) for key in keys})
 
 
 def rebuilt(tree, replaced):
@@ -631,10 +680,26 @@ def holder_of(tree, path):
     """``(holder, key)``: the dict of ``tree`` that holds the entry at ``path``, and the entry's key."""
     *keys, last = split_path(path) if isinstance(path, str) else path
     holder = tree
-    for key in keys:
+    for depth, key in enumerate(keys):
+        require_entry(holder, key, path, depth)
         holder = holder[key]
+    require_entry(holder, last, path, len(keys))
 
     return holder, last
+
+
+def require_entry(node, key, path, depth):
+    """Refuse a path whose key at ``depth`` is not an entry of ``node``, naming the path and the entries there."""
+    if isinstance(node, dict) and key in node:
+        return
+    keys = split_path(path) if isinstance(path, str) else list(path)
+    at = ".".join(map(str, keys[:depth])) or "the root"
+    known = list(node) if isinstance(node, dict) else "a number, no entries"
+
+    raise KeyError(
+        f"{'.'.join(map(str, keys))!r} names no number of the parameters: "
+        f"{at} has {known}"
+    )
 
 
 def merged_once(tree, override, checked_keys):
