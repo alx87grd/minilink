@@ -21,17 +21,17 @@ from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
     Batched,
     canonical_tree,
+    checked,
     flat_leaves,
     flatten,
     float_leaves,
+    holds,
     lookup,
+    map_leaves,
     merge_tree,
-    require_complete,
-    require_first,
+    require_named_once,
     set_leaf,
-    shared_paths,
     split_path,
-    tied,
     with_leaf,
 )
 from minilink.core.sets import has_finite_face
@@ -187,9 +187,6 @@ class ProblemEvaluator:
         # gives a tree (a later edit of the problem is a new compile's)
         self.defaults = self.tree_of_objects()
 
-        # The parts the tree holds at two paths: each read at its first path
-        self.shared_params = shared_paths(self.defaults)
-
         # The failure cost and the cost bound at the compile's numbers (a call at
         # other numbers computes its own)
         self.failure_cost = failure_cost_of(
@@ -253,7 +250,6 @@ class ProblemEvaluator:
             x0, params = self.realize(params, key, 1)
             x0 = x0[0]
             params = take_trial(params, 0)
-        params = tied(params, self.shared_params)
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
@@ -320,21 +316,20 @@ class ProblemEvaluator:
 
         wrt = paths_of(wrt)
         require_no_seed(wrt)
-        for path in [*wrt, *(bounds or {})]:
-            require_first(path, self.shared_params)
         if tunes(wrt, "x0") and self.problem.is_stochastic:
             raise ValueError(
                 "cannot put 'x0' in wrt on a stochastic problem: the starts are drawn"
             )
 
         base = self.merged(params)
+        require_named_once(base, wrt)
         z0 = self.pack(base, wrt)
         key, n_trials = self.draws_of(key, n_trials)
         rows = declared_rows(self.problem)
 
-        # The draws, the failure cost and the cost bound stay fixed when the start and
-        # the cost are not among the tuned leaves
-        freeze = not tunes(wrt, "x0") and not tunes(wrt, "cost")
+        # The draws, the failure cost and the cost bound stay fixed when no tuned leaf
+        # is the start or a number the cost holds
+        freeze = not tunes(wrt, "x0") and not any(holds(base, "cost", p) for p in wrt)
         if freeze:
             x0s, trial_params = self.realize(base, key, n_trials)
             failure_cost, bound = self.failure_cost_and_bound(base)
@@ -475,13 +470,12 @@ class ProblemEvaluator:
         return key, trials_of(self.draws, n_trials)
 
     def merged(self, params):
-        """The tree a call runs on: the compile's numbers for ``None``, else ``params`` checked complete against them, each leaf in its default's dtype and shape (one trace for every value)."""
+        """The tree a call runs on: the compile's numbers for ``None``, else ``params`` checked complete against them (a part held at two paths one dict), each leaf in its default's dtype and shape (one trace for every value)."""
         defaults = self.defaults
         if params is None:
             return defaults
-        require_complete(params, defaults)
 
-        return canonical_tree(params, defaults)
+        return canonical_tree(checked(params, defaults), defaults)
 
     def run_compiled(self, params, x0):
         """:meth:`run` jitted once, at its first call: the recorded run in one dispatch."""
@@ -504,7 +498,6 @@ class ProblemEvaluator:
         """
         problem = self.problem
         own_numbers = params is self.defaults
-        params = tied(params, self.shared_params)
         cost_params = params.get("cost")
         rate = params.get("discount_rate", problem.discount_rate)
         traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
@@ -717,8 +710,7 @@ class ProblemEvaluator:
         return us
 
     def score(self, params, x0, trajectories, failure_cost, bound):
-        """One trial's row of the record (and its trajectory when ``trajectories``), on its tree tied after every draw and ``z`` are written."""
-        params = tied(params, self.shared_params)
+        """One trial's row of the record (and its trajectory when ``trajectories``)."""
         traj = self.run(params, x0)
         plant_run = traj.of("plant")
 
@@ -1368,10 +1360,7 @@ def batch_axes(params):
 
 def axes_like(tree, value):
     """A tree of the same shape as ``tree``, every leaf ``value``."""
-    if isinstance(tree, dict):
-        return {key: axes_like(sub, value) for key, sub in tree.items()}
-
-    return value
+    return map_leaves(lambda _: value, tree)
 
 
 def tree_signature(axes):
@@ -1393,10 +1382,7 @@ def take_trial(params, i):
 
 def index_tree(tree, axes, i):
     """``tree`` with every leaf whose axis is ``0`` indexed at ``i``."""
-    if isinstance(tree, dict):
-        return {key: index_tree(tree[key], axes[key], i) for key in tree}
-
-    return tree if axes is None else tree[i]
+    return map_leaves(lambda leaf, axis: leaf if axis is None else leaf[i], tree, axes)
 
 
 def unbatch(trajs, n):

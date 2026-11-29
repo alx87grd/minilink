@@ -19,7 +19,6 @@ from minilink.planning.trajectory_optimization.transcription import (
     native_concatenate,
     program_backend_for_compile,
     stack_constraints,
-    tied_program_params,
     trajectory_cost,
 )
 
@@ -54,7 +53,7 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
 
         require_cost(problem)
         step = self.make_step(problem, backend, dynamics)
-        params = tied_program_params(self, problem)
+        params = self.program_params(problem)
 
         # Dynamics: the shooting defect of every interval vanishes
         equalities: list[ConstraintFunction] = [

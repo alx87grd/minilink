@@ -8,7 +8,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.base import assigned
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.params import checked, tied
+from minilink.core.params import ParamTree, checked
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import OptimizationResult
 from minilink.planning.initial_guess import default_initial_trajectory
@@ -18,7 +18,6 @@ from minilink.planning.planner import (
     open_loop_controller_of,
     problem_with,
 )
-from minilink.planning.problems import live_shared_paths
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
@@ -64,10 +63,6 @@ class CompiledTrajectoryPlanner:
         # The tree the program is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
         self.defaults = copy.deepcopy(planner.params)
-
-        # The parts the tree holds at two paths: each read at its first path, the plant's
-        # at its design point
-        self.shared_params = live_shared_paths(planner.params, problem)
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
@@ -146,7 +141,7 @@ class CompiledTrajectoryPlanner:
         for i in range(x_default.size):
             x_i = x_default.copy()
             x_i[i] += 1.0
-            z_i = self.host_initial({**self.defaults, "x0": x_i})
+            z_i = self.host_initial(ParamTree({**self.defaults, "x0": x_i}))
             columns.append(z_i[:-1] - z_default[:-1])
         sensitivity = np.stack(columns, axis=1) if columns else np.zeros((0, 0))
 
@@ -173,7 +168,7 @@ class CompiledTrajectoryPlanner:
             result = optimizer.solve(params=numbers, z0=z_dec0)
         else:
             result = self.optimizer.solve(
-                params={**problem_params, **numbers}, z0=z_dec0
+                params=ParamTree({**problem_params, **numbers}), z0=z_dec0
             )
 
         # z = [z*, t0]: the decision vector and the origin it was solved from
@@ -354,8 +349,8 @@ class CompiledTrajectoryPlanner:
     ###########################################################################
 
     def merged(self, params):
-        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them, a shared part read at its first path."""
-        return tied(checked(params, self.defaults), self.shared_params)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
+        return checked(params, self.defaults)
 
     def optimizer_at(self, params, z_dec):
         """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""

@@ -15,7 +15,7 @@ from minilink.core.backends import (
 )
 from minilink.core.compile.evaluators.stepping import require_step_knobs
 from minilink.core.distributions import child_seed
-from minilink.core.params import flatten, merge_tree, shared_paths, tied
+from minilink.core.params import flatten, merge_tree
 from minilink.core.roles import command_port
 from minilink.core.wiring import WiredDiagramMixin
 from minilink.planning.evaluator import EPISODE_LENGTH
@@ -146,20 +146,16 @@ class RolloutEnvironment:
         self.X = problem.X
         self.U = problem.U
 
-        # The episode's numbers: the model's, X's and U's, a part two of them hold read
-        # at its first path (the table from the live parts)
-        self.shared_params = shared_paths(
-            {
-                "plant": self.sys.params,
-                "cost": self.cost.params,
-                "X": self.X.params,
-                "U": self.U.params,
-            }
-        )
-        self.nominal_tree = tied(
-            {**self.model_params, "X": self.X.params, "U": self.U.params},
-            self.shared_params,
-        )
+        # The episode's numbers: the live parts with the model's plant merged in, so
+        # X and U read the model's numbers wherever they hold the plant
+        live = {
+            **self.model_params,
+            "plant": self.sys.params,
+            "cost": self.cost.params,
+            "X": self.X.params,
+            "U": self.U.params,
+        }
+        self.nominal_tree = merge_tree(live, {"plant": self.model_params["plant"]})
         self.training_zone = (
             self.sys.state.box if training_zone is None else training_zone
         )
@@ -296,7 +292,8 @@ class RolloutEnvironment:
         """
         The model's tree and the sets' with the episode's plant draws, and a planner's cost, discount and ``X``, merged in (none: the model's own).
 
-        A part two of them hold reads the episode's numbers at its first path.
+        A part two of them hold is one dict: it reads the episode's numbers at every
+        path.
         """
         params = params or {}
         plant = params.get("plant")
@@ -305,16 +302,12 @@ class RolloutEnvironment:
         if not plant and cost is None and not any(key in params for key in replaced):
             return self.nominal_tree
 
-        tree = dict(self.nominal_tree)
-        if plant:
-            tree["plant"] = merge_tree(self.model_params["plant"], plant)
+        override = {"plant": plant} if plant else {}
         if cost is not None:
-            tree["cost"] = merge_tree(self.model_params["cost"], cost)
-        for key in replaced:
-            if key in params:
-                tree[key] = params[key]
+            override["cost"] = cost
+        override.update({key: params[key] for key in replaced if key in params})
 
-        return tied(tree, self.shared_params)
+        return merge_tree(self.nominal_tree, override)
 
     def input_vector(self, u, t, params=None):
         """

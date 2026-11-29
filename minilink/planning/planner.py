@@ -11,12 +11,12 @@ import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
 from minilink.core.params import (
+    ParamTree,
     checked,
     flatten,
     lookup,
+    map_leaves,
     merge_known,
-    shared_paths,
-    tied,
     with_leaf,
 )
 from minilink.core.roles import command_port
@@ -387,13 +387,12 @@ def step_evaluation(
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
     drawn = [("x0",), *(path for path, _ in flatten(problem.distributions))]
-    shared = shared_paths(problem.parts_view())
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = tied(trial_of(draws, drawn, i), shared)
+        params = trial_of(draws, drawn, i)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
@@ -509,9 +508,9 @@ def planner_tree_parts(params):
     """``(problem, method, seed)``: a planner's tree split into the problem's leaves, the method's numbers and the seed."""
     if not params:
         return None, None, None
-    problem = {
-        key: value for key, value in params.items() if key not in ("method", "seed")
-    }
+    problem = ParamTree(
+        {key: value for key, value in params.items() if key not in ("method", "seed")}
+    )
 
     return problem, params.get("method"), params.get("seed")
 
@@ -543,10 +542,7 @@ def host_tree(tree):
 
 def host_subtree(tree):
     """Every leaf of ``tree`` a NumPy value, its subtrees kept, the empty ones too."""
-    return {
-        key: host_subtree(value) if isinstance(value, dict) else host_leaf(value)
-        for key, value in tree.items()
-    }
+    return map_leaves(host_leaf, tree)
 
 
 def host_leaf(value):

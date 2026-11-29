@@ -39,18 +39,6 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 - **Workaround:** give the problem a finite state box `X`, or use `direct_collocation`.
 - **Fix:** **A failed host solve reported as failed** (TODO §1.1).
 
-### A diagram whose two blocks hold one part splits it under `with_leaf`
-- **Symptom:** a `Simulator` on a diagram where two blocks hold the same part (the same dict
-  given to both) holds that part once in its tree, so an item edit of a deep copy of
-  `sim.params` reaches both blocks; but `sim.solve(params=with_leaf(sim.params,
-  "cart.part.c", 2.0))` copies the tree along one path and reaches the first block only.
-  Reproduced on a cart and a gauge sharing one dict
-  ([shared-parameters.md](../plans/shared-parameters.md), §2).
-- **Workaround:** edit a `copy.deepcopy(sim.params)` by item, or write in place on the live
-  part (`part.params["c"] = 2.0`) and build the `Simulator` again.
-- **Fix:** none planned: `with_leaf` is an internal edit along one path, and no real diagram
-  needs it on a shared part.
-
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** `RRTStarPlanner(problem, seed=0, max_iterations=300).solve(evaluate=True)` on
   the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "dt must be

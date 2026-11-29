@@ -264,17 +264,10 @@ class JaxMathematicalProgramEvaluator(MathematicalProgramEvaluator):
         return function(z, params)
 
     def native_tree(self, tree):
-        """The bound tree with every numeric leaf a JAX array (``None`` kept): a traced argument of the compiled functions; a leaf held at two paths is converted once."""
+        """The bound tree with every numeric leaf a JAX array (``None`` kept): a traced argument of the compiled functions."""
         jnp = self.jnp
 
-        converted = {}
-
-        def native(leaf):
-            if id(leaf) not in converted:
-                converted[id(leaf)] = jnp.asarray(leaf)
-            return converted[id(leaf)]
-
-        return self.jax.tree.map(native, tree)
+        return self.jax.tree.map(jnp.asarray, tree)
 
     def require_traceable(self, fn, z_sample, label: str) -> None:
         """Refuse a function that does not trace under JAX at ``z_sample`` (a NumPy-only callable)."""

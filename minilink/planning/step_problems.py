@@ -7,7 +7,7 @@ import numpy as np
 from minilink.core.costs import SampledCost, StepCost, box_samples
 from minilink.core.distributions import Distribution
 from minilink.core.inspect import repr_pretty
-from minilink.core.params import require_complete, shared_paths, tied
+from minilink.core.params import ParamTree, merge_known, require_complete
 from minilink.core.sets import Set, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.planning.problems import (
@@ -204,8 +204,9 @@ class StepPlanningProblem:
         require_numbers(value or {})
         require_complete(value, view)
 
-        # A part two roles hold is written from its first path
-        value = tied(value, shared_paths(view))
+        # A part two roles hold is one dict in the tree routed: each role writes the
+        # same numbers
+        value = merge_known(view, value)
 
         for role, entry in value.items():
             if role == "plant":
@@ -235,7 +236,7 @@ class StepPlanningProblem:
         view["t0"] = self.t0
         view["gamma"] = self.gamma
 
-        return view
+        return ParamTree(view)
 
     def realize(self, key=None, n=1):
         """
@@ -251,7 +252,6 @@ class StepPlanningProblem:
         """
         n = int(n)
         tree = self.parts_view()
-        shared = shared_paths(tree)
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
@@ -263,14 +263,13 @@ class StepPlanningProblem:
         tree["x0"] = self.sample_x0(stream_of(key, "x0"), n)
 
         # Each law's leaf n times, in its number's shape, from the stream named by its
-        # path; a part two roles hold reads them at its other paths
+        # path
         tree = with_law_draws(tree, self.distributions, key, n)
-        tree = tied(tree, shared)
 
         return tree
 
     def sample_params(self, key):
-        """One draw of each law, at its path in the problem's tree and at every other path of a part two roles hold (empty when nothing is drawn)."""
+        """One draw of each law, at its path in the problem's tree (empty when nothing is drawn)."""
         return law_draws(self.distributions, self.parts_view(), key)
 
     def transition(self, x, u, k, params=None):

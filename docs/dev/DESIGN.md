@@ -482,13 +482,16 @@ One model for every object, in seven rules:
    and a sum, with no numbers of their own, assemble the view from their parts at each read.
    A subsystem is added to a diagram once, a cost to a sum once.
    A part two holders of a tree hold (a car that is the plant and a limit's system; a track a
-   law and a cost both read) is read at its first path: under the plant when the plant holds
-   it, else in the order cost, sets, then the loop's other blocks. Its other paths follow it:
-   an item edit of a deep copy of the tree lands at every path, and a tool copies the first
-   path into the others before its equations run; a tool's `shared_params` maps each other
-   path of a shared part to its first path. `wrt`, `bounds`, a law and an MPC port name
-   the first path. `jax.grad` gives the part's derivative at its first path and 0 at the others. A part
-   that should differ is a copy: `OutputField(copy.deepcopy(car), …)`.
+   law and a cost both read) is one dict at every path, in the live objects and in every
+   tool's tree (`ParamTree`, `core/params.py`): every path to a number is that number. An
+   edit, a law, an MPC port or `wrt` at `plant.k` or at `U.field.k` acts on the one number
+   (`bounds` name it as `wrt` does), and naming it twice in one list is refused
+   (`require_named_once`). Every tree
+   function keeps the dict one (`with_leaf`, `merge_tree`, `merge_known`, `map_leaves`,
+   `copy.deepcopy`), and JAX reads a `ParamTree` with each number once, so `jax.grad` gives
+   the number's derivative, read the same at every path. A tree is rebuilt through these
+   functions, never by a hand-written walk, which would split the dict. A part that should
+   differ is a copy: `OutputField(copy.deepcopy(car), …)`.
 3. **Structure is the constructor's**: sizes, ports, a method, a clock, a part's key, a
    leaf's name, which spread a Gaussian takes (`std` or `cov`), which bounds a field set has,
    which part a holder holds.
@@ -501,19 +504,24 @@ One model for every object, in seven rules:
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
-   initial`, `Optimizer.solve`). Nothing merges anywhere: a tool's tie of a shared part
-   (rule 2) copies a tree into itself; it is not a merge. A one-off
+   initial`, `Optimizer.solve`). Nothing merges anywhere. A one-off
    tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
    p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
    that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
-   that does not care edits the problem and calls `planner.solve()`. A copy of an object at
+   that does not care edits the problem and calls `planner.solve()`. On a problem with a law
+   on the plant, the planner's tree holds the plant at the law's mean wherever the plant is
+   held, so a role that holds the plant (a limit on its output) is the planner's copy there,
+   not the problem's dict: edit a deep copy and pass it to `solve(params=)`. A copy of an object at
    other numbers is Python's own, `copy.deepcopy(plant)` then the edit; there is no copying
    verb.
 5. **A tree that crosses a boundary is checked** against the structure it enters (`checked`,
    `require_complete` in `core/params.py`): a tool's `params=`, a composite's assignment. An
    unknown key, a missing one, a subtree for a leaf or a leaf of another shape raises, naming
-   the known entries; a distribution standing where a number goes is not shape-checked. The
-   bare item write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
+   the known entries; a distribution standing where a number goes is not shape-checked. A
+   part the structure holds at two paths is given as one dict: given as two (a tree read back
+   from a file, a plain dict a JAX transform flattened), it is refused, so a tree comes from
+   the tool's own, edited, and a JAX transform takes the tool's `ParamTree`. The bare item
+   write on a leaf (`plant.params["mass"] = 2.0`) is a dict write, unchecked.
 6. **A tool snapshots at build**: `tool.params` is what `params=None` runs on (the compiled
    evaluators, the `Simulator`, the problem evaluator, the planner's compiled face, the
    `Optimizer`), and reading it gives a copy, so an edit of it never changes the tool (whose

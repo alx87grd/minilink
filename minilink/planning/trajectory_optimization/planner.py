@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from minilink.core.backends import BACKEND_NUMPY
-from minilink.core.params import checked
+from minilink.core.params import ParamTree, checked
 from minilink.core.reporting import (
     DISP_RULE_DIV,
     DISP_RULE_MAIN,
@@ -157,11 +157,13 @@ class TrajectoryOptimizationPlanner(Planner):
         """
         method = self.method_numbers
 
-        return {
-            **self.transcription.program_params(self.problem),
-            "method": method,
-            "seed": None,
-        }
+        return ParamTree(
+            {
+                **self.transcription.program_params(self.problem),
+                "method": method,
+                "seed": None,
+            }
+        )
 
     def compile(self, backend=None):
         """
@@ -672,9 +674,9 @@ def planner_parts(params):
     """``(problem, method)``: a planner's tree split into the problem's leaves and the method's numbers (the seed dropped: a gradient method draws nothing)."""
     if not params:
         return params, None
-    problem = {
-        key: value for key, value in params.items() if key not in ("method", "seed")
-    }
+    problem = ParamTree(
+        {key: value for key, value in params.items() if key not in ("method", "seed")}
+    )
 
     return problem, params.get("method")
 
