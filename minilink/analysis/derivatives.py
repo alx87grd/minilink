@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from minilink.core.backends import require_jax
-from minilink.core.params import map_leaves
+from minilink.core.params import float_leaves
 
 ###############################################################################
 # Public API
@@ -74,7 +74,7 @@ def jacobian(
     # d(of)/d(wrt) at the point: exact under JAX, central differences otherwise
     J = jacobian_with_fd_fallback(sys, of, wrt, (x_bar, u_bar, t, params), method, eps)
 
-    return as_numpy(J)
+    return float_leaves(J)
 
 
 ###############################################################################
@@ -159,11 +159,6 @@ def is_tracing_error(exc):
     jax = require_jax()
 
     return isinstance(exc, jax.errors.JAXTypeError)
-
-
-def as_numpy(value):
-    """NumPy float arrays all the way down (dict trees included, a part held twice one dict)."""
-    return map_leaves(lambda leaf: np.asarray(leaf, dtype=float), value)
 
 
 if __name__ == "__main__":

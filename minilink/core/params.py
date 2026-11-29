@@ -101,10 +101,6 @@ def own_params(
     return OwnParams(get, set_, doc=doc)
 
 
-class OwnParams(property):
-    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
-
-
 def param_view(key):
     """An attribute that reads and writes ``self.params[key]``: a view of the one home of the number."""
 
@@ -141,7 +137,7 @@ def held_params(
         if tree is None:
             self.__dict__["params"] = ParamTree(value)
             return
-        route_tree(tree, value, self.param_parts())
+        route_tree(tree, assigned_tree(value, tree), self.param_parts())
 
     return property(get, set_, doc=doc)
 
@@ -192,14 +188,17 @@ def member_keys(members) -> list:
 
 
 def split_path(path):
-    """A dotted path (``"controller.Kp"``; a nested box ``"plant/motor.R"``) as its keys."""
+    """A path as its keys: a dotted string (``"controller.Kp"``; a nested box ``"plant/motor.R"``) split, a sequence of keys as it is."""
+    if not isinstance(path, str):
+        return list(path)
+
     return path.replace("/", ".").split(".")
 
 
 def lookup(tree, path):
     """The leaf of ``tree`` at ``path`` (a dotted string or a sequence of keys); refuse a path that names none."""
     node = tree
-    for depth, part in enumerate(split_path(path) if isinstance(path, str) else path):
+    for depth, part in enumerate(split_path(path)):
         require_entry(node, part, path, depth)
         node = node[part]
 
@@ -362,7 +361,7 @@ def assigned_tree(value, tree):
     return detached(value, tree)
 
 
-def require_complete(tree, reference, path=(), checked_parts=None):
+def require_complete(tree, reference):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -373,42 +372,46 @@ def require_complete(tree, reference, path=(), checked_parts=None):
     shape-checked. A part ``reference`` holds at two paths is given as one
     dict, and checked once: given as two dicts, it is refused.
     """
-    if isinstance(reference, dict):
-        if not isinstance(tree, dict):
-            raise ValueError(
-                f"{where_of(path)} is a subtree: give a dict of its entries, got "
-                f"{type(tree).__name__}"
-            )
-        checked_parts = {} if checked_parts is None else checked_parts
-        if reference and id(reference) in checked_parts:
-            first, first_at = checked_parts[id(reference)]
-            require_one_dict(tree, first, path, first_at)
-            return
-        checked_parts[id(reference)] = (tree, path)
-        unknown = [key for key in tree if key not in reference]
-        missing = [key for key in reference if key not in tree]
-        if unknown or missing:
-            raise ValueError(
-                f"{where_of(path)} is a complete tree: "
-                + "; ".join(
-                    f"{label} {keys}"
-                    for label, keys in (("unknown", unknown), ("missing", missing))
-                    if keys
+    checked_parts = {}
+
+    def walk(tree, reference, path):
+        if isinstance(reference, dict):
+            if not isinstance(tree, dict):
+                raise ValueError(
+                    f"{where_of(path)} is a subtree: give a dict of its entries, got "
+                    f"{type(tree).__name__}"
                 )
-                + f"; the known entries are {list(reference)} (a tree at other numbers "
-                "is the tool's own, edited: p = tool.params, a copy on a tool)"
+            if reference and id(reference) in checked_parts:
+                first, first_at = checked_parts[id(reference)]
+                require_one_dict(tree, first, path, first_at)
+                return
+            checked_parts[id(reference)] = (tree, path)
+            unknown = [key for key in tree if key not in reference]
+            missing = [key for key in reference if key not in tree]
+            if unknown or missing:
+                raise ValueError(
+                    f"{where_of(path)} is a complete tree: "
+                    + "; ".join(
+                        f"{label} {keys}"
+                        for label, keys in (("unknown", unknown), ("missing", missing))
+                        if keys
+                    )
+                    + f"; the known entries are {list(reference)} (a tree at other numbers "
+                    "is the tool's own, edited: p = tool.params, a copy on a tool)"
+                )
+            for key, value in tree.items():
+                walk(value, reference[key], (*path, key))
+            return
+        if isinstance(tree, dict):
+            raise ValueError(f"{where_of(path)} is a leaf, got a dict")
+        if tree is None or reference is None or is_law(tree) or is_law(reference):
+            return
+        if np.shape(tree) != np.shape(reference):
+            raise ValueError(
+                f"{where_of(path)} has shape {np.shape(reference)}, got {np.shape(tree)}"
             )
-        for key, value in tree.items():
-            require_complete(value, reference[key], (*path, key), checked_parts)
-        return
-    if isinstance(tree, dict):
-        raise ValueError(f"{where_of(path)} is a leaf, got a dict")
-    if tree is None or reference is None or is_law(tree) or is_law(reference):
-        return
-    if np.shape(tree) != np.shape(reference):
-        raise ValueError(
-            f"{where_of(path)} has shape {np.shape(reference)}, got {np.shape(tree)}"
-        )
+
+    walk(tree, reference, ())
 
 
 # Leaves
@@ -473,7 +476,7 @@ def map_leaves(fn, tree, *others):
     return walk(tree, others)
 
 
-def canonical_tree(tree, reference, memo=None):
+def canonical_tree(tree, reference):
     """
     ``tree`` with each leaf in the dtype and shape of the leaf at its path in ``reference``: one trace for every value.
 
@@ -486,24 +489,28 @@ def canonical_tree(tree, reference, memo=None):
     """
     if not isinstance(tree, dict):
         return canonical_leaf(tree, reference)
-    memo = {} if memo is None else memo
-    pair = (id(tree), id(reference))
-    if pair not in memo:
-        own = reference if isinstance(reference, dict) else {}
+    memo = {}
 
-        # In the reference's key order: a tree whose keys come reordered is one trace
-        keys = [key for key in own if key in tree]
-        keys += [key for key in tree if key not in own]
-        converted = ParamTree()
-        for key in keys:
-            value = tree[key]
-            if isinstance(value, dict):
-                converted[key] = canonical_tree(value, own.get(key), memo)
-            else:
-                converted[key] = canonical_leaf(value, own.get(key))
-        memo[pair] = converted
+    def walk(tree, reference):
+        pair = (id(tree), id(reference))
+        if pair not in memo:
+            own = reference if isinstance(reference, dict) else {}
 
-    return memo[pair]
+            # In the reference's key order: a tree whose keys come reordered is one
+            # trace
+            keys = [key for key in own if key in tree]
+            keys += [key for key in tree if key not in own]
+            converted = ParamTree()
+            for key in keys:
+                value = tree[key]
+                if isinstance(value, dict):
+                    converted[key] = walk(value, own.get(key))
+                else:
+                    converted[key] = canonical_leaf(value, own.get(key))
+            memo[pair] = converted
+        return memo[pair]
+
+    return walk(tree, reference)
 
 
 def tree_digest(tree) -> bytes:
@@ -631,6 +638,31 @@ class ParamBranch:
         return ParamTree({key: entries.get(key) for key in keys})
 
 
+def route_tree(tree, value, parts):
+    """
+    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
+
+    The tree given is checked complete and detached (:func:`assigned_tree`):
+    a part that holds its own tree takes its entry whole, a
+    composite part routes its entry itself, an own number is written in place.
+    """
+    for key, entry in value.items():
+        part = parts.get(key)
+        if isinstance(part, dict):
+            route_tree(tree[key], entry, part)
+        elif part is not None:
+            # An empty entry moves nothing in a part that holds its own tree: a part
+            # with no numbers (a user's frozen field) is never written
+            if entry or not holds_own_tree(part):
+                part.params = entry
+        else:
+            tree[key] = entry
+
+
+class OwnParams(property):
+    """The ``params`` property of a base class (:func:`own_params`): an assignment declares the object's tree anew, written in place."""
+
+
 def holds_own_tree(obj) -> bool:
     """
     Whether assigning ``obj.params`` declares its tree whole, written in place: a leaf's own dict, not a composite's routing.
@@ -644,29 +676,6 @@ def holds_own_tree(obj) -> bool:
         return holds_own_tree(getattr(obj, descriptor.attribute))
 
     return descriptor is None or isinstance(descriptor, OwnParams)
-
-
-def route_tree(tree, value, parts, path=()):
-    """
-    Route ``value`` into the held ``tree``: each part's entry to the part, each own number in place.
-
-    The tree given is complete (:func:`require_complete`, checked before the
-    first write): a part that holds its own tree takes its entry whole, a
-    composite part routes its entry itself, an own number is written in place.
-    """
-    if not path:
-        value = assigned_tree(value, tree)
-    for key, entry in value.items():
-        part = parts.get(key)
-        if isinstance(part, dict):
-            route_tree(tree[key], entry, part, (*path, key))
-        elif part is not None:
-            # An empty entry moves nothing in a part that holds its own tree: a part
-            # with no numbers (a user's frozen field) is never written
-            if entry or not holds_own_tree(part):
-                part.params = entry
-        else:
-            tree[key] = entry
 
 
 def write_in_place(own, value):
@@ -754,7 +763,7 @@ def path_to(node, holder, last):
 
 def holder_of(tree, path):
     """``(holder, key)``: the dict of ``tree`` that holds the entry at ``path``, and the entry's key."""
-    *keys, last = split_path(path) if isinstance(path, str) else path
+    *keys, last = split_path(path)
     holder = tree
     for depth, key in enumerate(keys):
         require_entry(holder, key, path, depth)
@@ -768,7 +777,7 @@ def require_entry(node, key, path, depth):
     """Refuse a path whose key at ``depth`` is not an entry of ``node``, naming the path and the entries there."""
     if isinstance(node, dict) and key in node:
         return
-    keys = split_path(path) if isinstance(path, str) else list(path)
+    keys = split_path(path)
     at = ".".join(map(str, keys[:depth])) or "the root"
     known = list(node) if isinstance(node, dict) else "a number, no entries"
 
