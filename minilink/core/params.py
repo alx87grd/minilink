@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import sys
 from dataclasses import dataclass
 
 import numpy as np
@@ -254,7 +255,10 @@ def rebuilt(tree, replaced):
     def walk(node):
         if not isinstance(node, dict):
             return node
+        if memo.get(id(node), False) is None:
+            require_no_cycle()
         if id(node) not in memo:
+            memo[id(node)] = None
             base = replaced.get(id(node), node)
             children = {key: walk(value) for key, value in base.items()}
             same = base is node and all(children[key] is node[key] for key in node)
@@ -270,10 +274,8 @@ def require_named_once(tree, paths):
     """Refuse two paths of ``paths`` that reach one number or one part: a part held at two paths is named once."""
     seen = {}
     for path in paths:
-        holder, last = holder_of(tree, path)
-        target = holder[last]
         name = path if isinstance(path, str) else ".".join(path)
-        number = id(target) if isinstance(target, dict) else (id(holder), last)
+        number = number_of(tree, path)
         if number in seen:
             raise ValueError(
                 f"{name!r} and {seen[number]!r} are one number: the part that holds "
@@ -352,7 +354,10 @@ def map_leaves(fn, tree, *others):
     def walk(node, *rest):
         if not isinstance(node, dict):
             return fn(node, *rest)
+        if memo.get(id(node), False) is None:
+            require_no_cycle()
         if id(node) not in memo:
+            memo[id(node)] = None
             memo[id(node)] = ParamTree(
                 {
                     key: walk(value, *(other[key] for other in rest))
@@ -420,9 +425,14 @@ def require_complete(tree, reference, path=(), checked_parts=None):
         missing = [key for key in reference if key not in tree]
         if unknown or missing:
             raise ValueError(
-                f"{where} is a complete tree: unknown {unknown}, missing {missing}; "
-                f"the known entries are {list(reference)} (a tree at other numbers is "
-                "the tool's own, edited: p = tool.params, a copy on a tool)"
+                f"{where} is a complete tree: "
+                + "; ".join(
+                    f"{label} {keys}"
+                    for label, keys in (("unknown", unknown), ("missing", missing))
+                    if keys
+                )
+                + f"; the known entries are {list(reference)} (a tree at other numbers "
+                "is the tool's own, edited: p = tool.params, a copy on a tool)"
             )
         for key, value in tree.items():
             require_complete(value, reference[key], (*path, key), checked_parts)
@@ -553,7 +563,20 @@ def register_param_tree(jax):
 
         return build(structure)
 
-    jax.tree_util.register_pytree_node(ParamTree, flatten_tree, unflatten_tree)
+    # Registered once: at this module's import when JAX was loaded first, else when
+    # minilink loads JAX
+    try:
+        jax.tree_util.register_pytree_node(ParamTree, flatten_tree, unflatten_tree)
+    except ValueError:
+        return
+
+
+def number_of(tree, path):
+    """What ``path`` names, by identity: a part's dict, or a number as its holding dict and key (the same at every path that reaches it)."""
+    holder, last = holder_of(tree, path)
+    target = holder[last]
+
+    return id(target) if isinstance(target, dict) else (id(holder), last)
 
 
 def holder_of(tree, path):
@@ -603,6 +626,14 @@ def merged_once(tree, override, checked_keys):
     merge(tree, override, ())
 
     return rebuilt(tree, merged)
+
+
+def require_no_cycle():
+    """Refuse a parameter tree that holds itself: a dict met again inside its own walk."""
+    raise ValueError(
+        "a parameter tree holds itself (a dict inside its own entries): a tree of "
+        "numbers is nested dicts without cycles"
+    )
 
 
 def require_one_dict(path, first_path):
@@ -734,3 +765,9 @@ def require_same_shape(key, value, node):
             f"params[{key!r}] has shape {expected}, got {shape}: a value may change, "
             "its shape is the program's structure"
         )
+
+
+# JAX already loaded (imported before minilink): ParamTree is its pytree from the start,
+# as minilink registers it when it loads JAX itself
+if "jax" in sys.modules:
+    register_param_tree(sys.modules["jax"])

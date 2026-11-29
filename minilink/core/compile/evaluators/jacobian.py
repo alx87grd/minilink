@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from minilink.core.params import flatten, holder_of, set_leaf, with_leaf
+from minilink.core.params import flatten, number_of, set_leaf, with_leaf
 
 ###############################################################################
 # Public API
@@ -286,8 +286,7 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
         # dict), keep the rest fixed; its block is read at every path that reaches it
         numbers = {}
         for path, leaf in _float_leaves(params):
-            holder, key = holder_of(params, path)
-            numbers.setdefault((id(holder), key), (leaf, []))[1].append(path)
+            numbers.setdefault(number_of(params, path), (leaf, []))[1].append(path)
         values = [jnp.asarray(leaf, dtype=float) for leaf, _ in numbers.values()]
 
         def with_leaves(new_values):
