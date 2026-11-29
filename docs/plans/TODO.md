@@ -136,9 +136,8 @@ mechanical names (S32, §2). What is left:
 - [ ] **One home for each shared number** (A6; in review on `dev-one-dict`): a part two
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
-  path to a number is that number; [shared-parameters.md](shared-parameters.md). Done when
-  the gates pass on the branch and DESIGN's rules 2, 3, 4 and 5 say so (written); open on
-  the branch: the regression gates, the demos and the workbench supervisor run.
+  path to a number is that number; [shared-parameters.md](shared-parameters.md) (its §7 the
+  status). Done when the maintainer merges it.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).

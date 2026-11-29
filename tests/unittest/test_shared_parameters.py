@@ -896,9 +896,10 @@ def test_a_parameter_jacobian_reads_the_shared_number_once(backend):
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
-def test_simulator_and_evaluator_param_tree_shares_dict_and_refuses_split(backend):
+def test_a_simulators_tree_holds_a_shared_spring_once(backend):
     from minilink.simulation.simulator import Simulator
 
+    # A law and a cart holding one spring, simulated
     spring = {"k": 1.0}
     cart = SpringCart(spring)
     cart.x0 = np.array([1.0, 0.0])
@@ -907,6 +908,7 @@ def test_simulator_and_evaluator_param_tree_shares_dict_and_refuses_split(backen
         loop, x0=np.array([1.0, 0.0]), tf=1.0, dt=0.001, solver="rk4", backend=backend
     )
 
+    # The tree holds the spring once: an edit at the plant reaches the law, ẍ = −2 k x
     p = sim.params
     assert isinstance(p, ParamTree)
     assert p["controller"]["spring"] is p["plant"]["spring"]
@@ -915,6 +917,7 @@ def test_simulator_and_evaluator_param_tree_shares_dict_and_refuses_split(backen
     traj = sim.solve(params=p)
     np.testing.assert_allclose(traj.x[0, -1], np.cos(2.0), atol=1e-4)
 
+    # The spring given as two dicts: refused
     bad = copy.deepcopy(sim.params)
     bad["controller"]["spring"] = {"k": 2.0}
     with pytest.raises(ValueError, match="one dict"):
@@ -923,17 +926,19 @@ def test_simulator_and_evaluator_param_tree_shares_dict_and_refuses_split(backen
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_evaluator_jax_grad_and_rollout_batch_share_one_dict():
+def test_a_compiled_evaluators_gradient_and_family_read_the_spring_once():
     jax = pytest.importorskip("jax")
     spring = {"k": 1.0}
     loop = SpringLaw(spring) @ SpringCart(spring)
     ev = loop.compile(backend="jax")
     x = np.array([1.0, 0.0])
 
+    # ∂ẍ/∂k = −2 x: the total, read at either path
     g = jax.grad(lambda p: ev.f(x, np.zeros(0), 0.0, p)[1])(ev.params)
     np.testing.assert_allclose(g["plant"]["spring"]["k"], -2.0)
     assert g["controller"]["spring"] is g["plant"]["spring"]
 
+    # A family on k: each member's spring one dict, x(1) = cos(√(2k))
     ks = np.array([0.5, 2.0])
     xs = ev.rollout_batch(
         np.tile(x, (2, 1)),
@@ -947,7 +952,7 @@ def test_evaluator_jax_grad_and_rollout_batch_share_one_dict():
 
 @pytest.mark.optional
 @pytest.mark.jax
-def test_stochastic_planner_solve_with_explicit_params_keeps_edited_plant():
+def test_a_random_problems_solve_at_an_edited_tree_plans_on_the_edit():
     pytest.importorskip("jax")
     from minilink.planning.trajectory_optimization.planner import (
         TrajectoryOptimizationPlanner,
@@ -957,6 +962,7 @@ def test_stochastic_planner_solve_with_explicit_params_keeps_edited_plant():
     planner = TrajectoryOptimizationPlanner(
         problem, n_steps=5, backend="jax", options={"maxiter": 10}
     )
+    # m set by hand drops its law: the plan is the deterministic problem's at the edit
     p = copy.deepcopy(planner.params)
     p["plant"]["m"] = 2.0
     p["plant"]["k"] = 3.0
@@ -968,7 +974,8 @@ def test_stochastic_planner_solve_with_explicit_params_keeps_edited_plant():
     np.testing.assert_allclose(sol.trajectory.x, det_sol.trajectory.x, atol=1e-6)
 
 
-def test_tunes_failure_cost_accepts_slash_separator():
+def test_a_tuned_number_named_with_slashes_moves_the_failure_charge():
+    # A nested box's path written "plant/k" is the path "plant.k"
     J = cart_evaluator(cart_problem(penalize_failure=True), backend="numpy")
     z = np.array([3.0])
     np.testing.assert_allclose(
