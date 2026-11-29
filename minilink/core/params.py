@@ -41,10 +41,13 @@ class ParamTree(dict):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        register_with_loaded_jax()
 
-        # JAX loaded after this module and before minilink loads it: known on first build
-        if not ParamTree.registered and sys.modules.get("jax") is not None:
-            register_param_tree(sys.modules["jax"])
+    def __reduce_ex__(self, protocol):
+        # A tree built before JAX loaded, copied after: the copy is JAX's pytree
+        register_with_loaded_jax()
+
+        return super().__reduce_ex__(protocol)
 
 
 @dataclass(frozen=True)
@@ -564,6 +567,21 @@ def tree_digest(tree) -> bytes:
 ###############################################################################
 
 
+def register_with_loaded_jax():
+    """
+    Register :class:`ParamTree` with JAX once JAX is loaded: the one entry to the registration.
+
+    Called when minilink loads JAX, at this module's import, and when a tree
+    is built or copied, so a tree built before the user imported JAX is JAX's
+    pytree once copied (``copy.deepcopy(tool.params)``).
+    """
+    jax = sys.modules.get("jax")
+    if ParamTree.registered or jax is None:
+        return
+
+    register_param_tree(jax)
+
+
 def register_param_tree(jax):
     """
     Register :class:`ParamTree` as a JAX pytree: its distinct numbers are its leaves, each named by its path, its shared dicts its structure.
@@ -623,8 +641,8 @@ def register_param_tree(jax):
     def flatten_branch_with_keys(node):
         return keyed(node.kept), (node.keys, tuple(node.kept))
 
-    # Registered once: at this module's import when JAX was loaded first, else when
-    # minilink loads JAX
+    # Registered once, through register_with_loaded_jax; a module reloaded finds the
+    # types JAX already knows
     ParamTree.registered = True
     register = jax.tree_util.register_pytree_with_keys
     try:
@@ -783,10 +801,16 @@ def require_one_dict(given, first, path, first_path):
     if given is first:
         return
 
+    other = ".".join(map(str, path))
+    first = ".".join(map(str, first_path))
+    item = "p" + "".join(f"[{key!r}]" for key in first_path)
+
     raise ValueError(
-        f"{'.'.join(path)!r} and {'.'.join(first_path)!r} hold one part, given here as "
-        "two dicts: pass the tool's own tree, edited (p = copy.deepcopy(tool.params)), "
-        "where the part is one dict"
+        f"{other!r} and {first!r} hold one part, given here as two dicts: a dict set "
+        f"at one path (write into the part instead, {item}[key] = value), a plain "
+        "dict through a JAX transform (transform the tool's own tree, a ParamTree), "
+        "or a tree read back from a file (write its numbers into a copy of the "
+        "tool's own tree, p = copy.deepcopy(tool.params))"
     )
 
 
@@ -912,7 +936,5 @@ def require_same_shape(key, value, node):
         )
 
 
-# JAX already loaded (imported before minilink): ParamTree is its pytree from the start,
-# as minilink registers it when it loads JAX itself
-if sys.modules.get("jax") is not None:
-    register_param_tree(sys.modules["jax"])
+# JAX already loaded (imported before minilink): ParamTree is its pytree from the start
+register_with_loaded_jax()

@@ -153,7 +153,10 @@ class TrajectoryOptimizationPlanner(Planner):
         sets the program reads; ``"method"`` the method's numbers (a native
         law's learning rate and moments, ``{}`` for a host method, whose name
         and tolerances are structure); ``"seed"`` ``None`` (a gradient method
-        draws nothing).
+        draws nothing). The parts are the problem's own dicts, except on a
+        problem with a law on the plant: the plant is then a copy at its design
+        point (each law at its mean), wherever a part holds it, and an edit of
+        that copy changes this tree, not the problem.
         """
         method = self.method_numbers
 

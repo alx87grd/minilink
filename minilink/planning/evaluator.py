@@ -27,6 +27,7 @@ from minilink.core.params import (
     lookup,
     map_leaves,
     merge_tree,
+    number_of,
     path_in,
     require_complete,
     require_named_once,
@@ -1269,9 +1270,7 @@ def box_of(bounds, wrt, base):
     if not bounds:
         return None, None
 
-    unknown = sorted(set(bounds) - set(wrt))
-    if unknown:
-        raise ValueError(f"bounds name {unknown}, which are not in wrt={list(wrt)}")
+    require_bounds_in_wrt(bounds, wrt, base)
 
     lower, upper = [], []
     for path in wrt:
@@ -1283,6 +1282,23 @@ def box_of(bounds, wrt, base):
         upper.append(np.full(size, np.inf) if hi is None else np.broadcast_to(hi, size))
 
     return np.concatenate(lower).astype(float), np.concatenate(upper).astype(float)
+
+
+def require_bounds_in_wrt(bounds, wrt, base):
+    """Refuse a bound on a path ``wrt`` does not name, naming the ``wrt`` path of the same number when it reaches one."""
+    unknown = sorted(set(bounds) - set(wrt))
+    if not unknown:
+        return
+    tuned = {number_of(base, path): path for path in wrt}
+    for path in unknown:
+        same = tuned.get(number_of(base, path))
+        if same is not None:
+            raise ValueError(
+                f"bounds name {path!r}, the number wrt names {same!r}: bound it as "
+                f"{same!r}"
+            )
+
+    raise ValueError(f"bounds name {unknown}, which are not in wrt={list(wrt)}")
 
 
 def warn_if_infinite(J0, problem):

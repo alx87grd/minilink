@@ -246,8 +246,8 @@ def register_jax_pytrees() -> None:
     import jax
 
     # A real cycle: the trajectory module imports this one
-    from minilink.core.params import register_param_tree
+    from minilink.core.params import register_with_loaded_jax
     from minilink.core.trajectory import register_trajectory_pytree
 
     register_trajectory_pytree(jax)
-    register_param_tree(jax)
+    register_with_loaded_jax()
