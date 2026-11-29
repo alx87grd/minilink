@@ -16,13 +16,13 @@ from minilink.planning.planner import (
     host_copy,
     host_tree,
     open_loop_controller_of,
+    planner_tree_parts,
     problem_with,
 )
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
 )
-from minilink.planning.trajectory_optimization.planner import planner_parts
 
 ###############################################################################
 # Public API
@@ -157,7 +157,7 @@ class CompiledTrajectoryPlanner:
         parameters: the values rebuild it on a copy of the problem.
         """
         tree = self.merged(params)
-        problem_params, _ = planner_parts(tree)
+        problem_params, _, _ = planner_tree_parts(tree)
         numbers = {"method": tree["method"]}
         z_start = self.initial(params) if z0 is None else z0
         z_dec0 = z_start[:-1]
@@ -302,7 +302,7 @@ class CompiledTrajectoryPlanner:
         else:
             evaluator = self.optimizer.program_evaluator
             tree = None if params is None else self.merged(params)
-            evaluator.bind(planner_parts(tree)[0])
+            evaluator.bind(planner_tree_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)
         tol = float(self.planner.feasibility_tol)
         feasible = bool(
@@ -372,7 +372,7 @@ class CompiledTrajectoryPlanner:
     def problem_at(self, params):
         """A copy of the problem holding the compiled tree with ``params`` merged over it (its parts copied): the face's values, never a later edit of the problem's."""
 
-        problem_params, _ = planner_parts(self.merged(params))
+        problem_params, _, _ = planner_tree_parts(self.merged(params))
 
         return problem_with(self.problem, host_tree(problem_params), self.defaults)
 

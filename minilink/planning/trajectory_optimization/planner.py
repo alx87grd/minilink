@@ -36,6 +36,7 @@ from minilink.planning.planner import (
     host_tree,
     open_loop_controller_of,
     planner_evidence,
+    planner_tree_parts,
     problem_with,
 )
 from minilink.planning.problems import PlanningProblem, require_cost
@@ -217,7 +218,7 @@ class TrajectoryOptimizationPlanner(Planner):
         production solves).
         """
         tree = self.params if params is None else checked(params, self.params)
-        problem_params, method = planner_parts(None if params is None else tree)
+        problem_params, method, _ = planner_tree_parts(None if params is None else tree)
         problem = problem_with(self.problem, host_tree(problem_params), self.params)
 
         return self.solve_on(
@@ -671,17 +672,6 @@ def warm_bound_form(optimizer) -> None:
     warm = getattr(optimizer.program_evaluator, "warm", None)
     if warm is not None:
         warm()
-
-
-def planner_parts(params):
-    """``(problem, method)``: a planner's tree split into the problem's leaves and the method's numbers (the seed dropped: a gradient method draws nothing)."""
-    if not params:
-        return params, None
-    problem = ParamTree(
-        {key: value for key, value in params.items() if key not in ("method", "seed")}
-    )
-
-    return problem, params.get("method")
 
 
 ###############################################################################

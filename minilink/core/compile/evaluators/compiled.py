@@ -82,7 +82,7 @@ class CompiledMethod:
     def checked_on_numpy(self, bound, evaluator):
         """The NumPy method itself, or, when the compiled tree shares a part, the method behind the check of a given tree."""
         names = [name for name, _ in self.arguments]
-        if "params" not in names or not evaluator.pairs_held_twice():
+        if "params" not in names or not evaluator.pairs_held_twice:
             return bound
         index = names.index("params")
 
