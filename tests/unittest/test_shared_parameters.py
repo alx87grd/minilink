@@ -1090,3 +1090,41 @@ def test_every_evaluator_verb_refuses_a_shared_part_given_as_two_dicts(backend):
         call(evaluator.params)
         with pytest.raises(ValueError, match="hold one part"):
             call(split)
+
+
+class Damped(DynamicSystem):
+    """``ẍ = −k x − w · x``: a family on ``k`` beside a vector leaf ``w``."""
+
+    def __init__(self):
+        super().__init__(state_dim=2, input_dim=1, output_dim=2)
+        self.params = {"w": np.array([1.0, 0.5]), "k": 1.0}
+
+    def f(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(x, u)
+
+        k = params["k"]
+        w = params["w"]
+
+        ddx = -k * x[0] - xp.sum(w * x)
+        dx = xp.stack([x[1], ddx])
+
+        return dx
+
+
+@pytest.mark.optional
+@pytest.mark.jax
+def test_a_family_finds_its_batch_axis_by_path_in_any_key_order():
+    pytest.importorskip("jax")
+    evaluator = Damped().compile(backend="jax")
+    x0s = np.tile([1.0, 0.0], (2, 1))
+    ks = np.array([1.0, 4.0])
+
+    # The family on k, the tree's keys in another order than the compiled one
+    given = {"k": ks, "w": np.array([1.0, 0.5])}
+    xs = evaluator.rollout_batch(x0s, n_steps=50, dt=0.01, params=given)
+    for i, k in enumerate(ks):
+        single = evaluator.rollout(
+            x0s[i], np.zeros((50, 1)), 0.0, 0.01, {"w": given["w"], "k": float(k)}
+        )
+        np.testing.assert_allclose(np.asarray(xs[i]), np.asarray(single), atol=1e-12)
