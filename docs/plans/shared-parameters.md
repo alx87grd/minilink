@@ -99,7 +99,7 @@ each reproduced finding fixed with a test that fails before it.
   alternative threads a tree through RRT* and the extender's public `propose`).
 - Left to the maintainer: whether an assignment can tie two objects to one part
   (QUESTIONS, "Can an assignment tie two objects to one part?"); one path format in every
-  refusal (`merge_known`'s messages name the last key only).
+  refusal (`merge_known`'s messages name the last key only, TODO A6.17).
 
 ## 8. Status
 
@@ -111,8 +111,49 @@ loop's timings within noise.
 
 A review of the landed system (2026-11-29, three independent reviewers) left fourteen rows
 (A6.1–A6.14: four silent wrong numbers, two regressions, the small JAX call's speed, the
-messages, the simplifications) and two asks (A6.15, A6.16). The fourteen are fixed on
-`dev-alex`, each fix with a test that fails before it, the
-seeded baseline byte-identical through the refactors; `J(q)` on JAX returns within 5% of
-16cce89b (229 µs against 219 µs, Pendulum, warm, the median of nine alternated runs on a
-4-core cloud machine). This document is deleted when the work merges into `dev`.
+messages, the simplifications) and two asks (A6.15, A6.16). The fourteen, and the six
+review rounds after them (§7), are on `dev-alex`, each fix with a test that fails before it,
+the seeded baseline byte-identical through the refactors. On the last commit of the run:
+the unit suite fails only `dev-alex`'s five examples-move tests, and the regression gates
+with the CI flags pass. Pendulum on JAX, warm, the median of nine alternated runs on a
+4-core cloud machine, against 16cce89b: `J(q)` 212 µs against 222 µs, `J.merged(q)` 51 µs
+against 50 µs, `ev.f` 43 µs against 39 µs (JAX's flatten of a `ParamTree` in Python, 2 µs
+of a jitted call). This document is deleted when the work merges into `dev`.
+
+## 9. Restarting the work
+
+From `dev-alex`. What is left, in order:
+
+1. **The checks before `dev`** (TODO §1.1, the shared-number row): `pytest --runslow -m
+   slow`; the demo-check bridge with the flagship demos
+   (`tests/unittest/test_demo_check_runners.py --runslow`); the notebook sweep
+   (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
+   branch's minilink; then the merge, once `dev-alex`'s five examples-move failures are
+   fixed.
+2. **The maintainer's answers:** A6.15, A6.16 and A6.17 (TODO, "Rows waiting for the
+   maintainer's go"), and the assignment question in QUESTIONS. Each ruling lands in DESIGN
+   §4 and this document.
+3. **The random plant's evidence** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
+   parameters, beside them.
+
+How the run checked itself, to repeat after any change here:
+
+- **The tests:** `tests/unittest/test_shared_parameters.py` (the cart, whose power limit and
+  cost term hold the plant; the spring two blocks share; the arm whose clearance holds its
+  link lengths), and in `tests/unittest/test_contract.py` the case that every composite's
+  tree is a `ParamTree`.
+- **A seeded baseline** (AGENTS.md, "Behavior-preserving refactor runs"), every number
+  written to JSON and compared byte for byte: the cart evaluator on NumPy and JAX (`J`, the
+  margin, an edit at `U.field.k`, a law on `plant.k` over four trials, the gradient, a
+  program), direct collocation (deterministic and with the law), MPPI with a spring limit,
+  the step problem's draws and judge, the RL environment's step, the simulator and the
+  compiled diagram of the shared spring on both backends (their trees, `f`, the parameter
+  Jacobian), and the native sampled law's run.
+- **The timing:** the three calls above, alternated with 16cce89b in its own worktree, nine
+  times, the median of each side's medians; a single run on a cloud machine moves 20%.
+- **Reviews:** a correctness reviewer reproducing each finding against 16cce89b, and an
+  architecture reviewer against CONSTITUTION and RULES, briefed with the code, never the
+  agent's conclusions. The last rounds found their bugs where a planner meets a random
+  problem (its tree's design point, its seeds): the corner to test first.
+
+The pruned-tree design (§5) is archived under the tag `archive/dev-pruned-tree` (8dae4828).
