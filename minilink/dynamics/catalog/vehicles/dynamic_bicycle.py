@@ -55,8 +55,9 @@ class DynamicBicycle(DynamicSystem):
     (used fraction of each tire's friction ellipse, on the static axle loads), ``imu``
     (specific force at the centre of gravity and yaw rate) and ``ltr`` (the load
     transfer ratios ``LTR_x``, ``LTR_y`` of the rigid car, an output only: the planar
-    equations keep the static loads; see :class:`DrivetrainBicycle`). The wheel rate and the
-    steer are inputs on this rung, so every port but ``speed`` reads them.
+    equations keep the static loads; see :class:`DrivetrainBicycle`). The wheel rate and
+    the steer are inputs on this rung, so every port but ``speed`` reads them: a limit on
+    one is an input set.
     """
 
     params = held_params()
