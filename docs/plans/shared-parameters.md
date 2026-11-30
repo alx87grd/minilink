@@ -112,7 +112,7 @@ loop's timings within noise.
 A review of the landed system (2026-11-29, three independent reviewers) left fourteen rows
 (A6.1–A6.14: four silent wrong numbers, two regressions, the small JAX call's speed, the
 messages, the simplifications) and two asks (A6.15, A6.16). The fourteen are fixed on
-`claude/minilink-shared-params-review-u21um7`, each fix with a test that fails before it, the
+`dev-alex`, each fix with a test that fails before it, the
 seeded baseline byte-identical through the refactors; `J(q)` on JAX returns within 5% of
 16cce89b (229 µs against 219 µs, Pendulum, warm, the median of nine alternated runs on a
 4-core cloud machine). This document is deleted when the work merges into `dev`.
