@@ -147,6 +147,12 @@ mechanical names (S32, §2). What is left:
   - **[ask]** `ParamTree` and `with_leaf` exported, with a documented way to read a saved
     tree back; options: export them, or keep "edit the tool's own tree" the only route
     (A6.16).
+- [ ] **A random plant's evidence** (KNOWN_ISSUES): the planners' `evaluate=True` counts a
+  plant that holds a noise source as stochastic (`planner_evidence` reads
+  `problem.is_stochastic`, which leaves the plant's own sources out), and the trajectory
+  planners and MPPI plan at the noise's mean inside their program while their tree keeps
+  the plant's seeds. Done when `solve(params=copy.deepcopy(planner.params), evaluate=True)`
+  scores as `solve()` does on a random plant.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).

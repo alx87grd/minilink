@@ -30,6 +30,17 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ## Planning
 
+### A random plant's planner evaluates without its noise
+- **Symptom:** on a plant that holds a noise source (a `DiagramSystem` with a `WhiteNoise`
+  block), `planner.solve(evaluate=True, n_trials=4)` raises "a stochastic problem (or a loop
+  with a random block) needs n_trials" on dynamic programming, the tabular learner, LQR and
+  RRT, and the trajectory planners' and MPPI's trees hold the noise's seed `None` (its mean
+  signal), so `solve(params=copy.deepcopy(planner.params), evaluate=True)` scores the copy
+  on other noise than `solve()`'s.
+- **Workaround:** score the controller with `problem.compile(solution.controller)
+  .evaluate(n_trials=4, key=…)`.
+- **Fix:** TODO §1.1, "A random plant's evidence".
+
 ### A NumPy single-shooting plan reports success on incompatible constraints
 - **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
   backend="numpy").solve()` on a cart `m ẍ = u` from rest toward `x̄ = 2` (`J = ‖x − x̄‖²_Q +

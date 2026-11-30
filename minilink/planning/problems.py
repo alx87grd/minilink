@@ -1215,10 +1215,28 @@ def at_design_point(tree, problem):
     and has no law keeps the tree as it is.
     """
     plant = nominal_plant_params(problem)
-    if plant is None:
+    changed = {} if plant is None else entries_changed(plant, problem.sys.params)
+    if not changed:
         return ParamTree(tree)
 
-    return merge_tree(tree, {"plant": plant})
+    return merge_tree(tree, {"plant": changed})
+
+
+def entries_changed(design, own):
+    """The entries of the tree ``design`` that are not ``own``'s, at their paths: a design point merged where it differs, so every other dict stays the part's own."""
+    changed = {}
+    for key, entry in design.items():
+        held = own.get(key)
+        if entry is held:
+            continue
+        if isinstance(entry, dict) and isinstance(held, dict):
+            inner = entries_changed(entry, held)
+            if inner:
+                changed[key] = inner
+        else:
+            changed[key] = entry
+
+    return changed
 
 
 def require_roles(value, view):

@@ -1705,3 +1705,28 @@ def test_a_random_plant_keeps_its_seeds_in_a_planners_tree(law):
     else:
         assert tree["plant"]["plant"] is plant.subsystems["plant"].params
     assert planner_at(planner, copy.deepcopy(tree)).problem.sys.is_random
+
+
+def test_a_trajectory_planners_tree_holds_a_random_plants_blocks_live():
+    from minilink import DiagramSystem, NoisyPendulum, WhiteNoise
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    plant = DiagramSystem()
+    plant.add_subsystem(NoisyPendulum(), "plant")
+    plant.add_subsystem(WhiteNoise(seed=5), "sensor_noise")
+    plant.connect("sensor_noise", "y", "plant", "n")
+    plant.add_input_port("u", dim=1)
+    plant.connect("input", "u", "plant", "u")
+    problem = PlanningProblem(
+        plant,
+        x0=np.array([0.5, 0.0]),
+        cost=QuadraticCost.from_system(plant),
+        horizon=1.0,
+    )
+    tree = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").params
+
+    # The noise at its mean, the pendulum's numbers the problem's own dict
+    assert tree["plant"]["sensor_noise"]["seed"] is None
+    assert tree["plant"]["plant"] is plant.subsystems["plant"].params
