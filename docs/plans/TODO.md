@@ -36,6 +36,7 @@ as the maintainer would and logged in the run's record.
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | `planner.params` a copy on every problem, as every tool's tree | A6.15 | v0.4 | keep the two cases (live, a copy with a law on the plant) or a copy always (§1.1) |
 | `ParamTree` and `with_leaf` public, a saved tree read back | A6.16 | v0.4 | export them with a documented reload, or keep editing the tool's own tree the only route (§1.1) |
+| One path format in every parameter refusal | A6.17 | v0.4 | one set of path-aware checks for `merge_known` and `require_complete` (the merge's messages change), or keep the two (§1.1) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
 | One owner per rule, its two public items | S65 | v0.4 | one set of Monte Carlo defaults for `evaluate` and the planners' evidence; one empty-cache rule for the `compute_*` facades (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
@@ -139,14 +140,23 @@ mechanical names (S32, §2). What is left:
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
   path to a number is that number; [shared-parameters.md](shared-parameters.md). The
-  review's fourteen rows (A6.1–A6.14) and six review rounds landed on `dev-alex`; two
-  asks remain:
+  review's fourteen rows (A6.1–A6.14) and six review rounds landed on `dev-alex`. Done
+  when it merges into `dev`, after the checks the review run left: the slow tests
+  (`pytest --runslow -m slow`), the demo-check bridge with the flagship demos, the notebook
+  sweep, the workbench supervisor scripts, and `dev-alex`'s five examples-move failures
+  (`test_demo_knobs.py`, the document links of `test_repo_contract.py`,
+  `test_teaching_imports.py`) fixed first. The question on assignment and shared parts waits
+  in QUESTIONS ("Can an assignment tie two objects to one part?"). Three asks remain:
   - **[ask]** `planner.params` a copy on every problem, as every other tool's tree (today
     live, a copy only with a law on the plant); options: keep the two cases, or a copy
     always (an in-place edit of `planner.params` no longer changes the problem) (A6.15).
   - **[ask]** `ParamTree` and `with_leaf` exported, with a documented way to read a saved
     tree back; options: export them, or keep "edit the tool's own tree" the only route
     (A6.16).
+  - **[ask]** one path format in every refusal: `merge_known`'s refusals name the last key
+    (`params['k']`), `require_complete`'s the whole path (`params['plant']['k']`); options:
+    one set of path-aware checks for both (about −25 lines, the merge's message texts
+    change), or keep the two (A6.17).
 - [ ] **A random plant's evidence** (KNOWN_ISSUES): the planners' `evaluate=True` counts a
   plant that holds a noise source as stochastic (`planner_evidence` reads
   `problem.is_stochastic`, which leaves the plant's own sources out), and the trajectory
