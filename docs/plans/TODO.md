@@ -139,8 +139,8 @@ mechanical names (S32, §2). What is left:
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
   path to a number is that number; [shared-parameters.md](shared-parameters.md). The
-  review's fourteen rows (A6.1–A6.14) are in review on
-  `claude/minilink-shared-params-review-u21um7`; two asks remain:
+  review's fourteen rows (A6.1–A6.14) and six review rounds landed on `dev-alex`; two
+  asks remain:
   - **[ask]** `planner.params` a copy on every problem, as every other tool's tree (today
     live, a copy only with a law on the plant); options: keep the two cases, or a copy
     always (an in-place edit of `planner.params` no longer changes the problem) (A6.15).
