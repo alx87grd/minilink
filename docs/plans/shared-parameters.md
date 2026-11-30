@@ -156,4 +156,5 @@ How the run checked itself, to repeat after any change here:
   agent's conclusions. The last rounds found their bugs where a planner meets a random
   problem (its tree's design point, its seeds): the corner to test first.
 
-The pruned-tree design (§5) is archived under the tag `archive/dev-pruned-tree` (8dae4828).
+The pruned-tree design (§5) is commit 8dae4828: the branch `dev-pruned-tree`, or once that
+branch is deleted, the annotated tag `archive/dev-pruned-tree` that keeps it.
