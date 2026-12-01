@@ -93,7 +93,8 @@ mechanical names (S32, §2). What is left:
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
    The small rows of §1.1, §1.2, §1.7 and §1.11 are independent and run beside it; one that
-   renames a public name lands before the redraft.
+   renames a public name lands before the redraft. The scoring layer (§1.6, ruled 2026-12-01)
+   is the largest of them: it breaks names, so it is built first, from `dev-alex`.
 6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
    the new names, the PR from `dev` to `main`, `0.4.0`.
 7. **The faces and the MPC protocol** (§1.8, plans as policies, change 3; ruled): additive (no
@@ -156,7 +157,7 @@ mechanical names (S32, §2). What is left:
   while their tree keeps the plant's seeds, so a solve at a copy of the planner's tree is
   scored on other noise. Its other half, the planners' `evaluate=True` reading
   `problem.is_stochastic`, leaves with the option
-  ([problem-compile-layer.md](problem-compile-layer.md) §0). Done when
+  ([problem-compile-layer.md](problem-compile-layer.md) §3, ruling 7). Done when
   `problem.evaluate(planner.solve(params=copy.deepcopy(planner.params)), n_trials=…)` scores
   as `problem.evaluate(planner.solve(), n_trials=…)` does on a random plant.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
@@ -174,7 +175,7 @@ mechanical names (S32, §2). What is left:
   `compute_rollout(n_steps)` has no default length to compute one with. Done when it is ruled
   and built, or dropped. Its other item, the Monte Carlo defaults of `evaluate` and the
   planners' evidence, is superseded: the planners' `evaluate=True` goes
-  ([problem-compile-layer.md](problem-compile-layer.md) §0).
+  ([problem-compile-layer.md](problem-compile-layer.md) §3, ruling 7).
 
 ### 1.3 The draws
 
@@ -194,7 +195,23 @@ No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure
 
 ### 1.6 One score
 
-No open row: the contract is DESIGN §6 (the problem evaluator).
+Design, ruled 2026-12-01: [problem-compile-layer.md](problem-compile-layer.md).
+
+- [ ] **The scoring layer on its two layers**: the problem's verbs return records and its
+  compiled form is only pure functions of one tree, as a system's and a planner's are. In
+  plain words: the random draws become a tree the caller holds
+  (`J.realize(key, n_trials)`, a leaf with one more leading dimension one value per run), so
+  a Monte Carlo run and a hand-made sweep are one call; the tuning program is a verb of the
+  problem (`problem.program(controller, wrt)`) and reads its own answer back
+  (`program.unpack(z)`); a controller's start sits outside its entry of the run's tree
+  (`subsystem_x0`); the live plot is a function of the planning plots; and scoring a
+  solution is an explicit second step (`problem.evaluate(solution)`: the planners'
+  `evaluate=True` and `solution.evaluation` go, the solution carries its step `dt`, a step
+  problem gets `evaluate`). It breaks public names, so it lands before the maintainer's pass
+  over the demos (§1.12). Eight steps, each on a seeded baseline (the plan's §5 and §6).
+  Done when the plan's gates pass on the finished branch, DESIGN §4 and §6 carry the
+  contracts, the README's fourth section is reviewed by the maintainer, and the plan doc is
+  deleted.
 
 ### 1.7 The parametric program; the stochastic program its seed case
 

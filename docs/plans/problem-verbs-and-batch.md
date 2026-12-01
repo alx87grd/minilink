@@ -7,7 +7,7 @@ work lands; the contracts move into DESIGN.
 
 ## Rulings
 
-Superseded on 2026-12-01 ([problem-compile-layer.md](problem-compile-layer.md) §0): the
+Superseded on 2026-12-01 ([problem-compile-layer.md](problem-compile-layer.md) §3): the
 `n_trials` and `key` held at the compile (ruling 6; `J` and its call stand) and the removal of
 `problem.program` (ruling 7).
 

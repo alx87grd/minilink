@@ -40,7 +40,7 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 - **Workaround:** score the controller with `problem.compile(solution.controller)
   .evaluate(n_trials=4, key=…)`.
 - **Fix:** the planners' `evaluate=True` is removed, the workaround then the one route
-  (docs/plans/problem-compile-layer.md §0); the trees' seeds are TODO §1.1, "A random
+  (docs/plans/problem-compile-layer.md §3, ruling 7); the trees' seeds are TODO §1.1, "A random
   plant's planning tree".
 
 ### A NumPy single-shooting plan reports success on incompatible constraints

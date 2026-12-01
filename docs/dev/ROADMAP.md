@@ -961,7 +961,7 @@ review left it (2026-11-18), tracked `.py` files and notebooks only, and the two
 | 3 | The draws | nothing (the contract is DESIGN §4 and §6) |
 | 4 | The seeded stochastic policy | nothing |
 | 5 | The sampled loop: a step diagram, two runners | nothing (the realtime runner on the pure blocks is v0.5) |
-| 6 | One score | nothing |
+| 6 | One score | the scoring layer on its two layers, ruled 2026-12-01, to build before the maintainer's pass: the draws as data, `problem.program` and `program.unpack`, scoring a solution an explicit second step ([problem-compile-layer.md](../plans/problem-compile-layer.md)) |
 | 7 | The parametric program; the stochastic program its seed case | the friction-aware MPC example from a port (S76's rest); an MPC hyperparameter-tuning demo, decided with the kept demo set |
 | 8 | The native proof of concept | plans as policies' third change, the compiled faces (phase 7) |
 | 9 | Fields | nothing |

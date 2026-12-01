@@ -199,6 +199,9 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
 - **Exports:** `ModelPredictiveController` is exported by `minilink.control` and defined under
   `planning/`; `MPPIPlanner` is the one planner not at the root; `array_module`, which a
   hand-written `f` needs to run on both backends, is exported by no facade.
+- **Ruled since, to build** (2026-12-01, problem-compile-layer.md): the `J` parts of item 7
+  (its functions take one tree, the draws in it, so `key` and `n_trials` leave them) and the
+  `realize` of item 16 (`realize(key, n_trials)`).
 - **Options:** take them one family at a time in the API review, with the core notebooks open
   beside the code; or rule a few now.
 - **Recommendation:** the naming items 1, 5 and 7 to 9 first: they are what a reader of the

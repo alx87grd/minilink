@@ -1,388 +1,408 @@
-# The layer between a problem and its score: a proposal to review
+# The layer between a problem and its score
 
-**Status: ruled (§0); to build.** It follows the maintainer's second-opinion request of
-2026-11-24 on the README pass and its public methods
-([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
-compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
-is an orchestrator, a function, a factory of results and a tuning workshop at once. This
-document redesigns that layer from scratch, with every current capability kept and no name
-protected. The open decisions are at the end (`PC-1` to `PC-6`); the document is deleted when
-they are ruled and the contracts move into DESIGN.
+**Status: ruled by the maintainer on 2026-12-01, to build.** The workboard row is TODO §1.6.
+This document is what a session needs to build it: the layer as ruled (§2), each ruling with
+what was weighed (§3), how batches and draws work (§4), the steps (§5), the baseline and the
+gates (§6), the facts measured (§7), and what is left out on purpose (§8). It is deleted when
+the work lands; the contracts move into DESIGN §4 and §6.
 
-## 0. Rulings, and the second design round (2026-12-01)
+It supersedes two rulings of [problem-verbs-and-batch.md](problem-verbs-and-batch.md): the
+`n_trials` and `key` held at the compile (its ruling 6; `J` and its call stand) and the removal
+of `problem.program` (its ruling 7).
 
-The maintainer took the full route: the layer mirrors the two layers a `System` and a planner
-have, verbs on the noun that return records and a compiled form of pure functions of the
-tree. A second pair of independent designers (one from the workflows down, one from the pure
-functions up, neither shown this document) agreed on a smaller split than §2: no new class,
-the compiled object keeps its call `J(p)`, and it gives back what was never its own.
+## 1. What was wrong
 
-**Ruled:**
+A `System` and a planner each have two layers: verbs on the noun that return a record
+(`plant.compute_trajectory()`, `planner.solve()`), and a compiled form that is only pure
+functions of the parameter tree (`ev = plant.compile()`: `ev.f`, `ev.rollout`;
+`pv = planner.compile()`: `pv.solve(p, z0)`, `pv.command`). The problem's compiled form,
+`J = problem.compile(controller)` (`ProblemEvaluator`, `planning/evaluator.py`), was the odd
+one: a function, a factory of reports, a builder of tuning programs, the map from the
+optimizer's vector to the tree, a plotting helper, and the holder of the random draws
+(`n_trials`, `key`). The symptoms, each reproduced (§7):
 
-- **The program is a verb of the problem** (`PC-2`): `problem.program(controller, wrt, ...)`
-  builds the compiled form, realizes the draws and returns the `MathematicalProgram`, over the
-  lowering `J.program(wrt, ...)`, as `problem.evaluate` is over `J.evaluate`. It supersedes
-  ruling 7 of [problem-verbs-and-batch.md](problem-verbs-and-batch.md).
-- **The program reads its own `z` back** (`PC-1`): one optional field on
-  `MathematicalProgram`, `unpack`, a pure function of `z` beside `J(z)`, `h(z)` and `g(z)`,
-  set where the program is lowered (`None` on a hand-written program). A tuning program's
-  `program.unpack(best.z)` is the run's tree at `z`. `pack` and `unpack` leave the compiled
-  object; the start is `program.z0`. Weighed and not taken: the pair
-  `program, unpack = problem.program(...)` (the program untouched, every call site
-  destructuring), `problem.unpack(controller, wrt, z)` (the paths given twice, a swapped
-  order silent), a planner over parameters (it hides the map and covers a tuned controller
-  only; a possible later feature on this field), a tree as the optimizer's variable, free
-  tree functions.
+- `J.params["controller"]["Kp"] = 50.0` does nothing, silently: each read of `J.params` is a
+  copy. (Not fixed by this work; a user writes `p = J.params` first.)
+- `key=None` is the nominal run on `J.trajectory` and "the compile's key" on `J.evaluate`.
+- Two `realize` verbs: the problem's returns one tree, the evaluator's
+  `(x0s, Batched(tree, axes))`.
+- A hand-made sweep is refused by the judge and accepted by `ev.rollout_batch`.
+- Reading a tuned answer back needs `J` and the paths again (`J.unpack(best.z, wrt)`), though
+  the program stores the paths (`program.metadata["wrt"]`) and the start (`program.z0`).
+- A tuned entry written back to a controller with a state leaves a stray `x0` key on it.
+- `solve(evaluate=True)` is a second door to the judge with its own defaults (`n_trials=50`,
+  NumPy), read by nothing in the library but the solution's printout.
 
-- **The draws are data at the compiled layer** (`PC-4`): a tree in which some leaves carry
-  one more leading dimension than the compiled value holds one value per run along that axis,
-  every such leaf and the starts of one length, read member by member (the rule of
-  `ev.rollout_batch`). `J.evaluate(p)` and `J(p)` take such a tree, `J.trajectory(p)` one
-  run; `J.realize(key, n)` returns it and is public; `problem.compile` loses `n_trials` and
-  `key`, and the `Batched` record goes. The user-facing verbs keep `n_trials` and `key`
-  (`problem.evaluate`, `problem.compare`, `problem.program`): they realize the tree and call
-  the function. Weighed and not taken: every verb strict on a one-run tree with `key` and
-  `n_trials` as call arguments (no sweep through the judge, the draws never shown).
-
-- **`J` answers the tree it is given.** A one-run tree on a problem with laws is one run at
-  those numbers and its cost, as `ev.rollout` runs what it is given; the guard stays on the
-  user-facing verb (`problem.evaluate` on a stochastic problem without `n_trials` is
-  refused). Weighed and not taken: refusing a one-run tree when the problem has laws
-  (`J(p)` and `J.trajectory(p)` would disagree on one tree).
-
-- **A block's entry in the run's tree is that block's own `params`.** The starts of the
-  stateful blocks other than the plant leave their blocks' entries for one entry of their
-  own, by block id (`tree["block_x0"]["controller"]`; the name is open), as the plant's
-  start already sits outside the plant's entry, at `tree["x0"]`, the problem's. So
-  `pid.params = program.unpack(best.z)["controller"]` writes the controller's numbers and
-  nothing else (today a PID receives a stray `x0` key; reproduced 2026-12-01), and the
-  refusal of a block parameter named `x0` goes. A block's start stays a leaf: tuned,
-  differentiated, drawn. Weighed and not taken: the read-back stripping the starts (the tree
-  out no longer the tree in), the starts out of the tree (a start no longer a leaf), one
-  `x0` entry holding every start (`x0` an array on the problem and a dict on the judge).
-
-- **The live plot is a function of the planning plots,** `live_plot(J, program, *, signals,
-  every, pause, renderer)`, the callback an `Optimizer` solve takes: the paths and the
-  read-back are the program's, the run the compiled object's, which no longer imports
-  graphics. A move, not a removal; whether the feature stays is decided with the demos that
-  use it. Weighed and not taken: a verb on the problem (a fifth verb for two demos), the
-  three lines written in each demo (a public method removed before the maintainer's pass).
-
-- **Scoring is an explicit second step: `solve(evaluate=True)` goes.** A planner solves;
-  `problem.evaluate(solution)` scores, the one door to the judge. The option, its `n_trials`
-  on every planner's `solve`, the helper behind it (`planner_evidence`) and the solution's
-  `evaluation` field leave. Three things land with the removal:
-  - *the solution carries its step*, so `problem.evaluate(solution)` with no `dt` runs on the
-    step the planner's evidence ran on (the grid's, the LQR's, an open-loop plan's own knots)
-    and gives the score `solve(evaluate=True)` gave;
-  - *a step problem gets its `evaluate` verb*, the model's rollouts that only the option
-    reached (`step_evaluation`);
-  - *the constitution's definition of `PlanningSolution`* loses the score, in the same change
-    as the code (the maintainer's wording): "… and the evidence for them (the method's
-    cost-to-go as a `Field`, its record)."
-  It supersedes the Monte Carlo defaults ask (TODO S65, its first point): one door, one set.
-  Nothing in the library read the stored score but the solution's printout, and
-  `problem.compare` scored every solution again.
-
-- **The names** (`PC-6`): the class `ProblemEvaluator` and its instance `J`, kept;
-  `J.trajectory(p)` for one run, kept; `J.realize(key, n_trials)` and
-  `problem.realize(key, n_trials)` (the bare `n` goes: every count is `n_<thing>`);
-  `subsystem_x0` for the entry of the other subsystems' starts; `solution.dt` for the
-  solution's step; `program.unpack(z)`; `live_plot(J, program, ...)`;
-  `step_problem.evaluate(controller, n_trials=, key=)`.
-
-**The layer as ruled:**
+## 2. The layer as ruled
 
 | Object | Holds |
 | --- | --- |
 | `PlanningProblem` | the laws, and the verbs `evaluate`, `compare`, `program`, `compile`, `realize` |
 | `StepPlanningProblem` | its own `evaluate` |
-| `ProblemEvaluator`, `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n_trials)`, the lowering `J.program(wrt, bounds, params=)`; no draws held |
+| `ProblemEvaluator`, the instance `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n_trials)`, the lowering `J.program(wrt, bounds, params=)`; `J.params`, `J.loop`; no draws held |
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
 | `PlanningSolution` | loses `evaluation`, carries its step `dt` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
 
-`PC-3` (a bundle, not a callable) is not taken: with the draws as data `J(p)` is a pure
-function. §2 below is the first proposal, kept for its workflows and its alternatives; where
-it differs from this section, this section holds.
+Each verb of the problem builds the compiled form, realizes the draws, calls one pure function
+and returns a core object:
 
-**The steps, one commit each, on a seeded baseline** (AGENTS, "Behavior-preserving refactor
-runs"; the baseline holds the judge on both backends, deterministic and with a law, a noise
-source, a sampled loop, a held plan, the program's `J` and rows, the gradient, and each
-planner's `solve(evaluate=True)` score, which `problem.evaluate(solution)` must reproduce):
-
-1. The run's tree: `subsystem_x0`. No number moves.
-2. The draws as data: `J.realize` public, one tree argument on `J`'s functions, `compile`
-   without `n_trials` and `key`, `Batched` deleted; the user-facing verbs realize and call.
-   The scores of a given key byte-identical.
-3. `realize(key, n_trials)` on the problem, the step problem and `J`.
-4. `program.unpack`; `pack` and `unpack` off `J`; `problem.program`.
-5. `live_plot(J, program, ...)`.
-6. `solution.dt`; `step_problem.evaluate`; `solve(evaluate=True)`, its `n_trials`,
-   `planner_evidence` and `solution.evaluation` removed; the constitution's sentence; the
-   two KNOWN_ISSUES entries the option caused.
-7. Beside them, the two shared-parameter rulings (TODO A6.15, A6.17).
-8. The docs: DESIGN §4 and §6, RULES 2.7, the tutorials and demos that call the moved names;
-   README §4 is the maintainer's, its diff shown before the push.
-
-The run stops and asks when a step that should keep the numbers moves one, and before any
-change to README prose. Then a review pass, two independent reviewers, and the gates on the
-finished branch. `alx87grd/teaching` calls the moved names and follows on its own branch.
-
-## 1. The workflows, with no design attached
-
-Every workflow reads one map at a different point: problem × candidate × parameters → runs →
-scores → one number.
-
-| What the user wants | The mathematics |
-| --- | --- |
-| Score one controller, deterministic | `J(p)` |
-| Score it over uncertainty | a criterion over `J(p, wᵢ)`, `wᵢ` drawn |
-| Compare several candidates fairly | the same `wᵢ` for each |
-| See the runs (plot, animate) | `p, w → Trajectory` |
-| A function to differentiate or batch | `p ↦ J(p)`, `∇ₚJ` |
-| Tune gains, co-design the plant, recover cost weights | `min_z J(p(z))`, `z` a subset of the tree's leaves |
-| Identify a model from data | `min_z ‖x(·; p(z)) − data‖`, on the run, not the cost |
-| Sweep a parameter, sensitivity | `J(p, wᵢ)`, `wᵢ` on a grid |
-| A robust or risk-averse score | another reduction (worst case, CVaR) over the same rows |
-| Score inside a training loop | the same compiled map, new controller numbers at each update |
-| Judge on another problem than the one planned on | the candidate is an argument, not a part of the judge |
-| Sampled controllers, open-loop plans, hand-built loops | the same map; only how the loop is closed differs |
-
-**The objects that appear:** the task (the problem); the candidate (a controller, a solution,
-a held plan); the closed loop, itself a `System`; the parameter tree `p`; a selection of its
-leaves (the decision vector `z` and its map back to the tree); the draws `w`; a run and a
-batch of runs; the per-run scores and their statistics; the objective as a function; the
-program, the optimizer and its result.
-
-**The verbs:** close the loop, compile, draw, run, score, evaluate (run, score, reduce),
-compare, differentiate, pack and unpack, minimize, sweep.
-
-The compiled object of today holds six of those objects: the loop, the tree, the draws, the
-selection map, the function and the factory of reports. Counted across the library, the
-examples and the tests, it is read as `.evaluate` 86 times, `.params` 68, `.program` 30,
-`.trajectory` 28, `.unpack` 22 and `.loop` 18: the closed loop, a plain `System`, is fetched
-out of the evaluator because nothing else hands it out.
-
-## 2. The proposal: the problem gets the two layers a `System` has
-
-| | Student layer: verbs on the noun | Research layer: `compile` gives pure functions |
+| Verb on the problem | Pure function underneath | Returns |
 | --- | --- | --- |
-| `System` (today) | `plant.compute_trajectory()` | `ev = plant.compile()` → `ev.f`, `ev.h`, `ev.rollout` |
-| `PlanningProblem` (proposed) | `problem.evaluate(c)`, `problem.compare(...)`, `problem.program(c, wrt)` | `cp = problem.compile(c)` → `cp.rollout`, `cp.evaluate`, `cp.objective` |
-
-A compiled form is a set of pure functions of the parameter tree. It is never itself a
-function, a report or a workshop.
-
-### 2.1 The objects, one job each
-
-| Object | Its one job | Change from today |
-| --- | --- | --- |
-| `PlanningProblem` | the task and the judge's verbs | gains `closed_loop`, `score`, `program` |
-| Candidate | a controller block, a solution, or a held plan | none |
-| Parameter tree | every number of the run, one dict | `problem.params` plus one branch per loop block |
-| Compiled problem | three pure functions of the tree | loses the call, the program, pack and unpack, the live plot, the held draws |
-| `Evaluation`, `Trajectory`, `Comparison` | records | none |
-| `MathematicalProgram` | the program, and the map from `z` back to the tree | gains `variables`, `unpack`, `pack` |
-
-Two facts of the code make this smaller than it reads: `problem.params` already is the task's
-tree (plant, cost, sets, `x0`, `t0`, discount rate), and `problem.realize(key, n)` already
-returns that tree with the drawn leaves batched; `MathematicalProgram` already stores the
-tuned paths (`metadata["wrt"]`) and already takes a parameter tree it is solved again on.
-
-### 2.2 The research layer
+| `problem.evaluate(c, n_trials=, key=)` | `J.evaluate(J.realize(key, n_trials))` | `Evaluation` |
+| `problem.compare(A=a, B=b, n_trials=, key=)` | the same, per entry, one key | `Comparison` |
+| `problem.program(c, wrt, bounds=, n_trials=, key=)` | `J.program(wrt, bounds, params=J.realize(key, n_trials))` | `MathematicalProgram` |
 
 ```python
-cp = problem.compile(controller, dt=None, *, solver="rk4", substeps=None,
-                     backend="auto", episode_length=None)
-
-cp.params                    # the run's tree, a copy: problem.params + {"controller": ...}
-cp.realize(n_trials, key=0)  # the same tree, the drawn leaves batched, n_trials deep
-cp.rollout(p)                # p → Trajectory, the running cost integrated with the state
-cp.evaluate(p)               # p → Evaluation: one row per member of p
-cp.objective(p)              # p → one number, the problem's criterion over the rows
-cp.loop, cp.dt, cp.horizon, cp.backend      # the layout, read-only
-```
-
-One rule replaces `key` and `n_trials` on this layer: **the tree passed is what runs.** A
-plain tree is one run; a tree with batched leaves is one run per member. No draw is hidden,
-so the two meanings of `key=None` (QUESTIONS, item 7 of the core notebooks' list) disappear.
-
-### 2.3 The student layer
-
-```python
-problem.closed_loop(controller)                       # the System the judge runs
-problem.evaluate(controller, n_trials=20, key=0)      # Evaluation
-problem.compare(PID=pid, VI=vi, n_trials=20)          # Comparison, the same draws for all
-problem.score(traj)                                   # Evaluation of a run already in hand
-problem.program(controller, wrt, bounds=None, n_trials=20)    # MathematicalProgram
-```
-
-- `n_trials=N, key=k` means exactly `params=cp.realize(N, key=k)`. Each verb also takes
-  `params=`; both given is refused.
-- Where a controller is accepted, a held `cp` is accepted too, so research code compiles once.
-
-### 2.4 The draws are a batched tree
-
-The idea the maintainer asked to keep in mind (2026-11-24, not ruled): three levels of one
-fact. The problem says **what is random** (a law where a number goes,
-`distributions={"plant": {"m": Uniform(0.8, 1.2)}}`); `n_trials` says **how many**; `realize`
-gives **the numbers themselves**, as the full tree with the drawn leaves batched.
-
-- A sweep is the same thing made by hand: `p["plant"]["m"] = np.linspace(0.5, 2.0, 100)`.
-- Two candidates scored on the same tree share their draws by construction, not by a matching
-  key.
-- A batched leaf is recognised by its shape, one more leading axis than the nominal leaf, the
-  rule `rollout_batch(params=)` already follows; a printed tree says it (`plant.m: 20 draws`).
-- A leaf is not both drawn and tuned: refused, as a random seed already is.
-
-### 2.5 The workflows
-
-```python
-# Score one controller
-print(problem.evaluate(pid))
-
-# Monte Carlo, with the runs
-report = problem.evaluate(pid, n_trials=200, trajectories=True)
-
-# Compare on the same draws
+# The user-facing layer: no compiled object
+print(task.evaluate(pid, n_trials=20))
 table = uncertain.compare(VI=vi, RRT=rrt, MPC=mpc, n_trials=20)
 
-# Tune two gains
-program = task.program(pid, ["controller.Kp", "controller.Kd"], bounds=bounds, n_trials=20)
+gains = ["controller.Kp", "controller.Kd"]
+program = task.program(pid, gains, bounds=bounds, n_trials=20)
 best = Optimizer(program).solve()
-tuned = program.unpack(best.z)             # the whole tree at the optimum
-pid.params = tuned["controller"]           # the tuned controller
+pid.params = program.unpack(best.z)["controller"]      # the tuned controller
 print(task.evaluate(pid, n_trials=20))
 
-# The function and its gradient
-cp = task.compile(pid, backend="jax")
-P = cp.realize(n_trials=20)
-jax.grad(cp.objective)(P)["controller"]["Kp"]
+solution = planner.solve()
+print(task.evaluate(solution))                          # scoring, the second step
 
-# Sweep a plant parameter, one batched call
-p = cp.params
-p["plant"]["m"] = np.linspace(0.5, 2.0, 100)
-cp.evaluate(p).J                           # one cost per mass
+# The compiled layer: pure functions of one tree
+J = task.compile(pid, backend="jax")                    # structure and numbers only
+p = J.params                                            # the nominal tree, a copy
+runs = J.realize(key=0, n_trials=20)                    # the same tree, the drawn leaves 20 deep
 
-# Identify a model from a recorded run
-loss = lambda p: ((cp.rollout(p).x - data.x) ** 2).sum()
+J(p)                                                    # the cost of the one run at p
+J(runs)                                                 # the criterion over the 20 runs
+J.evaluate(runs, trajectories=True)                     # the rows, and the runs
+jax.grad(J)(runs)                                       # its gradient
+
+p["plant"]["m"] = np.linspace(0.5, 2.0, 50)             # a sweep, written by hand
+J.evaluate(p).J                                         # 50 costs, one call
+
+program = J.program(gains, bounds=bounds, params=runs)  # the same program, from held draws
+best = Optimizer(program).solve(callback=live_plot(J, program, every=5))
+J.trajectory(program.unpack(best.z))                    # the tuned loop's run
 ```
 
-### 2.6 Where today's class goes
+## 3. The rulings
 
-| Today on the compiled object | Lands |
+Each is the maintainer's, of 2026-12-01. Two independent designers (one from the workflows
+down, one from the pure functions up, neither shown the first proposal) agreed on the base:
+no new class, `J` keeps its call, the draws become data.
+
+1. **The program is a verb of the problem.** `problem.program(controller, wrt, bounds=None, *,
+   n_trials=None, key=0, dt=None, solver=, substeps=, backend=, episode_length=)` builds `J`,
+   realizes the draws and returns `J.program(wrt, bounds, params=draws)`. Tuning is on the
+   teaching surface (the README's fourth section, the PID-tuning demos), so its program is
+   reached as the score is. `J.program` stays, the lowering at a given tree.
+2. **The program reads its own `z` back.** `MathematicalProgram` gains one optional field,
+   `unpack`, a pure function of `z` beside `J(z)`, `h(z)` and `g(z)`, set where the program is
+   lowered and `None` on a hand-written program (a call on `None` gives a clear message). A
+   tuning program's `program.unpack(z)` is the run's whole tree at `z`, a `ParamTree`, the
+   nominal one (no leading run axis), so an entry assigns to its object and the tree runs in
+   `J.trajectory`. `pack` and `unpack` leave `J`; the start is `program.z0`.
+   *Weighed and not taken:* the pair `program, unpack = problem.program(...)` (the program
+   untouched, every call site destructuring, the two pieces travelling apart);
+   `problem.unpack(controller, wrt, z)` (the paths given twice, a swapped order silent, the
+   base tree read from the objects at the call); `J.unpack` as today (the user-facing layer
+   then holds `J`); free tree functions (the parameter module stays closed); a small record
+   with `.program` and `.unpack` (a class for two members); a tree as the optimizer's variable
+   (the solver boundary redesigned); a planner over parameters (§8).
+3. **The draws are data at the compiled layer.** A tree in which some leaves carry one more
+   leading dimension than the compiled value holds one value per run (§4). `J.evaluate(p)` and
+   `J(p)` take such a tree; `J.trajectory(p)` takes one run and refuses a tree of several,
+   naming `J.evaluate(p, trajectories=True)`. `J.realize(key, n_trials)` returns the tree and
+   is public. `problem.compile` loses `n_trials` and `key`. The `Batched` record goes
+   (`core/params.py`), with `batch_axes`, `axes_like`, `take_trial`, `index_tree`,
+   `tree_signature`, `draws_of`, `trials_of` (`planning/evaluator.py`) and `trial_of`
+   (`planning/planner.py`); the two helpers of the system's evaluator (`params_batch_axes`,
+   the member slicing, `core/compile/evaluators/base.py`) serve both. The user-facing verbs
+   keep `n_trials` and `key`.
+   *Weighed and not taken:* every verb of `J` strict on a one-run tree with `key` and
+   `n_trials` as call arguments (no sweep through the judge, the draws never shown).
+4. **`J` answers the tree it is given.** A one-run tree on a problem with laws is one run at
+   those numbers and its cost, as `ev.rollout` runs what it is given. The guard stays on the
+   user-facing verb: `problem.evaluate` on a stochastic problem without `n_trials` is refused.
+   *Weighed and not taken:* refusing a one-run tree when the problem has laws (`J(p)` and
+   `J.trajectory(p)` would disagree on one tree). The hazard accepted: `jax.grad(J)(J.params)`
+   on an uncertain problem is the gradient of the nominal run; the README's example shows
+   `runs = J.realize(...)` on the line before.
+5. **A subsystem's entry in the run's tree is that subsystem's own `params`.** The starts of
+   the stateful subsystems other than the plant leave their entries for one entry of their
+   own, by id, `tree["subsystem_x0"]["controller"]`, as the plant's start already sits outside
+   the plant's entry (`tree["x0"]`, the problem's). `pid.params = tuned["controller"]` then
+   writes the controller's numbers and nothing else, and the refusal of a parameter named
+   `x0` (`require_no_x0_key`) goes. A subsystem's start stays a leaf: tuned, differentiated,
+   drawn. The free inputs (`tree["r"]`) and a sampled loop's `hold_x0` stay where they are.
+   *Weighed and not taken:* the read-back stripping the starts (the tree out no longer the
+   tree in); the starts out of the tree (a start no longer a leaf; one test differentiates an
+   observer's start); one `x0` entry holding every start (`x0` an array on the problem and a
+   dict on the judge).
+6. **The live plot is a function of the planning plots,** `live_plot(J, program, *, signals,
+   every, pause, renderer)`, the callback an `Optimizer` solve takes. The paths and the
+   read-back are the program's, the run `J`'s, which no longer imports graphics. A move, not a
+   removal: whether the feature stays is decided with the demos that use it.
+7. **Scoring is an explicit second step: `solve(evaluate=True)` goes.** A planner solves;
+   `problem.evaluate(solution)` scores, the one door to the judge. The option, its `n_trials`
+   on every planner's `solve`, `planner_evidence` and the solution's `evaluation` field leave.
+   Three things land with the removal:
+   - *the solution carries its step,* `solution.dt` (the grid's for value iteration and
+     tabular learning, the environment's for deep learning, the LQR's, an open-loop plan's own
+     knots; `None` when the planner has none), and `problem.evaluate(solution)` and
+     `problem.compare` read it when no `dt` is given, so the explicit score is the one the
+     option gave;
+   - *a step problem gets its `evaluate` verb,* the model's rollouts that only the option
+     reached (`step_evaluation`, `planning/planner.py`);
+   - *the constitution's definition of `PlanningSolution`* loses the score, in the same change
+     as the code (the maintainer's wording): "… and the evidence for them (the method's
+     cost-to-go as a `Field`, its record)."
+   It supersedes the Monte Carlo defaults ask (the first point of TODO S65).
+8. **The names.** `ProblemEvaluator` and its instance `J`, kept; `J.trajectory(p)`, kept;
+   `realize(key, n_trials)` on the problem, the step problem and `J` (the bare `n` goes);
+   `subsystem_x0`; `solution.dt`; `program.unpack(z)`; `live_plot(J, program, ...)`;
+   `step_problem.evaluate(controller, n_trials=, key=)`.
+
+Not taken from the first proposal: a bundle in place of the call (`cp.objective(p)`). With the
+draws as data `J(p)` is a pure function, and `jax.grad(J)(runs)` reads as the mathematics.
+
+## 4. Batches and draws: two systems, one bridge
+
+**The batch system.** A tree is the numbers of one run, every leaf in its compiled shape. A
+leaf with one more leading dimension holds one value per run. There is one run axis: every
+such leaf and the starts have the same length and are read member by member, as `zip` does;
+nothing is broadcast or crossed. All combinations are a grid the caller builds
+(`np.meshgrid`, `ravel`) and reshapes. A list and an array behave alike. Today one verb takes
+such a tree, `ev.rollout_batch`, and one returns it, `problem.realize`; every other verb
+refuses it by the shape check (`params['plant']['m'] has shape (), got (3,)`). This work adds
+`J.evaluate` and `J(p)` to the verbs that take it.
+
+**The stochastic system.** One class, `PlanningProblem`, stochastic by its parts
+(`is_stochastic` is read off them). Randomness enters in three places, each set at
+construction:
+
+- a law on the start, `x0=Gaussian(...)` (`problem.x0` then reads the law's mean);
+- a law on a parameter, `distributions={"plant": {"m": Uniform([0.8], [1.2])}}`, a sparse
+  tree of the shape of `problem.params`, which holds numbers only (a law written into
+  `params` is refused; a law at a path the tree lacks is refused at construction and by
+  `replace`, an item write of one at the next draw);
+- a noise signal, a source block on a port, `disturbances={"d": WhiteNoise(...)}`, pure and
+  deterministic given the `seed` in its `params` (`seed=None` the mean signal). There is no
+  second noise mechanism: `GaussianPolicy` draws its own `ε(t)` from its seed by the same
+  cipher, and a planner's own sampling (MPPI's rollouts, RRT's points, a learner's batches) is
+  the method's, from the planner's `seed`, never part of the model.
+
+**The bridge.** `problem.realize(key, n_trials)` turns the laws into one tree of the batch
+system: the start `(n_trials, n)`, each law's leaf `(n_trials, *shape)`, each random source's
+seed `(n_trials,)`, every other leaf shared. Each drawn number has its own stream, named by
+its path, so adding a law leaves the other draws unchanged, and one key gives the same draws
+on NumPy and JAX. `realize(None)` is every law at its mean; `problem.nominal()` is that as a
+problem. `J.realize` is the same verb on the run's tree: it also draws the seeds of the
+loop's own random blocks, which only the closed loop knows
+(`child_seed(key, "trial i")`, `trial_seeds`).
+
+**What moves in the judge.** Today its `realize` returns the starts beside the tree and marks
+the drawn leaves in a second tree (`Batched.axes`). After: one tree, the start in it, the
+drawn leaves told by their shape against the compiled tree (`J.merged` admits one more
+leading dimension; the jitted forms are keyed by the layout, as `batched_rollout`'s are). A
+seed sits in the judge's tree as a float and is cast inside the run (`integer_seeds`), so a
+drawn seed is a float leaf `(n_trials,)` and `jax.grad` needs no `allow_int`.
+
+Points to settle in the build, each small:
+- the failure cost and the cost bound read the cost's numbers (`failure_cost_and_bound`): a
+  cost leaf with a run axis takes the compile's bound, as a traced one does today, or is
+  refused;
+- a leaf named in `wrt` that carries a run axis is refused (it replaces `require_undrawn`);
+- the tuning program runs on the tree it is given, the draws fixed in it; the two branches of
+  today's `program` (`freeze` or not) become one;
+- every drawn leaf and the starts share one leading size, checked before the `vmap` so NumPy
+  and JAX give minilink's message (today JAX gives its own, §8).
+
+## 5. The steps
+
+One feature branch from `dev-alex`, one commit per step, never merged by the agent. After each
+step: ruff and format, the touched test files, `tests/unittest/test_vocabulary.py`, the
+baseline again and `cmp` (§6). The math touched is read next to
+`planning/dynamic_programming/dp.py`.
+
+1. **The run's tree: `subsystem_x0`.** `ProblemEvaluator.tree_of_objects` and `loop_start`
+   (`planning/evaluator.py`); `require_no_x0_key` goes; `stateful_subsystems_of` names the
+   entry's keys. Callers: three lines of `tests/unittest/test_engine.py` read
+   `["controller"]["x0"]` and `["observer"]["x0"]`; no `wrt`, bound or MPC binding names such
+   a path in the library, the examples, the tests or the workbench. Done when no number of the
+   baseline moves and a test pins `pid.params = tree["controller"]` on a PID.
+2. **The draws as data.** `J.realize(key, n_trials)` returns one tree; `evaluate`, `__call__`,
+   `trajectory` and `program` take the tree only; `ProblemEvaluator.__init__` and
+   `problem.compile` lose `n_trials` and `key`; `problem.evaluate` and
+   `comparison.score_entries` realize and call; `Batched` and its helpers go. Call sites
+   (counted by one designer, to recount): 4 `compile(..., n_trials=)`, 11
+   `.program(..., key= / n_trials=)`, 2 `.trajectory(key=)`, 4 `J(..., key= / n_trials=)`.
+   Done when the scores of a given key are byte-identical on both backends, a hand-made sweep
+   runs in one call on both, and `test_no_recompile.py` shows one jitted form per layout.
+3. **`realize(key, n_trials)`.** On `PlanningProblem`, `StepPlanningProblem` and `J`. About
+   60 calls; the positional ones stand, 12 write `n=`. Done when `test_vocabulary.py` refuses
+   the bare `n` on `realize`.
+4. **`program.unpack` and `problem.program`.** The field on `MathematicalProgram`
+   (`optimization/mathematical_program.py`, its docstring and display); set in the tuning
+   program's builder, whose body and guards (`declared_rows`, `box_of`, `require_bounds_in_wrt`,
+   `warn_if_infinite`) may move to an internal module; `J.pack` and `J.unpack` go;
+   `problem.program` added. Call sites: 46 `.program`, 22 `.unpack`, 11 `.pack`. Done when the
+   tuned tree of the baseline's program is byte-identical read through the field, and the
+   tuning notebooks (`core/05_problem`, `core/07_program`, `advanced/03_mpc_and_mppi`,
+   `advanced/05_differentiable`, the showcase) pass the smoke check.
+5. **`live_plot(J, program, ...)`.** In `planning/plotting.py`, on
+   `LiveTrajectoryPlotCallback`; `J.live_plot` goes. Callers: `pid_autotuning_native.py`,
+   `pid_autotuning_jax.py`, one test, one row of the tutorial `core/06_compile_and_evaluate`.
+6. **Scoring as a second step.** `PlanningSolution.dt` set by each planner from the step its
+   evidence ran on; `problem.evaluate(solution)` and `compare` read it when `dt` is omitted;
+   `StepPlanningProblem.evaluate` on `step_evaluation`; then `evaluate=` and `n_trials=` off
+   the `solve` of the seven planners (`dynamic_programming/dp.py`, `lqr.py`, `search/rrt.py`,
+   `trajectory_optimization/planner.py`, `path_integral.py`, `learning/.../tabular.py`,
+   `learning/.../planner.py`), `planner_evidence` and `solution.evaluation` removed, the
+   solution's printout without its score; CONSTITUTION §2's sentence; the two KNOWN_ISSUES
+   entries the option caused; `test_last_answer.py`. Callers of the option: 10 lines in the
+   library, 28 in the tests, 7 in `triage/` (three tutorial notebooks, one demo), none in
+   `examples/` or the workbench. Done when `problem.evaluate(planner.solve())` reproduces each
+   planner's baseline `solve(evaluate=True)` score byte for byte, and
+   `step_problem.evaluate(...)` the step ones.
+7. **Beside them, the two shared-parameter rulings** (TODO §1.1): `planner.params` a copy on
+   every problem; the whole path in every parameter refusal.
+8. **The docs.** DESIGN §4 (rules 4 and 6: the verbs that take a tree with a run axis; the
+   run's tree) and §6 (the problem's verbs, `J`, the program's read-back, the solution's
+   fields); RULES 2.4 (the solution's account) and 2.7; ROADMAP §2's breaking changes;
+   `tests/README.md` if a runner moves; the tutorials and demos that call the moved names.
+   README §4 is the maintainer's: its diff is shown before the push. This document and
+   [problem-verbs-and-batch.md](problem-verbs-and-batch.md) are deleted.
+
+**The run stops and asks** when a step that should keep the numbers moves one; when the speed
+of a held `J` call is slower than the base beyond noise and cannot be fixed; before any change
+to README prose; on a CONSTITUTION change other than the ruled sentence. Every other open
+choice takes the option this document names and is logged below.
+
+**After the steps:** a review pass against CONSTITUTION and RULES, two independent reviewers
+(correctness, architecture) briefed with the code and these rulings, then the gates.
+`alx87grd/teaching` and `alx87grd/workbench` call the moved names (`J.program`, `J.unpack`,
+`solve(evaluate=True)`, `compile(n_trials=)`) and follow on a branch of the same name.
+
+## 6. The baseline and the gates
+
+**The seeded baseline,** captured before step 1 to JSON in the scratchpad, run twice and
+`cmp`'d, timings left out:
+
+- the judge on NumPy and JAX: a deterministic problem; a law on a parameter and on the start;
+  a noise source on a port; a loop with its own random block; a sampled controller
+  (`pid % dt`); a held open-loop plan; a hand-built loop; `J`, the rows, the feasibility and
+  reachability margins, the runs' last states;
+- the gradient `jax.grad(J)` at the nominal tree and over draws;
+- a tuning program: `J(z0)`, the rows `g(z0)`, `grad_J(z0)`, the tuned tree at a fixed `z`;
+- a comparison of two controllers on one key (the paired rows);
+- each planner's `solve(evaluate=True)`: the stored `J`, `mean`, the rates (value iteration,
+  LQR, RRT, trajectory optimization, MPPI, the tabular learner; the deep learner with a tiny
+  budget), on a continuous and on a step problem;
+- the shared-parameter cart of `tests/unittest/test_shared_parameters.py`
+  (`cart_evaluator`): the same numbers, at `plant.k` and at `U.field.k`.
+
+Byte-identical is the bar for every step. The speed check: a held `J()` and `J(runs)` on JAX,
+warm, alternated with the base in its own worktree, nine times, the median of each side's
+medians (a single run on a cloud machine moves 20%).
+
+**The gates on the finished branch:** `ruff check . && ruff format --check .`; the full
+`pytest -n auto`; the demo-check bridge on its own; the regression gates with the CI flags
+(the evaluator, trajectory optimization and value iteration are touched); the notebook smoke
+check on every touched notebook; every run headless (`MINILINK_HEADLESS=1`). `dev-alex` fails
+its examples-move tests today (`test_demo_knobs.py`, the document links of
+`test_repo_contract.py`, `test_teaching_imports.py`): a failure is judged against that base.
+
+## 7. Facts measured
+
+On a cloud machine, 2026-12-01, the pendulum with an `Impedance` law, 5 s at `dt = 0.01`,
+warm, the median of 3 to 7 runs, unless said.
+
+| Fact | Value |
 | --- | --- |
-| closing the loop, compiling, the grid | `problem.compile`, unchanged |
-| `n_trials=`, `key=` held at compile | gone; `cp.realize` returns a tree |
-| `J(p)` | `cp.objective(p)` |
-| `J.evaluate`, `J.trajectory` | `cp.evaluate(p)`, `cp.rollout(p)` |
-| `J.program` | `problem.program(candidate, wrt, ...)` |
-| `J.pack`, `J.unpack` | `program.pack`, `program.unpack` |
-| `J.live_plot` | a plotting callback built from `(cp, program)` |
-| `J.loop` | `problem.closed_loop(c)`, or `cp.loop` |
+| A held `J()`, one run | 0.16 ms on JAX, 154 ms on NumPy |
+| `problem.evaluate(c)`, one run (it compiles at each call) | 445 ms on JAX, 164 ms on NumPy |
+| `problem.evaluate(c, n_trials=20)` | 0.5 s on JAX, 2.6 s on NumPy |
+| A held `J()`, 20 draws, JAX | 0.45 ms |
+| `problem.compile` alone | 5 ms on JAX (the trace is at the first call), 0.4 ms on NumPy |
+| `J()` before and after `J.params["controller"]["Kp"] = 50.0` | 4.1296 both times |
+| `problem.realize(0, 3)` on a law on the mass and the start | `x0: (3, 2)`, `plant.m: (3,)`, the rest shared; the same key twice, the same masses |
+| `ev.rollout_batch` with the mass and the length of 3 values | 3 runs, member `i` on `(m[i], l[i])`; lengths 3 and 4 refused; 3 values and 1 start refused |
+| The judge given a mass of 3 values | refused: `params['plant']['m'] has shape (), got (3,)` |
+| `pid.params = J.unpack(z, wrt)["controller"]` on a `PID` | accepted, a stray `x0` key left on the controller; clean on `Impedance` |
+| The run's tree against the problem's, PID on the pendulum | `controller`, `demux`, `error` and the free input `r` beside the problem's roles |
+| Reads of the compiled object across the library, examples, triage, tests | `.params` 107, `.evaluate` 94, `.program` 46, `.trajectory` 28, `.unpack` 22, `.loop` 18, `.pack` 11 |
+| `solve(evaluate=True)` | 10 lines in the library, 28 in the tests, 7 in `triage/`, none in `examples/` or the workbench |
+| A sweep through the judge (one designer's run) | refused today; `jax.vmap(J)` over the leaf works |
 
-### 2.7 What it costs
+Not measured: the lines the work removes (the designers estimate 150 to 250 in the
+evaluator); the score's change when `problem.evaluate(solution)` runs without the planner's
+step (the reason the solution carries it).
 
-- **A core object changes.** `MathematicalProgram` gains three members (`PC-1`).
-- **`jax.grad(J)(J.params)` is lost** for `jax.grad(cp.objective)(P)`; the exception RULES 2.7
-  records for the compiled `J` leaves with it. A user who wants the letter writes
-  `J = cp.objective`.
-- **Three rulings of [problem-verbs-and-batch.md](problem-verbs-and-batch.md) are
-  superseded** if this is taken: the compiled object named `J` and callable (ruling 6, with
-  its `n_trials` and `key` held at compile), and `problem.program` removed (ruling 7; its
-  reason, that the answer could only be read back through `J`, falls once the program decodes
-  its own `z`). The others stand: one route per scoring verb, comparing is scoring,
-  `compile` keeps its name and its meaning, the batch rollout.
-- **A student verb compiles at each call** unless it is handed a `cp`. Not measured.
-- **Call sites move:** about 86 `.evaluate`, 30 `.program` and 22 `.unpack` across the
-  library, the examples and the tests, and the teaching notebooks. Mechanical, but wide.
+## 8. Left out on purpose
 
-### 2.8 Not designed here
+- **A planner over parameters** (direct policy search: `Planner(problem, controller,
+  wrt=).solve()` returning the tuned controller as a `PlanningSolution`, so it enters
+  `problem.compare` beside every method). It hides the map from `z`; it does not home it, and
+  it covers a tuned controller only (a plant number or a cost weight returns no controller).
+  A possible later feature on `problem.program` and `program.unpack`, its `solve` the four
+  user-facing lines of §2.
+- **The transcriptions on `program.unpack`** (`program.unpack(z)` a `Trajectory`): the same
+  shape, a later consolidation of `transcription.unpack(z, problem)`.
+- **The tuning program parametric in the draws** (`J(z, p)` with `program.params` the draws,
+  solved again on new draws with no rebuild): good mathematics with no first user; the
+  optimizer's tree checks have not met a run axis.
+- **The read-only `J.params`.** The silent edit of a copy stays; the docstring leads with
+  `p = J.params`.
+- **`problem.evaluate` compiling at each call,** the no-cache rule (DESIGN §4, rule 6): on
+  JAX `"auto"` is the slower choice for one deterministic run; a held `J` is the fast route.
+- **A sweep crossed with draws:** one run axis; `jax.vmap` over the swept leaf, or a grid.
+- **JAX's own message on unequal run-axis lengths** in `ev.rollout_batch` (NumPy gives
+  minilink's): a check before the `vmap`, with step 2 for the judge, a hardening row for the
+  system's evaluator.
+- **Seeds chosen by two routes:** the judge's from an integer key on the host, the RL
+  collection's from a JAX key inside its compiled loop (`planning/environment.py`,
+  `learning/reinforcement_learning/collect.py`); both write the block's `seed` leaf. To look
+  at when the RL work is touched.
+- **A step problem with disturbance sources:** `problem.discretize(dt)` refuses them; a gap of
+  the step sibling, not of this layer.
+- **A batch of runs as one `Trajectory`:** QUESTIONS.
 
-- The exact keys where the run's tree and `problem.params` differ today (the start set, `t0`,
-  the free inputs, a stateful block's `x0`).
-- What `objective` means on a hand-made sweep (the criterion over the members, or refused in
-  favour of `.J`).
-- The integer seeds of random blocks, which sit in the tree and ask `jax.grad` for
-  `allow_int=True`.
-- The class's name and its instance's name in the docs.
-
-## 3. The alternatives explored
-
-Two independent designers were briefed with the code and the constraints, one under a
-function-first lens and one noun-first, without the agent's opinion; a third design was the
-agent's. All three made the same five moves, which the proposal keeps: the draws become data;
-the compiled thing shrinks to pure functions; the map from `z` to the tree leaves the
-evaluator; the closed loop becomes a public `System`; `problem.evaluate` and
-`problem.compare` stay the student's verbs.
-
-**The function and nothing else.** `J = problem.compile(c)` stays callable, with the draws a
-second argument, `J(p, W)`, and `pack` / `unpack` free functions of the tree. It keeps the
-spelling `jax.grad(J)`; it stays one object with a tuning method beside the call, and the
-user carries the paths and the base tree to read an answer back. The proposal takes its
-draws-as-data and folds `W` into the tree.
+## 9. The alternatives explored before the ruling
 
 **The judge as a block diagram.** The problem wires its cost onto the closed loop as a block
 (`dJ/dt = e^{−ρ(t − t0)} g`, output `J = c + e^{−ρ(t − t0)} h`), so the scored loop is an
 ordinary `System` and no problem-level compile exists. A throwaway prototype on the pendulum
 (an impedance law, a quadratic cost with a terminal term, 5 s at `dt = 0.01`) reproduced the
-library exactly:
+library: the deterministic score 22.1428065571 on both sides, the gradient with respect to
+`Kp`, `Kd`, the plant's `m`, the cost's `Q` and `R` equal to every printed digit, the expected
+cost over 20 draws of the mass 21.6580827255 on both, one warm `J(p)` on JAX 1.15 ms against
+1.00 ms (a macOS laptop, median of 30, alternated twice). Dropped: only the running cost is a
+differential equation (the feasibility margin is a minimum over the run, the terminal terms,
+the failure cost and the criterion functions of a finished run); a sampled loop takes one
+continuous block; the start becomes the stacked `[plant; cost]` state.
 
-| Check | Scored loop | Library |
-| --- | --- | --- |
-| Deterministic score | 22.1428065571 | 22.1428065571 |
-| Gradient with respect to `Kp`, `Kd`, the plant's `m`, the cost's `Q` and `R` | equal to every printed digit | |
-| Expected cost, 20 draws of the mass, one `rollout_batch` on a batched `m` | 21.6580827255 | 21.6580827255 |
-| One warm `J(p)` on JAX | 1.15 ms | 1.00 ms |
+**The function and nothing else:** `J(p, W)` with the draws a second argument and free
+`pack` and `unpack`. The ruling keeps its draws-as-data and folds `W` into the tree.
 
-(Timing: a macOS laptop, median of 30, the two sides alternated twice; the prototype not
-optimized.) Dropped all the same:
+**A bundle of functions in place of the call** (`cp.rollout`, `cp.evaluate`, `cp.objective`):
+the first proposal; not taken (§3).
 
-- only the running cost is a differential equation. The feasibility margin is a minimum over
-  the run, which has no rate; the terminal terms, the failure cost and the criterion are
-  functions of a finished run. One line of the score became a block and the others still
-  needed a function;
-- a sampled loop takes one continuous block, the plant, and refuses the cost block; a plant
-  carrying its own cost state runs (the score within 1.5e-6 of the library's), under a block
-  named `plant` with one state more;
-- the start becomes the stacked `[plant; cost]` state, and the score is read from an output
-  port at the last sample.
+## 10. Run record
 
-What it confirmed and the proposal uses: the cost's weights sit in the same tree as the gains
-with no merging code, and a batched tree runs through the existing batch path. Not tested:
-held plans, the set margins, the failure cost, criteria other than the mean, adaptive solvers,
-disturbances.
+To resume: `git fetch --all --prune`, `git status -sb`, `git log --oneline` on the working
+branch (one commit per step), then this table.
 
-## 4. The open decisions
+| Step | State |
+| --- | --- |
+| The baseline | |
+| 1 The run's tree | |
+| 2 The draws as data | |
+| 3 `realize(key, n_trials)` | |
+| 4 `program.unpack`, `problem.program` | |
+| 5 `live_plot` | |
+| 6 Scoring as a second step | |
+| 7 The two shared-parameter rulings | |
+| 8 The docs | |
 
-Each waits for the maintainer; none is taken. They are put one at a time, in this order.
-
-**`PC-1`, where the map from `z` to the tree lives.**
-- *On the program:* `tuned = program.unpack(best.z)`. Changes `MathematicalProgram`, a core
-  object; the user never repeats the list of paths.
-- *Free functions:* `tuned = unpack(best.z, gains, cp.params)`. The program untouched; the
-  user carries the paths and the base tree, and `problem.program` has less reason to exist.
-- The two independent designers split on this one.
-- **Recommendation:** on the program: it is the object that says what `z` means, and it
-  already stores the paths.
-
-**`PC-2`, `problem.program(candidate, wrt, ...)` comes back.** It supersedes ruling 7 of the
-README pass. With `PC-1` on the program, tuning needs no compiled object in student code.
-**Recommendation:** yes, with `PC-1`.
-
-**`PC-3`, the compiled form is a bundle, not a callable.** `cp.objective(p)` in place of
-`J(p)`; ruling 6 and the exception in RULES 2.7 leave. **Recommendation:** yes: one role, the
-shape `plant.compile()` already has.
-
-**`PC-4`, the draws as a batched tree** (§2.4): `n_trials=N` means `params=cp.realize(N)`, and
-the pure layer takes the tree only. Kept in mind by the maintainer, not ruled.
-**Recommendation:** yes.
-
-**`PC-5`, the closed loop and the score as verbs of the problem:** `problem.closed_loop(c)`
-and `problem.score(traj)`, the second the existing `evaluate_trajectory`.
-**Recommendation:** yes to both.
-
-**`PC-6`, the names:** the class (`ProblemEvaluator` today), its instance in the docs (`cp`
-here), `rollout` or `trajectory` for one run, `realize`'s signature (`(key=None, n=1)` today).
-No recommendation before the shape is ruled.
+**Decisions taken during the run:**
