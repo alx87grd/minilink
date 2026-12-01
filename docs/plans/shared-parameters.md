@@ -61,6 +61,17 @@ The invariants are written in `ParamTree`'s docstring and DESIGN §4, rules 2, 3
   wherever the plant is held; a role holding the plant is then the planner's copy.
 - `solve(params=tree)`: a number the tree changes drops its own law; every other law stays.
 - A part given as two dicts is refused, equal values or not.
+- An assignment declares numbers, never structure (2026-12-01): given another object's dict,
+  it copies the numbers and ties nothing; two objects share a part by being built on it, or
+  by an item write (DESIGN §4, rule 3).
+- `planner.params` is a copy on every problem (2026-12-01; to build, TODO A6.15): the tree a
+  caller edits and passes to `solve(params=)`. `solve()` still reads the live problem, and
+  an edit of the problem is written on the problem.
+- Every parameter refusal names the whole path (2026-12-01; to build, TODO A6.17): one set of
+  path-aware checks for `merge_known` and `require_complete`.
+- No export and no reader for a saved tree (2026-12-01): `ParamTree` and `with_leaf` stay
+  internal; nothing in the library, the examples or the workbench saves a tree, and `pickle`
+  keeps one whole. A reader waits in TODO's later ideas for a first use.
 
 ## 5. The three designs
 
@@ -97,10 +108,7 @@ each reproduced finding fixed with a test that fails before it.
   walk (a second walk would cost every tool call), and RRT's design-point tree read per
   edge (cheap once `nominal_plant_params` returns at once on a problem with no law; the
   alternative threads a tree through RRT* and the extender's public `propose`).
-- Ruled after the run: an assignment declares numbers, never structure; sharing is the
-  constructor's or an item write's (DESIGN §4, rule 3). No export and no reader for a saved
-  tree; `planner.params` a copy always and one path format in every refusal, both to build
-  (TODO A6.15, A6.17).
+- The four points the run left to the maintainer are ruled (§4).
 
 ## 8. Status
 
@@ -131,9 +139,8 @@ From `dev-alex`. What is left, in order:
    (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
    branch's minilink; then the merge, once `dev-alex`'s five examples-move failures are
    fixed.
-2. **The rulings to build:** A6.15 (a copy always) and A6.17 (the whole path in every
-   refusal); A6.16 is closed, no export and no reader (TODO, "Rows waiting for the
-   maintainer's go"). An assignment never ties two objects to one part (DESIGN §4, rule 3).
+2. **The two rulings to build** (§4; TODO A6.15 and A6.17), built with the scoring layer
+   ([problem-compile-layer.md](problem-compile-layer.md), its step 7).
 3. **The random plant's planning tree** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
    parameters, beside them.
 
