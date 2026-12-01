@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: seven decisions ruled (§0), the names left.** It follows the maintainer's second-opinion request of
+**Status: ruled (§0); to build.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -84,18 +84,50 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   Nothing in the library read the stored score but the solution's printout, and
   `problem.compare` scored every solution again.
 
-**The split the second round proposes, to rule one decision at a time:**
+- **The names** (`PC-6`): the class `ProblemEvaluator` and its instance `J`, kept;
+  `J.trajectory(p)` for one run, kept; `J.realize(key, n_trials)` and
+  `problem.realize(key, n_trials)` (the bare `n` goes: every count is `n_<thing>`);
+  `subsystem_x0` for the entry of the other subsystems' starts; `solution.dt` for the
+  solution's step; `program.unpack(z)`; `live_plot(J, program, ...)`;
+  `step_problem.evaluate(controller, n_trials=, key=)`.
+
+**The layer as ruled:**
 
 | Object | Holds |
 | --- | --- |
-| `PlanningProblem` | the verbs `evaluate`, `compare`, `program`, `compile`, and the laws |
-| The compiled form `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n)`, the lowering `J.program(wrt, bounds, params=)` |
+| `PlanningProblem` | the laws, and the verbs `evaluate`, `compare`, `program`, `compile`, `realize` |
+| `StepPlanningProblem` | its own `evaluate` |
+| `ProblemEvaluator`, `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n_trials)`, the lowering `J.program(wrt, bounds, params=)`; no draws held |
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
+| `PlanningSolution` | loses `evaluation`, carries its step `dt` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
-| `PlanningSolution` | loses `evaluation`, carries its step |
 
-Left: the names (`PC-6`). `PC-3` (a bundle, not a
-callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
+`PC-3` (a bundle, not a callable) is not taken: with the draws as data `J(p)` is a pure
+function. §2 below is the first proposal, kept for its workflows and its alternatives; where
+it differs from this section, this section holds.
+
+**The steps, one commit each, on a seeded baseline** (AGENTS, "Behavior-preserving refactor
+runs"; the baseline holds the judge on both backends, deterministic and with a law, a noise
+source, a sampled loop, a held plan, the program's `J` and rows, the gradient, and each
+planner's `solve(evaluate=True)` score, which `problem.evaluate(solution)` must reproduce):
+
+1. The run's tree: `subsystem_x0`. No number moves.
+2. The draws as data: `J.realize` public, one tree argument on `J`'s functions, `compile`
+   without `n_trials` and `key`, `Batched` deleted; the user-facing verbs realize and call.
+   The scores of a given key byte-identical.
+3. `realize(key, n_trials)` on the problem, the step problem and `J`.
+4. `program.unpack`; `pack` and `unpack` off `J`; `problem.program`.
+5. `live_plot(J, program, ...)`.
+6. `solution.dt`; `step_problem.evaluate`; `solve(evaluate=True)`, its `n_trials`,
+   `planner_evidence` and `solution.evaluation` removed; the constitution's sentence; the
+   two KNOWN_ISSUES entries the option caused.
+7. Beside them, the two shared-parameter rulings (TODO A6.15, A6.17).
+8. The docs: DESIGN §4 and §6, RULES 2.7, the tutorials and demos that call the moved names;
+   README §4 is the maintainer's, its diff shown before the push.
+
+The run stops and asks when a step that should keep the numbers moves one, and before any
+change to README prose. Then a review pass, two independent reviewers, and the gates on the
+finished branch. `alx87grd/teaching` calls the moved names and follows on its own branch.
 
 ## 1. The workflows, with no design attached
 
