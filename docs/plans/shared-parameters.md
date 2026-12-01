@@ -137,8 +137,8 @@ From `dev-alex`. What is left, in order:
    slow`; the demo-check bridge with the flagship demos
    (`tests/unittest/test_demo_check_runners.py --runslow`); the notebook sweep
    (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
-   branch's minilink; then the merge, once `dev-alex`'s five examples-move failures are
-   fixed.
+   branch's minilink; then the merge (the five tests the examples move had left failing
+   pass again).
 2. **The two rulings to build** (§4; TODO A6.15 and A6.17), built with the scoring layer
    ([problem-compile-layer.md](problem-compile-layer.md), its step 7).
 3. **The random plant's planning tree** (TODO §1.1, KNOWN_ISSUES): a defect older than shared

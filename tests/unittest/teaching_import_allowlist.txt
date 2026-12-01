@@ -9,12 +9,8 @@ triage/demos/mpc/mpc_car_circuit.py minilink.planning.spatial.track
 triage/demos/mpc/mppi_racecar.py minilink.graphical.catalog.racecar_skin
 triage/example_minimal/game_mode/game_cartpole.py minilink.simulation.realtime
 triage/example_minimal/game_mode/game_ur5_setpoint.py minilink.simulation.realtime
-triage/example_minimal/offroad_car_game.py minilink.dynamics.catalog.vehicles.terrain
-triage/example_minimal/offroad_car_game.py minilink.simulation.realtime
-triage/example_minimal/rrt_star_obstacles.py minilink.planning.search.extenders
-triage/example_minimal/rrt_star_obstacles.py minilink.planning.search.steering
-triage/example_minimal/rrt_star_obstacles.py minilink.planning.spatial.collision
-triage/example_minimal/rrt_star_obstacles.py minilink.planning.spatial.scene
+examples/offroad_car_game.py minilink.dynamics.catalog.vehicles.terrain
+examples/offroad_car_game.py minilink.simulation.realtime
 triage/demos/rrt/rrt_holonomic_obstacles.py minilink.planning.search.extenders
 triage/demos/rrt/rrt_holonomic_obstacles.py minilink.planning.search.steering
 triage/demos/rrt/rrt_holonomic_obstacles.py minilink.planning.spatial.collision

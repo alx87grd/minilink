@@ -309,9 +309,8 @@ medians (a single run on a cloud machine moves 20%).
 **The gates on the finished branch:** `ruff check . && ruff format --check .`; the full
 `pytest -n auto`; the demo-check bridge on its own; the regression gates with the CI flags
 (the evaluator, trajectory optimization and value iteration are touched); the notebook smoke
-check on every touched notebook; every run headless (`MINILINK_HEADLESS=1`). `dev-alex` fails
-its examples-move tests today (`test_demo_knobs.py`, the document links of
-`test_repo_contract.py`, `test_teaching_imports.py`): a failure is judged against that base.
+check on every touched notebook; every run headless (`MINILINK_HEADLESS=1`). A failure is
+judged against the base: the same test on `dev-alex` before the run.
 
 ## 7. Facts measured
 
