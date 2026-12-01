@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: two decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
+**Status: three decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -34,6 +34,16 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   only; a possible later feature on this field), a tree as the optimizer's variable, free
   tree functions.
 
+- **The draws are data at the compiled layer** (`PC-4`): a tree in which some leaves carry
+  one more leading dimension than the compiled value holds one value per run along that axis,
+  every such leaf and the starts of one length, read member by member (the rule of
+  `ev.rollout_batch`). `J.evaluate(p)` and `J(p)` take such a tree, `J.trajectory(p)` one
+  run; `J.realize(key, n)` returns it and is public; `problem.compile` loses `n_trials` and
+  `key`, and the `Batched` record goes. The user-facing verbs keep `n_trials` and `key`
+  (`problem.evaluate`, `problem.compare`, `problem.program`): they realize the tree and call
+  the function. Weighed and not taken: every verb strict on a one-run tree with `key` and
+  `n_trials` as call arguments (no sweep through the judge, the draws never shown).
+
 **The split the second round proposes, to rule one decision at a time:**
 
 | Object | Holds |
@@ -43,9 +53,7 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
 
-Left, in order: the draws as data (`PC-4`: a leaf with one more dimension than the compiled
-value is a family, `compile` loses `n_trials` and `key`, `J.realize` public, `Batched`
-deleted); the layout of the run's tree (a stateful block's start sits in its entry, so
+Left, in order: the layout of the run's tree (a stateful block's start sits in its entry, so
 `pid.params = tuned["controller"]` leaves a stray `x0` key on a PID; reproduced 2026-12-01);
 a tree with no draws on a stochastic problem (refused, or the nominal cost); the live plot's
 home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
