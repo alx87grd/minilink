@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: five decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
+**Status: six decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -61,6 +61,13 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   out no longer the tree in), the starts out of the tree (a start no longer a leaf), one
   `x0` entry holding every start (`x0` an array on the problem and a dict on the judge).
 
+- **The live plot is a function of the planning plots,** `live_plot(J, program, *, signals,
+  every, pause, renderer)`, the callback an `Optimizer` solve takes: the paths and the
+  read-back are the program's, the run the compiled object's, which no longer imports
+  graphics. A move, not a removal; whether the feature stays is decided with the demos that
+  use it. Weighed and not taken: a verb on the problem (a fifth verb for two demos), the
+  three lines written in each demo (a public method removed before the maintainer's pass).
+
 **The split the second round proposes, to rule one decision at a time:**
 
 | Object | Holds |
@@ -70,7 +77,7 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
 
-Left, in order: the live plot's home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
+Left, in order: one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
 callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
 
 ## 1. The workflows, with no design attached
