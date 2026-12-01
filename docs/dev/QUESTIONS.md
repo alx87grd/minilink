@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, four questions on the car ladder, five on the architecture, and one on the vision.
+settlement (PR #139) left, four questions on the car ladder, four on the architecture, and one on the vision.
 
 ## The API
 
@@ -119,33 +119,6 @@ settlement (PR #139) left, four questions on the car ladder, five on the archite
 - **Answer:**
 
 ## The architecture
-
-### Can an assignment tie two objects to one part?
-- **Context:** the shared-parameter work (TODO §1.1, A6) makes an assignment write its
-  numbers into the dicts an object already holds (DESIGN §4, rule 3), so every holder of
-  those dicts stays current. A consequence the review found: an assignment can no longer
-  *create* sharing. Before the work, `b.params = {"spring": a.params["spring"]}` made `b`
-  hold `a`'s spring; now it copies `a`'s numbers into `b`'s own spring dict, and a later
-  edit of `a` no longer reaches `b`. Sharing is made at construction
-  (`SpringCart(spring)` twice) or by an item write (`b.params["spring"] = a.params["spring"]`).
-- **Code:**
-  ```python
-  b.params = {"spring": a.params["spring"]}
-  a.params["spring"]["k"] = 9.0
-  b.params["spring"]["k"]  # today 1.0 (the numbers copied); before the work 9.0
-  ```
-- **Options:**
-  1. Keep it (the rule as written): an assignment declares numbers, never structure;
-     sharing is the constructor's or an item write's. Cost: a user who ties parts by
-     assignment is not told; a refusal could say so when a given dict is another
-     object's, at the price of a walk per assignment.
-  2. Adopt a dict the object does not hold by reference (the given part becomes shared),
-     writing in place only the dicts it already holds. Cost: a holder of the replaced
-     nested dict (a field built on `b`'s old spring) keeps the old one.
-- **Recommendation:** 1, with the rule's sentence in DESIGN §4 naming the two ways to
-  share; option 2 trades one silent stale holder for another.
-- **Blocks:** nothing waits on it.
-- **Answer:**
 
 ### Does the planning framework get a package of its own?
 - **Context:** `minilink.planning` is the largest package (18 661 lines, the core is 16 985;

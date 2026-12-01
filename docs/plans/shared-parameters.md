@@ -97,9 +97,10 @@ each reproduced finding fixed with a test that fails before it.
   walk (a second walk would cost every tool call), and RRT's design-point tree read per
   edge (cheap once `nominal_plant_params` returns at once on a problem with no law; the
   alternative threads a tree through RRT* and the extender's public `propose`).
-- Left to the maintainer: whether an assignment can tie two objects to one part
-  (QUESTIONS, "Can an assignment tie two objects to one part?"); one path format in every
-  refusal (`merge_known`'s messages name the last key only, TODO A6.17).
+- Ruled after the run: an assignment declares numbers, never structure; sharing is the
+  constructor's or an item write's (DESIGN §4, rule 3). No export and no reader for a saved
+  tree; `planner.params` a copy always and one path format in every refusal, both to build
+  (TODO A6.15, A6.17).
 
 ## 8. Status
 
@@ -132,8 +133,7 @@ From `dev-alex`. What is left, in order:
    fixed.
 2. **The rulings to build:** A6.15 (a copy always) and A6.17 (the whole path in every
    refusal); A6.16 is closed, no export and no reader (TODO, "Rows waiting for the
-   maintainer's go"), and the assignment question in QUESTIONS. Each ruling lands in DESIGN
-   §4 and this document.
+   maintainer's go"). An assignment never ties two objects to one part (DESIGN §4, rule 3).
 3. **The random plant's evidence** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
    parameters, beside them.
 

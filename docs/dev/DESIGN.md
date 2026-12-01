@@ -498,7 +498,11 @@ One model for every object, in seven rules:
    leaf (`box.upper`, `law.mean`, `cost.Q`, `problem.discount_rate`), never a second home.
    Assigning a leaf's `params` declares it anew inside the dict it already holds, its
    nested dicts too, so a composite holding that dict, and a part another object also
-   holds, stay current (`own_params`). Derived quantities (`dim`,
+   holds, stay current (`own_params`). An assignment declares numbers, never structure:
+   given another object's dict, it copies the numbers and the two objects stay apart
+   (`b.params = {"spring": a.params["spring"]}`). Two objects share a part when both are
+   built on it (`SpringCart(spring)` twice) or when its dict is written by item
+   (`b.params["spring"] = a.params["spring"]`). Derived quantities (`dim`,
    `cov`, a uniform law's and a particle law's `mean`) are computed, never stored.
 4. **A `params` argument is `None` or the whole tree**, the same shape as `.params`: on an
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
