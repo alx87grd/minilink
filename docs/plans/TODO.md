@@ -34,7 +34,6 @@ as the maintainer would and logged in the run's record.
 | Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which demos and features stay; nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the MPC-tuning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
-| `planner.params` a copy on every problem, as every tool's tree | A6.15 | v0.4 | keep the two cases (live, a copy with a law on the plant) or a copy always (§1.1) |
 | `ParamTree` and `with_leaf` public, a saved tree read back | A6.16 | v0.4 | export them with a documented reload, or keep editing the tool's own tree the only route (§1.1) |
 | One path format in every parameter refusal | A6.17 | v0.4 | one set of path-aware checks for `merge_known` and `require_complete` (the merge's messages change), or keep the two (§1.1) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
@@ -146,10 +145,11 @@ mechanical names (S32, §2). What is left:
   sweep, the workbench supervisor scripts, and `dev-alex`'s five examples-move failures
   (`test_demo_knobs.py`, the document links of `test_repo_contract.py`,
   `test_teaching_imports.py`) fixed first. The question on assignment and shared parts waits
-  in QUESTIONS ("Can an assignment tie two objects to one part?"). Three asks remain:
-  - **[ask]** `planner.params` a copy on every problem, as every other tool's tree (today
-    live, a copy only with a law on the plant); options: keep the two cases, or a copy
-    always (an in-place edit of `planner.params` no longer changes the problem) (A6.15).
+  in QUESTIONS ("Can an assignment tie two objects to one part?"). One ruling to build and two asks remain:
+  - **Ruled, to build:** `planner.params` is a copy on every problem, the tree a caller
+    edits and passes to `solve(params=)`; `solve()` still reads the live problem, and an
+    edit of the problem is written on it (`problem.params["plant"]["m"] = 2.0`). Done when
+    DESIGN §4 rule 4 states the one case and a test pins it (A6.15).
   - **[ask]** `ParamTree` and `with_leaf` exported, with a documented way to read a saved
     tree back; options: export them, or keep "edit the tool's own tree" the only route
     (A6.16).
