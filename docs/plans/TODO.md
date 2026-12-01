@@ -141,9 +141,8 @@ mechanical names (S32, §2). What is left:
   review's fourteen rows (A6.1–A6.14) and six review rounds landed on `dev-alex`. Done
   when it merges into `dev`, after the checks the review run left: the slow tests
   (`pytest --runslow -m slow`), the demo-check bridge with the flagship demos, the notebook
-  sweep, the workbench supervisor scripts, and `dev-alex`'s five examples-move failures
-  (`test_demo_knobs.py`, the document links of `test_repo_contract.py`,
-  `test_teaching_imports.py`) fixed first. Two rulings to build remain:
+  sweep and the workbench supervisor scripts (the five tests the examples move had left
+  failing pass again: the allowlists and the links follow the scripts to `examples/`). Two rulings to build remain:
   - **Ruled, to build:** `planner.params` is a copy on every problem, the tree a caller
     edits and passes to `solve(params=)`; `solve()` still reads the live problem, and an
     edit of the problem is written on it (`problem.params["plant"]["m"] = 2.0`). Done when

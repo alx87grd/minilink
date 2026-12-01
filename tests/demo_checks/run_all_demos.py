@@ -37,7 +37,7 @@ HEADLESS_DIR = CHECKS_DIR / "headless"
 INTERACTIVE_DEMO_PREFIXES = (
     "examples/games/",
     "triage/example_minimal/game_mode/",
-    "triage/example_minimal/offroad_car_game.py",
+    "examples/offroad_car_game.py",
 )
 
 
