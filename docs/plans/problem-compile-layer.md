@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: a proposal, nothing ruled.** It follows the maintainer's second-opinion request of
+**Status: two decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -8,6 +8,48 @@ is an orchestrator, a function, a factory of results and a tuning workshop at on
 document redesigns that layer from scratch, with every current capability kept and no name
 protected. The open decisions are at the end (`PC-1` to `PC-6`); the document is deleted when
 they are ruled and the contracts move into DESIGN.
+
+## 0. Rulings, and the second design round (2026-12-01)
+
+The maintainer took the full route: the layer mirrors the two layers a `System` and a planner
+have, verbs on the noun that return records and a compiled form of pure functions of the
+tree. A second pair of independent designers (one from the workflows down, one from the pure
+functions up, neither shown this document) agreed on a smaller split than §2: no new class,
+the compiled object keeps its call `J(p)`, and it gives back what was never its own.
+
+**Ruled:**
+
+- **The program is a verb of the problem** (`PC-2`): `problem.program(controller, wrt, ...)`
+  builds the compiled form, realizes the draws and returns the `MathematicalProgram`, over the
+  lowering `J.program(wrt, ...)`, as `problem.evaluate` is over `J.evaluate`. It supersedes
+  ruling 7 of [problem-verbs-and-batch.md](problem-verbs-and-batch.md).
+- **The program reads its own `z` back** (`PC-1`): one optional field on
+  `MathematicalProgram`, `unpack`, a pure function of `z` beside `J(z)`, `h(z)` and `g(z)`,
+  set where the program is lowered (`None` on a hand-written program). A tuning program's
+  `program.unpack(best.z)` is the run's tree at `z`. `pack` and `unpack` leave the compiled
+  object; the start is `program.z0`. Weighed and not taken: the pair
+  `program, unpack = problem.program(...)` (the program untouched, every call site
+  destructuring), `problem.unpack(controller, wrt, z)` (the paths given twice, a swapped
+  order silent), a planner over parameters (it hides the map and covers a tuned controller
+  only; a possible later feature on this field), a tree as the optimizer's variable, free
+  tree functions.
+
+**The split the second round proposes, to rule one decision at a time:**
+
+| Object | Holds |
+| --- | --- |
+| `PlanningProblem` | the verbs `evaluate`, `compare`, `program`, `compile`, and the laws |
+| The compiled form `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n)`, the lowering `J.program(wrt, bounds, params=)` |
+| `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
+| `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
+
+Left, in order: the draws as data (`PC-4`: a leaf with one more dimension than the compiled
+value is a family, `compile` loses `n_trials` and `key`, `J.realize` public, `Batched`
+deleted); the layout of the run's tree (a stateful block's start sits in its entry, so
+`pid.params = tuned["controller"]` leaves a stray `x0` key on a PID; reproduced 2026-12-01);
+a tree with no draws on a stochastic problem (refused, or the nominal cost); the live plot's
+home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
+callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
 
 ## 1. The workflows, with no design attached
 

@@ -231,6 +231,9 @@ settlement (PR #139) left, four questions on the car ladder, four on the archite
 - **Reopened (2026-11-24):** the maintainer's diagnosis is the shape of the compiled object,
   not its name; a full redesign of the layer, with its six decisions, waits for review in
   [problem-compile-layer.md](../plans/problem-compile-layer.md).
+- **Ruled so far (2026-12-01):** `problem.program(controller, wrt)` returns, and the program
+  reads its own `z` back (`program.unpack(z)`, one field on `MathematicalProgram`); the rest
+  of the layer is decided one point at a time (problem-compile-layer.md §0).
 - **Blocks:** nothing.
 - **Answer:**
 
