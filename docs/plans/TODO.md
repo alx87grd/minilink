@@ -34,7 +34,6 @@ as the maintainer would and logged in the run's record.
 | Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which demos and features stay; nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the MPC-tuning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
-| `ParamTree` and `with_leaf` public, a saved tree read back | A6.16 | v0.4 | export them with a documented reload, or keep editing the tool's own tree the only route (§1.1) |
 | One path format in every parameter refusal | A6.17 | v0.4 | one set of path-aware checks for `merge_known` and `require_complete` (the merge's messages change), or keep the two (§1.1) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
 | One owner per rule, its two public items | S65 | v0.4 | one set of Monte Carlo defaults for `evaluate` and the planners' evidence; one empty-cache rule for the `compute_*` facades (§1.2) |
@@ -145,14 +144,11 @@ mechanical names (S32, §2). What is left:
   sweep, the workbench supervisor scripts, and `dev-alex`'s five examples-move failures
   (`test_demo_knobs.py`, the document links of `test_repo_contract.py`,
   `test_teaching_imports.py`) fixed first. The question on assignment and shared parts waits
-  in QUESTIONS ("Can an assignment tie two objects to one part?"). One ruling to build and two asks remain:
+  in QUESTIONS ("Can an assignment tie two objects to one part?"). One ruling to build and one ask remain:
   - **Ruled, to build:** `planner.params` is a copy on every problem, the tree a caller
     edits and passes to `solve(params=)`; `solve()` still reads the live problem, and an
     edit of the problem is written on it (`problem.params["plant"]["m"] = 2.0`). Done when
     DESIGN §4 rule 4 states the one case and a test pins it (A6.15).
-  - **[ask]** `ParamTree` and `with_leaf` exported, with a documented way to read a saved
-    tree back; options: export them, or keep "edit the tool's own tree" the only route
-    (A6.16).
   - **[ask]** one path format in every refusal: `merge_known`'s refusals name the last key
     (`params['k']`), `require_complete`'s the whole path (`params['plant']['k']`); options:
     one set of path-aware checks for both (about −25 lines, the merge's message texts
@@ -973,6 +969,10 @@ terms; the v1.0 rows after two cohorts.
 
 One line each; open a plan doc only when a design needs a writeup.
 
+- **A saved parameter tree read back**, when a first use needs one: a tree read from a file
+  holds a shared part as several dicts, which every tool refuses, and `ParamTree` stays
+  internal. The reader writes the saved numbers into the tool's own tree and refuses a file
+  whose paths to one number disagree. `pickle` keeps a tree whole meanwhile.
 - **[ask]** From the 2026-10-20 convergence analysis, not ruled; each is a removal or a move,
   so each waits for the maintainer's pass over the demos and features (§1.12): the
   racecar 3-D skin, `meshes.py` and `assets/` to the racecar plant folder (between terms; a
