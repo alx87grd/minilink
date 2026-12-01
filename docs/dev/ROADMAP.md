@@ -862,7 +862,7 @@ behaviour-preserving, one module per step.
   pass keeps (§5.4). **[ask per file]**
 - **Consolidation picks** (D2), each the maintainer's, after his pass.
 - **Hardening rows** carried over (D3, research lane).
-- **One owner per rule** (S65): two public points left, in the core's leftovers (§5.4);
+- **One owner per rule** (S65): one public point left, in the core's leftovers (§5.4);
   **one plot vocabulary**, the rest (S67); **contracts as tests** (S68).
 
 ### 5.3 v0.3 — shipped
@@ -957,7 +957,7 @@ review left it (2026-11-18), tracked `.py` files and notebooks only, and the two
 | § | Workstream | Left (TODO §1.N) |
 | --- | --- | --- |
 | 1 | Every object pure, every number a parameter (invariant) | one home for each shared number, a part two holders hold is one dict in every tool's tree (A6, [shared-parameters.md](../plans/shared-parameters.md)); the later nouns, each with its first consumer (A5); the sets-as-costs demos on the program export |
-| 2 | The step algebra first-class (invariant) | two points of one owner per rule (S65) waiting for the maintainer's go: the Monte Carlo defaults, the empty-cache rule |
+| 2 | The step algebra first-class (invariant) | one point of one owner per rule (S65) waiting for the maintainer's go: the empty-cache rule |
 | 3 | The draws | nothing (the contract is DESIGN §4 and §6) |
 | 4 | The seeded stochastic policy | nothing |
 | 5 | The sampled loop: a step diagram, two runners | nothing (the realtime runner on the pure blocks is v0.5) |
