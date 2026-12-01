@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: six decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
+**Status: seven decisions ruled (§0), the names left.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -68,6 +68,21 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   use it. Weighed and not taken: a verb on the problem (a fifth verb for two demos), the
   three lines written in each demo (a public method removed before the maintainer's pass).
 
+- **Scoring is an explicit second step: `solve(evaluate=True)` goes.** A planner solves;
+  `problem.evaluate(solution)` scores, the one door to the judge. The option, its `n_trials`
+  on every planner's `solve`, the helper behind it (`planner_evidence`) and the solution's
+  `evaluation` field leave. Three things land with the removal:
+  - *the solution carries its step*, so `problem.evaluate(solution)` with no `dt` runs on the
+    step the planner's evidence ran on (the grid's, the LQR's, an open-loop plan's own knots)
+    and gives the score `solve(evaluate=True)` gave;
+  - *a step problem gets its `evaluate` verb*, the model's rollouts that only the option
+    reached (`step_evaluation`);
+  - *the constitution's definition of `PlanningSolution`* names the score of the controller
+    among its evidence: its wording is the maintainer's.
+  It supersedes the Monte Carlo defaults ask (TODO S65, its first point): one door, one set.
+  Nothing in the library read the stored score but the solution's printout, and
+  `problem.compare` scored every solution again.
+
 **The split the second round proposes, to rule one decision at a time:**
 
 | Object | Holds |
@@ -76,8 +91,9 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
 | The compiled form `J` | pure functions of one tree: `J(p)`, `J.evaluate(p)`, `J.trajectory(p)`, `J.realize(key, n)`, the lowering `J.program(wrt, bounds, params=)` |
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
+| `PlanningSolution` | loses `evaluation`, carries its step |
 
-Left, in order: one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
+Left: the names (`PC-6`). `PC-3` (a bundle, not a
 callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
 
 ## 1. The workflows, with no design attached

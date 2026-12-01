@@ -134,7 +134,7 @@ From `dev-alex`. What is left, in order:
 2. **The rulings to build:** A6.15 (a copy always) and A6.17 (the whole path in every
    refusal); A6.16 is closed, no export and no reader (TODO, "Rows waiting for the
    maintainer's go"). An assignment never ties two objects to one part (DESIGN §4, rule 3).
-3. **The random plant's evidence** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
+3. **The random plant's planning tree** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
    parameters, beside them.
 
 How the run checked itself, to repeat after any change here:

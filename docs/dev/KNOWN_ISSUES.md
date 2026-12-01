@@ -39,7 +39,9 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
   on other noise than `solve()`'s.
 - **Workaround:** score the controller with `problem.compile(solution.controller)
   .evaluate(n_trials=4, key=…)`.
-- **Fix:** TODO §1.1, "A random plant's evidence".
+- **Fix:** the planners' `evaluate=True` is removed, the workaround then the one route
+  (docs/plans/problem-compile-layer.md §0); the trees' seeds are TODO §1.1, "A random
+  plant's planning tree".
 
 ### A NumPy single-shooting plan reports success on incompatible constraints
 - **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",

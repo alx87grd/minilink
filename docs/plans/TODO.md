@@ -35,7 +35,7 @@ as the maintainer would and logged in the run's record.
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
-| One owner per rule, its two public items | S65 | v0.4 | one set of Monte Carlo defaults for `evaluate` and the planners' evidence; one empty-cache rule for the `compute_*` facades (§1.2) |
+| One empty-cache rule for the `compute_*` facades | S65 | v0.4 | `plot_rollout()` with no rollout raises, because `compute_rollout(n_steps)` has no default length; rule it, or drop it (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
 | Two dead modules | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) and `experimental/symbolic/mechanics/utils.py` |
@@ -151,12 +151,14 @@ mechanical names (S32, §2). What is left:
     `require_complete` share one set of path-aware checks, each naming the whole path
     (`params['plant']['k']`). Done when the partial check's messages name the path, the
     tests that match them move in the same commit, and no number moves (A6.17).
-- [ ] **A random plant's evidence** (KNOWN_ISSUES): the planners' `evaluate=True` counts a
-  plant that holds a noise source as stochastic (`planner_evidence` reads
-  `problem.is_stochastic`, which leaves the plant's own sources out), and the trajectory
-  planners and MPPI plan at the noise's mean inside their program while their tree keeps
-  the plant's seeds. Done when `solve(params=copy.deepcopy(planner.params), evaluate=True)`
-  scores as `solve()` does on a random plant.
+- [ ] **A random plant's planning tree** (KNOWN_ISSUES): on a plant that holds a noise
+  source, the trajectory planners and MPPI plan at the noise's mean inside their program
+  while their tree keeps the plant's seeds, so a solve at a copy of the planner's tree is
+  scored on other noise. Its other half, the planners' `evaluate=True` reading
+  `problem.is_stochastic`, leaves with the option
+  ([problem-compile-layer.md](problem-compile-layer.md) §0). Done when
+  `problem.evaluate(planner.solve(params=copy.deepcopy(planner.params)), n_trials=…)` scores
+  as `problem.evaluate(planner.solve(), n_trials=…)` does on a random plant.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
@@ -167,17 +169,12 @@ mechanical names (S32, §2). What is left:
 
 ### 1.2 The step algebra first-class
 
-- [ ] **One owner per rule, its two public items** (S65) **[ask]**,
-  each a public change:
-  - one set of Monte Carlo defaults for `evaluate` and the planners' evidence: `evaluate` takes
-    `backend="auto"` and needs `n_trials` on a stochastic problem, the evidence runs
-    `backend="numpy"`, `n_trials=50`; evidence on `"auto"` moves the stochastic scores by one
-    ulp and adds a JAX compile to every `solve(evaluate=True)`, and `evaluate` defaulting to 50
-    relaxes its documented refusal;
-  - one empty-cache rule across the `compute_*` facades: `plot_rollout()` with no rollout raises,
-    because `compute_rollout(n_steps)` has no default length to compute one with.
-
-  Done when each is ruled and built, or dropped.
+- [ ] **One owner per rule, its public item** (S65) **[ask]**: one empty-cache rule across the
+  `compute_*` facades: `plot_rollout()` with no rollout raises, because
+  `compute_rollout(n_steps)` has no default length to compute one with. Done when it is ruled
+  and built, or dropped. Its other item, the Monte Carlo defaults of `evaluate` and the
+  planners' evidence, is superseded: the planners' `evaluate=True` goes
+  ([problem-compile-layer.md](problem-compile-layer.md) §0).
 
 ### 1.3 The draws
 
