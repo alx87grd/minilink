@@ -7,6 +7,10 @@ work lands; the contracts move into DESIGN.
 
 ## Rulings
 
+Superseded on 2026-12-01 ([problem-compile-layer.md](problem-compile-layer.md) §0): the
+`n_trials` and `key` held at the compile (ruling 6; `J` and its call stand) and the removal of
+`problem.program` (ruling 7).
+
 1. **Where the batch lives.** The compiled continuous evaluator batches on both backends:
    one `vmap` on JAX, a loop on NumPy, with `solver=`. `system.rollout_batch(...)` is a thin
    shortcut: the time grid, the compile, one call. The step evaluator stays JAX-only, with its

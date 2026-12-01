@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, four questions on the car ladder, four on the architecture, and one on the vision.
+settlement (PR #139) left, four questions on the car ladder, three on the architecture, and one on the vision.
 
 ## The API
 
@@ -203,37 +203,6 @@ settlement (PR #139) left, four questions on the car ladder, four on the archite
   beside the code; or rule a few now.
 - **Recommendation:** the naming items 1, 5 and 7 to 9 first: they are what a reader of the
   core notebooks meets on every page.
-- **Blocks:** nothing.
-- **Answer:**
-
-### Tuning passes through the compiled object `J`
-- **Context:** the main story is verbs on nouns: `plant.compute_trajectory()`,
-  `problem.evaluate(controller)`, `problem.compare(...)`, `Optimizer(program).solve()`, with
-  each tool's compiled form (`plant.compile()`, `planner.compile()`) underneath for research.
-  Tuning breaks that layering: the program comes from `J = problem.compile(controller)`, and
-  reading the answer back (`J.unpack(best.z, wrt)`) and running the tuned loop
-  (`J.trajectory(...)`) need `J` too. The review of the README pass kept `J`, named it after
-  the performance index it is (`J(p)`, `jax.grad(J)(J.params)`), and removed the
-  `problem.program` shortcut, which built a `J` and threw it away
-  ([problem-verbs-and-batch.md](../plans/problem-verbs-and-batch.md)).
-- **Ideas weighed, none taken:**
-  1. the program maps `z` back itself (`program.unpack(best.z)`, the tuned tree), and the
-     problem's verbs take `params=` (the constitution's explicit override), so tuning reads
-     `task.program(c, wrt)` → `Optimizer` → `task.evaluate(c, params=program.unpack(z))`
-     without `J`; it changes `MathematicalProgram`, a core object, and the verbs;
-  2. a domain verb for `compile` on the problem (`objective`, `with_controller`); it breaks
-     `compile`'s one meaning across the system, the planner and the problem;
-  3. a `problem.tune(...)` verb returning a `PlanningSolution`: rejected, it hides the
-     explicit program and optimizer step, and tuning is not planning (`wrt` may name the
-     plant's parameters).
-- **Recommendation:** none yet; reopen when a second tool needs the read-back of 1 (a
-  collocation program decodes `z` into a trajectory inside its planner today).
-- **Reopened (2026-11-24):** the maintainer's diagnosis is the shape of the compiled object,
-  not its name; a full redesign of the layer, with its six decisions, waits for review in
-  [problem-compile-layer.md](../plans/problem-compile-layer.md).
-- **Ruled so far (2026-12-01):** `problem.program(controller, wrt)` returns, and the program
-  reads its own `z` back (`program.unpack(z)`, one field on `MathematicalProgram`); the rest
-  of the layer is decided one point at a time (problem-compile-layer.md §0).
 - **Blocks:** nothing.
 - **Answer:**
 
