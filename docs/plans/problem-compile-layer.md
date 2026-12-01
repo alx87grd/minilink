@@ -77,8 +77,9 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
     and gives the score `solve(evaluate=True)` gave;
   - *a step problem gets its `evaluate` verb*, the model's rollouts that only the option
     reached (`step_evaluation`);
-  - *the constitution's definition of `PlanningSolution`* names the score of the controller
-    among its evidence: its wording is the maintainer's.
+  - *the constitution's definition of `PlanningSolution`* loses the score, in the same change
+    as the code (the maintainer's wording): "… and the evidence for them (the method's
+    cost-to-go as a `Field`, its record)."
   It supersedes the Monte Carlo defaults ask (TODO S65, its first point): one door, one set.
   Nothing in the library read the stored score but the solution's printout, and
   `problem.compare` scored every solution again.
