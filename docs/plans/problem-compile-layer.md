@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: three decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
+**Status: four decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -44,6 +44,12 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   the function. Weighed and not taken: every verb strict on a one-run tree with `key` and
   `n_trials` as call arguments (no sweep through the judge, the draws never shown).
 
+- **`J` answers the tree it is given.** A one-run tree on a problem with laws is one run at
+  those numbers and its cost, as `ev.rollout` runs what it is given; the guard stays on the
+  user-facing verb (`problem.evaluate` on a stochastic problem without `n_trials` is
+  refused). Weighed and not taken: refusing a one-run tree when the problem has laws
+  (`J(p)` and `J.trajectory(p)` would disagree on one tree).
+
 **The split the second round proposes, to rule one decision at a time:**
 
 | Object | Holds |
@@ -55,8 +61,7 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
 
 Left, in order: the layout of the run's tree (a stateful block's start sits in its entry, so
 `pid.params = tuned["controller"]` leaves a stray `x0` key on a PID; reproduced 2026-12-01);
-a tree with no draws on a stochastic problem (refused, or the nominal cost); the live plot's
-home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
+the live plot's home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
 callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
 
 ## 1. The workflows, with no design attached
