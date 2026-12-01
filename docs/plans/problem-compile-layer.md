@@ -1,6 +1,6 @@
 # The layer between a problem and its score: a proposal to review
 
-**Status: four decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
+**Status: five decisions ruled (§0), the rest a proposal.** It follows the maintainer's second-opinion request of
 2026-11-24 on the README pass and its public methods
 ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)). The maintainer's diagnosis: the
 compiled object `J = problem.compile(controller)` is the wrong shape, not the wrong name. It
@@ -50,6 +50,17 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
   refused). Weighed and not taken: refusing a one-run tree when the problem has laws
   (`J(p)` and `J.trajectory(p)` would disagree on one tree).
 
+- **A block's entry in the run's tree is that block's own `params`.** The starts of the
+  stateful blocks other than the plant leave their blocks' entries for one entry of their
+  own, by block id (`tree["block_x0"]["controller"]`; the name is open), as the plant's
+  start already sits outside the plant's entry, at `tree["x0"]`, the problem's. So
+  `pid.params = program.unpack(best.z)["controller"]` writes the controller's numbers and
+  nothing else (today a PID receives a stray `x0` key; reproduced 2026-12-01), and the
+  refusal of a block parameter named `x0` goes. A block's start stays a leaf: tuned,
+  differentiated, drawn. Weighed and not taken: the read-back stripping the starts (the tree
+  out no longer the tree in), the starts out of the tree (a start no longer a leaf), one
+  `x0` entry holding every start (`x0` an array on the problem and a dict on the judge).
+
 **The split the second round proposes, to rule one decision at a time:**
 
 | Object | Holds |
@@ -59,9 +70,7 @@ the compiled object keeps its call `J(p)`, and it gives back what was never its 
 | `MathematicalProgram` | the program, its start `z0`, its read-back `unpack` |
 | `Evaluation`, `Comparison`, `Trajectory` | the records, unchanged |
 
-Left, in order: the layout of the run's tree (a stateful block's start sits in its entry, so
-`pid.params = tuned["controller"]` leaves a stray `x0` key on a PID; reproduced 2026-12-01);
-the live plot's home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
+Left, in order: the live plot's home; one set of Monte Carlo defaults (TODO S65); the names (`PC-6`). `PC-3` (a bundle, not a
 callable) is not taken by either designer: with the draws as data `J(p)` is a pure function.
 
 ## 1. The workflows, with no design attached
