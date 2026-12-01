@@ -130,8 +130,8 @@ From `dev-alex`. What is left, in order:
    (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
    branch's minilink; then the merge, once `dev-alex`'s five examples-move failures are
    fixed.
-2. **The maintainer's answers:** A6.17 (A6.15 is ruled, a copy always; A6.16 is closed, no
-   export and no reader) (TODO, "Rows waiting for the
+2. **The rulings to build:** A6.15 (a copy always) and A6.17 (the whole path in every
+   refusal); A6.16 is closed, no export and no reader (TODO, "Rows waiting for the
    maintainer's go"), and the assignment question in QUESTIONS. Each ruling lands in DESIGN
    §4 and this document.
 3. **The random plant's evidence** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
