@@ -35,6 +35,8 @@ as the maintainer would and logged in the run's record.
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
+| The two showcase candidates in `examples/triage/` | — | v0.4 | yours: `differentiable_mpc_nn_nested_loop.py` and `mpc_autotuning.py` are kept there as possible showcase demos; keep (and where), move to teaching, or delete. Until then the checks skip that folder |
+| Your pass over `experimental/` | — | v0.4 | yours: what stays in the library, what moves to the workbench, what is deleted; not started |
 | One empty-cache rule for the `compute_*` facades | S65 | v0.4 | `plot_rollout()` with no rollout raises, because `compute_rollout(n_steps)` has no default length; rule it, or drop it (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
@@ -802,6 +804,38 @@ terms; the v1.0 rows after two cohorts.
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
+- [ ] **The checks back to green after `triage/` was emptied** (has the go; branch `dev-alex`).
+  `triage/` no longer exists: its scripts went to the teaching repository, to the workbench
+  log, or were deleted where a tutorial runs the same thing. Three path tests fail
+  (`test_teaching_imports.py::test_allowlist_has_no_stale_entries`,
+  `test_demo_knobs.py::test_a_demo_keeps_at_most_three_knobs` and
+  `::test_the_allowlist_only_shrinks`). In order:
+  1. `examples/triage/` is skipped by every check (the demo runner, the knob and import
+     tests, the flagship list) until the maintainer rules on its two scripts (the row in
+     "Rows waiting for the maintainer's go"); do not edit, move or delete them.
+  2. `tests/demo_checks/flagship_manifest.json`: drop the 14 entries whose file is gone.
+  3. `tests/unittest/demo_knob_allowlist.txt` and `teaching_import_allowlist.txt`: drop the
+     rows whose file is gone (16 of 19, 7 of 11).
+  4. The graphics check (`tests/fixtures/flagship_graphics/manifest.json`,
+     `tests/demo_checks/run_graphics_visual_check.py`): three of its four demos are gone
+     (`diagram_closed_loop`, `computed_torque_pendulum`, `mpc_car_minimal`); point each case
+     at a script of `examples/` that draws the same kind of figure, or drop the case and say
+     which.
+  5. Remove `triage` from what scans it: `tests/demo_checks/run_all_demos.py`,
+     `tests/unittest/test_repo_contract.py`, `test_demo_check_runners.py`,
+     `benchmarks/public_names.py`, the step name in `.github/workflows/nightly.yml`, the
+     comments in `docs/make_assets.py` and `tests/unittest/test_simulation.py`.
+  6. Docs that still describe `triage/`: ROADMAP, DESIGN, RULES, this file,
+     `repository-structure.md` (§4), `tests/README.md`, and the last paragraph of
+     `tutorials/advanced/03_mpc_and_mppi.ipynb` ("the scripts under `triage/demos/`").
+  Done when lint, the full `pytest` and the notebook check pass on `dev-alex`.
+- [ ] **The teaching repository's checks after the move** (has the go; branch `dev-alex`
+  there). `tests/run_notebooks.py` and `tests/notebooks.json` look one folder deep and name
+  the old paths of the three notebooks now in `reinforcement_learning/stablebaseline_bridge/`;
+  check `courses/*.md` for links to them. `tests/run_scripts.py` (new) has never run on the
+  whole tree: run it headless, mark the long and the interactive scripts in
+  `tests/scripts.json`, wire it into the workflow and the README. The linter reports 25
+  errors and 28 files to reformat. No file is renamed or moved (the row below).
 - [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
   move out of `triage/` is finished: the topic folders (three hold one chapter: `mpc/`,
   `trajectory_optimization/`, `optimal_control/`; six hold scripts only), whether a second
