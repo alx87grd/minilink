@@ -796,11 +796,20 @@ def test_each_stateful_block_has_its_start_as_a_leaf():
     )
     controller = pid()
     pe = problem.compile(controller, dt=0.01, backend="numpy")
-    assert "x0" in pe.params["controller"] and "x0" not in pe.params["plant"]
-    np.testing.assert_array_equal(pe.params["controller"]["x0"], controller.x0)
+    assert set(pe.params["subsystem_x0"]) == {"controller"}
+    assert "x0" not in pe.params["controller"] and "x0" not in pe.params["plant"]
+    np.testing.assert_array_equal(
+        pe.params["subsystem_x0"]["controller"], controller.x0
+    )
+
+    # A subsystem's entry is its own params: it assigns back to the subsystem
+    tuned = edited(pe.params, {"controller": {"Kp": np.array([7.0])}})
+    controller.params = tuned["controller"]
+    assert controller.params["Kp"] == 7.0 and "x0" not in controller.params
+    controller.params = pe.params["controller"]
 
     # A moved start moves the run, as the block's own x0 would
-    moved = {"controller": {"x0": np.full(controller.n, 0.2)}}
+    moved = {"subsystem_x0": {"controller": np.full(controller.n, 0.2)}}
     controller.x0 = np.full(controller.n, 0.2)
     rebuilt = problem.compile(controller, dt=0.01, backend="numpy")
     np.testing.assert_allclose(
@@ -830,16 +839,19 @@ def test_the_gradient_reaches_an_observers_start():
     pe = problem.compile(loop, dt=0.01, backend="jax")
     params = pe.params
 
-    grad = jax.grad(lambda p: pe.evaluate(p).objective)(params)["observer"]["x0"]
+    grad = jax.grad(lambda p: pe.evaluate(p).objective)(params)["subsystem_x0"][
+        "observer"
+    ]
 
     eps = 1e-6
     for i in range(2):
         up, down = (
             {
                 **params,
-                "observer": {
-                    **params["observer"],
-                    "x0": params["observer"]["x0"] + s * eps * np.eye(2)[i],
+                "subsystem_x0": {
+                    **params["subsystem_x0"],
+                    "observer": params["subsystem_x0"]["observer"]
+                    + s * eps * np.eye(2)[i],
                 },
             }
             for s in (1.0, -1.0)
