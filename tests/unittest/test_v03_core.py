@@ -149,18 +149,16 @@ def test_script_01_objects_an_lqg_loop_scores_its_covariance_prediction():
     expected = predicted_cost(problem.sys, box, Q, r, V)
 
     # The Monte Carlo mean within the sampling error of the prediction (3 standard errors)
-    runs = problem.compile(box, dt=LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    runs = problem.evaluate(box, dt=LQG_DT, backend="jax", n_trials=400, key=1)
     J = np.asarray(runs.J)
     assert abs(J.mean() - expected) < 3.0 * J.std(ddof=1) / np.sqrt(J.size)
 
     # One key, the same draws on NumPy and JAX
-    on_numpy = problem.compile(box, dt=LQG_DT, backend="numpy").evaluate(
-        n_trials=4, key=1
-    )
+    on_numpy = problem.evaluate(box, dt=LQG_DT, backend="numpy", n_trials=4, key=1)
     np.testing.assert_allclose(np.asarray(on_numpy.J), J[:4], rtol=1e-9)
 
     # The computer sampled: its noise blocks realized per trial, the same prediction
-    sampled = problem.compile(box % LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    sampled = problem.evaluate(box % LQG_DT, backend="jax", n_trials=400, key=1)
     J_s = np.asarray(sampled.J)
     assert len(set(J_s[:10])) == 10
     assert abs(J_s.mean() - expected) < 3.0 * J_s.std(ddof=1) / np.sqrt(J_s.size)

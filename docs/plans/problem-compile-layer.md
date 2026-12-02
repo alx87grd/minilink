@@ -396,7 +396,7 @@ branch (one commit per step), then this table.
 | --- | --- |
 | The baseline | captured on `5e22e22b` (67 cases, run twice, `cmp`'d) |
 | 1 The run's tree | done: no number moved; the tuned tree's start is under `subsystem_x0` |
-| 2 The draws as data | |
+| 2 The draws as data | done: byte-identical on both backends; a sweep is one call; one jitted form per layout |
 | 3 `realize(key, n_trials)` | |
 | 4 `program.unpack`, `problem.program` | |
 | 5 `live_plot` | |
@@ -410,3 +410,15 @@ branch (one commit per step), then this table.
   `dev-alex`, `5e22e22b`), the branch the cloud session may push.
 - The baseline leaves RRT* out: its solve on the pendulum swing-up never leaves the root and
   cannot be scored (KNOWN_ISSUES).
+- `J.realize(key=0, n_trials=None)`: the key's default is the user-facing verbs' (`0`).
+- A draw of a number the run does not read (a law on the start's own box, `X0.upper`) stays
+  out of the run's tree: it reaches the run through the drawn starts only.
+- A cost number with a run axis (a swept weight) takes the compile's failure cost and cost
+  bound, as a traced one does (the plan's first option of §4).
+- A run axis of length one on a leaf of the same size as its compiled value reads as the one
+  run (`canonical_tree` gives it its compiled shape): the same number either way.
+- The judge indexes a run with its own one-line helper (`member_of`), since the system
+  evaluator's `member_params` leaves a leaf with a `None` compiled value (a seed at its mean)
+  unindexed; the axes rule (`batch_axes_of`) is the one both share.
+- `J.program` refuses a `wrt` leaf that carries a run axis; the refusal by the problem's laws
+  (`require_undrawn`) returns with `problem.program` in step 4.

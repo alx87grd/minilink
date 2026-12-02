@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
+from minilink.core.compile.evaluators.base import member_params
 from minilink.core.params import (
     ParamTree,
     checked,
@@ -20,7 +21,6 @@ from minilink.core.params import (
     map_leaves,
     merge_known,
     set_leaf,
-    with_leaf,
 )
 from minilink.core.roles import command_port
 from minilink.planning.evaluation import Evaluation
@@ -393,13 +393,13 @@ def step_evaluation(
     N = episode_ticks_of(model, episode_length)
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
-    drawn = [("x0",), *(path for path, _ in flatten(problem.distributions))]
+    one_run = problem.params
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = trial_of(draws, drawn, i)
+        params = member_params(draws, one_run, i)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
@@ -460,15 +460,6 @@ def step_evaluation(
         x0=np.stack([row[6] for row in rows]),
         criterion=problem.criterion,
     )
-
-
-def trial_of(draws, drawn, i):
-    """Trial ``i`` of a step problem's realization: each drawn leaf (``drawn``, its paths) indexed, the shared ones as they are."""
-    params = draws
-    for path in drawn:
-        params = with_leaf(params, path, lookup(draws, path)[i])
-
-    return params
 
 
 def planner_at(planner, params) -> Planner:

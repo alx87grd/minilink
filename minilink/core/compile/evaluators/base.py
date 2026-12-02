@@ -216,7 +216,7 @@ class Evaluator(JacobianMixin):
         # A ParamTree, as the axes tree map_leaves builds: in_axes matches its type
         if not isinstance(params, ParamTree):
             params = ParamTree(params)
-        axes = self.params_batch_axes(params, batch)
+        axes = batch_axes_of(params, self._frozen_params)
         leaves, treedef = jax.tree_util.tree_flatten(axes, is_leaf=lambda a: a is None)
         key = (tag, u_axis, str(treedef), tuple(leaves))
         fn = cache.get(key)
@@ -229,18 +229,6 @@ class Evaluator(JacobianMixin):
             )
             cache[key] = fn
         return fn(x0s, u_seq, params, *shared)
-
-    def params_batch_axes(self, params, batch):
-        """``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
-
-        A leaf is a family when it has one more dimension than the compiled
-        value at the same path.
-        """
-        return map_leaves(
-            lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
-            params,
-            self._frozen_params,
-        )
 
     def looped_rollout(self, run, x0s, u_sequences, n_steps, params, *shared):
         """``run(x0, u, p, *shared)`` over a family, one member after another (NumPy).
@@ -556,6 +544,21 @@ def added(xp, buffer, where, value):
         return buffer
 
     return buffer.at[where].add(value)
+
+
+def batch_axes_of(params, reference):
+    """
+    ``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
+
+    A leaf is a family when it has one more dimension than the value at the
+    same path of ``reference``, the tree of one run; a ``None`` there (a seed at
+    its mean) is a scalar.
+    """
+    return map_leaves(
+        lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
+        params,
+        reference,
+    )
 
 
 def member_params(params, reference, index):

@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import inspect
 import sys
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -54,14 +53,6 @@ class ParamTree(dict):
         register_with_loaded_jax()
 
         return super().__reduce_ex__(protocol)
-
-
-@dataclass(frozen=True)
-class Batched:
-    """A parameter tree whose drawn leaves carry a leading trial axis, and its axes tree (``0`` drawn, ``None`` shared)."""
-
-    tree: dict
-    axes: dict
 
 
 def own_params(
@@ -319,9 +310,6 @@ def require_named_once(tree, paths):
 
 def merge_tree(tree, override):
     """``tree`` with the entries of ``override`` replacing its own, recursively; a part held at two paths stays one dict (:func:`merged_once`)."""
-    if isinstance(override, Batched):
-        override = override.tree
-
     return merged_once(tree, override, checked_keys=False)
 
 
@@ -363,7 +351,7 @@ def assigned_tree(value, tree):
     return detached(value, tree)
 
 
-def require_complete(tree, reference):
+def require_complete(tree, reference, *, run_axis=False):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -372,7 +360,9 @@ def require_complete(tree, reference):
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
     shape-checked. A part ``reference`` holds at two paths is given as one
-    dict, and checked once: given as two dicts, it is refused.
+    dict, and checked once: given as two dicts, it is refused. With ``run_axis``
+    a leaf may carry one more leading dimension than its reference, one value
+    per run (a tree of several runs).
     """
     checked_parts = {}
 
@@ -408,7 +398,10 @@ def require_complete(tree, reference):
             raise ValueError(f"{where_of(path)} is a leaf, got a dict")
         if tree is None or reference is None or is_law(tree) or is_law(reference):
             return
-        if np.shape(tree) != np.shape(reference):
+        shape = np.shape(tree)
+        if run_axis and len(shape) == np.ndim(reference) + 1:
+            shape = shape[1:]
+        if shape != np.shape(reference):
             raise ValueError(
                 f"{where_of(path)} has shape {np.shape(reference)}, got {np.shape(tree)}"
             )
@@ -436,9 +429,6 @@ def flatten(tree, prefix=()):
 
 def flat_leaves(tree):
     """The leaves of a nested dict, in order (a tree that is not a dict is its one leaf)."""
-    if isinstance(tree, Batched):
-        tree = tree.tree
-
     return [leaf for _, leaf in flatten_any(tree)]
 
 

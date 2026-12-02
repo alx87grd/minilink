@@ -640,8 +640,9 @@ class PlanningProblem:
         """
         The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem.
 
-        One run for a deterministic problem, ``n_trials`` draws for a stochastic
-        one; :meth:`compile` holds the loop, the run and the score. A sampled
+        One run for a deterministic problem, ``n_trials`` draws from ``key`` for
+        a stochastic one, which needs ``n_trials``: the compiled loop of
+        :meth:`compile` at its ``realize(key, n_trials)``. A sampled
         controller (``pid % 0.01``) runs on its own clock, ``dt`` omitted; a
         continuous controller runs on ``dt``, the period its loop is integrated
         and recorded on, and with ``dt`` omitted on its automatic step.
@@ -657,7 +658,7 @@ class PlanningProblem:
             episode_length=episode_length,
         )
 
-        return J.evaluate(key=key, n_trials=n_trials, trajectories=trajectories)
+        return J.evaluate(J.realize(key, n_trials), trajectories=trajectories)
 
     def compare(
         self,
@@ -712,18 +713,17 @@ class PlanningProblem:
         substeps=None,
         backend="auto",
         episode_length=None,
-        n_trials=None,
-        key=0,
     ):
         """
         ``J``, the :class:`~minilink.planning.evaluator.ProblemEvaluator` of a controller on this problem: its performance index ``J(p)``.
 
         The controller closed on the plant (or a built loop with a ``plant`` block),
-        compiled once: ``J(p)`` is the objective at the parameter tree ``p``,
-        ``J.params`` holds every parameter of the run (``jax.grad(J)(J.params)``
-        is the gradient), ``J.evaluate()`` the full score, ``J.program(wrt)``
-        the tuning program. ``n_trials`` and ``key`` fix the draws of a
-        stochastic problem those calls read when they name none.
+        compiled once, structure and numbers only: ``J(p)`` is the objective at
+        the parameter tree ``p``, ``J.params`` holds every parameter of the run
+        (``jax.grad(J)(J.params)`` is the gradient), ``J.evaluate(p)`` the full
+        score, ``J.program(wrt, params=p)`` the tuning program. The draws of a
+        stochastic problem are a tree the caller holds, ``J.realize(key,
+        n_trials)``, given to those verbs as any other tree.
         A sampled controller (``pid % 0.01``) runs the sampled loop on its own
         clock: ``dt`` omitted reads its base period. On a sampled loop
         ``substeps`` is the plant's steps per base period, ``None`` the
@@ -742,8 +742,6 @@ class PlanningProblem:
             substeps=substeps,
             backend=backend,
             episode_length=episode_length,
-            n_trials=n_trials,
-            key=key,
         )
 
     def discretize(self, dt, *, solver="rk4", substeps=1):
