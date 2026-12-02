@@ -20,6 +20,7 @@ from minilink.core.compile.plan import PLANT_INPUT
 from minilink.core.distributions import child_seed
 from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
+    ParamTree,
     canonical_tree,
     first_path,
     flat_leaves,
@@ -454,8 +455,9 @@ class ProblemEvaluator:
         x0s = xp.broadcast_to(
             xp.reshape(params["x0"], (-1, n)), (1 if n_runs is None else n_runs, n)
         )
-        runs = with_leaf(params, ("x0",), x0s)
-        axes = with_leaf(axes, ("x0",), 0)
+        runs = ParamTree(params)
+        runs["x0"] = x0s
+        axes["x0"] = 0
 
         # The cost of a failure and the cost bound of a run not finite, then the
         # runs and their scores, batched on JAX
