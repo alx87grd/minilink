@@ -399,7 +399,7 @@ branch (one commit per step), then this table.
 | 2 The draws as data | done: byte-identical on both backends; a sweep is one call; one jitted form per layout |
 | 3 `realize(key, n_trials)` | done: the three `realize` verbs, pinned in `test_vocabulary.py` |
 | 4 `program.unpack`, `problem.program` | done: the baseline's tuned tree byte-identical through the field; the tuning notebooks and demos pass |
-| 5 `live_plot` | |
+| 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
 | 6 Scoring as a second step | |
 | 7 The two shared-parameter rulings | |
 | 8 The docs | |

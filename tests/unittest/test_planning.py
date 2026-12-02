@@ -2342,12 +2342,13 @@ class TestTextbookOptions(unittest.TestCase):
         self.assertGreater(len(first), 0)
         self.assertEqual(first, second)
 
-    def test_problem_evaluator_live_plot_callback_updates_figure(self):
+    def test_the_live_plot_of_a_tuning_program_updates_its_figure(self):
         pytest.importorskip("jax")  # gd needs the gradient a JAX compile gives
         import matplotlib
 
         from minilink import IntegralImpedance, Optimizer
         from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+        from minilink.planning import live_plot
 
         matplotlib.use("Agg")
         plant = Pendulum()
@@ -2361,7 +2362,7 @@ class TestTextbookOptions(unittest.TestCase):
         pe = problem.compile(ctl, dt=0.1)
         wrt = ["controller.Kp", "controller.Kd"]
         program = pe.program(wrt)
-        cb = pe.live_plot(wrt, every=1, pause=0.0)
+        cb = live_plot(pe, program, every=1, pause=0.0)
         Optimizer(
             program,
             method="gd",

@@ -23,6 +23,9 @@ Planning
 .. automodule:: minilink.planning.evaluation
    :members:
 
+.. automodule:: minilink.planning.plotting
+   :members: live_plot
+
 .. automodule:: minilink.planning.initial_guess
    :members:
 
