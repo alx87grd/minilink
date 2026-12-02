@@ -71,7 +71,7 @@ class TestPlanningProblemShortcuts:
         best = Optimizer(program, method="slsqp").solve()
 
         assert best.success and best.J < program.J(program.z0)
-        assert np.isclose(program.J(best.z), J(J.unpack(best.z, wrt)))
+        assert np.isclose(program.J(best.z), J(program.unpack(best.z)))
 
     def test_the_shortcuts_forward_every_keyword_of_compile_and_evaluate(self):
         def keywords(function):

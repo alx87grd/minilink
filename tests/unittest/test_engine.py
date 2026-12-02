@@ -8,6 +8,7 @@ from minilink.blocks.sources import WhiteNoise
 from minilink.core.closed_loop import closed_loop
 from minilink.core.costs import QuadraticCost
 from minilink.core.distributions import Gaussian, Uniform
+from minilink.core.params import lookup
 from minilink.core.sets import BallSet, BoxSet
 from minilink.core.trajectory import Trajectory
 from minilink.planning.evaluation import Evaluation, reduce_criterion, score_run
@@ -339,30 +340,68 @@ def test_the_gradient_matches_a_central_difference():
 
     grad = jax.grad(lambda p: pe.evaluate(p).objective)(params)
 
-    z = pe.pack(params, wrt)
+    program = pe.program(wrt, params=params)
+    z = program.z0
     h = 1e-5
     for i, path in enumerate(wrt):
         dz = np.zeros_like(z)
         dz[i] = h
-        J_plus = pe.evaluate(pe.unpack(z + dz, wrt, params)).objective
-        J_minus = pe.evaluate(pe.unpack(z - dz, wrt, params)).objective
+        J_plus = pe.evaluate(program.unpack(z + dz)).objective
+        J_minus = pe.evaluate(program.unpack(z - dz)).objective
         central = (float(J_plus) - float(J_minus)) / (2 * h)
         leaf = path.split(".")[1]
         assert float(grad["controller"][leaf][0]) == pytest.approx(central, rel=1e-4)
 
 
-def test_pack_and_unpack_round_trip():
-    pe = upright_problem().compile(pid(), dt=0.01, backend="numpy")
-    wrt = ["controller.Kp", "x0"]
-    z = pe.pack(pe.params, wrt)
-    assert z.tolist() == [40.0, 0.0, 0.0]
+def test_the_program_holds_its_start_and_reads_its_z_back():
+    problem = upright_problem()
+    controller = pid()
+    program = problem.program(
+        controller, ["controller.Kp", "x0"], dt=0.01, backend="numpy"
+    )
+    assert program.z0.tolist() == [40.0, 0.0, 0.0]
 
-    params = pe.unpack(np.array([3.0, 0.1, 0.2]), wrt)
-    assert params["controller"]["Kp"].tolist() == [3.0]
-    assert params["x0"].tolist() == [0.1, 0.2]
-    assert params["controller"]["Kd"].tolist() == [8.0]
+    # The run's whole tree at z, the leaves not tuned as they are
+    tuned = program.unpack(np.array([3.0, 0.1, 0.2]))
+    assert tuned["controller"]["Kp"].tolist() == [3.0]
+    assert tuned["x0"].tolist() == [0.1, 0.2]
+    assert tuned["controller"]["Kd"].tolist() == [8.0]
+
+    # An entry is its subsystem's own params: it assigns back, and the tree runs
+    controller.params = tuned["controller"]
+    assert controller.params["Kp"] == 3.0 and "x0" not in controller.params
+    J = problem.compile(controller, dt=0.01, backend="numpy")
+    np.testing.assert_allclose(J(tuned), program.J(np.array([3.0, 0.1, 0.2])))
+    assert J.trajectory(tuned).x.shape == (4, 201)
+
     with pytest.raises(KeyError, match="names no number"):
-        pe.pack(pe.params, ["controller.K"])
+        problem.program(pid(), ["controller.K"], dt=0.01, backend="numpy")
+
+
+def test_the_read_back_of_a_program_over_draws_is_the_tree_of_one_run():
+    from minilink.optimization.mathematical_program import MathematicalProgram
+
+    problem = stochastic_problem()
+    wrt = ["controller.Kp", "controller.Kd"]
+    program = problem.program(pid(), wrt, dt=0.01, backend="numpy", n_trials=4, key=2)
+    J = problem.compile(pid(), dt=0.01, backend="numpy")
+
+    # The problem's verb is the compiled loop's program at its realized draws
+    held = J.program(wrt, params=J.realize(2, 4))
+    np.testing.assert_array_equal(program.J(program.z0), held.J(held.z0))
+    np.testing.assert_array_equal(program.J(program.z0), J(J.realize(2, 4)))
+
+    # The read-back is one run's tree: the drawn leaves at the compile's numbers
+    tuned = program.unpack(np.array([30.0, 5.0]))
+    assert tuned["x0"].shape == (2,) and np.shape(tuned["plant"]["m"]) == ()
+    assert tuned["controller"]["Kp"].tolist() == [30.0]
+    assert J.trajectory(tuned).x.shape[1] == 101
+
+    # A number a law draws is not tuned, and a program written by hand reads its own z
+    with pytest.raises(ValueError, match="'plant.m' is drawn by the law"):
+        problem.program(pid(), ["plant.m"], dt=0.01, backend="numpy", n_trials=4)
+    with pytest.raises(ValueError, match="no read-back"):
+        MathematicalProgram(n_z=1, J=lambda z: z @ z).unpack(np.zeros(1))
 
 
 @pytest.mark.jax
@@ -527,8 +566,8 @@ def test_the_gradient_reaches_the_cost_weights_and_the_discount():
 
     # dJ/dR₁₁ by a central difference
     h = 1e-5
-    plus = pe.unpack(params["cost"]["R"].reshape(-1) + h, ["cost.R"], params)
-    minus = pe.unpack(params["cost"]["R"].reshape(-1) - h, ["cost.R"], params)
+    plus = edited(params, {"cost": {"R": params["cost"]["R"] + h}})
+    minus = edited(params, {"cost": {"R": params["cost"]["R"] - h}})
     central = (
         float(pe.evaluate(plus).objective) - float(pe.evaluate(minus).objective)
     ) / (2 * h)
@@ -546,13 +585,14 @@ def test_the_gradient_reaches_the_plants_mass_and_the_start(path):
     grad = jax.grad(lambda p: pe.evaluate(p).objective)(params)
 
     # The derivative along the first entry of the leaf, by a central difference
-    z = pe.pack(params, [path])
+    program = pe.program([path], params=params)
+    z = program.z0
     dz = np.zeros_like(z)
     dz[0] = 1e-5
-    J_plus = float(pe.evaluate(pe.unpack(z + dz, [path], params)).objective)
-    J_minus = float(pe.evaluate(pe.unpack(z - dz, [path], params)).objective)
+    J_plus = float(pe.evaluate(program.unpack(z + dz)).objective)
+    J_minus = float(pe.evaluate(program.unpack(z - dz)).objective)
     central = (J_plus - J_minus) / 2e-5
-    analytic = np.reshape(pe.pack(grad, [path]), (-1,))[0]
+    analytic = np.reshape(lookup(grad, path), (-1,))[0]
     assert float(analytic) == pytest.approx(central, rel=1e-4)
 
 
@@ -588,7 +628,7 @@ def test_a_tuning_that_leaves_X_comes_back_inside_through_the_margin_row():
     assert program.metadata["rows"] == ["feasibility_margin"]
     result = Optimizer(program, method="slsqp", options={"maxiter": 100}).solve()
 
-    tuned = pe.evaluate(pe.unpack(result.z, wrt, pe.merged(upright(pe))))
+    tuned = pe.evaluate(program.unpack(result.z))
     assert not tuned.failed[0] and float(tuned.feasibility_margin[0]) >= 0.0
 
 
@@ -928,7 +968,7 @@ def test_a_planned_input_is_a_decision_leaf_with_the_goal_lowered():
     result = Optimizer(program, method="slsqp", options={"maxiter": 200}).solve()
 
     # The goal reached to the solver's tolerance: the optimum sits on its boundary
-    planned = pe.evaluate(pe.unpack(result.z, wrt, pe.params))
+    planned = pe.evaluate(program.unpack(result.z))
     assert result.success and float(planned.reachability_margin[0]) >= -1e-8
 
 
