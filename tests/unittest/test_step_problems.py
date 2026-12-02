@@ -216,22 +216,22 @@ def test_a_grid_world_with_a_law_as_its_start_realizes_from_its_own_tree():
     assert set(problem.params) == roles
 
     # realize(key, n) draws the start and the goal into the problem's own tree
-    tree = problem.realize(7, n=5)
+    tree = problem.realize(7, n_trials=5)
     assert set(tree) == roles
     np.testing.assert_array_equal(tree["x0"], start.sample(stream_of(7, "x0"), 5))
     goals = tree["cost"]["goal"]
     assert goals.shape == (5, 2)
     assert np.all((goals >= [4.0, 2.0]) & (goals <= [6.0, 4.0]))
     assert tree["t0"] == 4 and tree["gamma"] == 1.0
-    np.testing.assert_array_equal(problem.realize(7, n=5)["x0"], tree["x0"])
+    np.testing.assert_array_equal(problem.realize(7, n_trials=5)["x0"], tree["x0"])
 
     # The start is drawn from the numbers the tree holds: an edit of its box moves it
     problem.params["X0"]["lower"][:] = [5.0, 5.0]
     problem.params["X0"]["upper"][:] = [6.0, 6.0]
-    assert np.all(problem.realize(7, n=5)["x0"] >= 5.0)
+    assert np.all(problem.realize(7, n_trials=5)["x0"] >= 5.0)
 
     # No key: every law at its mean; one draw of the laws at its path
-    nominal = problem.realize(None, n=2)
+    nominal = problem.realize(None, n_trials=2)
     np.testing.assert_array_equal(nominal["x0"], [[5.5, 5.5], [5.5, 5.5]])
     np.testing.assert_array_equal(nominal["cost"]["goal"], [[5.0, 3.0], [5.0, 3.0]])
     assert problem.sample_params(3)["cost"]["goal"].shape == (2,)
@@ -239,7 +239,7 @@ def test_a_grid_world_with_a_law_as_its_start_realizes_from_its_own_tree():
     # A deterministic grid world has one realization, its own start
     np.testing.assert_array_equal(grid_world().realize()["x0"], [[0.0, 0.0]])
     with pytest.raises(ValueError, match="one realization"):
-        grid_world().realize(0, n=2)
+        grid_world().realize(0, n_trials=2)
     with pytest.raises(ValueError, match="names no leaf"):
         grid_world(distributions={"cost": {"target": goal}})
 

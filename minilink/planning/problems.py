@@ -405,14 +405,15 @@ class PlanningProblem:
 
         return self.x0.copy()
 
-    def realize(self, key=None, n=1):
+    def realize(self, key=None, n_trials=1):
         """
-        ``n`` realizations of the problem's draws from one key: one tree.
+        ``n_trials`` realizations of the problem's draws from one key: one tree.
 
         The problem's numbers (:meth:`parts_view`), with ``"x0"`` of shape
-        ``(n, nx)``, each law's leaf drawn ``n`` times in its number's shape
-        (``(n, *shape)``), and each random disturbance source's ``seed`` an
-        integer leaf of shape ``(n,)``; the other leaves are shared. Each
+        ``(n_trials, nx)``, each law's leaf drawn ``n_trials`` times in its
+        number's shape (``(n_trials, *shape)``), and each random disturbance
+        source's ``seed`` an integer leaf of shape ``(n_trials,)``; the other
+        leaves are shared. Each
         consumer draws from its own stream, named by its path
         (``child_seed(key, "x0")``, ``child_seed(key, "plant.m")``; a
         source's seed by its port and the trial): adding a law or a source
@@ -423,11 +424,10 @@ class PlanningProblem:
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
-        law at its mean (tiled ``n`` times) and every source's seed ``None``,
-        its mean signal: the tree :meth:`nominal`
-        writes.
+        law at its mean (tiled ``n_trials`` times) and every source's seed
+        ``None``, its mean signal: the tree :meth:`nominal` writes.
         """
-        n = int(n)
+        n = int(n_trials)
         tree = self.parts_view()
 
         # A deterministic problem: its one start, the shared numbers
@@ -1137,7 +1137,7 @@ def require_one_run(n):
     """Refuse more than one realization of a deterministic problem."""
     if int(n) != 1:
         raise ValueError(
-            f"a deterministic problem has one realization, got n={n!r}: give the "
+            f"a deterministic problem has one realization, got n_trials={n!r}: give the "
             "problem laws (a law on x0, laws in params, a random source) to "
             "draw several"
         )
