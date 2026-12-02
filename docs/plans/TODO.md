@@ -39,7 +39,7 @@ as the maintainer would and logged in the run's record.
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
 | Two dead modules | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) and `experimental/symbolic/mechanics/utils.py` |
-| A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)) |
+| A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three (the tutorials and the showcase already write `J`) |
 | The RRT demo's run length | — | v0.4 | `rrt_holonomic_obstacles.py` computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
 | The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
 | LQG as a planner | LQGPlanner | v0.5 | `LQGPlanner(problem)` beside `LQRPlanner` |
@@ -81,8 +81,9 @@ behaviour lands first, so the demos, notebooks and tests are redrafted once, on 
 surface, and the student-facing numbers are re-pinned once, at the release. Additive work that
 breaks nothing goes last and may follow the tag.
 
-The API is settled (PR #139), the car models are on one ladder (PR #141) and the plots on one
-contract (PR #143); their contracts are DESIGN's, the release's status ROADMAP §5.4's. Four
+The API is settled (PR #139), the car models are on one ladder (PR #141), the plots on one
+contract (PR #143), each shared number in one home (PR #147) and the scoring layer on its two
+layers (PR #148); their contracts are DESIGN's, the release's status ROADMAP §5.4's. Four
 rulings of the API settlement are built later, each in its row: the pendulum's point-mass
 default (§1.10), the root list (§1.13), the path-tracking laws on the plant (§2) and the
 mechanical names (S32, §2). What is left:
@@ -94,8 +95,7 @@ mechanical names (S32, §2). What is left:
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
    The small rows of §1.1, §1.2, §1.7 and §1.11 are independent and run beside it; one that
-   renames a public name lands before the redraft. The scoring layer (§1.6, ruled 2026-12-01)
-   is the largest of them: it breaks names, so it lands first (built, in review, PR #148).
+   renames a public name lands before the redraft.
 6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
    the new names, the PR from `dev` to `main`, `0.4.0`.
 7. **The faces and the MPC protocol** (§1.8, plans as policies, change 3; ruled): additive (no
@@ -135,15 +135,6 @@ mechanical names (S32, §2). What is left:
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
-- [ ] **One home for each shared number** (A6; merged into `dev`, PR #147): a part two
-  holders hold (a field's system that is the plant, a track a law and a cost read) is one
-  dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
-  path to a number is that number; [shared-parameters.md](shared-parameters.md). The
-  review's fourteen rows (A6.1–A6.14) and six review rounds are in `dev`, and its last two
-  rulings (`planner.params` a copy, the whole path in every refusal) are in review with the
-  scoring layer (§1.6, PR #148), on whose branch the checks the review run left pass: the
-  slow tests, the demo-check bridge with the flagship demos, the tutorial notebooks and the
-  workbench supervisor scripts. Done when PR #148 merges; `shared-parameters.md` leaves then.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
@@ -179,23 +170,9 @@ No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure
 
 ### 1.6 One score
 
-Design, ruled 2026-12-01: [problem-compile-layer.md](problem-compile-layer.md).
-
-- [ ] **The scoring layer on its two layers** (built, in review, PR #148; left: the merge): the problem's verbs return records and its
-  compiled form is only pure functions of one tree, as a system's and a planner's are. In
-  plain words: the random draws become a tree the caller holds
-  (`J.realize(key, n_trials)`, a leaf with one more leading dimension one value per run), so
-  a Monte Carlo run and a hand-made sweep are one call; the tuning program is a verb of the
-  problem (`problem.program(controller, wrt)`) and reads its own answer back
-  (`program.unpack(z)`); a controller's start sits outside its entry of the run's tree
-  (`subsystem_x0`); the live plot is a function of the planning plots; and scoring a
-  solution is an explicit second step (`problem.evaluate(solution)`: the planners'
-  `evaluate=True` and `solution.evaluation` go, the solution carries its step `dt`, a step
-  problem gets `evaluate`). It breaks public names, so it lands before the maintainer's pass
-  over the demos (§1.12). Eight steps, each on a seeded baseline (the plan's §5 and §6).
-  Done when the plan's gates pass on the finished branch, DESIGN §4 and §6 carry the
-  contracts, the README's fourth section is reviewed by the maintainer, and the plan doc is
-  deleted.
+No open row: the contract is DESIGN §4 (the tree of several runs) and §6 (the judge as pure
+functions of one tree, the problem's verbs, the program's read-back, scoring as a second
+step). What the work left out on purpose is in §6, "Later ideas".
 
 ### 1.7 The parametric program; the stochastic program its seed case
 
@@ -942,6 +919,23 @@ terms; the v1.0 rows after two cohorts.
 ## 6. Later ideas
 
 One line each; open a plan doc only when a design needs a writeup.
+
+- **Left out of the scoring layer on purpose** (2026-12-01), each with no first user yet:
+  - a planner over parameters, `Planner(problem, controller, wrt=).solve()` returning the
+    tuned controller as a `PlanningSolution`, so it enters `problem.compare`: a later feature
+    on `problem.program` and `program.unpack`;
+  - the transcriptions' read-back on the same field (`program.unpack(z)` a `Trajectory`), a
+    consolidation of `transcription.unpack(z, problem)`;
+  - the tuning program parametric in the draws (`J(z, p)`, solved again on new draws with no
+    rebuild);
+  - a sweep crossed with draws (one run axis today: `jax.vmap` over the swept leaf, or a grid);
+  - a step problem with disturbance sources (`problem.discretize(dt)` refuses them);
+  - the seeds chosen by two routes (the judge's from an integer key on the host, the RL
+    collection's from a JAX key inside its compiled loop), to look at when the RL work is
+    touched;
+  - a held `J()` at the compile's own tree computes the run-axis layout at each call (about
+    0.1 ms on a 1.4 ms call, a cloud machine, 2026-12-02): the layout is a constant of the
+    compile and could be taken once.
 
 - **A saved parameter tree read back**, when a first use needs one: a tree read from a file
   holds a shared part as several dicts, which every tool refuses, and `ParamTree` stays
