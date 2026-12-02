@@ -12,6 +12,7 @@ from minilink import (
     PlanningProblem,
     QuadraticCost,
 )
+from minilink.planning import live_plot
 
 # Rollout horizon (JAX loss and NumPy plot share dt and tf).
 TF = 10.0
@@ -53,11 +54,9 @@ cost = QuadraticCost.from_system(
     plant, Q=np.diag([1.0, 0.0]), R=np.zeros((1, 1)), x_bar=np.array([1.0, 0.0])
 )
 pe = PlanningProblem(plant, cost=cost, horizon=TF).compile(diagram, DT)
-live_plot = pe.live_plot(
-    ["controller.Kp", "controller.Ki", "controller.Kd"],
-    every=PLOT_EVERY,
-    pause=PLOT_PAUSE,
-    renderer=PLOT_BACKEND,
+program = pe.program(["controller.Kp", "controller.Ki", "controller.Kd"])
+redraw = live_plot(
+    pe, program, every=PLOT_EVERY, pause=PLOT_PAUSE, renderer=PLOT_BACKEND
 )
 
 
@@ -96,7 +95,7 @@ for i in range(N_LEARN_STEPS):
             f"{float(pid_params[1]):>8.3f} {float(pid_params[2]):>8.3f}"
         )
 
-    live_plot(np.asarray(pid_params), loss, None)
+    redraw(np.asarray(pid_params), loss, None)
 
     pid_params = pid_params - LR * grad
 

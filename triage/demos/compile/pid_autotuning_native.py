@@ -10,6 +10,7 @@ from minilink import (
     PlanningProblem,
     QuadraticCost,
 )
+from minilink.planning import live_plot
 
 # Rollout horizon and live-plot rate
 TF = 10.0
@@ -63,14 +64,7 @@ descent = Optimizer(
     method="gd",
     max_iterations=n_learn_steps,
     learning_rate=lr,
-).solve(
-    callback=pe.live_plot(
-        wrt,
-        params=start,
-        every=PLOT_EVERY,
-        pause=plot_pause,
-    )
-)
+).solve(callback=live_plot(pe, program, every=PLOT_EVERY, pause=plot_pause))
 print(descent)
 
 # 2. The class default (L-BFGS) finishes the tuning in a few steps
