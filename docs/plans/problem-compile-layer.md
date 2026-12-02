@@ -451,3 +451,25 @@ branch (one commit per step), then this table.
   sentence that introduces them), since CI runs it; the README's fourth section holds the
   same code and is left as it was, its diff shown to the maintainer.
 
+**Rulings taken on the architecture reviewer's proposals** (the maintainer, 2026-12-02):
+- The compiled judge reads a solution's own step: `problem.compile(solution)` runs on
+  `solution.dt` when no `dt` is given, so `evaluate`, `compare`, `program` and `compile`
+  agree (it supersedes the per-verb reading of ruling 7).
+- `J.realize(key, n_trials)` has no defaults (it supersedes the `key=0` taken during the
+  run).
+- One member-slicing rule on both backends: a leaf compiled as `None` (a seed at its mean)
+  is a scalar, so a family of seeds over it runs one per member in `ev.rollout_batch` on
+  NumPy as on JAX; the judge's own helper is gone and `member_params` serves the system
+  evaluator, the judge and the step problem.
+
+**Fixes from the correctness reviewer** (each reproduced, each pinned by a test):
+- `program.unpack(z)` handed out the program's own arrays: an edit of the tree read back
+  reached the next read and the objective. It returns a tree of its own at each call.
+- `J.realize` keeps a point start shared (it supersedes the tiling logged above): the start
+  is then tuned over the draws of a noisy loop, as before the run.
+- `J.realize(None, n_trials)` draws nothing on a loop with a random block too: every seed
+  `None`, the mean signal, as `problem.realize(None)`.
+- A cost number with a run axis on a problem that charges a failure is refused (the plan's
+  second option of §4; it supersedes the compile's bound logged above): a sweep gave other
+  numbers than the runs one at a time.
+

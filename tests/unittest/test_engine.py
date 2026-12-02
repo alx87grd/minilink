@@ -235,7 +235,7 @@ def stochastic_problem(**fields):
 def test_a_deterministic_problem_is_one_run():
     pe = upright_problem().compile(pid(), dt=0.01, backend="numpy")
     assert pe.evaluate(upright(pe)).n_trials == 1
-    assert pe.realize()["x0"].shape == (1, 2)
+    assert pe.realize(0, None)["x0"].shape == (2,)
     with pytest.raises(ValueError, match="one run"):
         pe.realize(0, 5)
 
@@ -246,7 +246,7 @@ def test_a_deterministic_problem_is_one_run():
 def test_a_stochastic_problem_draws_its_trials(backend):
     pe = stochastic_problem().compile(pid(), dt=0.01, backend=backend)
     with pytest.raises(ValueError, match="n_trials"):
-        pe.realize(0)
+        pe.realize(0, None)
 
     report = pe.evaluate(pe.realize(0, 8), trajectories=True)
     assert report.x0.shape == (8, 2)
@@ -1238,3 +1238,55 @@ def test_scoring_a_problem_with_no_horizon_announces_the_length_it_runs():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         problem.evaluate(pid(), dt=0.05, episode_length=2.0)
+
+
+def test_the_read_back_is_a_tree_of_its_own_at_each_call():
+    problem = upright_problem()
+    J = problem.compile(pid(), dt=0.01, backend="numpy")
+    program = J.program(["controller.Kp"])
+    z = np.array([10.0])
+    before = float(J()), float(program.J(z))
+
+    # An edit of a tree read back reaches neither the next read, nor J, nor the program
+    tuned = program.unpack(z)
+    tuned["plant"]["m"] = 5.0
+    tuned["plant"]["l"] *= 3.0
+    assert program.unpack(z)["plant"]["m"] == 1.0 and J.params["plant"]["l"] == 1.0
+    assert (float(J()), float(program.J(z))) == before
+
+
+def test_a_point_start_is_shared_by_the_draws_and_tuned_over_them():
+    problem = PlanningProblem(
+        plant(), x0=[0.5, 0.0], cost=QuadraticCost.from_system(plant()), horizon=1.0
+    )
+    J = problem.compile(noisy_loop(), dt=0.01, backend="numpy")
+
+    # The loop's noise draws a seed per run; the point start stays one value
+    runs = J.realize(1, 3)
+    assert runs["x0"].shape == (2,) and J.evaluate(runs).x0.shape == (3, 2)
+    program = problem.program(
+        noisy_loop(), ["x0"], dt=0.01, backend="numpy", n_trials=3
+    )
+    assert program.z0.tolist() == [0.5, 0.0]
+
+    # Without a key nothing is drawn: every seed at its mean signal
+    quiet = J.realize(None, 3)
+    assert quiet["disturbance"]["seed"] is None
+    assert J.evaluate(quiet).n_trials == 1
+
+
+def test_a_swept_cost_number_is_refused_when_the_failure_is_charged():
+    pe = upright_problem().compile(pid(), dt=0.01, backend="numpy")
+    sweep = upright(pe)
+    sweep["cost"]["R"] = np.stack([0.01 * np.eye(1), 0.1 * np.eye(1)])
+    each = [edited(upright(pe), {"cost": {"R": R}}) for R in sweep["cost"]["R"]]
+
+    # With no failure charged, a sweep of a weight is the runs one at a time
+    np.testing.assert_allclose(pe.evaluate(sweep).J, [pe(p) for p in each], rtol=1e-12)
+
+    # The failure cost is the cost's bound at each weight: one call per value
+    charged = upright_problem(penalize_failure=True).compile(
+        pid(), dt=0.01, backend="numpy"
+    )
+    with pytest.raises(ValueError, match="one value per run"):
+        charged.evaluate(sweep)

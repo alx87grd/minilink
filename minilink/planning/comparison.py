@@ -24,7 +24,7 @@ from minilink.planning.evaluation import (
     evaluate_trajectory,
     reduce_criterion,
 )
-from minilink.planning.evaluator import ProblemEvaluator, step_of
+from minilink.planning.evaluator import ProblemEvaluator
 from minilink.planning.plotting import (
     controller_law_figure,
     cost_to_go_panel,
@@ -382,20 +382,16 @@ def score_entries(problem, named, settings, n_trials, key):
     """Every entry's :class:`Evaluation` on one key and one backend (NumPy for all when one entry does not trace), its runs kept."""
     scored = {n: e for n, e in named.items() if not isinstance(e, Evaluation)}
 
-    # The loops compiled, each on the step given or its solution's own, then on
-    # NumPy for all when one of them is
-    dt = settings.pop("dt")
-    steps = {n: step_of(e, dt) for n, e in scored.items()}
+    # The loops compiled, then on NumPy for all when one of them is
     evaluators = {
-        n: ProblemEvaluator(problem, e, steps[n], **settings) for n, e in scored.items()
+        n: ProblemEvaluator(problem, e, **settings) for n, e in scored.items()
     }
     if settings["backend"] == "auto":
         backends = {pe.backend for pe in evaluators.values()}
         if len(backends) > 1:
             numpy = {**settings, "backend": "numpy"}
             evaluators = {
-                n: ProblemEvaluator(problem, e, steps[n], **numpy)
-                for n, e in scored.items()
+                n: ProblemEvaluator(problem, e, **numpy) for n, e in scored.items()
             }
 
     evaluations = {}
