@@ -20,7 +20,6 @@ from minilink.core.compile.plan import PLANT_INPUT
 from minilink.core.distributions import child_seed
 from minilink.core.options import caller_stacklevel, require_one_of
 from minilink.core.params import (
-    ParamTree,
     canonical_tree,
     first_path,
     flat_leaves,
@@ -52,8 +51,7 @@ from minilink.planning.evaluation import (
 from minilink.planning.problems import seeds_of, source_id, stack_leaves
 
 BACKENDS = ("auto", BACKEND_JAX, BACKEND_NUMPY)
-# The run of a problem with no finite horizon, when none is named [s]
-EPISODE_LENGTH = 10.0
+EPISODE_LENGTH = 10.0  # [s], the run of a problem with no finite horizon named
 
 
 ###############################################################################
@@ -454,7 +452,7 @@ class ProblemEvaluator:
         x0s = xp.broadcast_to(
             xp.reshape(params["x0"], (-1, n)), (1 if n_runs is None else n_runs, n)
         )
-        runs = ParamTree(params)
+        runs = copy.copy(params)
         runs["x0"] = x0s
         axes["x0"] = 0
 
