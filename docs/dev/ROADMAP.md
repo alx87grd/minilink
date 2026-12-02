@@ -623,7 +623,8 @@ v0.9 they go to `CHANGELOG.md`, step V5):
     and `program.z0` the start; `J.pack` and `J.unpack` are gone.
   - *Scoring a solution is an explicit second step.* `solve(evaluate=True)`, its `n_trials`
     and `solution.evaluation` are gone: `problem.evaluate(solution)` scores, on the solution's
-    own step `solution.dt` when no `dt` is given. A step problem has
+    own step `solution.dt` when no `dt` is given (`problem.compile(solution)` reads it, so
+    every verb does). A step problem has
     `step_problem.evaluate(controller, n_trials=, key=)`. The explicit score is the option's
     on the same backend and episode length.
   - *Names.* `realize(key, n_trials)` (the bare `n` gone); a stateful subsystem's start in the

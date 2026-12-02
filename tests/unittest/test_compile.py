@@ -1632,3 +1632,31 @@ def test_verbose_compile_reads_its_steps_in_order_on_every_path(capsys):
             expected.append("[compile] Checking JAX compatibility of 4 subsystems")
         assert steps[:-1] == expected
         assert lines[-1].startswith("[compile] Done.")
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_seed_family_over_a_seed_at_its_mean_is_one_seed_per_member(backend):
+    """A leaf compiled as ``None`` is a scalar: a family of seeds over it runs one per member, on both backends."""
+    from minilink import NoisyPendulum
+    from minilink.blocks.sources import WhiteNoise
+    from minilink.core.diagram import DiagramSystem
+
+    plant = DiagramSystem()
+    plant.add_subsystem(NoisyPendulum(), "pendulum")
+    plant.add_subsystem(WhiteNoise(1, psd=0.5, sample_period=0.05), "noise")
+    plant.connect("noise", "y", "pendulum", "d")
+    ev = plant.compile(backend=backend)
+    x0s = np.tile([0.5, 0.0], (3, 1))
+
+    family = ev.params
+    family["noise"]["seed"] = np.array([1, 2, 3])
+    runs = np.asarray(ev.rollout_batch(x0s, dt=0.05, n_steps=20, params=family))
+
+    for i, seed in enumerate((1, 2, 3)):
+        one = ev.params
+        one["noise"]["seed"] = seed
+        alone = np.asarray(ev.rollout(x0s[i], None, 0.0, 0.05, one, n_steps=20))
+        np.testing.assert_allclose(runs[i], alone, rtol=1e-12)
+    assert not np.allclose(runs[0], runs[1])

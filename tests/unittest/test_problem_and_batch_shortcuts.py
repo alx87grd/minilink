@@ -244,9 +244,9 @@ class TestTheCompiledObjective:
         controller = Impedance(Kp=1.0, Kd=1.0)
         J = task.compile(controller, dt=0.05, backend="numpy")
 
-        # The draws of one key, the start and each law's leaf one value per run
+        # The draws of one key: each law's leaf one value per run, the point start shared
         runs = J.realize(key=3, n_trials=6)
-        assert runs["x0"].shape == (6, 2)
+        assert runs["plant"]["m"].shape == (6,) and runs["x0"].shape == (2,)
         assert J.evaluate(runs).n_trials == 6
         assert np.isclose(J(runs), J.evaluate(J.realize(3, 6)).objective)
         assert J.evaluate(J.realize(3, 2)).n_trials == 2
@@ -256,7 +256,7 @@ class TestTheCompiledObjective:
         assert J.evaluate().n_trials == 1
         np.testing.assert_array_equal(J.evaluate().x0, [task.x0])
         with pytest.raises(ValueError, match="needs n_trials"):
-            J.realize(3)
+            J.realize(3, None)
         with pytest.raises(ValueError, match="needs n_trials"):
             task.evaluate(controller, dt=0.05, backend="numpy")
 

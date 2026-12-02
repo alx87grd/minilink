@@ -37,8 +37,10 @@ from minilink.core.params import (
     ParamTree,
     canonical_tree,
     flat_leaves,
+    flatten,
     held_twice,
     is_tracer,
+    lookup,
     map_leaves,
     require_held_once,
     tree_digest,
@@ -562,32 +564,31 @@ def batch_axes_of(params, reference):
 
 
 def member_params(params, reference, index):
-    """Member ``index`` of a parameter family: each leaf with one more dimension than ``reference``'s is indexed, the others shared."""
+    """Member ``index`` of a parameter family: each leaf with the family axis (:func:`batch_axes_of`) indexed, the others shared."""
     if params is None:
         return None
+    axes = batch_axes_of(params, reference)
 
-    return map_leaves(
-        lambda leaf, own: member_leaf(leaf, own, index), params, reference
-    )
+    return map_leaves(lambda leaf, axis: member_leaf(leaf, axis, index), params, axes)
 
 
-def member_leaf(leaf, reference, index):
-    """One leaf of member ``index``: indexed when it has one more dimension than ``reference``, else shared."""
-    if reference is not None and np.ndim(leaf) == np.ndim(reference) + 1:
+def member_leaf(leaf, axis, index):
+    """One leaf of member ``index``: indexed when it carries the family axis, else shared."""
+    if axis is None:
+        return leaf
+    if isinstance(leaf, (list, tuple)):
         return np.asarray(leaf)[index]
 
-    return leaf
+    return leaf[index]
 
 
 def require_family_size(params, reference, batch):
     """Refuse a parameter family whose leading axis is not the batch's size ``B``."""
-    if isinstance(params, dict):
-        for key, value in params.items():
-            require_family_size(value, (reference or {}).get(key), batch)
+    if params is None:
         return
-    if reference is not None and np.ndim(params) == np.ndim(reference) + 1:
-        size = np.shape(params)[0]
-        if size != batch:
+    for path, axis in flatten(batch_axes_of(params, reference)):
+        size = None if axis is None else np.shape(lookup(params, path))[0]
+        if size not in (None, batch):
             raise ValueError(
                 f"a parameter family has leading axis {size}; the batch has {batch} starts"
             )

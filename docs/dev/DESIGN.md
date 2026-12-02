@@ -1626,9 +1626,10 @@ rates), the runs `vmap`ped on JAX, one jitted form per layout of the run axis; `
 that objective, one run's cost or the criterion over the runs, so the instance reads as the
 closed loop's performance index and `jax.grad(J)(p)` reaches every gain, plant parameter,
 cost weight and the start. **The draws are data:** `J.realize(key, n_trials)` is the run's
-tree with the start `(n_trials, n)`, each law's leaf and each random subsystem's seed one
-value per run (a seed a float leaf, read as an integer inside the run), the other leaves
-shared; a sweep is the same tree written by hand (`p["plant"]["m"] = np.linspace(0.5, 2.0,
+tree with each drawn leaf one value per run (a start drawn from a law, each law's leaf,
+each random subsystem's seed, a float leaf read as an integer inside the run), the other
+leaves shared, a point start among them; `key=None` draws nothing, the laws at their means
+and the seeds `None`; a sweep is the same tree written by hand (`p["plant"]["m"] = np.linspace(0.5, 2.0,
 50)`). `J` answers the tree it is given: a one-run tree on a problem with laws is the run at
 those numbers. `solver="scipy*"` is the
 adaptive integral on NumPy, `dt` its reporting grid; `"auto"` falls back to NumPy when the
@@ -1636,7 +1637,8 @@ loop, the cost or a set does not trace. `J.program(wrt, bounds, params=)` lowers
 `MathematicalProgram` over the leaves `wrt` (dotted paths, `"controller.Kp"`) at the tree
 `params`, its draws fixed in the program: the objective `J(p)`, its reverse-mode gradient on
 JAX, the per-run feasibility margin as a row when `X` or `U` is bounded and the
-reachability margin when `Xf` is set; a leaf with a run axis is not tuned. The program
+reachability margin when `Xf` is set; a leaf with a run axis is not tuned, and a cost
+number with one is refused where the failure is charged (its bound is one per run). The program
 holds its start, `program.z0`, and its read-back, `program.unpack(z)`: the run's whole tree
 at `z`, one run's, so an entry assigns to its object (`pid.params = tuned["controller"]`)
 and the tree runs in `J.trajectory`. `live_plot(J, program, ...)` (`minilink.planning`) is a
@@ -1648,7 +1650,7 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 `problem.program(controller, wrt, bounds, n_trials=, key=)` is `J.program(wrt, bounds,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
 its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on a solution's
-own step (`solution.dt`), else on the
+own step (`solution.dt`, read by `problem.compile` and so by every verb), else on the
 loop's automatic step, the continuous simulator's `Δt = 0.1 τ_min` (§5) shortened to
 divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`

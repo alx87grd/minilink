@@ -14,7 +14,7 @@ from minilink.core.backends import (
     array_module,
     ensure_jax_x64,
 )
-from minilink.core.compile.evaluators.base import batch_axes_of
+from minilink.core.compile.evaluators.base import batch_axes_of, member_params
 from minilink.core.compile.evaluators.stepping import require_step_knobs
 from minilink.core.compile.plan import PLANT_INPUT
 from minilink.core.distributions import child_seed
@@ -105,6 +105,7 @@ class ProblemEvaluator:
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
+        a solution's own step (``solution.dt``, the planner's), else on
         its automatic step, the continuous simulator's ``Δt = 0.1 τ_min``
         shortened to divide the run.
     solver : {"rk4", "euler"}
@@ -137,6 +138,9 @@ class ProblemEvaluator:
             require_step_knobs(solver, 1 if substeps is None else substeps)
         else:
             backend = require_numpy_for_adaptive(backend)
+
+        # A solution is scored on its planner's step, unless a step is given
+        dt = step_of(controller, dt)
 
         # The task and the loop that runs it: a continuous diagram, or a sampled
         # loop on its own clock, its plant integrated at the step asked; a held
@@ -235,39 +239,41 @@ class ProblemEvaluator:
 
         return float_leaves(tree)
 
-    def realize(self, key=0, n_trials=None) -> dict:
+    def realize(self, key, n_trials) -> dict:
         """
         The run's tree over ``n_trials`` draws from one ``key``: the tree :meth:`evaluate`, ``J(p)`` and :meth:`program` take.
 
-        :attr:`params` with the start ``(n_trials, n)``, each law's leaf
-        ``(n_trials, *shape)`` and each random subsystem's seed ``(n_trials,)``,
-        every other leaf shared. The laws are the problem's, drawn by its
+        :attr:`params` with each drawn leaf one value per run: a start drawn
+        from a law ``(n_trials, n)``, each law's leaf ``(n_trials, *shape)`` and
+        each random subsystem's seed ``(n_trials,)``; every other leaf, a point
+        start among them, is shared. The laws are the problem's, drawn by its
         ``realize(key, n_trials)``; run ``i`` realizes the loop's random
         subsystems under ``child_seed(key, "trial i")``, whether they are the
         problem's sources or subsystems of the loop itself (a subsystem's own
         seed is only its default realization, never a draw's): an integer key
-        gives the same draws on NumPy and JAX. A run with nothing random is the
-        one run, its start ``(1, n)``; a problem with laws, or a loop with a
-        random subsystem, needs ``n_trials``.
+        gives the same draws on NumPy and JAX, and ``key=None`` draws nothing,
+        every law at its mean and every seed ``None``, its mean signal. A run
+        with nothing random is the one run (``n_trials`` ``None`` or 1),
+        :attr:`params` itself; a problem with laws, or a loop with a random
+        subsystem, needs ``n_trials``.
         """
         problem = self.problem
         loop = self.loop
         n_trials = require_trials(self.draws, n_trials)
         tree = self.params
 
-        # Nothing random: the one start, the numbers as they are
+        # Nothing random: the numbers as they are
         if not self.draws:
-            return with_leaf(tree, ("x0",), np.reshape(tree["x0"], (1, -1)))
+            return tree
 
         # x0 ~ p(x0), each law and each source's seed, n_trials times: one tree,
         # drawn on the host from an integer key whatever the backend; a point
-        # start, the same for every run
+        # start stays the one start every run shares
         draws = {}
-        x0s = np.tile(tree["x0"], (n_trials, 1))
         if problem.is_stochastic:
             drawn = problem.realize(key, n_trials)
             if problem.start_law is not None:
-                x0s = drawn["x0"]
+                draws["x0"] = drawn["x0"]
             # Each draw at its number's first path: two laws on one part write one
             # dict; a number the run does not read (the start's own box) stays out
             for path in problem.drawn_paths()[1:]:
@@ -276,12 +282,14 @@ class ProblemEvaluator:
                     set_leaf(draws, at, lookup(drawn, path))
 
         # Each run's seeds of the loop's random subsystems replace theirs: floats, as
-        # every leaf of the tree (the run reads them as integers)
-        if loop.is_random:
+        # every leaf of the tree (the run reads them as integers); without a key,
+        # every seed None, the mean signal
+        if loop.is_random and key is None:
+            draws = merge_tree(draws, seeds_of(loop, loop.realize(None)))
+        elif loop.is_random:
             draws = merge_tree(draws, float_leaves(trial_seeds(loop, key, n_trials)))
 
         runs = merge_tree(tree, draws)
-        runs = with_leaf(runs, ("x0",), x0s)
 
         return runs
 
@@ -374,7 +382,7 @@ class ProblemEvaluator:
             return self.report(unpacked(z, wrt, base), False, charge)
 
         def unpack(z):
-            return unpacked(z, wrt, one_run)
+            return unpacked(z, wrt, copy.deepcopy(one_run))
 
         def J(z):
             return report_of(z).objective
@@ -432,7 +440,7 @@ class ProblemEvaluator:
                 "trajectories are J.evaluate(p, trajectories=True).trajectories"
             )
 
-        return member_of(params, axes, 0)
+        return member_params(params, self.defaults, 0)
 
     def report(self, params, trajectories, charge=None):
         """
@@ -486,15 +494,23 @@ class ProblemEvaluator:
         The compile's numbers give the bound taken at the build; a tree with other
         cost weights or another discount rate computes its own for this call
         (each bound samples ``g`` over the boxes). Under a trace the weights have
-        no value, and a cost number with a run axis has one per run: the bound
-        is then the compile's (a failure cost is a step: it carries no gradient).
+        no value, and the bound is the compile's (a failure cost is a step: it
+        carries no gradient). A cost number with a run axis has one bound per
+        run: with the failure charged it is refused, a sweep being the runs one
+        at a time.
         """
         problem = self.problem
         own_numbers = params is self.defaults
+        if own_numbers:
+            return self.failure_cost, self.cost_bound
+        if self.cost_varies(params):
+            require_no_failure_charge(problem)
+            return None, None
+
         cost_params = params["cost"]
         rate = params["discount_rate"]
         traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
-        if own_numbers or traced or self.cost_varies(params):
+        if traced:
             return self.failure_cost, self.cost_bound
 
         failure_cost = failure_cost_of(problem, self.horizon, cost_params, float(rate))
@@ -717,7 +733,10 @@ class ProblemEvaluator:
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
             row, traj = self.score(
-                member_of(params, axes, i), trajectories, failure_cost, bound
+                member_params(params, self.defaults, i),
+                trajectories,
+                failure_cost,
+                bound,
             )
             rows.append(row)
             trajs.append(traj)
@@ -1138,6 +1157,17 @@ def require_trials(draws, n_trials):
     return int(n_trials)
 
 
+def require_no_failure_charge(problem):
+    """Refuse a cost number swept over the runs on a problem that charges a failure: the charge is the cost's bound, one per run."""
+    if problem.penalize_failure:
+        raise ValueError(
+            "a number of the cost (or the discount rate) holds one value per run on "
+            "a problem with penalize_failure on: the failure cost is the cost's bound "
+            "at each value. Evaluate each value in its own call, or sweep with "
+            "penalize_failure off"
+        )
+
+
 def require_one_run_axis(params, axes):
     """Refuse leaves whose run axes differ in length; return the one length, or ``None`` for a tree of one run."""
     sizes = {
@@ -1153,13 +1183,6 @@ def require_one_run_axis(params, axes):
         )
 
     return next(iter(sizes.values()), None)
-
-
-def member_of(params, axes, i):
-    """Run ``i`` of a tree of runs: each leaf with the run axis indexed, the shared ones as they are."""
-    return map_leaves(
-        lambda leaf, axis: leaf if axis is None else leaf[i], params, axes
-    )
 
 
 def paths_of(wrt):

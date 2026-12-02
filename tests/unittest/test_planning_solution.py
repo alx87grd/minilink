@@ -276,6 +276,11 @@ def test_value_iteration_scores_the_law_it_hands_out_continuously():
     np.testing.assert_array_equal(scored.J, raced.J)
     np.testing.assert_array_equal(scored.J, on_its_step.J)
 
+    # The compiled judge reads the solution's step too, unless one is given
+    assert problem.compile(solution).dt == 0.1
+    assert problem.compile(solution, 0.05).dt == 0.05
+    np.testing.assert_array_equal(problem.compile(solution).evaluate().J, scored.J)
+
     # The continuous law integrated on the grid's dt (ruled 2026-11-08), not the
     # law held over each period of the grid, a different controller with its own
     # score, nor the law on the automatic step (dt = 2 / 45 s here)

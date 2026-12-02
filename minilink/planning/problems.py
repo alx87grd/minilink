@@ -652,12 +652,9 @@ class PlanningProblem:
         ``trajectories=True`` keeps the runs in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
-        # Lazy import: the engine loads with its first evaluator
-        from minilink.planning.evaluator import step_of
-
         J = self.compile(
             controller,
-            step_of(controller, dt),
+            dt,
             solver=solver,
             substeps=substeps,
             backend=backend,
