@@ -239,18 +239,26 @@ class TestTheCompiledObjective:
         assert np.isclose(J(), J.evaluate().objective)
         assert np.isclose(J(J.params), J.evaluate(J.params).objective)
 
-    def test_the_draws_are_the_compiles_unless_a_call_names_its_own(self):
+    def test_the_draws_are_a_tree_the_caller_holds(self):
         task = self.rest_task(stochastic=True)
         controller = Impedance(Kp=1.0, Kd=1.0)
-        J = task.compile(controller, dt=0.05, n_trials=6, key=3, backend="numpy")
+        J = task.compile(controller, dt=0.05, backend="numpy")
 
-        assert J.evaluate().n_trials == 6
-        assert np.isclose(J(), J.evaluate(key=3, n_trials=6).objective)
-        assert J.evaluate(n_trials=2).n_trials == 2
+        # The draws of one key, the start and each law's leaf one value per run
+        runs = J.realize(key=3, n_trials=6)
+        assert runs["x0"].shape == (6, 2)
+        assert J.evaluate(runs).n_trials == 6
+        assert np.isclose(J(runs), J.evaluate(J.realize(3, 6)).objective)
+        assert J.evaluate(J.realize(3, 2)).n_trials == 2
 
-        unset = task.compile(controller, dt=0.05, backend="numpy")
+        # The judge answers the tree it is given: a one-run tree is that run, at the
+        # mean start; the draws are asked of realize, which needs their number
+        assert J.evaluate().n_trials == 1
+        np.testing.assert_array_equal(J.evaluate().x0, [task.x0])
         with pytest.raises(ValueError, match="needs n_trials"):
-            unset()
+            J.realize(3)
+        with pytest.raises(ValueError, match="needs n_trials"):
+            task.evaluate(controller, dt=0.05, backend="numpy")
 
     @pytest.mark.jax
     @pytest.mark.skipif(not JAX_AVAILABLE, reason="JAX not installed")
@@ -258,10 +266,11 @@ class TestTheCompiledObjective:
         import jax
 
         task = self.rest_task(stochastic=True)
-        J = task.compile(Impedance(Kp=1.0, Kd=1.0), dt=0.05, n_trials=4, backend="jax")
+        J = task.compile(Impedance(Kp=1.0, Kd=1.0), dt=0.05, backend="jax")
+        runs = J.realize(0, 4)
 
-        dJ = jax.grad(J)(J.params)
-        by_hand = jax.grad(lambda p: J.evaluate(p, n_trials=4).objective)(J.params)
+        dJ = jax.grad(J)(runs)
+        by_hand = jax.grad(lambda p: J.evaluate(p).objective)(runs)
 
         for leaf in ("Kp", "Kd"):
             np.testing.assert_allclose(

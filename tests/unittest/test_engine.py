@@ -234,8 +234,9 @@ def stochastic_problem(**fields):
 def test_a_deterministic_problem_is_one_run():
     pe = upright_problem().compile(pid(), dt=0.01, backend="numpy")
     assert pe.evaluate(upright(pe)).n_trials == 1
+    assert pe.realize()["x0"].shape == (1, 2)
     with pytest.raises(ValueError, match="one run"):
-        pe.evaluate(n_trials=5)
+        pe.realize(0, 5)
 
 
 @pytest.mark.parametrize(
@@ -244,17 +245,59 @@ def test_a_deterministic_problem_is_one_run():
 def test_a_stochastic_problem_draws_its_trials(backend):
     pe = stochastic_problem().compile(pid(), dt=0.01, backend=backend)
     with pytest.raises(ValueError, match="n_trials"):
-        pe.evaluate()
+        pe.realize(0)
 
-    report = pe.evaluate(n_trials=8, key=0, trajectories=True)
+    report = pe.evaluate(pe.realize(0, 8), trajectories=True)
     assert report.x0.shape == (8, 2)
     assert len(np.unique(report.x0[:, 0])) == 8
     assert len(report.trajectories) == 8
     assert np.allclose(report.trajectories[3].of("plant").x[:, 0], report.x0[3])
 
     # One key, the same draws
-    again = pe.evaluate(n_trials=8, key=0)
+    again = pe.evaluate(pe.realize(0, 8))
     assert np.allclose(report.J, again.J)
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_sweep_written_by_hand_is_one_call(backend):
+    pe = upright_problem().compile(pid(), dt=0.01, backend=backend)
+
+    # A leaf with one more leading dimension holds one value per run, read
+    # member by member; the other leaves, the start among them, are shared
+    masses = np.linspace(0.5, 2.0, 5)
+    sweep = upright(pe)
+    sweep["plant"]["m"] = masses
+    sweep["controller"]["Kp"] = np.linspace(30.0, 50.0, 5).reshape(5, 1)
+    report = pe.evaluate(sweep)
+    assert report.J.shape == (5,) and report.x0.shape == (5, 2)
+
+    one = upright(pe)
+    one["plant"]["m"] = masses[3]
+    one["controller"]["Kp"] = sweep["controller"]["Kp"][3]
+    np.testing.assert_allclose(report.J[3], pe(one), rtol=1e-12)
+    np.testing.assert_allclose(pe(sweep), np.mean(report.J), rtol=1e-12)
+
+    # One run axis: leaves of different lengths are refused, by name
+    sweep["controller"]["Kd"] = np.ones((4, 1))
+    with pytest.raises(ValueError, match="different numbers of runs"):
+        pe.evaluate(sweep)
+
+
+@pytest.mark.jax
+def test_the_gradient_over_the_draws_keeps_each_leafs_shape():
+    pytest.importorskip("jax")
+    import jax
+
+    pe = stochastic_problem().compile(pid(), dt=0.01, backend="jax")
+    runs = pe.realize(key=0, n_trials=6)
+    assert runs["x0"].shape == (6, 2) and runs["plant"]["m"].shape == (6,)
+
+    # One number per shared leaf, one per run on a drawn one
+    grad = jax.grad(pe)(runs)
+    assert grad["controller"]["Kp"].shape == (1,) and grad["x0"].shape == (6, 2)
+    assert np.all(np.isfinite(grad["plant"]["m"]))
 
 
 def test_the_facade_is_compile_then_evaluate():
@@ -344,7 +387,7 @@ def test_the_program_reads_the_same_objective_and_the_declared_rows():
 def test_a_stochastic_program_refuses_x0_in_wrt():
     pe = stochastic_problem().compile(pid(), dt=0.01, backend="numpy")
     with pytest.raises(ValueError, match="x0"):
-        pe.program(["controller.Kp", "x0"], n_trials=4)
+        pe.program(["controller.Kp", "x0"], params=pe.realize(0, 4))
 
 
 # --- the loop: what the evaluator accepts ---
@@ -583,29 +626,33 @@ def point_start_problem():
 
 def test_each_trial_realizes_the_noise_blocks_of_the_loop():
     pe = point_start_problem().compile(noisy_loop(), dt=0.01, backend="numpy")
-    report = pe.evaluate(n_trials=3, key=1)
+    report = pe.evaluate(pe.realize(1, 3))
 
     # One start for all, a noise realization per trial
     np.testing.assert_array_equal(report.x0, np.tile([0.5, 0.0], (3, 1)))
     assert len(np.unique(report.J)) == 3
 
     # One key, the same trials; another key, other trials
-    np.testing.assert_array_equal(pe.evaluate(n_trials=3, key=1).J, report.J)
-    assert not np.allclose(pe.evaluate(n_trials=3, key=2).J, report.J)
+    np.testing.assert_array_equal(pe.evaluate(pe.realize(1, 3)).J, report.J)
+    assert not np.allclose(pe.evaluate(pe.realize(2, 3)).J, report.J)
 
     # One trial is trial 0, in the evaluation and in the trajectory
-    np.testing.assert_array_equal(pe.evaluate(n_trials=1, key=1).J, report.J[:1])
+    np.testing.assert_array_equal(pe.evaluate(pe.realize(1, 1)).J, report.J[:1])
+    np.testing.assert_array_equal(
+        pe.trajectory(pe.realize(1, 1)).x,
+        pe.evaluate(pe.realize(1, 1), trajectories=True).trajectories[0].x,
+    )
+    with pytest.raises(ValueError, match="a trajectory is one run"):
+        pe.trajectory(pe.realize(1, 3))
     with pytest.raises(TypeError, match="integer key"):
-        pe.evaluate(n_trials=3, key=np.random.default_rng(1))
+        pe.realize(np.random.default_rng(1), 3)
 
 
 @pytest.mark.jax
 def test_numpy_and_jax_draw_the_same_noise_for_an_integer_key():
     problem = point_start_problem()
     reports = [
-        problem.compile(noisy_loop(), dt=0.01, backend=backend).evaluate(
-            n_trials=3, key=1
-        )
+        problem.evaluate(noisy_loop(), dt=0.01, backend=backend, n_trials=3, key=1)
         for backend in ("numpy", "jax")
     ]
     np.testing.assert_allclose(reports[0].J, reports[1].J, rtol=1e-9)
@@ -631,9 +678,9 @@ def test_a_deterministic_problem_runs_the_noise_blocks_own_seed():
     # realization, never the trials' seed, so another seed on the block scores the same trials
     other = problem.compile(noisy_loop(seed=4), dt=0.01, backend="numpy")
     np.testing.assert_array_equal(
-        other.evaluate(n_trials=2, key=0).J, pe.evaluate(n_trials=2, key=0).J
+        other.evaluate(other.realize(0, 2)).J, pe.evaluate(pe.realize(0, 2)).J
     )
-    assert not np.allclose(*pe.evaluate(n_trials=2, key=0).J)
+    assert not np.allclose(*pe.evaluate(pe.realize(0, 2)).J)
 
 
 def test_the_disturbance_shortcut_is_the_loop_closed_loop_builds():
@@ -660,7 +707,8 @@ def test_the_disturbance_shortcut_is_the_loop_closed_loop_builds():
 
     # One diagram, one Monte Carlo score, every source drawing its seed per trial
     np.testing.assert_array_equal(
-        shortcut.evaluate(n_trials=3, key=0).J, explicit.evaluate(n_trials=3, key=0).J
+        shortcut.evaluate(shortcut.realize(0, 3)).J,
+        explicit.evaluate(explicit.realize(0, 3)).J,
     )
 
 
@@ -749,7 +797,7 @@ def test_a_disturbance_source_runs_in_the_evaluated_loop_with_a_seed_per_trial()
     assert seeds.shape == (3,) and len(set(seeds)) == 3
     quiet = problem.replace(disturbances={}).compile(PID(Kp=5.0, Kd=1.0), dt=0.05)
     assert not np.allclose(
-        pe.evaluate(n_trials=3, key=1).J, quiet.evaluate(n_trials=3, key=1).J
+        pe.evaluate(pe.realize(1, 3)).J, quiet.evaluate(quiet.realize(1, 3)).J
     )
 
     # A disturbance is a source block: a bare law is refused, naming the fix
@@ -762,9 +810,7 @@ def test_one_integer_key_draws_the_same_trials_on_both_backends():
     pytest.importorskip("jax")
     problem = stochastic_problem()
     scores = {
-        backend: problem.compile(pid(), dt=0.01, backend=backend).evaluate(
-            n_trials=4, key=7
-        )
+        backend: problem.evaluate(pid(), dt=0.01, backend=backend, n_trials=4, key=7)
         for backend in ("numpy", "jax")
     }
     np.testing.assert_array_equal(scores["numpy"].x0, scores["jax"].x0)
@@ -1027,15 +1073,15 @@ def test_a_diagram_source_draws_a_seed_per_noise_block_per_trial():
     w1, w2 = tree["disturbance"]["w1"]["seed"], tree["disturbance"]["w2"]["seed"]
     assert w1.shape == w2.shape == (3,) and not np.array_equal(w1, w2)
 
-    report = problem.compile(PID(Kp=5.0, Kd=1.0), dt=0.05).evaluate(n_trials=3, key=1)
+    report = problem.evaluate(PID(Kp=5.0, Kd=1.0), dt=0.05, n_trials=3, key=1)
     assert len(np.unique(report.J)) == 3
 
 
 def test_a_point_start_reads_the_start_the_params_give():
     problem = stochastic_problem().replace(x0=np.array([0.5, 0.0]))
     pe = problem.compile(pid(), dt=0.01, backend="numpy")
-    moved = pe.merged(edited(pe.params, {"x0": np.array([0.3, 0.0])}))
-    report = pe.evaluate(moved, n_trials=2, key=0)
+    moved = edited(pe.realize(0, 2), {"x0": np.array([0.3, 0.0])})
+    report = pe.evaluate(moved)
     np.testing.assert_array_equal(report.x0, np.tile([0.3, 0.0], (2, 1)))
 
 
@@ -1096,8 +1142,7 @@ def test_a_robust_gain_tuning_solves_the_sample_average_program(backend):
     program = pe.program(
         ["controller.Kp", "controller.Kd"],
         bounds={"controller.Kp": (1.0, 80.0), "controller.Kd": (0.1, 20.0)},
-        key=4,
-        n_trials=6,
+        params=pe.realize(4, 6),
     )
     z0 = program.z0
     result = Optimizer(program, method="auto", options={"maxiter": 60}).solve()
@@ -1109,7 +1154,7 @@ def test_a_robust_gain_tuning_solves_the_sample_average_program(backend):
         disturbances={"d": WhiteNoise(1, psd=0.1, sample_period=0.02)}
     ).compile(PID(Kp=10.0, Kd=1.0), dt=0.02, backend=backend)
     with pytest.raises(ValueError, match="integer leaf"):
-        noisy.program(["disturbance.seed"], key=4, n_trials=2)
+        noisy.program(["disturbance.seed"], params=noisy.realize(4, 2))
 
 
 def test_the_failure_cost_follows_the_evaluations_discount_rate():

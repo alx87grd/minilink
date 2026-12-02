@@ -109,7 +109,7 @@ def test_an_evaluation_draws_the_policys_seed_per_trial():
     )
     feedback = StateFeedback(np.array([[2.0, 1.0]]))
     pi = GaussianPolicy(feedback, np.log([0.5]), sample_period=DT, seed=3)
-    runs = problem.compile(pi, dt=DT, backend="numpy").evaluate(n_trials=3, key=0)
-    mean_only = problem.compile(feedback, dt=DT, backend="numpy")
+    runs = problem.evaluate(pi, dt=DT, backend="numpy", n_trials=3, key=0)
+    mean_only = problem.evaluate(feedback, dt=DT, backend="numpy", n_trials=3, key=0)
     assert pi.realize(1)["seed"] != pi.realize(2)["seed"]
-    assert not np.allclose(runs.J, mean_only.evaluate(n_trials=3, key=0).J)
+    assert not np.allclose(runs.J, mean_only.J)

@@ -399,9 +399,8 @@ def score_entries(problem, named, settings, n_trials, key):
         if isinstance(entry, Evaluation):
             evaluations[name] = entry
         else:
-            evaluations[name] = evaluators[name].evaluate(
-                key=key, n_trials=n_trials, trajectories=True
-            )
+            J = evaluators[name]
+            evaluations[name] = J.evaluate(J.realize(key, n_trials), trajectories=True)
 
     return evaluations
 

@@ -652,7 +652,7 @@ def test_the_default_backend_falls_back_on_a_numpy_only_set_or_cost():
         assert auto.backend == "numpy"
         numpy = ProblemEvaluator(problem, law, 0.1, backend="numpy")
         np.testing.assert_array_equal(
-            auto.evaluate(n_trials=3).J, numpy.evaluate(n_trials=3).J
+            auto.evaluate(auto.realize(0, 3)).J, numpy.evaluate(numpy.realize(0, 3)).J
         )
 
     # the same band written with xp traces, and keeps the JAX backend

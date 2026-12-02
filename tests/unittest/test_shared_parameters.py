@@ -157,6 +157,9 @@ def cart_problem(field_system=None, **fields):
     return PlanningProblem(cart, x0=np.zeros(2), cost=cost, horizon=1.0, U=U, **fields)
 
 
+PUSH = Step(final_value=[3.0], step_time=0.0)
+
+
 def cart_evaluator(problem=None, backend="numpy"):
     """The cart pushed by a step input of 3 for 1 s, ``dt = 0.01``."""
     problem = cart_problem() if problem is None else problem
@@ -471,7 +474,8 @@ def test_a_law_on_a_plant_leaf_moves_the_limits_copy_in_every_draw():
     assert problem.sys.params["k"] == 1.0  # the parts untouched
 
     # The margin of P ≤ 5 follows each trial's k: 5 − 9 k
-    report = cart_evaluator(problem).evaluate(n_trials=4, key=3)
+    J = cart_evaluator(problem)
+    report = J.evaluate(J.realize(3, 4))
     np.testing.assert_allclose(
         report.feasibility_margin, 5.0 - 9.0 * tree["plant"]["k"]
     )
@@ -525,14 +529,15 @@ def test_a_law_on_the_mass_keeps_one_trial_axis_and_the_gradient_at_k():
     problem = cart_problem(distributions={"plant": {"m": Uniform(0.8, 1.2)}})
     J = cart_evaluator(problem, backend="jax")
 
-    report = J.evaluate(n_trials=5, key=1)
+    runs = J.realize(1, 5)
+    report = J.evaluate(runs)
     assert report.J.shape == (5,) and report.feasibility_margin.shape == (5,)
 
     # dJ/dk over the draws, by the program's gradient and by central differences
-    program = J.program(wrt=["plant.k"], n_trials=5, key=1)
+    program = J.program(wrt=["plant.k"], params=runs)
     h = 1e-5
-    up = J(with_leaf(J.params, "plant.k", np.asarray(1.0 + h)), key=1, n_trials=5)
-    down = J(with_leaf(J.params, "plant.k", np.asarray(1.0 - h)), key=1, n_trials=5)
+    up = J(with_leaf(runs, "plant.k", np.asarray(1.0 + h)))
+    down = J(with_leaf(runs, "plant.k", np.asarray(1.0 - h)))
     np.testing.assert_allclose(
         program.grad_J(program.z0), [(up - down) / (2 * h)], rtol=1e-6
     )
@@ -1027,7 +1032,8 @@ def test_a_law_on_a_link_length_moves_the_clearance_margin():
     np.testing.assert_array_equal(
         tree["X"]["field"]["system"]["l2"], tree["plant"]["l2"]
     )
-    margins = arm_evaluator(problem).evaluate(n_trials=4, key=3).feasibility_margin
+    J = arm_evaluator(problem)
+    margins = J.evaluate(J.realize(3, 4)).feasibility_margin
     np.testing.assert_allclose(margins, 1.2 - tree["plant"]["l2"], atol=1e-9)
     assert np.ptp(margins) > 0.01
 
@@ -1526,19 +1532,20 @@ def test_a_law_draws_one_stream_wherever_it_is_written():
         at_plant.realize(3, 3)["plant"]["k"], at_limit.realize(3, 3)["plant"]["k"]
     )
     np.testing.assert_array_equal(
-        cart_evaluator(at_plant).evaluate(key=3, n_trials=3).J,
-        cart_evaluator(at_limit).evaluate(key=3, n_trials=3).J,
+        at_plant.evaluate(PUSH, dt=0.01, backend="numpy", key=3, n_trials=3).J,
+        at_limit.evaluate(PUSH, dt=0.01, backend="numpy", key=3, n_trials=3).J,
     )
 
 
 def test_a_number_a_law_draws_is_not_tuned():
     problem = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
     J = cart_evaluator(problem)
-    with pytest.raises(
-        ValueError, match="'plant.k' is drawn by the law at 'U.field.k'"
-    ):
-        J.program(wrt=["plant.k"], key=3, n_trials=4)
-    assert J.program(wrt=["plant.m"], key=3, n_trials=4).n_z == 1
+    runs = J.realize(3, 4)
+    with pytest.raises(ValueError, match="'plant.k' holds one value per run"):
+        J.program(wrt=["plant.k"], params=runs)
+    with pytest.raises(ValueError, match="'U.field.k' holds one value per run"):
+        J.program(wrt=["U.field.k"], params=runs)
+    assert J.program(wrt=["plant.m"], params=runs).n_z == 1
 
 
 @pytest.mark.optional
@@ -1590,10 +1597,9 @@ def test_a_program_beside_a_law_the_evaluators_tree_leaves_out():
         distributions={"X0": {"upper": Uniform([0.3, 0.1], [0.5, 0.2])}},
     )
     J = problem.compile(PID(Kp=5.0, Kd=1.0), dt=0.05)
-    program = J.program(wrt=["controller.Kp"], n_trials=2, key=1)
-    np.testing.assert_allclose(
-        program.J(program.z0), J.evaluate(n_trials=2, key=1).objective
-    )
+    runs = J.realize(1, 2)
+    program = J.program(wrt=["controller.Kp"], params=runs)
+    np.testing.assert_allclose(program.J(program.z0), J.evaluate(runs).objective)
 
 
 def test_a_leafs_assignment_refuses_its_own_part_given_as_two_dicts():
@@ -1619,8 +1625,8 @@ def test_two_laws_on_one_part_written_at_two_paths(backend):
         "U": {"field": {"k": Uniform(2.5, 3.5)}},
     }
     reports = [
-        cart_evaluator(cart_problem(distributions=laws), backend).evaluate(
-            key=3, n_trials=4
+        cart_problem(distributions=laws).evaluate(
+            PUSH, dt=0.01, backend=backend, key=3, n_trials=4
         )
         for laws in (at_plant, at_two)
     ]
