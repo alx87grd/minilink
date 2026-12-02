@@ -802,6 +802,12 @@ terms; the v1.0 rows after two cohorts.
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
+- [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
+  move out of `triage/` is finished: the topic folders (three hold one chapter: `mpc/`,
+  `trajectory_optimization/`, `optimal_control/`; six hold scripts only), whether a second
+  layer is needed, scripts beside notebooks or apart, one word order for the names (plant
+  first or method first), and which scripts become notebooks. Nothing is renamed before the
+  review. Done when the tree is ruled and the teaching README's folder table matches it.
 - [ ] **The teaching repository's switch** (K6) **[maintainer]**, after the fall term, once
   `dev` is merged into `main` and `0.4.0` tagged: every notebook's install cell and
   `requirements.txt` pinned on `0.4.0`, the citing documents updated (the GRO860 notes and
