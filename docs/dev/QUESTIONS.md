@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, four questions on the car ladder, three on the architecture, and one on the vision.
+settlement (PR #139) left, three questions on the car ladder, three on the architecture, one on the vision and one toward v1.0.
 
 ## The API
 
@@ -48,10 +48,10 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   planar MPC drives the 3-D car" do not hold at the default track.
 - **Code, today and under option 1:**
   ```python
-  # Today: both rear wheels at the axle's rate
-  w_wheel = vx_w[i] / r_wheel if front else w_rear
-  # Open: each rear wheel at its own rate, w_rear their mean (side = +1 left, -1 right)
-  w_wheel = vx_w[i] / r_wheel if front else w_rear + side * 0.5 * dw_rear
+  # Today: both rear wheels at the axle's rate (suspension_car.py)
+  w = (vx_w[0] / r_f, vx_w[1] / r_f, w_rear, w_rear)
+  # Open: each rear wheel at its own rate, w_rear their mean
+  w = (vx_w[0] / r_f, vx_w[1] / r_f, w_rear + 0.5 * dw_rear, w_rear - 0.5 * dw_rear)
   ```
 - **Options:**
   1. *An open differential by default.* Each rear wheel turns at its own rate, the drive torque
@@ -161,7 +161,7 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   5. `method=` is the optimizer's algorithm on trajectory optimization, the Jacobian's on
      `LQRPlanner`, the backward step (`"table"`, `"loop"`) on value iteration, the learning
      algorithm on the RL planners; its default is `"slsqp"` on one and `"auto"` on `Optimizer`;
-  6. the default time is `t=0` on `System.f`, `h`, `tf` and `t=0.0` on the catalog plants, the
+  6. the default time is `t=0` on `DynamicSystem.f`, `System.h`, `tf` and `t=0.0` on the catalog plants, the
      sets, the costs and the fields.
 - **Positional against keyword-only:**
   8. `solve` is keyword-only on `Optimizer` and `Planner`, positional on the compiled
@@ -174,9 +174,8 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
       `terminal(x, t, params)` takes `t` where its sibling takes `k`;
   12. `SingletonSet.residual(z, params)` has no `t`; `margin(z, t, params)` has.
 - **Siblings whose surfaces differ:**
-  13. the step `compute_trajectory` has no `port`, `n_samples` or `solver_warnings`, and
+  13. the step `compute_trajectory` has no `port` or `n_samples`, and
       another keyword order;
-  14. `Planner.animate` takes `**kwargs` where the planner's plots spell every keyword;
   15. `StepPlanningProblem` has no `compile`, `nominal`, `goal_point`, `discount_factor` or
       `drawn_paths`, and a `disturbances` property that always returns `{}`;
   16. three draw verbs on the problem with three defaults: `realize(key=None, n_trials=1)`,
@@ -194,7 +193,7 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   `get_input_port_slice` and `get_all_input_labels_and_units`.
 - **Exports:** `ModelPredictiveController` is exported by `minilink.control` and defined under
   `planning/`; `MPPIPlanner` is the one planner not at the root; `array_module`, which a
-  hand-written `f` needs to run on both backends, is exported by no facade.
+  hand-written `f` needs to run on both backends, is exported by `minilink.core` only, not at the root.
 - **Options:** take them one family at a time in the API review, with the core notebooks open
   beside the code; or rule a few now.
 - **Recommendation:** the naming items 1, 5, 8 and 9 first: they are what a reader of the
@@ -223,7 +222,7 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   every planner and one judge for every answer is the toolbox's distinctive contribution, to be
   promoted in the vision. Today CONSTITUTION §1.1 names the three foundations and calls every
   approach "a tool on that path", without saying the approaches are compared on it; the README
-  shows it in §7 of 9, after the model, the wiring, the graphics, JAX and the optimizer.
+  shows it in §3 of 5, after the model and the analysis tools.
 - **Proposed wording, CONSTITUTION §1** (a new item after "One toolbox, one model"):
   "**One problem, one judge.** Every approach takes the same `PlanningProblem` and returns a
   `PlanningSolution`; every answer is scored by the same evaluation, on the same model, cost,
@@ -233,7 +232,7 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
      the comparison table. Costs: the README leads with the advanced tool, before a student's
      first simulation.
   2. *CONSTITUTION §1 only, the README's order kept.* The item above; README §1's backbone
-     paragraph gains one sentence and §7 is fixed. The teaching order stays.
+     paragraph gains one sentence. The teaching order stays.
   3. *A governing principle (CONSTITUTION §4) instead of the vision.* "One judge for every
      planner" beside "One set of tools for every System": a rule for reviews, not an identity.
 - **Recommendation:** option 2 with the principle of option 3 as well: the identity in §1, the
