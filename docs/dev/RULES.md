@@ -197,8 +197,7 @@ concrete formatting, ordered by the cost of being wrong:
 - **3.1 Placement algorithm.** Is a `System` shelved by its diagram role and a verb by its
   tool band, with plant math under `dynamics/` and never under the `minilink.catalog` alias?
   Algorithm: DESIGN §3, 'Placement algorithm'. Runnable examples, prototypes included,
-  follow the examples map (`triage/README.md`, until the sort into the target tree of
-  `docs/plans/repository-structure.md` §4); developer benches live under `benchmarks/`.
+  follow the examples tree (`docs/plans/repository-structure.md` §4); developer benches live under `benchmarks/`.
 - **3.2 The dependency law.** Does a library import a peer library or catalog content outside
   the exceptions DESIGN names? Law: DESIGN §3, 'Dependency law'.
 - **3.3 Two lanes.** Which lane does it join, and does it meet that lane's rules? Contract:
@@ -215,7 +214,7 @@ concrete formatting, ordered by the cost of being wrong:
   the examples map, `tests/README.md`) stay the maps; leaf demo folders do not get
   a second copy. Do not add new markdown guides unless the maintainer asks.
 - **3.7 Intro surfaces stay canonical.** README.md, the showcase notebook, and
-  `triage/tutorial/` present the main core tools: `System`, diagrams, simulate,
+  `tutorials/` present the main core tools: `System`, diagrams, simulate,
   compile, analysis, planning trajopt, the sampled step path (`StepSystem`,
   `StepDiagramSystem`, `SampledSystem`, `SampledDiagramSystem`), and MPC as its exemplar.
   Do not update them to track every new demo, compare script, or research-lane
@@ -570,7 +569,7 @@ concrete formatting, ordered by the cost of being wrong:
   missing `__str__` or `plot_*`, in the agent's plotting lane — and only then a demo cell.
 - **6.2 No test harness code in demos:** Never add test environment branches (`if CI: ...`),
   smoke env vars (`MINILINK_NOTEBOOK_SMOKE`), mock flags, or headless switches inside
-  `examples/`, `triage/demos/` or `triage/tutorial/`. Test runners adapt
+  `examples/`, `tutorials/` or `triage/demos/`. Test runners adapt
   from the outside (`MPLBACKEND=Agg`, timeouts, optional-dep skips). Falling back when
   an optional package is missing (Ipopt → SciPy) is user UX, not a test hook.
 - **6.3 Tests only when justified.** Write tests for stable public APIs, TRL milestones,
@@ -672,7 +671,7 @@ concrete formatting, ordered by the cost of being wrong:
   CORRIDOR_HALF_WIDTH = 0.6
   ```
 
-  Research scripts (`triage/projects/`, benchmarks) keep whatever settings block they
+  Research scripts (benchmarks, prototypes) keep whatever settings block they
   need. A demo over three knobs is listed in `tests/unittest/demo_knob_allowlist.txt`, which
   only shrinks (6.12).
 - **6.17 A system is named by the dynamics it is.** A variable holding a system, in a demo,

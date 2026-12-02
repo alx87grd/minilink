@@ -2,7 +2,7 @@
 # This list only shrinks, and a ceiling only falls; see test_demo_knobs.py.
 examples/cartpole_lqg.py 6
 examples/pendulum_classical_control.py 8
-examples/pendulum_pid_gradient_tuning.py 4
+examples/pendulum_pid_autotuning.py 4
 triage/demos/compile/digital_pid_tuning.py 5
 triage/demos/compile/grid_world_step_problem.py 4
 triage/demos/compile/lqg_monte_carlo.py 15
@@ -19,8 +19,3 @@ triage/demos/mpc/mppi_pendulum.py 9
 triage/demos/mpc/mppi_racecar.py 12
 triage/demos/rl/rocket_landing_rl.py 7
 triage/demos/robotic/custom_one_link_arm.py 4
-triage/demos/rrt/rrt_holonomic_obstacles.py 15
-triage/demos/rrt/rrt_star_live.py 12
-triage/demos/trajopt/trajopt_holonomic_corridor.py 16
-triage/demos/udes_racecar/mpc_racecar_dynamic.py 30
-triage/demos/udes_racecar/mpc_racecar_kinematic.py 4

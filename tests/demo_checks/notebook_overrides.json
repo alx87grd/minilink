@@ -1,67 +1,67 @@
 {
-  "triage/tutorial/showcase_minilink.ipynb": {
+  "tutorials/showcase_minilink.ipynb": {
     "requires": [
       "jax",
       "meshcat"
     ],
     "timeout": 420
   },
-  "triage/tutorial/basics/01_minilink.ipynb": {
+  "tutorials/basics/01_minilink.ipynb": {
     "requires": [
       "plotly"
     ]
   },
-  "triage/tutorial/basics/03_plan_and_sample.ipynb": {
+  "tutorials/basics/03_plan_and_sample.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/02_parameters.ipynb": {
+  "tutorials/core/02_parameters.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/04_costs.ipynb": {
+  "tutorials/core/04_costs.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/05_problem.ipynb": {
+  "tutorials/core/05_problem.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/06_compile_and_evaluate.ipynb": {
+  "tutorials/core/06_compile_and_evaluate.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/07_program.ipynb": {
+  "tutorials/core/07_program.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/core/08_planners.ipynb": {
+  "tutorials/core/08_planners.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/advanced/02_optimal_control.ipynb": {
+  "tutorials/advanced/02_optimal_control.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/advanced/03_mpc_and_mppi.ipynb": {
+  "tutorials/advanced/03_mpc_and_mppi.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/advanced/04_reinforcement_learning.ipynb": {
+  "tutorials/advanced/04_reinforcement_learning.ipynb": {
     "requires": [
       "jax"
     ]
   },
-  "triage/tutorial/advanced/05_differentiable.ipynb": {
+  "tutorials/advanced/05_differentiable.ipynb": {
     "requires": [
       "jax"
     ]

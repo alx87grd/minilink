@@ -26,8 +26,7 @@ class DynamicBicycle(DynamicSystem):
 
     State ``x = [x, y, psi, vx, vy, yaw_rate]``: the world pose and the body-frame
     velocities. The two inputs come as one stacked ``u`` port, the convention of every
-    bicycle rung, or as two named ports with ``named_ports=True``. The research rungs live in
-    ``triage/projects/car_trajopt/vehicles/ladder.py``.
+    bicycle rung, or as two named ports with ``named_ports=True``.
 
     Tires
     -----
@@ -72,7 +71,7 @@ class DynamicBicycle(DynamicSystem):
         # [kg/m^3], drag area CdA = Cd * A [m^2], and the tires: absolute
         # stiffnesses shared by both axles, cornering Ca [N/rad] and longitudinal
         # Ck [N], friction mu [-] and the slip regularization speed v_min_epsilon
-        # [m/s] (the keys of the car_trajopt project's ladder). A law of the tire
+        # [m/s]. A law of the tire
         # module carries its own instead
         self.params.update(
             {

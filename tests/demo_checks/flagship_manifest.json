@@ -1,10 +1,5 @@
 [
   {
-    "id": "signal_blocks",
-    "path": "triage/example_minimal/blocks/signal_blocks.py",
-    "requires": []
-  },
-  {
     "id": "computed_torque_pendulum",
     "path": "triage/demos/control/computed_torque_pendulum.py",
     "requires": []
@@ -24,11 +19,6 @@
   {
     "id": "diagram_compiling",
     "path": "benchmarks/manual/diagram_compiling.py",
-    "requires": []
-  },
-  {
-    "id": "rrt_holonomic_obstacles",
-    "path": "triage/demos/rrt/rrt_holonomic_obstacles.py",
     "requires": []
   },
   {

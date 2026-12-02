@@ -75,7 +75,7 @@ class TestDemoCheckRunners(unittest.TestCase):
                     hits.append(path.relative_to(REPO_ROOT).as_posix())
         if hits:
             self.fail(
-                "triage/tutorial, triage/demos and triage/example_minimal must not "
+                "tutorials, examples and triage must not "
                 "contain smoke/CI harness hooks (adapt in tests/demo_checks "
                 "instead):\n  " + "\n  ".join(hits)
             )
@@ -197,11 +197,9 @@ class TestDemoCheckManifests(unittest.TestCase):
         )
         self.assertEqual(repeated, [])
         # The ids the ``--notebook`` usage and help text cite.
+        self.assertEqual(ids["tutorials/showcase_minilink.ipynb"], "showcase_minilink")
         self.assertEqual(
-            ids["triage/tutorial/showcase_minilink.ipynb"], "showcase_minilink"
-        )
-        self.assertEqual(
-            ids["triage/tutorial/basics/01_minilink.ipynb"], "tutorial_01_minilink"
+            ids["tutorials/basics/01_minilink.ipynb"], "tutorial_01_minilink"
         )
 
     def test_unknown_ids_are_cli_errors(self):

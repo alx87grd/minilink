@@ -35,7 +35,7 @@ PROSE_FILES = (
     "README.md",
     "docs/index.rst",
 )
-PROSE_NOTEBOOKS = ("triage/tutorial/showcase_minilink.ipynb",)
+PROSE_NOTEBOOKS = ("tutorials/showcase_minilink.ipynb",)
 
 # 7.6 — documents whose internal links must resolve.
 LINKED_DOCS = (
@@ -48,7 +48,6 @@ LINKED_DOCS = (
     "docs/dev/QUESTIONS.md",
     "docs/dev/KNOWN_ISSUES.md",
     "README.md",
-    "triage/README.md",
     "tests/README.md",
     "benchmarks/README.md",
 )
@@ -92,9 +91,7 @@ NAMED_CLASS_MODULES = (
 TEACHING_EXAMPLE_ROOTS = (
     "tutorials",
     "examples",
-    "triage/tutorial",
     "triage/demos",
-    "triage/example_minimal",
 )
 
 

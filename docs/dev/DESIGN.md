@@ -295,7 +295,8 @@ serial arms, read straight by the robotic laws (`ctl @ plant` on `y = [q; dq]`).
 inputs are named ports with concrete allocation hooks, never inheritance branches. The
 vehicle ladder (from the point to the 3-D car on its suspension, dual-backend) is in the
 catalog; its research rungs and
-the named car profiles live with their scenarios in `triage/projects/car_trajopt/`.
+the named car profiles live with their scenarios in the car trajectory-optimization
+project, outside this repository.
 
 ## 4. Core Object Contracts
 
@@ -1818,7 +1819,7 @@ through the network, and the step model (`ev.step(x, u, t, params, dt=…)` with
 `params={"controller": ..., "plant": ...}`) gives gradients of a rollout with respect
 to the policy weights. Official demos: `triage/demos/rl/` (pendulum swing-up, cart-pole,
 drone, rocket); the tutorial chapter is
-`triage/tutorial/advanced/04_reinforcement_learning.ipynb`. The
+`tutorials/advanced/04_reinforcement_learning.ipynb`. The
 spatial scene names (`ReferenceTrack`, `from_waypoints`, `Scene`, `mount`,
 `car_outline`, `point_probe`, the shaping helpers, `TrackCorridorOverlay`,
 `plot_track`) are exported on the `minilink.planning` facade so track demos

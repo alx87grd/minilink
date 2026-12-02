@@ -178,17 +178,18 @@ examples/                              scripts only
   pendulum_classical_control.py        ┐
   pendulum_value_iteration.py          │
   pendulum_compare_planner.py          │
+  pendulum_pid_autotuning.py           │
   cartpole_swingup_trajopt.py          │  the showcase: 8–10 flat scripts,
   cartpole_lqg.py                      │  one story each, nothing else at this level
-  racecar_kinematic_mpc.py             │
-  rrt_star_obstacles.py                │
-  ur5_impedance.py                     │
+  racecar_dynamic_mpc.py               │
+  racecar_kinematic_mppi.py            │
+  robot_arm_impedance.py               │
   drone_learns_to_fly.py               ┘
-  games/
+  game_mode/
     game_cartpole.py
     game_udes_racecar.py
     game_ur5_setpoint.py
-    offroad_car_game.py
+    game_offroad.py
 
 benchmarks/
   automatic/                           run by CI: the regression gate
@@ -214,8 +215,7 @@ tests/
 docs/
 ```
 
-The script names are today's, in `example_minimal/`; which of them are the showcase and
-which games stay is open (§4.4). minilink has no `advanced/` folder (ruled 2026-11-26): a
+The scripts are the maintainer's kept set (2026-12-02). minilink has no `advanced/` folder (ruled 2026-11-26): a
 deeper example is a notebook in the teaching repository (§4.3).
 
 ### 4.2 The rules the tree carries
@@ -228,7 +228,7 @@ deeper example is a notebook in the teaching repository (§4.3).
   the cap (at most ten scripts) is a one-line test, like the knob allowlist.
 - **`examples/` holds scripts only**, so the rule "no `.ipynb` beside `.py`" holds by
   construction.
-- **`games/` apart** because a game is a different kind of script: interactive, it needs a
+- **`game_mode/` apart** because a game is a different kind of script: interactive, it needs a
   display or a gamepad and never ends on its own; CI gives it a short headless smoke run.
 - **No second tier of examples in minilink** (ruled 2026-11-26). A second, less-tested tier
   is how `triage/demos/` reached 71 scripts. An example that is not in the showcase is a
@@ -242,7 +242,7 @@ deeper example is a notebook in the teaching repository (§4.3).
   top level is what both import (two of the three manual studies use the gate's helpers and
   fixture systems).
 - **CI follows the tree:** the showcase on every pull request (it replaces the flagship
-  manifest), `games/` a headless smoke run, `tutorials/` the notebook job; the advanced
+  manifest), `game_mode/` a headless smoke run, `tutorials/` the notebook job; the advanced
   notebooks in the teaching repository's own CI.
 
 ### 4.3 What leaves
@@ -250,9 +250,10 @@ deeper example is a notebook in the teaching repository (§4.3).
 **The triage (2026-11-26).** The sort starts from a holding folder: the minimal set, the
 demos, the tutorials and the projects moved under `triage/` with their names
 (`triage/example_minimal/`, `triage/demos/`, `triage/tutorial/`, `triage/projects/`), and
-the target folders sit beside it: `tutorials/`, still empty, and `examples/`, which holds a
-first set of 11 scripts since 2026-11-28 (7 remain in `triage/example_minimal/`). CI runs every file from its triage path (the demo checks,
-the notebook job, the import and knob allowlists), so nothing rots while it waits; a file
+the target folders sit beside it. Since 2026-12-02 `examples/` holds the kept set and
+`tutorials/` the 18 notebooks; the projects (spatial MPC, path tracking, car trajectory optimization) left for the
+teaching repository and workbench, and `triage/` keeps the old demos (62 scripts). CI runs each remaining file
+from its triage path (the demo checks, the import and knob allowlists), so nothing rots while it waits; a file
 leaves triage for its place in the target tree, the teaching repository, workbench, or
 deletion, and `triage/` goes when it is empty.
 
@@ -261,20 +262,17 @@ deletion, and `triage/` goes when it is empty.
   each go one of three ways: to the teaching repository as a notebook, under its topic
   folder, when a course or a student uses it; to workbench, unsupported; or deleted. No
   `demos/` folder remains.
-- `triage/tutorial/` becomes `tutorials/`.
-- `triage/projects/` and `experimental/` go to workbench (consolidation.md §7).
+- `experimental/` goes to workbench (consolidation.md §7); the projects went on 2026-12-02.
 - `benchmarks/public_names.py` moves beside the unit test that reads it: it is an inventory,
   not a benchmark.
 
 The move touches the CI workflows, `AGENTS.md`, `tests/README.md`, `benchmarks/README.md`,
-`triage/README.md`, the demo-check manifest and allowlists, and the unit tests that import
+the demo-check manifest and allowlists, and the unit tests that import
 from `benchmarks`, all in one change; nothing in `minilink/` imports from these folders.
 
 ### 4.4 Still open
 
-- Which scripts are the showcase (the list drawn in §4.1 is a proposal from the 19 scripts
-  `example_minimal/` held; `examples/` holds 11 today, not all under §4.1's names), and which of the others go to the teaching repository.
-- Whether one game joins the showcase.
+- Which of the old demos in `triage/demos/` go to the teaching repository.
 - Which 6–8 notebooks remain in `tutorials/`, and whether they stay grouped by layer
   (basics, core, advanced) or become one numbered sequence as drawn.
 
@@ -300,7 +298,7 @@ from `benchmarks`, all in one change; nothing in `minilink/` imports from these 
 
 ## 5. The asks
 
-1. **The split of the demo set** between the showcase, `games/` and the teaching repository,
+1. **The split of the demo set** between the showcase, `game_mode/` and the teaching repository,
    and the notebooks that remain in `tutorials/` (§4.4). The tree itself is agreed (§4.1);
    `advanced/` is ruled out (2026-11-26).
 2. **`projects/`:** to workbench (consolidation.md §7), as §4.3 draws it.

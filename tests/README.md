@@ -44,7 +44,7 @@ benchmarks/
   baselines/*.json          ← committed regression goldens
 ```
 
-The kept scripts live in `examples/`; the older sets wait in `triage/demos/` and `triage/example_minimal/`. **Demo-check runners** in `tests/demo_checks/` execute the three trees (and flagship paths in the manifest).
+The kept scripts live in `examples/`; the older set waits in `triage/demos/`. **Demo-check runners** in `tests/demo_checks/` execute the two trees (and flagship paths in the manifest).
 
 ### Human (IDE — open script, click **Run**)
 

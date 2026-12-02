@@ -79,7 +79,6 @@
   },
   {
     "id": "holonomic_robot",
-    "demo_id": "rrt_holonomic_obstacles",
     "requires": [],
     "module": "minilink.dynamics.catalog.vehicles.steering",
     "class": "HolonomicMobileRobot",

@@ -8,6 +8,7 @@ import re
 import tempfile
 import warnings
 from dataclasses import replace
+from html import escape
 from pathlib import Path
 
 from minilink.graphical.common.plot_result import NoAxes, PlotResult
@@ -124,8 +125,9 @@ def block_html(node):
     if node.kind in ("external_input", "external_output"):
         return boundary_html(node)
 
-    # The title row: the block's name and id, a step system marked as such
-    title = f"{node.name}::{node.display_id}"
+    # The title row: the block's name and id, a step system marked as such; a name
+    # may hold the label's own markup characters (a series is named "a >> b")
+    title = escape(f"{node.name}::{node.display_id}", quote=False)
     if node.kind == "step_system":
         title = f"Step: {title}"
     html = (
@@ -256,7 +258,7 @@ def render_cluster(graph, cluster, nodes):
 def box_attrs(title):
     """The Graphviz attributes of a box around a nested diagram: a grey container, its title top-left."""
     return dict(
-        label=f"<<B>{title}</B>>",
+        label=f"<<B>{escape(title, quote=False)}</B>>",
         labeljust="l",
         fontname=FONT,
         fontsize="12",

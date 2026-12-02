@@ -49,7 +49,7 @@ FAN_TICKS = (5, 20, 40, 60)  # ticks whose sampled futures the track figure show
 FAN_SAMPLES = 48
 ANIMATION_SAMPLES = 32  # sampled futures drawn at every tick of the animation
 
-# --- the same problem as demos/udes_racecar/mpc_racecar_kinematic.py ---
+# --- the kinematic racecar MPC problem ---
 path = circuit_waypoints(length=6.0, width=4.0, radius=1.0)
 track = ReferenceTrack(from_waypoints(path), half_width=0.6)
 cone = Sphere((0.0, 2.0), 0.15)

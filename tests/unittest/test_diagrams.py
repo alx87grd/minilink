@@ -496,6 +496,16 @@ class TestNestedDiagramPlot(unittest.TestCase):
         )
         self.assertEqual(topology.clusters, ())
 
+    def test_a_name_holding_markup_characters_is_drawn(self):
+        require_dot()
+        series = P(2.0) >> Integrator()
+        self.assertIn(">>", series.name)
+        loop = P(1.0) @ (series >> Integrator())
+        for expand in (True, False):
+            graph = get_diagram(loop, expand=expand)
+            self.assertIn("&gt;&gt;", graph.source)
+            self.assertIn(b"<svg", graph.pipe(format="svg"))
+
     def test_expand_nested_diagram_inside_sampled_system(self):
         pytest.importorskip("graphviz")
         inner = _build_closed_loop()

@@ -431,7 +431,7 @@ branch (one commit per step), then this table.
 - The tuning demos keep the compiled loop they hold (`J.program(wrt, params=start)`) and read
   the answer through `program.unpack(best.z)`; whether a demo moves to `problem.program` is
   the maintainer's pass over the demos. Two of the kept examples change by one call each:
-  `pendulum_pid_gradient_tuning.py` (the read-back) and `cartpole_lqg.py` (the draws).
+  `pendulum_pid_autotuning.py` (the read-back) and `cartpole_lqg.py` (the draws).
 - The explicit score equals the option's on the option's own backend and episode length:
   value iteration and the tabular learner scored on `"auto"`, the deep learner on JAX, the
   others on NumPy, and the two learners over their environment's `episode_length`. The
@@ -472,7 +472,7 @@ branch (one commit per step), then this table.
 - A cost number with a run axis on a problem that charges a failure is refused (the plan's
   second option of §4; it supersedes the compile's bound logged above): a sweep gave other
   numbers than the runs one at a time.
-- The RRT demo (`triage/demos/rrt/rrt_holonomic_obstacles.py`) compares its two plans on one
+- The RRT demo (`rrt_holonomic_obstacles.py`, in the teaching repository) compares its two plans on one
   step, the RRT path's, and a run rounded up to it: with each solution read on its own step,
   the run length it computes divided neither. Its table is unchanged. Its run length is
   still the workboard's open ask.

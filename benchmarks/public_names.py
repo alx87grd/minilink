@@ -63,7 +63,7 @@ SKIPPED = {"__pycache__", "_build", "build", "dist", "node_modules"}
 # Where a file sits, by its path under the repository root (first match wins)
 COLUMNS = (
     ("tests", "tests/"),
-    ("tutorial", "triage/tutorial/"),
+    ("tutorial", "tutorials/"),
     ("demo", "triage/demos/"),
     ("project", "triage/projects/"),
     ("experimental", "experimental/"),

@@ -645,7 +645,7 @@ def racecar_mpc() -> None:
         plant_run,
     )
 
-    # triage/demos/udes_racecar/mpc_racecar_dynamic.py: a lap past two cones,
+    # The dynamic-model MPC lap: a lap past two cones,
     # the plan believing in a little more grip than the floor gives. At 4.5 m/s
     # the car keeps clear of both cones and inside the lane the whole lap.
     LENGTH, WIDTH, RADIUS = 12.0, 8.0, 2.0  # [m]

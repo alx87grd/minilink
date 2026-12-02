@@ -6,8 +6,8 @@ Write the equations once. Simulate, analyze, control, plan, optimize, learn.
 The user guide is the tutorial notebooks; this site is the API reference.
 
 - `README <https://github.com/alx87grd/minilink>`_
-- `Showcase notebook <https://github.com/alx87grd/minilink/blob/main/triage/tutorial/showcase_minilink.ipynb>`_
-- `Tutorial notebooks (basics, core, advanced) <https://github.com/alx87grd/minilink/tree/main/triage/tutorial>`_
+- `Showcase notebook <https://github.com/alx87grd/minilink/blob/main/tutorials/showcase_minilink.ipynb>`_
+- `Tutorial notebooks (basics, core, advanced) <https://github.com/alx87grd/minilink/tree/main/tutorials>`_
 - `Teaching notebooks <https://github.com/alx87grd/teaching>`_ (their own repository)
 
 .. toctree::

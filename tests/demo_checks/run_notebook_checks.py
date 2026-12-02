@@ -1,6 +1,6 @@
 """Execute the tutorial notebooks via nbclient (demo-check layer).
 
-Auto-discovers ``.ipynb`` under ``triage/tutorial/``.
+Auto-discovers ``.ipynb`` under ``tutorials/``.
 
 Code cells must not raise; outputs are discarded. Uses ``MPLBACKEND=Agg``.
 A cell that starts a live keyboard session (``.game(``) is left out: it runs
@@ -8,7 +8,7 @@ until the user quits, as ``run_all_demos.py`` skips the interactive scripts.
 Defaults: ``timeout=180``, ``requires=[]``. Overrides in
 ``notebook_overrides.json`` (``smoke: false`` drops a long notebook from the
 default suite; ``--all`` keeps it; ``nightly: false`` drops it from ``--all``
-too, so it runs only when named with ``--notebook``). Not run: ``projects/`` and
+too, so it runs only when named with ``--notebook``). Not run:
 ``experimental/``.
 
 Usage (from repo root)::
@@ -34,7 +34,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _CHECKS_DIR = Path(__file__).resolve().parent
 OVERRIDES_PATH = _CHECKS_DIR / "notebook_overrides.json"
-NOTEBOOK_ROOTS = (REPO_ROOT / "tutorials", REPO_ROOT / "triage" / "tutorial")
+NOTEBOOK_ROOTS = (REPO_ROOT / "tutorials",)
 DEFAULT_TIMEOUT = 180.0
 # A live keyboard session hangs until the user quits; the cell calling it is not run.
 INTERACTIVE_CALL = re.compile(r"^[^#\n]*\.game\(", re.MULTILINE)
@@ -50,7 +50,7 @@ class NotebookRow:
 def _notebook_id(rel_path: str) -> str:
     """Stable short id for CLI ``--notebook`` filters."""
     stem = Path(rel_path).stem
-    if "/tutorial/" in rel_path:
+    if rel_path.startswith("tutorials/"):
         if stem.startswith("showcase_"):
             return stem
         return f"tutorial_{stem}"
@@ -62,14 +62,14 @@ def notebook_ids(rel_paths: list[str]) -> dict[str, str]:
 
     Two notebooks of one name in two folders (``basics/x`` and ``core/x``)
     both shorten to ``tutorial_x``; each then takes its path under
-    ``examples/`` joined by ``_`` (``tutorial_basics_x``).
+    ``tutorials/`` joined by ``_`` (``tutorial_basics_x``).
     """
     short = {rel: _notebook_id(rel) for rel in rel_paths}
     counts = Counter(short.values())
     ids = {}
     for rel, notebook_id in short.items():
         if counts[notebook_id] > 1:
-            notebook_id = "_".join(Path(rel).with_suffix("").parts[1:])
+            notebook_id = "_".join(("tutorial", *Path(rel).with_suffix("").parts[1:]))
         ids[rel] = notebook_id
     return ids
 

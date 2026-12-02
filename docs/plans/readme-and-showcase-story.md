@@ -1,6 +1,6 @@
 # The README and the showcase notebook: one story
 
-The README and `triage/tutorial/showcase_minilink.ipynb` tell the same story, beat for beat,
+The README and `tutorials/showcase_minilink.ipynb` tell the same story, beat for beat,
 on the same pendulum and with the same names: the README one short snippet per beat, the
 notebook the runnable long version. This doc holds the story as ruled and what is left to draft;
 the README's public face (TODO V10) is decided here.

@@ -40,7 +40,7 @@ as the maintainer would and logged in the run's record.
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
 | Two dead modules | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) and `experimental/symbolic/mechanics/utils.py` |
 | A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three ([problem-verbs-and-batch.md](problem-verbs-and-batch.md)) |
-| The RRT demo's run length | — | v0.4 | `rrt_holonomic_obstacles.py` computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
+| The RRT demo's run length | — | v0.4 | `rrt_holonomic_obstacles.py` (in the teaching repository since 2026-12-02) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
 | The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
 | LQG as a planner | LQGPlanner | v0.5 | `LQGPlanner(problem)` beside `LQRPlanner` |
 | The rest of the field object | A1 | v0.5 | tabular RL's `Q` on a `GridField`, `CallableField`, `LinearApproximator` as a field |
@@ -88,8 +88,8 @@ default (§1.10), the root list (§1.13), the path-tracking laws on the plant (�
 mechanical names (S32, §2). What is left:
 
 5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
-   pass over which demos and features stay is under way (a first set of 11 scripts in
-   `examples/`, the rest waiting in `triage/`); **no feature is deleted before
+   pass over which demos and features stay is under way (the kept set in `examples/`, the
+   notebooks in `tutorials/`, the other demos waiting in `triage/`); **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
@@ -283,8 +283,7 @@ stay, the maintainer uses them in class.
 
 The inputs of the pass, none of them a decision: [consolidation.md](consolidation.md) (the
 draft demo set, one recommendation per area of the repository, the candidates behind the kept
-surface, the test layers' options) and the draft scripts of
-`triage/example_minimal/`. The order and the size orientations are ROADMAP §5.4's.
+surface, the test layers' options). The order and the size orientations are ROADMAP §5.4's.
 
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the maintainer sorts `examples/` (the demos and the projects) and
@@ -511,7 +510,7 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
   Also: teaching code stops rebinding `sys` (scan: examples#7); one owner for the
   teaching-facade list the two teaching tests share (scan: tests-ci#7).
 - [ ] **The sweep** (D1.3), one file per step, maintainer reviews each diff **[ask per file]**:
-  the showcase (`triage/tutorial/showcase_minilink.ipynb`, awaiting review), then the
+  the showcase (`tutorials/showcase_minilink.ipynb`, awaiting review), then the
   non-clean demos the pass keeps, then the tutorial notebooks. Done when the D1.2 allowlist is
   empty and the notebook checks pass.
   Also: the facade gaps the import allowlist records closed
@@ -796,10 +795,10 @@ terms; the v1.0 rows after two cohorts.
 
 - [ ] **Where the projects live, and the examples tree** (K5) **[ask — student-facing]**
   The target tree is agreed (repository-structure.md §4.1, 2026-11-26): `tutorials/` at the
-  top level, `examples/` the showcase plus `games/`, `benchmarks/` split into
+  top level, `examples/` the showcase plus `game_mode/`, `benchmarks/` split into
   `automatic/` and `manual/`. No `advanced/` folder: the examples outside the showcase go to the
   teaching repository as notebooks (ruled 2026-11-26). The material waits in `triage/` (§4.3
-  there); `examples/` holds a first set of 11 scripts, `tutorials/` is still empty. Open: the split of the demo set, the
+  there); `examples/` holds the kept set and `tutorials/` the 18 notebooks. Open: the
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
@@ -887,7 +886,7 @@ terms; the v1.0 rows after two cohorts.
 
 ### v0.9 — the reference site
 
-- [ ] **The docs site as a guide** (V7): myst-nb (or nbsphinx) renders `triage/tutorial/`
+- [ ] **The docs site as a guide** (V7): myst-nb (or nbsphinx) renders `tutorials/`
   from stored outputs; a plant gallery (one image per catalog plant from
   `docs/make_assets.py`); a concept page (System, composition, tools as verbs). Done when
   the Sphinx `-W` build on `docs.yml` publishes all three.
@@ -981,7 +980,7 @@ One line each; open a plan doc only when a design needs a writeup.
   `u + d` as the plant's command, a known limit).
 - Vehicle view ports (`pose` / `bodyvel` on `DynamicBicycle` for impedance / PID).
 - **[ask]** Simon's curve speed scaler in the path-tracking project: `PathTracking` in
-  `triage/projects/pathtracking/bicycle_los_v2/path_tracking.py` holds `vx_ref` constant;
+  the path-tracking project (`bicycle_los_v2/path_tracking.py`, in workbench) holds `vx_ref` constant;
   Simon's LOS caps it by the heading change ahead along the path (the weighted sum of
   `|Δψ|` over a look-ahead window, mapped to a speed limit through lookup tables). Source:
   PR #99, `minilink/control/guidance_los_coupled.py` (`compute_curve_demand_norm`,

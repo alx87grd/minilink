@@ -110,12 +110,12 @@ Matplotlib-specific: `ax=` and `result.axes`.
 1. **Library:** `draw` refuses a record in `ax=`; the functions of §3 left; the matplotlib
    renderer holds the view rule and the two refusals; a record matplotlib did not draw
    carries `NoAxes`.
-2. **Callers:** `triage/projects/mpc/mpc_spatial.py` and `mpc_spatial_stack.ipynb` pass
+2. **Callers:** the spatial MPC project's `mpc_spatial.py` and `mpc_spatial_stack.ipynb` pass
    `result.axes`. Four notebook cells hid a figure with `show=False` and then called
    `plt.show()`, which shows nothing in a notebook: the showcase's planner comparison, two
    cells of `mpc_spatial_stack.ipynb`, one of `car_trajopt.ipynb`. Each now ends on its
    record's `.show()`.
-3. **The tutorial** `triage/tutorial/core/09_plots_and_animations.ipynb`: its section on
+3. **The tutorial** `tutorials/core/09_plots_and_animations.ipynb`: its section on
    `ax=` draws a track on a scene, and its Plotly overlay is gone.
 4. **Tests:** the overlay tests of `test_figure.py` on a record left; the axes rules, the
    refusals and `NoAxes` have theirs.

@@ -2,7 +2,7 @@
 
 Executes each script's ``__main__`` unchanged (no demo hooks required).
 A live Meshcat viewer does not wait for a browser here (``headless/``).
-Discovers ``triage/demos/`` and ``triage/example_minimal/``. For the smaller
+Discovers ``examples/`` and ``triage/demos/``. For the smaller
 flagship whitelist, prefer ``run_flagship_demos.py``.
 
 Usage (from repo root)::
@@ -27,18 +27,13 @@ CHECKS_DIR = Path(__file__).resolve().parent
 SCRIPT_ROOTS = (
     REPO_ROOT / "examples",
     REPO_ROOT / "triage" / "demos",
-    REPO_ROOT / "triage" / "example_minimal",
 )
 FLAGSHIP_MANIFEST = CHECKS_DIR / "flagship_manifest.json"
 # sitecustomize.py here turns a live Meshcat viewer's browser wait into a no-op.
 HEADLESS_DIR = CHECKS_DIR / "headless"
 # Live keyboard / wall-clock sessions hang until the user quits — not suitable
 # for an unattended subprocess sweep.
-INTERACTIVE_DEMO_PREFIXES = (
-    "examples/games/",
-    "triage/example_minimal/game_mode/",
-    "examples/offroad_car_game.py",
-)
+INTERACTIVE_DEMO_PREFIXES = ("examples/game_mode/",)
 
 
 @dataclass(frozen=True)

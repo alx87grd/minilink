@@ -514,7 +514,7 @@ question for each is trust and size, not use.
 | The old demo folders (`triage/demos/`, 85 scripts) | 5 800 lines | the maintainer's pass: which stay, which are rewritten, which go, after a snapshot tag | 1 | H | The curated set would replace them. The good ideas are listed in §4.4 and §4.7; your own favourites go to the scratchpad first. |
 | The proposed demos (`triage/example_minimal/`, 16 scripts) | 1 360 lines | keep; becomes `triage/demos/` once you choose | 1 | M | Waits for your selection, and for the choice between the two racecar cascade demos. |
 | Showcase, basics, advanced tutorials | 9 notebooks | keep | 3 | H | Just brought up to date; one per audience. |
-| Core notebooks (`triage/tutorial/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
+| Core notebooks (`tutorials/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
 | Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
 | Vocabulary test (`test_vocabulary.py`) | 1 090 lines | minimize | 2 | M | Guards the public names; shrinks with the surface. |
 | Tests of experimental code (`tests/experimental/`) | 430 lines | move with the code | 1 | H | |
