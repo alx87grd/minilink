@@ -243,7 +243,7 @@ The 18 tutorial notebooks (code lines counted 2026-11-18), and what the maintain
   `drawn_paths`, `realize`, ...). The candidates to leave the library, used by almost
   nothing inside it either: the evaluation's `feasibility_rate`, `reachability_rate`,
   `success_rate`, `rollout_cost`, `terminal_cost`, `cvar`; `Particles`, `MarginField`,
-  `SampledCost`, `Batched`, `angle_features`, `as_step_system`, the function
+  `SampledCost`, `angle_features`, `as_step_system`, the function
   `value_iteration`. With one or two users in the repository: `region_of_attraction`
   (one demo, a 400-line module), `TransferFunction`, `Lead`, `step_response`,
   `find_equilibrium`, `discretize`, `QuadraticField`, `JointImpedance`, `IntegralImpedance`,
@@ -543,7 +543,7 @@ fix, and they drift.
 | Value-iteration plots against the generic planning plots | The heatmap panel and the 3-D surface panel are described twice (`field_figure`, `value_surface_figure` in `dynamic_programming/plotting.py`; `cost_to_go_panel`, `cost_to_go_surface` in `planning/plotting.py`). The drawing itself and the state-label helper are one since the plotting contract. | 40 | none | H |
 | The "problem leaves" tree | The parameter tree of a problem is assembled in six places; two of them differ by one argument. | 30 | none | H |
 | "The problem's box, else the plant's" | Coded five times (problem, plot, grid, RRT, step problem). | 15 | none | H |
-| The closed-loop score of a step problem (`planner.step_evaluation`) | Repeats `score_run` line for line. The two discount the terminal cost differently (γᴺ against e^(−ρT)), so the merge needs care. | 50 | behaviour | M |
+| The closed-loop score of a step problem (`step_model.step_evaluation`) | Repeats `score_run` line for line. The two discount the terminal cost differently (γᴺ against e^(−ρT)), so the merge needs care. | 50 | behaviour | M |
 | The Gymnasium environment's episode rules | `ProblemEnv.step` repeats the failure and termination rules of `RolloutEnvironment.step`. | 20 | none | M |
 | Evaluators | `input_sequence_of` on the continuous and discrete evaluators differ by one argument; the dynamic and static evaluators repeat their constructor; `step_body` and `step_path` repeat the substep loop. | 50 | none (the last one: trace shape, unchecked) | M |
 | Simulation facade | `compute_trajectory` and `compute_rollout` of a stepped system repeat the same setup and the same roles block. | 25 | none | H |

@@ -281,7 +281,7 @@ on one program noun:**
 - sensitivities through a solve come later, with implicit differentiation (§4.3);
 - `J(z, key)` is dropped: the seed lives in `params`.
 
-The core keeps this convention and the sample-average export (`pe.program(wrt, key=,
+The core keeps this convention and the sample-average export (`problem.program(controller, wrt, key=,
 n_trials=)`: a deterministic program whose `J` is the mean over draws realized once). How a
 solver uses the seed (keep it fixed, `vmap` over it, advance it per iteration) is an `Optimizer`
 strategy, taken up with the native solvers beyond the proof of concept (NS-7). The design notes

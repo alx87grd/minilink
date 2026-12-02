@@ -610,6 +610,26 @@ v0.9 they go to `CHANGELOG.md`, step V5):
   `ValueTables` is gone with `save`/`load`, the shortcut `planner.tables` and the tabular
   learner's `greedy_tables`; the grid plots take `(grid, J)` and `(grid, pi)`, the animations
   `(grid, record)`.
+- 2026-12-02 (the scoring layer on its two layers, for `0.4.0`; the maintainer's rulings of
+  2026-12-01):
+  - *The draws are a tree the caller holds.* `problem.compile` loses `n_trials` and `key`:
+    `J.realize(key, n_trials)` returns the run's tree, the start and each drawn leaf one value
+    per run, and `J(p)`, `J.evaluate(p)` and `J.program(wrt, bounds, params=p)` take a tree
+    only (`J.evaluate(key=, n_trials=)`, `J(p, key, n_trials)`, `J.program(wrt, key=,
+    n_trials=)` and `J.trajectory(key=)` are gone). A sweep written by hand (a leaf with one
+    more leading dimension) is one call. The user-facing verbs keep `n_trials` and `key`.
+  - *The program is a verb of the problem and reads its own `z` back.* `problem.program(
+    controller, wrt, bounds, n_trials=, key=)`; `program.unpack(z)` is the run's tree at `z`
+    and `program.z0` the start; `J.pack` and `J.unpack` are gone.
+  - *Scoring a solution is an explicit second step.* `solve(evaluate=True)`, its `n_trials`
+    and `solution.evaluation` are gone: `problem.evaluate(solution)` scores, on the solution's
+    own step `solution.dt` when no `dt` is given. A step problem has
+    `step_problem.evaluate(controller, n_trials=, key=)`. The explicit score is the option's
+    on the same backend and episode length.
+  - *Names.* `realize(key, n_trials)` (the bare `n` gone); a stateful subsystem's start in the
+    run's tree is `tree["subsystem_x0"][id]`, its own entry its `params` alone;
+    `J.live_plot(wrt)` → `live_plot(J, program)` of `minilink.planning`; `planner.params` is a
+    copy on every problem.
 
 ## 3. Maturity (TRL)
 
@@ -646,7 +666,7 @@ Step ids (`S32`, `P4`, `A3`, …) are the rows of
 | Interfaces / RL bridge | research lane (bridge) | 4 | `Sys2Gym` + `SB3Controller`; the env step is one compiled RK4 call. | Keep for external interop; courses solve with the native planner. |
 | Analysis / region of attraction | provisional (research) | 4 | `region_of_attraction` → the `EllipsoidSet` `{V ≤ c}` of a quadratic `V` (`P` from the Lyapunov equation), `c` shrunk by samples inside it until none blocks it: `method="lyapunov"` blocks on `V̇ ≥ 0` (an estimate, not a proof), `method="simulation"` on a start that does not converge (the same ellipse by brute force); `plot_region_of_attraction` draws one or several with the simulated basin; demo. | Cohort validation; a certificate (a bound between samples, or SOS) only with the research that needs it; discrete time later. |
 | Planning / RL planner | teaching (GRO860) | 6 | `ReinforcementLearningPlanner` (REINFORCE, actor-critic, PPO, SAC in pure JAX), `TabularLearningPlanner` (Q-learning, SARSA, Monte Carlo control), the stochastic `PlanningProblem` (a law as its start, laws in `params`, by its parts), `problem.evaluate` and its `Evaluation`; the discount from the problem, `gamma=` a training override; `NeuralPolicy` as `planner.actor`, the critic as the solution's `CriticField`; training on a native step problem too; on the root prelude; canonical demos in `triage/demos/rl/`, the tutorial `advanced/04_reinforcement_learning`, and the course's native notebooks in the teaching repository. | SAC actor step (S50); deep Q-learning (S52); automatic reward scaling ([rl-reward-scaling.md](../plans/rl-reward-scaling.md)). |
-| Planning / evaluation (the path to the cost) | provisional until a course runs it | 4 | `J = problem.compile(controller, dt)` → the problem evaluator, `J(p)` its objective; `problem.evaluate` (one run or `n_trials` draws of the continuous loop, integrated to `tf`, each trial realizing the loop's random blocks) and `problem.compare(…)` its facades, `evaluate_trajectory` for a held run, `least_margins` for each named set's least margin along it; `jax.grad(J)` reaches every gain, plant parameter, cost weight and start; `J.program(wrt=)` to the `Optimizer`, `J.live_plot(wrt)` its progress figure; the closing PID example by hand, by the JAX pipeline and by the native optimizers; the draws by path on both backends (`realize`), disturbances as source blocks, the problem stochastic by its parts, the sampled loop, the judge on the step problem's own `rollout`, a step problem realizing from its own tree with `t0` its tick offset. The maintainer's review held. | Identification's data cost (C4, v0.5). |
+| Planning / evaluation (the path to the cost) | provisional until a course runs it | 4 | `J = problem.compile(controller, dt)` → the problem evaluator, `J(p)` its objective; `problem.evaluate` (one run or `n_trials` draws of the continuous loop, integrated to `tf`, each trial realizing the loop's random blocks) and `problem.compare(…)` its facades, `evaluate_trajectory` for a held run, `least_margins` for each named set's least margin along it; `jax.grad(J)` reaches every gain, plant parameter, cost weight and start; `problem.program(controller, wrt)` to the `Optimizer`, `program.unpack(z)` its read-back, `live_plot(J, program)` its progress figure; the closing PID example by hand, by the JAX pipeline and by the native optimizers; the draws by path on both backends (`realize`), disturbances as source blocks, the problem stochastic by its parts, the sampled loop, the judge on the step problem's own `rollout`, a step problem realizing from its own tree with `t0` its tick offset. The maintainer's review held. | Identification's data cost (C4, v0.5). |
 | Planning / search (RRT) | teaching (G3) | 5 | RRT / RRT*; `RRTPlanner(problem)` works from the problem's input box alone (bang-bang extender; an unbounded `U` refused with the line to write); returns a `PlanningSolution`; the live figure a `LiveSearchPlot` hook of `solve(callback=)`. | RRT-Connect later. |
 | Planning / path integral (MPPI) | provisional (research), on `minilink.planning` | 5 | `MPPIPlanner` / `MPPIRecord` on the compiled planner face (`n_z = N m + 1`, the method's numbers and the seed in `params`), the MPC in every form on it, the closed-loop fans of sampled futures redrawn from a run on each solve's own key (`mpc_sampled_futures`, the animation overlay, `plot_sampled_futures`) and its account on the MPC's `verbose` line, `test_mppi.py`, the demos `mppi_pendulum` and `mppi_racecar` (the kinematic racecar laps the UdeS circuit at a lower closed-loop cost than the collocation MPC); deterministic only. Contract: DESIGN §6. | The stochastic branch (S72's rest, MP-3); the teaching decision (MP-6, V3). |
 | Geometry / spatial | provisional (teaching) | 4 | SDF + `Scene` / fields / bodies under `planning/spatial/`, JAX twins tested; the shapes and the paths in `core/geometry/`, their one home (a path's distance differentiable on the path itself, `resample` for even waypoints); the planning facade's spatial names are provisional teaching names (§2). | Package move and course catalog (A3); bicubic SDF and CBF filter (research). |
@@ -961,7 +981,7 @@ review left it (2026-11-18), tracked `.py` files and notebooks only, and the two
 | 3 | The draws | nothing (the contract is DESIGN §4 and §6) |
 | 4 | The seeded stochastic policy | nothing |
 | 5 | The sampled loop: a step diagram, two runners | nothing (the realtime runner on the pure blocks is v0.5) |
-| 6 | One score | the scoring layer on its two layers, ruled 2026-12-01, to build before the maintainer's pass: the draws as data, `problem.program` and `program.unpack`, scoring a solution an explicit second step ([problem-compile-layer.md](../plans/problem-compile-layer.md)) |
+| 6 | One score | the scoring layer on its two layers, built and in review (the draws as data, `problem.program` and `program.unpack`, scoring a solution an explicit second step; [problem-compile-layer.md](../plans/problem-compile-layer.md)): the maintainer's review of the README's fourth section, then the merge |
 | 7 | The parametric program; the stochastic program its seed case | the friction-aware MPC example from a port (S76's rest); an MPC hyperparameter-tuning demo, decided with the kept demo set |
 | 8 | The native proof of concept | plans as policies' third change, the compiled faces (phase 7) |
 | 9 | Fields | nothing |

@@ -157,8 +157,8 @@ mechanical names (S32, §2). What is left:
   `compute_*` facades: `plot_rollout()` with no rollout raises, because
   `compute_rollout(n_steps)` has no default length to compute one with. Done when it is ruled
   and built, or dropped. Its other item, the Monte Carlo defaults of `evaluate` and the
-  planners' evidence, is superseded: the planners' `evaluate=True` goes
-  ([problem-compile-layer.md](problem-compile-layer.md) §3, ruling 7).
+  planners' evidence, is closed: scoring a solution is an explicit second step,
+  `problem.evaluate(solution)`, with no defaults of its own.
 
 ### 1.3 The draws
 
@@ -180,7 +180,9 @@ No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure
 
 Design, ruled 2026-12-01: [problem-compile-layer.md](problem-compile-layer.md).
 
-- [ ] **The scoring layer on its two layers**: the problem's verbs return records and its
+- [ ] **The scoring layer on its two layers** (built, in review on
+  `claude/nice-lovelace-3kd8py`; left: the maintainer's review of the README's fourth
+  section, then the merge): the problem's verbs return records and its
   compiled form is only pure functions of one tree, as a system's and a planner's are. In
   plain words: the random draws become a tree the caller holds
   (`J.realize(key, n_trials)`, a leaf with one more leading dimension one value per run), so
@@ -209,7 +211,7 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
   on which planner and plant): a script that tunes an MPC (or MPPI) hyperparameter on a closed
   loop richer than the pendulum of `examples/demos/compile/native_mpc_tuning.py` (which tunes a
   native planner's cost weights by gradient), through the evaluator's program
-  (`problem.compile(mpc % dt)`, `evaluator.program(wrt, bounds=, n_trials=)`) and minilink's own
+  (`problem.program(mpc % dt, wrt, bounds=, n_trials=)`) and minilink's own
   optimizers, no external solver needed. The first attempt (the MPPI temperature on the dynamic
   racecar, removed 2026-11-06) shows the points to design: the solver (the SLSQP fallback
   stopped on "Inequality constraints incompatible" and the tuned temperature scored worse than
@@ -553,7 +555,7 @@ wait for his pass over the demos and features (§1.12):
   skins → `ground_line()`. Also: a renderer capability table with honest fallbacks (scan:
   graphics#7); the physics owns the drawn lengths (scan: dynamics#9).
 - [ ] A tree search whose best effort is the root alone hands out an input with no channel
-  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `solve(evaluate=True)` raises: the
+  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises: the
   root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
   leaves its root cannot be scored").
 - [ ] **The NumPy-against-JAX draw tests compare to the last digit** (in review on

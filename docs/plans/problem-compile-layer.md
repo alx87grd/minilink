@@ -1,7 +1,8 @@
 # The layer between a problem and its score
 
-**Status: ruled by the maintainer on 2026-12-01, to build.** The workboard row is TODO §1.6.
-This document is what a session needs to build it: the layer as ruled (§2), each ruling with
+**Status: ruled by the maintainer on 2026-12-01; built, in review on
+`claude/nice-lovelace-3kd8py`** (§10, the run record and the decisions taken). The workboard
+row is TODO §1.6. This document is what a session needed to build it: the layer as ruled (§2), each ruling with
 what was weighed (§3), how batches and draws work (§4), the steps (§5), the baseline and the
 gates (§6), the facts measured (§7), and what is left out on purpose (§8). It is deleted when
 the work lands; the contracts move into DESIGN §4 and §6.
@@ -402,7 +403,7 @@ branch (one commit per step), then this table.
 | 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
 | 6 Scoring as a second step | done: `problem.evaluate(planner.solve())` reproduces every planner's baseline score byte for byte, the step problems' too |
 | 7 The two shared-parameter rulings | done: `planner.params` a copy on every problem; the partial and the complete checks share one set of path-naming refusals |
-| 8 The docs | |
+| 8 The docs | done, the README's fourth section apart: its diff waits for the maintainer |
 
 **Decisions taken during the run:**
 
@@ -443,3 +444,10 @@ branch (one commit per step), then this table.
 - The workboard row "A random plant's planning tree" closed with the option: both scores it
   compares are the judge's, which draws the plant's noise per trial from its key. A test pins
   it (`test_planner_params.py`); the row and its KNOWN_ISSUES entry are gone.
+- The two plan docs stay until the merge into `dev` (AGENTS, "After a merge into `dev`"):
+  this one holds the run record a reviewer reads, and a workboard row still points at
+  `problem-verbs-and-batch.md`. The contracts are in DESIGN §4 and §6.
+- The showcase notebook's fourth section changed with its code (two lines of code and the
+  sentence that introduces them), since CI runs it; the README's fourth section holds the
+  same code and is left as it was, its diff shown to the maintainer.
+
