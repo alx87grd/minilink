@@ -1286,8 +1286,9 @@ stacked from its subsystems' (a read-only array; assigning a whole vector writes
 through to its subsystem), a sampled loop's held outputs keep their own start (`hold_x0`), and a
 `SampledSystem`'s `x0` is its source's. A block's state size is fixed once built, and a
 diagram's layout is computed as subsystems are added. The problem owns the plant's start (`x0`), and the
-evaluator's tree gives every other stateful subsystem its start as a leaf (`controller.x0`,
-`observer.x0`), read from the subsystem at compile.
+evaluator's tree holds the start of every other stateful subsystem as a leaf of one entry, by
+id (`subsystem_x0.controller`, `subsystem_x0.observer`), read from the subsystem at compile; a
+subsystem's own entry is its `params` and nothing else.
 
 Solver presets: `scipy`, `scipy_stiff` (Radau at `scipy`'s tolerances, `rtol=1e-4`,
 `atol=1e-7`, with `∂f/∂x` from the evaluator: forward mode on JAX, central differences on

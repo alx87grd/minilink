@@ -178,7 +178,6 @@ class ProblemEvaluator:
         self.draws = problem.is_stochastic or self.loop.is_random
         self.free_inputs = () if self.held_plan else tuple(self.loop.inputs)
         require_free_names(self.free_inputs, self.subsystem_ids)
-        require_no_x0_key(self.loop, self.start_ids)
 
         # The forms generated once: the run and the batched trial, jitted on JAX
         # at their first call, by batch layout
@@ -211,9 +210,10 @@ class ProblemEvaluator:
         """
         The run's parameters as one nested tree, read from the objects.
 
-        ``{block_id: block params}`` for every block of the loop, a stateful block
-        other than the plant with its start as the leaf ``"x0"`` (``controller.x0``,
-        ``observer.x0``; the plant's start is the problem's ``x0``); the
+        ``{subsystem_id: its own params}`` for every subsystem of the loop; the
+        starts of the stateful subsystems other than the plant by id under
+        ``"subsystem_x0"`` (``subsystem_x0.controller``, ``subsystem_x0.observer``;
+        the plant's start is the problem's ``x0``); the
         problem's own leaves (``"cost"``, the parameters of the sets that hold any by
         role, ``"x0"``, ``"discount_rate"``); a sampled loop's held outputs'
         start ``"hold_x0"`` when a block fires slower than the base tick; and each
@@ -224,9 +224,10 @@ class ProblemEvaluator:
         problem = self.problem
 
         tree = {sys_id: loop.subsystems[sys_id].params for sys_id in self.subsystem_ids}
-        for sys_id in self.start_ids:
-            block = loop.subsystems[sys_id]
-            tree[sys_id] = {**(block.params or {}), "x0": block.x0}
+        if self.start_ids:
+            tree["subsystem_x0"] = {
+                sys_id: loop.subsystems[sys_id].x0 for sys_id in self.start_ids
+            }
         tree.update(problem_leaves(problem))
         if getattr(loop, "hold_dim", 0):
             tree["hold_x0"] = loop.hold_x0
@@ -560,13 +561,13 @@ class ProblemEvaluator:
         return x0s, Batched(merge_tree(params, overrides), axes)
 
     def loop_start(self, params, x0, xp):
-        """The loop's start ``x(0)``: the plant at ``x0``, every other stateful block at its ``x0`` leaf, the held outputs at the ``hold_x0`` leaf."""
+        """The loop's start ``x(0)``: the plant at ``x0``, every other stateful subsystem at its ``subsystem_x0`` leaf, the held outputs at the ``hold_x0`` leaf."""
         pieces = []
         for sys_id in self.subsystem_ids:
             if sys_id == "plant":
                 pieces.append(xp.reshape(xp.asarray(x0, dtype=float), (-1,)))
             elif sys_id in self.start_ids:
-                pieces.append(xp.reshape(params[sys_id]["x0"], (-1,)))
+                pieces.append(xp.reshape(params["subsystem_x0"][sys_id], (-1,)))
         if "hold_x0" in params:
             pieces.append(xp.reshape(params["hold_x0"], (-1,)))
 
@@ -582,7 +583,7 @@ class ProblemEvaluator:
         dt = self.dt
         N = self.n_steps
 
-        # The loop's start: each block's x0 leaf, the plant's slice at x0
+        # The loop's start: each subsystem's start leaf, the plant's slice at x0
         x0_loop = self.loop_start(params, x0, xp)
 
         # The loop's input at every sample: the free inputs held at their
@@ -595,10 +596,7 @@ class ProblemEvaluator:
         # x_{k+1} = Φ(x_k, u, t_k), t_k = t0 + k dt, k = 0 … N − 1, with the
         # plant's stage cost integrated beside the state; or the adaptive
         # integral reported on that grid
-        loop_params = {
-            sys_id: subsystem_params_of(loop, params, sys_id)
-            for sys_id in self.subsystem_ids
-        }
+        loop_params = {sys_id: params[sys_id] for sys_id in self.subsystem_ids}
         loop_params = integer_seeds(loop, loop_params)
         rate = self.cost_rate(params)
         if self.sampled:
@@ -1201,35 +1199,12 @@ def numbers_key(tree):
 
 
 def stateful_subsystems_of(loop):
-    """The ids of the loop's blocks other than the plant that hold a state: each has an ``x0`` leaf."""
+    """The ids of the loop's subsystems other than the plant that hold a state: the keys of the tree's ``subsystem_x0`` entry."""
     return tuple(
         sys_id
         for sys_id, block in loop.subsystems.items()
         if sys_id != "plant" and block.n > 0
     )
-
-
-def require_no_x0_key(loop, start_ids):
-    """Refuse a stateful block whose own params name ``"x0"``: the tree's ``x0`` leaf is its start."""
-    for sys_id in start_ids:
-        if "x0" in (loop.subsystems[sys_id].params or {}):
-            raise ValueError(
-                f"the block {sys_id!r} has a parameter named 'x0', the name of its "
-                "start in the evaluator's tree: rename the parameter"
-            )
-
-
-def subsystem_params_of(loop, params, sys_id):
-    """A block's entry of the run's tree as the block reads it: its ``x0`` leaf taken out."""
-    entry = params[sys_id]
-    if not isinstance(entry, dict) or "x0" not in entry:
-        return entry
-
-    rest = {key: value for key, value in entry.items() if key != "x0"}
-    if not rest and loop.subsystems[sys_id].params is None:
-        return None
-
-    return rest
 
 
 def require_free_names(free_inputs, subsystem_ids):
@@ -1243,6 +1218,7 @@ def require_free_names(free_inputs, subsystem_ids):
         "t0",
         "discount_rate",
         "hold_x0",
+        "subsystem_x0",
     }
     clash = sorted(
         (set(free_inputs) & set(subsystem_ids))
@@ -1251,8 +1227,8 @@ def require_free_names(free_inputs, subsystem_ids):
     if clash:
         raise ValueError(
             f"the loop's name(s) {clash} clash in the run's parameter tree (a block, a "
-            "free input, or the problem's cost, sets, x0, discount_rate): rename "
-            "the port or the block"
+            "free input, the starts' subsystem_x0, or the problem's cost, sets, x0, "
+            "discount_rate): rename the port or the block"
         )
 
 

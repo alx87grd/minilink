@@ -394,8 +394,8 @@ branch (one commit per step), then this table.
 
 | Step | State |
 | --- | --- |
-| The baseline | |
-| 1 The run's tree | |
+| The baseline | captured on `5e22e22b` (67 cases, run twice, `cmp`'d) |
+| 1 The run's tree | done: no number moved; the tuned tree's start is under `subsystem_x0` |
 | 2 The draws as data | |
 | 3 `realize(key, n_trials)` | |
 | 4 `program.unpack`, `problem.program` | |
@@ -405,3 +405,8 @@ branch (one commit per step), then this table.
 | 8 The docs | |
 
 **Decisions taken during the run:**
+
+- The run works on `claude/nice-lovelace-3kd8py`, cut from `dev` (the same commit as
+  `dev-alex`, `5e22e22b`), the branch the cloud session may push.
+- The baseline leaves RRT* out: its solve on the pendulum swing-up never leaves the root and
+  cannot be scored (KNOWN_ISSUES).
