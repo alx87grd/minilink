@@ -304,7 +304,7 @@ class StepPlanningProblem:
         controller block, a law ``u = policy(x, t)``, or a planner's answer,
         ``problem.evaluate(planner.solve())``.
         """
-        # A real cycle: the step model and the engine import this module
+        # A real cycle: the step model imports this module, and the engine the step model
         from minilink.planning.evaluator import controller_of
         from minilink.planning.step_model import step_evaluation
 

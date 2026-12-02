@@ -52,9 +52,8 @@ from minilink.planning.evaluation import (
 from minilink.planning.problems import seeds_of, source_id, stack_leaves
 
 BACKENDS = ("auto", BACKEND_JAX, BACKEND_NUMPY)
-EPISODE_LENGTH = (
-    10.0  # s, the run of a problem with no finite horizon when none is named
-)
+# The run of a problem with no finite horizon, when none is named [s]
+EPISODE_LENGTH = 10.0
 
 
 ###############################################################################
@@ -299,14 +298,13 @@ class ProblemEvaluator:
         ``J.evaluate(p, trajectories=True).trajectories``. The plant's run is
         ``traj.of("plant")``.
         """
-        params = self.one_run(self.merged(params))
-        x0 = params["x0"]
+        params = self.require_one_run(self.merged(params))
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
-            return self.run_compiled(params, x0)
+            return self.run_compiled(params)
 
-        return self.run(params, x0)
+        return self.run(params)
 
     def __call__(self, params=None):
         """``J(p)``: the objective of :meth:`evaluate` at ``params``, one run's cost or the criterion over a tree of runs, so ``jax.grad(J)(p)`` is its gradient."""
@@ -362,10 +360,11 @@ class ProblemEvaluator:
 
         base = self.merged(params)
         require_named_once(base, wrt)
-        require_one_value(base, wrt, self.defaults)
+        axes = batch_axes_of(base, self.defaults)
+        require_one_value(axes, wrt)
         z0 = packed(base, wrt)
         rows = declared_rows(self.problem)
-        one_run = one_run_of(base, self.defaults)
+        one_run = one_run_of(base, axes, self.defaults)
 
         # The failure cost and the cost bound stay those of the base tree when no
         # tuned leaf is a number the cost holds
@@ -423,8 +422,8 @@ class ProblemEvaluator:
 
         return canonical_tree(params, defaults)
 
-    def one_run(self, params):
-        """The tree of the one run ``params`` holds: as it is, or the member of a run axis of length one; refuse a tree of several runs."""
+    def require_one_run(self, params):
+        """Refuse a tree of several runs; return the tree of the one run ``params`` holds, as it is or the member of a run axis of length one."""
         axes = batch_axes_of(params, self.defaults)
         n_runs = require_one_run_axis(params, axes)
         if n_runs is None:
@@ -464,7 +463,7 @@ class ProblemEvaluator:
         failure_cost, bound = (
             self.failure_cost_and_bound(params) if charge is None else charge
         )
-        rows, trajs = self.run_trials(runs, axes, trajectories, failure_cost, bound)
+        rows, trajs = self.score_runs(runs, axes, trajectories, failure_cost, bound)
 
         return Evaluation(
             **rows,
@@ -473,14 +472,14 @@ class ProblemEvaluator:
             criterion=criterion_of(self.problem),
         )
 
-    def run_compiled(self, params, x0):
+    def run_compiled(self, params):
         """:meth:`run` jitted once, at its first call: the recorded run in one dispatch."""
         jax = ensure_jax_x64()
 
         if self.run_fn is None:
             self.run_fn = jax.jit(self.run)
 
-        return self.run_fn(params, np.asarray(x0, dtype=float))
+        return self.run_fn(params)
 
     def failure_cost_and_bound(self, params):
         """
@@ -494,8 +493,8 @@ class ProblemEvaluator:
         """
         problem = self.problem
         own_numbers = params is self.defaults
-        cost_params = params.get("cost")
-        rate = params.get("discount_rate", problem.discount_rate)
+        cost_params = params["cost"]
+        rate = params["discount_rate"]
         traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
         if own_numbers or traced or self.cost_varies(params):
             return self.failure_cost, self.cost_bound
@@ -510,13 +509,12 @@ class ProblemEvaluator:
     def cost_varies(self, params) -> bool:
         """Whether a number the cost bound reads (the cost's, the discount rate) carries a run axis in ``params``."""
         defaults = self.defaults
-        pairs = [(params["discount_rate"], defaults["discount_rate"])]
-        pairs += zip(
-            flat_leaves(params.get("cost") or {}),
-            flat_leaves(defaults.get("cost") or {}),
+        axes = batch_axes_of(
+            {"cost": params["cost"] or {}, "rate": params["discount_rate"]},
+            {"cost": defaults["cost"] or {}, "rate": defaults["discount_rate"]},
         )
 
-        return any(np.ndim(leaf) != np.ndim(own) for leaf, own in pairs)
+        return any(axis is not None for axis in flat_leaves(axes))
 
     def loop_start(self, params, x0, xp):
         """The loop's start ``x(0)``: the plant at ``x0``, every other stateful subsystem at its ``subsystem_x0`` leaf, the held outputs at the ``hold_x0`` leaf."""
@@ -533,11 +531,12 @@ class ProblemEvaluator:
 
         return x0_loop
 
-    def run(self, params, x0) -> Trajectory:
-        """One run of the loop from the plant state ``x0``: the loop's trajectory, signals recorded."""
+    def run(self, params) -> Trajectory:
+        """One run of the loop at the tree of one run, from its start ``x0``: the loop's trajectory, signals recorded."""
         ev = self.evaluator
         loop = self.loop
-        xp = array_module(x0, *flat_leaves(params))
+        xp = array_module(*flat_leaves(params))
+        x0 = params["x0"]
         dt = self.dt
         N = self.n_steps
 
@@ -622,7 +621,7 @@ class ProblemEvaluator:
         return rate
 
     def traces(self) -> bool:
-        """Whether one trial's score traces on JAX (the loop does; the cost, ``X``, ``U`` and ``Xf`` may not)."""
+        """Whether one run's score traces on JAX (the loop does; the cost, ``X``, ``U`` and ``Xf`` may not)."""
         jax = ensure_jax_x64()
         params = self.params
 
@@ -673,7 +672,7 @@ class ProblemEvaluator:
 
     def score(self, params, trajectories, failure_cost, bound):
         """One run's row of the record (and its trajectory when ``trajectories``)."""
-        traj = self.run(params, params["x0"])
+        traj = self.run(params)
         plant_run = traj.of("plant")
 
         row = score_run(
@@ -688,14 +687,14 @@ class ProblemEvaluator:
 
         return row, (traj if trajectories else None)
 
-    def run_trials(self, params, axes, trajectories, failure_cost, bound):
+    def score_runs(self, params, axes, trajectories, failure_cost, bound):
         """The rows of every run of the tree (``axes``: its run axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
         if self.backend == BACKEND_JAX:
-            return self.run_trials_jax(params, axes, trajectories, failure_cost, bound)
+            return self.score_runs_jax(params, axes, trajectories, failure_cost, bound)
 
-        return self.run_trials_numpy(params, axes, trajectories, failure_cost, bound)
+        return self.score_runs_numpy(params, axes, trajectories, failure_cost, bound)
 
-    def run_trials_jax(self, params, axes, trajectories, failure_cost, bound):
+    def score_runs_jax(self, params, axes, trajectories, failure_cost, bound):
         """The runs as one ``vmap`` of the run, jitted once per layout of the run axis."""
         jax = ensure_jax_x64()
         register_evaluation_pytree()
@@ -715,7 +714,7 @@ class ProblemEvaluator:
 
         return rows, unbatch(trajs, n_runs) if trajectories else None
 
-    def run_trials_numpy(self, params, axes, trajectories, failure_cost, bound):
+    def score_runs_numpy(self, params, axes, trajectories, failure_cost, bound):
         """The runs one at a time, stacked into the record's arrays."""
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
@@ -732,7 +731,7 @@ class ProblemEvaluator:
 
 def controller_of(controller):
     """The block itself, or the controller of a :class:`~minilink.planning.results.PlanningSolution`."""
-    # A real cycle: results imports Evaluation from this module
+    # A real cycle: results imports the step model, which imports this module
     from minilink.planning.results import PlanningSolution
 
     if isinstance(controller, PlanningSolution):
@@ -743,7 +742,7 @@ def controller_of(controller):
 
 def step_of(controller, dt):
     """The step a controller is scored on: ``dt`` when given, else the own step of a :class:`~minilink.planning.results.PlanningSolution` (``None`` for a block, or a solution with none)."""
-    # A real cycle: results imports Evaluation from this module
+    # A real cycle: results imports the step model, which imports this module
     from minilink.planning.results import PlanningSolution
 
     if dt is None and isinstance(controller, PlanningSolution):
@@ -1165,6 +1164,11 @@ def member_of(params, axes, i):
     )
 
 
+def paths_of(wrt):
+    """``wrt`` as a tuple of paths (one path given as a string)."""
+    return (wrt,) if isinstance(wrt, str) else tuple(wrt)
+
+
 def require_no_seed(wrt):
     """Refuse a seed among the tuned leaves: an integer leaf, never a decision."""
     seeds = [path for path in wrt if split_path(path)[-1] == "seed"]
@@ -1173,6 +1177,125 @@ def require_no_seed(wrt):
             f"cannot put {seeds} in wrt: a seed is an integer leaf, a parameter of the "
             "program, never a decision; fix it, or average over seeds with n_trials"
         )
+
+
+def require_one_value(axes, wrt):
+    """Refuse a ``wrt`` path whose leaf carries a run axis (``axes``, the tree's): each run holds its own value, which would stand for the tuned one."""
+    for path in wrt:
+        if lookup(axes, path) is not None:
+            raise ValueError(
+                f"{path!r} holds one value per run (a draw, or a sweep): it cannot "
+                "be tuned; tune it on a tree where it has one value"
+            )
+
+
+def packed(params, wrt):
+    """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
+    xp = array_module(*(lookup(params, path) for path in wrt))
+
+    leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
+
+    return xp.concatenate(leaves)
+
+
+def declared_rows(problem):
+    """The program's constraint rows: the feasibility margin for a bounded ``X`` or ``U``, the reachability margin for ``Xf``."""
+    rows = []
+    if has_finite_face(problem.X.bounding_box()) or has_finite_face(
+        problem.U.bounding_box()
+    ):
+        rows.append("feasibility_margin")
+    if problem.Xf is not None:
+        rows.append("reachability_margin")
+
+    return rows
+
+
+def one_run_of(params, axes, reference):
+    """The tree of one run under ``params``: a leaf with a run axis (``axes``) at its value in ``reference``, the others as they are."""
+    return map_leaves(
+        lambda leaf, axis, own: leaf if axis is None else own, params, axes, reference
+    )
+
+
+def unpacked(z, wrt, params):
+    """``params`` with the leaves named by ``wrt`` read from ``z``."""
+    tree = params
+
+    # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
+    start = 0
+    for path in wrt:
+        shape = np.shape(lookup(tree, path))
+        size = int(np.prod(shape))
+        tree = with_leaf(tree, path, z[start : start + size].reshape(shape))
+        start += size
+
+    return tree
+
+
+def box_of(bounds, wrt, base):
+    """The program's box on ``z`` from ``{path: (lower, upper)}``; ``None`` sides open."""
+    if not bounds:
+        return None, None
+
+    require_bounds_in_wrt(bounds, wrt, base)
+
+    lower, upper = [], []
+    for path in wrt:
+        size = int(np.size(lookup(base, path)))
+        lo, hi = bounds.get(path, (None, None))
+        lower.append(
+            np.full(size, -np.inf) if lo is None else np.broadcast_to(lo, size)
+        )
+        upper.append(np.full(size, np.inf) if hi is None else np.broadcast_to(hi, size))
+
+    return np.concatenate(lower).astype(float), np.concatenate(upper).astype(float)
+
+
+def require_bounds_in_wrt(bounds, wrt, base):
+    """Refuse a bound on a path ``wrt`` does not name, naming the ``wrt`` path of the same number when it reaches one."""
+    unknown = sorted(set(bounds) - set(wrt))
+    if not unknown:
+        return
+    tuned = {number_of(base, path): path for path in wrt}
+    for path in unknown:
+        same = tuned.get(number_of(base, path))
+        if same is not None:
+            raise ValueError(
+                f"bounds name {path!r}, the number wrt names {same!r}: bound it as "
+                f"{same!r}"
+            )
+
+    raise ValueError(f"bounds name {unknown}, which are not in wrt={list(wrt)}")
+
+
+def warn_if_infinite(J0, problem):
+    """Warn once when the program's objective is infinite at its start (the failure switch off)."""
+    if np.isfinite(float(J0)):
+        return
+
+    warnings.warn(
+        "the program's objective is infinite at its start: a run diverged or left "
+        "the horizon unfinished. Set penalize_failure=True on the problem to charge it, "
+        "or start from a stabilizing point",
+        stacklevel=3,
+    )
+
+
+def require_undrawn(base, wrt, laws):
+    """Refuse a ``wrt`` path whose number a law draws, at any path: each run's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
+    drawn = {
+        number_of(base, path): ".".join(path)
+        for path, _ in flatten(laws)
+        if first_path(base, path) is not None
+    }
+    for path in wrt:
+        law = drawn.get(number_of(base, path))
+        if law is not None:
+            raise ValueError(
+                f"{path!r} is drawn by the law at {law!r}: each run draws it, so "
+                "it cannot be tuned; tune it on the problem without that law"
+            )
 
 
 def numbers_key(tree):
@@ -1222,136 +1345,10 @@ def require_free_names(free_inputs, subsystem_ids):
         )
 
 
-def declared_rows(problem):
-    """The program's constraint rows: the feasibility margin for a bounded ``X`` or ``U``, the reachability margin for ``Xf``."""
-    rows = []
-    if has_finite_face(problem.X.bounding_box()) or has_finite_face(
-        problem.U.bounding_box()
-    ):
-        rows.append("feasibility_margin")
-    if problem.Xf is not None:
-        rows.append("reachability_margin")
-
-    return rows
-
-
-def box_of(bounds, wrt, base):
-    """The program's box on ``z`` from ``{path: (lower, upper)}``; ``None`` sides open."""
-    if not bounds:
-        return None, None
-
-    require_bounds_in_wrt(bounds, wrt, base)
-
-    lower, upper = [], []
-    for path in wrt:
-        size = int(np.size(lookup(base, path)))
-        lo, hi = bounds.get(path, (None, None))
-        lower.append(
-            np.full(size, -np.inf) if lo is None else np.broadcast_to(lo, size)
-        )
-        upper.append(np.full(size, np.inf) if hi is None else np.broadcast_to(hi, size))
-
-    return np.concatenate(lower).astype(float), np.concatenate(upper).astype(float)
-
-
-def require_one_value(base, wrt, reference):
-    """Refuse a ``wrt`` path whose leaf carries a run axis: each run holds its own value, which would stand for the tuned one."""
-    for path in wrt:
-        if np.ndim(lookup(base, path)) == np.ndim(lookup(reference, path)) + 1:
-            raise ValueError(
-                f"{path!r} holds one value per run (a draw, or a sweep): it cannot "
-                "be tuned; tune it on a tree where it has one value"
-            )
-
-
-def require_bounds_in_wrt(bounds, wrt, base):
-    """Refuse a bound on a path ``wrt`` does not name, naming the ``wrt`` path of the same number when it reaches one."""
-    unknown = sorted(set(bounds) - set(wrt))
-    if not unknown:
-        return
-    tuned = {number_of(base, path): path for path in wrt}
-    for path in unknown:
-        same = tuned.get(number_of(base, path))
-        if same is not None:
-            raise ValueError(
-                f"bounds name {path!r}, the number wrt names {same!r}: bound it as "
-                f"{same!r}"
-            )
-
-    raise ValueError(f"bounds name {unknown}, which are not in wrt={list(wrt)}")
-
-
-def warn_if_infinite(J0, problem):
-    """Warn once when the program's objective is infinite at its start (the failure switch off)."""
-    if np.isfinite(float(J0)):
-        return
-
-    warnings.warn(
-        "the program's objective is infinite at its start: a run diverged or left "
-        "the horizon unfinished. Set penalize_failure=True on the problem to charge it, "
-        "or start from a stabilizing point",
-        stacklevel=3,
-    )
-
-
-def packed(params, wrt):
-    """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
-    xp = array_module(*(lookup(params, path) for path in wrt))
-
-    leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
-
-    return xp.concatenate(leaves)
-
-
-def unpacked(z, wrt, params):
-    """``params`` with the leaves named by ``wrt`` read from ``z``."""
-    tree = params
-
-    # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
-    start = 0
-    for path in wrt:
-        shape = np.shape(lookup(tree, path))
-        size = int(np.prod(shape))
-        tree = with_leaf(tree, path, z[start : start + size].reshape(shape))
-        start += size
-
-    return tree
-
-
-def one_run_of(params, reference):
-    """The tree of one run under ``params``: a leaf with a run axis at its value in ``reference``, the others as they are."""
-    return map_leaves(
-        lambda leaf, own: own if np.ndim(leaf) == np.ndim(own) + 1 else leaf,
-        params,
-        reference,
-    )
-
-
-def require_undrawn(base, wrt, laws):
-    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
-    drawn = {
-        number_of(base, path): ".".join(path)
-        for path, _ in flatten(laws)
-        if first_path(base, path) is not None
-    }
-    for path in wrt:
-        law = drawn.get(number_of(base, path))
-        if law is not None:
-            raise ValueError(
-                f"{path!r} is drawn by the law at {law!r}: each trial draws it, so "
-                "it cannot be tuned; tune it on the problem without that law"
-            )
-
-
-def paths_of(wrt):
-    """``wrt`` as a tuple of paths (one path given as a string)."""
-    return (wrt,) if isinstance(wrt, str) else tuple(wrt)
-
-
 def trial_seeds(loop, key, n_trials):
-    """The seeds of the loop's random blocks for each trial, stacked on a leading trial axis.
+    """The seeds of the loop's random blocks for each run, stacked on a leading run axis.
 
-    Trial ``i`` is the loop's realization under ``child_seed(key, "trial i")``,
+    Run ``i`` is the loop's realization under ``child_seed(key, "trial i")``,
     the library's cipher on the host, so the seeds do not depend on the backend.
     """
     require_integer_key(key)
