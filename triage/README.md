@@ -2,9 +2,11 @@
 
 The examples, tutorials and projects of the clean-up, waiting to be sorted into the target
 tree ([docs/plans/repository-structure.md](../docs/plans/repository-structure.md) §4):
-`tutorials/`, `examples/` (the showcase) and `examples/games/` here; the teaching repository
+`tutorials/` and `examples/` (the showcase, its games in `examples/games/`) here, of which
+`examples/` holds a first set of 11 scripts; the teaching repository
 for an advanced example a course uses, as a notebook; workbench, unsupported; or deletion.
-CI runs every file here from its triage path until it leaves. Below, the map these folders
+CI runs `demos/`, `example_minimal/` and `tutorial/` from their triage paths until they
+leave (`projects/` and `rrt_star_obstacles.py` are not swept). Below, the map these folders
 had under `examples/`.
 
 ## The map before the clean-up
@@ -29,9 +31,10 @@ examples/
   projects/<name>/             # Multi-file applications (pathtracking, car_trajopt, mpc)
 ```
 
-The curated demo set lives outside `examples/`, in the top-level
-[`triage/example_minimal/`](../triage/example_minimal/): one script per story (the pendulum and cart-pole
-from analysis to planning, the racecar's MPC and MPPI, the UR5, the games in `game_mode/`).
+The kept set is [`examples/`](../examples/), one script per story (the pendulum and
+cart-pole from analysis to planning, the racecar's MPC and MPPI, the UR5, the drone, a game).
+[`triage/example_minimal/`](../triage/example_minimal/) holds what is left of the draft set:
+the signal blocks, two value-iteration scripts, one racecar MPC and the games in `game_mode/`.
 
 Single-file prototypes, engine checks and scratch live outside `examples/`, in the top-level
 [`experimental/`](../experimental/) folder: the experimental tier, never cited by a course,
@@ -43,11 +46,11 @@ The course and topic notebooks live in their own repository,
 | Folder | Lane | When to use |
 | --- | --- | --- |
 | [`tutorial/`](tutorial/) | teaching, smoked | Learn **minilink** — numbered API notebooks + the showcase |
-| [`../triage/example_minimal/`](../triage/example_minimal/) | teaching, nightly sweep | The curated demo set; outside `examples/` |
+| [`../triage/example_minimal/`](../triage/example_minimal/) | teaching, nightly sweep | What is left of the draft set; the kept scripts are in `examples/` |
 | [`demos/<chapter>/`](demos/) | teaching, nightly sweep | Canonical single-file demo (incl. pedagogical compares) |
 | [`demos/udes_racecar/`](demos/udes_racecar/) | teaching, nightly | 1/10 racecar plant folder (MPC on the kinematic and dynamic models; pure pursuit, Stanley, line of sight and their comparison on the dynamic model) |
 | [`projects/<name>/`](projects/) | research | Multi-file experiment — outside release contract, repo-only |
-| [`../experimental/<topic>/`](../experimental/) | experimental tier | Non-core single files, scenario sprawl, WIP; `scratch/` for personal checks; outside `examples/` |
+| [`../experimental/<topic>/`](../experimental/) | experimental tier | Non-core single files, scenario sprawl, WIP; outside `examples/` |
 
 **Notebook names**
 
@@ -57,7 +60,7 @@ Tutorial: `NN_<topic>.ipynb` and `showcase_minilink.ipynb`.
 **Next** link to its numbered successor; the showcase is self-contained; demos and projects
 link no notebook.
 
-**Promotion:** `experimental/scratch/` → `experimental/<topic>/` → `demos/<chapter>/`
+**Promotion:** `experimental/<topic>/` → `demos/<chapter>/`
 (single-file) **or** `projects/<name>/` (multi-file) → optional notebook in the teaching
 repository → README / `tutorial` only if core-tool canonical.
 

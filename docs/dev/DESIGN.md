@@ -79,7 +79,7 @@ describes package ownership. Every package belongs to one of four bands; schedul
 | --- | --- |
 | `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
 | `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
-| `core/compile/` | the compiler, the two execution plans, one evaluator per system kind |
+| `core/compile/` | the compiler, the three execution plans (flow, step, sampled), one evaluator per system kind |
 
 **System libraries** — `System` subclasses you drop into a diagram, shelved by
 *role in the diagram*, never by implementation technology (linear, Lagrangian,
@@ -100,7 +100,7 @@ state-feedback block):
 
 | Package | Role |
 | --- | --- |
-| `simulation/` | `Simulator`, `StaticSimulator`, solvers, forcing; `discrete/` (`clock_runner.py`: the host clock runner of a sampled loop); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
+| `simulation/` | `Simulator`, `StaticSimulator`, solvers, the input coercion and the time grid; `discrete/` (`clock_runner.py`: the host clock runner of a sampled loop); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria`, `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`score_run`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner, the tabular learners) |
@@ -165,7 +165,10 @@ state-feedback block):
   modules that build a figure (a band's `plotting.py`, the analysis plots): the figure
   description (`figure.py`), the records (`common/plot_result.py`,
   `common/animation_result.py`), the labels and styles (`common/labels.py`,
-  `control/style.py`, `colormaps.py`) and the signal figure (`signals/time_signals.py`).
+  `control/style.py`, `colormaps.py`), the signal figure (`signals/time_signals.py`) and the
+  geometry descriptions a plant or an overlay declares (`animation/primitives.py`,
+  `animation/drawables.py`, `animation/visualization.py`, `catalog/shapes.py`,
+  `catalog/skins.py`, `phase_plane/phase_plane.py`).
 - The `experimental/` tier is imported by nothing.
 
 ### Placement algorithm
@@ -430,8 +433,8 @@ the named car profiles live with their scenarios in `triage/projects/car_trajopt
 - **Facades:** user shortcuts only (lazy simulation/graphics); split across
   `core/facades/` by what they do, one mixin per category and system kind:
   `simulation.py` (`SystemSimulation`: `compile`, static `compute_trajectory` (the nominal
-  input, or `u=`), `compute_cost`; `DynamicSimulation`: the continuous one;
-  `StepSimulation`: `compute_rollout`), `analysis.py` (`SystemAnalysis`:
+  input, or `u=`), `compute_cost`; `DynamicSimulation`: the continuous one and `rollout_batch`;
+  `StepSimulation`: its `compute_trajectory` and `compute_rollout`), `analysis.py` (`SystemAnalysis`:
   `jacobian`; `LinearAnalysis`: `linearize` (in `s` or in `z`) and `transfer_function`
   (continuous: a step or sampled system is refused, "design on the continuous plant, then
   `% dt`");
@@ -643,7 +646,8 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
   way through, and diagrams address internal wires as `"block:port"`, as
   output or as an additive perturbation.
 - **A problem's parameters are its parts' trees by role**: `problem.params` is `{"plant",
-  "cost", "X", "U", "X0", "Xf", "x0", "t0", "discount_rate"}`, each part's entry the part's
+  "cost", "X", "U", "X0", "Xf", "x0", "t0", "discount_rate"}` (`X0` and `Xf` when the problem
+  has them), each part's entry the part's
   own dict (the start's singleton `X0` is not an entry: its point is `x0`, one home), its own
   numbers `x0`, `t0` and `discount_rate` held in the tree (the attributes are views of them).
   Assigning the complete tree routes each entry to its part (a singleton `X0` moves with
@@ -695,7 +699,7 @@ takes `params=`, the run's tree, and reads the subsystems' current numbers witho
 run whose plant input was not recorded (`evaluate_trajectory`, the MPC overlays) is refused,
 naming `record=("plant:u",)`.
 Every `System` has the two cost shortcuts over that path:
-`sys.compute_cost(cost, of=None, traj=None)` returns `J` as a number and
+`sys.compute_cost(cost, *, of=None, traj=None)` returns `J` as a number and
 `sys.plot_cost(...)` plots the running cost and `J(t)`; `of=None` scores the
 whole system in its own `(x, u)`, `of=subsystem` one subsystem of a diagram, and `traj`
 defaults to the last trajectory computed (a user shortcut; library code passes
@@ -830,7 +834,7 @@ and `minilink/core/roles.py` reads them, never a class or an `isinstance`:
 
 The one explicit hint left is `plot_space`, read only by `plot_control_law`
 (`plot_space_of`) where the ports cannot say the sweep: the `(e, de)` and
-`(q, dq)` planes of the robotic laws, and `None` for a solver call such as MPC.
+`(q, dq)` planes of the robotic laws, and `None` the value a block sets to refuse the sweep (no library block sets it).
 Otherwise the ports decide: `x` sweeps the state, `y` with a same-size `r` the
 error `e = r - y`, `y` alone the measurement, an error-driven block its entry.
 There is no profile table and no port override attribute.
@@ -852,7 +856,7 @@ The port names drive three tools:
   the textbook slice the ports or `plot_space` name (error space for
   error-driven laws, absolute measurement or state otherwise), pinning the
   reference, unswept components, and any internal state (`x0`) at nominal; a
-  block with no law to draw (a plant, a filter, `plot_space = None`) refuses,
+  block that gives no command (an observer), or that sets `plot_space = None`, refuses (a plant is swept on its one input, as any block),
   and `plot_input_output_map()` sweeps any input of any block. Engine in `graphical/port_map.py` (module
   twin for third-party blocks).
 - **`DynamicProgrammingPlanner.evaluate_policy(block)`** reads a block that reads the
@@ -880,8 +884,8 @@ uppercase (`Kp`, `Ki`, `Kd`, `K_null`) across `impedance`, `siso`, `robotic`,
 and `modelbased`; non-PID shaping constants keep their textbook lowercase
 names (`tau`, sliding-mode `lam` / `gain` / `nab`). `tracking_ref` defaults
 follow the law's nature and are deliberately **not** uniform: spring-damper
-and kinematic laws default to regulation (`tracking_ref=False`,
-``r = pos_d``); model-based trajectory laws (`ComputedTorque`,
+laws default to regulation (`tracking_ref=False`, ``r = pos_d``), the kinematic
+laws take a task-position reference and have no switch; model-based trajectory laws (`ComputedTorque`,
 `SlidingMode`) default to tracking (`tracking_ref=True`,
 ``r = [q_d; dq_d]``).
 
@@ -1080,7 +1084,7 @@ A continuous evaluator also offers `rollout_batch(x0s, u_sequences=None, *, t0,
 dt, n_steps, params=None, solver="rk4")` — the held-input rollout over a family of
 initial states, input sequences, and params (a params leaf with one more
 dimension than the compiled value is swept): one `vmap` on JAX, a loop on NumPy. Its
-shortcut is `system.rollout_batch(x0s, tf=None, u=None, *, t0=0.0, dt=None, n_steps=None,
+shortcut is `system.rollout_batch(x0, tf=None, u=None, *, t0=0.0, dt=None, n_steps=None,
 params=None, solver="rk4", backend="auto")`, which resolves the time grid, compiles and
 returns `(t, xs)`, `xs[member, sample, state]` of shape `(B, N + 1, n)`; one run is
 `compute_trajectory`. A step evaluator's `rollout_batch` is JAX only.
