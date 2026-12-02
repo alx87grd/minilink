@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -894,7 +893,7 @@ class DynamicProgrammingPlanner(Planner):
             record=record,
             cost_to_go=cost_to_go,
             dt=self.dt,
-            params=deepcopy(self.params),
+            params=self.params,
         )
 
         return self.store_solution(solution)

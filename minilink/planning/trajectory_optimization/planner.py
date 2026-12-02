@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -152,20 +153,21 @@ class TrajectoryOptimizationPlanner(Planner):
         sets the program reads; ``"method"`` the method's numbers (a native
         law's learning rate and moments, ``{}`` for a host method, whose name
         and tolerances are structure); ``"seed"`` ``None`` (a gradient method
-        draws nothing). The parts are the problem's own dicts, except on a
-        problem with a law on the plant: the plant is then a copy at its design
-        point (each law at its mean), wherever a part holds it, and an edit of
-        that copy changes this tree, not the problem.
+        draws nothing). A copy, as every planner's: the tree a caller edits and
+        passes to ``solve(params=)``; on a problem with a law on the plant, the
+        plant is at its design point (each law at its mean), wherever a part
+        holds it.
         """
         method = self.method_numbers
-
-        return ParamTree(
+        tree = ParamTree(
             {
                 **self.transcription.program_params(self.problem),
                 "method": method,
                 "seed": None,
             }
         )
+
+        return deepcopy(tree)
 
     def compile(self, backend=None):
         """

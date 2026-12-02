@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
@@ -489,7 +488,7 @@ class RRTPlanner(Planner):
             record=record,
             trajectory=trajectory,
             dt=dt,
-            params=deepcopy(self.params),
+            params=self.params,
         )
         if verbose:
             print(record)

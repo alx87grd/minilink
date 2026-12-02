@@ -248,7 +248,7 @@ class CompiledMPPIPlanner:
 
         # The tree the face is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
-        self.defaults = copy.deepcopy(planner.params)
+        self.defaults = planner.params
 
         # The step and its cost: the problem sampled at dt, the one owner of the exit
         # rule, the failure cost and the terminal cost; the plan scored on the stage cost

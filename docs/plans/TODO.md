@@ -142,15 +142,7 @@ mechanical names (S32, §2). What is left:
   when it merges into `dev`, after the checks the review run left: the slow tests
   (`pytest --runslow -m slow`), the demo-check bridge with the flagship demos, the notebook
   sweep and the workbench supervisor scripts (the five tests the examples move had left
-  failing pass again: the allowlists and the links follow the scripts to `examples/`). Two rulings to build remain:
-  - **Ruled, to build:** `planner.params` is a copy on every problem, the tree a caller
-    edits and passes to `solve(params=)`; `solve()` still reads the live problem, and an
-    edit of the problem is written on it (`problem.params["plant"]["m"] = 2.0`). Done when
-    DESIGN §4 rule 4 states the one case and a test pins it (A6.15).
-  - **Ruled, to build:** one path format in every refusal: `merge_known` and
-    `require_complete` share one set of path-aware checks, each naming the whole path
-    (`params['plant']['k']`). Done when the partial check's messages name the path, the
-    tests that match them move in the same commit, and no number moves (A6.17).
+  failing pass again: the allowlists and the links follow the scripts to `examples/`).
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).

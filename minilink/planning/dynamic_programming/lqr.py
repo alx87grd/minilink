@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 import warnings
-from copy import deepcopy
 from dataclasses import dataclass
 
 import numpy as np
@@ -242,7 +241,7 @@ class LQRPlanner(Planner):
             record=record,
             cost_to_go=cost_to_go,
             dt=dt,
-            params=deepcopy(self.params),
+            params=self.params,
         )
         if verbose:
             print(record)

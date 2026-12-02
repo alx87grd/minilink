@@ -1701,18 +1701,16 @@ def test_a_random_plant_keeps_its_seeds_in_a_planners_tree(law):
         problem, x_grid=(5, 5), u_grid=(3,), dt=0.1, max_iterations=5
     )
 
-    # The tree's seed is the source's (the tree live without a law, the law's mean
-    # with one); a copy of it rebuilds a random plant
+    # The tree's seed is the source's, the plant's numbers the problem's (the law's
+    # mean with one); a copy on every problem, which rebuilds a random plant
     tree = planner.params
     assert tree["plant"]["sensor_noise"]["seed"] == 5
-    if law:
-        assert tree["plant"]["plant"]["m"] == 1.0
-    else:
-        assert tree["plant"]["plant"] is plant.subsystems["plant"].params
-    assert planner_at(planner, copy.deepcopy(tree)).problem.sys.is_random
+    assert tree["plant"]["plant"]["m"] == 1.0
+    assert tree["plant"]["plant"] is not plant.subsystems["plant"].params
+    assert planner_at(planner, tree).problem.sys.is_random
 
 
-def test_a_trajectory_planners_tree_holds_a_random_plants_blocks_live():
+def test_a_trajectory_planners_tree_holds_a_random_plants_blocks_as_a_copy():
     from minilink import DiagramSystem, NoisyPendulum, WhiteNoise
     from minilink.planning.trajectory_optimization.planner import (
         TrajectoryOptimizationPlanner,
@@ -1732,6 +1730,7 @@ def test_a_trajectory_planners_tree_holds_a_random_plants_blocks_live():
     )
     tree = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").params
 
-    # The noise at its mean, the pendulum's numbers the problem's own dict
+    # The noise at its mean, the pendulum's numbers a copy of the problem's
     assert tree["plant"]["sensor_noise"]["seed"] is None
-    assert tree["plant"]["plant"] is plant.subsystems["plant"].params
+    assert tree["plant"]["plant"] == plant.subsystems["plant"].params
+    assert tree["plant"]["plant"] is not plant.subsystems["plant"].params

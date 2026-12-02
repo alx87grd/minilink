@@ -368,11 +368,7 @@ def require_complete(tree, reference, *, run_axis=False):
 
     def walk(tree, reference, path):
         if isinstance(reference, dict):
-            if not isinstance(tree, dict):
-                raise ValueError(
-                    f"{where_of(path)} is a subtree: give a dict of its entries, got "
-                    f"{type(tree).__name__}"
-                )
+            require_subtree(path, tree)
             if reference and id(reference) in checked_parts:
                 first, first_at = checked_parts[id(reference)]
                 require_one_dict(tree, first, path, first_at)
@@ -394,17 +390,9 @@ def require_complete(tree, reference, *, run_axis=False):
             for key, value in tree.items():
                 walk(value, reference[key], (*path, key))
             return
-        if isinstance(tree, dict):
-            raise ValueError(f"{where_of(path)} is a leaf, got a dict")
-        if tree is None or reference is None or is_law(tree) or is_law(reference):
+        if is_law(tree) or is_law(reference):
             return
-        shape = np.shape(tree)
-        if run_axis and len(shape) == np.ndim(reference) + 1:
-            shape = shape[1:]
-        if shape != np.shape(reference):
-            raise ValueError(
-                f"{where_of(path)} has shape {np.shape(reference)}, got {np.shape(tree)}"
-            )
+        require_same_shape(path, tree, reference, run_axis)
 
     walk(tree, reference, ())
 
@@ -801,15 +789,15 @@ def merged_once(tree, override, checked_keys):
         own = merged[id(node)] = dict(node)
         for key, entry in value.items():
             if checked_keys:
-                require_known_key(key, node)
+                require_known_key(key, node, path)
             if isinstance(node.get(key), dict) and isinstance(entry, dict):
                 merge(node[key], entry, (*path, key))
                 continue
             if checked_keys:
                 if isinstance(node[key], dict):
-                    require_subtree(key, entry)
+                    require_subtree((*path, key), entry)
                 if not (is_law(entry) or is_law(node[key])):
-                    require_same_shape(key, entry, node[key])
+                    require_same_shape((*path, key), entry, node[key])
 
             # A list or tuple leaf becomes an array: a tree's containers are dicts
             own[key] = np.asarray(entry) if isinstance(entry, (list, tuple)) else entry
@@ -934,34 +922,37 @@ def is_law(value) -> bool:
     return hasattr(value, "sample") and not isinstance(value, (np.ndarray, np.generic))
 
 
-def require_known_key(key, tree):
-    """Refuse a key the tree does not have, naming the ones it has."""
+def require_known_key(key, tree, path):
+    """Refuse a key the subtree at ``path`` does not have, naming the ones it has."""
     if key not in tree:
         raise ValueError(
-            f"params has no entry {key!r}; the known entries are {sorted(tree)}"
+            f"{where_of(path)} has no entry {key!r}; the known entries are "
+            f"{sorted(tree)}"
         )
 
 
-def require_subtree(key, value):
-    """Refuse a leaf where the tree has a subtree."""
+def require_subtree(path, value):
+    """Refuse a leaf where the tree has a subtree at ``path``."""
     if not isinstance(value, dict):
         raise ValueError(
-            f"params[{key!r}] is a subtree: give a dict of its entries, got "
+            f"{where_of(path)} is a subtree: give a dict of its entries, got "
             f"{type(value).__name__}"
         )
 
 
-def require_same_shape(key, value, node):
-    """Refuse a subtree where the tree has a leaf, or a leaf of another shape."""
+def require_same_shape(path, value, node, run_axis=False):
+    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``run_axis``: one more leading dimension passes, one value per run)."""
     if isinstance(value, dict):
-        raise ValueError(f"params[{key!r}] is a leaf, got a dict")
+        raise ValueError(f"{where_of(path)} is a leaf, got a dict")
     if value is None or node is None:
         return
     shape, expected = np.shape(value), np.shape(node)
+    if run_axis and len(shape) == len(expected) + 1:
+        shape = shape[1:]
     if shape != expected:
         raise ValueError(
-            f"params[{key!r}] has shape {expected}, got {shape}: a value may change, "
-            "its shape is the program's structure"
+            f"{where_of(path)} has shape {expected}, got {np.shape(value)}: a value "
+            "may change, its shape is the structure"
         )
 
 

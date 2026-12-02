@@ -401,7 +401,7 @@ branch (one commit per step), then this table.
 | 4 `program.unpack`, `problem.program` | done: the baseline's tuned tree byte-identical through the field; the tuning notebooks and demos pass |
 | 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
 | 6 Scoring as a second step | done: `problem.evaluate(planner.solve())` reproduces every planner's baseline score byte for byte, the step problems' too |
-| 7 The two shared-parameter rulings | |
+| 7 The two shared-parameter rulings | done: `planner.params` a copy on every problem; the partial and the complete checks share one set of path-naming refusals |
 | 8 The docs | |
 
 **Decisions taken during the run:**
