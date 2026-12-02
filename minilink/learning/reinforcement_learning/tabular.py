@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -291,7 +290,7 @@ class TabularLearningPlanner(Planner):
             record=record,
             cost_to_go=cost_to_go,
             dt=self.dt,
-            params=deepcopy(self.params),
+            params=self.params,
         )
         if verbose:
             print(record)

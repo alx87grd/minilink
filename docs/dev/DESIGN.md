@@ -509,13 +509,13 @@ One model for every object, in seven rules:
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/solution/
    initial`, `Optimizer.solve`). Nothing merges anywhere. A one-off
-   tree is the tool's own, edited: a held tool's `params` is a copy (`p = sim.params;
-   p["m"] = 2.0; sim.solve(params=p)`); a planner's is live on its problem's parts, so a solve
-   that leaves the problem as it is copies it (`p = copy.deepcopy(planner.params)`), and one
-   that does not care edits the problem and calls `planner.solve()`. On a problem with a law
-   on the plant, the planner's tree holds the plant at the law's mean wherever the plant is
-   held (a random plant's seeds its own), so a role that holds the plant (a limit on its
-   output) is the planner's copy there, not the problem's dict: edit a deep copy and pass it to `solve(params=)`. A copy of an object at
+   tree is the tool's own, edited: a tool's `params` is a copy (`p = sim.params;
+   p["m"] = 2.0; sim.solve(params=p)`), a planner's on every problem too
+   (`p = planner.params; p["plant"]["m"] = 2.0; planner.solve(params=p)`), read from its
+   problem at each access. `planner.solve()` reads the live problem, so an edit meant for
+   every later solve is written on the problem (`problem.params["plant"]["m"] = 2.0`). On a
+   problem with a law on the plant, the planner's tree holds the plant at the law's mean
+   wherever the plant is held (a random plant's seeds its own). A copy of an object at
    other numbers is Python's own, `copy.deepcopy(plant)` then the edit; there is no copying
    verb.
 5. **A tree that crosses a boundary is checked** against the structure it enters (`checked`,

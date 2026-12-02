@@ -99,18 +99,20 @@ class Planner(ABC):
         """
         The planner's tree: the problem's leaves by role, ``"method"`` its numbers, ``"seed"`` its seed.
 
-        Its problem parts are the problem's own dicts (live), except on a
-        problem with a law on the plant: the plant is then a copy at its design
-        point (each law at its mean), wherever a part holds it, the numbers the
-        planner plans with. ``solve(params=...)`` takes the complete tree, a copy
-        edited (``copy.deepcopy(planner.params)``), and solves on the planner
-        rebuilt there (:func:`planner_at`); the seed is ``None`` for a planner
-        that draws nothing.
+        A copy, read from the problem at each access: the tree a caller edits
+        and passes to ``solve(params=)``, which solves on the planner rebuilt
+        there (:func:`planner_at`) and leaves the problem as it is. ``solve()``
+        reads the live problem, so an edit meant for every later solve is
+        written on the problem (``problem.params["plant"]["m"] = 2.0``). On a
+        problem with a law on the plant, the plant is at its design point
+        (each law at its mean), wherever a part holds it, the numbers the
+        planner plans with; the seed is ``None`` for a planner that draws
+        nothing.
         """
         method = {name: getattr(self, name) for name in self.number_names}
         problem = planner_view_of(self.problem)
 
-        return ParamTree({**problem, "method": method, "seed": self.seed})
+        return deepcopy(ParamTree({**problem, "method": method, "seed": self.seed}))
 
     def build_kwargs(self) -> dict:
         """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""

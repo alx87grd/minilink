@@ -303,14 +303,15 @@ class ReinforcementLearningPlanner(Planner):
         algorithm before learning, or solve at another tree
         (``solve(params=)``, which trains a planner rebuilt on the problem
         holding the tree's leaves). The network's weights are learned, never a
-        number of the tree. On a problem with a law on the plant, the plant is a
-        copy at its design point, as on every planner's tree.
+        number of the tree. A copy, as every planner's tree; on a problem with
+        a law on the plant, the plant is at its design point.
         """
         problem = planner_view_of(self.problem)
-
-        return ParamTree(
+        tree = ParamTree(
             {**problem, "method": self.algorithm.method_params, "seed": self.seed}
         )
+
+        return copy.deepcopy(tree)
 
     @property
     def number_names(self) -> tuple:
@@ -650,7 +651,7 @@ class ReinforcementLearningPlanner(Planner):
             record=record,
             cost_to_go=cost_to_go,
             dt=self.dt,
-            params=copy.deepcopy(self.params),
+            params=self.params,
         )
 
     def training_record(self, solve_time_s=None) -> "ReinforcementLearningRecord":

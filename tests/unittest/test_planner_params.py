@@ -352,3 +352,53 @@ def test_a_random_plants_plan_scores_alike_at_a_copy_of_the_planners_tree():
     )
     np.testing.assert_array_equal(own.J, copied.J)
     assert len(np.unique(own.J)) == 4
+
+
+def test_a_planners_tree_is_a_copy_and_a_solve_reads_the_live_problem():
+    """An edit of ``planner.params`` stays in the copy; ``solve()`` reads the problem, ``solve(params=)`` the tree."""
+    plant = Pendulum()
+    plant.inputs["u"].lower = np.array([-5.0])
+    plant.inputs["u"].upper = np.array([5.0])
+    cost = QuadraticCost.from_system(plant, x_bar=np.array([np.pi, 0.0]))
+    problem = PlanningProblem(plant, cost=cost, horizon=np.inf, U=plant.input_box)
+    planner = LQRPlanner(problem)
+
+    # The tree is read from the problem at each access, and is the caller's to edit
+    tree = planner.params
+    tree["plant"]["m"] = 2.0
+    assert plant.params["m"] == 1.0 and planner.params["plant"]["m"] == 1.0
+    assert tree["plant"] is not plant.params
+
+    # A solve at the tree plans on its numbers and leaves the problem as it is
+    own = planner.solve()
+    at_tree = planner.solve(params=tree)
+    assert not np.allclose(at_tree.record.K, own.record.K)
+    assert plant.params["m"] == 1.0
+
+    # An edit of the problem is seen by the next solve and the next tree
+    problem.params["plant"]["m"] = 2.0
+    np.testing.assert_allclose(planner.solve().record.K, at_tree.record.K)
+    assert planner.params["plant"]["m"] == 2.0
+
+
+def test_a_partial_tree_is_refused_by_its_whole_path():
+    """The partial merge and the complete check name a number by its whole path."""
+    from minilink.core.params import merge_known, require_complete
+
+    tree = {"plant": {"m": 1.0, "inertia": {"I": np.eye(2)}}}
+    with pytest.raises(ValueError, match=r"params\['plant'\] has no entry 'k'"):
+        merge_known(tree, {"plant": {"k": 2.0}})
+    with pytest.raises(
+        ValueError, match=r"params\['plant'\]\['inertia'\]\['I'\] has shape \(2, 2\)"
+    ):
+        merge_known(tree, {"plant": {"inertia": {"I": np.eye(3)}}})
+    with pytest.raises(
+        ValueError, match=r"params\['plant'\]\['inertia'\] is a subtree"
+    ):
+        merge_known(tree, {"plant": {"inertia": 3.0}})
+    with pytest.raises(ValueError, match=r"params\['plant'\]\['m'\] is a leaf"):
+        merge_known(tree, {"plant": {"m": {"value": 3.0}}})
+    with pytest.raises(
+        ValueError, match=r"params\['plant'\]\['inertia'\]\['I'\] has shape \(2, 2\)"
+    ):
+        require_complete({"plant": {"m": 1.0, "inertia": {"I": np.eye(3)}}}, tree)

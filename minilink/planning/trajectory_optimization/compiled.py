@@ -62,7 +62,7 @@ class CompiledTrajectoryPlanner:
 
         # The tree the program is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
-        self.defaults = copy.deepcopy(planner.params)
+        self.defaults = planner.params
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
