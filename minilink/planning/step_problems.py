@@ -234,19 +234,19 @@ class StepPlanningProblem:
 
         return ParamTree(view)
 
-    def realize(self, key=None, n=1):
+    def realize(self, key=None, n_trials=1):
         """
-        ``n`` realizations of the problem's draws from one key: its own tree.
+        ``n_trials`` realizations of the problem's draws from one key: its own tree.
 
         The problem's numbers (:attr:`params`, its tick offset ``t0`` and its
-        ``gamma`` among them), with ``"x0"`` of shape ``(n, nx)`` and each
-        law's leaf drawn ``n`` times in its number's shape, each from the
+        ``gamma`` among them), with ``"x0"`` of shape ``(n_trials, nx)`` and each
+        law's leaf drawn ``n_trials`` times in its number's shape, each from the
         stream named by its path, as
         :meth:`PlanningProblem.realize <minilink.planning.problems.PlanningProblem.realize>`
         draws them; the other leaves are shared. A deterministic problem has
         one realization, its own start; ``key=None`` draws every law at its mean.
         """
-        n = int(n)
+        n = int(n_trials)
         tree = self.parts_view()
 
         # A deterministic problem: its one start, the shared numbers

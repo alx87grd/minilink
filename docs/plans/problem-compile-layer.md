@@ -397,7 +397,7 @@ branch (one commit per step), then this table.
 | The baseline | captured on `5e22e22b` (67 cases, run twice, `cmp`'d) |
 | 1 The run's tree | done: no number moved; the tuned tree's start is under `subsystem_x0` |
 | 2 The draws as data | done: byte-identical on both backends; a sweep is one call; one jitted form per layout |
-| 3 `realize(key, n_trials)` | |
+| 3 `realize(key, n_trials)` | done: the three `realize` verbs, pinned in `test_vocabulary.py` |
 | 4 `program.unpack`, `problem.program` | |
 | 5 `live_plot` | |
 | 6 Scoring as a second step | |
