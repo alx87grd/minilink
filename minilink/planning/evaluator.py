@@ -500,8 +500,7 @@ class ProblemEvaluator:
         at a time.
         """
         problem = self.problem
-        own_numbers = params is self.defaults
-        if own_numbers:
+        if params is self.defaults:
             return self.failure_cost, self.cost_bound
         if self.cost_varies(params):
             require_no_failure_charge(problem)

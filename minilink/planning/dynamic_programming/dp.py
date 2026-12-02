@@ -327,7 +327,7 @@ class DynamicProgrammingPlanner(Planner):
 
     @property
     def dt(self) -> float | None:
-        """The grid's step: the period the sweeps back up over, and the integration step of the evidence and the views' run."""
+        """The grid's step: the period the sweeps back up over, and the integration step of the solution's score and the views' run."""
         return self.grid.dt
 
     # Value iteration

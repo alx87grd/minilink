@@ -146,7 +146,7 @@ class PlanningSolution:
         (a continuous law integrated on ``dt``, ``None`` the evaluator's
         automatic step; a clocked one on its own clock; a step problem's
         model), once from the start with nominal parameters. The planner's
-        mirror passes its own ``dt``, the step of its evidence. The figure is
+        mirror passes its own ``dt``, the step its solution carries. The figure is
         titled nominal trajectory or simulation. ``renderer`` is the drawing library,
         ``"matplotlib"`` or ``"plotly"``.
         """

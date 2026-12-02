@@ -60,7 +60,7 @@ class Planner(ABC):
     :attr:`controller` is its block, :meth:`cost_to_go` its cost-to-go at a
     state, :meth:`plot_trajectory`, :meth:`animate` and :meth:`plot_cost` its
     plan or its controller's run (integrated on the planner's :attr:`dt`, the
-    step of its evidence), :meth:`plot_control_law` and
+    step its solution carries), :meth:`plot_control_law` and
     :meth:`plot_cost_to_go` its law and cost-to-go.
     """
 
@@ -71,7 +71,7 @@ class Planner(ABC):
     #: The constructor keywords that are the method's numbers, ``params["method"]``
     number_names: tuple = ()
 
-    #: The planner's own step: the integration step of its evidence and of its
+    #: The planner's own step: the step its solution carries (its score's) and of its
     #: views' run of a feedback law (``None``: none, the evaluator's automatic step)
     dt = None
 

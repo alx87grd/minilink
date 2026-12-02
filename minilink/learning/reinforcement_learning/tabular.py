@@ -177,7 +177,7 @@ class TabularLearningPlanner(Planner):
 
     @property
     def dt(self) -> float:
-        """The grid's step: the period of an episode's interactions, and the integration step of the evidence and the views' run."""
+        """The grid's step: the period of an episode's interactions, and the integration step of the solution's score and the views' run."""
         return self.grid.dt
 
     def solve(
