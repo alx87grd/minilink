@@ -181,8 +181,7 @@ No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure
 
 Design, ruled 2026-12-01: [problem-compile-layer.md](problem-compile-layer.md).
 
-- [ ] **The scoring layer on its two layers** (built, in review, PR #148; left: the maintainer's review of the README's fourth
-  section, then the merge): the problem's verbs return records and its
+- [ ] **The scoring layer on its two layers** (built, in review, PR #148; left: the merge): the problem's verbs return records and its
   compiled form is only pure functions of one tree, as a system's and a planner's are. In
   plain words: the random draws become a tree the caller holds
   (`J.realize(key, n_trials)`, a leaf with one more leading dimension one value per run), so
