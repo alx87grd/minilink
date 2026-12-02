@@ -472,4 +472,8 @@ branch (one commit per step), then this table.
 - A cost number with a run axis on a problem that charges a failure is refused (the plan's
   second option of §4; it supersedes the compile's bound logged above): a sweep gave other
   numbers than the runs one at a time.
+- The RRT demo (`triage/demos/rrt/rrt_holonomic_obstacles.py`) compares its two plans on one
+  step, the RRT path's, and a run rounded up to it: with each solution read on its own step,
+  the run length it computes divided neither. Its table is unchanged. Its run length is
+  still the workboard's open ask.
 
