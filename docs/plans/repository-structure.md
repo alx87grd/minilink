@@ -252,14 +252,16 @@ demos, the tutorials and the projects moved under `triage/` with their names
 (`triage/example_minimal/`, `triage/demos/`, `triage/tutorial/`, `triage/projects/`), and
 the target folders sit beside it. Since 2026-12-02 `examples/` holds the kept set and
 `tutorials/` the 18 notebooks; the projects (spatial MPC, path tracking, car trajectory optimization) left for the
-teaching repository and workbench, and `triage/` keeps the old demos (62 scripts). CI runs each remaining file
-from its triage path (the demo checks, the import and knob allowlists), so nothing rots while it waits; a file
-leaves triage for its place in the target tree, the teaching repository, workbench, or
-deletion, and `triage/` goes when it is empty.
+teaching repository and workbench, and the old demos left the same day: to the teaching
+repository as scripts under their topic folder, to the workbench log, or deleted where a
+tutorial runs the same thing. `triage/` is empty and gone. The triage is still under way:
+two showcase candidates wait in `examples/triage/`, run by no check until the maintainer
+rules, and `experimental/` is not started. The checks (the demo runners, the flagship list,
+the import and knob allowlists) read `examples/` and `tutorials/` as they stand.
 
-- `example_minimal/` and `triage/demos/` fold into `examples/`. The scripts that are not
-  in the showcase, `example_minimal/`'s and the 71 still in `triage/demos/` (2026-11-26),
-  each go one of three ways: to the teaching repository as a notebook, under its topic
+- `example_minimal/` and the old demos folded into `examples/` (done 2026-12-02). The scripts that are not
+  in the showcase
+  each went one of three ways: to the teaching repository as a notebook, under its topic
   folder, when a course or a student uses it; to workbench, unsupported; or deleted. No
   `demos/` folder remains.
 - `experimental/` goes to workbench (consolidation.md §7); the projects went on 2026-12-02.
@@ -272,7 +274,9 @@ from `benchmarks`, all in one change; nothing in `minilink/` imports from these 
 
 ### 4.4 Still open
 
-- Which of the old demos in `triage/demos/` go to the teaching repository.
+- The two candidates of `examples/triage/`: the showcase, the teaching repository, or deleted.
+- Which of the scripts moved to the teaching repository become notebooks (TODO, "The teaching
+  repository's folders and names").
 - Which 6–8 notebooks remain in `tutorials/`, and whether they stay grouped by layer
   (basics, core, advanced) or become one numbered sequence as drawn.
 

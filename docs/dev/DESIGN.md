@@ -641,7 +641,7 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
   The evaluator's `params` is that snapshot; `params=None` reads it (rule 6). On JAX the dict is a pytree argument
   (numeric leaves required): values vary without retracing, and
   `evaluator.jacobian("f", "params")` / `jax.grad` differentiate dynamics
-  w.r.t. parameters (see `triage/demos/compile/params_gradient.py`).
+  w.r.t. parameters (`tutorials/core/02_parameters.ipynb`).
   `evaluator.jacobian(of, wrt, x, u, t, params)` returns the array at the point on every
   evaluator (`t` the tick `k` on a step evaluator; `jax.jacfwd` eagerly on JAX, central
   differences on NumPy), as `sys.jacobian` does: a derivative is a matrix at a point, and its
@@ -1328,8 +1328,7 @@ the feedback at every call to `f`, so RK4's four sub-steps can flip `sign(s)` an
 cancel, and the adaptive SciPy solvers may stall near the switching surface; the
 `Trajectory` records the output grid only, so a reconstructed `controller:u` at grid states
 is the start-of-interval map, not the effective dynamics over the step. Digital sliding mode
-is a sampled loop: `(ctl % dt) @ plant` holds the torque between ticks, the intended semantics
-(`triage/demos/hybrid/sampled_smc_pendulum.py`).
+is a sampled loop: `(ctl % dt) @ plant` holds the torque between ticks, the intended semantics.
 
 ## 6. Optimization And Planning
 
@@ -1817,8 +1816,7 @@ box or blows up (non-finite state) ends the episode. The learned law is a `Syste
 `ctl @ plant` compiles on both backends, `linearize` / `jacobian` differentiate
 through the network, and the step model (`ev.step(x, u, t, params, dt=…)` with
 `params={"controller": ..., "plant": ...}`) gives gradients of a rollout with respect
-to the policy weights. Official demos: `triage/demos/rl/` (pendulum swing-up, cart-pole,
-drone, rocket); the tutorial chapter is
+to the policy weights. Official demo: `examples/drone_learns_to_fly.py`; the tutorial chapter is
 `tutorials/advanced/04_reinforcement_learning.ipynb`. The
 spatial scene names (`ReferenceTrack`, `from_waypoints`, `Scene`, `mount`,
 `car_outline`, `point_probe`, the shaping helpers, `TrackCorridorOverlay`,

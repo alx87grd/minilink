@@ -58,13 +58,13 @@ Release criterion carried over: every **in-scope** pyro library module has a min
 | `minilink/blocks/neural.py` | MLP block (JAX) | Prototype; pyro RL is SB3-only |
 | `minilink/experimental/symbolic/` | Symbolic derivation | Quarantine; no pyro equivalent |
 | `minilink/experimental/engines/` | Contact, ANCF tire (JAX) | Experimental physics engines |
-| `triage/demos/mpc/` | Rate MPC closed-loop demos | Minilink extra; no pyro MPC module |
+| `examples/racecar_dynamic_mpc.py`, `teaching:mpc/` | Rate MPC closed-loop demos | Minilink extra; no pyro MPC module |
 
 ---
 
 ## 3. Example scripts — full inventory
 
-The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 shrink are not listed), grouped by top-level folder; a script landed since is marked **Done** in place. The minilink scripts named in the notes are those of `triage/demos/`, the set the maintainer's pass over the demos decides ([consolidation.md](consolidation.md) §4): the notes are re-audited after it.
+The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 shrink are not listed), grouped by top-level folder; a script landed since is marked **Done** in place. The minilink scripts named in the notes moved on 2026-12-02 with the maintainer's pass over the demos ([consolidation.md](consolidation.md) §4): a path under `teaching:` is in the teaching repository, one under `workbench:` in the workbench log, and a path still under `triage/` names a script deleted since; the notes are re-audited after the pass.
 
 ### 3.1 `courses/`
 
@@ -107,15 +107,15 @@ The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 s
 | `demos_by_system/car_propulsion/longitudinal_car_with_torque_input.py` | **TODO** | Representative closed-loop for car_propulsion |
 | `demos_by_system/car_steering/bicycle.py` | **TODO** | Representative closed-loop for car_steering |
 | `demos_by_system/car_steering/bicycle_exploration_with_rrt.py` | **Partial** | RRT done; plant-specific demo TODO |
-| `demos_by_system/car_steering/bicycle_parallel_parking_with_rrt.py` | **Drop** | parking demo removed; kinodynamic RRT remains in `triage/demos/rrt/` |
+| `demos_by_system/car_steering/bicycle_parallel_parking_with_rrt.py` | **Drop** | parking demo removed; kinodynamic RRT remains in `teaching:rrt/` |
 | `demos_by_system/car_steering/car.py` | **TODO** | Representative closed-loop for car_steering |
 | `demos_by_system/car_steering/car_trajectory_with_rrt.py` | **Partial** | RRT done; plant-specific demo TODO |
 | `demos_by_system/car_steering/car_with_custom_lateral_controller.py` | **TODO** | Representative closed-loop for car_steering |
 | `demos_by_system/car_steering/car_with_valueiteration_minimum_time.py` | **Partial** | DP done; plant-specific demo TODO |
 | `demos_by_system/car_steering/car_with_valueiteration_quadratic_cost.py` | **Partial** | DP done; plant-specific demo TODO |
-| `demos_by_system/cartpole/cartpole_LQG.py` | **Done** | `triage/demos/control/lqg_cartpole.py` (`kalman`, `lqr`, `closed_loop` with the observer, under `WhiteNoise`) |
+| `demos_by_system/cartpole/cartpole_LQG.py` | **Done** | `teaching:control/lqg_cartpole.py` (`kalman`, `lqr`, `closed_loop` with the observer, under `WhiteNoise`) |
 | `demos_by_system/cartpole/cartpole_demo.py` | **TODO** | Open-loop cartpole showcase |
-| `demos_by_system/cartpole/cartpole_stabilization.py` | **Partial** | triage/demos/control/cartpole_lqr.py |
+| `demos_by_system/cartpole/cartpole_stabilization.py` | **Partial** | teaching:optimal_control/cartpole_lqr.ipynb |
 | `demos_by_system/cartpole/cartpole_with_trajectory_optimization.py` | **Partial** | trajopt framework; cartpole-specific demo TODO |
 | `demos_by_system/cartpole_rotating/cartpole_modes.py` | **Partial** | No demo here (the modal-analysis script was removed): `poles` of `linearize(sys)` + open-loop sim |
 | `demos_by_system/cartpole_rotating/cartpole_natural_behavior.py` | **TODO** | Representative closed-loop for cartpole_rotating |
@@ -171,7 +171,7 @@ The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 s
 | `demos_by_system/pendulum_simple/simple_pendulum_with_pid.py` | **Partial** | Controller exists; plant demo TODO |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_computed_torque.py` | **TODO** | control/modelbased.py |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_sliding_mode_controller.py` | **TODO** | control/modelbased.py |
-| `demos_by_system/pendulum_simple/simple_pendulum_with_valueiteration_minimum_time.py` | **Partial** | triage/example_minimal/dynamic_programming/double_integrator_minimum_time.py (mass) + triage/example_minimal/pendulum_value_iteration.py |
+| `demos_by_system/pendulum_simple/simple_pendulum_with_valueiteration_minimum_time.py` | **Partial** | teaching:dynamic_programming/double_integrator_minimum_time.py (mass) + examples/pendulum_value_iteration.py |
 | `demos_by_system/plane/plane_cobra.py` | **TODO** | Representative closed-loop for plane |
 | `demos_by_system/plane/plane_simple_controller.py` | **TODO** | Representative closed-loop for plane |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_effector_impedance_controller.py` | **TODO** | control/robotic.py + manipulator rebase |
@@ -207,7 +207,7 @@ The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 s
 | `demos_by_tool/dynamicprogramming/car_braking.py` | **TODO** | DP specialty demo not ported |
 | `demos_by_tool/dynamicprogramming/double_pendulum_optimal_swingup_load.py` | **Partial** | — (`vi_double_pendulum_jax.py` deleted 2026-11-18) |
 | `demos_by_tool/dynamicprogramming/helicopter_tunnel.py` | **TODO** | DP specialty demo not ported |
-| `demos_by_tool/dynamicprogramming/pendulum_optimal_swingup_low_def_fast_computation.py` | **Partial** | triage/example_minimal/pendulum_value_iteration.py (grid tuning differs) |
+| `demos_by_tool/dynamicprogramming/pendulum_optimal_swingup_low_def_fast_computation.py` | **Partial** | examples/pendulum_value_iteration.py (grid tuning differs) |
 | `demos_by_tool/dynamicprogramming/pendulum_reachability.py` | **Partial** | `ReachabilityCost` not in minilink (check at C1); demo TODO |
 | `demos_by_tool/dynamicprogramming/policy_evaluator_with_computed_torque.py` | **TODO** | control/modelbased.py |
 | `demos_by_tool/optimal_control_demo.py` | **TODO** | Not yet audited |
@@ -220,10 +220,10 @@ The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 s
 | `demos_by_tool/rl_with_stable_baseline3/pendulum_with_PPO_baseline_pyro_reproduction.py` | **Drop** | External SB3 training |
 | `demos_by_tool/trajectory_planning/double_pendulum_with_trajectory_optimization.py` | **Partial** | Trajopt done; plant-specific demo TODO |
 | `demos_by_tool/trajectory_planning/mountain_car_trajectory_optimization.py` | **Partial** | Trajopt done; plant-specific demo TODO |
-| `demos_by_tool/trajectory_stabilization/cartpole_swing_up_with_lqr_stabilization.py` | **Partial** | triage/demos/control/trajectory_lqr_cartpole.py |
+| `demos_by_tool/trajectory_stabilization/cartpole_swing_up_with_lqr_stabilization.py` | **Partial** | teaching:control/trajectory_lqr_cartpole.py |
 | `demos_by_tool/trajectory_stabilization/double_pendulum_with_trajectory_following_lqr_controller.py` | **TODO** | Plant-specific demo TODO (`lqr_trajectory` landed) |
 | `demos_by_tool/trajectory_stabilization/pendulum_swing_up_with_lqr_stabilization.py` | **TODO** | Plant-specific demo TODO (`lqr_trajectory` landed) |
-| `demos_by_tool/transfer_functions/mass_with_pid.py` | **Partial** | triage/demos/control/pid_anti_windup.py |
+| `demos_by_tool/transfer_functions/mass_with_pid.py` | **Partial** | teaching:control/pid_anti_windup.py |
 
 ### 3.4 `projects/`
 
@@ -336,9 +336,9 @@ Record of every symbol marked Done, at the 2026-09-05 shrink and since; the sour
 | LongitudinalTorqueCar | same | `minilink/dynamics/catalog/vehicles/propulsion.py` |
 | KinematicBicyleModel | KinematicBicycle | `minilink/dynamics/catalog/vehicles/steering.py` |
 | HolonomicMobileRobot | HolonomicMobileRobot | `minilink/dynamics/catalog/vehicles/steering.py` |
-| Holonomic3DMobileRobot | not in minilink (check at C1) | project only: `triage/projects/car_trajopt/vehicles/extras.py` |
+| Holonomic3DMobileRobot | not in minilink (check at C1) | project only: `workbench:log/2026/11-18_car_trajopt/vehicles/extras.py` |
 | KinematicCarModel | KinematicBicycle (with a four-wheel skin) | `minilink/dynamics/catalog/vehicles/steering.py` |
-| ConstantSpeedKinematicCarModel | not in minilink (check at C1) | project only: `triage/projects/car_trajopt/vehicles/extras.py` |
+| ConstantSpeedKinematicCarModel | not in minilink (check at C1) | project only: `workbench:log/2026/11-18_car_trajopt/vehicles/extras.py` |
 | UdeSRacecar | UdeSRacecar | `minilink/dynamics/catalog/vehicles/racecar.py` |
 | Manipulator | Manipulator | `minilink/dynamics/abstraction/manipulator.py` |
 | KinematicManipulator | KinematicManipulator | `minilink/dynamics/catalog/manipulators/arms.py` |

@@ -91,8 +91,10 @@ default (§1.10), the root list (§1.13), the path-tracking laws on the plant (�
 mechanical names (S32, §2). What is left:
 
 5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
-   pass over which demos and features stay is under way (the kept set in `examples/`, the
-   notebooks in `tutorials/`, the other demos waiting in `triage/`); **no feature is deleted before
+   pass over which demos and features stay is under way: the triage of the demos is half done (the kept set in `examples/`, the
+   notebooks in `tutorials/`, the other demos moved to the teaching repository or the workbench
+   and the holding folder `triage/` gone; two candidates wait in `examples/triage/` and
+   `experimental/` is not started; ROADMAP §5.4); **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
@@ -187,8 +189,8 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
 - [ ] **A demo: an MPC's hyperparameter tuned by minilink's native methods** (an input to the
   maintainer's pass over the demos, §1.12, which decides whether the kept set has it and
   on which planner and plant): a script that tunes an MPC (or MPPI) hyperparameter on a closed
-  loop richer than the pendulum of `triage/demos/compile/native_mpc_tuning.py` (which tunes a
-  native planner's cost weights by gradient), through the evaluator's program
+  loop richer than a pendulum whose native planner's cost weights are tuned by gradient
+  (the candidate `examples/triage/mpc_autotuning.py`), through the evaluator's program
   (`problem.program(mpc % dt, wrt, bounds=, n_trials=)`) and minilink's own
   optimizers, no external solver needed. The first attempt (the MPPI temperature on the dynamic
   racecar, removed 2026-11-06) shows the points to design: the solver (the SLSQP fallback
@@ -271,12 +273,12 @@ surface, the test layers' options). The order and the size orientations are ROAD
   decides; the demo set (MS-D4) is his. The core is then cut one decision of his at a time, by
   what no kept example and no course notebook uses, with the tests still in place; once the
   demos are what he wants, the test infrastructure is rebuilt around the kept library (the
-  layers' details, MS-D2a–e, decided then). Agents update `triage/README.md`'s map and the
-  demo checks after each of his changes. Decided with the kept set:
+  layers' details, MS-D2a–e, decided then). Agents update the demo checks (the
+  flagship list, the allowlists) after each of his changes. Decided with the kept set:
   - a demo of tabular Q-learning on the pendulum grid beside value iteration, converging toward
     the DP cost-to-go (GRO860's RL row) **[ask — student-facing]**;
   - the MPC hyperparameter-tuning demo (§1.7);
-  - the cart-pole RL demo's budget **[ask]** (`triage/demos/rl/cartpole_swing_up_rl.py`): the
+  - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_swing_up_rl.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
     `evaluate(n_trials=100, key=1)` and its 10 s run from hanging; success = upright
@@ -377,7 +379,7 @@ workboard.
   every name they import or call, for the maintainer's review). Left, the gate: every tool
   a lab uses has one public teaching name, frozen for the term, each with a docstring, a demo
   and the teaching-surface test (ROADMAP §2's soft rule). Done when `test_teaching_surface.py`
-  pins the list, each name has a demo under `triage/demos/`, and no GMC714 lab needs a deep
+  pins the list, each name has a demo or a tutorial cell, and no GMC714 lab needs a deep
   import.
 
 - [ ] **The mechanical hierarchy and the car models' base, reviewed** **[maintainer]**
@@ -391,7 +393,7 @@ workboard.
   `actuators=`, a count. The proposal on the table:
   `GeneralizedMechanicalSystem` a child of `MechanicalSystem` beside `Manipulator`; `H` the one
   mass-matrix name (`M` renamed in the class, the boat, the plane, `DynamicBicycle.M` read by
-  the racecar and `BicycleDynRate`, and `triage/projects/car_trajopt`'s ladder); `qv2x` /
+  the racecar and `BicycleDynRate`, and the workbench's `car_trajopt` ladder); `qv2x` /
   `x2qv` aligned; the model-based controllers accepting every mechanical plant; `DynamicBicycle`
   on the generalized child (scan: dynamics#5), although its named ports and its subclasses'
   extra states do not fit `[q; v]` (the reviewers' recommendation: the rename only; the car
@@ -484,7 +486,7 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
   `Evaluation` record's `plot_cost` / `plot_trajectories`, `Comparison.plot_cost`, and the
   per-trial `keys` for a replay.
 - [ ] **The flatness ratchet** (D1.2) in `test_teaching_imports.py`: no top-level `def` or
-  utility class in `triage/demos/` (26 files hold one today), no notebook cell mixing an API
+  utility class in `examples/`, no notebook cell mixing an API
   call with matplotlib code; today's offenders allowlisted, the list shrinking with D1.3.
   Also: teaching code stops rebinding `sys` (scan: examples#7); one owner for the
   teaching-facade list the two teaching tests share (scan: tests-ci#7).
@@ -595,7 +597,7 @@ wait for his pass over the demos and features (§1.12):
   across `test.yml`, `tests/run/_common.py` and the tests/README Agent table (scan:
   tests-ci#4); the subprocess demo-check tests behind a marker; wall-clock claims out of
   unit tests; unit tests stop importing
-  `triage/projects` and `benchmarks/systems`; one both-backends test
+  `benchmarks/systems`; one both-backends test
   over every control law, the catalog with perturbed `params`, and the `params.sets`
   scoring parity.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
@@ -776,36 +778,12 @@ terms; the v1.0 rows after two cohorts.
   The target tree is agreed (repository-structure.md §4.1, 2026-11-26): `tutorials/` at the
   top level, `examples/` the showcase plus `game_mode/`, `benchmarks/` split into
   `automatic/` and `manual/`. No `advanced/` folder: the examples outside the showcase go to the
-  teaching repository as notebooks (ruled 2026-11-26). The material waits in `triage/` (§4.3
-  there); `examples/` holds the kept set and `tutorials/` the 18 notebooks. Open: the
+  teaching repository as notebooks (ruled 2026-11-26). The holding folder `triage/` is emptied (§4.3
+  there): `examples/` holds the kept set and `tutorials/` the 18 notebooks; two candidates wait
+  in `examples/triage/`. Open: the
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
-- [ ] **The checks back to green after `triage/` was emptied** (has the go; branch `dev-alex`).
-  `triage/` no longer exists: its scripts went to the teaching repository, to the workbench
-  log, or were deleted where a tutorial runs the same thing. Three path tests fail
-  (`test_teaching_imports.py::test_allowlist_has_no_stale_entries`,
-  `test_demo_knobs.py::test_a_demo_keeps_at_most_three_knobs` and
-  `::test_the_allowlist_only_shrinks`). In order:
-  1. `examples/triage/` is skipped by every check (the demo runner, the knob and import
-     tests, the flagship list) until the maintainer rules on its two scripts (the row in
-     "Rows waiting for the maintainer's go"); do not edit, move or delete them.
-  2. `tests/demo_checks/flagship_manifest.json`: drop the 14 entries whose file is gone.
-  3. `tests/unittest/demo_knob_allowlist.txt` and `teaching_import_allowlist.txt`: drop the
-     rows whose file is gone (16 of 19, 7 of 11).
-  4. The graphics check (`tests/fixtures/flagship_graphics/manifest.json`,
-     `tests/demo_checks/run_graphics_visual_check.py`): three of its four demos are gone
-     (`diagram_closed_loop`, `computed_torque_pendulum`, `mpc_car_minimal`); point each case
-     at a script of `examples/` that draws the same kind of figure, or drop the case and say
-     which.
-  5. Remove `triage` from what scans it: `tests/demo_checks/run_all_demos.py`,
-     `tests/unittest/test_repo_contract.py`, `test_demo_check_runners.py`,
-     `benchmarks/public_names.py`, the step name in `.github/workflows/nightly.yml`, the
-     comments in `docs/make_assets.py` and `tests/unittest/test_simulation.py`.
-  6. Docs that still describe `triage/`: ROADMAP, DESIGN, RULES, this file,
-     `repository-structure.md` (§4), `tests/README.md`, and the last paragraph of
-     `tutorials/advanced/03_mpc_and_mppi.ipynb` ("the scripts under `triage/demos/`").
-  Done when lint, the full `pytest` and the notebook check pass on `dev-alex`.
 - [ ] **The teaching repository's checks after the move** (has the go; branch `dev-alex`
   there). `tests/run_notebooks.py` and `tests/notebooks.json` look one folder deep and name
   the old paths of the three notebooks now in `reinforcement_learning/stablebaseline_bridge/`;
@@ -814,7 +792,7 @@ terms; the v1.0 rows after two cohorts.
   `tests/scripts.json`, wire it into the workflow and the README. The linter reports 25
   errors and 28 files to reformat. No file is renamed or moved (the row below).
 - [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
-  move out of `triage/` is finished: the topic folders (three hold one chapter: `mpc/`,
+  triage of minilink's demos is finished: the topic folders (three hold one chapter: `mpc/`,
   `trajectory_optimization/`, `optimal_control/`; six hold scripts only), whether a second
   layer is needed, scripts beside notebooks or apart, one word order for the names (plant
   first or method first), and which scripts become notebooks. Nothing is renamed before the
@@ -897,7 +875,7 @@ terms; the v1.0 rows after two cohorts.
 - [ ] **The classic first plants** (S71): DC motor, tank / thermal first-order-plus-delay
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
   catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
-  one-line demo in `triage/demos/dynamics/`.
+  one-line demo.
 - C4 (identification, trajectory generation) is a v0.5 row (§4), as V1's program export with
   a data cost; it moves here only if v0.5 does not land it.
 
@@ -919,7 +897,7 @@ terms; the v1.0 rows after two cohorts.
   and robotics first; a "For instructors" page (pin a version, Colab, adapt a lab, report a
   bug).
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,
-  lanes, wave and step ids leave README and `triage/README.md`; `CONTRIBUTING.md`, issue
+  lanes, wave and step ids leave README; `CONTRIBUTING.md`, issue
   templates, a code of conduct (the governance docs live under `docs/dev/`).
 - [ ] **V2** Zenodo archive and a citable DOI (`CITATION.cff`), now (the maintainer links
   the repository on Zenodo once; each release then gets a DOI); the JOSS entry and the RULES 6.9

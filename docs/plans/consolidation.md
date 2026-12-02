@@ -16,8 +16,10 @@ knows every demo and every test layer, and a CI that answers in minutes.
 - **Nothing is deleted before the maintainer's pass.** He decides himself which demos and
   which features stay. This document lists candidates, recommendations and drafts, not
   decisions: "delete", "move" and "reduce" name what the maintainer may choose, not what an
-  agent does. `triage/demos/` (71 scripts) and `triage/example_minimal/` (7; 11 more
-  are in `examples/` since 2026-11-28) wait for it.
+  agent does. The pass is under way (2026-12-02): the demos are sorted (the kept set in `examples/`, the
+  others in the teaching repository or the workbench, the holding folder `triage/` gone);
+  two candidates in `examples/triage/` and `experimental/` wait for it. The `triage/` paths
+  below are those the scripts had when each table was drawn.
 - **The value-iteration animations stay** (`animate_cost_to_go`, `animate_control_law`): they
   are used in class, whatever the demo set. They are in no candidate row. The sweep history
   they replay (`record_history=True`, `record.history`) is not separately removable: the

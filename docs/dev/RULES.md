@@ -569,7 +569,7 @@ concrete formatting, ordered by the cost of being wrong:
   missing `__str__` or `plot_*`, in the agent's plotting lane — and only then a demo cell.
 - **6.2 No test harness code in demos:** Never add test environment branches (`if CI: ...`),
   smoke env vars (`MINILINK_NOTEBOOK_SMOKE`), mock flags, or headless switches inside
-  `examples/`, `tutorials/` or `triage/demos/`. Test runners adapt
+  `examples/` or `tutorials/`. Test runners adapt
   from the outside (`MPLBACKEND=Agg`, timeouts, optional-dep skips). Falling back when
   an optional package is missing (Ipopt → SciPy) is user UX, not a test hook.
 - **6.3 Tests only when justified.** Write tests for stable public APIs, TRL milestones,
@@ -640,7 +640,7 @@ concrete formatting, ordered by the cost of being wrong:
   out in a few lines, then shows the one-line tool doing the same and agreeing with it; every other
   demo and notebook uses the tool. One place per mechanism, named in the doc that owns the tool
   (the closing PID example,
-  `triage/demos/compile/pid_autotuning_jax.py`, for gradient descent).
+  `examples/pendulum_pid_autotuning.py`, for gradient descent).
 - **6.16 A demo's numbers: a few knobs on top, the rest where the story needs them.** A demo
   reads like a worked example: sections in the order a textbook builds it (the world, the
   plant, its start, the law, the loop, the run, the look), each a title comment (a sentence
@@ -705,7 +705,7 @@ concrete formatting, ordered by the cost of being wrong:
   neighborhood; change only what the task requires.
 - **7.6 Cross-link sparingly.** Every link is a maintenance edge: renames and section
   moves break them (`tests/unittest/test_repo_contract.py` checks the links of the
-  governance documents, `README.md`, the `triage/`, `tests/` and
+  governance documents, `README.md`, the `tests/` and
   `benchmarks/` READMEs, and `docs/plans/`). Link on first mention
   only, and only when the reader must open the target to act. Otherwise name the document in
   plain text. Documents meant to be read top to bottom (principle lists, the
