@@ -55,8 +55,8 @@ as the maintainer would and logged in the run's record.
 | Catalog hygiene | S64 | v0.5 | the per-plant clean-ups and the parameter keys |
 | Traceable linear analysis | S73 | v0.5 (any time) | `poles`, `frequency_response`, `margins` through the array module, and the sensitivity peaks |
 | Native solvers beyond the proof of concept | — | v0.5 | their shape (native-optimizers.md) |
-| The examples tree; where the projects live | K5 | v0.4 | the target tree is agreed (repository-structure.md §4.1, 2026-11-26); no `advanced/`, the advanced examples to the teaching repository; the demo split is open (§4.4, §5) |
-| The teaching repository's switch to 0.4.0 | K6 | v0.4 (after the fall term) | pin every notebook on `0.4.0`, move the course notes' links |
+| The examples tree; where the projects live | K5 | v0.9 | the target tree is agreed (repository-structure.md §4.1, 2026-11-26); no `advanced/`, the advanced examples to the teaching repository; the demo split is open (§4.4, §5) |
+| The teaching repository's switch to 0.4.0 | K6 | v0.9 (after the fall term) | pin every notebook on `0.4.0`, move the course notes' links |
 | The glyph rename | S30 | v0.9 | `SphereGlyph` / `BoxGlyph`, two public names |
 | The frozen surface | V3 | v0.9 | the names the v1.0 freeze covers |
 | The deprecation policy | V4 | v0.9 | how a name changes after v1.0 (the question is in QUESTIONS.md) |
@@ -76,7 +76,7 @@ as the maintainer would and logged in the run's record.
 
 ## 1. v0.4 — the clean surface
 
-**Next, in order** (as of 2026-11-18). One rule orders v0.4: what changes a public name or a
+**Next, in order** (as of 2026-12-02). One rule orders v0.4: what changes a public name or a
 behaviour lands first, so the demos, notebooks and tests are redrafted once, on the settled
 surface, and the student-facing numbers are re-pinned once, at the release. Additive work that
 breaks nothing goes last and may follow the tag.
@@ -87,14 +87,15 @@ rulings of the API settlement are built later, each in its row: the pendulum's p
 default (§1.10), the root list (§1.13), the path-tracking laws on the plant (§2) and the
 mechanical names (S32, §2). What is left:
 
-5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The next step is the
-   maintainer's own pass over which demos and features stay; **no feature is deleted before
+5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
+   pass over which demos and features stay is under way (a first set of 11 scripts in
+   `examples/`, the rest waiting in `triage/`); **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
    The small rows of §1.1, §1.2, §1.7 and §1.11 are independent and run beside it; one that
    renames a public name lands before the redraft. The scoring layer (§1.6, ruled 2026-12-01)
-   is the largest of them: it breaks names, so it is built first, from `dev-alex`.
+   is the largest of them: it breaks names, so it lands first (built, in review, PR #148).
 6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
    the new names, the PR from `dev` to `main`, `0.4.0`.
 7. **The faces and the MPC protocol** (§1.8, plans as policies, change 3; ruled): additive (no
@@ -134,15 +135,15 @@ mechanical names (S32, §2). What is left:
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
-- [ ] **One home for each shared number** (A6; landed on `dev-alex`, d25c7ea7): a part two
+- [ ] **One home for each shared number** (A6; merged into `dev`, PR #147): a part two
   holders hold (a field's system that is the plant, a track a law and a cost read) is one
   dict at every path, in the live objects and every tool's tree (`ParamTree`), so every
   path to a number is that number; [shared-parameters.md](shared-parameters.md). The
-  review's fourteen rows (A6.1–A6.14) and six review rounds landed on `dev-alex`. Done
-  when it merges into `dev`, after the checks the review run left: the slow tests
-  (`pytest --runslow -m slow`), the demo-check bridge with the flagship demos, the notebook
-  sweep and the workbench supervisor scripts (the five tests the examples move had left
-  failing pass again: the allowlists and the links follow the scripts to `examples/`).
+  review's fourteen rows (A6.1–A6.14) and six review rounds are in `dev`, and its last two
+  rulings (`planner.params` a copy, the whole path in every refusal) are in review with the
+  scoring layer (§1.6, PR #148), on whose branch the checks the review run left pass: the
+  slow tests, the demo-check bridge with the flagship demos, the tutorial notebooks and the
+  workbench supervisor scripts. Done when PR #148 merges; `shared-parameters.md` leaves then.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
@@ -180,8 +181,7 @@ No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure
 
 Design, ruled 2026-12-01: [problem-compile-layer.md](problem-compile-layer.md).
 
-- [ ] **The scoring layer on its two layers** (built, in review on
-  `claude/nice-lovelace-3kd8py`; left: the maintainer's review of the README's fourth
+- [ ] **The scoring layer on its two layers** (built, in review, PR #148; left: the maintainer's review of the README's fourth
   section, then the merge): the problem's verbs return records and its
   compiled form is only pure functions of one tree, as a system's and a planner's are. In
   plain words: the random draws become a tree the caller holds
@@ -209,7 +209,7 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
 - [ ] **A demo: an MPC's hyperparameter tuned by minilink's native methods** (an input to the
   maintainer's pass over the demos, §1.12, which decides whether the kept set has it and
   on which planner and plant): a script that tunes an MPC (or MPPI) hyperparameter on a closed
-  loop richer than the pendulum of `examples/demos/compile/native_mpc_tuning.py` (which tunes a
+  loop richer than the pendulum of `triage/demos/compile/native_mpc_tuning.py` (which tunes a
   native planner's cost weights by gradient), through the evaluator's program
   (`problem.program(mpc % dt, wrt, bounds=, n_trials=)`) and minilink's own
   optimizers, no external solver needed. The first attempt (the MPPI temperature on the dynamic
@@ -285,7 +285,7 @@ stay, the maintainer uses them in class.
 The inputs of the pass, none of them a decision: [consolidation.md](consolidation.md) (the
 draft demo set, one recommendation per area of the repository, the candidates behind the kept
 surface, the test layers' options) and the draft scripts of
-`examples/demos_proposed_minimal/`. The order and the size orientations are ROADMAP §5.4's.
+`triage/example_minimal/`. The order and the size orientations are ROADMAP §5.4's.
 
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the maintainer sorts `examples/` (the demos and the projects) and
@@ -294,12 +294,12 @@ surface, the test layers' options) and the draft scripts of
   decides; the demo set (MS-D4) is his. The core is then cut one decision of his at a time, by
   what no kept example and no course notebook uses, with the tests still in place; once the
   demos are what he wants, the test infrastructure is rebuilt around the kept library (the
-  layers' details, MS-D2a–e, decided then). Agents update `examples/README.md`'s map and the
+  layers' details, MS-D2a–e, decided then). Agents update `triage/README.md`'s map and the
   demo checks after each of his changes. Decided with the kept set:
   - a demo of tabular Q-learning on the pendulum grid beside value iteration, converging toward
     the DP cost-to-go (GRO860's RL row) **[ask — student-facing]**;
   - the MPC hyperparameter-tuning demo (§1.7);
-  - the cart-pole RL demo's budget **[ask]** (`examples/demos/rl/cartpole_swing_up_rl.py`): the
+  - the cart-pole RL demo's budget **[ask]** (`triage/demos/rl/cartpole_swing_up_rl.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
     `evaluate(n_trials=100, key=1)` and its 10 s run from hanging; success = upright
@@ -400,7 +400,7 @@ workboard.
   every name they import or call, for the maintainer's review). Left, the gate: every tool
   a lab uses has one public teaching name, frozen for the term, each with a docstring, a demo
   and the teaching-surface test (ROADMAP §2's soft rule). Done when `test_teaching_surface.py`
-  pins the list, each name has a demo under `examples/demos/`, and no GMC714 lab needs a deep
+  pins the list, each name has a demo under `triage/demos/`, and no GMC714 lab needs a deep
   import.
 
 - [ ] **The mechanical hierarchy and the car models' base, reviewed** **[maintainer]**
@@ -414,7 +414,7 @@ workboard.
   `actuators=`, a count. The proposal on the table:
   `GeneralizedMechanicalSystem` a child of `MechanicalSystem` beside `Manipulator`; `H` the one
   mass-matrix name (`M` renamed in the class, the boat, the plane, `DynamicBicycle.M` read by
-  the racecar and `BicycleDynRate`, and `examples/projects/car_trajopt`'s ladder); `qv2x` /
+  the racecar and `BicycleDynRate`, and `triage/projects/car_trajopt`'s ladder); `qv2x` /
   `x2qv` aligned; the model-based controllers accepting every mechanical plant; `DynamicBicycle`
   on the generalized child (scan: dynamics#5), although its named ports and its subclasses'
   extra states do not fit `[q; v]` (the reviewers' recommendation: the rename only; the car
@@ -436,13 +436,6 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
   tabular RL, the policy evaluation and `Comparison` (`jmax` on the DP plots, `vmax` on the
   grid's and the animations' today), with the clipping it implies (scan: planning#3,
   examples#5); the operators' named forms exported together (scan: core#9).
-- [ ] **Profile the animation frames** (any time, agent; in review on `dev-faster-meshcat`):
-  `Animator.build_frames` took 22 s on the Stanley lap, 40 s on the kinematic MPC racecar and
-  120 s on MPPI (335 frames, a cloud container, 2026-11-18), before either playback. A diagram
-  rebuilt every subsystem's skin on each frame; it now gives its subsystems' kinematic
-  geometry once (`get_kinematic_geometry`) and their per-frame geometry alone
-  (`get_dynamic_geometry`): 0.7 s, 0.3 s and 3 s on the same three (a cloud container,
-  2026-11-24, one run each).
 
 ### Wave B — GRO501, the carry-over (0.2.0 shipped)
 
@@ -514,19 +507,19 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
   `Evaluation` record's `plot_cost` / `plot_trajectories`, `Comparison.plot_cost`, and the
   per-trial `keys` for a replay.
 - [ ] **The flatness ratchet** (D1.2) in `test_teaching_imports.py`: no top-level `def` or
-  utility class in `examples/demos/` (26 files hold one today), no notebook cell mixing an API
+  utility class in `triage/demos/` (26 files hold one today), no notebook cell mixing an API
   call with matplotlib code; today's offenders allowlisted, the list shrinking with D1.3.
   Also: teaching code stops rebinding `sys` (scan: examples#7); one owner for the
   teaching-facade list the two teaching tests share (scan: tests-ci#7).
 - [ ] **The sweep** (D1.3), one file per step, maintainer reviews each diff **[ask per file]**:
-  the showcase (`examples/tutorial/showcase_minilink.ipynb`, awaiting review), then the
+  the showcase (`triage/tutorial/showcase_minilink.ipynb`, awaiting review), then the
   non-clean demos the pass keeps, then the tutorial notebooks. Done when the D1.2 allowlist is
   empty and the notebook checks pass.
   Also: the facade gaps the import allowlist records closed
   (`tests/unittest/teaching_import_allowlist.txt`; scan: examples#13).
 - [ ] **The planning demos on the solution verbs** (D1.4) **[ask]**: the planning demos the
   pass keeps run on `problem.compare(...)` and the solution's plots (as
-  `demos_proposed_minimal/pendulum_every_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
+  `examples/pendulum_compare_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
   Also: the Simulator under RULES 2.4, which keeps `last_traj` and `last_solve_time_s`
   besides the `sys.traj` shortcut (the maintainer held it, 2026-11-04); its `last_debug`
   stays a diagnostic.
@@ -558,10 +551,6 @@ wait for his pass over the demos and features (§1.12):
   (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises: the
   root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
   leaves its root cannot be scored").
-- [ ] **The NumPy-against-JAX draw tests compare to the last digit** (in review on
-  `dev-faster-meshcat`): on NumPy 2.5 with JAX 0.12 the standard normal differs by one unit
-  in the last place (`log` and `cos` round differently). The three tests compare the normals
-  to `rtol=1e-14`, the bits stay exact, and `standard_normal` and `CounterKey` say so.
 - [ ] **The basin plot on NumPy** (KNOWN_ISSUES, Tooling; agent lane): without JAX,
   `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
   ten minutes. A coarser plane on NumPy, or one vectorized NumPy rollout over the plane. Its
@@ -629,7 +618,7 @@ wait for his pass over the demos and features (§1.12):
   across `test.yml`, `tests/run/_common.py` and the tests/README Agent table (scan:
   tests-ci#4); the subprocess demo-check tests behind a marker; wall-clock claims out of
   unit tests; unit tests stop importing
-  `examples/projects` and `benchmarks/systems`; one both-backends test
+  `triage/projects` and `benchmarks/systems`; one both-backends test
   over every control law, the catalog with perturbed `params`, and the `params.sets`
   scoring parity.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
@@ -677,27 +666,16 @@ pillar names it.
   baselines `cmp` and `test_planning_solution.py`, `test_rl_tabular.py` and
   `test_rl_planner.py` pass.
 
-- [ ] **Input sets intersect** (in review on `claude/minilink-proto-workbench-c2db1o`, with
-  `OutputField`, `least_margins`, `resample`, the guarded norm, every dynamic rung's physical
-  ports and every bicycle's `x` port): `InputSet.__and__` and an
-  `IntersectionInputSet`, the mirror of `IntersectionSet` (DESIGN §4, "Sets"): its margin
-  stacks the members' rows (one row and one multiplier per limit, never their minimum), its
-  `bounding_box()` the intersection of the members' boxes, its `params` the members' trees by
-  member key, nested intersections flattened. Today `input_box & field.as_input_set(...)` is
-  a `TypeError`, so a plant whose limits read its inputs (a kinematic car with speed and steer
-  imposed) cannot hold them with its input box in one `U`; trajectory optimization already
-  reads any non-box `U` as margin rows and its `bounding_box()` as bounds. The workbench's
-  dynamic-supervisor prototype holds a local copy (`InputIntersection`, in
-  `prototypes/dynamic_supervisor/minilink_proto/sets.py`) written as this mirror: move it here, then delete
-  the local one. **Once this branch is in `dev`,** the workbench's
-  `prototypes/dynamic_supervisor/minilink_proto/` can be deleted and the prototype import
-  minilink instead (`least_margins`, `OutputField`, `resample`, `from_waypoints`, `&` on its
-  input sets; `OffRoadBicycle` its numbers and look on `DrivetrainBicycle`, whose `ltr`, `h_cg`,
-  `track` and lifted body it then inherits; `OffRoadKinematicBicycle` keeps its own load
-  transfer). A scratch copy so ported ran every demo but the MPC lap to the original's last
-  digit. The switch is done on the workbench side, not from a minilink session. Done when `car.input_box & a.as_input_set(...) & b.as_input_set(...)` builds a
-  `PlanningProblem` that `evaluate` and direct collocation accept, with a test beside
-  `IntersectionSet`'s.
+- [ ] **The workbench's prototype on minilink's own input sets** (workbench side, not from a
+  minilink session): `InputSet.__and__` and `IntersectionInputSet` are in `dev` (DESIGN §4,
+  "Sets"), with `OutputField`, `least_margins`, `resample` and every bicycle's `x` port, so
+  the workbench's `prototypes/dynamic_supervisor/minilink_proto/` can be deleted and the
+  prototype import minilink instead (`least_margins`, `OutputField`, `resample`,
+  `from_waypoints`, `&` on its input sets; `OffRoadBicycle` its numbers and look on
+  `DrivetrainBicycle`, whose `ltr`, `h_cg`, `track` and lifted body it then inherits;
+  `OffRoadKinematicBicycle` keeps its own load transfer). A scratch copy so ported ran every
+  demo but the MPC lap to the original's last digit. Done when the prototype imports
+  minilink and its local copy is gone.
 
 **Workspace geometry.** Design: [geometry-module.md](geometry-module.md). Baselines first, as
 each plan states.
@@ -822,7 +800,7 @@ terms; the v1.0 rows after two cohorts.
   top level, `examples/` the showcase plus `games/`, `benchmarks/` split into
   `automatic/` and `manual/`. No `advanced/` folder: the examples outside the showcase go to the
   teaching repository as notebooks (ruled 2026-11-26). The material waits in `triage/` (§4.3
-  there), the target folders empty beside it. Open: the split of the demo set, the
+  there); `examples/` holds a first set of 11 scripts, `tutorials/` is still empty. Open: the split of the demo set, the
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
@@ -904,13 +882,13 @@ terms; the v1.0 rows after two cohorts.
 - [ ] **The classic first plants** (S71): DC motor, tank / thermal first-order-plus-delay
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
   catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
-  one-line demo in `examples/demos/dynamics/`.
+  one-line demo in `triage/demos/dynamics/`.
 - C4 (identification, trajectory generation) is a v0.5 row (§4), as V1's program export with
   a data cost; it moves here only if v0.5 does not land it.
 
 ### v0.9 — the reference site
 
-- [ ] **The docs site as a guide** (V7): myst-nb (or nbsphinx) renders `examples/tutorial/`
+- [ ] **The docs site as a guide** (V7): myst-nb (or nbsphinx) renders `triage/tutorial/`
   from stored outputs; a plant gallery (one image per catalog plant from
   `docs/make_assets.py`); a concept page (System, composition, tools as verbs). Done when
   the Sphinx `-W` build on `docs.yml` publishes all three.
@@ -926,7 +904,7 @@ terms; the v1.0 rows after two cohorts.
   and robotics first; a "For instructors" page (pin a version, Colab, adapt a lab, report a
   bug).
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,
-  lanes, wave and step ids leave README and `examples/README.md`; `CONTRIBUTING.md`, issue
+  lanes, wave and step ids leave README and `triage/README.md`; `CONTRIBUTING.md`, issue
   templates, a code of conduct (the governance docs live under `docs/dev/`).
 - [ ] **V2** Zenodo archive and a citable DOI (`CITATION.cff`), now (the maintainer links
   the repository on Zenodo once; each release then gets a DOI); the JOSS entry and the RULES 6.9
@@ -1004,7 +982,7 @@ One line each; open a plan doc only when a design needs a writeup.
   `u + d` as the plant's command, a known limit).
 - Vehicle view ports (`pose` / `bodyvel` on `DynamicBicycle` for impedance / PID).
 - **[ask]** Simon's curve speed scaler in the path-tracking project: `PathTracking` in
-  `examples/projects/pathtracking/bicycle_los_v2/path_tracking.py` holds `vx_ref` constant;
+  `triage/projects/pathtracking/bicycle_los_v2/path_tracking.py` holds `vx_ref` constant;
   Simon's LOS caps it by the heading change ahead along the path (the weighted sum of
   `|Δψ|` over a look-ahead window, mapped to a speed limit through lookup tables). Source:
   PR #99, `minilink/control/guidance_los_coupled.py` (`compute_curve_demand_norm`,

@@ -1,10 +1,9 @@
 # The README and the showcase notebook: one story
 
-The README and `examples/tutorial/showcase_minilink.ipynb` tell the same story, beat for beat,
+The README and `triage/tutorial/showcase_minilink.ipynb` tell the same story, beat for beat,
 on the same pendulum and with the same names: the README one short snippet per beat, the
 notebook the runnable long version. This doc holds the story as ruled and what is left to draft;
-the README's public face (TODO V10) and its two broken examples (KNOWN_ISSUES, "The README's
-examples") are decided here.
+the README's public face (TODO V10) is decided here.
 
 ## The spine (ruled 2026-11-20)
 
@@ -70,3 +69,5 @@ training most of it.
   the merge to `main` and the `0.4.0` tag (TODO §1.10).
 
 - The comparison table, in both, re-run when the pendulum's point-mass default lands (TODO §1.10).
+- The README's fourth section on the scoring layer's names (the draws a tree, `J.realize`):
+  the diff is drafted with PR #148 and waits for the maintainer.
