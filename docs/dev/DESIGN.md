@@ -1157,7 +1157,7 @@ constants. The frozen form earns its keep: with the tree as an argument a 1000-s
 (29), because XLA folds the parameter-only algebra out of the scan body. A value sweep on one
 held tool compiles the parametric form once (`sim.solve(params=p)`). A tool built inside a
 planner's solve reads the problem's numbers at that solve (`evaluator.call_params()`, once per
-solve, never per call). A convenience call (`compute_trajectory`, `problem.compile`,
+solve, never per call). A convenience call (`compute_trajectory`, `problem.evaluate`,
 `closed_loop`) compiles each time, so it sees every edit; speed is a tool held by the user
 (`Simulator(sys, backend="jax")`, `J = problem.compile(ctl)`, `planner.compile()`), built
 once and run many times (no cache, no hidden registry). The `jit` sits at the outermost pure
@@ -1405,8 +1405,7 @@ solve's wall time, `solve_time_s`, measured at the user's verb (the sweeps, the 
 optimizer's backend solve, the training; `None` on a compiled face's solve, which has no wall
 clock; the neural learner's `train_time_s` beside it counts every training of the planner);
 the solution's `family` names the method; the LQR's `RiccatiRecord` ends its `str` with "U ignored" when the problem's `U`
-bounds the command, since the Riccati law never reads `U` (LQR never
-warns)); the
+bounds the command, since the Riccati law never reads `U` (the LQR does not warn about `U`)); the
 `trajectory`, one meaning: the plan an open-loop planner computed, `None` for a
 feedback law; the
 `cost_to_go`, always a `Field` or `None` (a `GridField` for value iteration and
@@ -1434,7 +1433,7 @@ the problem's box, one colour scale from its inputs), `plot_cost_to_go` (the fie
 the box, anchored at the goal; its colour scale topped by the field's value past its grid,
 the failure cost, when it has one), both on one written-out keyword set
 (`*, x_axis=, y_axis=, [u_axis=,] anchor=, bounds=, grid_shape=, t=, [jmax=,] is_3d=,
-trajectory=, title=, ax=, renderer=, show=`) that the planners repeat as a thin call to
+trajectory=, title=, figsize=, renderer=, show=, ax=`) that the planners repeat as a thin call to
 their latest solution (value iteration adds only `field=`, another table of its grid), a
 grid planner's table drawn on the grid's own nodes unless the call asks for another mesh;
 these plots, like every plot, return a `PlotResult` and the animations an
@@ -1637,7 +1636,7 @@ loop, the cost or a set does not trace. `J.program(wrt, bounds, params=)` lowers
 `MathematicalProgram` over the leaves `wrt` (dotted paths, `"controller.Kp"`) at the tree
 `params`, its draws fixed in the program: the objective `J(p)`, its reverse-mode gradient on
 JAX, the per-run feasibility margin as a row when `X` or `U` is bounded and the
-reachability margin when `Xf` is set; a leaf with a run axis is not tuned, and a cost
+reachability margin when `Xf` is set; a leaf with a run axis is refused in `wrt`, and a cost
 number with one is refused where the failure is charged (its bound is one per run). The program
 holds its start, `program.z0`, and its read-back, `program.unpack(z)`: the run's whole tree
 at `z`, one run's, so an entry assigns to its object (`pid.params = tuned["controller"]`)
@@ -1732,7 +1731,7 @@ scores its `Trajectory` (the cost `J`, and the margin `m` of the run to the sets
 when it leaves one), and returns the objective with its `Evaluation`; `J.evaluate(θ)` alone
 evaluates a solution. Tuning is an optional export: `J.program(wrt)` minimizes the objective
 over the chosen leaves of `θ` (dotted paths such as `"controller.Kp"`) with `m ≥ 0` as its
-rows, and the optimizer writes the tuned leaves back into `θ`. On a stochastic problem the
+rows, and `program.unpack(z)` gives the tree at the tuned leaves. On a stochastic problem the
 noise's seed is a leaf of `θ` like any other, and so are the distributions' own parameters;
 the draws `ωᵢ` (starts, drawn parameters, block seeds) are realized from one key, the `n` runs
 go in one `vmap`, and the criterion `C` reduces their `Jᵢ`.
@@ -1932,7 +1931,7 @@ Euler by default (`x_next = x + f(x,u,t)·dt`; the grid's `solver="rk4"` otherwi
 step `dt` lives on the grid, not on `System`), and the backup's stage cost is the model's
 `c = ∫₀^dt e^{−ρτ} g dτ` integrated by the same scheme (`g·dt` to the last bit under Euler),
 the discount the model's `γ` and the failure cost its rule; a `StepPlanningProblem` (a grid world)
-solves on its own step and stage cost, its grid needing no `dt`. `DynamicProgrammingPlanner` runs value iteration backward, and the problem's horizon
+solves on its own step and stage cost, its grid built without a step (the planner's `x_grid=` and `u_grid=` need no `dt`). `DynamicProgrammingPlanner` runs value iteration backward, and the problem's horizon
 picks the mode of `solve` (LQR's rule): an infinite one sweeps until the change per sweep
 falls under `tol` (not an error bound on `J`: with `γ < 1` the bound is `γ·tol/(1 − γ)`);
 a finite one (`horizon = T`, `N = steps_of(T, dt)`, or a step problem's `n_steps`) runs
@@ -2128,7 +2127,7 @@ first.show()
 first.save("circuit.pdf")
 ```
 
-**Where a figure is shown.** `show=` takes `None`, `True`, `False`, `"inline"` or
+**Where a figure is shown.** `show=` takes `True`, `False`, `"inline"` or
 `"window"`. One resolver, `resolve_show(show, renderer)` in
 `graphical/common/environment.py`, decides for every plot, animation and diagram
 (`tests/unittest/test_show.py` enumerates its table). `show=True` goes to:
@@ -2187,13 +2186,13 @@ An animation or a live scene builds the system's kinematic geometry once, when i
 each frame. The kinematic geometry is drawn first, the per-frame geometry over it.
 In a flat matplotlib view the grid and the ticks lie under every shape.
 
-The live paths (`game`, `RealtimeSimulator`, the evaluator's `live_plot`, `LiveSearchPlot`,
+The live paths (`game`, `RealtimeSimulator`, the tuning program's `live_plot(J, program)`, `LiveSearchPlot`,
 the trajectory-optimization live plot) are sessions, not records: they draw as they run and
 take `renderer=` or `ax=` where they draw into a figure.
 
 **Diagrams.** `plot_diagram(sys, *, show=True, expand=True)` lays the blocks out with
-Graphviz and returns `PlotResult(renderer="graphviz", figure=<Digraph>)` (`axes` and `spec`
-`None`); a graph takes no `renderer=` or `ax=`. Shown at the call: inline SVG in a notebook,
+Graphviz and returns `PlotResult(renderer="graphviz", figure=<Digraph>)` (`spec` is `None`,
+and `axes` holds nothing and says so by name); a graph takes no `renderer=` or `ax=`. Shown at the call: inline SVG in a notebook,
 elsewhere the vector PDF in the system viewer (written to a per-user temp folder, named by
 the diagram and a short hash of its source). `.save("loop.svg")` writes the format of the
 extension (`.pdf`, `.svg`, `.png`; a PDF without one). Without Graphviz the diagram is
