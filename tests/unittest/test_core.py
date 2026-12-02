@@ -304,6 +304,14 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
         measured = P(ports="reference").rename_ports(y="y_meas")
         self.assertEqual(measured.outputs["u"].dependencies, ("r", "y_meas"))
 
+    def test_a_controller_with_a_renamed_reference_computes_the_same_law(self):
+        plain = P(2.0, ports="reference")
+        renamed = P(2.0, ports="reference").rename_ports(r="x_ref", y="x", u="v_ref")
+        u = np.array([3.0, 1.0])
+        # u = Kp (r − y) = 2 (3 − 1)
+        np.testing.assert_allclose(renamed.ctl(renamed.x0, u), plain.ctl(plain.x0, u))
+        np.testing.assert_allclose(renamed.ctl(renamed.x0, u), [4.0])
+
     def test_rename_ports_refuses_a_silent_mistake(self):
         with self.assertRaisesRegex(ValueError, "has no port 'z'"):
             Integrator().rename_ports(z="u")

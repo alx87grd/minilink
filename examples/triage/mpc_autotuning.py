@@ -41,6 +41,7 @@ mpc = ModelPredictiveController(planner, delay=True)
 pe = problem.compile(mpc % DT, substeps=1, backend="jax")
 start = pe.params
 print(pe.evaluate(start))
+before = pe.trajectory(start)
 
 # The tuning program over the plan's weights, solved by the class default (L-BFGS)
 wrt = ["controller.solve.cost.Q", "controller.solve.cost.R"]
@@ -48,7 +49,9 @@ program = pe.program(wrt, params=start)
 best = Optimizer(program, method="auto").solve()
 print(best)
 
-# The tuned loop, judged and drawn
+# The tuned loop, judged; the pendulum's state and its torque, before and after
 tuned = program.unpack(best.z)
 print(pe.evaluate(tuned))
-pe.loop.plot_trajectory(pe.trajectory(tuned))
+after = pe.trajectory(tuned)
+plant.plot_trajectory(before.of("plant"), title="Before tuning")
+plant.plot_trajectory(after.of("plant"), title="After tuning")

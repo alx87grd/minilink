@@ -259,7 +259,8 @@ class ErrorDriven:
         if self.port_layout == "error":
             return u
 
-        p = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        p = next(iter(self.inputs.values())).dim
 
         r = u[:p]
         y = u[p:]

@@ -8,7 +8,8 @@
   },
   "tutorials/basics/01_minilink.ipynb": {
     "requires": [
-      "plotly"
+      "plotly",
+      "meshcat"
     ]
   },
   "tutorials/basics/03_plan_and_sample.ipynb": {
