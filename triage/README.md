@@ -2,9 +2,11 @@
 
 The examples, tutorials and projects of the clean-up, waiting to be sorted into the target
 tree ([docs/plans/repository-structure.md](../docs/plans/repository-structure.md) §4):
-`tutorials/`, `examples/` (the showcase) and `examples/games/` here; the teaching repository
+`tutorials/` and `examples/` (the showcase, its games in `examples/games/`) here, of which
+`examples/` holds a first set of 11 scripts; the teaching repository
 for an advanced example a course uses, as a notebook; workbench, unsupported; or deletion.
-CI runs every file here from its triage path until it leaves. Below, the map these folders
+CI runs `demos/`, `example_minimal/` and `tutorial/` from their triage paths until they
+leave (`projects/` and `rrt_star_obstacles.py` are not swept). Below, the map these folders
 had under `examples/`.
 
 ## The map before the clean-up
@@ -29,9 +31,10 @@ examples/
   projects/<name>/             # Multi-file applications (pathtracking, car_trajopt, mpc)
 ```
 
-The curated demo set lives outside `examples/`, in the top-level
-[`triage/example_minimal/`](../triage/example_minimal/): one script per story (the pendulum and cart-pole
-from analysis to planning, the racecar's MPC and MPPI, the UR5, the games in `game_mode/`).
+The kept set is [`examples/`](../examples/), one script per story (the pendulum and
+cart-pole from analysis to planning, the racecar's MPC and MPPI, the UR5, the drone, a game).
+[`triage/example_minimal/`](../triage/example_minimal/) holds what is left of the draft set:
+the signal blocks, two value-iteration scripts, one racecar MPC and the games in `game_mode/`.
 
 Single-file prototypes, engine checks and scratch live outside `examples/`, in the top-level
 [`experimental/`](../experimental/) folder: the experimental tier, never cited by a course,
@@ -43,11 +46,11 @@ The course and topic notebooks live in their own repository,
 | Folder | Lane | When to use |
 | --- | --- | --- |
 | [`tutorial/`](tutorial/) | teaching, smoked | Learn **minilink** — numbered API notebooks + the showcase |
-| [`../triage/example_minimal/`](../triage/example_minimal/) | teaching, nightly sweep | The curated demo set; outside `examples/` |
+| [`../triage/example_minimal/`](../triage/example_minimal/) | teaching, nightly sweep | What is left of the draft set; the kept scripts are in `examples/` |
 | [`demos/<chapter>/`](demos/) | teaching, nightly sweep | Canonical single-file demo (incl. pedagogical compares) |
 | [`demos/udes_racecar/`](demos/udes_racecar/) | teaching, nightly | 1/10 racecar plant folder (MPC on the kinematic and dynamic models; pure pursuit, Stanley, line of sight and their comparison on the dynamic model) |
 | [`projects/<name>/`](projects/) | research | Multi-file experiment — outside release contract, repo-only |
-| [`../experimental/<topic>/`](../experimental/) | experimental tier | Non-core single files, scenario sprawl, WIP; `scratch/` for personal checks; outside `examples/` |
+| [`../experimental/<topic>/`](../experimental/) | experimental tier | Non-core single files, scenario sprawl, WIP; outside `examples/` |
 
 **Notebook names**
 
@@ -57,7 +60,7 @@ Tutorial: `NN_<topic>.ipynb` and `showcase_minilink.ipynb`.
 **Next** link to its numbered successor; the showcase is self-contained; demos and projects
 link no notebook.
 
-**Promotion:** `experimental/scratch/` → `experimental/<topic>/` → `demos/<chapter>/`
+**Promotion:** `experimental/<topic>/` → `demos/<chapter>/`
 (single-file) **or** `projects/<name>/` (multi-file) → optional notebook in the teaching
 repository → README / `tutorial` only if core-tool canonical.
 
@@ -134,7 +137,7 @@ above); the research lane sits apart.
 | Analysis | [`../examples/pendulum_classical_control.py`](../examples/pendulum_classical_control.py) (equilibrium, linearization, transfer function, root locus, Bode, margins, region of attraction) | [frequency_response](https://github.com/alx87grd/teaching/blob/main/control/frequency_response.ipynb) (Bode, margins, Nyquist, root locus, step response) |
 | Simulation | [`demos/graphical/`](demos/graphical/) | |
 | Hybrid / step | [`demos/hybrid/`](demos/hybrid/), [`demos/mpc/`](demos/mpc/) | [`projects/mpc/`](projects/mpc/) (spatial MPC stack, dual-rate `mpc_dual_rate.py`), [`projects/car_trajopt/`](projects/car_trajopt/), [`projects/pathtracking/`](projects/pathtracking/) |
-| Compile / autodiff | [`demos/compile/`](demos/compile/) (`pid_autotuning_jax.py`: a PID tuned by a hand gradient loop through a JAX rollout, drawn live by `pe.live_plot`; `pid_autotuning_native.py`: the same PID tuned by the pipeline, problem → `problem.compile` → `pe.program` → `Optimizer` (native gradient descent, then L-BFGS), with the live plot; `cartpole_rollout_gradients.py`, `neural_controller_jax.py`, `params_gradient.py`: a loss through a rollout, a batch of closed loops or the equation error, wrapped in a `MathematicalProgram` and solved by `Optimizer`; `digital_pid_tuning.py`: the same pipeline on a digital PID, `problem.compile(pid % dt)`; `multi_rate_computer.py`: a 100 Hz filter and a 10 Hz gain on a continuous plant, one sampled loop; `differentiable_double_loop.py`: the core in one script, a neural inner loop on the pendulum and an MPC around it solved by five Adam steps a tick, the whole double loop one pure JAX function: one gradient over a plant parameter, a network weight and an MPC weight, their co-design by `Optimizer`, and the Bode plot of the closed loop in `z`, network and solver included; `native_mpc_tuning.py`: an MPC on a native fixed-iteration planner, its closed loop compiled once and its plan's weights tuned by L-BFGS through it; `terminal_field_mpc.py`: a three-period MPC on the inverted pendulum ended by the LQR value, `QuadraticField(x̄, S).as_terminal_cost()`, against the same MPC without it; `grid_world_step_problem.py`: a grid world as a `StepPlanningProblem` (a native step system, a cost per tick) solved by value iteration on its transition; `lqg_monte_carlo.py`: an LQG loop with a white noise on the torque and a datasheet sensor, its Monte Carlo mean against the covariance prediction) | [cartpole_rollout_gradients](https://github.com/alx87grd/teaching/blob/main/optimal_control/cartpole_rollout_gradients.ipynb) |
+| Compile / autodiff | [`demos/compile/`](demos/compile/) (`pid_autotuning_jax.py`: a PID tuned by a hand gradient loop through a JAX rollout, drawn live by `live_plot(pe, program)`; `pid_autotuning_native.py`: the same PID tuned by the pipeline, problem → `problem.compile` → `pe.program` → `Optimizer` (native gradient descent, then L-BFGS), with the live plot; `cartpole_rollout_gradients.py`, `neural_controller_jax.py`, `params_gradient.py`: a loss through a rollout, a batch of closed loops or the equation error, wrapped in a `MathematicalProgram` and solved by `Optimizer`; `digital_pid_tuning.py`: the same pipeline on a digital PID, `problem.compile(pid % dt)`; `multi_rate_computer.py`: a 100 Hz filter and a 10 Hz gain on a continuous plant, one sampled loop; `differentiable_double_loop.py`: the core in one script, a neural inner loop on the pendulum and an MPC around it solved by five Adam steps a tick, the whole double loop one pure JAX function: one gradient over a plant parameter, a network weight and an MPC weight, their co-design by `Optimizer`, and the Bode plot of the closed loop in `z`, network and solver included; `native_mpc_tuning.py`: an MPC on a native fixed-iteration planner, its closed loop compiled once and its plan's weights tuned by L-BFGS through it; `terminal_field_mpc.py`: a three-period MPC on the inverted pendulum ended by the LQR value, `QuadraticField(x̄, S).as_terminal_cost()`, against the same MPC without it; `grid_world_step_problem.py`: a grid world as a `StepPlanningProblem` (a native step system, a cost per tick) solved by value iteration on its transition; `lqg_monte_carlo.py`: an LQG loop with a white noise on the torque and a datasheet sensor, its Monte Carlo mean against the covariance prediction) | [cartpole_rollout_gradients](https://github.com/alx87grd/teaching/blob/main/optimal_control/cartpole_rollout_gradients.ipynb) |
 | Optimization | [`demos/optimization/`](demos/optimization/) | |
 | Evaluation | [`demos/evaluation/`](demos/evaluation/) (`evaluate_controller.py`: a controller scored on its problem, one run, Monte Carlo over the problem's draws, two controllers compared on the same draws, the compiled evaluator) | |
 | Planning | [`demos/trajopt/`](demos/trajopt/), [`demos/rrt/`](demos/rrt/), [`../triage/example_minimal/dynamic_programming/`](../triage/example_minimal/dynamic_programming/) | [cost+VI](https://github.com/alx87grd/teaching/blob/main/dynamic_programming/pendulum_value_iteration.ipynb), [VI vs LQR](https://github.com/alx87grd/teaching/blob/main/dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb), [grid world DP](https://github.com/alx87grd/teaching/blob/main/dynamic_programming/grid_world_dynamic_programming.ipynb), [minimum-time VI](https://github.com/alx87grd/teaching/blob/main/dynamic_programming/double_integrator_minimum_time.ipynb), [policy evaluation](https://github.com/alx87grd/teaching/blob/main/dynamic_programming/double_integrator_policy_evaluation.ipynb), [cart-pole LQR](https://github.com/alx87grd/teaching/blob/main/optimal_control/cartpole_lqr.ipynb); [`projects/car_trajopt/`](projects/car_trajopt/), [`projects/pathtracking/`](projects/pathtracking/) |

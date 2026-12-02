@@ -111,7 +111,5 @@ problem = PlanningProblem(
 )
 compensator = lqg(plant, Q, R, Q_n, R_n, x_bar=x_up)
 
-runs = problem.compile(compensator, dt=0.01, backend="jax").evaluate(
-    n_trials=N_TRIALS, key=1
-)
+runs = problem.evaluate(compensator, dt=0.01, backend="jax", n_trials=N_TRIALS, key=1)
 print(runs)

@@ -35,10 +35,11 @@ print(grad["controller"])
 
 # The tuning program over the three gains, solved by the class default (L-BFGS)
 wrt = ["controller.Kp", "controller.Ki", "controller.Kd"]
-best = Optimizer(pe.program(wrt, params=start), method="auto").solve()
+program = pe.program(wrt, params=start)
+best = Optimizer(program, method="auto").solve()
 print(best)
 
 # The tuned loop, judged and drawn
-tuned = pe.unpack(best.z, wrt, params=start)
+tuned = program.unpack(best.z)
 print(pe.evaluate(tuned))
 pe.loop.plot_trajectory(pe.trajectory(tuned))

@@ -44,12 +44,11 @@ loop.plot_diagram()
 wrt = ["plant.plant.m", "plant.controller.b1", "controller.solve.cost.R"]
 start = J.params
 program = J.program(wrt, params=start)
-z0 = J.pack(start, wrt)
 
 # 2. Co-design: the three numbers optimized together
 best = Optimizer(program, method="adam", n_iterations=20).solve()
 print(best)
-tuned = J.unpack(best.z, wrt, params=start)
+tuned = program.unpack(best.z)
 
 # 3. The whole closed loop linearized in z (network and solver included): its Bode
 # plot from the setpoint r to the angle, G(e^{jωΔ})

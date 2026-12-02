@@ -77,7 +77,7 @@ print(best)
 ### Tuned loop
 ########################################################
 
-tuned = J.unpack(best.z, wrt, params=start)
+tuned = math_program.unpack(best.z)
 print(J.evaluate(tuned))
 
 traj = J.trajectory(tuned)

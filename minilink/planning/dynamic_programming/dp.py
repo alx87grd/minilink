@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -20,7 +19,6 @@ from minilink.planning.planner import (
     Planner,
     given_numbers,
     planner_at,
-    planner_evidence,
     require_solution,
 )
 from minilink.planning.plotting import plot_cost_to_go
@@ -169,8 +167,6 @@ class DynamicProgrammingPlanner(Planner):
         self,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose: bool = False,
         record_history: bool = False,
     ) -> PlanningSolution:
@@ -186,10 +182,9 @@ class DynamicProgrammingPlanner(Planner):
         horizon sweeps until the largest change of ``J`` falls under ``tol``
         (a change per sweep, not an error bound on ``J``), or after
         ``max_iterations`` sweeps; its controller is the greedy lookup table and its
-        ``cost_to_go`` the interpolated ``J``. ``evaluate=True``
-        also scores the controller, as it is, over the problem's draws (a
-        continuous problem's integrated on the grid's ``dt``, a step
-        problem's on its model). ``params`` (the complete tree of :attr:`params`, a copy
+        ``cost_to_go`` the interpolated ``J``. The solution carries the grid's
+        ``dt``, the step ``problem.evaluate(solution)`` integrates a continuous
+        problem's loop on. ``params`` (the complete tree of :attr:`params`, a copy
         edited) solves the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`),
         this one unchanged. ``verbose`` prints the table builds and the sweeps;
         ``record_history`` keeps ``(t, J, pi)`` per sweep in the tables, for
@@ -198,10 +193,7 @@ class DynamicProgrammingPlanner(Planner):
         # At another tree: the planner there, its solution kept here
         if params is not None:
             solution = planner_at(self, params).solve(
-                evaluate=evaluate,
-                n_trials=n_trials,
-                verbose=verbose,
-                record_history=record_history,
+                verbose=verbose, record_history=record_history
             )
             return self.store_solution(solution)
 
@@ -234,8 +226,6 @@ class DynamicProgrammingPlanner(Planner):
         return self.sweeps_to_planning_solution(
             sweeps,
             mode=mode,
-            evaluate=evaluate,
-            n_trials=n_trials,
             solve_time_s=time.perf_counter() - started,
         )
 
@@ -244,8 +234,6 @@ class DynamicProgrammingPlanner(Planner):
         n_steps: int,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose: bool = False,
         record_history: bool = False,
     ) -> PlanningSolution:
@@ -261,11 +249,7 @@ class DynamicProgrammingPlanner(Planner):
         # At another tree: the planner there, its solution kept here
         if params is not None:
             solution = planner_at(self, params).solve_steps(
-                n_steps,
-                evaluate=evaluate,
-                n_trials=n_trials,
-                verbose=verbose,
-                record_history=record_history,
+                n_steps, verbose=verbose, record_history=record_history
             )
             return self.store_solution(solution)
 
@@ -282,8 +266,6 @@ class DynamicProgrammingPlanner(Planner):
         return self.sweeps_to_planning_solution(
             sweeps,
             mode="receding",
-            evaluate=evaluate,
-            n_trials=n_trials,
             solve_time_s=time.perf_counter() - started,
         )
 
@@ -345,7 +327,7 @@ class DynamicProgrammingPlanner(Planner):
 
     @property
     def dt(self) -> float | None:
-        """The grid's step: the period the sweeps back up over, and the integration step of the evidence and the views' run."""
+        """The grid's step: the period the sweeps back up over, and the integration step of the solution's score and the views' run."""
         return self.grid.dt
 
     # Value iteration
@@ -854,15 +836,15 @@ class DynamicProgrammingPlanner(Planner):
     ###########################################################################
 
     def sweeps_to_planning_solution(
-        self, sweeps: dict, *, mode, evaluate, n_trials, solve_time_s=None
+        self, sweeps: dict, *, mode, solve_time_s=None
     ) -> PlanningSolution:
         """
         Turn value iteration's sweeps into the planner's :class:`PlanningSolution`.
 
         Records how the sweeps ended with the tables they ended on and the
         sweeps' wall time ``solve_time_s``, cleans the infeasible cells, builds
-        the greedy lookup law (per stage in the ``"finite"`` mode), optionally
-        scores the law, and stores the solution.
+        the greedy lookup law (per stage in the ``"finite"`` mode), and stores
+        the solution.
         """
         tol = float(self.tol)
 
@@ -892,14 +874,7 @@ class DynamicProgrammingPlanner(Planner):
             t_stages, _, pi_stages = record.schedule
             policy = LookupPolicy(self.grid, pi_stages, t_stages)
 
-        # Optionally, the law, as it is, scored over the problem's draws
-        evaluation = None
-        if evaluate:
-            evaluation = planner_evidence(
-                self, policy, dt=self.dt, n_trials=n_trials, backend="auto"
-            )
-
-        # The solution: the law, the record, the score, and the cost-to-go as a field
+        # The solution: the law, the record, and the cost-to-go as a field
         # on the grid, read as the planner's options say, the failure cost past the
         # grid (the price the sweeps give to leaving it)
         outside = None if callable(self.out_of_bound_cost) else self.out_of_bound_cost
@@ -917,8 +892,8 @@ class DynamicProgrammingPlanner(Planner):
             controller=policy,
             record=record,
             cost_to_go=cost_to_go,
-            evaluation=evaluation,
-            params=deepcopy(self.params),
+            dt=self.dt,
+            params=self.params,
         )
 
         return self.store_solution(solution)

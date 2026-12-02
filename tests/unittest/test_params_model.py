@@ -160,11 +160,11 @@ def test_a_planner_solve_builds_every_call_and_sees_an_edit_of_a_lowered_box():
         backend="jax",
         options={"maxiter": 10},
     )
-    planner.solve(evaluate=False)
+    planner.solve()
 
     upper = 0.5 * problem.U.box.params["upper"]
     problem.U.box.params["upper"][:] = upper
-    solution = planner.solve(evaluate=False)
+    solution = planner.solve()
 
     np.testing.assert_array_equal(planner.last_program.upper[-8:], np.repeat(upper, 8))
     assert np.all(solution.trajectory.u <= upper + 1e-8)

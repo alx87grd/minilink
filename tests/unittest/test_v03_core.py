@@ -149,18 +149,16 @@ def test_script_01_objects_an_lqg_loop_scores_its_covariance_prediction():
     expected = predicted_cost(problem.sys, box, Q, r, V)
 
     # The Monte Carlo mean within the sampling error of the prediction (3 standard errors)
-    runs = problem.compile(box, dt=LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    runs = problem.evaluate(box, dt=LQG_DT, backend="jax", n_trials=400, key=1)
     J = np.asarray(runs.J)
     assert abs(J.mean() - expected) < 3.0 * J.std(ddof=1) / np.sqrt(J.size)
 
     # One key, the same draws on NumPy and JAX
-    on_numpy = problem.compile(box, dt=LQG_DT, backend="numpy").evaluate(
-        n_trials=4, key=1
-    )
+    on_numpy = problem.evaluate(box, dt=LQG_DT, backend="numpy", n_trials=4, key=1)
     np.testing.assert_allclose(np.asarray(on_numpy.J), J[:4], rtol=1e-9)
 
     # The computer sampled: its noise blocks realized per trial, the same prediction
-    sampled = problem.compile(box % LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    sampled = problem.evaluate(box % LQG_DT, backend="jax", n_trials=400, key=1)
     J_s = np.asarray(sampled.J)
     assert len(set(J_s[:10])) == 10
     assert abs(J_s.mean() - expected) < 3.0 * J_s.std(ddof=1) / np.sqrt(J_s.size)
@@ -581,7 +579,7 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     vi = DynamicProgrammingPlanner(
         problem, x_grid=(41, 41), u_grid=(11,), dt=dt, solver="rk4"
     )
-    solution = vi.solve(evaluate=True)
+    solution = vi.solve()
     law = vi.controller
 
     def policy(x, t):
@@ -615,9 +613,10 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     held = problem.compile(law % dt, substeps=1, backend="numpy").trajectory()
     np.testing.assert_array_equal(held.of("plant").x, step_problem.rollout(policy).x)
 
-    # The planner's own score is the law it hands out, as it is: the continuous
+    # The solution's score is the law it hands out, as it is: the continuous
     # loop integrated on the planner's dt, a different controller than the held one
-    J_planner = float(np.squeeze(solution.evaluation.J))
+    assert solution.dt == vi.dt
+    J_planner = float(np.squeeze(problem.evaluate(solution).J))
     assert J_planner == float(problem.compile(law, vi.dt).evaluate().objective)
     np.testing.assert_allclose(J_planner, J_step, rtol=1e-2)
 

@@ -100,6 +100,36 @@ def test_the_problem_evaluator_at_new_numbers_compiles_nothing():
     assert len(COMPILES) == 0
 
 
+def test_the_problem_evaluator_compiles_one_form_per_layout_of_the_run_axis():
+    from minilink import PID
+    from minilink.core.distributions import Uniform
+
+    configure_jax(enable_x64=True)
+    problem = swing_problem().replace(
+        distributions={"plant": {"m": Uniform([0.9], [1.1])}}
+    )
+    J = problem.compile(PID(Kp=5.0, Kd=1.0), dt=0.05, backend="jax")
+
+    # The draws of other keys, a sweep of the same leaf and other numbers: one layout
+    J(J.realize(0, 4))
+    COMPILES.clear()
+    for key in (1, 2):
+        J(J.realize(key, 4))
+    sweep = J.params
+    sweep["plant"]["m"] = np.linspace(0.9, 1.1, 4)
+    J(sweep)
+    assert len(COMPILES) == 0 and len(J.runs_fn) == 1
+
+    # A sweep of another leaf is another layout: one more form
+    other = J.params
+    other["controller"]["Kp"] = np.linspace(2.0, 8.0, 4).reshape(4, 1)
+    J(other)
+    assert len(J.runs_fn) == 2
+    COMPILES.clear()
+    J(other)
+    assert len(COMPILES) == 0
+
+
 def test_a_cost_edit_inside_the_problem_is_seen_by_the_next_value_iteration_solve():
     from minilink import DynamicProgrammingPlanner
 

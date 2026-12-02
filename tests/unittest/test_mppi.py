@@ -275,14 +275,16 @@ def test_mppis_tree_holds_the_problems_cost_and_a_moved_weight_moves_the_plan():
     assert np.max(np.abs(z_heavy[:-1])) < np.max(np.abs(z[:-1]))
 
 
-def test_the_evidence_of_a_solve_at_params_scores_the_edited_problem():
-    """A solve at an edited tree is scored on the problem it solved, the start moved."""
+def test_a_solve_at_params_is_scored_on_the_edited_problem():
+    """A solve at an edited tree carries the problem it solved, the start moved, and the plan's step."""
     planner = double_integrator_planner()
     tree = edited(planner.params, {"x0": np.array([0.5, 0.0])})
-    solution = planner.solve(params=tree, evaluate=True)
+    solution = planner.solve(params=tree)
+    assert solution.dt == DT
+    report = solution.problem.evaluate(solution)
     expected = solution.problem.evaluate(solution.controller, dt=DT)
-    np.testing.assert_allclose(solution.evaluation.J, expected.J)
-    np.testing.assert_allclose(solution.evaluation.x0, [[0.5, 0.0]])
+    np.testing.assert_allclose(report.J, expected.J)
+    np.testing.assert_allclose(report.x0, [[0.5, 0.0]])
 
 
 def test_the_mppi_mpcs_cost_is_tuned_through_the_solve_block():

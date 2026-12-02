@@ -99,8 +99,6 @@ class RRTStarPlanner(RRTPlanner):
         self,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose=False,
         callback: Callable | list[Callable] | None = None,
         record_history: bool = False,
@@ -118,8 +116,6 @@ class RRTStarPlanner(RRTPlanner):
         # At another tree: the planner there, its solution kept here
         if params is not None:
             solution = planner_at(self, params).solve(
-                evaluate=evaluate,
-                n_trials=n_trials,
                 verbose=verbose,
                 record_history=record_history,
                 history_stride=history_stride,
@@ -211,8 +207,6 @@ class RRTStarPlanner(RRTPlanner):
 
         return self.finish_trajectory(
             self.tree.extract_trajectory(self.solution_node, self.problem.t0),
-            evaluate,
-            n_trials,
             self.search_record(
                 reached_goal,
                 n_iterations,

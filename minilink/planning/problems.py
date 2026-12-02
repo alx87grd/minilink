@@ -405,29 +405,29 @@ class PlanningProblem:
 
         return self.x0.copy()
 
-    def realize(self, key=None, n=1):
+    def realize(self, key=None, n_trials=1):
         """
-        ``n`` realizations of the problem's draws from one key: one tree.
+        ``n_trials`` realizations of the problem's draws from one key: one tree.
 
         The problem's numbers (:meth:`parts_view`), with ``"x0"`` of shape
-        ``(n, nx)``, each law's leaf drawn ``n`` times in its number's shape
-        (``(n, *shape)``), and each random disturbance source's ``seed`` an
-        integer leaf of shape ``(n,)``; the other leaves are shared. Each
+        ``(n_trials, nx)``, each law's leaf drawn ``n_trials`` times in its
+        number's shape (``(n_trials, *shape)``), and each random disturbance
+        source's ``seed`` an integer leaf of shape ``(n_trials,)``; the other
+        leaves are shared. Each
         consumer draws from its own stream, named by its path
         (``child_seed(key, "x0")``, ``child_seed(key, "plant.m")``; a
         source's seed by its port and the trial): adding a law or a source
         leaves every other draw unchanged. An integer key draws on the host,
         the same values for a NumPy and a JAX run; a JAX key draws
         traceable JAX arrays.
-        :meth:`drawn_paths` names the leaves with a trial axis. A deterministic
+        :meth:`drawn_paths` names the leaves with a run axis. A deterministic
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
-        law at its mean (tiled ``n`` times) and every source's seed ``None``,
-        its mean signal: the tree :meth:`nominal`
-        writes.
+        law at its mean (tiled ``n_trials`` times) and every source's seed
+        ``None``, its mean signal: the tree :meth:`nominal` writes.
         """
-        n = int(n)
+        n = int(n_trials)
         tree = self.parts_view()
 
         # A deterministic problem: its one start, the shared numbers
@@ -456,7 +456,7 @@ class PlanningProblem:
         return tree
 
     def drawn_paths(self):
-        """The paths of the leaves :meth:`realize` draws with a trial axis."""
+        """The paths of the leaves :meth:`realize` draws with a run axis."""
         paths = [("x0",)]
         paths.extend(path for path, _ in flatten(self.distributions))
         for sys_id, block in sources_of(self).items():
@@ -629,22 +629,26 @@ class PlanningProblem:
         controller,
         dt=None,
         *,
-        solver="rk4",
-        substeps=None,
         n_trials=None,
         key=0,
         trajectories=False,
+        solver="rk4",
+        substeps=None,
         backend="auto",
         episode_length=None,
     ):
         """
         The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem.
 
-        One run for a deterministic problem, ``n_trials`` draws for a stochastic
-        one; :meth:`compile` holds the loop, the run and the score. A sampled
+        One run for a deterministic problem, ``n_trials`` draws from ``key`` for
+        a stochastic one, which needs ``n_trials``: the compiled loop of
+        :meth:`compile` at its ``realize(key, n_trials)``. ``controller`` is a
+        block, a built loop, or a planner's answer,
+        ``problem.evaluate(planner.solve())``. A sampled
         controller (``pid % 0.01``) runs on its own clock, ``dt`` omitted; a
         continuous controller runs on ``dt``, the period its loop is integrated
-        and recorded on, and with ``dt`` omitted on its automatic step.
+        and recorded on, and with ``dt`` omitted on a solution's own step
+        (the planner's), else on its automatic step.
         ``trajectories=True`` keeps the runs in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
@@ -657,7 +661,7 @@ class PlanningProblem:
             episode_length=episode_length,
         )
 
-        return J.evaluate(key=key, n_trials=n_trials, trajectories=trajectories)
+        return J.evaluate(J.realize(key, n_trials), trajectories=trajectories)
 
     def compare(
         self,
@@ -682,7 +686,8 @@ class PlanningProblem:
         or an :class:`~minilink.planning.evaluation.Evaluation` already computed.
         ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
         runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
-        and with ``dt`` omitted on the evaluator's automatic step. The judge's
+        and with ``dt`` omitted on a solution's own step, else on the
+        evaluator's automatic step. The judge's
         runs are kept, one per trial, so memory grows with ``n_trials`` (a
         pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
         17 MB for 4 answers × 100 draws).
@@ -703,6 +708,54 @@ class PlanningProblem:
             **entries,
         )
 
+    def program(
+        self,
+        controller,
+        wrt,
+        bounds=None,
+        *,
+        n_trials=None,
+        key=0,
+        dt=None,
+        solver="rk4",
+        substeps=None,
+        backend="auto",
+        episode_length=None,
+    ):
+        """
+        The tuning program of ``controller`` on this problem over the numbers ``wrt``: a :class:`~minilink.optimization.MathematicalProgram`.
+
+        ``min_z J(z)``, ``J`` the objective of :meth:`evaluate` with the leaves
+        named by ``wrt`` (dotted paths into the run's parameter tree, as
+        ``"controller.Kp"``) read from ``z``, over the ``n_trials`` draws of
+        ``key`` on a stochastic problem, fixed in the program; ``bounds`` maps a
+        path to ``(lower, upper)``. An :class:`~minilink.optimization.Optimizer`
+        solves it from its own start ``program.z0``, and ``program.unpack(z)``
+        reads the answer back as the run's tree, an entry of which assigns to
+        its object::
+
+            program = problem.program(pid, ["controller.Kp", "controller.Kd"])
+            best = Optimizer(program).solve()
+            pid.params = program.unpack(best.z)["controller"]
+
+        The other keywords are :meth:`compile`'s: the program is the compiled
+        loop's, ``J.program(wrt, bounds, params=J.realize(key, n_trials))``.
+        """
+        # Lazy import: the engine loads with its first evaluator
+        from minilink.planning.evaluator import paths_of, require_undrawn
+
+        J = self.compile(
+            controller,
+            dt,
+            solver=solver,
+            substeps=substeps,
+            backend=backend,
+            episode_length=episode_length,
+        )
+        require_undrawn(J.params, paths_of(wrt), self.distributions)
+
+        return J.program(wrt, bounds, params=J.realize(key, n_trials))
+
     def compile(
         self,
         controller,
@@ -712,18 +765,17 @@ class PlanningProblem:
         substeps=None,
         backend="auto",
         episode_length=None,
-        n_trials=None,
-        key=0,
     ):
         """
         ``J``, the :class:`~minilink.planning.evaluator.ProblemEvaluator` of a controller on this problem: its performance index ``J(p)``.
 
         The controller closed on the plant (or a built loop with a ``plant`` block),
-        compiled once: ``J(p)`` is the objective at the parameter tree ``p``,
-        ``J.params`` holds every parameter of the run (``jax.grad(J)(J.params)``
-        is the gradient), ``J.evaluate()`` the full score, ``J.program(wrt)``
-        the tuning program. ``n_trials`` and ``key`` fix the draws of a
-        stochastic problem those calls read when they name none.
+        compiled once, structure and numbers only: ``J(p)`` is the objective at
+        the parameter tree ``p``, ``J.params`` holds every parameter of the run
+        (``jax.grad(J)(J.params)`` is the gradient), ``J.evaluate(p)`` the full
+        score, ``J.program(wrt, params=p)`` the tuning program. The draws of a
+        stochastic problem are a tree the caller holds, ``J.realize(key,
+        n_trials)``, given to those verbs as any other tree.
         A sampled controller (``pid % 0.01``) runs the sampled loop on its own
         clock: ``dt`` omitted reads its base period. On a sampled loop
         ``substeps`` is the plant's steps per base period, ``None`` the
@@ -742,8 +794,6 @@ class PlanningProblem:
             substeps=substeps,
             backend=backend,
             episode_length=episode_length,
-            n_trials=n_trials,
-            key=key,
         )
 
     def discretize(self, dt, *, solver="rk4", substeps=1):
@@ -1139,7 +1189,7 @@ def require_one_run(n):
     """Refuse more than one realization of a deterministic problem."""
     if int(n) != 1:
         raise ValueError(
-            f"a deterministic problem has one realization, got n={n!r}: give the "
+            f"a deterministic problem has one realization, got n_trials={n!r}: give the "
             "problem laws (a law on x0, laws in params, a random source) to "
             "draw several"
         )

@@ -134,7 +134,7 @@ def test_multiple_shooting_policy_reproduces_its_trajectory():
     solution = trajopt(problem, shooting).solve()
     assert isinstance(solution, PlanningSolution) and solution.success
     assert solution.open_loop and isinstance(solution.controller, TrajectorySource)
-    assert solution.trajectory is not None and solution.evaluation is None
+    assert solution.trajectory is not None and solution.dt is not None
     np.testing.assert_allclose(
         replay(problem, solution), solution.trajectory.x, atol=1e-8
     )
@@ -154,16 +154,19 @@ def test_collocation_policy_reproduces_its_trajectory_to_its_own_discretization(
 
 @pytest.mark.slow
 def test_trajopt_evaluation_is_one_trial_deterministic_and_n_trials_stochastic():
-    solution = trajopt(move_problem(), collocation, 128).solve(evaluate=True)
-    assert solution.evaluation.n_trials == 1 and not solution.evaluation.failed[0]
-    assert str(solution.evaluation).startswith("J = ")
+    problem = move_problem()
+    solution = trajopt(problem, collocation, 128).solve()
+    report = problem.evaluate(solution, backend="numpy")
+    assert report.n_trials == 1 and not report.failed[0]
+    assert str(report).startswith("J = ")
     # the replayed schedule scores the optimizer's cost up to the discretization gap
-    assert abs(solution.evaluation.mean - solution.record.J) < 0.05 * solution.record.J
+    assert abs(report.mean - solution.record.J) < 0.05 * solution.record.J
 
     with pytest.warns(UserWarning):  # a deterministic planner on a stochastic problem
         planner = trajopt(move_problem(stochastic=True), shooting)
-    solution = planner.solve(evaluate=True, n_trials=5)
-    assert solution.evaluation.n_trials == 5
+    solution = planner.solve()
+    report = planner.problem.evaluate(solution, n_trials=5, backend="numpy")
+    assert report.n_trials == 5
     assert "open loop" in str(solution) and "feasible" in str(solution.record)
 
 
@@ -185,7 +188,6 @@ def test_rrt_policy_holds_each_control_and_reproduces_the_path():
     solution = planner.solve()
     assert solution.success and solution.record.reached_goal
     assert solution.open_loop and solution.controller.hold == "zoh"
-    assert solution.evaluation is None  # the problem declares no cost
     planned = solution.trajectory
 
     def law(x, t):
@@ -224,22 +226,24 @@ def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
     grid = dict(x_grid=(11, 11), u_grid=(3,), dt=0.2)
     if make == "dp":
         planner = DynamicProgrammingPlanner(problem, gamma=0.9, tol=1e-6, **grid)
-        solution = planner.solve(evaluate=True)
+        solution = planner.solve()
     else:
         planner = TabularLearningPlanner(
             problem, gamma=0.9, solver="euler", seed=0, **grid
         )
-        solution = planner.solve(n_episodes=300, evaluate=True)
+        solution = planner.solve(n_episodes=300)
+    scored = problem.evaluate(solution)
 
     # A feedback law: no plan, the controller handed out as it is, a lookup block
     assert not solution.open_loop and solution.trajectory is None
     assert solution.controller is planner.controller
-    assert solution.evaluation.n_trials == 1
+    assert scored.n_trials == 1
 
-    # The score is the controller's continuous loop integrated on the planner's dt
-    assert planner.dt == 0.2
+    # The score is the controller's continuous loop integrated on the planner's dt,
+    # the step the solution carries
+    assert planner.dt == solution.dt == 0.2
     alone = problem.evaluate(solution.controller, dt=planner.dt)
-    np.testing.assert_array_equal(solution.evaluation.J, alone.J)
+    np.testing.assert_array_equal(scored.J, alone.J)
 
     # The views draw that loop's run from the start, the plant's own run: on dt
     # when given (the planner's mirrors give its own), else on the automatic step
@@ -251,30 +255,38 @@ def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
     np.testing.assert_array_equal(drawn.x, np.asarray(on_dt.x))
     np.testing.assert_allclose(np.diff(drawn.t), planner.dt, rtol=1e-9)
     assert solution.cost_to_go(problem.x0) == planner.cost_to_go(problem.x0)
-    assert str(solution.evaluation).startswith("J = ")
+    assert str(scored).startswith("J = ")
 
 
 def test_value_iteration_scores_the_law_it_hands_out_continuously():
-    """solve(evaluate=True), problem.evaluate(controller, dt) and problem.compare(..., dt=) agree: the planner's dt, no hold."""
+    """problem.evaluate(solution), problem.evaluate(controller, dt) and problem.compare agree: the planner's dt, no hold."""
 
     problem = pendulum_problem().replace(Xf=None)
     vi = DynamicProgrammingPlanner(problem, x_grid=(41, 41), u_grid=(5,), dt=0.1)
-    solution = vi.solve(evaluate=True)
+    solution = vi.solve()
 
-    # The three scores of the law handed out, integrated on the planner's dt, are one
-    # number
-    assert vi.dt == 0.1
+    # The scores of the law handed out, integrated on the planner's dt, are one
+    # number: the solution's own step, read when no dt is given, or the dt given
+    assert vi.dt == solution.dt == 0.1
+    scored = problem.evaluate(solution)
     alone = problem.evaluate(solution.controller, dt=vi.dt)
     raced = problem.compare(VI=solution, dt=vi.dt).evaluations["VI"]
-    np.testing.assert_array_equal(solution.evaluation.J, alone.J)
-    np.testing.assert_array_equal(solution.evaluation.J, raced.J)
+    on_its_step = problem.compare(VI=solution).evaluations["VI"]
+    np.testing.assert_array_equal(scored.J, alone.J)
+    np.testing.assert_array_equal(scored.J, raced.J)
+    np.testing.assert_array_equal(scored.J, on_its_step.J)
+
+    # The compiled judge reads the solution's step too, unless one is given
+    assert problem.compile(solution).dt == 0.1
+    assert problem.compile(solution, 0.05).dt == 0.05
+    np.testing.assert_array_equal(problem.compile(solution).evaluate().J, scored.J)
 
     # The continuous law integrated on the grid's dt (ruled 2026-11-08), not the
     # law held over each period of the grid, a different controller with its own
     # score, nor the law on the automatic step (dt = 2 / 45 s here)
     held = problem.evaluate(solution.controller % 0.1)
     automatic = problem.evaluate(solution.controller)
-    np.testing.assert_allclose(solution.evaluation.J, [23.38524887320534], rtol=1e-9)
+    np.testing.assert_allclose(scored.J, [23.38524887320534], rtol=1e-9)
     np.testing.assert_allclose(held.J, [23.36262222847119], rtol=1e-9)
     np.testing.assert_allclose(automatic.J, [23.37795258655731], rtol=1e-9)
 
@@ -322,11 +334,17 @@ def test_the_rl_planner_scores_the_law_it_hands_out():
         batch_size=32,
         gamma=0.9,
     )
-    solution = planner.solve(n_timesteps=64, evaluate=True, n_trials=3)
+    solution = planner.solve(n_timesteps=64)
+    scored = problem.evaluate(
+        solution,
+        n_trials=3,
+        backend="jax",
+        episode_length=planner.env.episode_length,
+    )
 
     # A feedback law: no plan; its score is the continuous loop of the copy handed
     # out, integrated on the planner's dt
-    assert solution.trajectory is None and solution.evaluation.n_trials == 3
+    assert solution.trajectory is None and scored.n_trials == 3
     alone = problem.evaluate(
         solution.controller,
         dt=planner.dt,
@@ -335,7 +353,7 @@ def test_the_rl_planner_scores_the_law_it_hands_out():
         backend="jax",
         episode_length=planner.env.episode_length,
     )
-    np.testing.assert_array_equal(solution.evaluation.J, alone.J)
+    np.testing.assert_array_equal(scored.J, alone.J)
     assert isinstance(solution.plot_trajectory(show=False).figure, object)
 
 
@@ -371,8 +389,8 @@ def solved_pendulum():
     )
     return (
         problem,
-        vi.solve(evaluate=True),
-        LQRPlanner(problem, dt=0.1).solve(evaluate=True),
+        vi.solve(),
+        LQRPlanner(problem, dt=0.1).solve(),
     )
 
 
@@ -1062,7 +1080,7 @@ def test_a_feedback_solution_hands_out_its_controller_block_and_no_function():
     # The solution and the planner hand out the block, not a function of it
     for retired in ("policy", "require_state", "require_trajectory"):
         assert not hasattr(stationary, retired)
-    assert stationary.trajectory is None and stationary.evaluation is None
+    assert stationary.trajectory is None
 
 
 def test_an_open_loop_solutions_controller_replays_its_plan():
@@ -1084,7 +1102,7 @@ def test_a_solution_is_built_by_keyword_with_its_optional_evidence():
         problem=problem, controller=solution.controller, record=solution.record
     )
     assert bare.trajectory is None and bare.cost_to_go is None
-    assert bare.evaluation is None and bare.params is not problem.params
+    assert bare.dt is None and bare.params is not problem.params
     with pytest.raises(TypeError):
         PlanningSolution(problem, solution.controller, solution.record)
 

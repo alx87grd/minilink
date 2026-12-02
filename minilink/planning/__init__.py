@@ -98,6 +98,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     ),
     "SteeringExtender": ("minilink.planning.search.extenders", "SteeringExtender"),
     "LiveSearchPlot": ("minilink.planning.search.live_plot", "LiveSearchPlot"),
+    "live_plot": ("minilink.planning.plotting", "live_plot"),
 }
 
 __all__, __getattr__, __dir__ = lazy_facade(globals(), _EXPORTS)

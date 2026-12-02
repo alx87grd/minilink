@@ -95,6 +95,12 @@ class MathematicalProgram:
     z0 : array_like, optional
         The program's own start, ``(n_z,)``, the :class:`~minilink.optimization.Optimizer`'s
         default (an exported program sets it); ``None`` when it has none.
+    unpack : callable, optional
+        The program's read-back ``unpack(z)``: the decision vector as the object
+        it stands for, a pure function of ``z`` beside ``J(z)``, ``h(z)`` and
+        ``g(z)``, set where the program is lowered (a tuning program's is the
+        run's parameter tree at ``z``). A program written by hand has none, and
+        its ``unpack(z)`` says so.
     """
 
     n_z: int
@@ -111,6 +117,7 @@ class MathematicalProgram:
     metadata: dict[str, object] = field(default_factory=dict)
     params: dict | None = None
     z0: np.ndarray | None = None
+    unpack: Callable[[NativeArray], object] | None = None
 
     def __post_init__(self) -> None:
         n_z = int(self.n_z)
@@ -129,6 +136,10 @@ class MathematicalProgram:
         object.__setattr__(self, "z0", z0)
         object.__setattr__(self, "metadata", dict(self.metadata))
         require_params_tree(self.params)
+
+        # A program with no read-back answers unpack(z) with what to do instead
+        if self.unpack is None:
+            object.__setattr__(self, "unpack", no_read_back)
 
     # Display
 
@@ -207,6 +218,15 @@ def program_class(program) -> str:
 ###############################################################################
 
 
+def no_read_back(z):
+    """Refuse the read-back of a program that has none: its ``z`` is the answer itself."""
+    raise ValueError(
+        "this program has no read-back: unpack(z) is set where a program is lowered "
+        "from a problem (problem.program(controller, wrt)); a program written by "
+        "hand reads its own z"
+    )
+
+
 def require_params_tree(params):
     """Refuse declared parameters that are not a tree (a dict)."""
     if params is not None and not isinstance(params, dict):
@@ -267,6 +287,8 @@ def program_text(program):
         sides.append("upper")
     if sides:
         body.append(body_line("bounds", ", ".join(sides)))
+    if program.unpack is not no_read_back:
+        body.append(body_line("unpack", "yes (z read back as its object)"))
 
     return format_inspect(headline, body)
 

@@ -153,8 +153,9 @@ def run_rrt_vs_rrt_star():
     )
     sol_rrt_star = rrt_star.solve()
     plans = {"RRT": sol_rrt, "RRT*": sol_rrt_star}
-    run_length = max(float(sol.trajectory.t[-1]) for sol in plans.values())
-    print(problem.compare(plans, episode_length=run_length))
+    dt = sol_rrt.dt
+    run_length = dt * np.ceil(max(sol.trajectory.t[-1] for sol in plans.values()) / dt)
+    print(problem.compare(plans, dt=dt, episode_length=run_length))
 
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 5.5), sharex=True, sharey=True)
     planners = (("RRT", rrt), ("RRT*", rrt_star))

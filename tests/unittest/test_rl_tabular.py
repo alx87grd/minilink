@@ -175,10 +175,12 @@ def test_exploration_policies_choose_valid_actions():
 def test_sample_average_step_and_the_planner_arguments():
     problem = double_integrator_problem()
     learner = TabularLearningPlanner(problem, learning_rate=None, **GRID)
-    solution = learner.solve(n_episodes=5, evaluate=True)
+    solution = learner.solve(n_episodes=5)
     assert learner.gamma == 1.0  # an undiscounted cost, as for value iteration
     assert "epsilon" in learner.history[-1]
-    assert solution.evaluation.n_trials == 1 and solution.trajectory is None
+    report = problem.evaluate(solution, episode_length=learner.env.episode_length)
+    assert report.n_trials == 1 and solution.trajectory is None
+    assert solution.dt == learner.dt
     assert "episodes" in str(solution.record)
     with pytest.raises(ValueError):
         TabularLearningPlanner(problem, x_grid=(5, 5))

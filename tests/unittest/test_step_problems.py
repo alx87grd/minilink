@@ -216,22 +216,22 @@ def test_a_grid_world_with_a_law_as_its_start_realizes_from_its_own_tree():
     assert set(problem.params) == roles
 
     # realize(key, n) draws the start and the goal into the problem's own tree
-    tree = problem.realize(7, n=5)
+    tree = problem.realize(7, n_trials=5)
     assert set(tree) == roles
     np.testing.assert_array_equal(tree["x0"], start.sample(stream_of(7, "x0"), 5))
     goals = tree["cost"]["goal"]
     assert goals.shape == (5, 2)
     assert np.all((goals >= [4.0, 2.0]) & (goals <= [6.0, 4.0]))
     assert tree["t0"] == 4 and tree["gamma"] == 1.0
-    np.testing.assert_array_equal(problem.realize(7, n=5)["x0"], tree["x0"])
+    np.testing.assert_array_equal(problem.realize(7, n_trials=5)["x0"], tree["x0"])
 
     # The start is drawn from the numbers the tree holds: an edit of its box moves it
     problem.params["X0"]["lower"][:] = [5.0, 5.0]
     problem.params["X0"]["upper"][:] = [6.0, 6.0]
-    assert np.all(problem.realize(7, n=5)["x0"] >= 5.0)
+    assert np.all(problem.realize(7, n_trials=5)["x0"] >= 5.0)
 
     # No key: every law at its mean; one draw of the laws at its path
-    nominal = problem.realize(None, n=2)
+    nominal = problem.realize(None, n_trials=2)
     np.testing.assert_array_equal(nominal["x0"], [[5.5, 5.5], [5.5, 5.5]])
     np.testing.assert_array_equal(nominal["cost"]["goal"], [[5.0, 3.0], [5.0, 3.0]])
     assert problem.sample_params(3)["cost"]["goal"].shape == (2,)
@@ -239,7 +239,7 @@ def test_a_grid_world_with_a_law_as_its_start_realizes_from_its_own_tree():
     # A deterministic grid world has one realization, its own start
     np.testing.assert_array_equal(grid_world().realize()["x0"], [[0.0, 0.0]])
     with pytest.raises(ValueError, match="one realization"):
-        grid_world().realize(0, n=2)
+        grid_world().realize(0, n_trials=2)
     with pytest.raises(ValueError, match="names no leaf"):
         grid_world(distributions={"cost": {"target": goal}})
 
@@ -339,32 +339,37 @@ def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_ru
     # an infinite horizon over an episode of 10 ticks
     from minilink.planning.results import drawn_trajectory_of
 
-    solution = vi.solve(evaluate=True)
-    assert solution.evaluation.n_trials == 1 and solution.trajectory is None
+    solution = vi.solve()
+    report = vi.problem.evaluate(solution)
+    assert report.n_trials == 1 and solution.trajectory is None
     J = vi.problem.rollout(solution.controller, n_steps=10).signals["J"][0, -1]
-    assert float(solution.evaluation.J[0]) == J == sum(0.9**k for k in range(5))
-    assert bool(solution.evaluation.reached[0]) and not solution.evaluation.failed[0]
+    assert float(report.J[0]) == J == sum(0.9**k for k in range(5))
+    assert bool(report.reached[0]) and not report.failed[0]
+    np.testing.assert_array_equal(vi.problem.evaluate(solution.controller).J, report.J)
     run = drawn_trajectory_of(solution)
     np.testing.assert_array_equal(run.x[:, -1], [5.0, 3.0])
     np.testing.assert_array_equal(run.t, np.arange(11.0))
-    receding = vi.solve_steps(3, evaluate=True)
-    assert np.isfinite(receding.evaluation.J[0])
+    receding = vi.solve_steps(3)
+    assert np.isfinite(vi.problem.evaluate(receding).J[0])
 
     # A finite horizon over its own ticks; a start law over its draws
     finite = DynamicProgrammingPlanner(
         grid_world(gamma=0.9, n_steps=8), x_grid=(7, 7), u_grid=(3, 3)
-    ).solve(evaluate=True)
+    ).solve()
     J = finite.problem.rollout(finite.controller).signals["J"][0, -1]
-    assert float(finite.evaluation.J[0]) == J
+    assert float(finite.problem.evaluate(finite).J[0]) == J
     from minilink import Uniform
 
     spread = DynamicProgrammingPlanner(
         grid_world(gamma=0.9, n_steps=8, x0=Uniform([0.0, 0.0], [2.0, 2.0])),
         x_grid=(7, 7),
         u_grid=(3, 3),
-    ).solve(evaluate=True, n_trials=3)
-    assert spread.evaluation.n_trials == 3
-    assert len({tuple(x) for x in spread.evaluation.x0}) == 3
+    ).solve()
+    report = spread.problem.evaluate(spread, n_trials=3)
+    assert report.n_trials == 3
+    assert len({tuple(x) for x in report.x0}) == 3
+    with pytest.raises(ValueError, match="needs n_trials"):
+        spread.problem.evaluate(spread)
 
     # The tabular learner rounds a continuous plant: a step problem goes to value iteration
     with pytest.raises(NotImplementedError, match="DynamicProgrammingPlanner"):
