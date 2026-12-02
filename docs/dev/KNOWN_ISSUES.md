@@ -4,7 +4,7 @@ Defects and surprising behaviour a user can hit in the code today, each reproduc
 names the symptom, a minimal reproduction, a workaround, and the workboard row that fixes it
 (or the design question it waits on, in [QUESTIONS.md](QUESTIONS.md)). The fix is planned work
 in [TODO.md](../plans/TODO.md); this list is the index, and an entry leaves it when its fix
-lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud machine).
+lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud machine); the planning entries, 2026-12-02.
 
 ## Composition and control
 
@@ -30,19 +30,6 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 
 ## Planning
 
-### A random plant's planner evaluates without its noise
-- **Symptom:** on a plant that holds a noise source (a `DiagramSystem` with a `WhiteNoise`
-  block), `planner.solve(evaluate=True, n_trials=4)` raises "a stochastic problem (or a loop
-  with a random block) needs n_trials" on dynamic programming, the tabular learner, LQR and
-  RRT, and the trajectory planners' and MPPI's trees hold the noise's seed `None` (its mean
-  signal), so `solve(params=copy.deepcopy(planner.params), evaluate=True)` scores the copy
-  on other noise than `solve()`'s.
-- **Workaround:** score the controller with `problem.compile(solution.controller)
-  .evaluate(n_trials=4, key=…)`.
-- **Fix:** the planners' `evaluate=True` is removed, the workaround then the one route
-  (docs/plans/problem-compile-layer.md §3, ruling 7); the trees' seeds are TODO §1.1, "A random
-  plant's planning tree".
-
 ### A NumPy single-shooting plan reports success on incompatible constraints
 - **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
   backend="numpy").solve()` on a cart `m ẍ = u` from rest toward `x̄ = 2` (`J = ‖x − x̄‖²_Q +
@@ -53,16 +40,15 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 - **Fix:** **A failed host solve reported as failed** (TODO §1.1).
 
 ### A tree search that never leaves its root cannot be scored
-- **Symptom:** `RRTStarPlanner(problem, seed=0, max_iterations=300).solve(evaluate=True)` on
-  the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "dt must be
-  positive, got nan" after NumPy's "Mean of empty slice" warning: no extension improved on the
-  root, so the best-effort path is the root alone, a plan of one sample with no step to read,
-  and `Tree.extract_trajectory` builds its input with no channel (`u` of shape `(0, 1)`),
-  which the controller's `TrajectorySource` carries; `problem.evaluate(solution.controller)`
-  then raises "u_seq must have shape (N, 1), got (222, 0)" (found 2026-11-11; the messages as
-  of 2026-11-18).
-- **Workaround:** more iterations (`max_iterations=`), or `solve()` without `evaluate` and a
-  check of `solution.record.success` first.
+- **Symptom:** `problem.evaluate(RRTStarPlanner(problem, seed=0, max_iterations=300).solve())`
+  on the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "u_seq must
+  have shape (N, 1), got (222, 0)": no extension improved on the root, so the best-effort
+  path is the root alone, a plan of one sample with no step (`solution.dt` is `None`), and
+  `Tree.extract_trajectory` builds its input with no channel (`u` of shape `(0, 1)`), which
+  the controller's `TrajectorySource` carries (found 2026-11-11; the message as of
+  2026-12-02).
+- **Workaround:** more iterations (`max_iterations=`), or a check of
+  `solution.record.success` before scoring.
 - **Fix:** TODO, D3's hardening rows: the root-only path holds the plant's nominal input.
 
 ## Messages and small surprises

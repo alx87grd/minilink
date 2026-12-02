@@ -18,7 +18,6 @@ from minilink.planning.planner import (
     Planner,
     host_copy,
     open_loop_controller_of,
-    planner_evidence,
     planner_tree_parts,
     problem_with,
 )
@@ -154,18 +153,16 @@ class MPPIPlanner(Planner):
 
         return CompiledMPPIPlanner(self)
 
-    def solve(
-        self, *, params=None, guess=None, evaluate=False, n_trials=50, verbose=False
-    ):
+    def solve(self, *, params=None, guess=None, verbose=False):
         """
         One path-integral solve from the problem's start: a :class:`~minilink.planning.results.PlanningSolution`.
 
         ``params`` is ``None`` (the problem as it is) or the complete tree of
         :attr:`params`, edited; ``guess`` (a trajectory or
         a solution) seeds ``U``, else the ports' nominal input. The controller is
-        the held schedule ``u = π(t)``; ``evaluate`` scores it with ``evaluate`` on
-        the problem it solved (at ``params``);
-        ``verbose`` prints the record.
+        the held schedule ``u = π(t)``, and the solution carries the plan's step
+        ``dt``: ``solution.problem.evaluate(solution)`` scores it on the problem
+        it solved (at ``params``); ``verbose`` prints the record.
         """
         started = time.perf_counter()
         pv = self.compile()
@@ -177,15 +174,6 @@ class MPPIPlanner(Planner):
         record = replace(solution.record, solve_time_s=time.perf_counter() - started)
         solution = replace(solution, record=record)
 
-        if evaluate:
-            evaluation = planner_evidence(
-                self,
-                solution.controller,
-                dt=self.dt,
-                n_trials=n_trials,
-                problem=solution.problem,
-            )
-            solution = replace(solution, evaluation=evaluation)
         if verbose:
             print(solution.record)
 
@@ -500,6 +488,7 @@ class CompiledMPPIPlanner:
             controller=controller,
             record=record,
             trajectory=trajectory,
+            dt=self.dt,
             params=host_copy(self.merged(params)),
         )
 

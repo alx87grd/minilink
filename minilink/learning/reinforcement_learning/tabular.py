@@ -21,7 +21,6 @@ from minilink.planning.planner import (
     Planner,
     given_numbers,
     planner_at,
-    planner_evidence,
 )
 from minilink.planning.problems import require_cost
 from minilink.planning.results import PlanningSolution, solve_time_text
@@ -187,8 +186,6 @@ class TabularLearningPlanner(Planner):
         n_episodes=1000,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose: bool = False,
     ) -> PlanningSolution:
         """
@@ -197,9 +194,9 @@ class TabularLearningPlanner(Planner):
         Each solve continues the learning where the last one stopped (:attr:`Q`
         and :attr:`visits` as they stand, :attr:`history` counting every
         episode); the solution holds the greedy law of the table at its end.
-        ``evaluate=True`` also scores the law, as it is, over the problem's
-        draws (integrated on the grid's ``dt``, over an episode on an
-        infinite horizon).
+        It carries the grid's ``dt``, the step ``problem.evaluate(solution)``
+        integrates the loop on (an infinite horizon scored over
+        ``episode_length=``).
         ``params`` (the complete tree of :attr:`params`, a copy edited) solves
         the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
         ``verbose`` prints the episodes' progress and, at the end, the record.
@@ -207,9 +204,7 @@ class TabularLearningPlanner(Planner):
 
         # At another tree: the planner there, its solution kept here
         if params is not None:
-            solution = planner_at(self, params).solve(
-                n_episodes, evaluate=evaluate, n_trials=n_trials, verbose=verbose
-            )
+            solution = planner_at(self, params).solve(n_episodes, verbose=verbose)
             return self.store_solution(solution)
 
         # Episodes of interaction, learning as they go, timed; the table continues
@@ -286,19 +281,7 @@ class TabularLearningPlanner(Planner):
         controller = LookupPolicy(self.grid, pi)
         solve_time_s = time.perf_counter() - started
 
-        # Optionally, the law, as it is, scored over the problem's draws
-        evaluation = None
-        if evaluate:
-            evaluation = planner_evidence(
-                self,
-                controller,
-                dt=self.dt,
-                n_trials=n_trials,
-                episode_length=self.env.episode_length,
-                backend="auto",
-            )
-
-        # The solution: the law, the record, the score, and the cost-to-go as a field
+        # The solution: the law, the record, and the cost-to-go as a field
         # on the grid, the failure cost past it (the price of leaving the grid)
         record = self.learning_record(J, pi, solve_time_s)
         cost_to_go = self.grid.field(J, method="linear", outside=self.env.failure_cost)
@@ -307,7 +290,7 @@ class TabularLearningPlanner(Planner):
             controller=controller,
             record=record,
             cost_to_go=cost_to_go,
-            evaluation=evaluation,
+            dt=self.dt,
             params=deepcopy(self.params),
         )
         if verbose:

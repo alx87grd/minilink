@@ -642,16 +642,22 @@ class PlanningProblem:
 
         One run for a deterministic problem, ``n_trials`` draws from ``key`` for
         a stochastic one, which needs ``n_trials``: the compiled loop of
-        :meth:`compile` at its ``realize(key, n_trials)``. A sampled
+        :meth:`compile` at its ``realize(key, n_trials)``. ``controller`` is a
+        block, a built loop, or a planner's answer,
+        ``problem.evaluate(planner.solve())``. A sampled
         controller (``pid % 0.01``) runs on its own clock, ``dt`` omitted; a
         continuous controller runs on ``dt``, the period its loop is integrated
-        and recorded on, and with ``dt`` omitted on its automatic step.
+        and recorded on, and with ``dt`` omitted on a solution's own step
+        (the planner's), else on its automatic step.
         ``trajectories=True`` keeps the runs in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
+        # Lazy import: the engine loads with its first evaluator
+        from minilink.planning.evaluator import step_of
+
         J = self.compile(
             controller,
-            dt,
+            step_of(controller, dt),
             solver=solver,
             substeps=substeps,
             backend=backend,
@@ -683,7 +689,8 @@ class PlanningProblem:
         or an :class:`~minilink.planning.evaluation.Evaluation` already computed.
         ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
         runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
-        and with ``dt`` omitted on the evaluator's automatic step. The judge's
+        and with ``dt`` omitted on a solution's own step, else on the
+        evaluator's automatic step. The judge's
         runs are kept, one per trial, so memory grows with ``n_trials`` (a
         pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
         17 MB for 4 answers × 100 draws).

@@ -400,7 +400,7 @@ branch (one commit per step), then this table.
 | 3 `realize(key, n_trials)` | done: the three `realize` verbs, pinned in `test_vocabulary.py` |
 | 4 `program.unpack`, `problem.program` | done: the baseline's tuned tree byte-identical through the field; the tuning notebooks and demos pass |
 | 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
-| 6 Scoring as a second step | |
+| 6 Scoring as a second step | done: `problem.evaluate(planner.solve())` reproduces every planner's baseline score byte for byte, the step problems' too |
 | 7 The two shared-parameter rulings | |
 | 8 The docs | |
 
@@ -431,3 +431,15 @@ branch (one commit per step), then this table.
   the answer through `program.unpack(best.z)`; whether a demo moves to `problem.program` is
   the maintainer's pass over the demos. Two of the kept examples change by one call each:
   `pendulum_pid_gradient_tuning.py` (the read-back) and `cartpole_lqg.py` (the draws).
+- The explicit score equals the option's on the option's own backend and episode length:
+  value iteration and the tabular learner scored on `"auto"`, the deep learner on JAX, the
+  others on NumPy, and the two learners over their environment's `episode_length`. The
+  solution carries the step only; `problem.evaluate(solution)` takes `backend=` and
+  `episode_length=` as for any controller.
+- `step_evaluation` and `episode_ticks_of` sit in `planning/step_model.py`, beside the model
+  they read; `StepPlanningProblem.evaluate(controller, n_trials=, key=, episode_length=)`
+  refuses a stochastic problem without `n_trials`, as the continuous verb does.
+- A tree search whose path is one sample has no step: its `solution.dt` is `None`.
+- The workboard row "A random plant's planning tree" closed with the option: both scores it
+  compares are the judge's, which draws the plant's noise per trial from its key. A test pins
+  it (`test_planner_params.py`); the row and its KNOWN_ISSUES entry are gone.

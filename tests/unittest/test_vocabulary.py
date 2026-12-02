@@ -411,7 +411,6 @@ RETIRED_KEYWORDS = {
     "minilink.planning.search.plotting.animate_search": {"save": "file_name"},
     "minilink.planning.search.plotting.animate_convergence": {"save": "file_name"},
     "minilink.planning.evaluation.score_run": {"tf": "horizon"},
-    "minilink.planning.planner.planner_evidence": {"tf": "episode_length"},
     "minilink.planning.evaluator.steps_of": {"tf": "horizon"},
     "minilink.planning.problems.PlanningProblem.realize": {"n": "n_trials"},
     "minilink.planning.step_problems.StepPlanningProblem.realize": {"n": "n_trials"},

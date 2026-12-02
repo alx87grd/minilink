@@ -10,6 +10,7 @@ from minilink.core.inspect import repr_pretty
 from minilink.core.params import ParamTree, assigned_tree
 from minilink.core.sets import Set, SingletonSet
 from minilink.core.trajectory import Trajectory
+from minilink.planning.evaluation import Evaluation
 from minilink.planning.problems import (
     PlanningProblem,
     coerce_laws,
@@ -287,6 +288,36 @@ class StepPlanningProblem:
         model = build_step_model(self)
 
         return model.terminal(x, t, params)
+
+    def evaluate(
+        self, controller, *, n_trials=None, key=0, episode_length=None
+    ) -> Evaluation:
+        """
+        The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem: its model's rollouts, scored.
+
+        One run for a deterministic problem, ``n_trials`` draws of
+        ``realize(key, n_trials)`` for a stochastic one, which needs
+        ``n_trials``; each run is the model's ``J = Σ γᵏ c_k + γᴺ h`` over its
+        horizon (an infinite one over ``episode_length``, 10 by default, in
+        the problem's time), with its margins to ``X``, ``U`` and ``Xf`` and
+        the failure cost when ``penalize_failure`` is on. ``controller`` is a
+        controller block, a law ``u = policy(x, t)``, or a planner's answer,
+        ``problem.evaluate(planner.solve())``.
+        """
+        # A real cycle: the step model and the engine import this module
+        from minilink.planning.evaluator import controller_of
+        from minilink.planning.step_model import step_evaluation
+
+        if self.is_stochastic and n_trials is None:
+            raise ValueError("a stochastic problem needs n_trials, the number of draws")
+
+        return step_evaluation(
+            self,
+            controller_of(controller),
+            n_trials,
+            key=key,
+            episode_length=episode_length,
+        )
 
     def rollout(self, controller, x0=None, params=None, n_steps=None) -> Trajectory:
         """

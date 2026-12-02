@@ -206,7 +206,7 @@ def test_planner_learns_returns_a_policy_plan_and_a_controller():
     assert isinstance(solution, PlanningSolution) and solution.success
     assert solution.record.n_timesteps == 256 and solution.record.method == "PPO"
     assert 0.0 < solution.record.solve_time_s and "solved in" in str(solution.record)
-    assert solution.trajectory is None and solution.evaluation is None  # not asked
+    assert solution.trajectory is None and solution.dt == planner.dt
     assert planner.n_timesteps == 256 and len(planner.history) == 2
     ctl = planner.controller
     assert isinstance(ctl, NeuralPolicy) and isinstance(
@@ -395,9 +395,15 @@ def test_solve_with_evaluate_scores_the_law_it_hands_out():
         batch_size=32,
         episode_length=0.5,  # episodes end inside a collection: the record's cost is a number
     )
-    solution = planner.solve(n_timesteps=64, evaluate=True, n_trials=4)
-    assert solution.evaluation.J.shape == (4,)
-    assert 0.0 <= solution.evaluation.feasibility_rate <= 1.0
+    solution = planner.solve(n_timesteps=64)
+    report = planner.problem.evaluate(
+        solution,
+        n_trials=4,
+        backend="jax",
+        episode_length=planner.env.episode_length,
+    )
+    assert report.J.shape == (4,)
+    assert 0.0 <= report.feasibility_rate <= 1.0
     assert solution.trajectory is None
     alone = planner.problem.evaluate(
         solution.controller,
@@ -407,7 +413,7 @@ def test_solve_with_evaluate_scores_the_law_it_hands_out():
         backend="jax",
         episode_length=planner.env.episode_length,
     )
-    np.testing.assert_array_equal(solution.evaluation.J, alone.J)
+    np.testing.assert_array_equal(report.J, alone.J)
     assert np.isfinite(solution.record.mean_episode_cost) and "plant steps" in str(
         solution.record
     )
@@ -598,9 +604,12 @@ def test_solve_reports_the_monte_carlo_score_and_rejects_other_criteria():
     planner = ReinforcementLearningPlanner(
         prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=16, batch_size=32
     )
-    solution = planner.solve(n_timesteps=64, evaluate=True, n_trials=4)
-    assert np.isfinite(solution.evaluation.mean) and solution.success
-    assert 0.0 <= solution.evaluation.feasibility_rate <= 1.0
+    solution = planner.solve(n_timesteps=64)
+    report = prob.evaluate(
+        solution, n_trials=4, episode_length=planner.env.episode_length
+    )
+    assert np.isfinite(report.mean) and solution.success
+    assert 0.0 <= report.feasibility_rate <= 1.0
     assert "truncates" in planner.env.describe()
 
     worst = PlanningProblem(
@@ -1094,10 +1103,11 @@ def test_an_rl_planner_trains_on_a_native_grid_world_through_its_step_model():
 
     # Its score is the problem's rollout over the episode, the controller handed out
     # read as a block
-    scored = planner.solve(n_timesteps=256, evaluate=True)
-    assert scored.evaluation.n_trials == 1 and scored.trajectory is None
+    scored = planner.solve(n_timesteps=256)
+    report = problem.evaluate(scored, episode_length=planner.env.episode_length)
+    assert report.n_trials == 1 and scored.trajectory is None
     J = score(scored.controller).signals["J"][0, -1]
-    assert float(scored.evaluation.J[0]) == J
+    assert float(report.J[0]) == J
     assert problem.rollout(scored.controller, n_steps=12).signals["J"][0, -1] == J
 
 
