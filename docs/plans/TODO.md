@@ -784,13 +784,14 @@ terms; the v1.0 rows after two cohorts.
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
-- [ ] **The teaching repository's checks after the move** (has the go; branch `dev-alex`
-  there). `tests/run_notebooks.py` and `tests/notebooks.json` look one folder deep and name
-  the old paths of the three notebooks now in `reinforcement_learning/stablebaseline_bridge/`;
-  check `courses/*.md` for links to them. `tests/run_scripts.py` (new) has never run on the
-  whole tree: run it headless, mark the long and the interactive scripts in
-  `tests/scripts.json`, wire it into the workflow and the README. The linter reports 25
-  errors and 28 files to reformat. No file is renamed or moved (the row below).
+- [ ] **The teaching repository's checks, the rest** (has the go; branch `dev-alex` there).
+  The notebook runner follows the three notebooks now in
+  `reinforcement_learning/stablebaseline_bridge/`, and `tests/run_scripts.py` runs every script
+  headless in CI (48 pass on minilink `dev-alex`, the long ones marked in `tests/scripts.json`).
+  Left: the Colab badges of the three moved notebooks, which name their old path on `main` and
+  move when the folder does; the linter, which the repository does not configure and CI does
+  not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
+  or moved (the row below).
 - [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
   triage of minilink's demos is finished: the topic folders (three hold one chapter: `mpc/`,
   `trajectory_optimization/`, `optimal_control/`; six hold scripts only), whether a second
