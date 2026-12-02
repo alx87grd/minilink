@@ -64,10 +64,10 @@ The invariants are written in `ParamTree`'s docstring and DESIGN §4, rules 2, 3
 - An assignment declares numbers, never structure (2026-12-01): given another object's dict,
   it copies the numbers and ties nothing; two objects share a part by being built on it, or
   by an item write (DESIGN §4, rule 3).
-- `planner.params` is a copy on every problem (2026-12-01; to build, TODO A6.15): the tree a
+- `planner.params` is a copy on every problem (2026-12-01; built with the scoring layer): the tree a
   caller edits and passes to `solve(params=)`. `solve()` still reads the live problem, and
   an edit of the problem is written on the problem.
-- Every parameter refusal names the whole path (2026-12-01; to build, TODO A6.17): one set of
+- Every parameter refusal names the whole path (2026-12-01; built with the scoring layer): one set of
   path-aware checks for `merge_known` and `require_complete`.
 - No export and no reader for a saved tree (2026-12-01): `ParamTree` and `with_leaf` stay
   internal; nothing in the library, the examples or the workbench saves a tree, and `pickle`
@@ -139,10 +139,9 @@ From `dev-alex`. What is left, in order:
    (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
    branch's minilink; then the merge (the five tests the examples move had left failing
    pass again).
-2. **The two rulings to build** (§4; TODO A6.15 and A6.17), built with the scoring layer
-   ([problem-compile-layer.md](problem-compile-layer.md), its step 7).
-3. **The random plant's planning tree** (TODO §1.1, KNOWN_ISSUES): a defect older than shared
-   parameters, beside them.
+2. **The two rulings** (§4), built with the scoring layer
+   ([problem-compile-layer.md](problem-compile-layer.md), its step 7): `planner.params` a
+   copy on every problem, the whole path in every refusal; in review with it.
 
 How the run checked itself, to repeat after any change here:
 

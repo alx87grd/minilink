@@ -164,10 +164,6 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   6. the default time is `t=0` on `System.f`, `h`, `tf` and `t=0.0` on the catalog plants, the
      sets, the costs and the fields.
 - **Positional against keyword-only:**
-  7. `J.evaluate(params, key, n_trials, *, trajectories)` against
-     `problem.evaluate(controller, dt, *, ..., n_trials, key)`; `J.program(wrt, bounds, key,
-     n_trials, *, params)`; `J.trajectory(key=None)` (the nominal run) against `J.evaluate()`,
-     `J(p)` and `J.program` (`key=None`: the compile's `key`), one keyword with two meanings;
   8. `solve` is keyword-only on `Optimizer` and `Planner`, positional on the compiled
      trajectory planner, which returns `(z, status)` and not a result object;
   9. `backend` defaults to `"numpy"` on `System.compile`, `None` on a planner's `compile`
@@ -183,7 +179,7 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
   14. `Planner.animate` takes `**kwargs` where the planner's plots spell every keyword;
   15. `StepPlanningProblem` has no `compile`, `nominal`, `goal_point`, `discount_factor` or
       `drawn_paths`, and a `disturbances` property that always returns `{}`;
-  16. three draw verbs on the problem with three defaults: `realize(key=None, n=1)`,
+  16. three draw verbs on the problem with three defaults: `realize(key=None, n_trials=1)`,
       `sample_x0(key, n=None)`, `sample_params(key)`;
   17. the problem's parameter tree has an `"X0"` key only when the start is not the singleton
       at `x0`, so its keys depend on how the start was given;
@@ -199,12 +195,9 @@ settlement (PR #139) left, four questions on the car ladder, three on the archit
 - **Exports:** `ModelPredictiveController` is exported by `minilink.control` and defined under
   `planning/`; `MPPIPlanner` is the one planner not at the root; `array_module`, which a
   hand-written `f` needs to run on both backends, is exported by no facade.
-- **Ruled since, to build** (2026-12-01, problem-compile-layer.md): the `J` parts of item 7
-  (its functions take one tree, the draws in it, so `key` and `n_trials` leave them) and the
-  `realize` of item 16 (`realize(key, n_trials)`).
 - **Options:** take them one family at a time in the API review, with the core notebooks open
   beside the code; or rule a few now.
-- **Recommendation:** the naming items 1, 5 and 7 to 9 first: they are what a reader of the
+- **Recommendation:** the naming items 1, 5, 8 and 9 first: they are what a reader of the
   core notebooks meets on every page.
 - **Blocks:** nothing.
 - **Answer:**

@@ -140,6 +140,8 @@ concrete formatting, ordered by the cost of being wrong:
   | Discount rate ρ (1/s) | `discount_rate` | |
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
+  | The number of draws of one key, on every verb that draws (`evaluate`, `compare`, `program`, `realize`) | `n_trials` | `n` |
+  | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
   | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
   | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
