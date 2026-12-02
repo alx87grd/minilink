@@ -151,14 +151,6 @@ mechanical names (S32, §2). What is left:
     `require_complete` share one set of path-aware checks, each naming the whole path
     (`params['plant']['k']`). Done when the partial check's messages name the path, the
     tests that match them move in the same commit, and no number moves (A6.17).
-- [ ] **A random plant's planning tree** (KNOWN_ISSUES): on a plant that holds a noise
-  source, the trajectory planners and MPPI plan at the noise's mean inside their program
-  while their tree keeps the plant's seeds, so a solve at a copy of the planner's tree is
-  scored on other noise. Its other half, the planners' `evaluate=True` reading
-  `problem.is_stochastic`, leaves with the option
-  ([problem-compile-layer.md](problem-compile-layer.md) §3, ruling 7). Done when
-  `problem.evaluate(planner.solve(params=copy.deepcopy(planner.params)), n_trials=…)` scores
-  as `problem.evaluate(planner.solve(), n_trials=…)` does on a random plant.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).

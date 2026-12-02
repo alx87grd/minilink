@@ -713,7 +713,6 @@ def test_a_stochastic_plan_holds_the_limit_at_the_laws_mean(transcription, backe
 
 def test_a_law_on_the_plant_moves_every_step_tool():
     from minilink.planning.environment import RolloutEnvironment
-    from minilink.planning.planner import step_evaluation
     from minilink.planning.step_model import step_model_of
 
     problem = cart_problem(distributions={"plant": {"k": Uniform(2.5, 3.5)}})
@@ -731,11 +730,11 @@ def test_a_law_on_the_plant_moves_every_step_tool():
     def push(x, t):
         return np.array([3.0])
 
-    report = step_evaluation(stepped, push, n_trials=3, key=2)
+    report = stepped.evaluate(push, n_trials=3, key=2)
     for i, k in enumerate(tree["plant"]["k"]):
         fixed = cart_problem()
         fixed.sys.params["k"] = float(k)
-        margin = step_evaluation(fixed.discretize(0.1), push).feasibility_margin
+        margin = fixed.discretize(0.1).evaluate(push).feasibility_margin
         np.testing.assert_allclose(report.feasibility_margin[i], margin[0])
 
     # The environment's reward at an episode's draw, as on the problem at that k

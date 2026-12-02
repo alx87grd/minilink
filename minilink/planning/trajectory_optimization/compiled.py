@@ -332,6 +332,7 @@ class CompiledTrajectoryPlanner:
             controller=controller,
             record=record,
             trajectory=trajectory,
+            dt=float(trajectory.t[1] - trajectory.t[0]),
             params=host_copy(self.merged(params)),
         )
 

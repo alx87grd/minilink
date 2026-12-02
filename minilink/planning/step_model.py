@@ -5,9 +5,12 @@ from __future__ import annotations
 import numpy as np
 
 from minilink.core.backends import array_module
+from minilink.core.compile.evaluators.base import member_params
 from minilink.core.costs import SampledCost
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
+from minilink.planning.evaluation import Evaluation
+from minilink.planning.evaluator import EPISODE_LENGTH
 from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
     PlanningProblem,
@@ -388,6 +391,93 @@ def is_continuous(problem) -> bool:
     return isinstance(problem, PlanningProblem)
 
 
+def step_evaluation(
+    problem, controller, n_trials=None, *, key=0, episode_length=None
+) -> Evaluation:
+    """
+    The :class:`~minilink.planning.evaluation.Evaluation` of a controller on a step problem: its model's rollouts, scored.
+
+    One run on a deterministic problem, ``n_trials`` draws of
+    ``problem.realize(key, n_trials)`` otherwise, each the model's
+    ``J = Σ γᵏ c_k + γᴺ h`` over its horizon (an infinite one over an episode
+    of ``episode_length`` ticks, 10 by default), with the judge's facts: the
+    least margin of ``x_k`` to ``X`` and of ``u_k`` to ``U``, the margin of
+    ``x_N`` to ``Xf``, and with ``penalize_failure`` the model's failure cost
+    (a run not finite: the model's cost bound and it).
+    """
+    model = step_model_of(problem)
+    N = episode_ticks_of(model, episode_length)
+    n = 1 if n_trials is None else int(n_trials)
+    draws = problem.realize(key if problem.is_stochastic else None, n)
+    one_run = problem.params
+    failure_cost = model.failure_cost
+    bound = model.cost_bound
+
+    rows = []
+    for i in range(n):
+        params = member_params(draws, one_run, i)
+
+        # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
+        # running cost's last value
+        traj = model.rollout(controller, params=params, n_steps=N)
+        xs = traj.x.T
+        us = traj.u[:, :N].T
+        raw_cost = traj.signals["J"][0, -1]
+        t = [model.time_of(k, params) for k in range(N + 1)]
+
+        # The judge's facts: finite, the least margin to X and U, the margin to Xf,
+        # each set on the trial's numbers
+        finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
+        X_params = params["X"]
+        U_params = params["U"]
+        margin_X = min(
+            float(np.min(problem.X.margin(x, t_k, X_params))) for x, t_k in zip(xs, t)
+        )
+        margin_U = min(
+            float(np.min(problem.U.margin(u, x, t_k, U_params)))
+            for u, x, t_k in zip(us, xs, t)
+        )
+        feasibility_margin = min(margin_X, margin_U)
+        failed = not finite or feasibility_margin < 0.0
+        reachability_margin = np.inf
+        if problem.Xf is not None:
+            reachability_margin = float(
+                np.min(problem.Xf.margin(xs[-1], t[-1], params.get("Xf")))
+            )
+        reached = finite and reachability_margin >= 0.0
+
+        # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
+        # not reached), and the cost bound + failure_cost for a run not finite
+        raw_cost = float(raw_cost) if finite else np.inf
+        J = raw_cost
+        if problem.penalize_failure:
+            charged = failure_cost if failed or not reached else 0.0
+            J = (raw_cost if finite else bound) + charged
+
+        rows.append(
+            (
+                raw_cost,
+                J,
+                feasibility_margin,
+                failed,
+                reachability_margin,
+                reached,
+                xs[0],
+            )
+        )
+
+    return Evaluation(
+        raw_cost=np.array([row[0] for row in rows]),
+        J=np.array([row[1] for row in rows]),
+        feasibility_margin=np.array([row[2] for row in rows]),
+        failed=np.array([row[3] for row in rows]),
+        reachability_margin=np.array([row[4] for row in rows]),
+        reached=np.array([row[5] for row in rows]),
+        x0=np.stack([row[6] for row in rows]),
+        criterion=problem.criterion,
+    )
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -407,3 +497,13 @@ def require_horizon(N):
         raise ValueError("an infinite horizon needs n_steps= for a rollout")
     if N < 1:
         raise ValueError(f"a rollout runs at least one tick, got n_steps={N}")
+
+
+def episode_ticks_of(model, episode_length=None) -> int:
+    """The ticks of a model's rollout: its horizon ``N``, else an episode of ``episode_length`` (10 by default) in its time."""
+    if model.n_steps is not None:
+        return int(model.n_steps)
+
+    length = EPISODE_LENGTH if episode_length is None else float(episode_length)
+
+    return max(1, int(round(length / model.period)))

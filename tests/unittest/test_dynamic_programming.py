@@ -860,12 +860,10 @@ class TestDpOneObjectSetup(unittest.TestCase):
 
         fixed = DynamicProgrammingPlanner(
             problem, x_grid=(11, 11), u_grid=(3,), dt=0.05
-        ).solve_steps(3, evaluate=True)
+        ).solve_steps(3)
         self.assertTrue(fixed.success)
         self.assertEqual(fixed.record.n_iterations, 3)
-        self.assertEqual(
-            fixed.evaluation.n_trials, 1
-        )  # a deterministic problem: one trial
+        self.assertEqual(fixed.dt, 0.05)  # the grid's step, the one its score runs on
         self.assertIsNone(fixed.trajectory)  # a feedback law: no plan
 
     def test_tf_is_the_problem_horizon_end(self):

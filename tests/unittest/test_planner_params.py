@@ -318,3 +318,37 @@ def test_an_mppi_solve_prints_its_record_when_verbose(capsys):
     planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8, n_iterations=1)
     solution = planner.solve(verbose=True)
     assert capsys.readouterr().out == f"{solution.record}\n"
+
+
+def test_a_random_plants_plan_scores_alike_at_a_copy_of_the_planners_tree():
+    """The judge draws the plant's noise per trial from its key, whatever seed the planner's tree holds."""
+    import copy
+
+    from minilink import NoisyPendulum
+    from minilink.blocks.sources import WhiteNoise
+    from minilink.core.diagram import DiagramSystem
+    from minilink.planning.trajectory_optimization.planner import (
+        TrajectoryOptimizationPlanner,
+    )
+
+    plant = DiagramSystem()
+    plant.add_subsystem(NoisyPendulum(), "pendulum")
+    plant.add_subsystem(WhiteNoise(1, psd=0.5, sample_period=0.05, seed=3), "noise")
+    plant.connect("noise", "y", "pendulum", "d")
+    plant.expose_input("u", [("pendulum", "u")])
+    plant.inputs["u"].lower = np.array([-5.0])
+    plant.inputs["u"].upper = np.array([5.0])
+    cost = QuadraticCost.from_system(plant, Q=np.eye(2), R=0.1 * np.eye(1))
+    problem = PlanningProblem(
+        plant, x0=[0.5, 0.0], cost=cost, horizon=1.0, U=plant.input_box
+    )
+
+    planner = TrajectoryOptimizationPlanner(problem, n_steps=10, backend="numpy")
+    own = problem.evaluate(planner.solve(), n_trials=4, backend="numpy")
+    copied = problem.evaluate(
+        planner.solve(params=copy.deepcopy(planner.params)),
+        n_trials=4,
+        backend="numpy",
+    )
+    np.testing.assert_array_equal(own.J, copied.J)
+    assert len(np.unique(own.J)) == 4

@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
-from minilink.core.compile.evaluators.base import member_params
 from minilink.core.params import (
     ParamTree,
     checked,
@@ -23,14 +22,11 @@ from minilink.core.params import (
     set_leaf,
 )
 from minilink.core.roles import command_port
-from minilink.planning.evaluation import Evaluation
 from minilink.planning.problems import PlanningProblem, planner_view_of
 from minilink.planning.results import (
     PlanningSolution,
-    episode_ticks_of,
     require_cost_to_go,
 )
-from minilink.planning.step_model import is_continuous, step_model_of
 
 if TYPE_CHECKING:
     from minilink.graphical.common.plot_result import PlotResult
@@ -324,142 +320,6 @@ def open_loop_controller_of(trajectory, sys, *, hold="linear") -> TrajectorySour
         u = sys.ports(u, command_port(sys))
 
     return TrajectorySource(trajectory.t, u, hold=hold)
-
-
-def planner_evidence(
-    planner,
-    controller,
-    *,
-    dt=None,
-    n_trials=50,
-    episode_length=None,
-    backend="numpy",
-    problem=None,
-) -> Evaluation | None:
-    """
-    The evidence a planner's ``solve(evaluate=True)`` records: its controller, as it is, scored on the real plant.
-
-    The :meth:`~minilink.planning.problems.PlanningProblem.evaluate` of ``controller`` on the
-    planner's problem (or ``problem``): one run when nothing is random,
-    ``n_trials`` draws from key 0 otherwise; ``None`` when the problem declares
-    no cost (a search without one). A continuous controller runs on ``dt``, the
-    planner's own step (the grid's for value iteration and
-    tabular learning, the environment's for deep learning, the LQR's, an
-    open-loop plan's own grid), the law continuous, ``dt`` only how finely its
-    loop is integrated; a clocked one on its own clock; ``episode_length`` is the
-    run of an infinite horizon. On a step problem, the model's rollouts
-    (:func:`step_evaluation`).
-    """
-    problem = planner.problem if problem is None else problem
-
-    # A problem without a cost has nothing to score
-    if problem.cost is None:
-        return None
-
-    # One run when nothing is random, n_trials draws otherwise
-    trials = int(n_trials) if problem.is_stochastic else None
-
-    # A step problem is scored on its model
-    if not is_continuous(problem):
-        return step_evaluation(
-            problem, controller, trials, episode_length=episode_length
-        )
-
-    return problem.evaluate(
-        controller,
-        dt=dt,
-        n_trials=trials,
-        key=0,
-        backend=backend,
-        episode_length=episode_length,
-    )
-
-
-def step_evaluation(
-    problem, controller, n_trials=None, *, key=0, episode_length=None
-) -> Evaluation:
-    """
-    The :class:`~minilink.planning.evaluation.Evaluation` of a controller on a step problem: its model's rollouts, scored.
-
-    One run on a deterministic problem, ``n_trials`` draws of
-    ``problem.realize(key, n_trials)`` otherwise, each the model's
-    ``J = Σ γᵏ c_k + γᴺ h`` over its horizon (an infinite one over an episode
-    of ``episode_length`` ticks, 10 by default), with the judge's facts: the
-    least margin of ``x_k`` to ``X`` and of ``u_k`` to ``U``, the margin of
-    ``x_N`` to ``Xf``, and with ``penalize_failure`` the model's failure cost
-    (a run not finite: the model's cost bound and it).
-    """
-    model = step_model_of(problem)
-    N = episode_ticks_of(model, episode_length)
-    n = 1 if n_trials is None else int(n_trials)
-    draws = problem.realize(key if problem.is_stochastic else None, n)
-    one_run = problem.params
-    failure_cost = model.failure_cost
-    bound = model.cost_bound
-
-    rows = []
-    for i in range(n):
-        params = member_params(draws, one_run, i)
-
-        # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
-        # running cost's last value
-        traj = model.rollout(controller, params=params, n_steps=N)
-        xs = traj.x.T
-        us = traj.u[:, :N].T
-        raw_cost = traj.signals["J"][0, -1]
-        t = [model.time_of(k, params) for k in range(N + 1)]
-
-        # The judge's facts: finite, the least margin to X and U, the margin to Xf,
-        # each set on the trial's numbers
-        finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
-        X_params = params["X"]
-        U_params = params["U"]
-        margin_X = min(
-            float(np.min(problem.X.margin(x, t_k, X_params))) for x, t_k in zip(xs, t)
-        )
-        margin_U = min(
-            float(np.min(problem.U.margin(u, x, t_k, U_params)))
-            for u, x, t_k in zip(us, xs, t)
-        )
-        feasibility_margin = min(margin_X, margin_U)
-        failed = not finite or feasibility_margin < 0.0
-        reachability_margin = np.inf
-        if problem.Xf is not None:
-            reachability_margin = float(
-                np.min(problem.Xf.margin(xs[-1], t[-1], params.get("Xf")))
-            )
-        reached = finite and reachability_margin >= 0.0
-
-        # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
-        # not reached), and the cost bound + failure_cost for a run not finite
-        raw_cost = float(raw_cost) if finite else np.inf
-        J = raw_cost
-        if problem.penalize_failure:
-            charged = failure_cost if failed or not reached else 0.0
-            J = (raw_cost if finite else bound) + charged
-
-        rows.append(
-            (
-                raw_cost,
-                J,
-                feasibility_margin,
-                failed,
-                reachability_margin,
-                reached,
-                xs[0],
-            )
-        )
-
-    return Evaluation(
-        raw_cost=np.array([row[0] for row in rows]),
-        J=np.array([row[1] for row in rows]),
-        feasibility_margin=np.array([row[2] for row in rows]),
-        failed=np.array([row[3] for row in rows]),
-        reachability_margin=np.array([row[4] for row in rows]),
-        reached=np.array([row[5] for row in rows]),
-        x0=np.stack([row[6] for row in rows]),
-        criterion=problem.criterion,
-    )
 
 
 def planner_at(planner, params) -> Planner:

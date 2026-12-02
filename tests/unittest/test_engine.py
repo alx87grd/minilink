@@ -1024,18 +1024,13 @@ def test_a_plan_is_scored_over_the_problems_horizon():
     dt = float(np.median(np.diff(plan.t)))
     assert plan.tf < problem.horizon
 
-    evidence = swing_up_evidence(problem)
+    # The solution carries the path's median step: its score is the plan's on it
+    assert solution.dt == dt
+    scored = problem.evaluate(solution, backend="numpy")
     report = problem.evaluate(solution.controller, dt=dt, backend="numpy")
 
-    np.testing.assert_array_equal(evidence.J, report.J)
-    assert solution.record.success and not bool(evidence.reached[0])
-
-
-def swing_up_evidence(problem):
-    """The swing-up's RRT evidence, ``solve(evaluate=True)``."""
-    from minilink.planning.search.rrt import RRTPlanner
-
-    return RRTPlanner(problem, seed=0).solve(evaluate=True).evaluation
+    np.testing.assert_array_equal(scored.J, report.J)
+    assert solution.record.success and not bool(scored.reached[0])
 
 
 @pytest.mark.jax

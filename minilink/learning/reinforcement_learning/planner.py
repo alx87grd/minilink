@@ -39,7 +39,7 @@ from minilink.learning.reinforcement_learning.policy import (
     SquashedGaussianHead,
 )
 from minilink.planning.environment import RolloutEnvironment
-from minilink.planning.planner import Planner, planner_at, planner_evidence
+from minilink.planning.planner import Planner, planner_at
 from minilink.planning.problems import planner_view_of
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.step_model import is_continuous
@@ -322,8 +322,6 @@ class ReinforcementLearningPlanner(Planner):
         n_timesteps=100_000,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose=False,
     ) -> PlanningSolution:
         """
@@ -333,11 +331,12 @@ class ReinforcementLearningPlanner(Planner):
         continues the training where the last one stopped (:attr:`actor` at
         its weights, :attr:`n_timesteps` counting every solve); the solution
         holds a copy of the law, which later training leaves as it is.
-        The solver record carries the training facts. ``evaluate=True`` also
-        scores the deterministic law, as it is handed out, by Monte Carlo over
-        ``n_trials`` draws of the problem (a continuous problem's integrated on
-        the planner's ``dt``, a step problem's on its model). ``verbose``
-        prints the environment's semantics and one line per learning iteration.
+        The solver record carries the training facts, and the solution the
+        planner's ``dt``: ``problem.evaluate(solution, n_trials=...)`` scores
+        the deterministic law, as it is handed out, by Monte Carlo over the
+        problem's draws, a continuous problem's loop integrated on that step.
+        ``verbose`` prints the environment's semantics and one line per
+        learning iteration.
         ``params`` (the complete tree of :attr:`params`, a copy edited) trains
         a planner rebuilt there (:func:`~minilink.planning.planner.planner_at`)
         from its seed, its weights learned from their initial draw; this
@@ -345,9 +344,7 @@ class ReinforcementLearningPlanner(Planner):
         """
         # At another tree: the planner there, trained from its seed, its solution kept here
         if params is not None:
-            solution = planner_at(self, params).solve(
-                n_timesteps, evaluate=evaluate, n_trials=n_trials, verbose=verbose
-            )
+            solution = planner_at(self, params).solve(n_timesteps, verbose=verbose)
             return self.store_solution(solution)
 
         jax = require_jax()
@@ -381,7 +378,7 @@ class ReinforcementLearningPlanner(Planner):
 
         # The training timed, then the learned law stored as the planner's solution
         solve_time_s = time.perf_counter() - started
-        solution = self.solution(evaluate, n_trials, solve_time_s)
+        solution = self.solution(solve_time_s)
 
         return self.store_solution(solution)
 
@@ -636,36 +633,23 @@ class ReinforcementLearningPlanner(Planner):
             f"{shown} | fps {record['fps']:7.0f} | {record['elapsed']:.0f}s"
         )
 
-    def solution(self, evaluate, n_trials, solve_time_s=None) -> PlanningSolution:
+    def solution(self, solve_time_s=None) -> PlanningSolution:
         """
         The learned law as a solution: a copy of the law at its weights when solved, its training record, the critic's cost-to-go.
 
-        Training again moves only the planner's own law. With ``evaluate``, the
-        copy handed out is scored, as it is, by Monte Carlo over the problem's draws;
-        ``solve_time_s`` is the solve's training wall time (``None``: not timed).
+        Training again moves only the planner's own law. ``solve_time_s`` is
+        the solve's training wall time (``None``: not timed).
         """
         record = self.training_record(solve_time_s)
         cost_to_go = self.critic_cost_to_go()
         controller = snapshot_of(self.actor)
-
-        # The Monte Carlo score of the law handed out, over the problem's draws
-        evaluation = None
-        if evaluate:
-            evaluation = planner_evidence(
-                self,
-                controller,
-                dt=self.dt,
-                n_trials=n_trials,
-                episode_length=self.env.episode_length,
-                backend="jax",
-            )
 
         return PlanningSolution(
             problem=self.problem,
             controller=controller,
             record=record,
             cost_to_go=cost_to_go,
-            evaluation=evaluation,
+            dt=self.dt,
             params=copy.deepcopy(self.params),
         )
 

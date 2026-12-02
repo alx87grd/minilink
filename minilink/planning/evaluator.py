@@ -739,6 +739,17 @@ def controller_of(controller):
     return controller
 
 
+def step_of(controller, dt):
+    """The step a controller is scored on: ``dt`` when given, else the own step of a :class:`~minilink.planning.results.PlanningSolution` (``None`` for a block, or a solution with none)."""
+    # A real cycle: results imports Evaluation from this module
+    from minilink.planning.results import PlanningSolution
+
+    if dt is None and isinstance(controller, PlanningSolution):
+        return controller.dt
+
+    return dt
+
+
 def closed_loop_of(problem, controller, *, held_plan=False):
     """The loop a :class:`ProblemEvaluator` runs: ``controller`` closed on the problem's plant.
 
