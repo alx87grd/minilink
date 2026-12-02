@@ -127,10 +127,14 @@ state-feedback block):
   trajectory optimization planner, so it lives with it).
 - **Exception:** `learning/` builds on `planning/`: the problem, the planner base,
   the solution and the dynamic programming grid its tabular learners share.
-- **Exception:** `learning.reinforcement_learning` and `planning.planner`
-  may import `control.neural` and `blocks` (a learned
-  law is a control block, the critics share its multilayer perceptron, and an
-  open-loop plan is a `TrajectorySource` block).
+- **Exception:** `learning.reinforcement_learning` and `planning` (the planner base, the
+  problem evaluator, the MPC block) may import `control.neural` and `blocks` (a learned
+  law is a control block, the critics share its multilayer perceptron, an
+  open-loop plan is a `TrajectorySource` block, which the evaluator reads as a held plan,
+  and the MPC's plan memory is a `UnitDelay`).
+- **Exception:** `control.neural` and `control.stochastic` import `blocks`
+  (`blocks.neural.MLP`, the policy's multilayer perceptron; the period and seed checks of
+  `blocks.sources`, which a stochastic policy shares with the noise blocks).
 - **Exception:** `core/closed_loop.py` imports `blocks.routing` (`Error`, `Sum`,
   `Gain`, `Demux`): `@` and `feedback` build those blocks.
 - **Exception:** `analysis/` imports `blocks.TransferFunction`: the transfer

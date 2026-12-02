@@ -69,5 +69,3 @@ training most of it.
   the merge to `main` and the `0.4.0` tag (TODO §1.10).
 
 - The comparison table, in both, re-run when the pendulum's point-mass default lands (TODO §1.10).
-- The README's fourth section on the scoring layer's names (the draws a tree, `J.realize`):
-  the diff is drafted with PR #148 and waits for the maintainer.

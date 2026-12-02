@@ -990,7 +990,7 @@ not a budget and not enforced by a check; measured on the scoring layer's branch
 | 3 | The draws | nothing (the contract is DESIGN §4 and §6) |
 | 4 | The seeded stochastic policy | nothing |
 | 5 | The sampled loop: a step diagram, two runners | nothing (the realtime runner on the pure blocks is v0.5) |
-| 6 | One score | the scoring layer on its two layers, built and in review (PR #148: the draws as data, `problem.program` and `program.unpack`, scoring a solution an explicit second step; [problem-compile-layer.md](../plans/problem-compile-layer.md)): the maintainer's review of the README's fourth section, then the merge |
+| 6 | One score | the scoring layer on its two layers, built and in review (PR #148: the draws as data, `problem.program` and `program.unpack`, scoring a solution an explicit second step; [problem-compile-layer.md](../plans/problem-compile-layer.md)): the merge |
 | 7 | The parametric program; the stochastic program its seed case | the friction-aware MPC example from a port (S76's rest); an MPC hyperparameter-tuning demo, decided with the kept demo set |
 | 8 | The native proof of concept | plans as policies' third change, the compiled faces (phase 7) |
 | 9 | Fields | nothing |

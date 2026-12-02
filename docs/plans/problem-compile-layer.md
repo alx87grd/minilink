@@ -403,7 +403,7 @@ branch (one commit per step), then this table.
 | 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
 | 6 Scoring as a second step | done: `problem.evaluate(planner.solve())` reproduces every planner's baseline score byte for byte, the step problems' too |
 | 7 The two shared-parameter rulings | done: `planner.params` a copy on every problem; the partial and the complete checks share one set of path-naming refusals |
-| 8 The docs | done, the README's fourth section apart: its diff waits for the maintainer |
+| 8 The docs | done; the README's fourth section updated on the maintainer's go (2026-12-02), with a docs sweep of the whole repository against the code |
 
 **Decisions taken during the run:**
 

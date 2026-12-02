@@ -121,8 +121,8 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 ## The architecture
 
 ### Does the planning framework get a package of its own?
-- **Context:** `minilink.planning` is the largest package (18 661 lines, the core is 16 985;
-  measured 2026-11-18). A third of it is not a planner: the 13 files at its top level (6 554
+- **Context:** `minilink.planning` is the largest package (19 637 lines, the core is 17 988;
+  measured 2026-12-02). A third of it is not a planner: the 13 files at its top level (7 329
   lines) are the
   framework every planner shares: the problem (`problems.py`, `step_problems.py`,
   `step_model.py`), the evaluation (`evaluator.py`, `evaluation.py`, `comparison.py`), the
