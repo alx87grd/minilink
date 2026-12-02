@@ -37,8 +37,10 @@ from minilink.core.params import (
     ParamTree,
     canonical_tree,
     flat_leaves,
+    flatten,
     held_twice,
     is_tracer,
+    lookup,
     map_leaves,
     require_held_once,
     tree_digest,
@@ -216,7 +218,7 @@ class Evaluator(JacobianMixin):
         # A ParamTree, as the axes tree map_leaves builds: in_axes matches its type
         if not isinstance(params, ParamTree):
             params = ParamTree(params)
-        axes = self.params_batch_axes(params, batch)
+        axes = batch_axes_of(params, self._frozen_params)
         leaves, treedef = jax.tree_util.tree_flatten(axes, is_leaf=lambda a: a is None)
         key = (tag, u_axis, str(treedef), tuple(leaves))
         fn = cache.get(key)
@@ -229,18 +231,6 @@ class Evaluator(JacobianMixin):
             )
             cache[key] = fn
         return fn(x0s, u_seq, params, *shared)
-
-    def params_batch_axes(self, params, batch):
-        """``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
-
-        A leaf is a family when it has one more dimension than the compiled
-        value at the same path.
-        """
-        return map_leaves(
-            lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
-            params,
-            self._frozen_params,
-        )
 
     def looped_rollout(self, run, x0s, u_sequences, n_steps, params, *shared):
         """``run(x0, u, p, *shared)`` over a family, one member after another (NumPy).
@@ -558,33 +548,47 @@ def added(xp, buffer, where, value):
     return buffer.at[where].add(value)
 
 
-def member_params(params, reference, index):
-    """Member ``index`` of a parameter family: each leaf with one more dimension than ``reference``'s is indexed, the others shared."""
-    if params is None:
-        return None
+def batch_axes_of(params, reference):
+    """
+    ``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
 
+    A leaf is a family when it has one more dimension than the value at the
+    same path of ``reference``, the tree of one run; a ``None`` there (a seed at
+    its mean) is a scalar.
+    """
     return map_leaves(
-        lambda leaf, own: member_leaf(leaf, own, index), params, reference
+        lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
+        params,
+        reference,
     )
 
 
-def member_leaf(leaf, reference, index):
-    """One leaf of member ``index``: indexed when it has one more dimension than ``reference``, else shared."""
-    if reference is not None and np.ndim(leaf) == np.ndim(reference) + 1:
+def member_params(params, reference, index):
+    """Member ``index`` of a parameter family: each leaf with the family axis (:func:`batch_axes_of`) indexed, the others shared."""
+    if params is None:
+        return None
+    axes = batch_axes_of(params, reference)
+
+    return map_leaves(lambda leaf, axis: member_leaf(leaf, axis, index), params, axes)
+
+
+def member_leaf(leaf, axis, index):
+    """One leaf of member ``index``: indexed when it carries the family axis, else shared."""
+    if axis is None:
+        return leaf
+    if isinstance(leaf, (list, tuple)):
         return np.asarray(leaf)[index]
 
-    return leaf
+    return leaf[index]
 
 
 def require_family_size(params, reference, batch):
     """Refuse a parameter family whose leading axis is not the batch's size ``B``."""
-    if isinstance(params, dict):
-        for key, value in params.items():
-            require_family_size(value, (reference or {}).get(key), batch)
+    if params is None:
         return
-    if reference is not None and np.ndim(params) == np.ndim(reference) + 1:
-        size = np.shape(params)[0]
-        if size != batch:
+    for path, axis in flatten(batch_axes_of(params, reference)):
+        size = None if axis is None else np.shape(lookup(params, path))[0]
+        if size not in (None, batch):
             raise ValueError(
                 f"a parameter family has leading axis {size}; the batch has {batch} starts"
             )

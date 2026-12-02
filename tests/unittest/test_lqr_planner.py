@@ -56,7 +56,7 @@ def test_infinite_horizon_is_the_algebraic_riccati_solution():
     np.testing.assert_allclose(solution.controller.inputs["r"].nominal_value, UPRIGHT)
     x = UPRIGHT + [0.4, -0.2]
     assert solution.cost_to_go(x) == pytest.approx((x - UPRIGHT) @ P @ (x - UPRIGHT))
-    assert solution.trajectory is None and solution.evaluation is None
+    assert solution.trajectory is None and solution.dt == planner.dt
     assert "closed-loop poles" in str(solution.record)
 
 
@@ -133,12 +133,13 @@ def test_evaluate_scores_the_law_and_the_loop_balances_the_pendulum():
     from minilink.planning.results import drawn_trajectory_of
 
     problem = pendulum_problem()
-    solution = LQRPlanner(problem, dt=0.02).solve(evaluate=True)
-    assert solution.trajectory is None and solution.evaluation.n_trials == 1
+    solution = LQRPlanner(problem, dt=0.02).solve()
+    with pytest.warns(UserWarning, match="default horizon"):
+        report = problem.evaluate(solution)
+    assert solution.trajectory is None and report.n_trials == 1
+    assert solution.dt == 0.02
     np.testing.assert_allclose(drawn_trajectory_of(solution).x[:, 0], problem.x0)
-    assert solution.evaluation.mean == pytest.approx(
-        solution.cost_to_go(problem.x0), rel=0.5
-    )
+    assert report.mean == pytest.approx(solution.cost_to_go(problem.x0), rel=0.5)
 
     # the loop is closed in the script: the policy is a controller block
     plant = problem.sys

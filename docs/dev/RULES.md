@@ -42,10 +42,10 @@ concrete formatting, ordered by the cost of being wrong:
 ## 2. What Is It in Domain Terms?
 
 - **2.1 Name by diagram role, never by implementation technology.** Class and variable names reflect
-  their functional role in the block diagram (e.g., `Plant`, `Impedance`, `ErrorBlock`),
+  their functional role in the block diagram (e.g., `Plant`, `Impedance`, `Error`),
   not their software mechanism (e.g., avoid names like `JittedVectorizedEvaluatorLeaf`).
 - **2.2 Reserve "Leaf" strictly for diagram roles.** Standalone systems or wrapper classes must use
-  descriptive domain names (e.g., `DiscretizedDynamicSystem`), reserving the term `Leaf` exclusively
+  descriptive domain names (e.g., `SampledSystem`), reserving the term `Leaf` exclusively
   for nodes inside a diagram structure.
 - **2.3 Dual parameter pattern with student tolerance:** All internal library models follow the dual
   parameter pattern: `self.params` provides the default dictionary for high-level teaching, while
@@ -74,7 +74,7 @@ concrete formatting, ordered by the cost of being wrong:
   `Evaluation`). An object stores no other run state, with one exception: an object whose
   convenience verbs need a default (plot, animate, `controller`) keeps the last result it
   returned, once, as the same object, never a copy. That is `sys.traj` on a `System`,
-  `last_solution` on a `Planner` (the grid planners' `tables` read through it); a new one is
+  `last_solution` on a `Planner` (the grid planners' tables are its record's `J` and `pi`); a new one is
   named `last_<what the run returns>`. Only those verbs read
   it, as a default; library code never does. A tool takes the result it needs, or uses the one
   its run returned (`tests/unittest/test_last_answer.py` lists every reader). An engine that
@@ -140,6 +140,8 @@ concrete formatting, ordered by the cost of being wrong:
   | Discount rate ρ (1/s) | `discount_rate` | |
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
+  | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
+  | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
   | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
   | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
@@ -162,7 +164,7 @@ concrete formatting, ordered by the cost of being wrong:
   | A system placed in a diagram (`add_subsystem`, `diagram.subsystems`, the printout's `subsystems:`, `get_subsystem_input_port`); "block" is kept for the standard components of `minilink.blocks` | `subsystem` | `block` for a diagram's member, `subsys` |
   | A run's trajectories kept by `evaluate` | `trajectories=True` | `record=True` (a record is a planner's account) |
   | A port a keyword names (a source's output, a run's prescribed input); the run a plot draws | `port=`; `traj=` | `input_port_id=`; `rollout=` |
-  | How samples are read between their times (the step model's rollout, the noise sources, `TrajectorySource`) | `hold="zoh"`, `hold="linear"` | `interpolation=`, `"previous"`, `"foh"` |
+  | How samples are read between their times (the step model's rollout, the noise sources, `TrajectorySource`) | `hold="zoh"`, `hold="linear"` | `interpolation=` for a hold between time samples (a grid field's `interpolation=` stays), `"previous"`, `"foh"` |
   | A drawing in 3-D; a file to write; a plot's two state axes; a plot's box | `is_3d`; `file_name`; `x_axis`, `y_axis`; `bounds` | `show_3d`; `filename`, `save_path`, a path in `save=`; `axes=(i, j)`, `axis_x`, `axis_y`; `limits` |
   | Playback rate of an animation (simulated seconds per wall second) | `speed` | `time_factor_video` |
   | An episode's length (`Sys2Gym`) | `episode_length` | `tf` as a length |
@@ -217,8 +219,7 @@ concrete formatting, ordered by the cost of being wrong:
   compile, analysis, planning trajopt, the sampled step path (`StepSystem`,
   `StepDiagramSystem`, `SampledSystem`, `SampledDiagramSystem`), and MPC as its exemplar.
   Do not update them to track every new demo, compare script, or research-lane
-  experiment. New demos land under `examples/`, whose map is the examples map. Add a
-  row to README's verb table only when a core tool gains its canonical call.
+  experiment. New demos land under `examples/`, whose map is the examples map.
 - **3.8 Notebooks are not a second map.** The catalog is the examples map, whose Layout
   section holds the link policy per notebook kind; a notebook does not duplicate it with See
   also / Where next hubs or peer links.
@@ -569,7 +570,7 @@ concrete formatting, ordered by the cost of being wrong:
   missing `__str__` or `plot_*`, in the agent's plotting lane — and only then a demo cell.
 - **6.2 No test harness code in demos:** Never add test environment branches (`if CI: ...`),
   smoke env vars (`MINILINK_NOTEBOOK_SMOKE`), mock flags, or headless switches inside
-  `triage/demos/` or `triage/tutorial/`. Test runners adapt
+  `examples/`, `triage/demos/` or `triage/tutorial/`. Test runners adapt
   from the outside (`MPLBACKEND=Agg`, timeouts, optional-dep skips). Falling back when
   an optional package is missing (Ipopt → SciPy) is user UX, not a test hook.
 - **6.3 Tests only when justified.** Write tests for stable public APIs, TRL milestones,
@@ -705,7 +706,7 @@ concrete formatting, ordered by the cost of being wrong:
   neighborhood; change only what the task requires.
 - **7.6 Cross-link sparingly.** Every link is a maintenance edge: renames and section
   moves break them (`tests/unittest/test_repo_contract.py` checks the links of the
-  governance documents, `README.md`, the `examples/`, `tests/` and
+  governance documents, `README.md`, the `triage/`, `tests/` and
   `benchmarks/` READMEs, and `docs/plans/`). Link on first mention
   only, and only when the reader must open the target to act. Otherwise name the document in
   plain text. Documents meant to be read top to bottom (principle lists, the

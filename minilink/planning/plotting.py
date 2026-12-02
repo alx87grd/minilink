@@ -186,6 +186,55 @@ def plot_control_law(
     return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
+def live_plot(
+    J,
+    program,
+    *,
+    signals=("x", "u"),
+    every=1,
+    pause=0.01,
+    renderer="matplotlib",
+):
+    """
+    A progress callback ``callback(z, J, t)`` for :meth:`Optimizer.solve` that redraws the closed loop's run every ``every``-th iterate of a tuning program.
+
+    ``J`` is the compiled loop (``problem.compile(controller)``) and
+    ``program`` its tuning program: at each drawn step the callback reads
+    ``z`` back as the run's tree (``program.unpack(z)``), runs
+    ``J.trajectory`` on it, and updates the live figure of the plant's
+    ``signals``, titled with the iteration, the cost and the tuned numbers.
+    """
+    # A real cycle: the trajectory-optimization package loads the planners, which import this module
+    from minilink.planning.trajectory_optimization.live_plot import (
+        LiveTrajectoryPlotCallback,
+    )
+
+    wrt = program.metadata["wrt"]
+    plotter = LiveTrajectoryPlotCallback(
+        J.problem.sys,
+        signals=signals,
+        every=every,
+        pause=pause,
+        renderer=renderer,
+    )
+    step = 0
+
+    def callback(z, cost, _t):
+        nonlocal step
+        if step % plotter.every == 0:
+            traj = J.trajectory(program.unpack(z)).of("plant")
+            numbers = ", ".join(
+                f"{path.split('.')[-1]}={float(value):.3f}"
+                for path, value in zip(wrt, np.asarray(z).reshape(-1))
+            )
+            title = f"iteration {step}  cost {float(cost):.4g}  ({numbers})"
+            plotter.draw(traj, title)
+        step += 1
+
+    callback.plotter = plotter
+    return callback
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################

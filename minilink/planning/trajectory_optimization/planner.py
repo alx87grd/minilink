@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -34,7 +35,6 @@ from minilink.planning.planner import (
     Planner,
     host_copy,
     open_loop_controller_of,
-    planner_evidence,
     planner_tree_parts,
     problem_with,
 )
@@ -153,20 +153,21 @@ class TrajectoryOptimizationPlanner(Planner):
         sets the program reads; ``"method"`` the method's numbers (a native
         law's learning rate and moments, ``{}`` for a host method, whose name
         and tolerances are structure); ``"seed"`` ``None`` (a gradient method
-        draws nothing). The parts are the problem's own dicts, except on a
-        problem with a law on the plant: the plant is then a copy at its design
-        point (each law at its mean), wherever a part holds it, and an edit of
-        that copy changes this tree, not the problem.
+        draws nothing). A copy, as every planner's: the tree a caller edits and
+        passes to ``solve(params=)``; on a problem with a law on the plant, the
+        plant is at its design point (each law at its mean), wherever a part
+        holds it.
         """
         method = self.method_numbers
-
-        return ParamTree(
+        tree = ParamTree(
             {
                 **self.transcription.program_params(self.problem),
                 "method": method,
                 "seed": None,
             }
         )
+
+        return deepcopy(tree)
 
     def compile(self, backend=None):
         """
@@ -189,8 +190,6 @@ class TrajectoryOptimizationPlanner(Planner):
         *,
         params=None,
         guess=None,
-        evaluate: bool = False,
-        n_trials: int = 50,
         verbose: bool = False,
         callback: Callable | list[Callable] | None = None,
         live_plot: bool = False,
@@ -207,8 +206,9 @@ class TrajectoryOptimizationPlanner(Planner):
         :class:`~minilink.planning.results.PlanningSolution`
         (a warm start: ``planner.solve(guess=previous)``); ``None`` takes the
         planner's own guess, else the default. The solution's controller is the optimized
-        input as a source block, ``controller >> plant``; ``evaluate=True`` also
-        replays it over the problem's draws (one trial when nothing is random).
+        input as a source block, ``controller >> plant``, and the solution
+        carries the plan's own step: ``problem.evaluate(solution)`` replays the
+        plan on it over the problem's draws (one run when nothing is random).
         The workflow: ``verbose`` prints the preamble and the report,
         ``callback(iteration)`` (a callable or a list of callables) sees every
         iterate, ``live_plot`` redraws the
@@ -224,8 +224,6 @@ class TrajectoryOptimizationPlanner(Planner):
         return self.solve_on(
             problem,
             guess,
-            evaluate,
-            n_trials,
             method,
             tree=tree,
             verbose=verbose,
@@ -238,8 +236,6 @@ class TrajectoryOptimizationPlanner(Planner):
         self,
         problem,
         guess,
-        evaluate,
-        n_trials,
         method=None,
         *,
         tree=None,
@@ -343,9 +339,7 @@ class TrajectoryOptimizationPlanner(Planner):
             history=history,
         )
         solution = self.store_solution(
-            self.trajectory_solution(
-                trajectory, record, evaluate, n_trials, problem=problem, params=tree
-            )
+            self.trajectory_solution(trajectory, record, problem=problem, params=tree)
         )
 
         if verbose:
@@ -527,26 +521,20 @@ class TrajectoryOptimizationPlanner(Planner):
         )
 
     def trajectory_solution(
-        self, trajectory, record, evaluate, n_trials, problem=None, params=None
+        self, trajectory, record, problem=None, params=None
     ) -> PlanningSolution:
-        """The schedule as a solution of the planner's problem (or ``problem``, solved at the tree ``params``): its input replayed by a source block, scored over the draws when asked."""
+        """The schedule as a solution of the planner's problem (or ``problem``, solved at the tree ``params``): its input replayed by a source block, and the step of its knots."""
         problem = self.problem if problem is None else problem
         params = self.params if params is None else params
         controller = open_loop_controller_of(trajectory, self.problem.sys)
-
-        evaluation = None
-        if evaluate:
-            dt = float(trajectory.t[1] - trajectory.t[0])
-            evaluation = planner_evidence(
-                self, controller, dt=dt, n_trials=n_trials, problem=problem
-            )
+        dt = float(trajectory.t[1] - trajectory.t[0])
 
         return PlanningSolution(
             problem=problem,
             controller=controller,
             record=record,
             trajectory=trajectory,
-            evaluation=evaluation,
+            dt=dt,
             params=host_copy(params),
         )
 

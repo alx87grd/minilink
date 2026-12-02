@@ -75,8 +75,7 @@ one of these quantities takes or returns the object, never its arrays:
   onto a port.
 - `PlanningSolution` — what a planner returns: the controller, itself a `System` (the block a
   loop closes on, or the source of an open-loop plan), the plan it predicts, and the evidence
-  for them (the method's cost-to-go as a `Field`, its record, the score of that controller
-  over the problem's draws).
+  for them (the method's cost-to-go as a `Field`, its record).
 - `MathematicalProgram` — the one NLP shape every transcription lowers to; its parametric
   form, with the problem's parameters as an input, is the same shape.
 

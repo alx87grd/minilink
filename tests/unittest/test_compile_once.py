@@ -393,9 +393,9 @@ def test_a_new_horizon_before_a_solve_is_a_new_program():
         method="slsqp",
         options={"maxiter": 10},
     )
-    assert planner.solve(evaluate=False).trajectory.t[-1] == pytest.approx(1.0)
+    assert planner.solve().trajectory.t[-1] == pytest.approx(1.0)
     problem.horizon = 2.0
-    assert planner.solve(evaluate=False).trajectory.t[-1] == pytest.approx(2.0)
+    assert planner.solve().trajectory.t[-1] == pytest.approx(2.0)
 
 
 def test_a_bound_tree_is_what_the_program_reads():

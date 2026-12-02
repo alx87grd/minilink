@@ -1,7 +1,8 @@
 # The layer between a problem and its score
 
-**Status: ruled by the maintainer on 2026-12-01, to build.** The workboard row is TODO §1.6.
-This document is what a session needs to build it: the layer as ruled (§2), each ruling with
+**Status: ruled by the maintainer on 2026-12-01; built, in review on
+`claude/nice-lovelace-3kd8py`** (§10, the run record and the decisions taken). The workboard
+row is TODO §1.6. This document is what a session needed to build it: the layer as ruled (§2), each ruling with
 what was weighed (§3), how batches and draws work (§4), the steps (§5), the baseline and the
 gates (§6), the facts measured (§7), and what is left out on purpose (§8). It is deleted when
 the work lands; the contracts move into DESIGN §4 and §6.
@@ -394,14 +395,85 @@ branch (one commit per step), then this table.
 
 | Step | State |
 | --- | --- |
-| The baseline | |
-| 1 The run's tree | |
-| 2 The draws as data | |
-| 3 `realize(key, n_trials)` | |
-| 4 `program.unpack`, `problem.program` | |
-| 5 `live_plot` | |
-| 6 Scoring as a second step | |
-| 7 The two shared-parameter rulings | |
-| 8 The docs | |
+| The baseline | captured on `5e22e22b` (67 cases, run twice, `cmp`'d) |
+| 1 The run's tree | done: no number moved; the tuned tree's start is under `subsystem_x0` |
+| 2 The draws as data | done: byte-identical on both backends; a sweep is one call; one jitted form per layout |
+| 3 `realize(key, n_trials)` | done: the three `realize` verbs, pinned in `test_vocabulary.py` |
+| 4 `program.unpack`, `problem.program` | done: the baseline's tuned tree byte-identical through the field; the tuning notebooks and demos pass |
+| 5 `live_plot` | done: `minilink.planning.live_plot(J, program, ...)`; the judge imports no graphics |
+| 6 Scoring as a second step | done: `problem.evaluate(planner.solve())` reproduces every planner's baseline score byte for byte, the step problems' too |
+| 7 The two shared-parameter rulings | done: `planner.params` a copy on every problem; the partial and the complete checks share one set of path-naming refusals |
+| 8 The docs | done; the README's fourth section updated on the maintainer's go (2026-12-02), with a docs sweep of the whole repository against the code |
 
 **Decisions taken during the run:**
+
+- The run works on `claude/nice-lovelace-3kd8py`, cut from `dev` (the same commit as
+  `dev-alex`, `5e22e22b`), the branch the cloud session may push.
+- The baseline leaves RRT* out: its solve on the pendulum swing-up never leaves the root and
+  cannot be scored (KNOWN_ISSUES).
+- `J.realize(key=0, n_trials=None)`: the key's default is the user-facing verbs' (`0`).
+- A draw of a number the run does not read (a law on the start's own box, `X0.upper`) stays
+  out of the run's tree: it reaches the run through the drawn starts only.
+- A cost number with a run axis (a swept weight) takes the compile's failure cost and cost
+  bound, as a traced one does (the plan's first option of §4).
+- A run axis of length one on a leaf of the same size as its compiled value reads as the one
+  run (`canonical_tree` gives it its compiled shape): the same number either way.
+- The judge indexes a run with its own one-line helper (`member_of`), since the system
+  evaluator's `member_params` leaves a leaf with a `None` compiled value (a seed at its mean)
+  unindexed; the axes rule (`batch_axes_of`) is the one both share.
+- `J.program` refuses a `wrt` leaf that carries a run axis; the refusal by the problem's laws
+  (`require_undrawn`) returns with `problem.program` in step 4.
+- `MathematicalProgram.unpack` on a program with no read-back is a function that refuses with
+  what to do instead (the field cannot be `None` and give a clear message when called).
+- `J.realize` tiles a point start to `(n_trials, n)`, as `problem.realize` does, so the start
+  of a tree of draws is not tuned as it comes; a start tuned over draws is the tree with its
+  one start written back (`runs["x0"] = J.params["x0"]`).
+- The tuning demos keep the compiled loop they hold (`J.program(wrt, params=start)`) and read
+  the answer through `program.unpack(best.z)`; whether a demo moves to `problem.program` is
+  the maintainer's pass over the demos. Two of the kept examples change by one call each:
+  `pendulum_pid_gradient_tuning.py` (the read-back) and `cartpole_lqg.py` (the draws).
+- The explicit score equals the option's on the option's own backend and episode length:
+  value iteration and the tabular learner scored on `"auto"`, the deep learner on JAX, the
+  others on NumPy, and the two learners over their environment's `episode_length`. The
+  solution carries the step only; `problem.evaluate(solution)` takes `backend=` and
+  `episode_length=` as for any controller.
+- `step_evaluation` and `episode_ticks_of` sit in `planning/step_model.py`, beside the model
+  they read; `StepPlanningProblem.evaluate(controller, n_trials=, key=, episode_length=)`
+  refuses a stochastic problem without `n_trials`, as the continuous verb does.
+- A tree search whose path is one sample has no step: its `solution.dt` is `None`.
+- The workboard row "A random plant's planning tree" closed with the option: both scores it
+  compares are the judge's, which draws the plant's noise per trial from its key. A test pins
+  it (`test_planner_params.py`); the row and its KNOWN_ISSUES entry are gone.
+- The two plan docs stay until the merge into `dev` (AGENTS, "After a merge into `dev`"):
+  this one holds the run record a reviewer reads, and a workboard row still points at
+  `problem-verbs-and-batch.md`. The contracts are in DESIGN §4 and §6.
+- The showcase notebook's fourth section changed with its code (two lines of code and the
+  sentence that introduces them), since CI runs it; the README's fourth section holds the
+  same code and is left as it was, its diff shown to the maintainer.
+
+**Rulings taken on the architecture reviewer's proposals** (the maintainer, 2026-12-02):
+- The compiled judge reads a solution's own step: `problem.compile(solution)` runs on
+  `solution.dt` when no `dt` is given, so `evaluate`, `compare`, `program` and `compile`
+  agree (it supersedes the per-verb reading of ruling 7).
+- `J.realize(key, n_trials)` has no defaults (it supersedes the `key=0` taken during the
+  run).
+- One member-slicing rule on both backends: a leaf compiled as `None` (a seed at its mean)
+  is a scalar, so a family of seeds over it runs one per member in `ev.rollout_batch` on
+  NumPy as on JAX; the judge's own helper is gone and `member_params` serves the system
+  evaluator, the judge and the step problem.
+
+**Fixes from the correctness reviewer** (each reproduced, each pinned by a test):
+- `program.unpack(z)` handed out the program's own arrays: an edit of the tree read back
+  reached the next read and the objective. It returns a tree of its own at each call.
+- `J.realize` keeps a point start shared (it supersedes the tiling logged above): the start
+  is then tuned over the draws of a noisy loop, as before the run.
+- `J.realize(None, n_trials)` draws nothing on a loop with a random block too: every seed
+  `None`, the mean signal, as `problem.realize(None)`.
+- A cost number with a run axis on a problem that charges a failure is refused (the plan's
+  second option of §4; it supersedes the compile's bound logged above): a sweep gave other
+  numbers than the runs one at a time.
+- The RRT demo (`triage/demos/rrt/rrt_holonomic_obstacles.py`) compares its two plans on one
+  step, the RRT path's, and a run rounded up to it: with each solution read on its own step,
+  the run length it computes divided neither. Its table is unchanged. Its run length is
+  still the workboard's open ask.
+

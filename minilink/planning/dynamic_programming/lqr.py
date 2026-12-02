@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 import warnings
-from copy import deepcopy
 from dataclasses import dataclass
 
 import numpy as np
@@ -24,7 +23,6 @@ from minilink.planning.planner import (
     Planner,
     given_numbers,
     planner_at,
-    planner_evidence,
 )
 from minilink.planning.problems import (
     PlanningProblem,
@@ -97,9 +95,9 @@ class LQRPlanner(Planner):
     x_bar, u_bar : array-like, optional
         Operating point of the linearization; default the cost's target.
     dt : float, optional
-        Sampling period of the score's continuous loop (``solve(evaluate=True)``),
-        the grid it is integrated and recorded on; a reporting choice, the law
-        is continuous.
+        The step the solution carries: the grid ``problem.evaluate(solution)``
+        integrates and records the continuous loop on; a reporting choice, the
+        law is continuous.
     n_samples : int, optional
         Samples of the finite-horizon gain schedule ``K(t)``, both ends included.
     t : float, optional
@@ -143,25 +141,21 @@ class LQRPlanner(Planner):
         self.method = method
         self.eps = float(eps)
 
-    def solve(
-        self, *, params=None, evaluate=False, n_trials=50, verbose=False
-    ) -> PlanningSolution:
+    def solve(self, *, params=None, verbose=False) -> PlanningSolution:
         """
         Solve the Riccati equation of the linearized problem.
 
         The solution's controller is the state-feedback block, its ``cost_to_go``
-        the quadratic form of the linear model. ``evaluate=True`` also scores
-        the law, as it is, on the nonlinear plant over the problem's draws (the
-        continuous loop on the grid of ``dt``).
+        the quadratic form of the linear model. Its score on the nonlinear
+        plant is a second step, ``problem.evaluate(solution)``, the continuous
+        loop on the grid of ``dt``.
         ``params`` (the complete tree of :attr:`params`, a copy edited) solves
         the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
         ``verbose`` prints the record (the gain, the closed-loop poles).
         """
         # At another tree: the planner there, its solution kept here
         if params is not None:
-            solution = planner_at(self, params).solve(
-                evaluate=evaluate, n_trials=n_trials, verbose=verbose
-            )
+            solution = planner_at(self, params).solve(verbose=verbose)
             return self.store_solution(solution)
 
         problem = self.problem
@@ -240,19 +234,14 @@ class LQRPlanner(Planner):
             )
             cost_to_go = QuadraticField(x_bar, P)
 
-        # Optionally, the law, as it is, scored over the problem's draws
-        evaluation = None
-        if evaluate:
-            evaluation = planner_evidence(self, controller, dt=dt, n_trials=n_trials)
-
-        # The solution: the law, the record, the quadratic cost-to-go, the score
+        # The solution: the law, the record, the quadratic cost-to-go
         solution = PlanningSolution(
             problem=problem,
             controller=controller,
             record=record,
             cost_to_go=cost_to_go,
-            evaluation=evaluation,
-            params=deepcopy(self.params),
+            dt=dt,
+            params=self.params,
         )
         if verbose:
             print(record)
@@ -410,8 +399,9 @@ if __name__ == "__main__":
         plant, x0=x0, cost=cost, horizon=np.inf, U=plant.input_box
     )
 
-    solution = LQRPlanner(problem).solve(evaluate=True)
+    solution = LQRPlanner(problem).solve()
     print(solution)
+    print(problem.evaluate(solution))
 
     closed_loop = solution.controller @ plant
     plant.x0 = problem.x0

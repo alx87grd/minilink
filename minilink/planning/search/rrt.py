@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
@@ -15,7 +14,6 @@ from minilink.planning.planner import (
     Planner,
     open_loop_controller_of,
     planner_at,
-    planner_evidence,
 )
 from minilink.planning.problems import PlanningProblem, design_params
 from minilink.planning.results import PlanningSolution, solve_time_text
@@ -117,8 +115,6 @@ class RRTPlanner(Planner):
         self,
         *,
         params=None,
-        evaluate=False,
-        n_trials=50,
         verbose=False,
         callback: Callable | list[Callable] | None = None,
     ) -> PlanningSolution:
@@ -126,9 +122,10 @@ class RRTPlanner(Planner):
         Grow the tree until the goal region is reached or the budget is spent.
 
         The solution's controller is the path's input held by a source block,
-        ``controller >> plant``; ``evaluate=True`` replays it over the problem's
-        draws and horizon (the path's last input held after it ends) when the
-        problem declares a cost; the record's "goal reached" is the search's.
+        ``controller >> plant``, and the solution carries the path's median
+        time step: ``problem.evaluate(solution)`` replays the path on it over
+        the problem's draws and horizon (the path's last input held after it
+        ends); the record's "goal reached" is the search's.
         ``params`` (the complete tree of :attr:`params`, a copy edited) solves
         the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
 
@@ -143,7 +140,7 @@ class RRTPlanner(Planner):
         # At another tree: the planner there, its solution kept here
         if params is not None:
             solution = planner_at(self, params).solve(
-                evaluate=evaluate, n_trials=n_trials, verbose=verbose, callback=callback
+                verbose=verbose, callback=callback
             )
             return self.store_solution(solution)
 
@@ -189,8 +186,6 @@ class RRTPlanner(Planner):
                 report("explore", n_iterations, reached_goal)
                 return self.finish_trajectory(
                     self.tree.extract_trajectory(node, self.problem.t0),
-                    evaluate,
-                    n_trials,
                     self.search_record(
                         reached_goal, n_iterations, time.perf_counter() - started
                     ),
@@ -208,8 +203,6 @@ class RRTPlanner(Planner):
 
         return self.finish_trajectory(
             self.tree.extract_trajectory(closest, self.problem.t0),
-            evaluate,
-            n_trials,
             self.search_record(
                 reached_goal, n_iterations, time.perf_counter() - started
             ),
@@ -481,25 +474,21 @@ class RRTPlanner(Planner):
         )
 
     def finish_trajectory(
-        self, trajectory: Trajectory, evaluate, n_trials, record, *, verbose=False
+        self, trajectory: Trajectory, record, *, verbose=False
     ) -> PlanningSolution:
-        """The path as a solution: its input held by a source block, the search's ``record`` (printed when ``verbose``), scored when asked."""
+        """The path as a solution: its input held by a source block, the search's ``record`` (printed when ``verbose``), and the path's median time step (none for a path of one sample)."""
         controller = open_loop_controller_of(trajectory, self.problem.sys, hold="zoh")
-
-        # Scored over the problem's draws and its horizon (the path's last input
-        # held after it ends), on the path's median time step
-        evaluation = None
-        if evaluate:
+        dt = None
+        if trajectory.t.size > 1:
             dt = float(np.median(np.diff(trajectory.t)))
-            evaluation = planner_evidence(self, controller, dt=dt, n_trials=n_trials)
 
         solution = PlanningSolution(
             problem=self.problem,
             controller=controller,
             record=record,
             trajectory=trajectory,
-            evaluation=evaluation,
-            params=deepcopy(self.params),
+            dt=dt,
+            params=self.params,
         )
         if verbose:
             print(record)

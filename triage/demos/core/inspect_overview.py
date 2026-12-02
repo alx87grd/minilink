@@ -65,8 +65,9 @@ di_problem = PlanningProblem(
     cost=QuadraticCost.from_system(di),
     U=di.input_box,
 )
-solution = LQRPlanner(di_problem).solve(evaluate=True)
+solution = LQRPlanner(di_problem).solve()
 print(solution)
+print(di_problem.evaluate(solution))
 
 program = MathematicalProgram(
     n_z=2,

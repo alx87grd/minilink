@@ -13,15 +13,17 @@ from minilink.core.fields import Field
 from minilink.core.inspect import body_line, format_inspect, repr_pretty
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
-from minilink.planning.evaluation import Evaluation
-from minilink.planning.evaluator import EPISODE_LENGTH
 from minilink.planning.plotting import (
     plot_control_law,
     plot_cost_to_go,
     plot_solution_trajectory,
 )
 from minilink.planning.problems import PlanningProblem, require_cost
-from minilink.planning.step_model import is_continuous, step_model_of
+from minilink.planning.step_model import (
+    episode_ticks_of,
+    is_continuous,
+    step_model_of,
+)
 
 if TYPE_CHECKING:
     from minilink.graphical.common.plot_result import PlotResult
@@ -36,14 +38,13 @@ class PlanningSolution:
     """
     What every planner returns: the controller, the plan it predicts, and the evidence for them.
 
-    One rule: the controller handed out is the block scored in ``evaluation``
-    and drawn by the views, as it is. Everything else here is the solver's
-    own claim under its own model — the plan, the table on its grid, the
-    Riccati form on the linear model, the critic's fit. A measurement of the
-    controller comes from the evaluators
-    (:meth:`~minilink.planning.problems.PlanningProblem.evaluate`, value iteration's
-    ``evaluate_policy``) as its
-    own object.
+    One rule: the controller handed out is the block the problem scores and
+    the views draw, as it is. Everything else here is the solver's own claim
+    under its own model — the plan, the table on its grid, the Riccati form
+    on the linear model, the critic's fit. A measurement of the controller is
+    a second step, its own object: ``problem.evaluate(solution)`` scores it
+    over the problem's draws, ``problem.compare(...)`` beside other answers
+    (value iteration's ``evaluate_policy`` its cost-to-go on the grid).
 
     Parameters
     ----------
@@ -76,11 +77,13 @@ class PlanningSolution:
         critic's field for a learned law (when it estimates the problem's own
         discount). On a stochastic problem it is the expected cost-to-go when
         the method takes the distributions.
-    evaluation : Evaluation, optional
-        The score of ``controller``, as it is, over the problem's draws under
-        the one scoring contract (one trial on a deterministic problem), when
-        the solve was asked to evaluate (``solve(evaluate=True)``); ``None``
-        otherwise, or when the problem declares no cost.
+    dt : float, optional
+        The planner's own step: the grid's for value iteration and tabular
+        learning, the environment's for deep learning, the linear-quadratic
+        design's, an open-loop plan's own knots. ``problem.evaluate(solution)``
+        and ``problem.compare`` integrate the controller's continuous loop on
+        it when they are given no ``dt``; ``None`` when the planner has none
+        (the evaluator's automatic step).
     params : dict, optional
         The numbers the solve ran on: the planner's complete tree as it was
         when the solution was made, a copy (the problem's parts the planner
@@ -96,7 +99,7 @@ class PlanningSolution:
     record: object
     trajectory: Trajectory | None = None
     cost_to_go: Field | None = None
-    evaluation: Evaluation | None = None
+    dt: float | None = None
     params: dict | None = None
 
     def __post_init__(self) -> None:
@@ -143,7 +146,7 @@ class PlanningSolution:
         (a continuous law integrated on ``dt``, ``None`` the evaluator's
         automatic step; a clocked one on its own clock; a step problem's
         model), once from the start with nominal parameters. The planner's
-        mirror passes its own ``dt``, the step of its evidence. The figure is
+        mirror passes its own ``dt``, the step its solution carries. The figure is
         titled nominal trajectory or simulation. ``renderer`` is the drawing library,
         ``"matplotlib"`` or ``"plotly"``.
         """
@@ -397,18 +400,8 @@ def step_run_of(problem, controller, params=None, *, episode_length=None) -> Tra
     return traj
 
 
-def episode_ticks_of(model, episode_length=None) -> int:
-    """The ticks of a model's rollout: its horizon ``N``, else an episode of ``episode_length`` (10 by default) in its time."""
-    if model.n_steps is not None:
-        return int(model.n_steps)
-
-    length = EPISODE_LENGTH if episode_length is None else float(episode_length)
-
-    return max(1, int(round(length / model.period)))
-
-
 def solution_text(solution):
-    """The print text of a solution: its method, law, nominal trajectory, evaluation and record."""
+    """The print text of a solution: its method, law, nominal trajectory and record."""
     law = "u = pi(t), open loop" if solution.open_loop else "u = pi(x), feedback"
     if solution.trajectory is None:
         trajectory = "none (a feedback law: the views simulate the controller)"
@@ -417,13 +410,11 @@ def solution_text(solution):
             f"nominal, {solution.trajectory.n_samples} samples over "
             f"{solution.trajectory.tf - solution.trajectory.t0:.3g} s"
         )
-    evaluation = "none" if solution.evaluation is None else str(solution.evaluation)
     success = "yes" if solution.success else "no"
     headline = f"PlanningSolution, family={solution.family}, success={success}"
     body = [
         body_line("controller", f"{solution.controller.name} ({law})"),
         body_line("trajectory", trajectory),
-        body_line("evaluation", evaluation),
         body_line(
             "cost_to_go",
             "yes" if solution.cost_to_go is not None else "no",

@@ -35,7 +35,7 @@ problem = PlanningProblem(
 )
 
 # Monte Carlo: N_TRIALS closed-loop runs, each source with its own seed per trial
-runs = problem.compile(box, dt=DT, backend="jax").evaluate(n_trials=N_TRIALS, key=1)
+runs = problem.evaluate(box, dt=DT, backend="jax", n_trials=N_TRIALS, key=1)
 J = np.asarray(runs.J)
 sem = J.std(ddof=1) / np.sqrt(N_TRIALS)
 
@@ -67,7 +67,7 @@ print(
 )
 
 # The same loop with its computer sampled: the noise blocks realized per trial alike
-sampled = problem.compile(box % DT, substeps=1, backend="jax").evaluate(
-    n_trials=N_TRIALS, key=1
+sampled = problem.evaluate(
+    box % DT, substeps=1, backend="jax", n_trials=N_TRIALS, key=1
 )
 print(f"sampled computer: E[J] = {np.mean(sampled.J):.4f}")

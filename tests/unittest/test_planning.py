@@ -813,9 +813,7 @@ def test_kinodynamic_reaches_goal_with_kdtree_backend():
     assert solution.record.reached_goal and solution.record.n_nodes == len(
         planner.tree.nodes
     )
-    assert (
-        int(solution.controller.m) == 0 and solution.evaluation is None
-    )  # open loop; no cost to score
+    assert int(solution.controller.m) == 0  # open loop
     assert np.linalg.norm(traj.x[:, -1] - X_GOAL) < 0.5
     assert all((X.contains(traj.x[:, i]) for i in range(traj.x.shape[1])))
 
@@ -833,11 +831,12 @@ def test_an_open_loop_plan_on_no_horizon_is_scored_over_the_announced_default():
         seed=0,
         max_iterations=4000,
     )
+    solution = planner.solve()
     with pytest.warns(
         UserWarning, match="default horizon: the run is scored over 10 s"
     ):
-        solution = planner.solve(evaluate=True, n_trials=1)
-    assert solution.evaluation is not None
+        report = problem.evaluate(solution, backend="numpy")
+    assert report.n_trials == 1
 
 
 def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
@@ -848,15 +847,16 @@ def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
     problem = problem.replace(cost=QuadraticCost(np.eye(2), np.eye(2)))
     extender = KinodynamicExtender(controls=COMPASS, horizon=0.3, n_steps=7)
     planner = RRTPlanner(problem, extender=extender, seed=0, max_iterations=4000)
+    solution = planner.solve()
     with pytest.warns(UserWarning, match=r"scored over 10.0286 s \(10 s rounded up"):
-        solution = planner.solve(evaluate=True, n_trials=1)
-    assert np.isfinite(solution.evaluation.J).all()
+        report = problem.evaluate(solution, backend="numpy")
+    assert np.isfinite(report.J).all()
 
     finite = RRTPlanner(
         problem.replace(horizon=4.0), extender=extender, seed=0, max_iterations=4000
     )
     with pytest.raises(ValueError, match="must divide the horizon 4.0"):
-        finite.solve(evaluate=True, n_trials=1)
+        finite.problem.evaluate(finite.solve(), backend="numpy")
 
 
 def test_kdtree_requires_euclidean_metric():
@@ -2342,12 +2342,13 @@ class TestTextbookOptions(unittest.TestCase):
         self.assertGreater(len(first), 0)
         self.assertEqual(first, second)
 
-    def test_problem_evaluator_live_plot_callback_updates_figure(self):
+    def test_the_live_plot_of_a_tuning_program_updates_its_figure(self):
         pytest.importorskip("jax")  # gd needs the gradient a JAX compile gives
         import matplotlib
 
         from minilink import IntegralImpedance, Optimizer
         from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+        from minilink.planning import live_plot
 
         matplotlib.use("Agg")
         plant = Pendulum()
@@ -2361,7 +2362,7 @@ class TestTextbookOptions(unittest.TestCase):
         pe = problem.compile(ctl, dt=0.1)
         wrt = ["controller.Kp", "controller.Kd"]
         program = pe.program(wrt)
-        cb = pe.live_plot(wrt, every=1, pause=0.0)
+        cb = live_plot(pe, program, every=1, pause=0.0)
         Optimizer(
             program,
             method="gd",
@@ -2896,12 +2897,12 @@ def test_an_unseeded_search_is_reproducible():
     np.testing.assert_array_equal(trees[0], trees[1])
 
 
-def test_an_open_loop_plan_records_its_evidence_over_its_own_length():
-    # The trajectory-optimization and RRT plans hand planner_evidence their own length
-    plan = TrajectoryOptimizationPlanner(_trajopt_problem(), n_steps=4).solve(
-        evaluate=True
-    )
-    assert plan.evaluation is not None and np.isfinite(plan.evaluation.objective)
+def test_an_open_loop_plan_is_scored_on_its_own_step():
+    # The trajectory-optimization and RRT plans carry the step of their own knots
+    trajopt_problem = _trajopt_problem()
+    plan = TrajectoryOptimizationPlanner(trajopt_problem, n_steps=4).solve()
+    assert plan.dt == pytest.approx(plan.trajectory.t[1] - plan.trajectory.t[0])
+    assert np.isfinite(trajopt_problem.evaluate(plan, backend="numpy").objective)
 
     problem, _ = make_holonomic_obstacle_problem()
     problem = problem.replace(cost=QuadraticCost.from_system(problem.sys))
@@ -2911,7 +2912,9 @@ def test_an_open_loop_plan_records_its_evidence_over_its_own_length():
         seed=0,
         max_iterations=300,
     )
-    assert planner.solve(evaluate=True).evaluation is not None
+    path = planner.solve()
+    assert path.dt == pytest.approx(np.median(np.diff(path.trajectory.t)))
+    assert np.isfinite(problem.evaluate(path, backend="numpy").objective)
 
 
 @pytest.mark.jax
