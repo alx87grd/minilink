@@ -475,7 +475,7 @@ DT_COARSE = 0.1
 
 
 def _build_smc_diagram():
-    """Match ``triage/demos/control/sliding_mode_pendulum.py`` setup."""
+    """A sliding-mode loop on a pendulum whose model mass is half the plant's."""
     plant = Pendulum(length=1.0, mass=1.0)
     model = Pendulum(length=1.0, mass=0.5)
     plant.x0 = np.array([1.0, 0.0])

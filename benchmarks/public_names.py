@@ -64,8 +64,7 @@ SKIPPED = {"__pycache__", "_build", "build", "dist", "node_modules"}
 COLUMNS = (
     ("tests", "tests/"),
     ("tutorial", "tutorials/"),
-    ("demo", "triage/demos/"),
-    ("project", "triage/projects/"),
+    ("demo", "examples/"),
     ("experimental", "experimental/"),
     ("experimental", "minilink/experimental/"),
     ("benchmark", "benchmarks/"),

@@ -773,7 +773,7 @@ def gif_rocket() -> None:
     )
     from minilink.graphical.catalog import camera_matrix
 
-    # triage/demos/rl/rocket_landing_rl.py: PPO learns to land from 20 m.
+    # PPO learns to land from 20 m.
     TRAINING_TIMESTEPS = 4_000_000
     DT, TF = 0.05, 15.0  # [s]
     GIMBAL, THRUST_TO_WEIGHT = 0.05, 2.0  # [rad], [-]

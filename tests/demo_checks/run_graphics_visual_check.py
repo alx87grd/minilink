@@ -29,23 +29,20 @@ CHECKS = (
         ],
     ),
     (
-        "Matplotlib animate (computed torque pendulum)",
-        [sys.executable, "triage/demos/control/computed_torque_pendulum.py"],
+        "Matplotlib animate (pendulum value iteration)",
+        [sys.executable, "examples/pendulum_value_iteration.py"],
     ),
     (
-        "Matplotlib hybrid MPC animate",
-        [sys.executable, "triage/demos/mpc/mpc_car_minimal.py"],
+        "Racecar MPC animate (Meshcat 3D, the plan overlaid)",
+        [sys.executable, "examples/racecar_dynamic_mpc.py"],
     ),
     (
         "Meshcat 3D (physics in diagram — optional meshcat extra)",
         [sys.executable, "experimental/engine/engine_physics_in_diagram.py"],
     ),
     (
-        "Cartpole trajopt animate (set LIVE_PLOT=True for Plotly iterates)",
-        [
-            sys.executable,
-            "triage/demos/trajopt/trajopt_cartpole_collocation_jax.py",
-        ],
+        "Cartpole trajopt animate",
+        [sys.executable, "examples/cartpole_swingup_trajopt.py"],
     ),
 )
 

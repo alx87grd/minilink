@@ -1,57 +1,74 @@
 [
   {
-    "id": "computed_torque_pendulum",
-    "path": "triage/demos/control/computed_torque_pendulum.py",
-    "requires": []
-  },
-  {
-    "id": "diagram_closed_loop",
-    "path": "triage/demos/core/diagram_closed_loop.py",
-    "requires": []
-  },
-  {
-    "id": "plot_readme",
-    "path": "triage/demos/core/readme_examples.py",
+    "id": "cartpole_lqg",
+    "path": "examples/cartpole_lqg.py",
     "requires": [
       "jax"
     ]
   },
   {
-    "id": "diagram_compiling",
-    "path": "benchmarks/manual/diagram_compiling.py",
+    "id": "cartpole_swingup_trajopt",
+    "path": "examples/cartpole_swingup_trajopt.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "drone_learns_to_fly",
+    "path": "examples/drone_learns_to_fly.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_classical_control",
+    "path": "examples/pendulum_classical_control.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_compare_planner",
+    "path": "examples/pendulum_compare_planner.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_pid_autotuning",
+    "path": "examples/pendulum_pid_autotuning.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_value_iteration",
+    "path": "examples/pendulum_value_iteration.py",
     "requires": []
   },
   {
-    "id": "animation_renderers",
-    "path": "triage/demos/graphical/animation_renderers.py",
+    "id": "racecar_dynamic_mpc",
+    "path": "examples/racecar_dynamic_mpc.py",
     "requires": [
-      "plotly",
-      "meshcat"
-    ],
-    "interactive": true
-  },
-  {
-    "id": "mpc_integrator_numpy",
-    "path": "triage/demos/mpc/mpc_integrator_numpy.py",
-    "requires": [
-      "graphviz"
+      "jax"
     ]
   },
   {
-    "id": "trajopt_cartpole_jax",
-    "path": "triage/demos/trajopt/trajopt_cartpole_collocation_jax.py",
+    "id": "racecar_kinematic_mppi",
+    "path": "examples/racecar_kinematic_mppi.py",
     "requires": [
-      "jax",
-      "cyipopt"
+      "jax"
     ]
   },
   {
-    "id": "mpc_car_minimal",
-    "path": "triage/demos/mpc/mpc_car_minimal.py",
-    "requires": [
-      "jax",
-      "graphviz"
-    ]
+    "id": "robot_arm_impedance",
+    "path": "examples/robot_arm_impedance.py",
+    "requires": []
+  },
+  {
+    "id": "diagram_compiling",
+    "path": "benchmarks/manual/diagram_compiling.py",
+    "requires": []
   },
   {
     "id": "c_export",
@@ -63,51 +80,6 @@
   {
     "id": "c_export_proportional",
     "path": "experimental/c_export/c_export_proportional.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "digital_pid_tuning",
-    "path": "triage/demos/compile/digital_pid_tuning.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "native_mpc_tuning",
-    "path": "triage/demos/compile/native_mpc_tuning.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "differentiable_double_loop",
-    "path": "triage/demos/compile/differentiable_double_loop.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "terminal_field_mpc",
-    "path": "triage/demos/compile/terminal_field_mpc.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "grid_world_step_problem",
-    "path": "triage/demos/compile/grid_world_step_problem.py",
-    "requires": []
-  },
-  {
-    "id": "multi_rate_computer",
-    "path": "triage/demos/compile/multi_rate_computer.py",
-    "requires": []
-  },
-  {
-    "id": "lqg_monte_carlo",
-    "path": "triage/demos/compile/lqg_monte_carlo.py",
     "requires": [
       "jax"
     ]

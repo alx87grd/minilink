@@ -1,12 +1,5 @@
 # This list only shrinks; see test_teaching_imports.py.
 # file  module — deep imports that predate the teaching-surface rule (S12).
-triage/demos/dynamics/offroad_car_3d.py minilink.dynamics.catalog.vehicles.terrain
-triage/demos/mpc/mpc_car_circuit.py minilink.core.shaping
-triage/demos/mpc/mpc_car_circuit.py minilink.planning.spatial.collision
-triage/demos/mpc/mpc_car_circuit.py minilink.planning.spatial.plotting
-triage/demos/mpc/mpc_car_circuit.py minilink.planning.spatial.scene
-triage/demos/mpc/mpc_car_circuit.py minilink.planning.spatial.track
-triage/demos/mpc/mppi_racecar.py minilink.graphical.catalog.racecar_skin
 examples/game_mode/game_cartpole.py minilink.simulation.realtime
 examples/game_mode/game_ur5_setpoint.py minilink.simulation.realtime
 examples/game_mode/game_offroad.py minilink.dynamics.catalog.vehicles.terrain

@@ -44,7 +44,6 @@ _FORBIDDEN_DEMO_HARNESS = re.compile(
 _DEMO_ROOTS = (
     REPO_ROOT / "tutorials",
     REPO_ROOT / "examples",
-    REPO_ROOT / "triage",
 )
 
 
@@ -75,7 +74,7 @@ class TestDemoCheckRunners(unittest.TestCase):
                     hits.append(path.relative_to(REPO_ROOT).as_posix())
         if hits:
             self.fail(
-                "tutorials, examples and triage must not "
+                "tutorials and examples must not "
                 "contain smoke/CI harness hooks (adapt in tests/demo_checks "
                 "instead):\n  " + "\n  ".join(hits)
             )
@@ -150,16 +149,16 @@ def _load_json(relative_path: str):
     return json.loads((REPO_ROOT / relative_path).read_text(encoding="utf-8"))
 
 
-def _without_graphviz():
-    """Patch ``find_spec`` so the runners see no graphviz (no ``diagrams`` extra)."""
+def _without_jax():
+    """Patch ``find_spec`` so the runners see no JAX (a Basic install)."""
     find_spec = importlib.util.find_spec
 
-    def find_spec_without_graphviz(name, *args, **kwargs):
-        if name == "graphviz":
+    def find_spec_without_jax(name, *args, **kwargs):
+        if name == "jax":
             return None
         return find_spec(name, *args, **kwargs)
 
-    return mock.patch("importlib.util.find_spec", find_spec_without_graphviz)
+    return mock.patch("importlib.util.find_spec", find_spec_without_jax)
 
 
 class TestDemoCheckManifests(unittest.TestCase):
@@ -182,10 +181,10 @@ class TestDemoCheckManifests(unittest.TestCase):
                 with self.subTest(entry=entry["id"]):
                     self.assertIn(entry["demo_id"], flagship_ids)
 
-    def test_hybrid_diagram_flagships_skip_without_graphviz(self):
-        """``hybrid.plot_diagram()`` imports graphviz (the ``diagrams`` extra)."""
-        with _without_graphviz():
-            for demo_id in ("mpc_integrator_numpy", "mpc_car_minimal"):
+    def test_jax_flagships_skip_without_jax(self):
+        """A flagship whose ``requires`` names a missing package skips, never fails."""
+        with _without_jax():
+            for demo_id in ("pendulum_pid_autotuning", "racecar_dynamic_mpc"):
                 with self.subTest(demo=demo_id):
                     [row] = flagship_runner.run_flagship_demos(demo_filter=demo_id)
                     self.assertEqual(row.status, "skip")
@@ -205,7 +204,7 @@ class TestDemoCheckManifests(unittest.TestCase):
     def test_unknown_ids_are_cli_errors(self):
         """A stale ``--demo`` or ``--notebook`` id fails and names the close ids."""
         cases = (
-            (flagship_runner, ["--demo", "mpc_minimal"], ["mpc_car_minimal"]),
+            (flagship_runner, ["--demo", "racecar_mpc"], ["racecar_dynamic_mpc"]),
             (
                 notebook_runner,
                 ["--notebook", "intro_01_minilink"],

@@ -91,7 +91,6 @@ NAMED_CLASS_MODULES = (
 TEACHING_EXAMPLE_ROOTS = (
     "tutorials",
     "examples",
-    "triage/demos",
 )
 
 
@@ -301,7 +300,7 @@ class TestColabSetup(unittest.TestCase):
     def test_notebooks_that_import_minilink_set_up_colab_first(self):
         notebooks = [
             path
-            for root in ("tutorials", "examples", "triage")
+            for root in ("tutorials", "examples")
             for path in (REPO / root).rglob("*.ipynb")
         ]
         for path in sorted(notebooks):

@@ -9,7 +9,7 @@ For a full sweep of every example script, use ``run_all_demos.py``.
 Usage (from repo root)::
 
     python tests/demo_checks/run_flagship_demos.py
-    python tests/demo_checks/run_flagship_demos.py --demo mpc_car_minimal
+    python tests/demo_checks/run_flagship_demos.py --demo racecar_dynamic_mpc
 """
 
 from __future__ import annotations

@@ -10,10 +10,9 @@ import pathlib
 import re
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-DEMO_ROOTS = (
-    REPO / "examples",
-    REPO / "triage" / "demos",
-)
+DEMO_ROOTS = (REPO / "examples",)
+# Candidates waiting for a decision: kept in the tree, held to no demo rule
+UNDECIDED = REPO / "examples" / "triage"
 ALLOWLIST = pathlib.Path(__file__).with_name("demo_knob_allowlist.txt")
 
 # The most knobs a demo keeps on top; more make it a research script
@@ -50,6 +49,8 @@ def knob_counts():
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.py")):
+            if UNDECIDED in path.parents:
+                continue
             counts[path.relative_to(REPO).as_posix()] = len(knobs_of(path))
     return counts
 

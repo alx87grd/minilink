@@ -1,7 +1,7 @@
 """Student-facing code imports through the teaching surface (RULES 4.2, ROADMAP §2).
 
-Every ``from minilink... import`` in ``tutorials/``, ``examples/`` and ``triage/demos/``
-must target the root prelude or a band facade — or be listed,
+Every ``from minilink... import`` in ``tutorials/`` and ``examples/``
+(the undecided candidates of ``examples/triage/`` aside) must target the root prelude or a band facade — or be listed,
 per file, in ``teaching_import_allowlist.txt``. The allowlist only shrinks: it records the
 deep imports that predate the rule so the test is green today and the
 rewrite can proceed folder by folder.
@@ -46,13 +46,16 @@ TEACHING_MODULES = {
 ROOTS = (
     "tutorials",
     "examples",
-    "triage/demos",
 )
+# Candidates waiting for a decision: kept in the tree, held to no demo rule.
+UNDECIDED = REPO / "examples" / "triage"
 
 
 def _sources():
     for root in ROOTS:
         for path in sorted((REPO / root).rglob("*.py")):
+            if UNDECIDED in path.parents:
+                continue
             yield path, path.read_text(encoding="utf-8", errors="ignore")
         for path in sorted((REPO / root).rglob("*.ipynb")):
             cells = json.loads(path.read_text(encoding="utf-8")).get("cells", [])

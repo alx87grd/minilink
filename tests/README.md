@@ -44,7 +44,7 @@ benchmarks/
   baselines/*.json          ← committed regression goldens
 ```
 
-The kept scripts live in `examples/`; the older set waits in `triage/demos/`. **Demo-check runners** in `tests/demo_checks/` execute the two trees (and flagship paths in the manifest).
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the ten examples (the games aside) and three scripts outside `examples/`; the two undecided candidates of `examples/triage/` are run by no check.
 
 ### Human (IDE — open script, click **Run**)
 
@@ -166,7 +166,7 @@ throw, and the ``laptops`` job runs the same smoke on the Basic tier under Windo
 
 Demos and teaching notebooks must **not** branch on smoke/CI env vars — the runner
 only sets headless display knobs. A contract test scans ``tutorials/``,
-``examples/`` and ``triage/`` for forbidden harness names (see
+``examples/`` for forbidden harness names (see
 ``test_examples_have_no_smoke_env_hooks``).
 
 The demo and notebook runners are the "Demo-check change" and "Notebook change" rows of the
