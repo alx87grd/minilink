@@ -186,11 +186,6 @@ def plot_control_law(
     return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
-###############################################################################
-# Internal machinery
-###############################################################################
-
-
 def live_plot(
     J,
     program,
@@ -209,7 +204,7 @@ def live_plot(
     ``J.trajectory`` on it, and updates the live figure of the plant's
     ``signals``, titled with the iteration, the cost and the tuned numbers.
     """
-    # Lazy import: the graphics load on first use, not with the core
+    # A real cycle: the trajectory-optimization package loads the planners, which import this module
     from minilink.planning.trajectory_optimization.live_plot import (
         LiveTrajectoryPlotCallback,
     )
@@ -238,6 +233,11 @@ def live_plot(
 
     callback.plotter = plotter
     return callback
+
+
+###############################################################################
+# Internal machinery
+###############################################################################
 
 
 def controller_law_figure(solution, *, bounds=None, **kwargs):

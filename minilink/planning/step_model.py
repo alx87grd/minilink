@@ -400,7 +400,7 @@ def step_evaluation(
     One run on a deterministic problem, ``n_trials`` draws of
     ``problem.realize(key, n_trials)`` otherwise, each the model's
     ``J = Σ γᵏ c_k + γᴺ h`` over its horizon (an infinite one over an episode
-    of ``episode_length`` ticks, 10 by default), with the judge's facts: the
+    of ``episode_length``, 10 by default, in the problem's time), with the judge's facts: the
     least margin of ``x_k`` to ``X`` and of ``u_k`` to ``U``, the margin of
     ``x_N`` to ``Xf``, and with ``penalize_failure`` the model's failure cost
     (a run not finite: the model's cost bound and it).
@@ -426,7 +426,7 @@ def step_evaluation(
         t = [model.time_of(k, params) for k in range(N + 1)]
 
         # The judge's facts: finite, the least margin to X and U, the margin to Xf,
-        # each set on the trial's numbers
+        # each set on the run's numbers
         finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
         X_params = params["X"]
         U_params = params["U"]
@@ -455,27 +455,20 @@ def step_evaluation(
             J = (raw_cost if finite else bound) + charged
 
         rows.append(
-            (
-                raw_cost,
-                J,
-                feasibility_margin,
-                failed,
-                reachability_margin,
-                reached,
-                xs[0],
-            )
+            {
+                "raw_cost": raw_cost,
+                "J": J,
+                "feasibility_margin": feasibility_margin,
+                "failed": failed,
+                "reachability_margin": reachability_margin,
+                "reached": reached,
+                "x0": xs[0],
+            }
         )
 
-    return Evaluation(
-        raw_cost=np.array([row[0] for row in rows]),
-        J=np.array([row[1] for row in rows]),
-        feasibility_margin=np.array([row[2] for row in rows]),
-        failed=np.array([row[3] for row in rows]),
-        reachability_margin=np.array([row[4] for row in rows]),
-        reached=np.array([row[5] for row in rows]),
-        x0=np.stack([row[6] for row in rows]),
-        criterion=problem.criterion,
-    )
+    stacked = {name: np.stack([row[name] for row in rows]) for name in rows[0]}
+
+    return Evaluation(**stacked, criterion=problem.criterion)
 
 
 ###############################################################################

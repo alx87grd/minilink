@@ -420,7 +420,7 @@ class PlanningProblem:
         leaves every other draw unchanged. An integer key draws on the host,
         the same values for a NumPy and a JAX run; a JAX key draws
         traceable JAX arrays.
-        :meth:`drawn_paths` names the leaves with a trial axis. A deterministic
+        :meth:`drawn_paths` names the leaves with a run axis. A deterministic
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
@@ -456,7 +456,7 @@ class PlanningProblem:
         return tree
 
     def drawn_paths(self):
-        """The paths of the leaves :meth:`realize` draws with a trial axis."""
+        """The paths of the leaves :meth:`realize` draws with a run axis."""
         paths = [("x0",)]
         paths.extend(path for path, _ in flatten(self.distributions))
         for sys_id, block in sources_of(self).items():
@@ -629,11 +629,11 @@ class PlanningProblem:
         controller,
         dt=None,
         *,
-        solver="rk4",
-        substeps=None,
         n_trials=None,
         key=0,
         trajectories=False,
+        solver="rk4",
+        substeps=None,
         backend="auto",
         episode_length=None,
     ):

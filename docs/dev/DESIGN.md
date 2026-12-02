@@ -1671,7 +1671,7 @@ not divide it), or over `episode_length=`); a clocked
 controller on its own clock. A step problem has its own verb,
 `step_problem.evaluate(controller, n_trials=, key=)`, on its model's `rollout` (each run the
 step problem's `J = Σ γᵏ c_k + γᴺ h` with the judge's margins and failure charge, an
-infinite horizon over an episode of 10 ticks of its time). The planner's own `J` stays in
+infinite horizon over an episode of 10 units of its time, or `episode_length=`). The planner's own `J` stays in
 its record, beside the measurement and never in its place. A law held over each period
 of its grid is another controller, `law % dt`, scored as such:
 `problem.compile(law % dt).evaluate()`, `substeps=` for the planner's own physics.
