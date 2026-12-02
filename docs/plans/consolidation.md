@@ -16,8 +16,8 @@ knows every demo and every test layer, and a CI that answers in minutes.
 - **Nothing is deleted before the maintainer's pass.** He decides himself which demos and
   which features stay. This document lists candidates, recommendations and drafts, not
   decisions: "delete", "move" and "reduce" name what the maintainer may choose, not what an
-  agent does. `examples/demos/` (85 scripts) and `examples/demos_proposed_minimal/` (16) both
-  stay as they are until then.
+  agent does. `triage/demos/` (71 scripts) and `triage/example_minimal/` (7; 11 more
+  are in `examples/` since 2026-11-28) wait for it.
 - **The value-iteration animations stay** (`animate_cost_to_go`, `animate_control_law`): they
   are used in class, whatever the demo set. They are in no candidate row. The sweep history
   they replay (`record_history=True`, `record.history`) is not separately removable: the
@@ -122,9 +122,9 @@ with RRT, with MPC) and a folder by tool. Minilink's design removes the reason: 
 any `System`, and one `PlanningProblem` goes to every planner under one judge, so a script
 whose content is "tool X on plant Y" shows nothing a reader could not write in three lines.
 
-The 94 scripts of `examples/demos/` as counted on 2026-11-12 (85 since the maintainer's
+The 94 scripts of `triage/demos/` as counted on 2026-11-12 (85 since the maintainer's
 deletions of 2026-11-18 and 2026-11-20: the six `value_iteration/` scripts, the minimum-time one
-moved to `demos_proposed_minimal/dynamic_programming/`, and three `analysis/` scripts):
+moved to `triage/example_minimal/dynamic_programming/`, and three `analysis/` scripts):
 
 - 31 use the pendulum, each with another tool: one row of the table, in 31 files;
 - six racecar scripts and six value-iteration scripts are variants of one another;
@@ -189,7 +189,7 @@ Open in the list, each the maintainer's:
 | `graphical/`, `optimization/` | 6 | the tutorials; none kept |
 | `compile/` | 14 | 3 and 10 kept; `lqg_monte_carlo` into 2; the rest to the differentiable tutorial or the private repository |
 | `control/` | 9 | 4 kept; `lqg_cartpole` into 2; the rest to the tutorials, the two Pyro ports out |
-| `value_iteration/` | deleted (2026-11-18) | its minimum-time case moved to `demos_proposed_minimal/dynamic_programming/` |
+| `value_iteration/` | deleted (2026-11-18) | its minimum-time case moved to `triage/example_minimal/dynamic_programming/` |
 | `mpc/`, `udes_racecar/` | 11 | 5 and 6 kept; `mppi_pendulum` into 1; the rest out |
 | `trajopt/`, `rrt/` | 5 | 11 kept; `rrt_pendulum_swingup` into 1; the corridor scripts out |
 | `rl/` | 4 | 8 kept; the rest out |
@@ -274,7 +274,7 @@ What each layer is for, and the draft the maintainer reviews:
   script, which found 46 mismatches and 8 names that did not exist, none now. What the same
   check found in the library is in QUESTIONS.md ("What the check of the core notebooks found
   in the API") and KNOWN_ISSUES ("The compiled evaluators").
-- **The proposed demos are drafted** in `examples/demos_proposed_minimal/`, its README the
+- **The proposed demos are drafted** in `triage/example_minimal/`, its README the
   list. The first draft was ten scripts, most of them existing demos copied and tidied;
   the maintainer refused it the same day: a copy keeps a script's accidents (every option
   of an API it was written to exercise, a figure too many, a diagram never shown), and a
@@ -318,7 +318,7 @@ The seven of §4.6 are the shortlist. Candidates for two or three more, the main
 pick:
 
 - **Two MPCs on the car, each on the model that suits it** (the maintainer's idea),
-  prototyped the same day in `examples/demos_proposed_minimal/`, both on the 18 m circuit
+  prototyped the same day in `triage/example_minimal/`, both on the 18 m circuit
   of `racecar_mpc.py`:
   - `racecar_mppi.py`: the cascade of `racecar_mpc.py` with its planner replaced by MPPI
     on the kinematic bicycle (2048 sequences per tick, 1 s ahead). It laps in 6.4 s, the
@@ -510,11 +510,11 @@ question for each is trust and size, not use.
 
 | Chunk | Size | Recommendation | Pri. | Conf. | Why |
 | --- | --- | --- | --- | --- | --- |
-| Research projects (`examples/projects/`: car trajectory optimization, MPC, path tracking) | 31 files, 7 900 lines of Python in 29 scripts | move to the research repo | 1 | H | More code than all demos together, read-only for agents, and it subclasses catalog classes, so it blocks renames. Pinned to a release in its own repository it stops constraining the library. |
-| The old demo folders (`examples/demos/`, 85 scripts) | 5 800 lines | the maintainer's pass: which stay, which are rewritten, which go, after a snapshot tag | 1 | H | The curated set would replace them. The good ideas are listed in §4.4 and §4.7; your own favourites go to the scratchpad first. |
-| The proposed demos (`examples/demos_proposed_minimal/`, 16 scripts) | 1 360 lines | keep; becomes `examples/demos/` once you choose | 1 | M | Waits for your selection, and for the choice between the two racecar cascade demos. |
+| Research projects (`triage/projects/`: car trajectory optimization, MPC, path tracking) | 31 files, 7 900 lines of Python in 29 scripts | move to the research repo | 1 | H | More code than all demos together, read-only for agents, and it subclasses catalog classes, so it blocks renames. Pinned to a release in its own repository it stops constraining the library. |
+| The old demo folders (`triage/demos/`, 85 scripts) | 5 800 lines | the maintainer's pass: which stay, which are rewritten, which go, after a snapshot tag | 1 | H | The curated set would replace them. The good ideas are listed in §4.4 and §4.7; your own favourites go to the scratchpad first. |
+| The proposed demos (`triage/example_minimal/`, 16 scripts) | 1 360 lines | keep; becomes `triage/demos/` once you choose | 1 | M | Waits for your selection, and for the choice between the two racecar cascade demos. |
 | Showcase, basics, advanced tutorials | 9 notebooks | keep | 3 | H | Just brought up to date; one per audience. |
-| Core notebooks (`examples/tutorial/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
+| Core notebooks (`triage/tutorial/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
 | Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
 | Vocabulary test (`test_vocabulary.py`) | 1 090 lines | minimize | 2 | M | Guards the public names; shrinks with the surface. |
 | Tests of experimental code (`tests/experimental/`) | 430 lines | move with the code | 1 | H | |
@@ -557,14 +557,14 @@ jobs. The NumPy and JAX program evaluators are legitimately different.
 
 ### 8.2 Reporting extras built for the old demos
 
-Animations, histories and live plots whose only callers are scripts of `examples/demos/` or
+Animations, histories and live plots whose only callers are scripts of `triage/demos/` or
 the projects. The algorithms do not need them. Whether a demo that shows one stays is the
 maintainer's pass; a row here goes only with its last caller.
 
 | Where | What | Called by | Lines | Risk | Conf. |
 | --- | --- | --- | --- | --- | --- |
 | RRT: `animate_search`, `animate_convergence`, the snapshot history | The tree growing, and RRT*'s path improving. `plot_tree` and the live plot (`LiveSearchPlot`) are used by the kept surface and stay. | one old demo each (`rrt_pendulum_swingup.py`, `rrt_star_live.py`) | 300 | two public methods | M |
-| Trajectory optimization: `live_plot=`, `record_history=`, the iteration record, `live_plot.py`; the evaluator's `live_plot` | `callback=` could stay as a plain pass-through to the optimizer; no example passes it to this planner. | `live_plot=`: one old demo (`trajopt_cartpole_collocation_jax.py`); the evaluator's: one old demo (`pid_autotuning_native.py`); `record_history=` on this planner: none | 230 | public keywords | M |
+| Trajectory optimization: `live_plot=`, `record_history=`, the iteration record, `live_plot.py`; the planning plots' `live_plot` | `callback=` could stay as a plain pass-through to the optimizer; no example passes it to this planner. | `live_plot=`: one old demo (`trajopt_cartpole_collocation_jax.py`); the evaluator's: one old demo (`pid_autotuning_native.py`); `record_history=` on this planner: none | 230 | public keywords | M |
 | Soft cost fields in a `Scene` (`workspace_fields`, `cost_density`, `GaussianField` drawing) | The kept surface uses a scene for obstacles and clearance only. | one old demo (`rrt_holonomic_obstacles.py`) | 200 | a `Scene` argument | M |
 | The cost-field figure, `plot_cost_field` and its surface (`is_3d=True`) | The raster of a spatial cost and its 3-D surface. | three project scripts and one project notebook, one old demo (`mpc_car_circuit.py`); the surface by two project scripts, the notebook and that demo | 190 | none: it moves with the projects | H |
 | The MPC run pictures (`mpc/viz.py`, 491 lines): the horizon and trail overlays (`mpc_animation_overlays`), the sampled-futures plot (`plot_sampled_futures`) | Pictures of a closed-loop MPC run; the planner and the loop do not need them. No tutorial and no proposed demo draws them: the three proposed racecar demos animate the lap without the horizon. | the overlays: five old demos, three project scripts and one project notebook; the plot: one old demo (`mppi_pendulum.py`) | 490 | public functions; the horizon over the car is the MPC's teaching picture | M |

@@ -1,7 +1,7 @@
 # One home for a shared number
 
-The workboard row: **One home for each shared number** (A6, TODO §1.1), v0.4, on the branch
-`dev-one-dict`. Ruled by the maintainer on 2026-11-29 after three designs were built and
+The workboard row: **One home for each shared number** (A6, TODO §1.1), v0.4, merged into
+`dev` (PR #147). Ruled by the maintainer on 2026-11-29 after three designs were built and
 reviewed (§5).
 
 ## 1. The problem
@@ -112,8 +112,8 @@ each reproduced finding fixed with a test that fails before it.
 
 ## 8. Status
 
-Merged into `dev-alex` (d25c7ea7) after its gates passed: the full suite (only the
-examples-move failures `dev-alex` had too), the regression gates with the CI flags, the
+Merged into `dev` (d25c7ea7, PR #147) after its gates passed: the full suite (only the
+examples-move failures the branch had too, fixed since), the regression gates with the CI flags, the
 flagship demos, the workbench supervisor scripts (identical with the Stanley law; the dynamic
 MPC's program identical to 1e-15, its unconverged solves path-sensitive), and the rally
 loop's timings within noise.
@@ -121,25 +121,21 @@ loop's timings within noise.
 A review of the landed system (2026-11-29, three independent reviewers) left fourteen rows
 (A6.1–A6.14: four silent wrong numbers, two regressions, the small JAX call's speed, the
 messages, the simplifications) and two asks (A6.15, A6.16). The fourteen, and the six
-review rounds after them (§7), are on `dev-alex`, each fix with a test that fails before it,
+review rounds after them (§7), are in `dev`, each fix with a test that fails before it,
 the seeded baseline byte-identical through the refactors. On the last commit of the run:
-the unit suite fails only `dev-alex`'s five examples-move tests, and the regression gates
+the unit suite failed only the five examples-move tests (fixed since), and the regression gates
 with the CI flags pass. Pendulum on JAX, warm, the median of nine alternated runs on a
 4-core cloud machine, against 16cce89b: `J(q)` 212 µs against 222 µs, `J.merged(q)` 51 µs
 against 50 µs, `ev.f` 43 µs against 39 µs (JAX's flatten of a `ParamTree` in Python, 2 µs
-of a jitted call). This document is deleted when the work merges into `dev`.
+of a jitted call). This document is deleted when the two rulings of §9 merge with the scoring layer (PR #148).
 
 ## 9. Restarting the work
 
-From `dev-alex`. What is left, in order:
+The work is in `dev`. The checks the review run left (`pytest --runslow -m slow`, the
+demo-check bridge with the flagship demos, the notebook sweep, the workbench supervisor
+scripts) pass on the scoring layer's branch (PR #148). What is left:
 
-1. **The checks before `dev`** (TODO §1.1, the shared-number row): `pytest --runslow -m
-   slow`; the demo-check bridge with the flagship demos
-   (`tests/unittest/test_demo_check_runners.py --runslow`); the notebook sweep
-   (`tests/demo_checks/run_notebook_checks.py`); the workbench supervisor scripts on this
-   branch's minilink; then the merge (the five tests the examples move had left failing
-   pass again).
-2. **The two rulings** (§4), built with the scoring layer
+1. **The two rulings** (§4), built with the scoring layer
    ([problem-compile-layer.md](problem-compile-layer.md), its step 7): `planner.params` a
    copy on every problem, the whole path in every refusal; in review with it.
 
@@ -163,5 +159,6 @@ How the run checked itself, to repeat after any change here:
   agent's conclusions. The last rounds found their bugs where a planner meets a random
   problem (its tree's design point, its seeds): the corner to test first.
 
-The pruned-tree design (§5) is commit 8dae4828: the branch `dev-pruned-tree`, or once that
-branch is deleted, the annotated tag `archive/dev-pruned-tree` that keeps it.
+The pruned-tree design (§5) is commit 8dae4828, kept by the annotated tag
+`archive/dev-pruned-tree` once its branch `dev-pruned-tree` is deleted (to check on a full
+clone: neither is on the remote's branch list today).

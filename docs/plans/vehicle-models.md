@@ -25,7 +25,7 @@ The open design questions of the built cars (the 3-D car's rear axle, the public
 | Friction | two owners, multiplied: the tire's `mu` and the terrain's `friction(x, y, t)` |
 | Load transfer | never in the single track's equations (the bicycles keep static axle loads; each dynamic rung reports the rigid car's ratios as its `ltr` output, fed back nowhere); on the double track only, always an exact continuous model, never a lag on the acceleration |
 | Equations | on each plant's own page (RULES 7.8); the rungs share only the generic blocks of `tires.py` and `terrain.py` |
-| Project folders | `examples/projects/car_trajopt/` and `pathtracking/` are read only |
+| Project folders | `triage/projects/car_trajopt/` and `pathtracking/` are read only |
 
 ## 2. The tire and slip switch
 

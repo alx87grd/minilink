@@ -231,7 +231,7 @@ deeper example is a notebook in the teaching repository (§4.3).
 - **`games/` apart** because a game is a different kind of script: interactive, it needs a
   display or a gamepad and never ends on its own; CI gives it a short headless smoke run.
 - **No second tier of examples in minilink** (ruled 2026-11-26). A second, less-tested tier
-  is how `examples/demos/` reached 71 scripts. An example that is not in the showcase is a
+  is how `triage/demos/` reached 71 scripts. An example that is not in the showcase is a
   notebook in the teaching repository: public, run by that repository's CI, pinned to a
   minilink release, so it breaks only when its pin moves. This is the split well-staffed
   libraries make between a curated set in the library and a broad catalog beside it (a
@@ -247,33 +247,33 @@ deeper example is a notebook in the teaching repository (§4.3).
 
 ### 4.3 What leaves
 
-**The triage (2026-11-26).** The sort starts from a holding folder: `example_minimal/`,
-`examples/demos/`, `examples/tutorial/` and `examples/projects/` moved under `triage/` with
-their names (`triage/example_minimal/`, `triage/demos/`, `triage/tutorial/`,
-`triage/projects/`), and the target folders exist empty beside it (`tutorials/`,
-`examples/`, `examples/games/`). CI runs every file from its triage path (the demo checks,
+**The triage (2026-11-26).** The sort starts from a holding folder: the minimal set, the
+demos, the tutorials and the projects moved under `triage/` with their names
+(`triage/example_minimal/`, `triage/demos/`, `triage/tutorial/`, `triage/projects/`), and
+the target folders sit beside it: `tutorials/`, still empty, and `examples/`, which holds a
+first set of 11 scripts since 2026-11-28 (7 remain in `triage/example_minimal/`). CI runs every file from its triage path (the demo checks,
 the notebook job, the import and knob allowlists), so nothing rots while it waits; a file
 leaves triage for its place in the target tree, the teaching repository, workbench, or
 deletion, and `triage/` goes when it is empty.
 
-- `example_minimal/` and `examples/demos/` fold into `examples/`. The scripts that are not
-  in the showcase, `example_minimal/`'s and the 71 still in `examples/demos/` (2026-11-26),
+- `example_minimal/` and `triage/demos/` fold into `examples/`. The scripts that are not
+  in the showcase, `example_minimal/`'s and the 71 still in `triage/demos/` (2026-11-26),
   each go one of three ways: to the teaching repository as a notebook, under its topic
   folder, when a course or a student uses it; to workbench, unsupported; or deleted. No
   `demos/` folder remains.
-- `examples/tutorial/` becomes `tutorials/`.
-- `examples/projects/` and `experimental/` go to workbench (consolidation.md §7).
+- `triage/tutorial/` becomes `tutorials/`.
+- `triage/projects/` and `experimental/` go to workbench (consolidation.md §7).
 - `benchmarks/public_names.py` moves beside the unit test that reads it: it is an inventory,
   not a benchmark.
 
 The move touches the CI workflows, `AGENTS.md`, `tests/README.md`, `benchmarks/README.md`,
-`examples/README.md`, the demo-check manifest and allowlists, and the unit tests that import
+`triage/README.md`, the demo-check manifest and allowlists, and the unit tests that import
 from `benchmarks`, all in one change; nothing in `minilink/` imports from these folders.
 
 ### 4.4 Still open
 
-- Which scripts are the showcase (the list drawn in §4.1 is a proposal from the 19 scripts of
-  `example_minimal/`), and which of the others go to the teaching repository.
+- Which scripts are the showcase (the list drawn in §4.1 is a proposal from the 19 scripts
+  `example_minimal/` held; `examples/` holds 11 today, not all under §4.1's names), and which of the others go to the teaching repository.
 - Whether one game joins the showcase.
 - Which 6–8 notebooks remain in `tutorials/`, and whether they stay grouped by layer
   (basics, core, advanced) or become one numbered sequence as drawn.
