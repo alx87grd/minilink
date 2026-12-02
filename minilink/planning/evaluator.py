@@ -83,6 +83,7 @@ class ProblemEvaluator:
         J(runs)                              # the criterion over the 20 runs
         report = J.evaluate(runs)            # the Evaluation: rates, spread, the rows
         program = J.program(["controller.Kp", "controller.Kd"], params=runs)
+        tuned = program.unpack(Optimizer(program).solve().z)
 
     Every verb is a pure function of the tree it is given. A tree is the numbers
     of one run, each leaf in its shape at the compile; a leaf with one more
@@ -339,7 +340,11 @@ class ProblemEvaluator:
         value. The constraint rows ``g(z) ≥ 0`` are the per-run feasibility
         margin when ``X`` or ``U`` is bounded and the reachability margin when
         ``Xf`` is set. ``bounds`` maps a path to ``(lower, upper)`` (``None``
-        for an open side). The start ``z0`` reads the tuned leaves of ``params``.
+        for an open side). The start ``z0`` reads the tuned leaves of ``params``,
+        and ``program.unpack(z)`` is the run's whole tree at ``z``, the tree of
+        one run (a leaf with a run axis at its value in :attr:`params`): an
+        entry assigns to its object (``pid.params = tuned["controller"]``) and
+        the tree runs in :meth:`trajectory`.
 
         Three caveats of the failure switch: the failure cost is a step, with no
         gradient; with sets declared it counts beside their rows; with the switch
@@ -357,8 +362,9 @@ class ProblemEvaluator:
         base = self.merged(params)
         require_named_once(base, wrt)
         require_one_value(base, wrt, self.defaults)
-        z0 = self.pack(base, wrt)
+        z0 = packed(base, wrt)
         rows = declared_rows(self.problem)
+        one_run = one_run_of(base, self.defaults)
 
         # The failure cost and the cost bound stay those of the base tree when no
         # tuned leaf is a number the cost holds
@@ -367,7 +373,10 @@ class ProblemEvaluator:
             charge = self.failure_cost_and_bound(base)
 
         def report_of(z):
-            return self.report(self.unpack(z, wrt, base), False, charge)
+            return self.report(unpacked(z, wrt, base), False, charge)
+
+        def unpack(z):
+            return unpacked(z, wrt, one_run)
 
         def J(z):
             return report_of(z).objective
@@ -396,31 +405,8 @@ class ProblemEvaluator:
             backend=self.backend,
             metadata={"wrt": wrt, "rows": rows},
             z0=z0,
+            unpack=unpack,
         )
-
-    def pack(self, params, wrt) -> np.ndarray:
-        """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
-        wrt = paths_of(wrt)
-        xp = array_module(*(lookup(params, path) for path in wrt))
-
-        leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
-
-        return xp.concatenate(leaves)
-
-    def unpack(self, z, wrt, params=None) -> dict:
-        """``params`` (default :attr:`params`) with the leaves named by ``wrt`` read from ``z``."""
-        wrt = paths_of(wrt)
-        tree = self.params if params is None else params
-
-        # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
-        start = 0
-        for path in wrt:
-            shape = np.shape(lookup(tree, path))
-            size = int(np.prod(shape))
-            tree = with_leaf(tree, path, z[start : start + size].reshape(shape))
-            start += size
-
-        return tree
 
     def live_plot(
         self,
@@ -457,7 +443,7 @@ class ProblemEvaluator:
         def callback(z, J, _t):
             nonlocal step
             if step % plotter.every == 0:
-                tree = self.unpack(z, wrt, base)
+                tree = unpacked(z, wrt, base)
                 traj = self.trajectory(tree).of("plant")
                 gains = ", ".join(
                     f"{path.split('.')[-1]}={float(val):.3f}"
@@ -1341,6 +1327,55 @@ def warn_if_infinite(J0, problem):
         "or start from a stabilizing point",
         stacklevel=3,
     )
+
+
+def packed(params, wrt):
+    """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
+    xp = array_module(*(lookup(params, path) for path in wrt))
+
+    leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
+
+    return xp.concatenate(leaves)
+
+
+def unpacked(z, wrt, params):
+    """``params`` with the leaves named by ``wrt`` read from ``z``."""
+    tree = params
+
+    # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
+    start = 0
+    for path in wrt:
+        shape = np.shape(lookup(tree, path))
+        size = int(np.prod(shape))
+        tree = with_leaf(tree, path, z[start : start + size].reshape(shape))
+        start += size
+
+    return tree
+
+
+def one_run_of(params, reference):
+    """The tree of one run under ``params``: a leaf with a run axis at its value in ``reference``, the others as they are."""
+    return map_leaves(
+        lambda leaf, own: own if np.ndim(leaf) == np.ndim(own) + 1 else leaf,
+        params,
+        reference,
+    )
+
+
+def require_undrawn(base, wrt, laws):
+    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
+    drawn = {
+        number_of(base, path): ".".join(path)
+        for path, _ in flatten(laws)
+        if first_path(base, path) is not None
+    }
+    for path in wrt:
+        law = drawn.get(number_of(base, path))
+        if law is not None:
+            raise ValueError(
+                f"{path!r} is drawn by the law at {law!r}: each trial draws it, so "
+                "it cannot be tuned; tune it on the problem without that law"
+            )
 
 
 def paths_of(wrt):

@@ -54,7 +54,7 @@ problem = PlanningProblem(plant, cost=cost, horizon=n_steps * DT)
 # The run compiled once, and its program: z = (Kp, Ki, Kd), J(z) the run's cost
 pe = problem.compile(diagram, DT)
 wrt = ["controller.Kp", "controller.Ki", "controller.Kd"]
-start = pe.unpack(np.array([1.0, 0.0, 1.0]), wrt)
+start = pe.params
 program = pe.program(wrt, params=start)
 
 # 1. Native gradient descent with live closed-loop trajectory plot
@@ -78,7 +78,7 @@ best = Optimizer(program, method="auto").solve()
 print(best)
 
 # The tuned loop, judged and drawn by the problem's evaluator
-tuned = pe.unpack(best.z, wrt, start)
+tuned = program.unpack(best.z)
 print(pe.evaluate(tuned))
 # plant.plot_trajectory(pe.trajectory(tuned).of("plant"))
 

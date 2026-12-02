@@ -704,6 +704,54 @@ class PlanningProblem:
             **entries,
         )
 
+    def program(
+        self,
+        controller,
+        wrt,
+        bounds=None,
+        *,
+        n_trials=None,
+        key=0,
+        dt=None,
+        solver="rk4",
+        substeps=None,
+        backend="auto",
+        episode_length=None,
+    ):
+        """
+        The tuning program of ``controller`` on this problem over the numbers ``wrt``: a :class:`~minilink.optimization.MathematicalProgram`.
+
+        ``min_z J(z)``, ``J`` the objective of :meth:`evaluate` with the leaves
+        named by ``wrt`` (dotted paths into the run's parameter tree, as
+        ``"controller.Kp"``) read from ``z``, over the ``n_trials`` draws of
+        ``key`` on a stochastic problem, fixed in the program; ``bounds`` maps a
+        path to ``(lower, upper)``. An :class:`~minilink.optimization.Optimizer`
+        solves it from its own start ``program.z0``, and ``program.unpack(z)``
+        reads the answer back as the run's tree, an entry of which assigns to
+        its object::
+
+            program = problem.program(pid, ["controller.Kp", "controller.Kd"])
+            best = Optimizer(program).solve()
+            pid.params = program.unpack(best.z)["controller"]
+
+        The other keywords are :meth:`compile`'s: the program is the compiled
+        loop's, ``J.program(wrt, bounds, params=J.realize(key, n_trials))``.
+        """
+        # Lazy import: the engine loads with its first evaluator
+        from minilink.planning.evaluator import paths_of, require_undrawn
+
+        J = self.compile(
+            controller,
+            dt,
+            solver=solver,
+            substeps=substeps,
+            backend=backend,
+            episode_length=episode_length,
+        )
+        require_undrawn(J.params, paths_of(wrt), self.distributions)
+
+        return J.program(wrt, bounds, params=J.realize(key, n_trials))
+
     def compile(
         self,
         controller,

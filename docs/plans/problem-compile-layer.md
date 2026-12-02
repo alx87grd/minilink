@@ -398,7 +398,7 @@ branch (one commit per step), then this table.
 | 1 The run's tree | done: no number moved; the tuned tree's start is under `subsystem_x0` |
 | 2 The draws as data | done: byte-identical on both backends; a sweep is one call; one jitted form per layout |
 | 3 `realize(key, n_trials)` | done: the three `realize` verbs, pinned in `test_vocabulary.py` |
-| 4 `program.unpack`, `problem.program` | |
+| 4 `program.unpack`, `problem.program` | done: the baseline's tuned tree byte-identical through the field; the tuning notebooks and demos pass |
 | 5 `live_plot` | |
 | 6 Scoring as a second step | |
 | 7 The two shared-parameter rulings | |
@@ -422,3 +422,12 @@ branch (one commit per step), then this table.
   unindexed; the axes rule (`batch_axes_of`) is the one both share.
 - `J.program` refuses a `wrt` leaf that carries a run axis; the refusal by the problem's laws
   (`require_undrawn`) returns with `problem.program` in step 4.
+- `MathematicalProgram.unpack` on a program with no read-back is a function that refuses with
+  what to do instead (the field cannot be `None` and give a clear message when called).
+- `J.realize` tiles a point start to `(n_trials, n)`, as `problem.realize` does, so the start
+  of a tree of draws is not tuned as it comes; a start tuned over draws is the tree with its
+  one start written back (`runs["x0"] = J.params["x0"]`).
+- The tuning demos keep the compiled loop they hold (`J.program(wrt, params=start)`) and read
+  the answer through `program.unpack(best.z)`; whether a demo moves to `problem.program` is
+  the maintainer's pass over the demos. Two of the kept examples change by one call each:
+  `pendulum_pid_gradient_tuning.py` (the read-back) and `cartpole_lqg.py` (the draws).
