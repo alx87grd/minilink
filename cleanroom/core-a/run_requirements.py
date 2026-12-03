@@ -198,13 +198,20 @@ def lqg_controller_class(DynamicSystem):
 
 def cartpole_dynamic_controller():
     """teaching control/cartpole_dynamic_controller (GRO501, C5.4): a student observer law, a hand-wired noisy loop."""
-    from minilink import CartPole, DiagramSystem, DynamicSystem, NoisyCartPole, WhiteNoise, linearize
-    from minilink.simulation import Simulator
-
     from prototype import blocks
     from prototype import system as proto_system
     from prototype.adopt import adopt
     from prototype.diagram import DiagramSystem as ProtoDiagram
+
+    from minilink import (
+        CartPole,
+        DiagramSystem,
+        DynamicSystem,
+        NoisyCartPole,
+        WhiteNoise,
+        linearize,
+    )
+    from minilink.simulation import Simulator
 
     script = "cartpole_dynamic_controller"
     x_bar = np.array([0.0, np.pi, 0.0, 0.0])
@@ -286,6 +293,96 @@ def cartpole_dynamic_controller():
             "today's noise against the prototype's, 8 realizations each: a statistic of the balanced loop")
 
 
+def running_cost_block(cost, n, m):
+    """The scoring layer's integrand as a block of the loop: ``ċ = g(x, u, t)`` read from the plant's state and input."""
+    from prototype.backends import array_module
+    from prototype.system import DynamicSystem
+
+    class RunningCost(DynamicSystem):
+        def __init__(self):
+            super().__init__(1, output_dim=0)
+            self.params = cost.params
+            self.add_input_port("x", n)
+            self.add_input_port("u", m)
+
+        def f(self, x, u, t=0.0, params=None):
+            xp = array_module(x, u)
+            x_plant, u_plant = self.ports(u, "x", "u")
+            c_dot = cost.g(x_plant, u_plant, t, params)
+            return xp.reshape(c_dot, (1,))
+
+    return RunningCost()
+
+
+def pendulum_pid_autotuning():
+    """examples/pendulum_pid_autotuning.py: a PID on its clock, the loop compiled under JAX, the cost's gradient in the gains."""
+    import jax
+    from prototype.adopt import adopt
+
+    from minilink import PID, Optimizer, Pendulum, PlanningProblem, QuadraticCost
+
+    script = "pendulum_pid_autotuning"
+    TF = 5.0
+    DT = 0.01
+    R_REF = 1.0
+    rho = 0.01
+
+    # Today
+    plant = Pendulum()
+    u_ss = plant.params["m"] * plant.params["gravity"] * plant.params["l"] * np.sin(R_REF)
+    df_dp = plant.jacobian(of="f", wrt="params")
+    cost = QuadraticCost.from_system(plant, Q=np.diag([1.0 / TF, 0.0]), R=rho / TF * np.eye(1),
+                                     x_bar=np.array([R_REF, 0.0]), u_bar=np.array([u_ss]))
+    problem = PlanningProblem(plant, cost=cost, horizon=TF)
+    pid = PID(Kp=1.0, Ki=0.0, Kd=1.0)
+    J = problem.compile(pid % DT @ plant, substeps=1)
+    start = J.params
+    start["r"] = np.array([R_REF])
+    J_start = float(np.ravel(J.evaluate(start).J)[0])
+    traj = J.trajectory(start)
+    grad = jax.grad(J)(start)["controller"]
+    program = J.program(["controller.Kp", "controller.Ki", "controller.Kd"], params=start)
+    best = Optimizer(program, method="auto").solve()
+    tuned = program.unpack(best.z)["controller"]
+
+    # The prototype: the loop built by %, @ and one more block (the integrand), compiled under JAX
+    plant_p = Pendulum()
+    P_plant = adopt(plant_p)
+    df_dp_p = P_plant.jacobian(of="f", wrt="params")
+    loop = (adopt(PID(Kp=1.0, Ki=0.0, Kd=1.0)) % DT) @ P_plant
+    loop.add_subsystem(running_cost_block(cost, 2, 1), "cost")
+    loop.connect("plant", "x", "cost", "x")
+    loop.connect("controller", "u", "cost", "u")
+    loop.inputs["r"].nominal_value = np.array([R_REF])
+    compiled = loop.compile(backend="jax")
+    N = int(round(TF / DT))
+
+    def J_p(params):
+        xs = compiled.rollout(compiled.x0, N, params=params)
+        return xs[-1, -1]
+
+    P0 = compiled.params
+    xs_p = np.asarray(compiled.rollout(compiled.x0, N, params=P0))
+    J_start_p = float(J_p(P0))
+    grad_p = jax.grad(J_p)(P0)["controller"]
+    P_tuned = compiled.params
+    for key in ("Kp", "Ki", "Kd"):
+        P_tuned["controller"][key] = np.asarray(tuned[key])
+    J_tuned_p = float(J_p(P_tuned))
+    J_tuned = float(np.ravel(J.evaluate({**start, "controller": {**start["controller"], **tuned}}).J)[0])
+
+    # The numbers
+    compare(script, "plant df/dparams (m, l, I, gravity, d)",
+            np.concatenate([np.ravel(df_dp[k]) for k in sorted(df_dp)]),
+            np.concatenate([np.ravel(df_dp_p[k]) for k in sorted(df_dp_p)]))
+    compare(script, "loop states x(t_k), controller then plant", traj.x, xs_p[:, :4].T)
+    compare(script, "J at the start gains", J_start, J_start_p, 1e-12,
+            "the integrand as a block of the loop against today's cost carried beside the state")
+    compare(script, "dJ/d(Kp, Ki, Kd), jax.grad", [grad[k][0] for k in ("Kp", "Ki", "Kd")],
+            [grad_p[k][0] for k in ("Kp", "Ki", "Kd")], 1e-10)
+    compare(script, "J at today's tuned gains", J_tuned, J_tuned_p, 1e-12)
+
+
 def sorted_poles(A):
     poles = np.linalg.eigvals(A)
     poles = poles[np.lexsort((poles.imag, poles.real))]
@@ -299,6 +396,7 @@ def sorted_poles(A):
 SCRIPTS = {
     "pendulum_classical_control": pendulum_classical_control,
     "cartpole_dynamic_controller": cartpole_dynamic_controller,
+    "pendulum_pid_autotuning": pendulum_pid_autotuning,
 }
 
 

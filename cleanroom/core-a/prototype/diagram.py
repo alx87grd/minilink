@@ -188,8 +188,9 @@ def closing(controller, plant):
         if port in ("y", "x"):
             wire(diagram, p, port, c, port)
     if "e" in controller.inputs:
-        diagram.add_subsystem(Error(plant.outputs["y"].dim), "error")
-        wire(diagram, p, "y", "error", "y")
+        k = controller.inputs["e"].dim
+        diagram.add_subsystem(Error(k), "error")
+        wire(diagram, p, "y" if k == plant.outputs["y"].dim else f"y[0:{k}]", "error", "y")
         wire(diagram, "error", "e", c, "e")
     expose_free_inputs(diagram)
     expose_output(diagram, p, "y" if "y" in plant.outputs else next(iter(plant.outputs)), "y")

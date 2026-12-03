@@ -561,5 +561,122 @@
    0.007998198772367803
   ],
   "note": "today's noise against the prototype's, 8 realizations each: a statistic of the balanced loop"
+ },
+ {
+  "script": "pendulum_pid_autotuning",
+  "quantity": "plant df/dparams (m, l, I, gravity, d)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    10
+   ],
+   "last": [
+    0.0,
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "norm": 0.0
+  },
+  "prototype": {
+   "shape": [
+    10
+   ],
+   "last": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "norm": 0.0
+  },
+  "note": ""
+ },
+ {
+  "script": "pendulum_pid_autotuning",
+  "quantity": "loop states x(t_k), controller then plant",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    4,
+    501
+   ],
+   "last": [
+    0.04125564635178116,
+    0.04514595947722841,
+    0.04899144399304501,
+    0.05279014015978864
+   ],
+   "norm": 60.55419120479604
+  },
+  "prototype": {
+   "shape": [
+    4,
+    501
+   ],
+   "last": [
+    0.04125564635178116,
+    0.04514595947722841,
+    0.04899144399304501,
+    0.05279014015978864
+   ],
+   "norm": 60.55419120479604
+  },
+  "note": ""
+ },
+ {
+  "script": "pendulum_pid_autotuning",
+  "quantity": "J at the start gains",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 1e-12,
+  "today": [
+   1.3277286321380617
+  ],
+  "prototype": [
+   1.3277286321380617
+  ],
+  "note": "the integrand as a block of the loop against today's cost carried beside the state"
+ },
+ {
+  "script": "pendulum_pid_autotuning",
+  "quantity": "dJ/d(Kp, Ki, Kd), jax.grad",
+  "verdict": "within",
+  "max_abs": 1.1102230246251565e-16,
+  "max_rel": 1.7559946889351362e-16,
+  "rtol": 1e-10,
+  "today": [
+   -0.25356543625992495,
+   -0.6322473704623867,
+   -0.023906166902734456
+  ],
+  "prototype": [
+   -0.25356543625992495,
+   -0.6322473704623868,
+   -0.023906166902734463
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_pid_autotuning",
+  "quantity": "J at today's tuned gains",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 1e-12,
+  "today": [
+   0.14709894417525748
+  ],
+  "prototype": [
+   0.14709894417525748
+  ],
+  "note": ""
  }
 ]

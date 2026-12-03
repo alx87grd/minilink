@@ -135,7 +135,7 @@ class Compiled:
         P = self.tree(params)
 
         if wrt == "params":
-            g, z = (lambda p: function(x, u, t, self.untree(p))), P
+            g, z = (lambda p: function(x, u, t, p)), self.untree(P)
         elif wrt == "x":
             g, z = (lambda z: function(z, u, t, params)), x
         else:
