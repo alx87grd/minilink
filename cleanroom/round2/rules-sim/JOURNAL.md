@@ -15,9 +15,12 @@ Batch: cleanroom/SYNTHESIS.md §5.3 (six cross-cutting rules) and §5.4 "Simulat
   ruling; *_gain verbs imported from the root by GRO501 numpy_state_space; racecar MPPI's X is the
   whole space, U clipped in both, so the exit rule is inert there; GaussianPolicy is the v0.3 block).
 
+- Scripts run and saved with their outputs: test_constant_u, test_released_key, test_static_leaf,
+  test_mppi_exit_rule, test_host_tick_seam.
+- GRO501 numpy_state_space imports lqr_gain, place_gain, kalman_gain from the root (rule 6).
+
 ## Next
-- Scripts: constant u (item 8), released key on the plane (item 11), static leaf (item 5), MPPI exit rule (rule 5).
-- Then the report.
+- Nothing: the report is returned in the result (report_markdown).
 
 ## Decisions taken during the run
 - teaching and workbench checkouts are on a claude/ branch equal to origin/dev-alex (same commit); read in place.
