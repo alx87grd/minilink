@@ -109,11 +109,33 @@ def analyse(src: str) -> dict:
                                   "text": ast.unparse(node)[:120]})
     key = lambda d: d["line"]  # noqa: E731
     return {
+        "commented_options": commented_options(src, calls),
         "imports": imports,
         "calls": sorted(calls, key=key),
         "attribute_assignments": sorted(assigns, key=key),
         "operators": sorted(operators, key=key),
     }
+
+
+def commented_options(src: str, calls: list[dict]) -> list[dict]:
+    """Keyword lines commented out inside a minilink call: options the notebook offers."""
+    import re
+
+    lines = src.split("\n")
+    spans = {}
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Call):
+            spans[node.lineno] = (node.end_lineno, ast.unparse(node.func)[:80])
+    pattern = re.compile(r"^\s*#\s*([A-Za-z_]\w*)\s*=\s*([^#]+?),?\s*(#.*)?$")
+    out = []
+    for c in calls:
+        end, func = spans.get(c["line"], (c["line"], c["callee"]))
+        for i in range(c["line"], end + 1):
+            m = pattern.match(lines[i - 1])
+            if m:
+                out.append({"line": i, "callee": c["callee"], "keyword": m.group(1),
+                            "value": m.group(2).strip()})
+    return out
 
 
 def main():

@@ -52,6 +52,11 @@ def is_simple(v) -> bool:
     return False
 
 
+def esc(text: str) -> str:
+    """A table cell's text with its pipes escaped."""
+    return text.replace("|", "\\|")
+
+
 def fmt(v) -> str:
     if isinstance(v, dict) and "ndarray" in v:
         if "values" in v:
@@ -112,7 +117,8 @@ def main():
             "notebook": nb["notebook"] + ".ipynb",
             "mode": "traced" if nb["mode"] == "run" else "static (Stable-Baselines3 not installed)",
             "imports": static["imports"],
-            "static": {k: static[k] for k in ("calls", "attribute_assignments", "operators")},
+            "static": {k: static[k] for k in ("calls", "attribute_assignments", "operators",
+                                                   "commented_options")},
         }
         if nb["mode"] == "run":
             t = json.loads((traced_dir / f"{name}.json").read_text())
@@ -215,8 +221,7 @@ def build_packages(scripts, union):
 
 
 def render_md(data) -> str:
-    meta, scripts, packages, union = (data["meta"], data["scripts"], data["packages"],
-                                      data["union_coverage"])
+    meta, scripts, packages = data["meta"], data["scripts"], data["packages"]
     L = []
     w = L.append
     w("# Requirements inventory: the course notebooks")
@@ -319,6 +324,11 @@ def render_script(w, s):
                                 for i in s["imports"]}))
     w(f"Imports: {imports or 'none from minilink'}.")
     w("")
+    if s["static"]["commented_options"]:
+        w("Options offered in comments (not run): " + "; ".join(
+            f"line {o['line']} `{o['callee']}({o['keyword']}={o['value']})`"
+            for o in s["static"]["commented_options"]) + ".")
+        w("")
     if s["calls"]:
         w("| Line | Callee | Receiver | Calls | Passed explicitly | Call site |")
         w("| --- | --- | --- | --- | --- | --- |")
@@ -349,9 +359,9 @@ def render_script(w, s):
             if len(site) > 70:
                 site = site[:67] + "..."
             w(f"| {c['line']} | `{c['module']}.{c['qualname']}` | {rec} | {c['count']} | "
-              f"{passed.replace('|', '\\|')} | `{site}` |" if site else
+              f"{esc(passed)} | `{site}` |" if site else
               f"| {c['line']} | `{c['module']}.{c['qualname']}` | {rec} | {c['count']} | "
-              f"{passed.replace('|', '\\|')} | |")
+              f"{esc(passed)} | |")
         w("")
     else:
         st = s["static"]
@@ -361,7 +371,7 @@ def render_script(w, s):
             for c in st["calls"]:
                 kws = ", ".join(f"{k}={fmt(v['expr']) if isinstance(v, dict) and 'expr' in v else fmt(v)}"
                                 for k, v in c["keywords"].items())
-                w(f"| {c['line']} | `{c['callee']}` | {c['n_args']} | {kws.replace('|', '\\|')} |")
+                w(f"| {c['line']} | `{c['callee']}` | {c['n_args']} | {esc(kws)} |")
             w("")
         if st["operators"]:
             w("Composition (static): " + "; ".join(f"line {o['line']} `{o['text']}`"
@@ -414,8 +424,8 @@ def render_package(w, pkg, info):
                              for k, vals in e["defaults"].items()
                              if k not in e["passed"] and any(isinstance(v, (str, bool)) for v in vals))
             w(f"| `{name[len(pkg) + 1:] if name.startswith(pkg + '.') else name}` | "
-              f"{', '.join(e['scripts'])} | {passed.replace('|', '\\|') or '—'} | "
-              f"{dflt.replace('|', '\\|') or '—'} |")
+              f"{', '.join(e['scripts'])} | {esc(passed) or '—'} | "
+              f"{esc(dflt) or '—'} |")
         w("")
     w("| Module | Executed / statements | Notebooks that execute it |")
     w("| --- | --- | --- |")
