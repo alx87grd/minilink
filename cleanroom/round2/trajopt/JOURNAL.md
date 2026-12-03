@@ -13,8 +13,24 @@ at every point of round 1's spectrum (hard cut, middle, light trim). Round-1 are
   transcription, direct collocation (Hermite-Simpson) and multiple shooting (m segments);
   dp-notes `trajectoire.tex` names "tir et collocation" (to be written).
 
+- Rulings recovered from history: R141 (StepPlanningProblem a sibling class for natively discrete
+  problems), R143 (criterion moved onto the problem), R148 and R149 (the planner compiled to a pure
+  face; planner.params with "method" and "seed"; solve(params=, guess=)), R170 (one tree per planner),
+  R172 and the maintainer's amendment of 2026-10-29 (penalize_failure and failure_cost, two keywords),
+  R177 (X0 the start constraint, independent of the evaluation start), one-params-model rulings
+  of 2026-11-05 (ruling 5: PlanningSolution.params; ruling 6: complete trees; rule 6: a tool snapshots).
+- test_multiple_shooting.py: multiple shooting as one overridden method on the prototype; J 19.557344
+  vs today 19.557328 (8.3e-7 relative), both success; ~30 code lines.
+- test_failure_switch.py: the merged failure keyword moves a judge's mean J 16.68 -> 27.93 on a case
+  shaped like teaching's boat_parking_ppo.py (failure_cost alone).
+- Line counts with check-1's counter (step_problems 334, step_model 296, environment 254,
+  compiled face 244, multiple shooting 110, trajopt live plot 48, program evaluators 430).
+
 ## Next
-- History and usage of items 1 to 9; tests on the prototype.
+- Write the report (returned in the result, not a file).
 
 ## Decisions taken during the run
-- None yet.
+- teaching and workbench are checked out on claude/* branches that contain dev-alex with no extra
+  commits; read in place, no branch switched.
+- The failure-keyword case is shown on a small pendulum, not by running boat_parking_ppo (PPO
+  training, minutes); the script's lines were read.

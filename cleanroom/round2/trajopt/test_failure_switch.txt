@@ -1,0 +1,3 @@
+failure_cost=50 (today's boat_parking_ppo)                 mean J =   16.6826   failed runs = 0.23
+failure_cost=50, penalize_failure=True (merged reading)    mean J =   27.9326   failed runs = 0.23
+the judge's mean J moves by 11.2500 under the merged reading
