@@ -1,0 +1,10 @@
+  1128    509  A leaves, ports
+  4308   2353  B diagrams, wiring, operators, loop, roles, params
+  3996   2438  C compile
+  1388    716  D clock (discrete/)
+  2323   1378  E facades, printing
+  1301    720  F mechanical and linear pages
+  1234    625  F blocks
+  4846   2480  G textbook objects
+  1441    969  prototype (all, harness included)
+   129     87  prototype harness (adopt.py)

@@ -32,8 +32,24 @@
 
 ## Next
 
-- The report itself: a maintainer-side agent (the synthesis) or a rerun allowed to write it.
-  Its draft content: the final answer of this agent (headline) and the summary below.
+- Nothing left for this agent. report.md was refused a second time by the harness (resumed
+  attempt, 2026-12-03: "subagents should return findings as text, not write report files");
+  not worked around. The full report text (spectrum per group, thirteen decisions with picks,
+  defects, what was not verified) is in this agent's final answer; the synthesis or the
+  maintainer writes report.md from it. The data behind it is on the branch.
+
+## Done in the resumed attempt
+
+- count_groups.py and count_groups.txt: today's area by group (A leaves 1 128/509, B diagrams
+  and params 4 308/2 353, C compile 3 996/2 438, D clock 1 388/716, E facades 2 323/1 378,
+  F abstraction 1 301/720, F blocks 1 234/625, G objects 4 846/2 480) beside the prototype
+  (1 441/969, harness 129/87).
+- Checked with usage.py: `expose_state=True` is passed by one hard notebook
+  (`particle_gymnasium_sb3.ipynb`, read not run) and by workbench's vehicle ladder (12 uses);
+  `GeneralizedMechanicalSystem` serves `Boat2D` and `Plane3D` only, neither required;
+  `NativeSampledSystem`, `exact_update`, `inline_diagram` have no caller outside the area and
+  tests. Corrections to the summary below: thirteen facade mixins (not twelve), the cost
+  beside the state in six functions over four modules.
 
 ## Decisions taken during the run
 
