@@ -1,0 +1,58 @@
+{
+ "P (demo)": {
+  "n": 0,
+  "m": 2,
+  "C lines": 24,
+  "worst relative error (float32)": 4.653975006799105e-08,
+  "result": "exported, matches"
+ },
+ "PID with anti-windup (demo)": {
+  "n": 2,
+  "m": 2,
+  "C lines": 91,
+  "worst relative error (float32)": 4.517024597954321e-08,
+  "result": "exported, matches"
+ },
+ "PI saturated (racecar inner loop)": {
+  "n": 1,
+  "m": 2,
+  "C lines": 68,
+  "worst relative error (float32)": 0.0,
+  "result": "exported, matches"
+ },
+ "LQR StateFeedback (cartpole)": {
+  "n": 0,
+  "m": 8,
+  "C lines": 28,
+  "worst relative error (float32)": 1.0352879514048022e-06,
+  "result": "exported, matches"
+ },
+ "Kalman StateObserver (cartpole_lqg)": {
+  "n": 4,
+  "m": 5,
+  "C lines": 116,
+  "worst relative error (float32)": 6.05842906857294e-07,
+  "result": "exported, matches"
+ },
+ "MLP (tutorial advanced/05)": {
+  "n": 0,
+  "m": 2,
+  "result": "refused: JAX primitive 'tanh' is not supported by the C transpiler."
+ },
+ "NeuralPolicy (drone PPO)": {
+  "n": 0,
+  "m": 6,
+  "result": "refused: JAX primitive 'tanh' is not supported by the C transpiler."
+ },
+ "Pendulum f (a plant)": {
+  "n": 2,
+  "m": 1,
+  "result": "refused: JAX primitive 'lu' is not supported by the C transpiler."
+ },
+ "CartPole f (a plant)": {
+  "n": 4,
+  "m": 1,
+  "result": "refused: JAX primitive 'lu' is not supported by the C transpiler."
+ },
+ "jax version": "0.12.1"
+}
