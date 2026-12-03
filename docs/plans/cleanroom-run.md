@@ -10,7 +10,9 @@ audited the code they were given ("is this used?", "can this be merged while eve
 stays?"). None asked whether a transcription, a solver backend or a renderer is needed at all.
 This run starts from the requirements instead.  
 **Where it sits:** an input of the consolidation and the core cut (TODO §1.12, ROADMAP §5.4).
-Nothing in the library changes during the run.
+Nothing in the library changes during the run.  
+**Status:** run on 2026-12-03; the reports are in [cleanroom/](cleanroom/README.md), the
+prototypes on the branch `claude/cleanroom-run`. No decision taken yet.
 
 ## 1. The requirements (the maintainer's ruling of 2026-12-03)
 
