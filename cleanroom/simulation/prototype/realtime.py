@@ -82,7 +82,11 @@ class RealtimeSimulator:
         animator.open_live_scene(scene, x, u, t, is_3d=self.is_3d)
         pilot = self.input or NominalInput(u)
         pilot.open(sys, self.renderer)
-        live_plot = LivePlot(sys, self.plot, self.plot_renderer) if self.plot else None
+        live_plot = (
+            LivePlot(sys, self.plot, self.plot_renderer, ev, x, u, t, p)
+            if self.plot
+            else None
+        )
         if self.verbose:
             print_session(self, S, h)
 
@@ -97,7 +101,9 @@ class RealtimeSimulator:
 
                 # The plant: x(t + frame_dt), u held over the frame
                 u_seq = np.repeat(u[None, :], S, axis=0)
-                x = np.asarray(ev.rollout(x, u_seq, t, h, p, n_steps=S)[-1], dtype=float)
+                x = np.asarray(
+                    ev.rollout(x, u_seq, t, h, p, n_steps=S)[-1], dtype=float
+                )
                 k += 1
                 t = t0 + k * self.frame_dt
                 ts.append(t)
@@ -241,35 +247,63 @@ class NominalInput:
 
 
 class LivePlot:
-    """A rolling window of the named outputs, redrawn each frame (matplotlib)."""
+    """A rolling window of the named signals, redrawn every few frames on the signal plot of the graphics."""
 
-    def __init__(self, sys, plot, renderer, window_s=10.0):
-        import matplotlib.pyplot as plt
+    def __init__(self, sys, plot, renderer, ev, x, u, t, p, window_s=10.0, every=3):
+        # Lazy import: the graphics load on first use, not with the core
+        from minilink.graphical.signals.time_signals import (
+            normalize_plot_signals,
+            open_time_signal_plot,
+            resolve_plot_signals,
+        )
 
-        if renderer != "matplotlib":
-            raise NotImplementedError(f"plot_renderer={renderer!r} is outside the prototype")
-        self.names = list(sys.outputs) if plot is True else list(plot)
+        self.names = normalize_plot_signals(
+            sys, resolve_plot_signals(sys) if plot is True else tuple(plot)
+        )
+        self.diagram_names = tuple(n for n in self.names if ":" in n)
+        self.port_names = tuple(n for n in self.names if n in sys.outputs)
+        self.layout = ev.record_layout(self.diagram_names) if self.diagram_names else ()
         self.window_s = window_s
-        self.plt = plt
-        self.fig, axes = plt.subplots(len(self.names), 1, sharex=True, squeeze=False)
-        self.axes = axes[:, 0]
-        self.t = []
-        self.values = {name: [] for name in self.names}
+        self.every = every
+        self.samples = []
+        self.add(ev, x, u, t, p)
+        self.handle = open_time_signal_plot(
+            sys, self.window(), signals=self.names, renderer=renderer, pause=1e-3
+        )
 
     def update(self, ev, x, u, t, p):
-        """Append this frame's outputs and redraw the window."""
-        outputs = ev.outputs(x, u, t, p)
-        self.t.append(t)
-        for ax, name in zip(self.axes, self.names):
-            self.values[name].append(np.asarray(outputs[name], dtype=float).reshape(-1))
-            ax.cla()
-            ax.plot(self.t, np.array(self.values[name]))
-            ax.set_ylabel(name)
-            ax.set_xlim(max(0.0, t - self.window_s), max(t, self.window_s))
-        self.plt.pause(1e-3)
+        """Add this frame's sample; redraw the window every ``every`` frames."""
+        self.add(ev, x, u, t, p)
+        if len(self.samples) % self.every == 0:
+            self.handle.update(self.window(), title=f"t = {t:.2f} s")
+
+    def add(self, ev, x, u, t, p):
+        """One sample: the time, the state, the input and the named signals."""
+        outputs = ev.outputs(x, u, t, p) if self.port_names else {}
+        values = {
+            n: np.asarray(outputs[n], dtype=float).reshape(-1) for n in self.port_names
+        }
+        if self.layout:
+            stacked = np.asarray(ev.record_at(x, u, t, p, self.layout), dtype=float)
+            row = 0
+            for name, slc, op in self.layout:
+                size = (slc.stop - slc.start) if slc is not None else op.u_dim
+                values[name] = stacked[row : row + size]
+                row += size
+        self.samples.append((t, x, u, values))
+        while self.samples[0][0] < t - self.window_s and len(self.samples) > 2:
+            self.samples.pop(0)
+
+    def window(self):
+        """The rolling window as a trajectory."""
+        t, x, u, values = zip(*self.samples)
+        signals = {n: np.stack([v[n] for v in values], axis=1) for n in values[0]}
+        return Trajectory(
+            t=np.array(t), x=np.array(x).T, u=np.array(u).T, signals=signals
+        )
 
     def close(self):
-        """Leave the figure as the session ended."""
+        """Leave the plot as the session ended."""
 
 
 def build_evaluator(sys, backend):

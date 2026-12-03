@@ -52,8 +52,18 @@ def install():
             return Simulator(*args, **kwargs)
 
         simulator_module.Simulator = simulator_shim
-        realtime_cls = proto_realtime.RealtimeSimulator
-        realtime.PygameInput = proto_realtime.PygameInput
+        # The game facade passes the options the prototype drops (the facade's
+        # consequence): sync, output and max_steps at their defaults, camera_axes
+        class RealtimeShim(proto_realtime.RealtimeSimulator):
+            def __init__(self, *args, sync="locked", output=None, max_steps=None, **kw):
+                super().__init__(*args, **kw)
+
+        class PygameShim(proto_realtime.PygameInput):
+            def __init__(self, *args, camera_axes=None, **kw):
+                super().__init__(*args, **kw)
+
+        realtime_cls = RealtimeShim
+        realtime.PygameInput = PygameShim
         realtime.RealtimeSimulator = realtime_cls
         simulation.RealtimeSimulator = realtime_cls
     else:

@@ -24,6 +24,8 @@ SCRIPTS = {
     "drone_ppo_open_loop": (TEACHING / "reinforcement_learning/drone_ppo.ipynb", 900),
     "formula_car_3d_sampled_input": (TEACHING / "driving/formula_car_3d.py", 900),
     "game_cartpole": (ROOT / "examples/game_mode/game_cartpole.py", 300),
+    "game_udes_racecar": (ROOT / "examples/game_mode/game_udes_racecar.py", 600),
+    "game_offroad": (ROOT / "examples/game_mode/game_offroad.py", 600),
     "game_ur5_setpoint": (ROOT / "examples/game_mode/game_ur5_setpoint.py", 600),
 }
 

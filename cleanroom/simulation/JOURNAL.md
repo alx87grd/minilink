@@ -44,3 +44,12 @@
   sample, as for sampled inputs). No requirement passes one; noted as a behaviour change.
 - Sampled inputs restart the adaptive solver at each sample, as today (adopted after reading
   the code: it is the faithful zero-order hold).
+- The live plot rebuilt on the graphics' signal plot (`open_time_signal_plot`), so Plotly
+  comes with it; the harness drops the options the game facade passes that the prototype
+  does not have (sync, output, max_steps, camera_axes), as the facade change would.
+- game_udes_racecar 1.4e-15 (at rest); game_offroad 0.26 against today, but today's run is
+  the coarse one: against an RK4 reference at dt = 1e-4, today's x(2) is off by 0.26 and the
+  prototype's by 2.6e-13. Today caps a frame at 10 substeps (3.3 ms) where the car's
+  automatic step is 0.45 ms. Frame cost on JAX at the automatic step (median of 30 warm
+  frames, this machine): offroad 2.8 ms, racecar 0.3 ms, cart-pole 0.1 ms, UR5 13 ms, all
+  under the 33 ms budget.
