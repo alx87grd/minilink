@@ -570,6 +570,8 @@ LEADING_POSITIONALS = {
 
 @pytest.mark.parametrize("path", sorted(LEADING_POSITIONALS))
 def test_only_the_leading_parameters_are_positional(path):
+    if ".interfaces.gymnasium." in path:
+        pytest.importorskip("gymnasium")
     function = getattr(owner_of(path), path.rsplit(".", 1)[-1])
     positional = tuple(
         name
@@ -848,7 +850,13 @@ def public_objects():
         for name in FACADES:
             module = importlib.import_module(name)
             for attr in getattr(module, "__all__", []):
-                obj = getattr(module, attr, None)
+                try:
+                    obj = getattr(module, attr, None)
+                except ModuleNotFoundError as missing:
+                    # A name on an optional package is read where the package is installed
+                    if missing.name != "gymnasium":
+                        raise
+                    continue
                 home = getattr(obj, "__module__", "") or ""
                 if not callable(obj) or home.startswith(PLANT_PACKAGE):
                     continue
