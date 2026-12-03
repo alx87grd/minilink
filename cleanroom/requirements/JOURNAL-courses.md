@@ -15,9 +15,14 @@
   the full traced run restarted into the scratchpad `traced2/` with the fix.
 - context.md first draft committed (sections 1-4).
 
+- `traced2` done: 16 notebooks ran to the end; `gymnasium_interface` ran with a stand-in
+  `stable_baselines3` and keep-going (its SB3 cells 8-17 fail, the native cells run).
+- courses.json / courses.md built from `traced2` (plain wall times pending); coverage split
+  into function-body lines and import-time lines.
+
 ## Next
 
-- Wait for `traced2`; then the plain runs (`run_all.sh OUT --plain`) for wall time.
+- Plain runs under way (scratchpad `plain/`); then rebuild with them.
 - `build_courses.py traced2 plain static` → courses.json / courses.md and
   `courses_trace/executed_lines.json` (line numbers, union and per notebook).
 - Write context.md (syllabus from the notebooks' markdown and the traces; teaching rest;
@@ -34,3 +39,10 @@
 - The first traced run's results are not used; `traced2` (the fixed tracer) is the record.
 - python-control's own calls are not minilink calls and are not traced; only calls whose callee
   file is under `minilink/` are.
+- `gymnasium_interface` imports `stable_baselines3` in its first cell, so it cannot start here.
+  Run with a stand-in module (its classes raise when built) and every cell run, so the
+  Gymnasium part and the native RL part (cells 18-21) are traced; the SB3 cells are recorded
+  as failed. Its SB3 calls (`PPO`, `SB3Controller`) are in its static record.
+- Coverage is reported twice: function-body lines (what runs when the library is used) and all
+  lines (import-time definitions included), so "a notebook executes a module" means one of
+  its functions ran.

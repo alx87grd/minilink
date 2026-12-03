@@ -61,7 +61,12 @@ def install_sb3_stub():
         def __init__(self, *args, **kwargs):
             raise SB3Unavailable("stable_baselines3 is not installed: cell not run")
 
-    module.__getattr__ = lambda name: type(name, (_Unavailable,), {})
+    def stand_in(name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return type(name, (_Unavailable,), {})
+
+    module.__getattr__ = stand_in
     sys.modules["stable_baselines3"] = module
 
 

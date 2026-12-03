@@ -44,6 +44,19 @@ def package_of(mod: str) -> str:
     return ".".join(parts[:2])
 
 
+def body_lines(path: Path) -> set[int]:
+    """The lines inside function bodies: what runs when a function is called, not at import."""
+    import ast
+
+    tree = ast.parse(path.read_text())
+    out: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            body = node.body if isinstance(node.body, list) else [node.body]
+            out.update(range(body[0].lineno, node.end_lineno + 1))
+    return out
+
+
 def is_simple(v) -> bool:
     if isinstance(v, SIMPLE):
         return True
@@ -155,10 +168,15 @@ def main():
     cov.combine(cov_files, keep=True)
     cov.save()
     union = {}
+    statements, bodies = {}, {}
     all_modules = sorted(p for p in MINI.rglob("*.py"))
     for path in all_modules:
         _, stmts, _, missing, _ = cov.analysis2(str(path))
-        union[module_name(path)] = [len(stmts) - len(missing), len(stmts)]
+        mod = module_name(path)
+        statements[mod] = set(stmts)
+        bodies[mod] = statements[mod] & body_lines(path)
+        executed = statements[mod] - set(missing)
+        union[mod] = [len(executed), len(stmts), len(executed & bodies[mod]), len(bodies[mod])]
 
     # Executed line numbers, the union and per notebook, for reviewers reading a module
     lines = {"union": {}, "per_notebook": {}}
@@ -176,6 +194,13 @@ def main():
             if got:
                 per[module_name(path)] = sorted(got)
         lines["per_notebook"][Path(f).stem] = per
+        # The notebook's coverage, now with the function-body split
+        script = next(x for x in scripts if Path(x["notebook"]).stem == Path(f).stem)
+        script["coverage"] = {
+            mod: [len(set(per.get(mod, [])) & statements[mod]), len(statements[mod]),
+                  len(set(per.get(mod, [])) & bodies[mod]), len(bodies[mod])]
+            for mod in statements
+        }
     (HERE / "executed_lines.json").write_text(json.dumps(lines, separators=(",", ":")))
 
     packages = build_packages(scripts, union)
@@ -234,11 +259,15 @@ def build_packages(scripts, union):
                     vals = bucket.setdefault(k, [])
                     if v not in vals and len(vals) < 12:
                         vals.append(v)
-    for mod, (ex, st) in union.items():
+    for mod, (ex, st, bex, bst) in union.items():
         pk[package_of(mod)]["modules"][mod] = {
             "executed": ex, "statements": st,
+            "body_executed": bex, "body_statements": bst,
             "scripts": sorted(Path(s["notebook"]).stem for s in scripts
-                              if s["coverage"].get(mod, [0])[0] > 0),
+                              if s["coverage"].get(mod, [0, 0, 0])[2] > 0),
+            "imported_only_by": sorted(Path(s["notebook"]).stem for s in scripts
+                                       if s["coverage"].get(mod, [0, 0, 0])[0] > 0
+                                       and s["coverage"][mod][2] == 0),
         }
     return dict(sorted(pk.items()))
 
@@ -266,18 +295,19 @@ def render_md(data) -> str:
     w("## The set at a glance")
     w("")
     w("| Course | Notebook | Mode | Ran to the end | Wall time, plain [s] | Traced [s] | "
-      "Calls into minilink (sites) | minilink modules executed |")
+      "Calls into minilink (sites) | minilink modules whose functions ran |")
     w("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for s in scripts:
-        n_exec = sum(1 for v in s["coverage"].values() if v[0] > 0)
+        n_exec = sum(1 for v in s["coverage"].values() if v[2] > 0)
         status = s["status"]
         if s.get("error"):
             status += f" (cell {s['error']['cell']}: {s['error']['type']})"
         w(f"| {s['course'].upper()} | `{s['notebook']}` | {s['mode']} | {status} | "
           f"{s.get('wall_s_plain') if s.get('wall_s_plain') is not None else '—'} | "
           f"{s.get('wall_s_traced') if s.get('wall_s_traced') is not None else '—'} | "
-          f"{len(s['calls']) if s['calls'] else len(s['static']['calls'])}"
-          f"{'' if s['calls'] else ' (static)'} | {n_exec if s['coverage'] else '—'} |")
+          f"{len(s['calls']) if s['mode'] == 'traced' else len(s['static']['calls'])}"
+          f"{'' if s['mode'] == 'traced' else ' (static)'} | "
+          f"{n_exec if s['mode'] == 'traced' else '—'} |")
     w("")
     render_options(w, scripts)
     # Plants and blocks across the set
@@ -329,20 +359,22 @@ def render_md(data) -> str:
     w("Static notebooks (not run): the plants and blocks their code names are in their "
       "own sections below.")
     w("")
-    w("## Per notebook")
-    w("")
-    for s in scripts:
-        render_script(w, s)
     w("## Per library package")
     w("")
     w("For each package: the public calls the set makes into it (callee as defined, the "
       "notebooks, the argument values passed explicitly, and the values the defaults took "
       "for option-like parameters), then its modules with the lines the whole set executes "
-      "(union over the 17 traced notebooks) and the modules it never executes. The three "
-      "static notebooks add no coverage.")
+      "(union over the 17 traced notebooks), counted twice: the lines inside function bodies "
+      "(what runs when the library is used) and all lines (import-time definitions included). "
+      "A module whose functions never ran is listed as imported only, or never executed. The "
+      "three static notebooks add no coverage.")
     w("")
     for pkg, info in packages.items():
         render_package(w, pkg, info)
+    w("## Per notebook")
+    w("")
+    for s in scripts:
+        render_script(w, s)
     return "\n".join(L) + "\n"
 
 
@@ -491,11 +523,17 @@ def render_script(w, s):
             sorted({f"`{a['target']}`" for a in s["static"]["attribute_assignments"]})) + ".")
         w("")
     if s["coverage"]:
-        mods = sorted((m, v) for m, v in s["coverage"].items() if v[0] > 0)
-        w(f"<details><summary>Modules executed: {len(mods)} "
-          f"({sum(v[0] for _, v in mods)} lines)</summary>")
+        mods = sorted((m, v) for m, v in s["coverage"].items() if v[2] > 0)
+        imported = sorted(m for m, v in s["coverage"].items() if v[0] > 0 and v[2] == 0)
+        w(f"<details><summary>Modules whose functions ran: {len(mods)} "
+          f"({sum(v[2] for _, v in mods)} function-body lines); imported only: "
+          f"{len(imported)}</summary>")
         w("")
-        w(", ".join(f"`{m[9:] or 'minilink'}` {v[0]}/{v[1]}" for m, v in mods))
+        w("Function-body lines executed / function-body statements: " + ", ".join(
+            f"`{m[9:] or 'minilink'}` {v[2]}/{v[3]}" for m, v in mods) + ".")
+        w("")
+        w("Imported only (no function ran): " + (", ".join(
+            f"`{m[9:] or 'minilink'}`" for m in imported) or "none") + ".")
         w("")
         w("</details>")
         w("")
@@ -503,9 +541,12 @@ def render_script(w, s):
 
 def render_package(w, pkg, info):
     mods = info["modules"]
+    bex = sum(m["body_executed"] for m in mods.values())
+    bst = sum(m["body_statements"] for m in mods.values())
     ex = sum(m["executed"] for m in mods.values())
     st = sum(m["statements"] for m in mods.values())
-    w(f"### `{pkg}` — {ex}/{st} statements executed by the set")
+    w(f"### `{pkg}` — {bex}/{bst} function-body statements run by the set ({ex}/{st} with "
+      "import-time lines)")
     w("")
     if info["calls"]:
         w("| Callee | Notebooks | Passed explicitly | Defaults taken (options) |")
@@ -520,17 +561,28 @@ def render_package(w, pkg, info):
               f"{', '.join(e['scripts'])} | {esc(passed) or '—'} | "
               f"{esc(dflt) or '—'} |")
         w("")
-    w("| Module | Executed / statements | Notebooks that execute it |")
-    w("| --- | --- | --- |")
-    never = []
+    w("| Module | Function-body lines run / statements | All lines run / statements | "
+      "Notebooks that run its functions |")
+    w("| --- | --- | --- | --- |")
+    never, imported_only = [], []
     for mod, m in sorted(mods.items()):
         if m["executed"] == 0:
             never.append(mod)
             continue
-        w(f"| `{mod}` | {m['executed']}/{m['statements']} | {', '.join(m['scripts'])} |")
+        if m["body_executed"] == 0 and m["body_statements"] > 0:
+            imported_only.append(mod)
+            continue
+        w(f"| `{mod}` | {m['body_executed']}/{m['body_statements']} | "
+          f"{m['executed']}/{m['statements']} | {', '.join(m['scripts']) or '(no functions)'} |")
     w("")
+    if imported_only:
+        w("Imported by the set, no function of it run: " + ", ".join(
+            f"`{m}` ({m_['body_statements']} body statements)"
+            for m, m_ in ((m, mods[m]) for m in imported_only)) + ".")
+        w("")
     if never:
-        w("Never executed by the set: " + ", ".join(f"`{m}`" for m in never) + ".")
+        w("Never executed by the set (not even imported): " + ", ".join(
+            f"`{m}` ({mods[m]['statements']} statements)" for m in never) + ".")
         w("")
 
 
