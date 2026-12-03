@@ -15,13 +15,19 @@
 - planners_adapted.py: round 1's planners runner fails on today's examples (lap renamed traj_plant,
   drone_learns_to_fly.py renamed _with_PPO and keeps no traj); the wrapper patches only those.
 
+- Control rerun: 55 rows identical. Graphics rerun (mirror tree): five JSONs identical, times dropped;
+  Meshcat 98.0/11.2 commands and 20.03/2.17 kB a frame reproduced.
+- Round-2 batch: every number identical; only times move (see reruns/round2/). Meshcat rig timings
+  moved: today 35.0, unpipelined 94.3, pipelined 34.0, general packer 42.2 ms (was 65.7/131.4/54.5/47.7).
+- verify_claims.py: swing-up 100 its, defect 0.0016, success False; maxiter 500: 179 its, J 9.97349.
+  Open-loop score 41.2213 (None, 0.2), 42.1973 (0.05), 42.2003 (0.01, 0.002).
+- planners: committed runner fails on racecar_kinematic_mppi (KeyError 'lap') and drone (file gone);
+  adapted runner: the seven cases equal check-2's rerun; drone today == proto (RL not prototyped).
+
 ## Next
-- Control and graphics (mirror tree, ROOT = HERE.parents[1]) round-1 reruns; planners (as committed
-  for the two failing cases, adapted for all) after the round-2 batch.
-- Compare round-2 outputs as they land; rerun check-2's riccati_freeze, mppi_seeds, vi_time,
-  measure_players for the synthesis figures they back; verify_claims.py for the swing-up and the
-  open-loop scoring step.
-- Ledger and report.
+- Round-2 planners scripts (running), MPPI seeds 1-7 (running); then riccati_freeze, vi_time,
+  measure_players; repeat the short timing scripts 3x on a quiet machine.
+- Ledger (ledger.tsv) and report.
 
 ## Decisions taken during the run
 - One counter: check-1's count.py, copied unchanged into this folder (code lines = token lines

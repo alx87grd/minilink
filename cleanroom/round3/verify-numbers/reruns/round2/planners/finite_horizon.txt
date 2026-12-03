@@ -1,0 +1,12 @@
+Cost-to-go at t = 0 and t = 0.9 s (three states): today finite, LQR finite, prototype solve(), extension
+  x [0.5 0. ]: t=0  today 0.463904  LQR 0.431238  proto solve() 0.580127  ext 0.463904 | t=0.9  today 0.275000  LQR 0.274917  ext 0.275000
+  x [0.  0.5]: t=0  today 0.455025  LQR 0.367645  proto solve() 0.603626  ext 0.455025 | t=0.9  today 0.261796  LQR 0.252341  ext 0.261796
+  x [-0.4  0.3]: t=0  today 0.260456  LQR 0.207544  proto solve() 0.318043  ext 0.260456 | t=0.9  today 0.248350  LQR 0.242797  ext 0.248350
+prototype solve(): 167 sweeps (to tol, the horizon ignored)
+stage tables: max |J_today - J_ext| on feasible nodes 4.547e-13; pi equal on 100.0000% of them
+stage-0 J: receding solve_steps(N) equals ext J_0: True
+  u at x [1.  0.5], t 0.00: today [-1.6]  extension [-1.6]  prototype solve_steps(N) [-1.6]
+  u at x [1.  0.5], t 0.50: today [-1.]  extension [-1.]  prototype solve_steps(N) [-1.6]
+  u at x [1.  0.5], t 0.95: today [-0.4]  extension [-0.4]  prototype solve_steps(N) [-1.6]
+  u at x [1.  0.5], t 2.00: today [-1.6]  extension [-1.6]  prototype solve_steps(N) [-1.6]
+exit 0 (4 s)

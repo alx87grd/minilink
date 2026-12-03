@@ -1,0 +1,63 @@
+==============================================================================
+racecar_kinematic_mppi
+tolerance: a sampled method with another random stream: the lap's arc length, its least corridor and obstacle margins and its running cost within 10 % (both laps clean)
+  today: FAILED
+    /home/user/cleanroom-wt/r3-verify-numbers/examples/racecar_kinematic_mppi.py:105: UserWarning: the state or input box has no finite bound: a failure costs 1e6; set failure_cost on the problem to choose it, or a discount_rate, which bounds the cost of an infinite horizon
+      mpc = ModelPredictiveController(planner, delay=False)
+    Traceback (most recent call last):
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 380, in <module>
+        run_one(sys.argv[2], sys.argv[3])
+        ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 150, in run_one
+        numbers = SUMMARIES[case](namespace)
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 241, in summary_racecar_kinematic_mppi
+        lap = ns["lap"]
+              ~~^^^^^^^
+    KeyError: 'lap'
+  proto: FAILED
+    Traceback (most recent call last):
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 380, in <module>
+        run_one(sys.argv[2], sys.argv[3])
+        ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 150, in run_one
+        numbers = SUMMARIES[case](namespace)
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 241, in summary_racecar_kinematic_mppi
+        lap = ns["lap"]
+              ~~^^^^^^^
+    KeyError: 'lap'
+==============================================================================
+drone_learns_to_fly
+tolerance: a learned law with another random stream: the Monte Carlo E[J] of the learned law within 25 % and the flight's end state near hover (|x| < 0.5) on both
+  today: FAILED
+        exec(compile(code_of(script), str(script), "exec"), namespace)
+                     ~~~~~~~^^^^^^^^
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 121, in code_of
+        return path.read_text()
+               ~~~~~~~~~~~~~~^^
+      File "/usr/local/lib/python3.13/pathlib/_local.py", line 546, in read_text
+        return PathBase.read_text(self, encoding, errors, newline)
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+        with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.13/pathlib/_local.py", line 537, in open
+        return io.open(self, mode, buffering, encoding, errors, newline)
+               ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    FileNotFoundError: [Errno 2] No such file or directory: '/home/user/cleanroom-wt/r3-verify-numbers/examples/drone_learns_to_fly.py'
+  proto: FAILED
+        exec(compile(code_of(script), str(script), "exec"), namespace)
+                     ~~~~~~~^^^^^^^^
+      File "/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/planners/run_requirements.py", line 121, in code_of
+        return path.read_text()
+               ~~~~~~~~~~~~~~^^
+      File "/usr/local/lib/python3.13/pathlib/_local.py", line 546, in read_text
+        return PathBase.read_text(self, encoding, errors, newline)
+               ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.13/pathlib/_abc.py", line 632, in read_text
+        with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+             ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      File "/usr/local/lib/python3.13/pathlib/_local.py", line 537, in open
+        return io.open(self, mode, buffering, encoding, errors, newline)
+               ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    FileNotFoundError: [Errno 2] No such file or directory: '/home/user/cleanroom-wt/r3-verify-numbers/examples/drone_learns_to_fly.py'
+exit 0
