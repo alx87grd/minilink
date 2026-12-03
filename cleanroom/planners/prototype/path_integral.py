@@ -41,8 +41,8 @@ class MPPIPlanner(Planner):
 
     ``U`` holds ``N = horizon / dt`` inputs, each held for ``dt``; ``noise``
     the variances ``Σ`` of the input noise, ``temperature`` ``λ``,
-    ``control_cost`` the weight of the path-integral term
-    ``λ Σ_t U_tᵀ Σ⁻¹ ε_t``. JAX only.
+    ``control_cost`` the ``α`` of the information term
+    ``λ (1 − α) Σ_t U_tᵀ Σ⁻¹ ε_t`` (0 charges it, 1 turns it off). JAX only.
     """
 
     def __init__(
@@ -53,7 +53,7 @@ class MPPIPlanner(Planner):
         n_rollouts=1024,
         temperature=1.0,
         noise=1.0,
-        control_cost=1.0,
+        control_cost=0.0,
         n_iterations=1,
         seed=0,
     ):
@@ -217,7 +217,7 @@ class MPPIFace:
 
         lam = params["method"]["temperature"]
         sigma2 = jnp.asarray(params["method"]["noise"])
-        gamma_u = params["method"]["control_cost"]
+        alpha = params["method"]["control_cost"]
         x0 = jnp.asarray(params["x0"])
         t0 = params["t0"]
         K = self.planner.n_rollouts
@@ -240,9 +240,9 @@ class MPPIFace:
             V = jnp.clip(U + eps, self.u_lower, self.u_upper)
             eps = V - U
 
-            # S^k = J(V^k) + γ λ Σ_t U_tᵀ Σ⁻¹ ε_t^k
+            # S^k = J(V^k) + λ (1 − α) Σ_t U_tᵀ Σ⁻¹ ε_t^k
             X, J = rollouts(V)
-            S = J + gamma_u * lam * jnp.sum(U / sigma2 * eps, axis=(1, 2))
+            S = J + lam * (1.0 - alpha) * jnp.sum(U / sigma2 * eps, axis=(1, 2))
 
             # w^k = exp(−(S^k − S_min) / λ) / η
             w = jnp.exp(-(S - S.min()) / lam)

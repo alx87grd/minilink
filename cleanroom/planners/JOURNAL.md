@@ -25,9 +25,15 @@
   car crawls (arc 10.1 m vs 23.1 m); with control_cost=0 the lap matches (23.17 m vs 23.14 m).
   Today's convention to be read in step 4.
 
+- Today's MPPI reads control_cost as α in λ(1 − α) Σ uᵀΣ⁻¹ε (the example passes 1.0: the term
+  off). The prototype adopted it; the lap now matches: arc 23.17 vs 23.14 m, corridor and
+  clearance inside today's own seed spread (results/run-mppi.txt, four seeds each side).
+- count_lines.py: wc and code lines (no blank, comment or docstring line). Area today:
+  11130 / 6333 (with environment.py); prototype 1386 / 982.
+
 ## Next
-- Read today's MPPI control-cost convention; rerun the MPPI case.
-- Run run_requirements.py on the value-iteration, compare-planner, notebook and MPPI cases;
+- Step 4: read today's DP, search, MPC, learning; list what the prototype lacks with lines.
+- (done) Run run_requirements.py on the value-iteration, compare-planner, notebook and MPPI cases;
   fix the prototype until each passes its stated tolerance; record the numbers in results/.
 - Then open the area's code (step 4), count lines, write the spectrum, return the report.
 

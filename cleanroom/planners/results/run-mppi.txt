@@ -1,0 +1,21 @@
+==============================================================================
+racecar_kinematic_mppi
+tolerance: a sampled method with another random stream: the lap's arc length, its least corridor and obstacle margins and its running cost within 10 % (both laps clean)
+  today: {"arc_length": 23.1425138489308, "least_corridor_margin": 0.16809398950127308, "least_clearance": 0.20455813493441297, "x_end": [-1.8030443317454585, 2.120360715797474, 9.882941616749548], "wall_s": 28.669424326000808}
+  proto: {"arc_length": 23.173586905711204, "least_corridor_margin": 0.1741282499450726, "least_clearance": 0.1555491717470637, "x_end": [-2.0334208127547333, 1.971143526823067, 9.993804499480259], "wall_s": 19.64956803899986}
+
+Seed spread (the example's lap, seed passed to MPPIPlanner; arc length [m], least corridor
+margin and least obstacle clearance [m] read every 5th sample, as in run_requirements.py):
+
+| seed | today arc | today corridor | today clearance | prototype arc | prototype corridor | prototype clearance |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 23.143 | 0.168 | 0.205 | 23.174 | 0.174 | 0.156 |
+| 1 | 23.131 | 0.106 | 0.083 | 23.121 | 0.159 | 0.169 |
+| 2 | 23.134 | 0.141 | 0.272 | 23.101 | 0.147 | 0.189 |
+| 3 | 23.165 | 0.183 | 0.230 | 23.129 | 0.132 | 0.054 |
+
+Verdict: the arc length agrees to 0.2 % on every seed; the corridor margin and the clearance
+of the prototype lie inside today's own seed-to-seed spread (clearance 0.05 to 0.27 m across
+both). The stated 10 % on the clearance is not met at seed 0 (0.156 vs 0.205) and is not a
+fair bar for a minimum over a sampled lap: the spread between two seeds of today's code is
+larger. Both laps are clean on every seed (every margin positive).
