@@ -1,0 +1,10 @@
+1. today, lqr @ (Saturation >> InvertedPendulum):
+   blocks ['controller', 'plant']; traj.of('plant') has []
+   final state [ 0.00428  -0.008667]
+2. prototype, the same:
+   blocks ['InvertedPendulum', 'Saturation', 'controller']; 'plant' among them: False
+3. today, PID @ (Saturation >> InvertedPendulum):
+   blocks ['controller', 'demux', 'error', 'plant']; traj.of('plant') has []
+   final state [-0.172058  0.079284  0.084842  0.00456 ]
+3. prototype, the same:
+   blocks ['InvertedPendulum', 'Saturation', 'controller', 'error']; 'plant' among them: False

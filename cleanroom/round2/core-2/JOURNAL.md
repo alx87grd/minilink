@@ -34,10 +34,26 @@ dependencies, operators and the loop, GeneralizedMechanicalSystem, blocks and ma
 - Note: teaching and workbench local checkouts are on a claude/ branch; read dev-alex through
   `git grep origin/dev-alex` and `git show origin/dev-alex:<path>`.
 
+- Item 9: the Sum insertion and the boolean inputs were built for the sensitivity notebook
+  (b92b03d4c, 1ce79431b); the GRO501 guide (core.tex 214-239) asks students to check the loop
+  under a force disturbance and a speed-measurement noise on the nonlinear model: kept. The
+  merge rule (test_merge_rule_plant_box.py): under B's rule a plant box built by >> loses
+  the "plant" role (ids InvertedPendulum, Saturation); no caller writes `@ (a >> b)` anywhere.
+  The first-channel rule: 0c5e4aaf1, taught in teaching's frequency_response.ipynb ("a Demux
+  picks theta; the diagram shows exactly what was wired"); pyro refused the mismatch. autowire:
+  0fc7146dd, 1 teaching, 1 workbench, tutorial core/01; expose used by the library (lqg box).
+- Item 8 rerun on dev-alex exports: 28 of the 29 undeclared ports sit on plants (through
+  inheritance); the default must follow the system's kind, not the port's name.
+- Item 11: OutputField and IntersectionInputSet ported from workbench's dynamic supervisor
+  (c94bc76e6); shaping classes from "every number a parameter" (09bf4b711, DESIGN line 564);
+  the four field adapters are four textbook entries (X, U(x), g, h), all four verbs called.
+- pyro read for 6-11: one StateSpaceSystem and a delta linearize (the shape ruling 11
+  replaced), verbs as methods on one base with per-kind overrides, `ctl + sys` loops without
+  d or n, PID refusing a mismatched y, a sibling GeneralizedMechanicalSystem.
+
 ## Next
 
-- Item 9 remaining: merge rule, wider y, Demux, autowire. Item 11. pyro history for 6 to 9.
-  Then the report.
+- Write the report (returned in the result, not as a file).
 
 ## Decisions taken during the run
 
