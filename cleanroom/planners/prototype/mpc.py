@@ -176,7 +176,7 @@ def mpc_animation_overlays(
         P = face.params
         P["x0"] = measurement_of(loop, run, k)
         P["t0"] = float(traj.t[k])
-        plans.append((float(traj.t[k]), face.planned_trajectory(z, P)))
+        plans.append((float(traj.t[k]), plan_of(face, z, P)))
         if samples:
             X = face.samples(P, z, samples)
             t = traj.t[k] + face.dt * np.arange(X.shape[1])
@@ -203,6 +203,13 @@ def mpc_animation_overlays(
     overlays.append(SceneHistory(**layers))
 
     return overlays
+
+
+def plan_of(face, z, P):
+    """The plan ``z`` as a trajectory: rolled out (a held-input plan) or read from its knots."""
+    if hasattr(face, "planned_trajectory"):
+        return face.planned_trajectory(z, P)
+    return face.solution(z, P).trajectory
 
 
 def plant_run(traj, loop):

@@ -58,6 +58,11 @@ CASES = {
         "a sampled method with another random stream: the lap's arc length, its least corridor "
         "and obstacle margins and its running cost within 10 % (both laps clean)",
     ),
+    "racecar_dynamic_mpc": (
+        ROOT / "examples/racecar_dynamic_mpc.py",
+        "the same planner (today's trajectory optimization) closed by the prototype's MPC block: "
+        "the same scheme, so the lap's end state and arc length to 1e-6 relative",
+    ),
     "drone_learns_to_fly": (
         ROOT / "examples/drone_learns_to_fly.py",
         "a learned law with another random stream: the Monte Carlo E[J] of the learned law within "
@@ -248,6 +253,16 @@ def summary_racecar_kinematic_mppi(ns):
         "x_end": lap.x[:3, -1].tolist(),
     }
     return numbers
+
+
+def summary_racecar_dynamic_mpc(ns):
+    lap = ns["traj"].of("plant")
+    xy = lap.x[0:2]
+    return {
+        "arc_length": float(np.sum(np.linalg.norm(np.diff(xy, axis=1), axis=0))),
+        "x_end": lap.x[:, -1].tolist(),
+        "n_overlays": len(ns["overlays"]),
+    }
 
 
 def summary_drone_learns_to_fly(ns):
