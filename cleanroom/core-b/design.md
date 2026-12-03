@@ -351,3 +351,15 @@ the prototype and through today's minilink, seeded:
 
 The GRO501 notebooks' custom `System` and `DynamicSystem` subclasses (`ode_simulation`,
 `cartpole_dynamic_controller`) run unchanged against the prototype's classes as a fifth check.
+
+## 7. Corrections found while prototyping (before reading the current code)
+
+- A step system's next-state map is `step(x, u, k)`, not `f`: invariant 4 keeps `f` a rate.
+- An error-driven law (`PID` with its one input `e`) on a plant whose `y` has more channels than
+  `e` needs a rule: the comparison reads the first channels of `y`. The prototype slices; it is
+  a convention the operator imposes, and it belongs in the report as a decision.
+- Slicing in `connect` (`"y[0:3]"`) was never exercised: the scripts' `"u[0]"` and `"y[0:3]"`
+  are the literal names of `Demux`'s output ports. One of the two (the block or the slice) is
+  surplus.
+- The operator-built diagram ids take the class name (`PID`, `TransferFunction`), which is what
+  `plot_diagram` shows; the snake-cased name the design proposed adds nothing.

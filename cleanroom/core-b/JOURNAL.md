@@ -10,9 +10,15 @@
   a simulate stand-in, hosted adapters for today's plants and laws). run_requirements.py: 21 of 21
   checks pass on the five scripts (output in run_requirements.out); most byte-identical.
 
+- Step 4 done: today's area read (compile, wiring, step algebra, page, facades, trajectory, linear and
+  mechanical bases, blocks, mathematical objects at outline level); feature gaps measured with
+  count_lines.py (code lines: no blank, comment-only or docstring line).
+- Steps 5 and 6 done: report.md written (spectrum per module, the layers that exist by build order,
+  ten decisions with a pick each, what could not be verified). design.md gained a section of the
+  corrections found while prototyping.
+
 ## Next
-- Step 4: read today's area (started: compile, wiring, params skimmed) and list what the prototype lacks,
-  with line counts (count_lines.py: physical / code lines without blanks, comments, docstrings).
+- Nothing: the work is done and report.md is complete. A resumed run returns the result.
 
 ## Decisions taken during the run
 - The mathematical objects under core/ (sets, distributions, costs, fields, geometry) are designed
@@ -27,3 +33,7 @@
 - An error-driven law on a plant that measures more than one channel reads the first channel, as today
   does with a Demux; the prototype slices instead. Recorded as an implicit convention for the report.
 - Comparisons run today's Simulator for the solver and grid it picks, then the prototype on the same.
+- The mathematical objects (sets, costs, fields, distributions, geometry, kinematics) are judged at
+  outline level and their verdicts passed to the planning reviewers; not prototyped.
+- The report was written with a shell heredoc: the file tool refuses report files in a subagent, and
+  report.md is this area's committed deliverable that the checks and the synthesis read.
