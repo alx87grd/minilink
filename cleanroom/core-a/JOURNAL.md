@@ -17,9 +17,14 @@
 
 ## Next
 
-- Step 4: read the current code of core/, blocks/, dynamics/abstraction/; count lines both sides
-  (cleanroom/core-a/count_lines.py); list every feature, option, backend and layer the
-  prototype does not have, with what needs it.
+- Step 4 under way: counts done (count_lines.py: today 20 524 physical / 11 219 code lines; the
+  prototype 1 441 / 969 incl. the 129/87-line harness). usage.py counts where names are used.
+  Read: system.py, params.py (ParamTree: the racecar problem holds the plant at two paths), the
+  wiring/assembly/operators/closed_loop/roles/topology outlines, compile and discrete outlines,
+  the compiled-method descriptor, the step simulation facade (a runner in core/facades).
+- Next: finish reading (sets, costs, fields, distributions, shaping, geometry, kinematics,
+  trajectory, signals, inspect, backends, blocks, abstraction); write report.md (comparison,
+  spectrum per module, decisions).
 
 ## Decisions taken during the run
 
@@ -38,3 +43,7 @@
 - Findings kept for the report: today's `linearize(eps=0.01)` runs forward mode under JAX, so
   the eps a course notebook passes has no effect; `PID @ plant` reads only y[0:k] of a wider y
   (today through an inserted Demux, in the prototype through a slice).
+- Sampled time grid aligned to today's t0 + Δ·arange(N·S+1)/S after reading it (a formula, not a
+  scheme); the racecar grid is then bit-identical.
+- Speed of the JAX path measured on the autotuning gradient (jit of grad, warm, median of 5, this
+  4-core machine with one other agent): today 3.5 ms, prototype 3.0 ms; first call 1.13 s vs 0.74 s.

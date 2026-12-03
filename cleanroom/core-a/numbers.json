@@ -682,10 +682,10 @@
  {
   "script": "racecar_kinematic_mppi",
   "quantity": "time grid",
-  "verdict": "within",
-  "max_abs": 1.7763568394002505e-15,
-  "max_rel": 2.220446049250313e-16,
-  "rtol": 1e-15,
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
   "today": {
    "shape": [
     801
@@ -703,14 +703,14 @@
     801
    ],
    "last": [
-    7.97,
-    7.98,
+    7.970000000000001,
+    7.980000000000001,
     7.99,
     8.0
    ],
    "norm": 130.76192106267024
   },
-  "note": "the sample time formed by another product of the tick and the step"
+  "note": ""
  },
  {
   "script": "racecar_kinematic_mppi",
@@ -805,14 +805,14 @@
   "script": "racecar_kinematic_mppi",
   "quantity": "wall time of the run [s] (one run each)",
   "verdict": "within",
-  "max_abs": 0.22428272799970728,
-  "max_rel": 0.029209684257754116,
+  "max_abs": 1.3048038720007753,
+  "max_rel": 0.1737360175242791,
   "rtol": 1.0,
   "today": [
-   7.678368791000139
+   7.510266958999637
   ],
   "prototype": [
-   7.902651518999846
+   8.815070831000412
   ],
   "note": "information, not a gate: same machine, one run each, the MPPI solve dominates"
  },

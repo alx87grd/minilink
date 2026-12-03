@@ -486,7 +486,7 @@ def racecar_kinematic_mppi():
     command_p = traj_p.signals["plant/commands:u"]
 
     # The numbers
-    compare(script, "time grid", traj.t, traj_p.t, 1e-15, "the sample time formed by another product of the tick and the step")
+    compare(script, "time grid", traj.t, traj_p.t)
     compare(script, "inner loop x(t): car (9) and speed PI (1)", lap.x, lap_p)
     compare(script, "MPC command held on the inner loop u(t)", lap.u, command_p)
     compare(script, "final car pose (x, y, heading)", lap.x[0:3, -1], lap_p[0:3, -1])
