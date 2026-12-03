@@ -16,8 +16,13 @@ Areas: `planning/spatial/`, `estimation/`, `interfaces/` (Gymnasium), `experimen
   and test_spatial.py: values, JAX grad, tree keys, shared plant numbers, one MPPI and one SLSQP
   solve: all byte-identical with today (test_spatial.out / .json).
 
+- Estimation prototype (135 code lines at 88 columns; 31 more for the discrete filter's slot) and
+  test_estimation.py: cartpole_lqg loop and its 200-trial LQG Monte Carlo, GRO501 C5.1 gains and
+  print, the drift case, the duality: all byte-identical. The discrete filter of the GRO860
+  notes: gain = the notes' recursion (8e-17), block = hand (0.0), jit, closes a sampled loop in
+  minilink (1.4e-13 against the hand loop).
+
 ## Next
-- Estimation prototype + cartpole_lqg / numpy_linear_systems numbers; discrete Kalman slot check.
 - Gym: one class; from_problem vs Sys2Gym equivalence; notebook calls.
 - c_export: coverage of the hard set's controllers.
 

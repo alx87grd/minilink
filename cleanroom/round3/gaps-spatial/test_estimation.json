@@ -1,0 +1,45 @@
+{
+ "1 cartpole_lqg: observer and noisy loop": {
+  "run identical": true,
+  "L identical": true,
+  "poles identical": true,
+  "labels identical": true,
+  "print identical": true
+ },
+ "3 GRO501 numpy_linear_systems": {
+  "kalman_gain identical": true,
+  "print identical": true,
+  "luenberger identical": true
+ },
+ "4 drift off an equilibrium (bafb61503)": {
+  "today": [
+   0.0,
+   -4.905
+  ],
+  "proto": [
+   0.0,
+   -4.905
+  ],
+  "model f at its point": [
+   0.0,
+   -4.905
+  ],
+  "identical": true
+ },
+ "5 duality": {
+  "max_abs(L - K\u1d40)": 0.0
+ },
+ "6 discrete filter slot (GRO860 notes)": {
+  "gain vs the notes' recursion, max_abs": 8.326672684688674e-17,
+  "block vs hand, 200 steps, max_abs": 0.0,
+  "jit step max_abs": 0.0,
+  "sampled loop vs hand, final state max_abs": 1.392774784392259e-13
+ },
+ "2 cartpole_lqg: LQG Monte Carlo, 200 trials, JAX": {
+  "today seconds (one run, cold)": 1.4,
+  "today mean cost": 8.852016318887085,
+  "proto seconds (one run, cold)": 1.4,
+  "proto mean cost": 8.852016318887085,
+  "identical": true
+ }
+}
