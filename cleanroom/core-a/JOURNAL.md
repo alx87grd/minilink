@@ -27,7 +27,7 @@
   needs them. Steps 5 and 6 drafted (spectrum per group, twelve decisions with picks).
 - report.md NOT written: the harness refused the file ("subagents should return findings as text,
   not write report files"). Not worked around. The findings went into the agent's final answer;
-  the evidence is on the branch (design.md, prototype/, run_requirements.py and .out,
+  the evidence is on the branch (design.md, prototype/, run_requirements.py and run_requirements_output.txt (the printout),
   numbers.json, count_lines.py, never_run.py and .txt, usage.py).
 
 ## Next
