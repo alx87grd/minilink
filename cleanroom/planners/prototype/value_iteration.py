@@ -10,6 +10,8 @@ import numpy as np
 from minilink.core.fields import GridField
 from minilink.core.system import System
 from minilink.planning.planner import Planner
+from minilink.planning.plotting import plot_cost_to_go
+from minilink.planning.policies import policy_from_block
 from minilink.planning.results import PlanningSolution
 
 #: A node whose cost-to-go reaches the failure cost to this fraction fails
@@ -229,7 +231,10 @@ class DynamicProgrammingPlanner(Planner):
         oob = self.out_of_bound_cost
 
         # The law's input at every node, its successor and its stage cost
-        u_pi = np.array([controller_output(controller, x, t0) for x in grid.states])
+        policy = policy_from_block(controller)
+        u_pi = np.array(
+            [np.asarray(policy(x, t0), dtype=float).reshape(-1) for x in grid.states]
+        )
         x_next = np.array([x + sys.f(x, u, t0) * dt for x, u in zip(grid.states, u_pi)])
         G = np.array([cost.g(x, u, t0) * dt for x, u in zip(grid.states, u_pi)])
         ok = admissible(grid, x_next)
@@ -268,18 +273,48 @@ class DynamicProgrammingPlanner(Planner):
         frames = [actions[pi] for _, pi in self.last_solution.record.history]
         return animate_tables(self.grid, frames, "Control law π", show, interval)
 
-    def plot_cost_to_go(self, *, field=None, **kwargs):
+    def plot_cost_to_go(
+        self,
+        *,
+        field=None,
+        x_axis=0,
+        y_axis=1,
+        jmax=None,
+        is_3d=False,
+        title=None,
+        show=True,
+        **kwargs,
+    ):
         """The latest cost-to-go, or another table ``field`` of this grid."""
         if field is None:
-            return super().plot_cost_to_go(**kwargs)
-        solution = PlanningSolution(
-            problem=self.problem,
-            controller=self.controller,
-            record=None,
-            cost_to_go=field,
-            dt=self.dt,
+            return super().plot_cost_to_go(
+                x_axis=x_axis,
+                y_axis=y_axis,
+                jmax=jmax,
+                is_3d=is_3d,
+                title=title,
+                show=show,
+                **kwargs,
+            )
+        return plot_cost_to_go(
+            self.problem,
+            field,
+            grid=None,
+            family="value iteration",
+            x_axis=x_axis,
+            y_axis=y_axis,
+            anchor=kwargs.get("anchor"),
+            bounds=kwargs.get("bounds"),
+            grid_shape=self.grid.shape[:2],
+            t=0.0,
+            jmax=jmax,
+            is_3d=is_3d,
+            trajectory=kwargs.get("trajectory"),
+            title=title,
+            renderer="matplotlib",
+            show=show,
+            ax=kwargs.get("ax"),
         )
-        return solution.plot_cost_to_go(**kwargs)
 
     ###########################################################################
     # Internal machinery
@@ -351,7 +386,6 @@ class LookupPolicy(System):
     def __init__(self, grid, pi):
         super().__init__()
         self.name = "LookupPolicy"
-        self.grid = grid
         self.fields = [
             grid.field(grid.actions[pi, j]) for j in range(grid.actions.shape[1])
         ]
@@ -440,12 +474,6 @@ def admissible(grid, x_next):
     return inside & in_X
 
 
-def controller_output(controller, x, t):
-    """A static law's output at state ``x``: its one output port read with ``x`` on its one input."""
-    port = next(iter(controller.outputs.values()))
-    return np.asarray(port.function(x, x, t), dtype=float).reshape(-1)
-
-
 def report_sweep(k, delta, verbose, history, record_history, J, pi):
     if record_history:
         history.append((J.copy(), pi.copy()))
@@ -469,7 +497,10 @@ def plot_table(grid, values, x_axis, y_axis, vmin, vmax, is_3d, title, cmap, sho
         mesh = ax.pcolormesh(X, Y, Z, vmin=vmin, vmax=vmax, cmap=cmap, shading="auto")
         fig.colorbar(mesh, ax=ax)
     ax.set_title(title)
-    return fig
+    # Lazy import: the graphics load on first use, not with the planner
+    from minilink.graphical.common.plot_result import PlotResult
+
+    return PlotResult("matplotlib", figure=fig, axes=ax)
 
 
 def animate_tables(grid, frames, title, show, interval):
