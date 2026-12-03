@@ -302,5 +302,264 @@
    -2.1091300588305897
   ],
   "note": ""
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "linearize(eps=0.01) A, B, C, D",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    40
+   ],
+   "last": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "norm": 21.8573805612658
+  },
+  "prototype": {
+   "shape": [
+    40
+   ],
+   "last": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "norm": 21.8573805612658
+  },
+  "note": "today's call runs forward mode under JAX: the eps=0.01 the notebook passes has no effect"
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "linearize A, central differences at eps=0.01",
+  "verdict": "within",
+  "max_abs": 0.000575505253198827,
+  "max_rel": 2.6665983374980397e-05,
+  "rtol": 0.0001,
+  "today": {
+   "shape": [
+    4,
+    4
+   ],
+   "last": [
+    0.0,
+    21.582,
+    0.0,
+    0.0
+   ],
+   "norm": 21.650521587250502
+  },
+  "prototype": {
+   "shape": [
+    4,
+    4
+   ],
+   "last": [
+    0.0,
+    21.581424494746802,
+    0.0,
+    0.0
+   ],
+   "norm": 21.649944495789747
+  },
+  "note": "what the notebook's eps=0.01 asks for, against what it gets"
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "solver chosen (rk4=1)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   1.0
+  ],
+  "prototype": [
+   1.0
+  ],
+  "note": "today 'rk4', prototype 'rk4'"
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "loop x(t), today's noise blocks",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    8,
+    1001
+   ],
+   "last": [
+    0.006094413140079263,
+    0.007922904197638657,
+    0.00445672706414078,
+    0.002590070038199389
+   ],
+   "norm": 102.30465801523644
+  },
+  "prototype": {
+   "shape": [
+    8,
+    1001
+   ],
+   "last": [
+    0.006094413140079263,
+    0.007922904197638657,
+    0.00445672706414078,
+    0.002590070038199389
+   ],
+   "norm": 102.30465801523644
+  },
+  "note": ""
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "controller:u, today's noise blocks",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    1,
+    1001
+   ],
+   "last": [
+    0.45798692886720765,
+    0.0729855966008864,
+    -0.1032476959215423,
+    0.10802287377327884
+   ],
+   "norm": 16.923686050857256
+  },
+  "prototype": {
+   "shape": [
+    1,
+    1001
+   ],
+   "last": [
+    0.45798692886720765,
+    0.0729855966008864,
+    -0.1032476959215423,
+    0.10802287377327884
+   ],
+   "norm": 16.923686050857256
+  },
+  "note": ""
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "controller:z, today's noise blocks",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    4,
+    1001
+   ],
+   "last": [
+    -0.0006927412808121767,
+    0.008089320705116223,
+    0.008805946163001703,
+    -0.0025333861645807382
+   ],
+   "norm": 17.184880056842683
+  },
+  "prototype": {
+   "shape": [
+    4,
+    1001
+   ],
+   "last": [
+    -0.0006927412808121767,
+    0.008089320705116223,
+    0.008805946163001703,
+    -0.0025333861645807382
+   ],
+   "norm": 17.184880056842683
+  },
+  "note": ""
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "plant:y, today's noise blocks",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    4,
+    1001
+   ],
+   "last": [
+    0.005013765712491213,
+    0.01793161606653839,
+    -0.02378975396421871,
+    -0.021522079250053058
+   ],
+   "norm": 100.84649436421195
+  },
+  "prototype": {
+   "shape": [
+    4,
+    1001
+   ],
+   "last": [
+    0.005013765712491213,
+    0.01793161606653839,
+    -0.02378975396421871,
+    -0.021522079250053058
+   ],
+   "norm": 100.84649436421195
+  },
+  "note": ""
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "measurement noise std, prototype's noise",
+  "verdict": "within",
+  "max_abs": 0.0008603193747072115,
+  "max_rel": 0.02702623423059304,
+  "rtol": 0.1,
+  "today": [
+   0.03183275062914059,
+   0.031077781919056132,
+   0.031191603872644805,
+   0.03108492021989448
+  ],
+  "prototype": [
+   0.032140333930491816,
+   0.031938101293763344,
+   0.031053041945294554,
+   0.03145124217586767
+  ],
+  "note": "another generator: the std of the 4 channels, \u221a(psd/\u0394) = 0.0316"
+ },
+ {
+  "script": "cartpole_dynamic_controller",
+  "quantity": "angle error std after 5 s, mean of 8 seeds",
+  "verdict": "within",
+  "max_abs": 0.0009037163975719083,
+  "max_rel": 0.10151932256371173,
+  "rtol": 0.15,
+  "today": [
+   0.008901915169939711
+  ],
+  "prototype": [
+   0.007998198772367803
+  ],
+  "note": "today's noise against the prototype's, 8 realizations each: a statistic of the balanced loop"
  }
 ]

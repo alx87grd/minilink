@@ -80,8 +80,8 @@ def leaf_records(compiled, x, u, t, P, held):
 def continuous_run(sys, compiled, tf, dt, n_samples, solver):
     """The continuous run: today's simulator integrates the compiled ``F`` (the simulation area's tool)."""
     # Lazy import: the bridge to today's simulator is the harness, not the design
-    from prototype.adopt import as_minilink
     from minilink.simulation import Simulator
+    from prototype.adopt import as_minilink
 
     simulator = Simulator(as_minilink(compiled), tf=tf, dt=dt, n_samples=n_samples, solver=solver)
     run = simulator.solve()

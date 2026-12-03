@@ -3,9 +3,11 @@
 import numpy as np
 
 import minilink.core.system as ml_system
-from minilink.core.discrete.step_system import StepSystem as MLStepSystem
 from minilink.core.diagram import DiagramSystem as MLDiagramSystem
-from minilink.dynamics.abstraction.mechanical import MechanicalSystem as MLMechanicalSystem
+from minilink.core.discrete.step_system import StepSystem as MLStepSystem
+from minilink.dynamics.abstraction.mechanical import (
+    MechanicalSystem as MLMechanicalSystem,
+)
 from prototype.abstraction import MechanicalSystem
 from prototype.diagram import DiagramSystem
 from prototype.system import Port, System

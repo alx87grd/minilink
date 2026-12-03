@@ -64,12 +64,12 @@ def summary(a):
 
 def pendulum_classical_control():
     """examples/pendulum_classical_control.py: equilibrium, linearization, transfer function, PID loops, LQR, the hand-wired saturated loop."""
-    from minilink import PID, DiagramSystem, InvertedPendulum, Saturation, lqr, margins
-    from minilink.analysis import step_response
-
     from prototype import blocks
     from prototype.adopt import adopt, as_minilink
     from prototype.diagram import DiagramSystem as ProtoDiagram
+
+    from minilink import PID, DiagramSystem, InvertedPendulum, Saturation, lqr, margins
+    from minilink.analysis import step_response
 
     script = "pendulum_classical_control"
     TF = 6.0
@@ -153,6 +153,139 @@ def pendulum_classical_control():
     compare(script, "saturated loop: A at x_eq", A_sat, A_sat_p)
 
 
+def lqg_controller_class(DynamicSystem):
+    """The notebook's student law, its body verbatim, on the given ``DynamicSystem``."""
+    from scipy import linalg
+
+    class LQG_Controller(DynamicSystem):
+        def __init__(self, A, B, C, D, Qn, Rn):
+            super().__init__(state_dim=4)
+            self.name = "Custom Cart-pole Controller"
+            self.add_input_port("y", dim=4)
+            self.add_input_port("r", dim=1, nominal_value=0.0)
+            self.add_output_port("u", dim=1, function=self.ctl, dependencies=())
+            self.add_output_port("z", dim=4, function=self.compute_state)
+            self.K = np.array([-0.5, 25, -1.0, 5.0])
+            P = linalg.solve_continuous_are(a=A.T, b=C.T, q=Qn, r=Rn)
+            L = np.linalg.solve(Rn.T, (C @ P.T)).T
+            self.L = L
+            self.A = A
+            self.B = B
+            self.C = C
+            self.D = D
+
+        def ctl(self, x, u, t=0, params=None):
+            x_hat = x
+            u_cmd = -self.K @ x_hat
+            u_cmd = np.array([u_cmd])
+            return u_cmd
+
+        def compute_state(self, x, u, t=0, params=None):
+            return x
+
+        def f(self, x, u, t=0, params=None):
+            y = self.ports(u, "y")
+            y = y - np.array([0.0, np.pi, 0.0, 0.0])
+            A, B, C, L, K = self.A, self.B, self.C, self.L, self.K
+            x_hat = x
+            u_cmd = -K @ x_hat
+            u_cmd = np.array([u_cmd])
+            dx_hat = A @ x_hat + B @ u_cmd + L @ (y - C @ x_hat)
+            return dx_hat
+
+    return LQG_Controller
+
+
+def cartpole_dynamic_controller():
+    """teaching control/cartpole_dynamic_controller (GRO501, C5.4): a student observer law, a hand-wired noisy loop."""
+    from minilink import CartPole, DiagramSystem, DynamicSystem, NoisyCartPole, WhiteNoise, linearize
+    from minilink.simulation import Simulator
+
+    from prototype import blocks
+    from prototype import system as proto_system
+    from prototype.adopt import adopt
+    from prototype.diagram import DiagramSystem as ProtoDiagram
+
+    script = "cartpole_dynamic_controller"
+    x_bar = np.array([0.0, np.pi, 0.0, 0.0])
+    Qn = np.eye(4)
+    Rn = 0.001 * np.eye(4)
+
+    # Today
+    ss = linearize(CartPole(), x_bar, np.zeros(1), eps=0.01)
+    ctl = lqg_controller_class(DynamicSystem)(ss.A(), ss.B(), ss.C(), ss.D(), Qn, Rn)
+    plant = NoisyCartPole()
+    plant.x0[0] = 0.5
+    plant.x0[1] = 3.0
+    cl_sys = DiagramSystem()
+    cl_sys.add_subsystem(ctl, "controller")
+    cl_sys.add_subsystem(plant, "plant")
+    cl_sys.add_subsystem(WhiteNoise(1, psd=1e-4, seed=1), "process_noise")
+    cl_sys.add_subsystem(WhiteNoise(4, psd=1e-5, seed=2), "measurement_noise")
+    cl_sys.connect("controller", "u", "plant", "u")
+    cl_sys.connect("plant", "y", "controller", "y")
+    cl_sys.connect("process_noise", "y", "plant", "d")
+    cl_sys.connect("measurement_noise", "y", "plant", "n")
+    solver_today = Simulator(cl_sys, tf=10.0, dt=0.01).solver_mode
+    traj = cl_sys.compute_trajectory(tf=10.0, dt=0.01, record=("controller:u", "controller:z", "plant:y"))
+
+    # The prototype: the student's class on the prototype's DynamicSystem, the loop wired by the prototype
+    plant_lin = adopt(CartPole())
+    ss_p = plant_lin.linearize(x_bar, np.zeros(1), method="fd", eps=0.01)
+    ss_auto = plant_lin.linearize(x_bar, np.zeros(1))
+    ctl_p = lqg_controller_class(proto_system.DynamicSystem)(ss_auto.A(), ss_auto.B(), ss_auto.C(), ss_auto.D(), Qn, Rn)
+
+    def noisy_loop(noise_d, noise_n):
+        plant_p = NoisyCartPole()
+        plant_p.x0[0] = 0.5
+        plant_p.x0[1] = 3.0
+        loop = ProtoDiagram()
+        loop.add_subsystem(ctl_p, "controller")
+        loop.add_subsystem(adopt(plant_p), "plant")
+        loop.add_subsystem(noise_d, "process_noise")
+        loop.add_subsystem(noise_n, "measurement_noise")
+        loop.connect("controller", "u", "plant", "u")
+        loop.connect("plant", "y", "controller", "y")
+        loop.connect("process_noise", "y", "plant", "d")
+        loop.connect("measurement_noise", "y", "plant", "n")
+        return loop
+
+    # (a) today's noise blocks adopted: the wiring and compile compared bit for bit
+    loop_a = noisy_loop(adopt(WhiteNoise(1, psd=1e-4, seed=1)), adopt(WhiteNoise(4, psd=1e-5, seed=2)))
+    solver_proto = Simulator(__import__("prototype.adopt", fromlist=["as_minilink"]).as_minilink(loop_a.compile()), tf=10.0, dt=0.01).solver_mode
+    traj_a = loop_a.compute_trajectory(tf=10.0, dt=0.01)
+
+    # (b) the prototype's own noise: a draw per tick from (seed, tick); another generator, so statistics
+    loop_b = noisy_loop(blocks.WhiteNoise(1, psd=1e-4, seed=1), blocks.WhiteNoise(4, psd=1e-5, seed=2))
+    traj_b = loop_b.compute_trajectory(tf=10.0, dt=0.01)
+
+    # The numbers
+    compare(script, "linearize(eps=0.01) A, B, C, D", np.concatenate([M.ravel() for M in (ss.A(), ss.B(), ss.C(), ss.D())]),
+            np.concatenate([M.ravel() for M in (ss_auto.A(), ss_auto.B(), ss_auto.C(), ss_auto.D())]),
+            note="today's call runs forward mode under JAX: the eps=0.01 the notebook passes has no effect")
+    compare(script, "linearize A, central differences at eps=0.01", ss.A(), ss_p.A(), 1e-4,
+            "what the notebook's eps=0.01 asks for, against what it gets")
+    compare(script, "solver chosen (rk4=1)", float(solver_today == "rk4"), float(solver_proto == "rk4"),
+            note=f"today {solver_today!r}, prototype {solver_proto!r}")
+    compare(script, "loop x(t), today's noise blocks", traj.x, traj_a.x)
+    compare(script, "controller:u, today's noise blocks", traj.signals["controller:u"], traj_a.signals["controller:u"])
+    compare(script, "controller:z, today's noise blocks", traj.signals["controller:z"], traj_a.signals["controller:z"])
+    compare(script, "plant:y, today's noise blocks", traj.signals["plant:y"], traj_a.signals["plant:y"])
+    n_today = traj.signals["plant:y"] - traj.x[4:8]
+    n_proto = traj_b.signals["plant:y"] - traj_b.x[4:8]
+    compare(script, "measurement noise std, prototype's noise", np.std(n_today, axis=1), np.std(n_proto, axis=1), 0.1,
+            "another generator: the std of the 4 channels, √(psd/Δ) = 0.0316")
+    late = traj.t > 5.0
+    spread_today, spread_proto = [], []
+    for seed in range(8):
+        run_today = noisy_loop(adopt(WhiteNoise(1, psd=1e-4, seed=10 + seed)), adopt(WhiteNoise(4, psd=1e-5, seed=20 + seed)))
+        run_proto = noisy_loop(blocks.WhiteNoise(1, psd=1e-4, seed=10 + seed), blocks.WhiteNoise(4, psd=1e-5, seed=20 + seed))
+        spread_today.append(np.std(run_today.compute_trajectory(tf=10.0, dt=0.01).x[5, late]))
+        spread_proto.append(np.std(run_proto.compute_trajectory(tf=10.0, dt=0.01).x[5, late]))
+    compare(script, "angle error std after 5 s, mean of 8 seeds", np.mean(spread_today), np.mean(spread_proto), 0.15,
+            "today's noise against the prototype's, 8 realizations each: a statistic of the balanced loop")
+
+
 def sorted_poles(A):
     poles = np.linalg.eigvals(A)
     poles = poles[np.lexsort((poles.imag, poles.real))]
@@ -165,6 +298,7 @@ def sorted_poles(A):
 
 SCRIPTS = {
     "pendulum_classical_control": pendulum_classical_control,
+    "cartpole_dynamic_controller": cartpole_dynamic_controller,
 }
 
 
