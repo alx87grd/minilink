@@ -31,8 +31,16 @@ Areas: `planning/spatial/`, `estimation/`, `interfaces/` (Gymnasium), `experimen
   (float32); tanh (MLP, NeuralPolicy) and lu (mechanical plants) refused; dynamic laws export f only.
 - check_track_edges.py: the track plot and the corridor overlay compute the same edges (identical).
 
+- Report and handoff returned to the orchestrator (report.md is saved by it).
+
 ## Next
-- Write the report (returned, not saved) and the handoff; final journal; push.
+- Nothing: stage A1's gaps agent is done.
 
 ## Decisions taken during the run
 - Teaching read at origin/dev-alex (e5dbe80, newer than local dev-alex and the checked-out branch); nothing switched.
+- The course lists hold 19 distinct notebook links today (the plan says 20); usage.py counts those 19.
+- Plotting of the spatial area was not prototyped: its shape depends on graphics' pick (the
+  figure description and Plotly ruling); its lines are estimates.
+- The Gym prototype's main class keeps today's compiled step; the face on the RL environment is
+  the shape recommended, tested beside it.
+- The discrete Kalman filter is written only to check the slot; it is not proposed surface.
