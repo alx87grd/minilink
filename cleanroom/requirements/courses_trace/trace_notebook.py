@@ -191,8 +191,12 @@ class Recorder:
                 if rec is None:
                     rec = self.inits[key] = {"count": 0, "by_script": 0, "lines": []}
                     self.classes[key] = cls
-                # One construction = the outermost __init__ (the class's own, or its base's)
-                if back is None or back.f_code.co_name != "__init__" or from_script:
+                # One construction = the outermost __init__ on this object (its own or a base's)
+                if (
+                    back is None
+                    or back.f_code.co_name != "__init__"
+                    or back.f_locals.get("self") is not this
+                ):
                     rec["count"] += 1
                 if from_script:
                     rec["by_script"] += 1

@@ -120,7 +120,10 @@ def main():
             "static": {k: static[k] for k in ("calls", "attribute_assignments", "operators",
                                                    "commented_options")},
         }
-        if nb["mode"] == "run":
+        if nb["mode"] == "run" and not (traced_dir / f"{name}.json").exists():
+            rec.update({"status": "missing trace", "error": None, "wall_s_traced": None,
+                        "wall_s_plain": None, "calls": [], "constructed": [], "coverage": {}})
+        elif nb["mode"] == "run":
             t = json.loads((traced_dir / f"{name}.json").read_text())
             p_path = plain_dir / f"{name}.json"
             p = json.loads(p_path.read_text()) if p_path.exists() else None
@@ -154,6 +157,24 @@ def main():
     for path in all_modules:
         _, stmts, _, missing, _ = cov.analysis2(str(path))
         union[module_name(path)] = [len(stmts) - len(missing), len(stmts)]
+
+    # Executed line numbers, the union and per notebook, for reviewers reading a module
+    lines = {"union": {}, "per_notebook": {}}
+    data_union = cov.get_data()
+    for path in all_modules:
+        got = data_union.lines(str(path)) or []
+        if got:
+            lines["union"][module_name(path)] = sorted(got)
+    for f in cov_files:
+        d = coverage.CoverageData(basename=f)
+        d.read()
+        per = {}
+        for path in all_modules:
+            got = d.lines(str(path)) or []
+            if got:
+                per[module_name(path)] = sorted(got)
+        lines["per_notebook"][Path(f).stem] = per
+    (HERE / "executed_lines.json").write_text(json.dumps(lines, separators=(",", ":")))
 
     packages = build_packages(scripts, union)
 
@@ -256,6 +277,7 @@ def render_md(data) -> str:
           f"{len(s['calls']) if s['calls'] else len(s['static']['calls'])}"
           f"{'' if s['calls'] else ' (static)'} | {n_exec if s['coverage'] else '—'} |")
     w("")
+    render_options(w, scripts)
     # Plants and blocks across the set
     w("## Catalog plants, blocks and controllers built, across the set")
     w("")
@@ -271,6 +293,10 @@ def render_md(data) -> str:
                 rows[kind][c["class"] if kind != "script_subclass" else
                            f"{c['class'][9:]} (from `{c['minilink_base']}`)"].append(
                     (Path(s["notebook"]).stem, c["by_script"] > 0))
+                base = c["minilink_base"] or ""
+                if kind == "script_subclass" and base.startswith("minilink.dynamics.catalog."):
+                    rows["catalog_plant"][f"{base} (subclassed)"].append(
+                        (Path(s["notebook"]).stem, True))
     titles = {"catalog_plant": "Catalog plants", "block": "Blocks",
               "controller_or_observer": "Controllers and observers",
               "other_system": "Other systems (diagrams, policies, wrappers)",
@@ -284,6 +310,19 @@ def render_md(data) -> str:
             nbs = ", ".join(f"{n}{' ✓' if b else ''}" for n, b in rows[kind][cls])
             w(f"| `{cls}` | {nbs} |")
         w("")
+    w("**Other minilink objects built** (not systems: costs, sets, planners, simulators, "
+      "solver backends, transcriptions, optimizers, renderers, drawing primitives)")
+    w("")
+    w("| Class | Notebooks |")
+    w("| --- | --- |")
+    objs = defaultdict(list)
+    for s in scripts:
+        for c in s["constructed"]:
+            if classify(c) == "object" and c["class"].startswith("minilink."):
+                objs[c["class"]].append(Path(s["notebook"]).stem)
+    for cls in sorted(objs):
+        w(f"| `{cls}` | {', '.join(objs[cls])} |")
+    w("")
     # Static-only plants for SB3 notebooks
     w("Static notebooks (not run): the plants and blocks their code names are in their "
       "own sections below.")
@@ -305,12 +344,45 @@ def render_md(data) -> str:
     return "\n".join(L) + "\n"
 
 
+def render_options(w, scripts):
+    """Every string-valued argument the set's calls took: option names, their values, where."""
+    table = defaultdict(lambda: defaultdict(set))
+    for s in scripts:
+        short = Path(s["notebook"]).stem
+        for c in s["calls"]:
+            explicit = set(c["explicit"] or [])
+            callee = c["qualname"].replace(".__init__", "")
+            for argset in c["argsets"]:
+                for k, v in argset.items():
+                    if isinstance(v, str) and not v.startswith("<") and v not in (
+                        "inf", "-inf", "nan"
+                    ):
+                        how = "passed" if k in explicit else "default"
+                        table[k][(v, how)].add(f"{callee} ({short})")
+    w("## String options the set's calls took")
+    w("")
+    w("Every argument of a string value at a call from a notebook into minilink, with whether "
+      "the notebook passed it or the default supplied it, and the callee with the notebook. "
+      "Port names and labels are included as they come.")
+    w("")
+    w("| Parameter | Value | How | Callee (notebook) |")
+    w("| --- | --- | --- | --- |")
+    for k in sorted(table):
+        for (v, how), where in sorted(table[k].items()):
+            places = sorted(where)
+            more = f" … and {len(places) - 8} more" if len(places) > 8 else ""
+            w(f"| `{k}` | `{esc(v)}` | {how} | {esc(', '.join(places[:8]))}{more} |")
+    w("")
+
+
 def render_script(w, s):
     name = s["notebook"]
     w(f"### `{name}` ({s['course'].upper()})")
     w("")
     if s["mode"].startswith("static"):
         w(f"**{s['mode']}.** The minilink calls below are read from the code, not run.")
+    elif s["status"] == "missing trace":
+        w("**No trace yet.**")
     else:
         line = f"Ran to the end: **{'yes' if s['status'] == 'completed' else 'no'}**"
         if s.get("error"):
@@ -352,7 +424,11 @@ def render_script(w, s):
                             if k in a and a[k] not in distinct:
                                 distinct.append(a[k])
                         if len(distinct) > 1:
-                            vals[-1] = f"{k}∈{{{', '.join(fmt(d) for d in distinct)}}}"
+                            arrays = [d for d in distinct if isinstance(d, dict) and "ndarray" in d]
+                            if arrays:
+                                vals[-1] = f"{k}=array{tuple(arrays[0]['ndarray'])} (varies)"
+                            else:
+                                vals[-1] = f"{k}∈{{{', '.join(fmt(d) for d in distinct)}}}"
                 passed = ", ".join(vals) or "—"
             rec = (c["receiver"] or "").split(".")[-1]
             site = (c["site"]["text"] or "").replace("\n", " ").replace("|", "\\|")
@@ -393,6 +469,15 @@ def render_script(w, s):
         parts = [f"{k.replace('_', ' ')}: {', '.join(v)}" for k, v in built.items()]
         w("Systems built: " + "; ".join(parts) + ".")
         w("")
+        machinery = defaultdict(list)
+        for c in s["constructed"]:
+            if classify(c) == "object" and c["class"].startswith("minilink."):
+                pkg = package_of(c["class"].rsplit(".", 1)[0])
+                machinery[pkg[9:]].append(f"{c['class'].split('.')[-1]} ×{c['count']}")
+        w("Other minilink objects built (the machinery that ran: solvers, renderers, "
+          "transcriptions, evaluators, ...): " + "; ".join(
+              f"`{k}`: {', '.join(v)}" for k, v in sorted(machinery.items())) + ".")
+        w("")
     if s["static"]["attribute_assignments"] and s["calls"]:
         w("Attributes set on minilink objects (static): " + ", ".join(
             sorted({f"`{a['target']}`" for a in s["static"]["attribute_assignments"]})) + ".")
@@ -402,7 +487,7 @@ def render_script(w, s):
         w(f"<details><summary>Modules executed: {len(mods)} "
           f"({sum(v[0] for _, v in mods)} lines)</summary>")
         w("")
-        w(", ".join(f"`{m[9:]}` {v[0]}/{v[1]}" for m, v in mods))
+        w(", ".join(f"`{m[9:] or 'minilink'}` {v[0]}/{v[1]}" for m, v in mods))
         w("")
         w("</details>")
         w("")

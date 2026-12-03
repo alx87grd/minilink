@@ -10,11 +10,16 @@
   the end. Static records of all 20 written (scratchpad `static/`).
 - Read ROADMAP §1, §4, §5.4–5.7, TODO §4–§6; workbench imports tabulated.
 
+- First traced run: 13 of 17 finished, all to the end (no errors). Stopped it to fix the
+  construction count (an object built inside another object's `__init__` was not counted);
+  the full traced run restarted into the scratchpad `traced2/` with the fix.
+- context.md first draft committed (sections 1-4).
+
 ## Next
 
-- Wait for the traced runs; then the plain runs (`run_all.sh OUT --plain`) for wall time.
-- `build_courses.py traced plain static` → courses.json / courses.md; copy the per-notebook
-  trace JSONs into `courses_trace/raw/`.
+- Wait for `traced2`; then the plain runs (`run_all.sh OUT --plain`) for wall time.
+- `build_courses.py traced2 plain static` → courses.json / courses.md and
+  `courses_trace/executed_lines.json` (line numbers, union and per notebook).
 - Write context.md (syllabus from the notebooks' markdown and the traces; teaching rest;
   workbench; direction).
 
@@ -26,3 +31,6 @@
   for those runs only, so the shared environment is unchanged and both notebooks run.
 - The tracer and its helper scripts live in `cleanroom/requirements/courses_trace/` (my own
   subfolder) so the inventory can be re-run.
+- The first traced run's results are not used; `traced2` (the fixed tracer) is the record.
+- python-control's own calls are not minilink calls and are not traced; only calls whose callee
+  file is under `minilink/` are.
