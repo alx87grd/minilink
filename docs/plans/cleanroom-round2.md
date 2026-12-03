@@ -44,12 +44,19 @@ the area report recommends:
 **jaxnet, read only.** `alx87grd/jaxnet` (towed fishing gear: boat, warps, doors, a
 finite-element net, underwater planes, controllers, as one minilink `DiagramSystem` under JAX,
 animated in Meshcat, with a live game) is a research user of minilink outside the course: its
-blocks build on `GeneralizedMechanicalSystem`, `System`, `DynamicSystem`, `Controller`,
-`DiagramSystem`, `Gain`, the kinematics (`SE`, `Rx`, `Ry`, `Rz`, `translation`), `array_module`,
-the animation primitives and meshes, `RealtimeSimulator` with `PygameInput`, and `linearize`.
-It pins minilink `main` and imports by deep paths. It is evidence of what the library is for,
+blocks build on `GeneralizedMechanicalSystem`, `System`, `DynamicSystem`, `DiagramSystem`,
+`SampledSystem`, `SampledDiagramSystem`, `StepSystem`, `discretize`, `Gain`, the kinematics
+(`SE`, `Rx`, `Ry`, `Rz`, `translation`), `array_module`, `evaluation_order_of`, the animation
+primitives and meshes, `RealtimeSimulator` with `PygameInput`, `MathematicalProgram`,
+`Optimizer`, `Gaussian` and `linearize`. Its `dev` pins minilink `dev` and imports by deep
+paths. It is evidence of what the library is for,
 weighed like workbench: not a hard requirement, never edited, its demos and tests run only to
 check a case (its `tests/` mirror each demo headless). The checkout is `/home/user/jaxnet`.
+
+**The most recent branch of every repository.** Usage is read where the work is newest: minilink
+`dev-alex` (merged into `claude/cleanroom-run` before the run, so each worktree holds today's
+library and examples beside the prototypes), teaching `dev-alex`, workbench `dev-alex`, and
+jaxnet `dev`. A repository's `main` or older branch is read only to date a feature's history.
 
 The bar is the plan of round 1 ([cleanroom-run.md](cleanroom-run.md) §1 and §2): judgement
 over usage counts, the constitution first, and the bar no reason to keep what exists only
