@@ -1,0 +1,325 @@
+course notebooks found on the lists: 19
+
+# plants
+
+module                                       name                                  hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+aerial/drone.py                              Drone2D                                  3         1         2         1         1         0         0         0
+aerial/drone.py                              Drone2DWithSideThruster                  0         0         2         0         0         0         0         0
+aerial/drone.py                              SpeedControlledDrone2D                   0         0         2         0         0         0         0         0
+aerial/drone.py                              ConstantSpeedHelicopterTunnel            0         0         2         0         0         0         0         0
+aerial/drone.py                              drone_body                               0         0         0         0         0         0         0         0
+aerial/plane.py                              Plane2D                                  0         0         3         0         0         0         0         0
+aerial/plane.py                              Plane3D                                  0         0         3         0         0         0         0         0
+aerial/rocket.py                             Rocket                                   0         1         2         1         1         0         0         0
+astro/three_body.py                          ThreeBody                                0         0         3         0         1         0         0         0
+astro/three_body.py                          require_three_masses                     0         0         0         0         0         0         0         0
+astro/three_body.py                          initial_state_of                         0         0         0         0         0         0         0         0
+contact/bouncing_spheres.py                  BouncingSpheres                          0         0         4         0         0         0         0         0
+equations/integrators.py                     DoubleIntegrator                         2         1        16         2         2         0         0         0
+equations/integrators.py                     TripleIntegrator                         0         0         2         0         0         0         0         0
+equations/oscillators.py                     VanDerPol                                0         0         4         0         0         0         0         0
+equations/oscillators.py                     Lorenz                                   0         0         2         0         1         0         0         0
+manipulators/arms.py                         OneLinkManipulator                       0         0         4         0         0         0         0         0
+manipulators/arms.py                         TwoLinkManipulator                       0         0         8         0         4         0         0         0
+manipulators/arms.py                         ThreeLinkManipulator                     0         0         3         0         0         0         0         0
+manipulators/arms.py                         FiveLinkManipulator                      0         0         4         0         1         0         0         0
+manipulators/arms.py                         KinematicManipulator                     0         0         5         1         2         0         0         0
+manipulators/arms.py                         planar_reach_camera                      0         0         0         0         0         0         0         0
+manipulators/arms.py                         planar_kinematic_geometry                0         0         0         0         0         0         0         0
+manipulators/arms.py                         planar_joint_positions                   0         0         1         0         0         0         0         0
+manipulators/arms.py                         planar_frames                            0         0         0         0         0         0         0         0
+manipulators/arms.py                         planar_torque_geometry                   0         0         0         0         0         0         0         0
+manipulators/arms.py                         require_manipulator                      0         0         0         1         0         0         0         0
+manipulators/arms.py                         planar_velocity_geometry                 0         0         0         0         0         0         0         0
+manipulators/ur5.py                          UR5Manipulator                           2         1         6         1         2         0         0         0
+manipulators/ur5.py                          cylinder_inertia                         0         0         0         0         0         0         0         0
+manipulators/ur5.py                          dh_transform                             0         0         0         0         0         0         0         0
+manipulators/ur5.py                          link_transform                           0         0         0         0         0         0         0         0
+manipulators/ur5.py                          skew                                     0         0         1         0         0         0         1         1
+manipulators/ur5.py                          motion_cross                             0         0         0         0         0         0         0         0
+manipulators/ur5.py                          spatial_inertia                          0         0         0         0         0         0         0         0
+marine/boat.py                               Boat2D                                   0         0         3         0         0         0        15         0
+marine/boat.py                               Boat2DWithCurrent                        0         0         3         0         3         0         0         0
+mass_spring_damper/linear.py                 SingleMass                               1         1         9         0         1         0         0         0
+mass_spring_damper/linear.py                 TwoMass                                  0         0         4         0         0         0         0         0
+mass_spring_damper/linear.py                 ThreeMass                                0         0         2         0         0         0         0         0
+mass_spring_damper/linear.py                 FloatingSingleMass                       0         0         1         0         0         0         1         0
+mass_spring_damper/linear.py                 FloatingTwoMass                          0         0         2         0         0         0         0         0
+mass_spring_damper/linear.py                 FloatingThreeMass                        0         0         1         0         0         0         0         0
+mass_spring_damper/linear.py                 mass_box                                 0         0         0         0         0         0         0         0
+mass_spring_damper/linear.py                 force_arrow                              0         0         0         0         0         0         0         0
+mass_spring_damper/linear.py                 mass_output_matrix                       0         0         0         0         0         0         0         0
+mass_spring_damper/linear.py                 require_output_mass                      0         0         0         0         0         0         0         0
+pendulum/cartpole.py                         CartPole                                 5         2        15         4         5         2         0         0
+pendulum/cartpole.py                         NoisyCartPole                            2         0         4         0         1         0         0         0
+pendulum/cartpole.py                         RotatingCartPole                         0         0         3         0         0         0         0         0
+pendulum/cartpole.py                         UnderactuatedRotatingCartPole            0         0         3         0         0         0         0         0
+pendulum/double_pendulum.py                  DoublePendulum                           0         0         6         0         0         0         0         0
+pendulum/double_pendulum.py                  Acrobot                                  0         0         3         0         0         0         0         0
+pendulum/pendulum.py                         Pendulum                                10        16        59        10        12         1         3         0
+pendulum/pendulum.py                         NoisyPendulum                            0         1        13         0         1         0         0         0
+pendulum/pendulum.py                         InvertedPendulum                         4         4         9         1         2         0         0         0
+pendulum/pendulum.py                         TwoIndependentPendulums                  0         0         3         0         0         0         0         0
+pendulum/pendulum.py                         link_geometry                            0         0         0         0         0         0         0         0
+pendulum/pendulum.py                         pivot_mount                              0         0         0         0         0         0         0         0
+pendulum/pendulum.py                         torque_arc                               0         0         0         0         0         0         0         0
+vehicles/car_presets_3d.py                   FormulaCar3D                             0         0         2         0         1         0         0         0
+vehicles/car_presets_3d.py                   OffRoadCar3D                             1         0         2         0         1         0         0         0
+vehicles/drivetrain_bicycle.py               DrivetrainBicycle                        0         0         5         0         0         1         0         0
+vehicles/dynamic_bicycle.py                  DynamicBicycle                           0         0         4         0         0         0        11         0
+vehicles/dynamic_bicycle.py                  BicycleDynRate                           0         1         7         0         1         0        18         0
+vehicles/mountain_car.py                     MountainCar                              0         0         3         0         0         0         0         0
+vehicles/propulsion.py                       LongitudinalSlipCar                      0         0         2         0         0         0         0         0
+vehicles/propulsion.py                       LongitudinalTorqueCar                    0         0         2         0         0         0         0         0
+vehicles/racecar.py                          UdeSRacecar                              2         0         4         1         3         0         3         0
+vehicles/racecar.py                          UdeSRacecarDyn                           4         1         5         1         7         3         0         0
+vehicles/racecar.py                          stiff_tires                              0         0         1         0         0         0         0         0
+vehicles/racecar.py                          link_frames                              0         0         0         0         0         0         0         0
+vehicles/steering.py                         KinematicBicycle                         0         0         6         1         0         0         4         0
+vehicles/steering.py                         HolonomicMobileRobot                     0         0         5         0         2         0         2         0
+vehicles/suspension.py                       QuarterCar                               0         0         2         0         0         0         0         0
+vehicles/suspension_car.py                   SuspensionCar3D                          0         0         2         0         0         0         0         0
+vehicles/suspension_car.py                   SpringDamper                             0         0         1         0         0         0         0         0
+vehicles/suspension_car.py                   attitude                                 0         0         1         0         1         0         0         8
+vehicles/suspension_car.py                   euler_rate_map                           0         0         1         0         0         0         0         0
+vehicles/suspension_car.py                   euler_rate_map_derivative                0         0         1         0         0         0         0         0
+vehicles/suspension_car.py                   static_loads                             0         0         0         0         0         0         0         0
+vehicles/terrain.py                          Terrain                                  1         0         3         0         0         2         1         1
+vehicles/terrain.py                          Slope                                    0         0         2         0         0         0         0         0
+vehicles/terrain.py                          Bumps                                    1         0         2         0         1         0         0         0
+vehicles/terrain.py                          TerrainBlock                             0         0         1         0         0         0         0         0
+vehicles/tires.py                            Tire                                     0         0         0         0         0         2         2         0
+vehicles/tires.py                            LinearTire                               0         0         1         0         0         0         2         0
+vehicles/tires.py                            BrushTire                                0         0         3         0         0         1         0         0
+vehicles/tires.py                            MagicFormulaTire                         0         0         2         0         0         0         0         0
+vehicles/tires.py                            LinearSaturation                         0         0         2         0         0         0         0         0
+vehicles/tires.py                            tire_slip                                0         0         1         0         0         0         0         0
+vehicles/tires.py                            wheel_slip                               0         0         1         0         0         0         0         0
+vehicles/tires.py                            used_grip                                0         0         1         0         0         2         0         0
+vehicles/tires.py                            smooth_sign                              0         0         1         0         0         0         0         0
+vehicles/tires.py                            smooth_floor                             0         0         1         0         0         0         0         0
+vehicles/tires.py                            brush_saturation                         0         0         1         0         0         0         0         0
+vehicles/tires.py                            wheel_parts                              0         0         0         0         0         0         0         0
+
+# skins
+
+module                                       name                                  hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+boat_skin.py                                 boat_skin_2d                             0         0         0         0         0         0         0         0
+car_skins_3d.py                              formula_car_skin_3d                      0         0         1         0         0         0         0         0
+car_skins_3d.py                              offroad_car_skin_3d                      0         0         1         0         0         1         0         0
+car_skins_3d.py                              chassis                                  0         0         1         0         0         2         4         0
+car_skins_3d.py                              mount_rear_wheels                        0         0         0         0         0         0         0         0
+car_skins_3d.py                              loft                                     0         0         0         0         0         0         0         0
+car_skins_3d.py                              tube                                     0         0         0         1         0         0         0         0
+car_skins_3d.py                              pitched                                  0         0         0         0         0         0         0         0
+car_skins_3d.py                              arc_band                                 0         0         0         0         0         0         0         0
+car_skins_3d.py                              on_axle                                  0         0         0         0         0         0         0         0
+car_skins_3d.py                              slick_wheel                              0         0         0         0         0         0         0         0
+car_skins_3d.py                              knobby_wheel                             0         0         0         0         0         0         0         0
+racecar_skin.py                              racecar_frames                           0         0         1         0         0         0         0         0
+racecar_skin.py                              ackermann_angles                         0         0         1         0         0         0         0         0
+racecar_skin.py                              racecar_skin_3d                          4         1         1         1         7         2         0         0
+racecar_skin.py                              racecar_skin_2d                          1         0         1         0         3         0         0         0
+racecar_skin.py                              frame_axes_skin                          0         0         0         0         0         0         0         0
+racecar_skin.py                              track_scene                              0         0         1         0         0         0         0         0
+racecar_skin.py                              track_lines                              0         0         1         0         0         0         0         0
+racecar_skin.py                              racecar_geometry                         0         0         0         0         0         0         0         0
+racecar_skin.py                              join                                     1         0        25        43         1         3         3        12
+racecar_skin.py                              origin                                   2         1        15        32         5         3         6         4
+racecar_skin.py                              rpy_matrix                               0         0         0         0         0         0         0         0
+racecar_skin.py                              axis_rotation                            0         0         0         0         0         0         0         0
+racecar_skin.py                              aligned                                  0         0         2        13         0         0         3         1
+racecar_skin.py                              palette_colors                           0         0         0         0         0         0         0         0
+racecar_skin.py                              drawn_wheel_radius                       0         0         0         0         0         0         0         0
+racecar_skin.py                              mesh_primitive                           0         0         0         0         0         0         0         0
+racecar_skin.py                              stl_mesh                                 0         0         0         0         0         0         0         0
+racecar_skin.py                              outward_sign                             0         0         0         0         0         0         0         0
+racecar_skin.py                              wheel_details                            0         0         0         0         0         0         0         0
+racecar_skin.py                              steering_knuckle                         0         0         0         0         0         0         0         0
+racecar_skin.py                              rounded_rectangle                        0         0         0         0         0         0         0         0
+racecar_skin.py                              chassis_equipment                        0         0         0         0         0         0         0         0
+racecar_skin.py                              box_at                                   0         0         0         0         0         0         0         0
+racecar_skin.py                              rod_between                              0         0         0         0         0         0         0         0
+racecar_skin.py                              polyline_rods                            0         0         0         0         0         0         0         0
+racecar_skin.py                              rplidar                                  0         0         0         0         0         0         0         0
+racecar_skin.py                              raspicam                                 0         0         0         0         0         0         0         0
+racecar_skin.py                              contact_shadow                           0         0         0         0         0         0         0         0
+racecar_skin.py                              scene_from                               0         0         0         0         0         0         0         0
+racecar_skin.py                              floor_tiles                              0         0         0         0         0         0         0         0
+racecar_skin.py                              wall_panels                              0         0         0         0         0         0         0         0
+racecar_skin.py                              painted_line                             0         0         0         0         0         0         0         0
+racecar_skin.py                              scene_lines_from                         0         0         0         0         0         0         0         0
+racecar_skin.py                              outline_xy                               0         0         0         0         0         0         0         0
+racecar_skin.py                              closed                                   6         2        14        30        17         3        23         6
+racecar_skin.py                              hatch_lines                              0         0         0         0         0         0         0         0
+racecar_skin.py                              rectangle                                0         0         0         1         4         2         2         1
+racecar_skin.py                              wheel_2d                                 0         0         0         0         0         0         0         0
+shapes.py                                    spring_between                           1         0         1         0         0         0         0         0
+shapes.py                                    segment_pose_2d                          0         0         1         0         0         0         0         0
+shapes.py                                    link_pose_3d                             0         0         1         0         0         0         0         0
+shapes.py                                    point_pose                               1         0         1         2         0         0         0         0
+shapes.py                                    plane_airframe_3d                        0         0         1         0         0         0         0         0
+shapes.py                                    perp_axis                                0         0         0         0         0         0         0         0
+shapes.py                                    spring_coil_template                     0         0         0         0         0         0         0         0
+skins.py                                     car_skin_2d                              0         0         2         0         0         0         3         0
+skins.py                                     car_skin_3d                              0         0         3         0         0         0         2         0
+skins.py                                     plane_skin_3d                            0         0         1         0         0         0         0         0
+skins.py                                     ur5_skin                                 0         0         1         0         0         0         0         0
+skins.py                                     axle_offsets                             0         0         0         0         0         0         0         0
+skins.py                                     wheel_rectangle                          0         0         0         0         0         0         0         0
+skins.py                                     terrain_surface                          0         0         0         0         0         0         0         0
+skins.py                                     ground_plane                             0         0         0         0         0         0         0         0
+
+# Files per name, hard, tutorial, teaching, workbench, jaxnet tiers
+
+Drone2D
+  hard: examples/drone_learns_to_fly_with_PPO.py, teaching:reinforcement_learning/drone_ppo.ipynb, teaching:reinforcement_learning/gymnasium_interface.ipynb
+  tutorial: tutorials/advanced/04_reinforcement_learning.ipynb
+  teaching: reinforcement_learning/drone_ppo.py
+  library: minilink/core/assembly.py
+Rocket
+  tutorial: tutorials/showcase_minilink.ipynb
+  teaching: reinforcement_learning/rocket_ppo.py
+  library: docs/make_assets.py
+ThreeBody
+  teaching: dynamics/three_body.py
+DoubleIntegrator
+  hard: teaching:dynamic_programming/double_integrator_minimum_time_value_iteration.ipynb, teaching:dynamic_programming/double_integrator_policy_evaluation.ipynb
+  tutorial: tutorials/basics/02_analyze_and_control.ipynb
+  teaching: classical_control/double_integrator_pid_anti_windup.py, dynamic_programming/double_integrator_minimum_time_value_iteration.py
+  library: minilink/core/system.py, minilink/planning/dynamic_programming/discretizer.py
+Lorenz
+  teaching: dynamics/lorenz_attractor.py
+TwoLinkManipulator
+  teaching: nonlinear_control/two_link_computed_torque.py, robotics/two_link_joint_impedance.py, robotics/two_link_task_impedance.py, robotics/two_link_task_kinematic.py
+FiveLinkManipulator
+  teaching: robotics/five_link_task_kinematic_nullspace.py
+KinematicManipulator
+  teaching: robotics/five_link_task_kinematic_nullspace.py, robotics/two_link_task_kinematic.py
+  library: minilink/control/robotic.py
+require_manipulator
+  library: minilink/control/robotic.py
+UR5Manipulator
+  hard: examples/game_mode/game_ur5_setpoint.py, examples/robot_arm_impedance.py
+  tutorial: tutorials/showcase_minilink.ipynb
+  teaching: robotics/ur5_joint_impedance.py, robotics/ur5_task_impedance.py
+  library: docs/make_assets.py
+skew
+  jaxnet: jaxnet/body.py
+Boat2DWithCurrent
+  teaching: mpc/boat_parking_mpc.py, reinforcement_learning/boat_parking_ppo.py, vehicles/boat_parking_cascade.py
+SingleMass
+  hard: teaching:state_space_control/numpy_linear_systems.ipynb
+  tutorial: tutorials/advanced/01_discrete_and_hybrid.ipynb
+  teaching: classical_control/sensitivity_functions.ipynb
+CartPole
+  hard: examples/cartpole_swingup_trajopt.py, examples/game_mode/game_cartpole.py, teaching:state_space_control/cartpole_dynamic_controller.ipynb, teaching:state_space_control/cartpole_lqr.ipynb, teaching:state_space_control/cartpole_static_controller.ipynb
+  tutorial: tutorials/basics/02_analyze_and_control.ipynb, tutorials/showcase_minilink.ipynb
+  teaching: dynamic_programming/cartpole_value_iteration.py, reinforcement_learning/cartpole_ppo.py, trajectory_optimization/cartpole_collocation.py, trajectory_optimization/cartpole_single_shooting.ipynb, trajectory_optimization/cartpole_trajectory_lqr.py
+  workbench: reference/pytorch/pytorch_rl_demo.py, reference/pytorch/pytorch_rl_demo_2.py
+  library: docs/make_assets.py, docs/pipeline_figures.py, minilink/control/design.py, minilink/planning/dynamic_programming/lqr.py
+NoisyCartPole
+  hard: examples/cartpole_lqg.py, teaching:state_space_control/cartpole_dynamic_controller.ipynb
+  teaching: state_space_control/cartpole_lqg.py
+Pendulum
+  hard: examples/pendulum_compare_planner.py, examples/pendulum_mpc_autotuning.py, examples/pendulum_pid_autotuning.py, examples/pendulum_value_iteration.py, teaching:dynamic_programming/grid_world_value_iteration.ipynb, teaching:dynamic_programming/pendulum_value_iteration.ipynb, teaching:dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb, teaching:reinforcement_learning/gymnasium_interface.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb
+  tutorial: tutorials/advanced/01_discrete_and_hybrid.ipynb, tutorials/advanced/02_optimal_control.ipynb, tutorials/advanced/03_mpc_and_mppi.ipynb, tutorials/advanced/04_reinforcement_learning.ipynb, tutorials/advanced/05_differentiable.ipynb, tutorials/basics/01_minilink.ipynb, tutorials/basics/02_analyze_and_control.ipynb, tutorials/basics/03_plan_and_sample.ipynb, tutorials/core/01_systems.ipynb, tutorials/core/02_parameters.ipynb, tutorials/core/03_sets_fields_distributions.ipynb, tutorials/core/04_costs.ipynb, tutorials/core/05_problem.ipynb, tutorials/core/08_planners.ipynb, tutorials/core/09_plots_and_animations.ipynb, tutorials/showcase_minilink.ipynb
+  teaching: auto_tuning/pendulum_mpc_autotuning.py, auto_tuning/pendulum_pid_autotuning_jax_rollout.py, auto_tuning/pendulum_pid_autotuning_optimizer.py, classical_control/frequency_response.ipynb, classical_control/pendulum_pid_family.py, identification/pendulum_identification.py, motion_planning/pendulum_rrt.py, mpc/pendulum_mppi.py, nonlinear_control/pendulum_computed_torque.py, nonlinear_control/pendulum_sliding_mode.py, nonlinear_control/pendulum_sliding_mode_sampled.py, reinforcement_learning/pendulum_ppo.py
+  workbench: reference/sympy/mechanics_tutorial.py
+  library: docs/make_assets.py, docs/pipeline_figures.py, minilink/__init__.py, minilink/analysis/derivatives.py, minilink/analysis/equilibria.py, minilink/analysis/linearization.py, minilink/core/assembly.py, minilink/core/operators.py, minilink/core/wiring.py, minilink/estimation/design.py
+NoisyPendulum
+  tutorial: tutorials/core/05_problem.ipynb
+  teaching: state_space_control/pendulum_lqg_monte_carlo.py
+InvertedPendulum
+  hard: examples/pendulum_classical_control.py, teaching:dynamic_programming/pendulum_cost_to_go_approximation.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb
+  tutorial: tutorials/advanced/05_differentiable.ipynb, tutorials/basics/03_plan_and_sample.ipynb, tutorials/core/06_compile_and_evaluate.ipynb, tutorials/core/07_program.ipynb
+  teaching: classical_control/frequency_response.ipynb, state_space_control/pole_placement_lqr_observers.ipynb
+  library: minilink/analysis/lyapunov.py
+FormulaCar3D
+  teaching: vehicles/formula_car_3d.py
+OffRoadCar3D
+  hard: examples/game_mode/game_offroad.py
+  teaching: vehicles/offroad_car_3d.py
+DrivetrainBicycle
+  workbench: prototypes/dynamic_supervisor/supervisor/models.py
+BicycleDynRate
+  tutorial: tutorials/advanced/03_mpc_and_mppi.ipynb
+  teaching: mpc/bicycle_mpc_dual_rate.py
+UdeSRacecar
+  hard: examples/racecar_kinematic_mppi.py, teaching:mpc/racecar_lqr_to_mpc.ipynb
+  teaching: mpc/racecar_cone_avoidance_mppi.py, mpc/racecar_kinematic_mpc.py, mpc/racecar_kinematic_mppi.py
+  library: minilink/core/assembly.py
+UdeSRacecarDyn
+  hard: examples/game_mode/game_udes_racecar.py, examples/racecar_dynamic_mpc.py, examples/racecar_kinematic_mppi.py, teaching:mpc/racecar_lqr_to_mpc.ipynb
+  tutorial: tutorials/showcase_minilink.ipynb
+  teaching: mpc/racecar_dynamic_mpc.py, mpc/racecar_kinematic_mpc.py, mpc/racecar_kinematic_mppi.py, vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_pure_pursuit_vs_stanley_vs_line_of_sight.py, vehicles/racecar_stanley.py
+  workbench: prototypes/friction/friction_estimation.ipynb, prototypes/friction/racecar_friction_estimation.py, prototypes/friction/racecar_mu_mpc.py
+  library: docs/make_assets.py
+KinematicBicycle
+  library: minilink/planning/search/steering.py
+HolonomicMobileRobot
+  teaching: motion_planning/holonomic_robot_rrt_star_live.py, motion_planning/holonomic_robot_rrt_vs_rrt_star.py
+attitude
+  teaching: reinforcement_learning/rocket_ppo.py
+  jaxnet: demos/minirig.py, demos/trawl.py, demos/trawl_game.py, jaxnet/__init__.py, jaxnet/scene.py, jaxnet/seabed.py, tests/test_minirig.py, tests/test_seabed.py
+Terrain
+  hard: examples/game_mode/game_offroad.py
+  workbench: prototypes/dynamic_supervisor/supervisor/models.py, prototypes/dynamic_supervisor/supervisor/scenes.py
+  jaxnet: jaxnet/seabed.py
+Bumps
+  hard: examples/game_mode/game_offroad.py
+  teaching: vehicles/offroad_car_3d.py
+Tire
+  workbench: prototypes/dynamic_supervisor/supervisor/estimation.py, prototypes/friction/friction_estimation.py
+BrushTire
+  workbench: prototypes/dynamic_supervisor/supervisor/models.py
+used_grip
+  workbench: prototypes/dynamic_supervisor/minilink_proto/vehicles.py, prototypes/dynamic_supervisor/supervisor/models.py
+offroad_car_skin_3d
+  workbench: prototypes/dynamic_supervisor/supervisor/models.py
+chassis
+  workbench: prototypes/dynamic_supervisor/supervisor/estimation.py, prototypes/friction/friction_estimation.py
+tube
+  library: minilink/planning/spatial/state_fields.py
+racecar_skin_3d
+  hard: examples/game_mode/game_udes_racecar.py, examples/racecar_dynamic_mpc.py, examples/racecar_kinematic_mppi.py, teaching:mpc/racecar_lqr_to_mpc.ipynb
+  tutorial: tutorials/showcase_minilink.ipynb
+  teaching: mpc/racecar_cone_avoidance_mppi.py, mpc/racecar_dynamic_mpc.py, mpc/racecar_kinematic_mpc.py, mpc/racecar_kinematic_mppi.py, vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_stanley.py
+  workbench: prototypes/friction/racecar_friction_estimation.py, prototypes/friction/racecar_mu_mpc.py
+  library: docs/make_assets.py
+racecar_skin_2d
+  hard: teaching:mpc/racecar_lqr_to_mpc.ipynb
+  teaching: vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_stanley.py
+join
+  hard: teaching:dynamic_programming/grid_world_value_iteration.ipynb
+  teaching: tests/set_minilink.py
+  workbench: archive.py, prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, reference/pytorch/website_tutos/data_tutorial.ipynb
+  jaxnet: benchmarks/dynamic_modes.py, benchmarks/femnet_comparison.py, benchmarks/gpu_spring_net.py, benchmarks/refined_starts.py, benchmarks/results/summary.py, benchmarks/verification/cases.py, benchmarks/verification/femnet_run.py, tests/test_getting_started.py, tests/test_minirig_analysis.py, tests/test_minirig_design.py, tests/test_params.py, tests/test_trawl_analysis.py
+  library: docs/pipeline_figures.py, minilink/analysis/time_response.py, minilink/blocks/transfer_function.py, minilink/core/assembly.py, minilink/core/closed_loop.py, minilink/core/compile/compiler.py, minilink/core/compile/evaluators/discrete.py, minilink/core/compile/evaluators/jacobian.py, minilink/core/compile/plan.py, minilink/core/diagram.py, minilink/core/discrete/sampled_diagram.py, minilink/core/discrete/step_diagram.py, minilink/core/facades/simulation.py, minilink/core/fields.py, minilink/core/geometry/paths.py, minilink/core/inspect.py, minilink/core/operators.py, minilink/core/params.py, minilink/core/system.py, minilink/core/topology.py, minilink/core/trajectory.py, minilink/core/wiring.py, minilink/dynamics/abstraction/state_space.py, minilink/estimation/observer.py, minilink/experimental/c_export/transpiler.py, minilink/graphical/animation/renderers/matplotlib_renderer.py, minilink/graphical/diagrams/dot.py, minilink/graphical/figure.py, minilink/graphical/signals/plotly_backend.py, minilink/graphical/signals/time_signals.py, minilink/learning/reinforcement_learning/planner.py, minilink/optimization/mathematical_program.py, minilink/optimization/optimizer.py, minilink/planning/comparison.py, minilink/planning/dynamic_programming/lqr.py, minilink/planning/environment.py, minilink/planning/evaluation.py, minilink/planning/evaluator.py, minilink/planning/plotting.py, minilink/planning/problems.py, minilink/planning/trajectory_optimization/mpc/predictive.py, minilink/planning/trajectory_optimization/mpc/viz.py, minilink/simulation/solver_warnings.py
+origin
+  hard: teaching:reinforcement_learning/drone_ppo.ipynb, teaching:state_space_control/cartpole_lqr.ipynb
+  tutorial: tutorials/basics/02_analyze_and_control.ipynb
+  teaching: mpc/boat_parking_mpc.py, reinforcement_learning/boat_parking_ppo.py, reinforcement_learning/drone_ppo.py, state_space_control/cartpole_lqg.py, vehicles/boat_parking_cascade.py
+  workbench: archive.py, prototypes/dynamic_supervisor/supervisor/scenes.py, reference/sympy/mechanics_tutorial.py
+  jaxnet: benchmarks/verification/mechanics.py, jaxnet/attach.py, jaxnet/body.py, jaxnet/mesh.py
+  library: minilink/analysis/frequency.py, minilink/analysis/linear.py, minilink/analysis/linearization.py, minilink/blocks/basic.py, minilink/control/design.py, minilink/control/siso.py, minilink/core/backends.py, minilink/core/compile/evaluators/discrete.py, minilink/core/costs.py, minilink/core/discrete/sampled_diagram.py, minilink/core/discrete/sampled_system.py, minilink/core/facades/simulation.py, minilink/core/kinematics.py, minilink/dynamics/abstraction/manipulator.py, minilink/dynamics/abstraction/state_space.py, minilink/estimation/design.py, minilink/estimation/observer.py, minilink/graphical/animation/camera.py, minilink/graphical/animation/primitives.py, minilink/graphical/animation/renderers/matplotlib_frames.py, minilink/graphical/animation/renderers/meshcat_renderer.py, minilink/graphical/meshes.py, minilink/optimization/evaluators/program_evaluator.py, minilink/planning/dynamic_programming/lqr.py, minilink/planning/spatial/collision.py, minilink/planning/step_model.py, minilink/planning/step_problems.py, minilink/planning/trajectory_optimization/compiled.py, minilink/planning/trajectory_optimization/mpc/predictive.py, minilink/planning/trajectory_optimization/mpc/viz.py, minilink/planning/trajectory_optimization/path_integral.py, minilink/planning/trajectory_optimization/planner.py
+aligned
+  jaxnet: tests/test_elements.py
+  library: docs/make_assets.py, minilink/blocks/sources.py, minilink/core/geometry/shapes.py, minilink/core/sets.py, minilink/dynamics/abstraction/state_space.py, minilink/graphical/animation/primitives.py, minilink/graphical/animation/renderers/meshcat_renderer.py, minilink/graphical/animation/renderers/renderer.py, minilink/graphical/meshes.py, minilink/planning/comparison.py, minilink/planning/dynamic_programming/plotting.py, minilink/planning/spatial/collision.py, minilink/planning/spatial/grid.py
+closed
+  hard: examples/cartpole_lqg.py, examples/drone_learns_to_fly_with_PPO.py, examples/pendulum_mpc_autotuning.py, teaching:reinforcement_learning/particle_gymnasium_environment.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo.ipynb, teaching:state_space_control/cartpole_lqr.ipynb
+  tutorial: tutorials/advanced/04_reinforcement_learning.ipynb, tutorials/showcase_minilink.ipynb
+  teaching: auto_tuning/pendulum_mpc_autotuning.py, auto_tuning/pendulum_pid_autotuning_jax_rollout.py, auto_tuning/pendulum_pid_autotuning_optimizer.py, classical_control/double_integrator_pid_anti_windup.py, classical_control/frequency_response.ipynb, classical_control/pendulum_pid_family.py, identification/pendulum_identification.py, mpc/pendulum_mppi.py, mpc/racecar_cone_avoidance_mppi.py, nonlinear_control/pendulum_sliding_mode.py, state_space_control/pendulum_lqg_monte_carlo.py, state_space_control/pole_placement_lqr_observers.ipynb, trajectory_optimization/cartpole_trajectory_lqr.py, vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_pure_pursuit_vs_stanley_vs_line_of_sight.py, vehicles/racecar_stanley.py
+  workbench: prototypes/dynamic_supervisor/minilink_proto/geometry.py, prototypes/dynamic_supervisor/supervisor/scenes.py, prototypes/friction/racecar_mu_mpc.py
+  jaxnet: benchmarks/verification/force_audit.py, jaxnet/elements.py, jaxnet/mesh.py, tests/test_getting_started.py, tests/test_minirig_analysis.py, tests/test_verification.py
+  library: docs/make_assets.py, docs/pipeline_figures.py, minilink/analysis/frequency.py, minilink/analysis/linear.py, minilink/analysis/lyapunov.py, minilink/analysis/sensitivity_functions.py, minilink/control/design.py, minilink/control/stochastic.py, minilink/core/closed_loop.py, minilink/core/compile/evaluators/stepping.py, minilink/core/facades/plotting.py, minilink/core/geometry/paths.py, minilink/core/system.py, minilink/experimental/c_export/proportional.py, minilink/graphical/common/show.py, minilink/graphical/figure_renderers/matplotlib.py, minilink/graphical/meshes.py, minilink/interfaces/gymnasium.py, minilink/learning/reinforcement_learning/policy.py, minilink/planning/dynamic_programming/lqr.py, minilink/planning/dynamic_programming/plotting.py, minilink/planning/evaluator.py, minilink/planning/plotting.py, minilink/planning/problems.py, minilink/planning/spatial/plotting.py, minilink/planning/trajectory_optimization/mpc/__init__.py, minilink/planning/trajectory_optimization/mpc/predictive.py, minilink/planning/trajectory_optimization/mpc/viz.py, minilink/simulation/realtime/io.py, minilink/simulation/solver_warnings.py
+rectangle
+  teaching: vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_pure_pursuit_vs_stanley_vs_line_of_sight.py, vehicles/racecar_stanley.py
+  workbench: prototypes/dynamic_supervisor/supervisor/scenes.py, prototypes/friction/racecar_mu_mpc.py
+  jaxnet: jaxnet/mesh.py
+  library: minilink/core/geometry/paths.py
+spring_between
+  hard: teaching:dynamics/ode_simulation.ipynb
+point_pose
+  hard: teaching:reinforcement_learning/particle_gymnasium_environment.ipynb
+  library: minilink/control/neural.py, minilink/control/robotic.py

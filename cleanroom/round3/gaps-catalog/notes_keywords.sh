@@ -1,0 +1,4 @@
+for r in dp-notes gro501-guide notes-modelisationetcommande notes-robotique-udes alx87grd.github.io; do
+cd /home/user/$r; echo "== $r"
+for kw in "pendul" "pendule invers|inverted pendulum" "cart-?pole|pendule sur chariot|chariot" "masse-ressort|mass-spring|ressort-amortisseur" "double int[ée]grat" "triple int" "mountain car|montagne" "acrobot" "double pendul|pendule double" "quart de v|quarter.car" "bicycl|bicyclette" "pneu|tire model|pacejka|magic formula" "drone|quadri|quadrotor" "fus[ée]e|rocket" "bateau|boat|navire" "avion|airplane|aircraft" "manipulat" "deux (liens|membrures|ddl)|two.link|2 ?ddl|2-dof" "trois (liens|membrures|ddl)|three.link|3 ?ddl" "ur5" "van der pol" "lorenz" "trois corps|three.body" "holonom" "voiture|car\b|véhicule|vehicle" "suspension" "glissement|slip"; do
+n=$(git grep -l -i -E "$kw" -- '*.tex' '*.md' '*.html' '*.py' '*.ipynb' 2>/dev/null | wc -l); printf "  %-55s %4d\n" "$kw" "$n"; done; done
