@@ -15,10 +15,14 @@
 - ledger.py writes ledger.tsv (one row per round-2 verdict).
 
 ## Next
-- Done after the ledger push; return the report.
+- Nothing: the ledger is pushed and the report returned to the orchestrator.
 
 ## Decisions taken during the run
 - Teaching read at origin/dev-alex (git grep / git show), since the local checkout is behind by
   the style pass; file names cited are today's names.
 - A verdict is "amended" here when its reason is wrong or incomplete even if the verdict itself
   stands; "refuted" only when the verdict cannot stand on the sources.
+- Ledger result: 84 rows; 73 confirmed, 11 amended, 0 refuted. Missed real reasons (A): the
+  frozen compiled form (the maintainer's ask, measured faster by B1), the parameter descriptors
+  (the 2026-12-01 ruling's stated reason). Conveniences called reasons (B): autowire,
+  last_debug, criterion=, lqr_gain_schedule's import. Corrections (C): 7. Stronger (S): 4.
