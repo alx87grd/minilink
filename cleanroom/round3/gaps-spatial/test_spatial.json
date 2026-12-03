@@ -1,0 +1,172 @@
+{
+ "1 values (NumPy, 200 states)": {
+  "point/clearance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "point/corridor": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "point/distance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "point/terrain": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "disc/clearance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "disc/corridor": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "disc/distance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "disc/terrain": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "outline/clearance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "outline/corridor": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "outline/distance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "outline/terrain": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "arm/clearance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "arm/corridor": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "arm/distance": {
+   "identical": true,
+   "max_abs": 0.0
+  },
+  "arm/terrain": {
+   "identical": true,
+   "max_abs": 0.0
+  }
+ },
+ "2 JAX (jit, vmap, grad; 50 states)": {
+  "point/clearance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "point/corridor": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "point/distance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "point/terrain": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "outline/clearance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "outline/corridor": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "outline/distance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "outline/terrain": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "arm/clearance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "arm/corridor": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "arm/distance": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  },
+  "arm/terrain": {
+   "value_identical": true,
+   "grad_identical": true,
+   "grad_max_abs": 0.0
+  }
+ },
+ "3 parameter tree": {
+  "today DESIGN path": [
+   0.0,
+   2.0
+  ],
+  "today system is plant.params": true,
+  "proto DESIGN path": [
+   0.0,
+   2.0
+  ],
+  "proto system is plant.params": true,
+  "tree keys identical": true
+ },
+ "4 shared plant numbers (497ebc10c)": {
+  "today": {
+   "key": "a",
+   "before": 0.046674810519482926,
+   "after_edit": 0.05354121533614718,
+   "d_clearance_d_key": -0.11408526553244135
+  },
+  "proto": {
+   "key": "a",
+   "before": 0.046674810519482926,
+   "after_edit": 0.05354121533614718,
+   "d_clearance_d_key": -0.11408526553244135
+  },
+  "identical": true
+ },
+ "5 racecar_kinematic_mppi: one MPPI solve": {
+  "today seconds (one run, cold)": 2.61,
+  "proto seconds (one run, cold)": 2.78,
+  "plan identical": true,
+  "max_abs x": 0.0
+ },
+ "6 racecar_lqr_to_mpc cost: one SLSQP solve on JAX": {
+  "today seconds (one run, cold)": 1.89,
+  "today cost": null,
+  "proto seconds (one run, cold)": 1.77,
+  "proto cost": null,
+  "plan identical": true,
+  "max_abs x": 0.0
+ }
+}

@@ -12,8 +12,14 @@ Areas: `planning/spatial/`, `estimation/`, `interfaces/` (Gymnasium), `experimen
 - History read: spatial (1b8a7b391 .. 497ebc10c), estimation (82f716e6b .. bafb61503), gym (e3e2eb949 .. 2e0069c7d), c_export (1647afeaf, aca71c7f2, cf1c0d4e6).
 - Rulings read: geometry-module.md (A3), estimation-and-state-feedback.md, TODO Gym row, ROADMAP research lane.
 
+- Spatial prototype (prototype/spatial.py, 110 code lines as written, 154 at line length 88)
+  and test_spatial.py: values, JAX grad, tree keys, shared plant numbers, one MPPI and one SLSQP
+  solve: all byte-identical with today (test_spatial.out / .json).
+
 ## Next
-- Prototypes: spatial fields (one probe field), observer, gym env on one class; c_export coverage test.
+- Estimation prototype + cartpole_lqg / numpy_linear_systems numbers; discrete Kalman slot check.
+- Gym: one class; from_problem vs Sys2Gym equivalence; notebook calls.
+- c_export: coverage of the hard set's controllers.
 
 ## Decisions taken during the run
 - Teaching read at origin/dev-alex (e5dbe80, newer than local dev-alex and the checked-out branch); nothing switched.
