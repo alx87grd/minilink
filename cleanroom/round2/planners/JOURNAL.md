@@ -31,8 +31,11 @@ engines, finite-horizon law, approximation.py, search, RL, MPC block, LQR planne
 - Item 7: LQRPlanner born 2026-09-17 with every knob (b2e7fa9e3), mirroring control's lqr; x_bar the
   planner's params number since 3a91fcc7c.
 
+- Min-time grid measured: results/min-time.txt (JAX solve 6.4 s, prototype 11.0 s; builds 113 s and 83 s).
+- Report returned to the orchestrator in the result (not written as a file).
+
 ## Next
-- Prototype min-time run, then the report.
+- Nothing: the batch is complete.
 
 ## Decisions taken during the run
 - Workbench and teaching checkouts sit on branch claude/inspiring-mayer-ks1ito whose HEAD equals

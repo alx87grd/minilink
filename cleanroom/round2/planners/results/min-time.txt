@@ -1,1 +1,5 @@
+vi_min_time.py: teaching's double_integrator_minimum_time.py (201 x 201 nodes, 101 actions, dt 0.05, tol 1e-3, failure cost 10), one cold process each.
+Both builds are NumPy loops (today's backend="jax" keeps precompute_backend="numpy"); the feasible-node count differs by the edge rule (round 1's decisions 1 to 3).
+
 jax   build  112.96 s  solve    6.41 s  sweeps 126  peak RSS  0.76 GB  J(1.2, 0) 2.595874670  feasible nodes 33437
+proto build   83.08 s  solve   10.98 s  sweeps 126  peak RSS  1.45 GB  J(1.2, 0) 2.595874670  feasible nodes 33721
