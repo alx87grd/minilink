@@ -5,7 +5,7 @@
 
 ## Next
 - Step 4 in progress: today's code read (analysis: __init__, derivatives, equilibria, discretization, linearization, frequency, linear, structural, time_response, modal, lyapunov, sensitivity_functions; control: __init__, design, riccati, state, siso). Still to read: impedance, robotic, modelbased, geometric, neural, stochastic. Then the feature table, the spectrum, the report.
-- Pending: the Riccati convergence check (scratchpad riccati_check.py) to say which discretization of the LQR along the plan is closer to the continuous one; add pendulum_pid_autotuning (the PID under jax.grad) as a fifth requirement.
+- Next after reading the rest: the feature table (step 4) and the spectrum (step 5), then the report returned in report_markdown.
 - (previous next line, kept for history:) - Prototype in cleanroom/control/prototype/ (analysis, design, laws) and run_requirements.py on four scripts: pendulum_classical_control, cartpole_lqg, GRO501 numpy_state_space + siso_transfer_function_analysis, GRO860 cartpole_lqr (with cartpole_swingup_trajopt's lqr_trajectory).
 
 - Prototype written (prototype/: linearization, analysis, plots, design, laws) and run_requirements.py; three of four requirements pass on it: pendulum_classical_control, cartpole_lqg (the LQG Monte Carlo objective byte-identical), gro501_state_space_and_siso.
@@ -14,7 +14,12 @@
 - The prototype is slower (pendulum 14 s vs 6 s, gro860 30 s vs 4 s): its jacobian compiles the system twice per call; today's caches the compiled evaluator (compiler.compile_auto).
 - count_lines.py: code lines = non-blank, non-comment, non-docstring.
 
+- Prototype revised after reading today's derivatives and Riccati code and the cartpole_lqr notebook text: jacobian reads the core evaluator's derivative (with sys.realize(None)); the Riccati sweep is the exact Hamiltonian step, A, B frozen at the left sample (today's rule). All five requirements now pass, every number byte-identical or within 1e-13 except the sampled region level (1.2 %, tol 10 %); pendulum_pid_autotuning added (df/dp, J and dJ/d gains identical).
+- Riccati grid check: K(0) along the 41-sample plan: left freeze [1.05,-2.22,2.02,-0.74], converged (x100 finer) [0.94,-1.04,1.79,-0.81], mean-of-ends freeze [0.91,-0.83,1.74,-0.88], first prototype (interpolated A, solve_ivp) [0.92,-0.93,1.76,-0.84]. Design.md section 6 records it.
+
 ## Decisions taken during the run
+- Kept today's left-sample freeze in the prototype so the numbers match; the mean-of-ends freeze is reported as a maintainer decision, not applied.
+- Added a fifth requirement (pendulum_pid_autotuning) beyond the "two to four": it is the only hard script that differentiates through a control law (jax.grad on the PID gains) and costs two seconds.
 - The runner compares the area's numbers, with the script's own calls in function form on both sides (today's facades `minilink.analysis`, `minilink.control`; the prototype's functions). The System shortcuts (`sys.linearize`, `H.plot_bode`) are the core's facades; the same function is called underneath.
 - `jacobian(wrt="u")` means the whole stacked input (today's meaning, read from its output shape), and a design or a controllability verb reads the command port's columns only; found by the controllability matrix of NoisyCartPole.
 - The root-locus comparison reads both sides at the asked gains: today's verb returns more rows than the gains asked (its own refinement), so rows are matched by gain.

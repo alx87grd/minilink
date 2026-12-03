@@ -1,8 +1,8 @@
 {
   "pendulum_classical_control": {
     "seconds": {
-      "today": 6.062893643999814,
-      "prototype": 13.90386222899997
+      "today": 5.803983280999091,
+      "prototype": 4.158044245999918
     },
     "rows": [
       {
@@ -117,8 +117,8 @@
   },
   "gro501_state_space_and_siso": {
     "seconds": {
-      "today": 4.295184091999545,
-      "prototype": 6.728151963000528
+      "today": 1.4396882910004933,
+      "prototype": 1.0404470789999323
     },
     "rows": [
       {
@@ -227,8 +227,8 @@
   },
   "gro860_cartpole_lqr": {
     "seconds": {
-      "today": 4.109340515999065,
-      "prototype": 29.472375433000707
+      "today": 2.8922539560007863,
+      "prototype": 3.9641669880002155
     },
     "rows": [
       {
@@ -245,27 +245,127 @@
       },
       {
         "number": "K finite at t = 0, 5",
-        "relative_error": 2.716902258725895e-10,
+        "relative_error": 9.325873406851315e-15,
         "tolerance": 0.0001,
         "status": "ok"
       },
       {
         "number": "J infinite, finite at three starts",
-        "relative_error": 1.0206913192639066e-11,
+        "relative_error": 4.530674290927454e-15,
         "tolerance": 0.0001,
         "status": "ok"
       },
       {
         "number": "K along the plan at t = 0, T/2",
-        "relative_error": 0.5816401077038492,
+        "relative_error": 0.0,
         "tolerance": 0.0001,
-        "status": "DIFFERS"
+        "status": "ok"
       },
       {
         "number": "tracking loop x(8)",
-        "relative_error": 0.0006211405186022922,
+        "relative_error": 0.0,
         "tolerance": 0.0001,
-        "status": "DIFFERS"
+        "status": "ok"
+      }
+    ]
+  },
+  "cartpole_lqg": {
+    "seconds": {
+      "today": 4.546499775999109,
+      "prototype": 3.4245252450000407
+    },
+    "rows": [
+      {
+        "number": "A (jacobian)",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "B (jacobian)",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "A (linearize)",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "ctrb",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "obsv",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "ranks",
+        "relative_error": 0.0,
+        "tolerance": 0.0,
+        "status": "ok"
+      },
+      {
+        "number": "B_w (port d)",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "K",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "L",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "noisy loop x(8)",
+        "relative_error": 0.0,
+        "tolerance": 0.0001,
+        "status": "ok"
+      },
+      {
+        "number": "LQG Monte Carlo objective (200 trials, JAX)",
+        "relative_error": 0.0,
+        "tolerance": 0.0001,
+        "status": "ok"
+      }
+    ]
+  },
+  "pendulum_pid_autotuning": {
+    "seconds": {
+      "today": 2.637561047999043,
+      "prototype": 2.1340316269997857
+    },
+    "rows": [
+      {
+        "number": "df/dp (every leaf)",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "J at the start gains",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "dJ/d(Kp, Ki, Kd)",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
       }
     ]
   }

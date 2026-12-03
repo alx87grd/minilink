@@ -1,7 +1,6 @@
 """State-feedback design: LQR (infinite, finite horizon, along a path), pole placement, and the LQG box."""
 
 import numpy as np
-import scipy.integrate
 import scipy.linalg
 import scipy.signal
 
@@ -54,25 +53,24 @@ def place(sys, poles, x_bar=None, u_bar=None):
 def lqr_finite_horizon(
     sys, Q, R, S_f, horizon, *, n_samples=1001, x_bar=None, u_bar=None
 ):
-    """The finite-horizon LQR ``u = ū − K(t) (x − x̄)``, ``K(t) = R⁻¹BᵀP(t)`` from the Riccati equation integrated back from ``P(T) = S_f``."""
+    """The finite-horizon LQR ``u = ū − K(t) (x − x̄)``, ``K(t) = R⁻¹BᵀS(t)`` from the Riccati equation swept back from ``S(T) = S_f``."""
     model = command_model(sys, x_bar, u_bar)
-    A = model.A()
-    B = model.B()
     t = np.linspace(0.0, horizon, n_samples)
+    A_k = np.broadcast_to(model.A(), (n_samples,) + model.A().shape)
+    B_k = np.broadcast_to(model.B(), (n_samples,) + model.B().shape)
+    R = np.atleast_2d(R)
 
-    P = riccati_backward(
-        lambda tk: (A, B), np.atleast_2d(Q), np.atleast_2d(R), np.atleast_2d(S_f), t
-    )
-    K = np.linalg.solve(np.atleast_2d(R), B.T @ P)
+    S = riccati_backward(A_k, B_k, np.atleast_2d(Q), R, np.atleast_2d(S_f), t)
+    K = np.linalg.solve(R, model.B().T @ S)
 
     return TrajectoryFeedback(t, K, model.x_bar, model.u_bar)
 
 
 def lqr_trajectory(sys, trajectory, Q, R, S_f=None):
-    """The LQR along a planned path ``u = u_d(t) − K(t) (x − x_d(t))``, on ``A(t), B(t)`` linearized along it.
+    """The LQR along a planned path ``u = u_d(t) − K(t) (x − x_d(t))``, on ``A(t), B(t)`` linearized at its samples.
 
-    The terminal weight ``S_f`` defaults to the infinite-horizon ``P`` at the path's end,
-    so the law past the plan is the regulator about its last point.
+    The terminal weight ``S_f`` defaults to the algebraic Riccati solution at the
+    path's end, so the law past the plan is the regulator about its last point.
     """
     t = np.asarray(trajectory.t, dtype=float)
     x_d = np.asarray(trajectory.x, dtype=float).T
@@ -80,20 +78,17 @@ def lqr_trajectory(sys, trajectory, Q, R, S_f=None):
     Q = np.atleast_2d(Q)
     R = np.atleast_2d(R)
 
-    # A(t), B(t) at the samples of the path, read linearly between them
-    A_k = np.array([jacobian(sys, "f", "x", x, u) for x, u in zip(x_d, u_d)])
+    # A_k = ∂f/∂x, B_k = ∂f/∂u (the command's columns) at each sample of the path
     rows = port_slice(sys, command_port(sys))
+    A_k = np.array([jacobian(sys, "f", "x", x, u) for x, u in zip(x_d, u_d)])
     B_k = np.array([jacobian(sys, "f", "u", x, u)[:, rows] for x, u in zip(x_d, u_d)])
 
-    # P(T) = S_f, else the solution of AᵀP + PA − PBR⁻¹BᵀP + Q = 0 at the end
+    # S(T) = S_f, else the solution of AᵀS + SA − SBR⁻¹BᵀS + Q = 0 at the end
     if S_f is None:
         S_f = scipy.linalg.solve_continuous_are(A_k[-1], B_k[-1], Q, R)
 
-    def AB(tk):
-        return interpolated(tk, t, A_k), interpolated(tk, t, B_k)
-
-    P = riccati_backward(AB, Q, R, np.atleast_2d(S_f), t)
-    K = np.linalg.solve(R, np.transpose(B_k, (0, 2, 1)) @ P)
+    S = riccati_backward(A_k, B_k, Q, R, np.atleast_2d(S_f), t)
+    K = np.linalg.solve(R, np.transpose(B_k, (0, 2, 1)) @ S)
 
     return TrajectoryFeedback(t, K, x_d, u_d)
 
@@ -130,27 +125,33 @@ def lqg(sys, Q, R, Q_n, R_n, x_bar=None, u_bar=None):
 ###############################################################################
 
 
-def riccati_backward(AB, Q, R, S_f, t):
-    """``P(t)`` on the samples ``t`` from ``−Ṗ = AᵀP + PA − PBR⁻¹BᵀP + Q``, ``P(T) = S_f``."""
-    n = S_f.shape[0]
+def riccati_backward(A_k, B_k, Q, R, S_f, t):
+    """``S(t_k)`` from ``−Ṡ = AᵀS + SA − SBR⁻¹BᵀS + Q``, ``S(T) = S_f``, ``A, B`` held at each interval's first sample."""
     R_inv = np.linalg.inv(R)
-
-    def minus_dP(tk, p):
-        P = p.reshape(n, n)
-        A, B = AB(tk)
-        dP = -(A.T @ P + P @ A - P @ B @ R_inv @ B.T @ P + Q)
-        return dP.reshape(-1)
-
-    solution = scipy.integrate.solve_ivp(
-        minus_dP, (t[-1], t[0]), S_f.reshape(-1), t_eval=t[::-1], rtol=1e-9, atol=1e-11
-    )
-    P = solution.y.T[::-1].reshape(-1, n, n)
-
-    return P
+    S = np.empty((t.size,) + S_f.shape)
+    S[-1] = S_f
+    for k in range(t.size - 1, 0, -1):
+        S[k - 1] = riccati_step(A_k[k - 1], B_k[k - 1], Q, R_inv, S[k], t[k] - t[k - 1])
+    return S
 
 
-def interpolated(tk, t, values):
-    """``values`` at ``tk``, linear between the samples ``t``, held at the ends."""
-    i = int(np.clip(np.searchsorted(t, tk) - 1, 0, t.size - 2))
-    s = float(np.clip((tk - t[i]) / (t[i + 1] - t[i]), 0.0, 1.0))
-    return (1.0 - s) * values[i] + s * values[i + 1]
+def riccati_step(A, B, Q, R_inv, S, dt):
+    """``S(t) → S(t − dt)``, exact for ``A, B`` constant over the step.
+
+    With the co-state ``λ = S x``, ``z = [x; λ]`` follows the linear Hamiltonian
+    system ``ż = H z``; ``z(t − dt) = e^{−H dt} z(t)`` carries ``S`` back with no
+    integration error, cut into substeps of ``‖H‖ dt ≤ 1`` to stay well conditioned.
+    """
+    n = S.shape[0]
+    H = np.block([[A, -B @ R_inv @ B.T], [-Q, -A.T]])
+    n_sub = max(1, int(np.ceil(np.linalg.norm(H, 2) * dt)))
+    E = scipy.linalg.expm(-H * dt / n_sub)
+
+    # [X; Y] = E [I; S], S ← Y X⁻¹, symmetrized against roundoff
+    for _ in range(n_sub):
+        X = E[:n, :n] + E[:n, n:] @ S
+        Y = E[n:, :n] + E[n:, n:] @ S
+        S = np.linalg.solve(X.T, Y.T).T
+        S = (S + S.T) / 2.0
+
+    return S

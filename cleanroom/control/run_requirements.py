@@ -15,6 +15,7 @@ import time
 import types
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +31,7 @@ from minilink import (  # noqa: E402
     DiagramSystem,
     InvertedPendulum,
     NoisyCartPole,
+    Pendulum,
     PlanningProblem,
     QuadraticCost,
     Saturation,
@@ -353,6 +355,47 @@ def gro860_cartpole_lqr(M, reference):
     return out
 
 
+def pendulum_pid_autotuning(M):
+    """examples/pendulum_pid_autotuning.py: ∂f/∂p, a digital PID compiled with the plant, its cost and its gradient in the gains."""
+    import jax
+
+    out = {}
+    TF = 5.0
+    DT = 0.01
+    R_REF = 1.0
+    plant = Pendulum()
+    u_ss = (
+        plant.params["m"] * plant.params["gravity"] * plant.params["l"] * np.sin(R_REF)
+    )
+
+    df_dp = M.jacobian(plant, "f", "params")
+    out["df/dp (every leaf)"] = (
+        np.concatenate([np.ravel(df_dp[key]) for key in sorted(df_dp)]),
+        DERIVATIVE,
+    )
+
+    cost = QuadraticCost.from_system(
+        plant,
+        Q=np.diag([1.0 / TF, 0.0]),
+        R=0.01 / TF * np.eye(1),
+        x_bar=np.array([R_REF, 0.0]),
+        u_bar=np.array([u_ss]),
+    )
+    problem = PlanningProblem(plant, cost=cost, horizon=TF)
+    pid = M.PID(Kp=1.0, Ki=0.0, Kd=1.0)
+    J = problem.compile(pid % DT @ plant, substeps=1)
+    start = J.params
+    start["r"] = np.array([R_REF])
+    out["J at the start gains"] = (np.array([float(J(start))]), SAME_SCHEME)
+    grad = jax.grad(J)(start)["controller"]
+    out["dJ/d(Kp, Ki, Kd)"] = (
+        np.concatenate([np.ravel(grad[key]) for key in ("Kp", "Ki", "Kd")]),
+        SAME_SCHEME,
+    )
+
+    return out
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -429,6 +472,7 @@ def main(selected):
         "cartpole_lqg": cartpole_lqg,
         "gro501_state_space_and_siso": gro501_state_space_and_siso,
         "gro860_cartpole_lqr": gro860_cartpole_lqr,
+        "pendulum_pid_autotuning": pendulum_pid_autotuning,
     }
     path = HERE / "results.json"
     report = json.loads(path.read_text()) if path.exists() else {}
@@ -442,6 +486,7 @@ def main(selected):
             start = time.perf_counter()
             numbers[side.name] = run(side, *extra)
             seconds[side.name] = time.perf_counter() - start
+            plt.close("all")
         rows = compared(name, numbers["today"], numbers["prototype"])
         print(
             f"\n## {name}  (today {seconds['today']:.1f} s, prototype {seconds['prototype']:.1f} s)"

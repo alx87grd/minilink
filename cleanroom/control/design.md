@@ -280,3 +280,30 @@ area's (a frequency plot is arrays handed to the plotting contract). `kalman`, `
 `StateObserver` live in `estimation/`, which no area of this run owns; the design uses them
 as they are and names the dual verbs where they meet `lqg`. `LQRPlanner` (planners area) calls
 `lqr_gain` and the Riccati helper.
+
+## 6. What the prototype and the course changed in this design (written after the prototype ran)
+
+Recorded here rather than folded back into the sections above, so the design as first written
+stays readable next to what the prototype taught.
+
+- **The Jacobian is the core's, not the area's.** The first prototype differentiated in the
+  area (its own central differences and `jax.jacfwd`, about 70 code lines) and compiled the
+  system twice per call, which made it 2 to 7 times slower than today. The compiled evaluator
+  of the core already builds and keeps each derivative (`evaluator.jacobian(of, wrt, …)`), and
+  trajectory optimization and MPC need it there. `jacobian` in the area is now the textbook
+  entry: the operating point's defaults (the nominal state and input, `sys.realize(None)` for the
+  parameters, random blocks at their mean), then the evaluator's derivative.
+- **The Riccati differential equation is swept by the exact Hamiltonian step**, not by an ODE
+  solver. The GRO860 notebook `cartpole_lqr` teaches that step in its own text ("no
+  integration error, no stiffness, and S symmetric by construction"), so the prototype's first
+  `solve_ivp` sweep, though as accurate, taught a different method than the course. One helper
+  serves both time-varying verbs: `riccati_backward(A_k, B_k, Q, R, S_f, t)`, the finite horizon
+  being the case of constant `A_k`, `B_k`.
+- **Where `A(t)` is frozen on an interval is a choice with a measured cost.** Along the 41-sample
+  swing-up plan, freezing `A, B` at each interval's first sample (today's rule, kept in the
+  prototype so the numbers match) gives `K(0) = [1.05, −2.22, 2.02, −0.74]`; the same sweep on the
+  plan resampled 100 times finer converges to `[0.94, −1.04, 1.79, −0.81]`. Freezing at the mean
+  of the interval's two ends gives `[0.91, −0.83, 1.74, −0.88]` on the coarse plan, five times
+  closer, with the same exact step. A decision for the maintainer (the report).
+- **A system without inputs** (a closed loop) linearizes to `B` with no column; the first
+  prototype handled it by accident, the second by name.
