@@ -2,8 +2,7 @@
 
 Executes each script's ``__main__`` unchanged (no demo hooks required).
 A live Meshcat viewer does not wait for a browser here (``headless/``).
-Discovers ``examples/``; the undecided candidates of ``examples/triage/`` are
-not run. For the smaller flagship whitelist, prefer ``run_flagship_demos.py``.
+Discovers ``examples/``. For the smaller flagship whitelist, prefer ``run_flagship_demos.py``.
 
 Usage (from repo root)::
 
@@ -25,8 +24,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECKS_DIR = Path(__file__).resolve().parent
 SCRIPT_ROOTS = (REPO_ROOT / "examples",)
-# Candidates waiting for a decision: kept in the tree, run by no check.
-UNDECIDED_DIR = REPO_ROOT / "examples" / "triage"
 FLAGSHIP_MANIFEST = CHECKS_DIR / "flagship_manifest.json"
 # sitecustomize.py here turns a live Meshcat viewer's browser wait into a no-op.
 HEADLESS_DIR = CHECKS_DIR / "headless"
@@ -51,11 +48,7 @@ def _discover_scripts() -> list[Path]:
     paths: list[Path] = []
     for root in SCRIPT_ROOTS:
         if root.is_dir():
-            paths.extend(
-                path
-                for path in root.rglob("*.py")
-                if path.is_file() and UNDECIDED_DIR not in path.parents
-            )
+            paths.extend(path for path in root.rglob("*.py") if path.is_file())
     return sorted(paths)
 
 

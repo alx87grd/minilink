@@ -65,19 +65,12 @@ jobs:
 
     # A missing package would only skip its tests and notebooks; fail instead.
     - name: Check the optional stack imports
-      run: python -c "import cyipopt, sympy, jax, graphviz, meshcat, pygame, plotly, gymnasium, torch, stable_baselines3"
+      run: python -c "import cyipopt, jax, graphviz, meshcat, pygame, plotly, gymnasium, torch, stable_baselines3"
 
     - name: Test with pytest (every marker, the slow tests included)
       env:
         SDL_VIDEODRIVER: dummy
       run: pytest --runslow
-
-    # The experimental tier's tests: off the merge gate, smoked here (ROADMAP §2)
-    - name: Test the experimental tier
-      if: ${{ !cancelled() }}
-      env:
-        SDL_VIDEODRIVER: dummy
-      run: pytest tests/experimental
 
     - name: All example scripts (examples)
       if: ${{ !cancelled() }}

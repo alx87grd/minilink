@@ -37,10 +37,6 @@ CHECKS = (
         [sys.executable, "examples/racecar_dynamic_mpc.py"],
     ),
     (
-        "Meshcat 3D (physics in diagram — optional meshcat extra)",
-        [sys.executable, "experimental/engine/engine_physics_in_diagram.py"],
-    ),
-    (
         "Cartpole trajopt animate",
         [sys.executable, "examples/cartpole_swingup_trajopt.py"],
     ),

@@ -35,12 +35,10 @@ as the maintainer would and logged in the run's record.
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
-| The two showcase candidates in `examples/triage/` | — | v0.4 | yours: `differentiable_mpc_nn_nested_loop.py` and `mpc_autotuning.py` are kept there as possible showcase demos; keep (and where), move to teaching, or delete. Until then the checks skip that folder |
-| Your pass over `experimental/` | — | v0.4 | yours: what stays in the library, what moves to the workbench, what is deleted; not started |
 | One empty-cache rule for the `compute_*` facades | S65 | v0.4 | `plot_rollout()` with no rollout raises, because `compute_rollout(n_steps)` has no default length; rule it, or drop it (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
-| Two dead modules | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) and `experimental/symbolic/mechanics/utils.py` |
+| A dead module | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) |
 | A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three (the tutorials and the showcase already write `J`) |
 | The RRT demo's run length | — | v0.4 | `rrt_holonomic_obstacles.py` (in the teaching repository since 2026-12-02) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
 | The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
@@ -91,10 +89,10 @@ default (§1.10), the root list (§1.13), the path-tracking laws on the plant (�
 mechanical names (S32, §2). What is left:
 
 5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
-   pass over which demos and features stay is under way: the triage of the demos is half done (the kept set in `examples/`, the
-   notebooks in `tutorials/`, the other demos moved to the teaching repository or the workbench
-   and the holding folder `triage/` gone; two candidates wait in `examples/triage/` and
-   `experimental/` is not started; ROADMAP §5.4); **no feature is deleted before
+   pass over which demos and features stay is under way: the sort of the demos is done (the kept set in `examples/`, the
+   notebooks in `tutorials/`, the other demos moved to the teaching repository or the workbench,
+   the holding folder `triage/` and the top-level `experimental/` gone; ROADMAP §5.4), the
+   features are next; **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
    experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
@@ -139,6 +137,11 @@ mechanical names (S32, §2). What is left:
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
+- [ ] **The MPC's "no plan yet" flag** **[ask — core]**: the warm start tells "no plan yet"
+  from a plan by the memory equal to the default guess, which a plan at rest also is, so a
+  linearization at rest takes the cold branch (KNOWN_ISSUES). Options: a one-number flag in
+  the memory's state, set by the first solve; or a default guess no plan can equal (NaN). Done
+  when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
@@ -190,21 +193,6 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
   latest friction estimate of a port, on the MPC's `inputs=` bindings,
   `ModelPredictiveController(planner, inputs={"x0": "y", "plant.mu": "mu_hat"})`. Done when the
   example runs as a demo and its plan follows a moved `mu_hat` without a recompile.
-- [ ] **A demo: an MPC's hyperparameter tuned by minilink's native methods** (an input to the
-  maintainer's pass over the demos, §1.12, which decides whether the kept set has it and
-  on which planner and plant): a script that tunes an MPC (or MPPI) hyperparameter on a closed
-  loop richer than a pendulum whose native planner's cost weights are tuned by gradient
-  (the candidate `examples/triage/mpc_autotuning.py`), through the evaluator's program
-  (`problem.program(mpc % dt, wrt, bounds=, n_trials=)`) and minilink's own
-  optimizers, no external solver needed. The first attempt (the MPPI temperature on the dynamic
-  racecar, removed 2026-11-06) shows the points to design: the solver (the SLSQP fallback
-  stopped on "Inequality constraints incompatible" and the tuned temperature scored worse than
-  its start), the cost of each evaluation (a JAX MPPI lap took about 76 s of solve for 8
-  iterations), a hyperparameter with a clear effect on the score, and a gradient through the
-  loop or a derivative-free search, depending on the planner (MPPI's sampling). Options: the
-  planner (native trajectory optimization or MPPI), the plant (racecar lap, cart-pole), the
-  hyperparameter (temperature, horizon, weights). Done when the script runs headless in its
-  time budget, the tuned score beats the start, and its README row says what it teaches.
 
 ### 1.8 The native proof of concept: the planner's pure face and an MPC on it
 
@@ -272,7 +260,7 @@ surface, the test layers' options). The order and the size orientations are ROAD
 
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the maintainer sorts `examples/` (the demos and the projects) and
-  the top-level `experimental/` folder, each item a minilink example of the minimal set, a
+  the top-level `experimental/` folder (sorted and gone), each item a minilink example of the minimal set, a
   prototype for the private `workbench` repository, a notebook for `teaching`, or a deletion he
   decides; the demo set (MS-D4) is his. The core is then cut one decision of his at a time, by
   what no kept example and no course notebook uses, with the tests still in place; once the
@@ -334,7 +322,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   - **K8-2** `minilink.catalog` the one flat index of every supported plant, each passing the
     both-backends contract test, with a docs entry.
   - **K8-3** the unsupported plants moved to `minilink/experimental/catalog/` with their skins
-    and demos (the top-level `experimental/`), their tests and docs entries removed, out of the
+    and demos, their tests and docs entries removed, out of the
     wheel (ruled 2026-11-07, by rule after the maintainer's pass: a plant stays supported if a
     kept demo, a course notebook or the tutorial uses it, the rest move, the list put to him
     for review; 24 of 50 are used today by their tests alone).
@@ -353,8 +341,8 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   bounds and declare `τ = L / (v_max tan δ_max)`, so their loops leave the 1 ms default (1000
   substeps a 0.1 s MPC period today). Done when the car family's automatic step reads its
   declared `τ` and the moved numbers sit in a ledger.
-- [ ] **The experimental tier, untested** (K9): its scripts sit in the top-level
-  `experimental/`, its tests in `tests/experimental/`, off the merge gate. Left: the
+- [ ] **The experimental tier, untested** (K9): what is left of it is
+  `minilink/experimental/c_export/`, off the merge gate. Left: the
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
   under `minilink/experimental/` but `c_export`'s flagship smoke (the JAX regression job), and
   `pip wheel` ships nothing under it.
@@ -510,8 +498,8 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 **D2 — consolidation picks.** Nothing is removed without the maintainer's pick, and the picks
 wait for his pass over the demos and features (§1.12):
 
-- [ ] Dead modules `planning/spatial/overlays.py` (retires with A3) and
-  `experimental/symbolic/mechanics/utils.py` **[ask — importable names]**.
+- [ ] Dead module `planning/spatial/overlays.py` (retires with A3) **[ask — importable
+  names]**.
 - [ ] Where a plot function lives (the analysis and control modules, `graphical/`, planning's
   plotting modules, the RL planner): write the placement rule in DESIGN §7 first, then move
   `graphical/port_map.py` next to `control/` if agreed.
@@ -711,9 +699,13 @@ each plan states.
   arm topic's modelling rung. Design first (the July 2026 articulated-mechanism draft is in git
   history; it is re-planned here, no separate `KinematicModel` delegate: its one mechanism description is the robot's home for its
   frames, feeding the dynamics, the kinematics and the drawing's poses, a preliminary
-  choice). The GMC714 audit found the labs need no
-  second arm description (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
-  stack with the catalog both-backends test.
+  choice). Useful to GMC714, not required: the labs need no second arm description
+  (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
+  stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
+  package archived in the workbench (`log/2026/12-03_symbolic_mechanics/`, pinned on minilink
+  `fccbd315`): its extraction of `H`, `C`, `g` from the energies (`derivation.py`) and its
+  export to a numeric plant (`export.py`) carry over; its own frame model and DH chain
+  (`model.py`) give way to the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) open rows — [pyro-port-remaining.md](pyro-port-remaining.md); then
     the pyro → minilink migration guide in README from the name map there. **[ask]** for the
@@ -783,8 +775,7 @@ terms; the v1.0 rows after two cohorts.
   top level, `examples/` the showcase plus `game_mode/`, `benchmarks/` split into
   `automatic/` and `manual/`. No `advanced/` folder: the examples outside the showcase go to the
   teaching repository as notebooks (ruled 2026-11-26). The holding folder `triage/` is emptied (§4.3
-  there): `examples/` holds the kept set and `tutorials/` the 18 notebooks; two candidates wait
-  in `examples/triage/`. Open: the
+  there): `examples/` holds the kept set and `tutorials/` the 18 notebooks. Open: the
   notebooks that remain (§4.4 there). The course material is ruled and moved (§1 there:
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
@@ -796,8 +787,8 @@ terms; the v1.0 rows after two cohorts.
   move when the folder does; the linter, which the repository does not configure and CI does
   not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
   or moved (the row below).
-- [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
-  triage of minilink's demos is finished and the full set of examples is known. The proposal
+- [ ] **The teaching repository's folders and names** **[ask — student-facing]**, now that the
+  sort of minilink's demos is finished and the full set of examples is known. The proposal
   the maintainer agreed to in idea (2026-12-03) is one layer of eleven topic folders, two more
   planned ([repository-structure.md](repository-structure.md) §1, with its move table and its
   open points); it is **not applied**, and nothing is moved or renamed before his go. Still
@@ -972,6 +963,14 @@ One line each; open a plan doc only when a design needs a writeup.
   when the SB3 notebooks retire (S49); `planning/search/`'s `dubins.py`, `steering.py`,
   `live_plot.py` and `plotting.py` cut to what the two RRT demos use; the facade verbs no
   pillar needs (`get_diagram`, `plot_input_output_map`, `render`) decided before V3.
+- **The demo set's balance**, for the maintainer's pass over `examples/`: five of the
+  eleven demos run on the pendulum (two of them gradient tuning, PID and MPC, much alike);
+  move some to other plants (the MPC tuning on the cart-pole or the racecar), and add one
+  demo that builds a custom system and wires its own diagram from blocks. A first MPC tuning
+  on the racecar (the MPPI temperature, removed 2026-11-06) met an expensive evaluation (about
+  76 s of JAX MPPI solve for 8 iterations), a constrained solver that stopped on incompatible
+  constraints, and a tuned score worse than the start: a gradient through the loop on a
+  trajectory-optimization MPC is the route that works.
 - A `ClippedCost`, when a saturating cost is needed (planned with the cost).
 - Event-triggered replanning as an option of the MPC's tick.
 - A `library=` keyword on the `Optimizer`, beside `method=` and `backend=`, if one method ever

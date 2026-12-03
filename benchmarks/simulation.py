@@ -359,9 +359,9 @@ def _pendulum_long() -> Any:
 
 
 def _spheres_short() -> Any:
-    from benchmarks.systems.engine import make_physics_many_spheres
+    from minilink.catalog import BouncingSpheres
 
-    return make_physics_many_spheres(nx=6, ny=4)
+    return BouncingSpheres(n_x=6, n_y=4)
 
 
 def _diagram_dense() -> Any:
@@ -381,7 +381,7 @@ STANDARD_SIMULATION_CASES: tuple[SimulationBenchmarkCase, ...] = (
     ),
     SimulationBenchmarkCase(
         "spheres_short",
-        "ManySpheres (short)",
+        "Bouncing spheres (short)",
         0.0,
         1.0,
         0.01,

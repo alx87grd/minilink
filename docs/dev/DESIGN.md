@@ -112,9 +112,7 @@ state-feedback block):
 
 | Module | Role |
 | --- | --- |
-| `experimental/symbolic/` | symbolic mechanics (SymPy EoM derivation, Lagrange / Kane) and export |
-| `experimental/engines/` | hand-rolled JAX contact worlds, ANCF tire |
-| `experimental/c_export.py` | JAX → C transpiler for controller leaves |
+| `experimental/c_export/` | JAX → C transpiler for controller leaves, with its two demos |
 
 ### Dependency law
 
@@ -1816,7 +1814,7 @@ box or blows up (non-finite state) ends the episode. The learned law is a `Syste
 `ctl @ plant` compiles on both backends, `linearize` / `jacobian` differentiate
 through the network, and the step model (`ev.step(x, u, t, params, dt=…)` with
 `params={"controller": ..., "plant": ...}`) gives gradients of a rollout with respect
-to the policy weights. Official demo: `examples/drone_learns_to_fly.py`; the tutorial chapter is
+to the policy weights. Official demo: `examples/drone_learns_to_fly_with_PPO.py`; the tutorial chapter is
 `tutorials/advanced/04_reinforcement_learning.ipynb`. The
 spatial scene names (`ReferenceTrack`, `from_waypoints`, `Scene`, `mount`,
 `car_outline`, `point_probe`, the shaping helpers, `TrackCorridorOverlay`,

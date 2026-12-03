@@ -31,7 +31,7 @@ All core equation paths are pure functions—arrays in, arrays out—allowing th
 
 ```bash
 pip install minilink          # core: NumPy, SciPy, Matplotlib
-pip install "minilink[full]"  # + JAX, Plotly, Meshcat, Pygame, SymPy, Gymnasium
+pip install "minilink[full]"  # + JAX, Plotly, Meshcat, Pygame, Gymnasium
 ```
 
 Conda is recommended to also install binaries for Graphviz and Ipopt.

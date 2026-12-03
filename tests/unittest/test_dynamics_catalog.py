@@ -21,6 +21,7 @@ from minilink.dynamics.catalog.equations.integrators import (
 )
 from minilink.dynamics.catalog.equations.oscillators import Lorenz, VanDerPol
 from minilink.dynamics.catalog.astro.three_body import ThreeBody
+from minilink.dynamics.catalog.contact.bouncing_spheres import BouncingSpheres
 from minilink.dynamics.catalog.manipulators.arms import (
     FiveLinkManipulator,
     OneLinkManipulator,
@@ -88,6 +89,30 @@ class TestCatalogSmoke(unittest.TestCase):
         traj = sys.compute_trajectory(tf=1.0, n_samples=400, show=False, verbose=False)
         e_drift = abs(sys.total_energy(traj.x[:, -1]) - e0) / abs(e0)
         self.assertLess(e_drift, 1e-2)
+
+    def test_bouncing_spheres_fall_rest_and_bounce(self):
+        sys = BouncingSpheres(n_x=3, n_y=2)
+        self.assertEqual(sys.n, 36)
+        m, r = sys.params["masses"], sys.params["radii"]
+        g, k = sys.params["g"], sys.params["k_contact"]
+
+        # Above the floor: v̇ = −g e_z
+        dx = sys.f(sys.x0, sys.u_nominal)
+        np.testing.assert_allclose(dx[:18], sys.x0[18:])
+        np.testing.assert_allclose(dx[18:].reshape(6, 3), [[0.0, 0.0, -g]] * 6)
+
+        # At rest at the depth d = m g / k: the floor holds the weight, v̇ = 0
+        p = sys.x0[:18].reshape(6, 3).copy()
+        p[:, 2] = r - m * g / k
+        x_rest = np.concatenate([p.ravel(), np.zeros(18)])
+        np.testing.assert_allclose(sys.f(x_rest, sys.u_nominal), 0.0, atol=1e-12)
+
+        # Dropped, every sphere is pushed back up from its lowest point
+        traj = sys.compute_trajectory(tf=5.0, solver="rk4", dt=0.001, verbose=False)
+        z = traj.x[:18].reshape(6, 3, -1)[:, 2, :]
+        for z_i in z:
+            lowest = int(np.argmin(z_i))
+            self.assertGreater(z_i[lowest:].max(), z_i[lowest] + 0.5)
 
     def test_mass_spring_damper_reference_matrices(self):
         single = SingleMass(mass=2.0, k=4.0, b=6.0)
@@ -902,6 +927,44 @@ def test_a_rate_bicycle_on_a_tire_law_traces_under_jax(law):
         np.asarray(dx), np.asarray(car.f(np.asarray(x), np.asarray(u))), rtol=1e-12
     )
     assert np.isfinite(float(dmu))
+
+
+# The boat's damping: the current loads of the attack angle, smooth at rest
+
+
+def test_boat_damping_is_the_attack_angle_current_load():
+    boat = Boat2D()
+    p = boat.params
+    rng = np.random.default_rng(0)
+
+    for vr in rng.uniform(-3.0, 3.0, (20, 3)):
+        # X = −½ ρ A_FC C_X V², Y = −½ ρ A_LC C_Y V², N = −½ ρ A_LC L_oa C_N V² + …
+        alpha = -np.arctan2(vr[1], vr[0])
+        speed_squared = vr[0] ** 2 + vr[1] ** 2
+        Cx, Cy, Cm = boat.current_coefficients(alpha)
+        current_load = (
+            -0.5
+            * p["rho"]
+            * speed_squared
+            * np.array([p["Afc"] * Cx, p["Alc"] * Cy, p["Alc"] * p["loa"] * Cm])
+        )
+        yaw_drag = p["N_max"] * p["rho"] * p["Alc"] * p["loa"] * abs(vr[2]) * vr[2]
+        expected = p["damping_coef"] * vr + current_load + [0.0, 0.0, yaw_drag]
+
+        np.testing.assert_allclose(boat.damping(vr), expected, rtol=1e-12)
+
+
+@pytest.mark.jax
+def test_boat_damping_gradient_at_rest_is_the_linear_damping():
+    jax = pytest.importorskip("jax")
+    configure_jax(enable_x64=True)
+    boat = Boat2D()
+
+    jacobian = jax.jacfwd(boat.damping)(jax.numpy.zeros(3))
+
+    np.testing.assert_allclose(
+        np.asarray(jacobian), np.diag(boat.params["damping_coef"]), atol=1e-12
+    )
 
 
 # The drivetrain bicycle: the full-size car launches, reaches its top speed, turns

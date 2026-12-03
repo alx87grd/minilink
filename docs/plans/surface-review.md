@@ -93,7 +93,6 @@ For the catalog, "library only" means only the catalog's own export tables name 
 - **In the kept library, serving only that tier:**
   - `Boat2D` and `Boat2DWithCurrent` (`dynamics/catalog/marine/boat.py`, 360 lines) and `graphical/catalog/boat_skin.py` (240 lines). Their only users are the three scripts of `experimental/boat/` and the tests, so the boat has to travel with those scripts.
   - `angle_features` (`control/neural.py`, 26 lines): one experimental script and one test.
-  - `sympy` in the `full` extra of `pyproject.toml` and in `environment.yml`: no file of the kept library imports it.
   - The wheel-exclusion guards that exist because the tier is in the tree (`tests/demo_checks/check_wheel.py`, `tests/unittest/test_packaging.py`, the two exclusion lines of `pyproject.toml`).
   - The public keyword `compile(flatten=True)`: passed by `experimental/compile/diagram_flatten.py` and two test files, by nothing else, and refused on a step diagram. The function `flatten_diagram` itself is used by the sampled plan and stays.
 - **Evidence.** 0 % of the tier's 1,326 statements run; no kept file and no teaching file imports it.

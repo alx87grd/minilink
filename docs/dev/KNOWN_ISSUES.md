@@ -51,6 +51,20 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
   `solution.record.success` before scoring.
 - **Fix:** TODO, D3's hardening rows: the root-only path holds the plant's nominal input.
 
+### An MPC loop linearized at rest misses its warm start
+- **Symptom:** an MPC block marks "no plan yet" by its memory equal to the default guess
+  (`warm_guess`: `fresh = all(z == z_default)`). At rest the real plan equals that guess, so
+  `linearize_matrices(loop, method="jax")` at the zero state differentiates the "no plan"
+  branch and finds no dependence on the memory, while `method="fd"` steps off it and finds
+  the shift (≈ 1 on the diagonal): the two Jacobians differ by up to 1 on the pendulum with a
+  network inside and a gradient-descent MPC around it (found 2026-12-03). With an Adam MPC the
+  same point is also singular: Adam's step divides by the gradient's size, which vanishes at
+  rest (JAX and finite differences then differ by about 10⁵).
+- **Workaround:** linearize with the memory holding a plan (its entries off the default guess,
+  `1e-3` in `tests/unittest/test_differentiable_loops.py`), or `warm_start=False`; for poles,
+  a gradient-descent MPC (`method="gd"`) rather than Adam.
+- **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
+
 ## Messages and small surprises
 
 ### A linear model's matrices are methods

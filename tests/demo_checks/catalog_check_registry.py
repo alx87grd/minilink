@@ -30,6 +30,7 @@ from minilink.dynamics.catalog.aerial.drone import (
 from minilink.dynamics.catalog.aerial.plane import Plane2D
 from minilink.dynamics.catalog.aerial.rocket import Rocket
 from minilink.dynamics.catalog.astro.three_body import ThreeBody
+from minilink.dynamics.catalog.contact.bouncing_spheres import BouncingSpheres
 from minilink.dynamics.catalog.equations.integrators import (
     DoubleIntegrator,
     TripleIntegrator,
@@ -127,6 +128,7 @@ CATALOG_CHECK_ENTRIES: tuple[CatalogCheckEntry, ...] = (
     CatalogCheckEntry("VanDerPol", lambda: VanDerPol(mu=0.5)),
     CatalogCheckEntry("Lorenz", Lorenz),
     CatalogCheckEntry("ThreeBody", ThreeBody),
+    CatalogCheckEntry("BouncingSpheres", lambda: BouncingSpheres(n_x=3, n_y=2)),
     CatalogCheckEntry(
         "TransferFunction",
         lambda: TransferFunction([1.0], [1.0, 1.0]),

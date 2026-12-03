@@ -29,7 +29,7 @@ a **contract**, not a documentation convention.
 | Lane | What it is | Rules |
 | --- | --- | --- |
 | **Teaching surface** | The names students meet: root prelude (`from minilink import …`) and the band facades (`minilink.catalog`, `.blocks`, `.control`, `.estimation`, `.analysis`, `.simulation`, `.planning`, `.learning`, `.optimization`, `.dynamics`, `.core`). Registered in one place, tested as a set. | *Soft rule:* nothing enters without a demo or notebook, a both-backends test where it defines dynamics, and a docstring. Names and semantics change only with a deprecation note. Student-facing examples and notebooks import **only** through it (CI-checked). |
-| **Research lane** | Everything else: the provisional bands (hybrid, MPC, realtime), the experimental tier (`minilink/experimental/`: symbolic mechanics, the contact-engine leaf, C export, the unsupported plants once the catalog clean-up moves them; the top-level `experimental/` folder of prototype scripts). | No stability promise, no entry requirements, out of the release contract. The provisional bands ship in the wheel. The experimental tier is **out of the wheel**, **untested by default** (nightly smoke at most; `c_export`'s flagship smoke the one gate exception), off the docs site, never cited by a course, and the staging area for what may leave into its own project at v1.0. Deep imports always remain valid. |
+| **Research lane** | Everything else: the provisional bands (hybrid, MPC, realtime), the experimental tier (`minilink/experimental/`: C export with its demos, the unsupported plants once the catalog clean-up moves them). | No stability promise, no entry requirements, out of the release contract. The provisional bands ship in the wheel. The experimental tier is **out of the wheel**, **untested by default** (nightly smoke at most; `c_export`'s flagship smoke the one gate exception), off the docs site, never cited by a course, and the staging area for what may leave into its own project at v1.0. Deep imports always remain valid. |
 
 **Provisional teaching names:** the spatial names the planning facade exports (`Scene`,
 `mount`, `ReferenceTrack`, `car_outline`, `plot_track`, …) sit in the teaching lane under
@@ -38,8 +38,7 @@ but outside the registry, and stay provisional until A3 moves them to `core/geom
 
 **Wheel scope:** the published wheel is the `minilink` package without
 `minilink/experimental/`: the teaching surface, the provisional bands with no stability
-promise, and the provisional spatial names. `minilink/experimental/` and the research
-examples (the top-level `experimental/` folder) are repo-only.
+promise, and the provisional spatial names. `minilink/experimental/` is repo-only.
 
 **Breaking changes so far** (each migrated every course notebook in the same commit; from
 v0.9 they go to `CHANGELOG.md`, step V5):
@@ -666,7 +665,7 @@ Step ids (`S32`, `P4`, `A3`, …) are the rows of
 | Optimization | teaching (via trajopt) | 5 | `MathematicalProgram` + `Optimizer`, SciPy/Ipopt; the method table (`gd`, `adam`, `l-bfgs`, `method="auto"`) with a first-order backend, `z0` optional; the generic parametric program on the backend table, the stochastic program its case; a native fixed-step solver with `n_iterations=K` as a proof of concept. | Harden SciPy/Ipopt before TRL 6; the friction-aware MPC example from a port (S76's rest, TODO §1.7); native solvers beyond the proof of concept in v0.5 ([native-optimizers.md](../plans/native-optimizers.md)). |
 | Interfaces / RL bridge | research lane (bridge) | 4 | `Sys2Gym` + `SB3Controller`; the env step is one compiled RK4 call. | Keep for external interop; courses solve with the native planner. |
 | Analysis / region of attraction | provisional (research) | 4 | `region_of_attraction` → the `EllipsoidSet` `{V ≤ c}` of a quadratic `V` (`P` from the Lyapunov equation), `c` shrunk by samples inside it until none blocks it: `method="lyapunov"` blocks on `V̇ ≥ 0` (an estimate, not a proof), `method="simulation"` on a start that does not converge (the same ellipse by brute force); `plot_region_of_attraction` draws one or several with the simulated basin; demo. | Cohort validation; a certificate (a bound between samples, or SOS) only with the research that needs it; discrete time later. |
-| Planning / RL planner | teaching (GRO860) | 6 | `ReinforcementLearningPlanner` (REINFORCE, actor-critic, PPO, SAC in pure JAX), `TabularLearningPlanner` (Q-learning, SARSA, Monte Carlo control), the stochastic `PlanningProblem` (a law as its start, laws in `params`, by its parts), `problem.evaluate` and its `Evaluation`; the discount from the problem, `gamma=` a training override; `NeuralPolicy` as `planner.actor`, the critic as the solution's `CriticField`; training on a native step problem too; on the root prelude; the example `examples/drone_learns_to_fly.py`, the tutorial `tutorials/advanced/04_reinforcement_learning`, and the course's native notebooks in the teaching repository. | SAC actor step (S50); deep Q-learning (S52); automatic reward scaling ([rl-reward-scaling.md](../plans/rl-reward-scaling.md)). |
+| Planning / RL planner | teaching (GRO860) | 6 | `ReinforcementLearningPlanner` (REINFORCE, actor-critic, PPO, SAC in pure JAX), `TabularLearningPlanner` (Q-learning, SARSA, Monte Carlo control), the stochastic `PlanningProblem` (a law as its start, laws in `params`, by its parts), `problem.evaluate` and its `Evaluation`; the discount from the problem, `gamma=` a training override; `NeuralPolicy` as `planner.actor`, the critic as the solution's `CriticField`; training on a native step problem too; on the root prelude; the example `examples/drone_learns_to_fly_with_PPO.py`, the tutorial `tutorials/advanced/04_reinforcement_learning`, and the course's native notebooks in the teaching repository. | SAC actor step (S50); deep Q-learning (S52); automatic reward scaling ([rl-reward-scaling.md](../plans/rl-reward-scaling.md)). |
 | Planning / evaluation (the path to the cost) | provisional until a course runs it | 4 | `J = problem.compile(controller, dt)` → the problem evaluator, `J(p)` its objective; `problem.evaluate` (one run or `n_trials` draws of the continuous loop, integrated to `tf`, each trial realizing the loop's random blocks) and `problem.compare(…)` its facades, `evaluate_trajectory` for a held run, `least_margins` for each named set's least margin along it; `jax.grad(J)` reaches every gain, plant parameter, cost weight and start; `problem.program(controller, wrt)` to the `Optimizer`, `program.unpack(z)` its read-back, `live_plot(J, program)` its progress figure; the closing PID example by hand, by the JAX pipeline and by the native optimizers; the draws by path on both backends (`realize`), disturbances as source blocks, the problem stochastic by its parts, the sampled loop, the judge on the step problem's own `rollout`, a step problem realizing from its own tree with `t0` its tick offset. The maintainer's review held. | Identification's data cost (C4, v0.5). |
 | Planning / search (RRT) | teaching (G3) | 5 | RRT / RRT*; `RRTPlanner(problem)` works from the problem's input box alone (bang-bang extender; an unbounded `U` refused with the line to write); returns a `PlanningSolution`; the live figure a `LiveSearchPlot` hook of `solve(callback=)`. | RRT-Connect later. |
 | Planning / path integral (MPPI) | provisional (research), on `minilink.planning` | 5 | `MPPIPlanner` / `MPPIRecord` on the compiled planner face (`n_z = N m + 1`, the method's numbers and the seed in `params`), the MPC in every form on it, the closed-loop fans of sampled futures redrawn from a run on each solve's own key (`mpc_sampled_futures`, the animation overlay, `plot_sampled_futures`) and its account on the MPC's `verbose` line, `test_mppi.py`, the example `racecar_kinematic_mppi` (the kinematic racecar laps the UdeS circuit at a lower closed-loop cost than the collocation MPC); deterministic only. Contract: DESIGN §6. | The stochastic branch (S72's rest, MP-3); the teaching decision (MP-6, V3). |
@@ -676,8 +675,7 @@ Step ids (`S32`, `P4`, `A3`, …) are the rows of
 | Realtime simulation | provisional | 2 | `RealtimeSimulator` + pygame I/O. | Architectural review (v1.0); later the human-demonstration recorder of the behavior-cloning pipeline (after v1.0). |
 | Estimation | teaching (GRO501) | 6 | `StateObserver` (innovation form, operating point on the block, hat labels), `luenberger` and `kalman` on arrays, a linear model or the plant (the duals of `place` and `lqr`); `lqg` returns the observer + gain box; an observer is refused as a controller; `closed_loop(gain, plant, observer=obs)` wires the LQG loop by role. | the trajectory observer and the finite-horizon filter, the EKF, the estimation problem and its tools (v0.9, [the plan](../plans/estimation-and-state-feedback.md)); the sampled filters on the core's sampled loop. |
 | Identification | planned | 1 | No library module (the `identification/` stub deleted; its home `minilink.learning` when C4 lands); the teaching repository's `system_identification/pendulum_sys_id.py` fits plant parameters by `Optimizer` (L-BFGS) on the equation error. | The program export with a data cost (C4, v0.5). |
-| C export (`experimental/c_export`) | research | 1 | JAX→C transpiler; two demos; flagship smoke in the JAX regression job. | Keep isolated; repo-only. |
-| Experimental tier (`experimental/symbolic`, `experimental/engines`) | research | 1 | Not on the teaching path nor the API site. | Keep isolated; repo-only. |
+| C export (`experimental/c_export/`) | research | 1 | JAX→C transpiler; its two demos beside it; flagship smoke in the JAX regression job. | Keep isolated; repo-only. |
 | External multibody leaf (MJX) | research | 0 | Not started. | Spike later. |
 | Pyro 2.0 overall | v0.5 (C1) | 3 | Catalog + core + search/DP/trajopt done; many demos unported. | Remaining rows in [pyro-port-remaining.md](../plans/pyro-port-remaining.md). |
 
@@ -695,7 +693,7 @@ GRO501 (§4.2, v0.2) and GMC714 (§4.3, v0.3). A course is
 | Value iteration / DP | `PlanningProblem`, `StateSpaceGrid`, `DynamicProgrammingPlanner`, `LookupPolicy`, `plot_cost_to_go` / `plot_control_law` | `examples/pendulum_value_iteration.py`; the course notebooks in the teaching repository | `tf` reads the problem's `t0 + horizon`; `success` reports convergence; notebooks wire with `vi_ctl @ plant` |
 | LQR + linearization | `linearize`, `lqr` (on arrays, a linear model or the plant), `plot_control_law` | `tutorials/basics/02_analyze_and_control`, `examples/cartpole_lqg.py` | — (green today) |
 | Trajectory optimization | `PlanningProblem`, `TrajectoryOptimizationPlanner` (`direct_collocation`, `multiple_shooting`, `single_shooting`), `QuadraticCost` | `tutorials/basics/03_plan_and_sample`, `tutorials/advanced/02_optimal_control`, `examples/cartpole_swingup_trajopt.py` | float64 by default on JAX; `success` means defects satisfied; canonical problems succeed with default optimizer |
-| Reinforcement Learning (tabular on the grid, neural in native JAX) | `TabularLearningPlanner` (Q-learning, SARSA, Monte Carlo control; `EpsilonGreedy`, `UCB`), `PlanningProblem` with laws, `ReinforcementLearningPlanner` (REINFORCE / actor-critic / PPO / SAC), `NeuralPolicy`, `evaluate` | `advanced/04_reinforcement_learning.ipynb`, `tutorials/advanced/04_reinforcement_learning`, `examples/drone_learns_to_fly.py`; the course notebooks in the teaching repository | pure-JAX training on compiled plant (pendulum swing-up, 120k steps in 12.5 s on CPU, 0% failure over 50 trials); neural policy closed loop linearizes, simulates, and plots Bode; those names (plus `Evaluation`, `Gaussian` / `Uniform`) are on the root prelude. Notebooks solve with the native planner; Gymnasium stays taught as the domain standard and `Sys2Gym` + SB3 stay as the external bridge |
+| Reinforcement Learning (tabular on the grid, neural in native JAX) | `TabularLearningPlanner` (Q-learning, SARSA, Monte Carlo control; `EpsilonGreedy`, `UCB`), `PlanningProblem` with laws, `ReinforcementLearningPlanner` (REINFORCE / actor-critic / PPO / SAC), `NeuralPolicy`, `evaluate` | `advanced/04_reinforcement_learning.ipynb`, `tutorials/advanced/04_reinforcement_learning`, `examples/drone_learns_to_fly_with_PPO.py`; the course notebooks in the teaching repository | pure-JAX training on compiled plant (pendulum swing-up, 120k steps in 12.5 s on CPU, 0% failure over 50 trials); neural policy closed loop linearizes, simulates, and plots Bode; those names (plus `Evaluation`, `Gaussian` / `Uniform`) are on the root prelude. Notebooks solve with the native planner; Gymnasium stays taught as the domain standard and `Sys2Gym` + SB3 stay as the external bridge |
 
 **Cross-cutting gates**
 
@@ -911,19 +909,20 @@ contract (PR #143, with a review pass after it), and one home for each shared nu
 (PR #147, 2026-11-29). Their contracts are DESIGN's; every name they changed is in §2's
 breaking changes. The scoring layer on its two layers is merged too (PR #148, 2026-12-02). 
 
-**The triage is under way (2026-12-02).** The maintainer's sort of the demos is half done:
-- **Sorted:** `examples/` holds the kept set, 10 scripts and the 4 games of
+**The sort of the demos is done (2026-12-03).**
+- **Sorted:** `examples/` holds the kept set, 11 scripts and the 4 games of
   `examples/game_mode/`; the 18 notebooks are in `tutorials/`, and each plot, renderer and
   printed object the deleted demos showed has a running line there. The holding folder
   `triage/` is empty and gone: its scripts went to the teaching repository (by topic), to the
   workbench log (the projects and the prototypes), or were deleted where a tutorial runs the
-  same thing.
-- **Not sorted yet:** the two showcase candidates of `examples/triage/`
-  (`differentiable_mpc_nn_nested_loop.py`, `mpc_autotuning.py`), which no check runs until the
-  maintainer rules, and the top-level `experimental/` folder, not started.
-- **The checks follow the tree as it stands:** the demo runners, the flagship list, the knob
-  and import rules and the graphics check read `examples/` and `tutorials/` only, as if the
-  current examples and tutorials were the kept set; they move again when the sort ends.
+  same thing. The top-level `experimental/` folder is sorted and gone (2026-12-03): C export's
+  two demos sit beside it in `minilink/experimental/c_export/`; the engine, the symbolic
+  mechanics, the boat comparison and the MPPI demos went to the workbench, the boat and UR5
+  laws to the teaching repository, and the rest was deleted.
+  Of the last two candidates, the MPC tuning is kept (`examples/pendulum_mpc_autotuning.py`)
+  and the nested network-and-MPC loop became a test (`tests/unittest/test_differentiable_loops.py`).
+- **The checks read the kept tree:** the demo runners, the flagship list, the knob and import
+  rules and the graphics check read `examples/` and `tutorials/`.
 
 **No feature is deleted yet.** The maintainer's own pass over which demos and which
 features stay is under way (TODO §1.12); the removals follow that pass, and until then no demo,
@@ -958,7 +957,7 @@ not a budget and not enforced by a check; measured on `dev` as the scoring layer
 | Library (`minilink/`) | 84 661 lines, 290 files | 55 000 to 60 000 lines |
 | Tests | 47 614 lines, 106 files | 12 000 to 15 000 lines |
 | Benchmarks | 6 199 lines | 1 000 to 2 000 lines (the regression gate) |
-| Demos | 14 scripts in `examples/` (4 of them games), 2 undecided in `examples/triage/` | 12 to 15 scripts |
+| Demos | 15 scripts in `examples/` (4 of them games) | 12 to 15 scripts |
 | `experimental/` and `minilink/experimental/` | 4 158 lines (the projects left for `workbench`) | none here (`workbench`, private) |
 | Tutorial notebooks | 18, in `tutorials/` | 6 to 8 |
 | Course and topic notebooks | none here: moved to `teaching` (2026-11-13) | none here |
@@ -972,8 +971,8 @@ not a budget and not enforced by a check; measured on `dev` as the scoring layer
   notebooks moved ([repository-structure.md](../plans/repository-structure.md) §1).
 - **Under way: sort the examples and the experimental folder** (the maintainer, 2026-11-14),
   the first part of his pass. Go through the demos, the tutorials, the projects, the draft set (done, the holding
-  folder `triage/` emptied 2026-12-02; two candidates wait in `examples/triage/`) and the
-  top-level `experimental/` folder (not started), and decide for each item: a
+  folder `triage/` emptied 2026-12-02, its last two candidates ruled 2026-12-03) and the
+  top-level `experimental/` folder (done 2026-12-03), and decide for each item: a
   minilink example (one of the minimal set, in `examples/`), a prototype in `workbench`, a
   notebook in `teaching`, or deleted. Its inputs, none of them a decision:
   [consolidation.md](../plans/consolidation.md).
@@ -1060,7 +1059,8 @@ a core pillar names it.
   the tolerance form, implicit differentiation, least squares, the augmented Lagrangian, the
   stochastic category, convergence as stability.
 - **C6** General serial chain: one mechanism description (DH or URDF) feeding RNEA / ABA, the
-  GMC714 arm topic's modelling rung; design first. **[ask — core]**
+  GMC714 arm topic's modelling rung, useful to the course but not required by its labs; design
+  first. **[ask — core]**
 - The former wave G rows: **C1** pyro parity and the pyro → minilink migration guide,
   **C2**'s robotic PID wrappers, **C3** the blocks (`Ramp` / `Chirp` / `Delay` / `Switch`),
   **S64** catalog hygiene.

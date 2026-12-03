@@ -14,11 +14,8 @@ def _leaked_research_lane(names: list[str]) -> list[str]:
     for name in names:
         parts = name.replace("\\", "/").split("/")
         pairs = set(zip(parts, parts[1:]))
-        # The library's tier and the repo's top-level experimental/
-        # (the sdist's second segment); tests/experimental/ is a test folder and may ship
-        if ("minilink", "experimental") in pairs or (
-            len(parts) > 1 and parts[1] == "experimental"
-        ):
+        # The library's experimental tier
+        if ("minilink", "experimental") in pairs:
             leaked.append(name)
     return leaked
 

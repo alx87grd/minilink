@@ -33,7 +33,6 @@ tests/
   run/                   ← human IDE launchers (click Run)
   demo_checks/           ← catalog + demo check scripts
   unittest/              ← contract tests (pytest)
-  experimental/          ← the experimental tier's tests (nightly only, off the merge gate)
   fixtures/              ← graphics/regression fixtures
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
@@ -44,7 +43,7 @@ benchmarks/
   baselines/*.json          ← committed regression goldens
 ```
 
-The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the ten examples (the games aside) and three scripts outside `examples/`; the two undecided candidates of `examples/triage/` are run by no check.
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the eleven examples (the games aside) and three scripts outside `examples/`.
 
 ### Human (IDE — open script, click **Run**)
 
@@ -96,7 +95,7 @@ pull requests to the branches its `on:` block lists (`main` and `dev` among them
 | Job | Steps |
 | --- | --- |
 | **`test`** | py 3.12, the Basic tier: ruff, the `nbstripout` hook over every notebook (committed notebooks carry no outputs and no volatile metadata), `pytest -n auto` with a coverage report (no gate; JAX tests and demos skip; the slow tests deselected), then the demo-check bridge on its own (catalog and graphics; the flagship demos are slow) |
-| **`regression`** | py 3.12 with the full optional stack: `pytest -n auto` (the JAX tests included; the slow tests and the experimental tier's tests are nightly only), the demo-check bridge with `--runslow` (the **flagship demos**, JAX ones included), the regression gates (CI flags above) |
+| **`regression`** | py 3.12 with the full optional stack: `pytest -n auto` (the JAX tests included; the slow tests are nightly only), the demo-check bridge with `--runslow` (the **flagship demos**, JAX ones included), the regression gates (CI flags above) |
 | **`notebooks`** | **notebook smoke** with the full stack, three notebooks at once (`run_notebook_checks.py --jobs 3`) |
 | **`docs`** | the Sphinx build, warnings as errors (`docs.yml` deploys it from `main`) |
 | **`packaging`** | `python -m build` + wheel/sdist check (no `experimental/`) + `twine check` + install the wheel and `import minilink` |
@@ -108,8 +107,7 @@ The jobs run side by side, and a newer push to a branch cancels the run it repla
 Not merge gates: `publish.yml` runs on a `0.*` tag, and its **`check`** job (ruff +
 `pytest --runslow`) and **`build`** job (sdist and wheel, checked) must pass before **`publish`**
 uploads to PyPI; `nightly.yml` installs the full optional stack (every extra, Ipopt,
-Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests included), the other Pythons and the laptops, the experimental tier's
-tests (`pytest tests/experimental`: the symbolic mechanics and the contact engines), every demo
+Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests included), the other Pythons and the laptops, every demo
 script, and every notebook (`run_notebook_checks.py --all`: those marked `smoke: false`
 in `notebook_overrides.json` too, except those marked `nightly: false`, run only by name);
 a scheduled run is `main`'s, and its `branches` job starts the same nightly on `dev` and `dev-alex`, each from its own copy of the workflow, when the branch holds commits `main` lacks;
@@ -214,7 +212,6 @@ runners and CI) shows no figure, whatever `show=` asks.
 
 - `optional`: any test that needs a dependency outside the base package
 - `jax`: tests requiring `jax` / `jaxlib`
-- `symbolic`: tests requiring `sympy`
 - `visualization`: tests requiring `meshcat` or `pygame`
 - `plotting`: tests requiring `plotly`
 - `ipopt`: tests requiring `cyipopt`

@@ -17,8 +17,8 @@ knows every demo and every test layer, and a CI that answers in minutes.
   which features stay. This document lists candidates, recommendations and drafts, not
   decisions: "delete", "move" and "reduce" name what the maintainer may choose, not what an
   agent does. The pass is under way (2026-12-02): the demos are sorted (the kept set in `examples/`, the
-  others in the teaching repository or the workbench, the holding folder `triage/` gone);
-  two candidates in `examples/triage/` and `experimental/` wait for it. The `triage/` paths
+  others in the teaching repository or the workbench, the holding folder `triage/` and the
+  top-level `experimental/` gone); the features are next. The `triage/` paths
   below are those the scripts had when each table was drawn.
 - **The value-iteration animations stay** (`animate_cost_to_go`, `animate_control_law`): they
   are used in class, whatever the demo set. They are in no candidate row. The sweep history
@@ -506,7 +506,6 @@ question for each is trust and size, not use.
 | Chunk | Lines | Use | Recommendation | Pri. | Conf. | Why |
 | --- | --- | --- | --- | --- | --- | --- |
 | C export, the contact and tire engines, the world (`experimental/c_export.py`, `engines/`) | 1 400 | 0 % | move to the research repo | 1 | H | Research prototypes with their own tests; nothing on the kept surface touches them. One course notebook mentions `experimental`: check it before the move. |
-| Symbolic mechanics (`experimental/symbolic/`) | 1 100 | 0 % | move to the research repo | 1 | M | Derives `M`, `C`, `g` symbolically, which is GMC714 week 3 done by hand today. If you want it in a lab one day, it returns as a finished feature. |
 
 ## 7. Outside the library
 
@@ -519,7 +518,6 @@ question for each is trust and size, not use.
 | Core notebooks (`tutorials/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
 | Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
 | Vocabulary test (`test_vocabulary.py`) | 1 090 lines | minimize | 2 | M | Guards the public names; shrinks with the surface. |
-| Tests of experimental code (`tests/experimental/`) | 430 lines | move with the code | 1 | H | |
 | Demo and notebook checks (`tests/demo_checks/`, `tests/run/`) | 1 600 lines | keep | 3 | H | The gate that kept the tutorials honest in this run. |
 | Benchmarks (`benchmarks/`, 35 files) | 5 900 lines | reduce to core | 2 | M | Keep the regression gate CI runs and the speed claims the README makes (four suites). The scenarios and host profiles beyond that are the scratchpad's. |
 | Developer docs (`docs/dev/`) | 4 600 lines | reduce | 2 | M | DESIGN and RULES are law; ROADMAP and QUESTIONS shrink as v0.4 closes. |
@@ -775,7 +773,6 @@ Each step waits for the maintainer's choice of its rows.
 - **Modal analysis:** will a course animate vibration modes?
 - **Path-tracking laws:** all to the research repo, or pure pursuit stays as a teaching law?
 - **Gaussian policies:** deleted, or kept as the notes' stochastic-policy object?
-- **Symbolic mechanics:** research repo, or a future GMC714 lab feature?
 - **The 3-D car:** stays in the catalog as a marked prototype, or moves with the research?
 - **The reporting extras** (§8.2): which pictures will a course show (the search tree
   growing, the horizon over the car, the live trajectory-optimization plot)?
