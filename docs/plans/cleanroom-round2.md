@@ -84,14 +84,19 @@ Each source answers a different question; a verdict names the sources it rests o
 
 ## 3. The batches
 
-Two agents at a time, fixed waves, each agent a batch of proposals:
+One agent at a time (the maintainer's choice, 2026-12-03: the same work spread over more hours,
+so the usage limit is met less often), each a batch of proposals, in this order:
 
-| Wave | Agent 1 | Agent 2 |
-| --- | --- | --- |
-| 1 | Core architecture: §5.2 items 1 to 5 (one compiled evaluator, the interpreted reference, the sampled loop, parameters, the running cost) | Core architecture: §5.2 items 6 to 11 (linear systems, facades, `expose_state` and dependencies, operators and the loop, `GeneralizedMechanicalSystem`, blocks and math objects) |
-| 2 | The cross-cutting rules (§5.3) and simulation | The planning problem and trajectory optimization |
-| 3 | The other planners | Control and analysis |
-| 4 | Graphics | The round-2 synthesis |
+1. Core architecture: §5.2 items 1 to 5 (one compiled evaluator, the interpreted reference, the
+   sampled loop, parameters, the running cost).
+2. Core architecture: §5.2 items 6 to 11 (linear systems, facades, `expose_state` and
+   dependencies, operators and the loop, `GeneralizedMechanicalSystem`, blocks and math objects).
+3. The cross-cutting rules (§5.3) and simulation.
+4. The planning problem and trajectory optimization.
+5. The other planners.
+6. Control and analysis.
+7. Graphics.
+8. The round-2 synthesis.
 
 Seven investigators and one synthesis. The synthesis writes one table (each proposal, its
 origin, the reason, the test, the verdict), the cases where round 1 missed a real reason, the
