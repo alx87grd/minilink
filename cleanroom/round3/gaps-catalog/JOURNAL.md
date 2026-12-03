@@ -24,7 +24,25 @@ Areas: `minilink/dynamics/catalog/` (the plants) and `minilink/graphical/catalog
   subtests, 21 s on 2 workers (measured).
 - lines_by_name.py / .txt and page_anatomy.py / .txt: equations 2,527 of 6,458 (39 %).
 
+- test_shapes.py: 57 looks, 775 drawing objects of 11 classes, every one converted onto the
+  seven shapes (round 1's bridge, round 2's Rod amendment), extent kept; 0 failures.
+- test_twins.py: ten subclass cases equal their parent at a number, an input or a port
+  (max |Δf| = |Δh| = 0 on 200 points each).
+- prototype/pendulum_looks.py + test_pendulum_looks.py: the pendulum's and cart-pole's
+  drawing on the seven shapes, identical to today but the arrow's barbs (round 1's arrow
+  helper draws them half as wide: 0.22 m); 43 lines at 88 columns against today's 98.
+- spectrum.py / .txt: kept lines of today's code per support tier (hard 4,393; teaching
+  tier 6,240; all 8,258), per family, and the drawing and label-copy lines inside them.
+- ROADMAP §4.3 (GMC714) names KinematicBicycle, TwoLink, ThreeLink, UR5,
+  LongitudinalTorqueCar, DynamicBicycle, Pendulum, CartPole: a gate outside round 1's hard set.
+
 ## Next
-- Shapes: which primitive classes each plant's drawing and each skin uses (run them).
+- Write the report and the handoff (returned to the orchestrator).
 
 ## Decisions taken during the run
+- Teaching read at origin/dev-alex (e5dbe80), workbench dev-alex, jaxnet dev; nothing switched.
+- The support tiers are cumulative and each names its evidence (spectrum.py's docstring).
+- The skins are held at today's size at every point: rewriting them onto the shapes is a
+  one-to-one class swap (test_shapes), not measured as a rewrite.
+- The drawing saving inside a kept page is an estimate, 25 to 55 % of its hook lines: the
+  upper end is the measured pendulum pages, the lower end a guess for denser pages.

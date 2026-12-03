@@ -1,0 +1,28 @@
+tier            plants   skins   total   roots added
+hard              2979    1414    4393   Pendulum InvertedPendulum CartPole NoisyCartPole Drone2D DoubleIntegrator SingleMass UR5Manipulator UdeSRacecar UdeSRacecarDyn OffRoadCar3D Terrain Bumps racecar_skin_3d racecar_skin_2d spring_between point_pose
+               classes kept: BrushTire, Bumps, CartPole, DoubleIntegrator, DrivetrainBicycle, Drone2D, DynamicBicycle, InvertedPendulum, KinematicBicycle, LinearSaturation, NoisyCartPole, OffRoadCar3D, Pendulum, SingleMass, SpringDamper, SuspensionCar3D, Terrain, Tire, UR5Manipulator, UdeSRacecar, UdeSRacecarDyn
+tutorial          3316    1414    4730   Rocket NoisyPendulum BicycleDynRate
+course gates      3925    1414    5339   KinematicBicycle TwoLinkManipulator ThreeLinkManipulator LongitudinalTorqueCar DynamicBicycle
+research          3925    1414    5339   DrivetrainBicycle BrushTire offroad_car_skin_3d
+teaching          4591    1649    6240   ThreeBody Lorenz FiveLinkManipulator KinematicManipulator Boat2DWithCurrent FormulaCar3D HolonomicMobileRobot
+               classes kept: BicycleDynRate, Boat2D, Boat2DWithCurrent, BrushTire, Bumps, CartPole, DoubleIntegrator, DrivetrainBicycle, Drone2D, DynamicBicycle, FiveLinkManipulator, FormulaCar3D, HolonomicMobileRobot, InvertedPendulum, KinematicBicycle, KinematicManipulator, LinearSaturation, LongitudinalSlipCar, LongitudinalTorqueCar, Lorenz, NoisyCartPole, NoisyPendulum, OffRoadCar3D, Pendulum, Rocket, SingleMass, SpringDamper, SuspensionCar3D, Terrain, ThreeBody, ThreeLinkManipulator, Tire, TwoLinkManipulator, UR5Manipulator, UdeSRacecar, UdeSRacecarDyn
+notes only        5028    1669    6697   QuarterCar Plane2D
+all               6458    1800    8258   every name
+
+tier            drawing  copies   (in the kept plant code)
+hard                268      24
+tutorial            301      30
+course gates        404      36
+research            404      36
+teaching            538      48
+notes only          663      52
+all                 891      72
+
+tier              aerial     astro   contact equations manipulat    marine mass_spri  pendulum     skins  vehicles
+hard                 142         0         0        56       394         0       110       380      1369      1897
+tutorial             269         0         0        56       394         0       110       406      1369      2081
+course gates         269         0         0        56       831         0       110       406      1369      2253
+research             269         0         0        56       831         0       110       406      1369      2253
+teaching             269       157         0        94       999       242       110       406      1604      2314
+notes only           605       157         0        94       999       242       110       406      1624      2415
+all                  952       157        86       150      1085       242       319       819      1755      2648
