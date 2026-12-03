@@ -59,9 +59,9 @@ def play(view, frames, *, show=True):
         with anim.at_frame(vis, k) as frame_vis:
             view.draw(inst, frame_vis, k)
             if inst.dynamic:
-                frame_vis["dynamic"][str(k)].set_property("visible", True)
+                frame_vis["dynamic"][str(k)].set_property("visible", "boolean", True)
             if k > 0 and frames[k - 1].dynamic:
-                frame_vis["dynamic"][str(k - 1)].set_property("visible", False)
+                frame_vis["dynamic"][str(k - 1)].set_property("visible", "boolean", False)
     vis.set_animation(anim, play=True)
 
     record = Figure(vis, None, renderer="meshcat")

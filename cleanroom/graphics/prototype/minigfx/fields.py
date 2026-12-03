@@ -13,7 +13,8 @@ def draw_heatmap(x_levels, y_levels, Z, *, vmin=None, vmax=None, cmap="viridis",
 
     if is_3d:
         X, Y = np.meshgrid(x_levels, y_levels, indexing="ij")
-        ax.plot_surface(X, Y, Zc, cmap=cmap, vmin=vmin, vmax=vmax)
+        surface = ax.plot_surface(X, Y, Zc, cmap=cmap, vmin=vmin, vmax=vmax)
+        fig.colorbar(surface, ax=ax, shrink=0.6)
         ax.set_zlabel(colorbar)
     else:
         mesh = ax.pcolormesh(x_levels, y_levels, Zc.T, cmap=cmap, vmin=vmin, vmax=vmax,

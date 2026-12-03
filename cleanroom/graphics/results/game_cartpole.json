@@ -1,7 +1,7 @@
 {
  "script": "examples/game_mode/game_cartpole.py",
  "status": "ok",
- "wall_s": 3.6,
+ "wall_s": 3.2,
  "calls": [
   {
    "call": "00_realtime_pygame",
@@ -20,7 +20,7 @@
   {
    "call": "01_plot_trajectory",
    "kind": "plot",
-   "today_s": 0.11,
+   "today_s": 0.09,
    "today": [
     {
      "items": [
@@ -57,7 +57,7 @@
      ]
     }
    ],
-   "prototype_s": 0.109,
+   "prototype_s": 0.083,
    "prototype": [
     {
      "items": [

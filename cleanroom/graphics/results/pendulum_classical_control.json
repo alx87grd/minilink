@@ -1,12 +1,12 @@
 {
  "script": "examples/pendulum_classical_control.py",
  "status": "ok",
- "wall_s": 11.2,
+ "wall_s": 9.8,
  "calls": [
   {
    "call": "00_plot_phase_plane",
    "kind": "plot",
-   "today_s": 0.044,
+   "today_s": 0.046,
    "today": [
     {
      "items": [
@@ -19,7 +19,7 @@
      ]
     }
    ],
-   "prototype_s": 0.037,
+   "prototype_s": 0.122,
    "prototype": [
     {
      "items": [
@@ -36,7 +36,7 @@
   {
    "call": "01_plot_pzmap",
    "kind": "plot",
-   "today_s": 0.243,
+   "today_s": 0.21,
    "today": [
     {
      "items": [
@@ -49,7 +49,7 @@
      ]
     }
    ],
-   "prototype_s": 0.049,
+   "prototype_s": 0.041,
    "prototype": [
     {
      "items": [
@@ -66,7 +66,7 @@
   {
    "call": "02_plot_bode",
    "kind": "plot",
-   "today_s": 0.178,
+   "today_s": 0.152,
    "today": [
     {
      "items": [
@@ -85,7 +85,7 @@
      ]
     }
    ],
-   "prototype_s": 0.139,
+   "prototype_s": 0.18,
    "prototype": [
     {
      "items": [
@@ -108,7 +108,7 @@
   {
    "call": "03_plot_step_response",
    "kind": "plot",
-   "today_s": 0.06,
+   "today_s": 0.044,
    "today": [
     {
      "items": [
@@ -127,7 +127,7 @@
      ]
     }
    ],
-   "prototype_s": 0.049,
+   "prototype_s": 0.044,
    "prototype": [
     {
      "items": [
@@ -144,7 +144,7 @@
   {
    "call": "04_plot_root_locus",
    "kind": "plot",
-   "today_s": 2.026,
+   "today_s": 1.454,
    "today": [
     {
      "items": [
@@ -187,7 +187,7 @@
      ]
     }
    ],
-   "prototype_s": 0.374,
+   "prototype_s": 0.2,
    "prototype": [
     {
      "items": [
@@ -234,7 +234,7 @@
   {
    "call": "05_plot_bode",
    "kind": "plot",
-   "today_s": 0.232,
+   "today_s": 0.224,
    "today": [
     {
      "items": [
@@ -253,7 +253,7 @@
      ]
     }
    ],
-   "prototype_s": 0.289,
+   "prototype_s": 0.292,
    "prototype": [
     {
      "items": [
@@ -294,7 +294,7 @@
   {
    "call": "07_plot_pzmap",
    "kind": "plot",
-   "today_s": 0.951,
+   "today_s": 0.628,
    "today": [
     {
      "items": [
@@ -313,7 +313,7 @@
      ]
     }
    ],
-   "prototype_s": 0.207,
+   "prototype_s": 0.128,
    "prototype": [
     {
      "items": [
@@ -336,7 +336,7 @@
   {
    "call": "08_plot_bode",
    "kind": "plot",
-   "today_s": 0.284,
+   "today_s": 0.237,
    "today": [
     {
      "items": [
@@ -355,7 +355,7 @@
      ]
     }
    ],
-   "prototype_s": 0.369,
+   "prototype_s": 0.315,
    "prototype": [
     {
      "items": [
@@ -378,7 +378,7 @@
   {
    "call": "09_plot_step_response",
    "kind": "plot",
-   "today_s": 0.118,
+   "today_s": 0.128,
    "today": [
     {
      "items": [
@@ -397,7 +397,7 @@
      ]
     }
    ],
-   "prototype_s": 0.103,
+   "prototype_s": 0.119,
    "prototype": [
     {
      "items": [
@@ -432,7 +432,7 @@
   {
    "call": "11_plot_trajectory",
    "kind": "plot",
-   "today_s": 0.116,
+   "today_s": 0.127,
    "today": [
     {
      "items": [
@@ -457,7 +457,7 @@
      ]
     }
    ],
-   "prototype_s": 0.122,
+   "prototype_s": 0.142,
    "prototype": [
     {
      "items": [
@@ -486,7 +486,7 @@
   {
    "call": "12_animate",
    "kind": "animation",
-   "today_s": 0.03,
+   "today_s": 0.045,
    "today": [
     {
      "frames": 180,
@@ -526,7 +526,7 @@
   {
    "call": "13_animate_modal",
    "kind": "animation",
-   "today_s": 0.023,
+   "today_s": 0.024,
    "today": [
     {
      "frames": 68,
@@ -559,7 +559,7 @@
      ]
     }
    ],
-   "prototype_s": 0.03,
+   "prototype_s": 0.059,
    "prototype": [
     {
      "frames": 68,
@@ -614,7 +614,7 @@
   {
    "call": "15_plot_region_of_attraction",
    "kind": "plot",
-   "today_s": 0.211,
+   "today_s": 0.262,
    "today": [
     {
      "items": [
@@ -639,7 +639,7 @@
      ]
     }
    ],
-   "prototype_s": 0.143,
+   "prototype_s": 0.184,
    "prototype": [
     {
      "items": [

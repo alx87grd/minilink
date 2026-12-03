@@ -75,8 +75,7 @@ def plot_items(fig):
                 items.append(("line", len(x), float(x.sum()), float(y.sum())))
         for c in ax.collections:
             if isinstance(c, QuadMesh):
-                a = np.asarray(c.get_array(), float)
-                items.append(("image", a.size, float(np.nansum(a)), 0.0))
+                items.append(("image", *drawn_sum(c)))
             elif type(c).__name__ == "ContourSet" or hasattr(c, "levels"):
                 for path in c.get_paths():
                     v = np.asarray(path.vertices, float)
@@ -94,9 +93,17 @@ def plot_items(fig):
                     ("field", len(c.U), float(np.sum(c.U)), float(np.sum(c.V)))
                 )
         for im in ax.images:
-            a = np.asarray(im.get_array(), float)
-            items.append(("image", a.size, float(np.nansum(a)), 0.0))
+            items.append(("image", *drawn_sum(im)))
     return items
+
+
+def drawn_sum(mappable):
+    """An image's cells as drawn: clipped to its colour scale."""
+    a = np.asarray(mappable.get_array(), float)
+    norm = mappable.norm
+    if norm.vmin is not None and norm.vmax is not None:
+        a = np.clip(a, norm.vmin, norm.vmax)
+    return a.size, float(np.nansum(a)), 0.0
 
 
 def match_items(mine, theirs):
@@ -151,13 +158,9 @@ def anim_fp(anim, fig, png):
     for name, k in (("first", frames[0]), ("last", frames[-1])):
         func(k, *getattr(anim, "_args", ()) or ())
         out[name] = scene_extent(ax)
-        meshes = [
-            np.asarray(c.get_array(), float)
-            for c in ax.collections
-            if type(c).__name__ == "QuadMesh"
-        ]
+        meshes = [c for c in ax.collections if type(c).__name__ == "QuadMesh"]
         if meshes:
-            out[name + "_image_sum"] = float(np.nansum(meshes[0]))
+            out[name + "_image_sum"] = drawn_sum(meshes[0])[1]
     fig.savefig(png, dpi=60)
     return out
 
@@ -228,6 +231,7 @@ def fingerprint(record, label, side, kind):
         if kind == "diagram":
             graph = r.figure if side == "prototype" else getattr(r, "figure", r)
             src = getattr(graph, "source", "")
+            png.with_suffix(".gv").write_text(src)
             lines = [ln.strip() for ln in src.splitlines() if ln.startswith("\t")]
             nodes = [
                 ln
@@ -241,6 +245,9 @@ def fingerprint(record, label, side, kind):
             renderer = getattr(r, "renderer", "")
             anim = getattr(r, "animation", None) if side == "today" else r.figure
             if renderer == "meshcat" or (side == "today" and anim is None):
+                if side == "today" and hasattr(r, "clip"):
+                    # Today's clip is built when it is shown or saved
+                    r.clip.built()
                 fps.append({"meshcat": True})
             else:
                 fig = anim._fig
@@ -313,6 +320,9 @@ def install():
     import meshcat.visualizer
 
     meshcat.visualizer.ViewerWindow = RecordingWindow
+    from minilink.graphical.animation.renderers import meshcat_renderer
+
+    meshcat_renderer.pipelined = lambda vis: vis
 
     import verbs as V
 
