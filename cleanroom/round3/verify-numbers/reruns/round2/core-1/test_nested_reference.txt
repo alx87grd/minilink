@@ -1,0 +1,6 @@
+compile(flatten=False): 100 calls of ev.f -> {'DiagramSystem.f': 100, 'get_local_input': 200}
+compile(flatten=True): 100 calls of ev.f -> {'DiagramSystem.f': 0, 'get_local_input': 0}
+outer.compute_trajectory(tf=1, dt=0.01, rk4): {'DiagramSystem.f': 400, 'get_local_input': 800}
+compile(flatten=False): 2 000 ev.f calls, median of 5: 51.0 ms
+compile(flatten=True): 2 000 ev.f calls, median of 5: 31.3 ms
+exit 0 (1 s)

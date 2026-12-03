@@ -1,0 +1,5 @@
+1. f ignores x_bar: final angle 6.1316 rad (pi = 3.1416)
+2. StateSpace(A, B, C, D) vs LTISystem: byte-identical x: True
+3. Linearized(StateSpace) vs LinearizedSystem: byte-identical x: True; final angle 3.141593
+4. SingleMass on the merged base: byte-identical x: True
+exit 0 (2 s)

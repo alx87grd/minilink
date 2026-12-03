@@ -1,0 +1,12 @@
+area           today          hard        middle         light
+core           11219   2070-3170     2950-4500     7000-8000  
+simulation      2072           430           680          1400
+trajopt         7665          1876          2476          5820
+planners        6079          1394          2375          5365
+control         4217          1147          1900          3860
+graphics        7306          1350          1750          6500
+six areas      38558   8267-9367    12131-13681   29945-30945 
+outside run    11843   (held constant)
+library        50401  20110-21210   23974-25524   41788-42788 
+share of the six areas: 21%-24%, 31%-35%, 78%-80%
+planners per module (code): {'value iteration': (374, 650, 1690), 'LQR planner': (69, 105, 175), 'search': (190, 470, 1120), 'MPPI': (214, 280, 360), 'MPC block': (167, 270, 430), 'learning': (380, 600, 1590)} totals [1394, 2375, 5365]

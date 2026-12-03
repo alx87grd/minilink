@@ -1,0 +1,8 @@
+1. Boat2D   child f equal to today's, 50 draws: byte-identical True, worst 0.0e+00
+1. Plane3D  child f equal to today's, 50 draws: byte-identical True, worst 0.0e+00
+1. jx.Boat  child f equal to today's, 50 draws: byte-identical True, worst 0.0e+00
+1. jx.Door  child f equal to today's, 50 draws: byte-identical True, worst 0.0e+00
+1. jx.Gate  child f equal to today's, 50 draws: byte-identical True, worst 0.0e+00
+2. Pendulum with q̇ = I v: byte-identical to today's f on 50 draws: True
+3. the child class: 13 code lines (today's GeneralizedMechanicalSystem: 231 physical)
+exit 0 (1 s)

@@ -1,0 +1,3 @@
+/home/user/cleanroom-wt/r3-verify-numbers/minilink/dynamics/catalog/vehicles/tires.py:308: RuntimeWarning: invalid value encountered in divide
+  phi = guarded_norm(xp.stack([Fx, Fy]), axis=0) / (mu * Fz)
+scipy        energy drift 1.08e-14  momentum 8.24e-12  test passes: True  wall 31.5 s

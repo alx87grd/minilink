@@ -1,0 +1,70 @@
+{
+ "tolerance": "converged J within 1e-5 relative (the same trapezoidal scheme); at the script's 100 iterations J within 10 % (both stop unconverged); closed-loop x(8 s) within 0.05 rad of the upright",
+ "rows": [
+  [
+   "J (maxiter 500, converged)",
+   9.973474095161436,
+   9.973487091783726
+  ],
+  [
+   "success (maxiter 500)",
+   true,
+   true
+  ],
+  [
+   "J",
+   11.554679126160103,
+   12.197812205936113
+  ],
+  [
+   "success",
+   false,
+   false
+  ],
+  [
+   "n_iterations",
+   100,
+   100
+  ],
+  [
+   "max defect",
+   0.002742102169436045,
+   0.0015774657777528572
+  ],
+  [
+   "x(tf) of the plan",
+   [
+    0.0,
+    3.141592653589793,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    3.141592653589793,
+    0.0,
+    0.0
+   ]
+  ],
+  [
+   "closed loop x(8 s)",
+   [
+    0.9153997919857555,
+    3.1485926614069255,
+    0.09199726113226382,
+    -0.002794254393489881
+   ],
+   [
+    0.8801475949465086,
+    3.148770251242529,
+    0.09021467811122466,
+    -0.00321464665473413
+   ]
+  ],
+  [
+   "wall time [s]",
+   4.071376924000106,
+   12.218166870000005
+  ]
+ ]
+}

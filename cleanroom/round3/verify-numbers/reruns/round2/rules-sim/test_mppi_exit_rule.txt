@@ -1,0 +1,4 @@
+X: BoxSet [-inf -inf -inf] [inf inf inf]
+U: BoxInputSet [ 0.   -0.52] [5.   0.52]
+X is the whole space: True
+exit 0 (0 s)

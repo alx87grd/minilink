@@ -1,0 +1,51 @@
+{
+ "tolerance": "byte-identical expected where both integrate the cost beside the state (the same core rollout); the rectangle-rule row (the first design) within 1e-3 relative",
+ "rows": [
+  [
+   "J before",
+   1.3277286321380617,
+   1.3277286321380617
+  ],
+  [
+   "J before, the rectangle rule (design.md)",
+   1.3277711009128776,
+   null
+  ],
+  [
+   "dJ/dKp, dJ/dKi, dJ/dKd",
+   [
+    -0.25356543625992495,
+    -0.6322473704623867,
+    -0.023906166902734456
+   ],
+   [
+    -0.25356543625992495,
+    -0.6322473704623867,
+    -0.023906166902734456
+   ]
+  ],
+  [
+   "tuned Kp, Ki, Kd",
+   [
+    0.023362327387055456,
+    12.236086036532182,
+    2.4671557339939465
+   ],
+   [
+    0.023362327387051435,
+    12.236086036532177,
+    2.4671557339939456
+   ]
+  ],
+  [
+   "J tuned",
+   0.14709894417525746,
+   0.14709894417525748
+  ],
+  [
+   "optimizer wall time [s]",
+   1.7483421470001304,
+   1.4491113630001564
+  ]
+ ]
+}

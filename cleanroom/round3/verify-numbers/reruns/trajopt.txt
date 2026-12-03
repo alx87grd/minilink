@@ -52,3 +52,13 @@ nominal TrajOpt_tracked J, rectangle rule at 0.01 s (design.md)  prototype      
     100 starts RRT E[J] on today's draws  prototype                          88.4587   today                          87.7228
 100 starts TrajOpt E[J] on today's draws  prototype                          73.6475   today                          73.4848
 100 starts TrajOpt_tracked E[J] on today's draws  prototype                          38.0846   today                          38.0847
+
+=== racecar_dynamic_mpc ===  tolerance: a different loop (a receding horizon written out vs the MPC block): path length and mean speed within 10 %
+                    x, y, heading at 8 s  prototype        [-1.7476 -1.9699 12.1129]   today        [-0.0987 -2.3321 12.7137]
+                  path length driven [m]  prototype                          27.3099   today                          28.6106
+                        mean speed [m/s]  prototype                          3.37926   today                          3.54261
+           state cost on the 0.1 s ticks  prototype                          181.708   today                          152.105
+               solves flagged infeasible  prototype                               80   today                             None
+                     mean solve time [s]  prototype                         0.354298   today                             None
+                wall time of the run [s]  prototype                          30.5657   today                           28.904
+exit 0

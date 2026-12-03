@@ -1,0 +1,5 @@
+pendulum, u = 0.5    today    1.79 s   prototype   0.01 s   largest difference 5.7e-05 (relative, floor 1)
+/home/user/cleanroom-wt/r3-verify-numbers/minilink/dynamics/catalog/vehicles/tires.py:308: RuntimeWarning: invalid value encountered in divide
+  phi = guarded_norm(xp.stack([Fx, Fy]), axis=0) / (mu * Fz)
+3-D car, u = 0       today   31.17 s   prototype   0.03 s   largest difference 1.1e-04 (relative, floor 1)
+exit 0 (33 s)
