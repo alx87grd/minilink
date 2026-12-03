@@ -1,0 +1,3 @@
+pendulum, u = 0.5    today    2.60 s   prototype   0.01 s   largest difference 5.7e-05 (relative, floor 1)
+  phi = guarded_norm(xp.stack([Fx, Fy]), axis=0) / (mu * Fz)
+3-D car, u = 0       today   48.05 s   prototype   0.04 s   largest difference 1.1e-04 (relative, floor 1)

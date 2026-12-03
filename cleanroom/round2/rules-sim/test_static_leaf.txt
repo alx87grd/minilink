@@ -1,0 +1,4 @@
+today: x (0, 201) signals {'y': (1, 201)}
+prototype n = 0 branch with record=('y',): AttributeError 'StaticEvaluator' object has no attribute 'record_layout'
+prototype n = 0 branch, default record: x (0, 201) signals {}
+the fold's record equals today's: True ['y']

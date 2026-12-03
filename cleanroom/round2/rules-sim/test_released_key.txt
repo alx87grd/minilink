@@ -1,0 +1,2 @@
+today      keys released: u = [-0.  0.  0.  0.]   after 5 s: altitude   0.40 m (from 20.00), speed 17.98 m/s (from 16.97)
+prototype  keys released: u = [198.1   0.    0.    0. ]   after 5 s: altitude  20.01 m (from 20.00), speed 16.94 m/s (from 16.97)
