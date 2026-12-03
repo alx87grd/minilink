@@ -1,0 +1,62 @@
+[
+ {
+  "kind": "parameter",
+  "case": "FloatingSingleMass = SingleMass(k=0)",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "parameter",
+  "case": "FloatingTwoMass = TwoMass with k1 = 0",
+  "max_df": 3.6348739452713974,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "parameter",
+  "case": "FloatingThreeMass = ThreeMass with k1 = 0",
+  "max_df": 6.655203781968425,
+  "max_dh": 4.330615117817877
+ },
+ {
+  "kind": "parameter",
+  "case": "UdeSRacecar = KinematicBicycle on its numbers",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "parameter",
+  "case": "Boat2DWithCurrent at zero current = Boat2D",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "input",
+  "case": "Acrobot(u) = DoublePendulum([0, u])",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "input",
+  "case": "UnderactuatedRotatingCartPole(u) = RotatingCartPole([u, 0])",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "input",
+  "case": "Drone2DWithSideThruster(u, 0) = Drone2D(u)",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "port",
+  "case": "NoisyPendulum at d = n = 0 = Pendulum",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ },
+ {
+  "kind": "port",
+  "case": "NoisyCartPole at d = n = 0 = CartPole",
+  "max_df": 0.0,
+  "max_dh": 0.0
+ }
+]

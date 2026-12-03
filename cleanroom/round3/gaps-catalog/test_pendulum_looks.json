@@ -1,0 +1,23 @@
+{
+ "gaps": {
+  "CartPole glyphs:force[0] Line": 0.2223120470444929,
+  "CartPole static:body[0] Box": 0.0,
+  "CartPole static:body[1] Circle": 0.0,
+  "CartPole static:body[2] Circle": 0.0,
+  "CartPole static:pole[0] Circle": 0.0,
+  "CartPole static:pole[1] Cylinder": 0.0,
+  "CartPole static:pole[2] Circle": 0.0,
+  "CartPole static:world[0] Line": 0.0,
+  "Pendulum glyphs:link[0] Line": 2.7755575615628914e-17,
+  "Pendulum static:link[0] Cylinder": 0.0,
+  "Pendulum static:link[1] Circle": 0.0,
+  "Pendulum static:link[2] Circle": 0.0,
+  "Pendulum static:world[0] Circle": 0.0
+ },
+ "lines": {
+  "prototype helpers": 19,
+  "prototype looks": 37,
+  "today pendulum/cartpole.py": 66,
+  "today pendulum/pendulum.py": 32
+ }
+}
