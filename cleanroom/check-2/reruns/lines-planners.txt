@@ -1,0 +1,26 @@
+set                                              files  physical    code   strip
+P:proto                                              5      1393     986     986
+P:proto value_iteration                              1       524     374     374
+P:proto lqr                                          1       102      69      69
+P:proto rrt                                          1       239     167     167
+P:proto mppi                                         1       292     214     214
+P:proto mpc                                          1       236     162     162
+P:today area                                        37     10666    6079    6079
+P:today VI (7 files)                                 7      3340    1950    1950
+P:today lqr.py                                       1       409     217     217
+P:today search                                      11      2371    1397    1397
+P:today mppi                                         1       666     396     396
+P:today mpc                                          3       948     511     511
+P:today learning                                    13      2931    1608    1608
+P:today environment                                  1       464     254     254
+P:today dp_jax                                       1       449     274     274
+P:today progress                                     1       188     101     101
+P:today approximation                                1       199     101     101
+P:today plotting(dp)                                 1       516     369     369
+P:today rrt_star                                     1       484     324     324
+P:today steering                                     1       192      95      95
+P:today dubins                                       1       115      64      64
+P:today live_plot(search)                            1       132      59      59
+P:today plotting(search)                             1       400     256     256
+P:today tabular                                      1       601     314     314
+P:today reinforce+ac                                 2       246     129     129
