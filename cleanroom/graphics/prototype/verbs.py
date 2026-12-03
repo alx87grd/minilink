@@ -7,7 +7,6 @@ so the harness can put them on the script's path.
 """
 
 import numpy as np
-
 from minigfx import animation, diagram, fields, linear, phase_plane, signals
 from minigfx.figures import axes_of, finish
 
@@ -166,7 +165,7 @@ def animate_modal(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, mode="all"
                   method="auto", eps=1e-6, amplitude=1.0, tf=None, n_samples=2001, speed=3.0,
                   is_3d=False, renderer="matplotlib", show=True):
     """Each mode ``x(t) = x̄ + Re{v e^{λt}}`` played on the system's own skin."""
-    from minilink.analysis.modal import mode_horizon, modal_analysis, operating_point
+    from minilink.analysis.modal import modal_analysis, mode_horizon, operating_point
     from minilink.core.trajectory import Trajectory
 
     x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)

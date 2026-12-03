@@ -40,7 +40,11 @@ def add_diagram(graph, sys, *, prefix, expand):
 
     # The wires: {target: {port: (source, port)}}
     for target, ports in sys.connections.items():
-        for target_port, (source, source_port) in ports.items():
+        for target_port, wire in ports.items():
+            if wire is None:
+                # An input left open
+                continue
+            source, source_port = wire
             tail = endpoint(sys, prefix, source, source_port, "o", expand)
             head = endpoint(sys, prefix, target, target_port, "i", expand)
             graph.edge(tail, head, label=source_port if source not in BOUNDARY else "")
