@@ -49,24 +49,35 @@ def hosted(diagram):
     return proto
 
 
-plant = CartPole()
-loops = {
-    "lqr(CartPole) @ CartPole": lqr(plant, np.eye(4), np.eye(1), x_bar=np.zeros(4), u_bar=np.zeros(1)) @ plant,
-    "PID @ Pendulum": PID(Kp=10.0, Kd=2.0) @ Pendulum(),
-}
-for name, loop in loops.items():
-    x = np.array(loop.x0, dtype=float) + 0.1
-    u = np.array(loop.u_nominal, dtype=float)
-    today = loop.compile(backend="numpy")
-    a = compile_system(adopt(loop), backend="numpy")
-    row = {"today": median_call(today.f, x, u), "core A": median_call(a.f, x, u)}
-    try:
-        b = mc.compile_system(hosted(loop), backend="numpy")
-        row["core B"] = median_call(b.f, x, u)
-        agree_b = np.abs(b.f(x, u, 0.0) - today.f(x, u, 0.0)).max()
-    except Exception as error:  # noqa: BLE001
-        row["core B"] = float("nan")
-        agree_b = f"{type(error).__name__}: {error}"
-    agree_a = np.abs(a.f(x, u, 0.0) - today.f(x, u, 0.0)).max()
-    print(f"{name:26s} " + "  ".join(f"{k} {v:6.1f} us" for k, v in row.items())
-          + f"   |f_A - f_today| {agree_a:.1e}  |f_B - f_today| {agree_b}")
+def main():
+    plant = CartPole()
+    loops = {
+        "lqr(CartPole) @ CartPole": lqr(
+            plant, np.eye(4), np.eye(1), x_bar=np.zeros(4), u_bar=np.zeros(1)
+        )
+        @ plant,
+        "PID @ Pendulum": PID(Kp=10.0, Kd=2.0) @ Pendulum(),
+    }
+    for name, loop in loops.items():
+        x = np.array(loop.x0, dtype=float) + 0.1
+        u = np.array(loop.u_nominal, dtype=float)
+        today = loop.compile(backend="numpy")
+        a = compile_system(adopt(loop), backend="numpy")
+        row = {"today": median_call(today.f, x, u), "core A": median_call(a.f, x, u)}
+        try:
+            b = mc.compile_system(hosted(loop), backend="numpy")
+            row["core B"] = median_call(b.f, x, u)
+            agree_b = np.abs(b.f(x, u, 0.0) - today.f(x, u, 0.0)).max()
+        except Exception as error:  # noqa: BLE001
+            row["core B"] = float("nan")
+            agree_b = f"{type(error).__name__}: {error}"
+        agree_a = np.abs(a.f(x, u, 0.0) - today.f(x, u, 0.0)).max()
+        print(
+            f"{name:26s} "
+            + "  ".join(f"{k} {v:6.1f} us" for k, v in row.items())
+            + f"   |f_A - f_today| {agree_a:.1e}  |f_B - f_today| {agree_b}"
+        )
+
+
+if __name__ == "__main__":
+    main()

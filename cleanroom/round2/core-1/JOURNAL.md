@@ -11,6 +11,11 @@ Single agent (the maintainer asked for one agent to spare token limits).
   (teaching, workbench, jaxnet, tutorials, tests), tests on the prototypes.
 
 ## Decisions taken during the run
+- One agent for the whole batch (the maintainer's request).
+- Tests on the round-1 prototypes through their own harnesses (core A's `adopt`/`Foreign`,
+  core B's `Hosted`), never on new prototypes.
+- jaxnet's FEM trawl (femnet_tow) not run: the prototype gap (a clocked continuous leaf stepped
+  by Euler) is read from core A's `compile.py` `tick`, not measured.
 - Item 3 (sampled loop): jaxnet hand-builds `SampledSystem(plant, h, substeps=100, kind="plant")`
   in a hand-wired SampledDiagramSystem (tests/test_solvers.py), because today refuses the bare
   plant there. Core A's prototype runs the case with no kind and no wrapper: net positions equal
@@ -30,6 +35,10 @@ Single agent (the maintainer asked for one agent to spare token limits).
   Ruling 2026-11-29 (one dict at every path) and 2026-12-01 (assignment declares numbers).
   jaxnet's NetStep `self.params = net.params` expects sharing, today copies.
 
+- Item 5: the core-vision decision on the stage cost (R142, 2026-10-27) fixes the math, not
+  the place. Caller-side augmentation on core B: J to 6.5e-16 relative, one extra signal pass
+  per RK4 stage (test_running_cost). Core B's own prototype puts it in core (`cost_rate=`).
+- Report returned in the result (report_markdown).
+
 ## Next
-- Item 5 (running cost): history (R142, e8d9f52ce), test caller-side and block forms vs today.
-- Then the report.
+- Nothing: done.
