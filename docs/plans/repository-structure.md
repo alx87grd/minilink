@@ -33,6 +33,42 @@ own CI runs every notebook (`tests/run_notebooks.py`: one job per course on ever
 notebook each night); the cost of leaving the library's CI is that a rename here no longer
 fails on a course notebook.
 
+**The proposed topic folders** (the maintainer agreed to the idea on 2026-12-03; **not
+applied**: it waits for the full set of examples, and nothing moves before his go). Since the
+scripts moved out of minilink (2026-12-02) the repository holds 18 topic folders, seven of
+them with three files or fewer. The proposal keeps one layer and fewer, broader folders:
+
+| Folder | Holds | Takes in |
+| --- | --- | --- |
+| `python/` | NumPy, Matplotlib and JAX basics | as is |
+| `dynamics/` | modelling and simulation | `driving/`'s two 3-D car scripts |
+| `control/` | classical and state-space control, digital control | `discrete_time/`, `hybrid_systems/` |
+| `nonlinear_control/` | computed torque, sliding mode, path-tracking laws, safety filters | `non_linear/`, `driving/`'s four path-tracking scripts |
+| `robotics/` | manipulator kinematics and control; the serial chain | `robotic/` |
+| `optimal_control/` | LQR, trajectory optimization, optimization basics, auto-tuning | `trajectory_optimization/`, `optimization/`, `auto_tuning/`'s two PID scripts |
+| `mpc/` | MPC and MPPI | `auto_tuning/mpc_autotuning.py` |
+| `dynamic_programming/` | Bellman, value iteration, policy evaluation | as is |
+| `planning/` | RRT and search | `rrt/` |
+| `reinforcement_learning/` | tabular and deep RL, Gymnasium | the three `_sb3` notebooks of `stablebaseline_bridge/`, back at its top level |
+| `learning/` | function fitting, identification, imitation | `machine_learning/`, `system_identification/` |
+
+- **Two folders are planned, each created with its first file:** `estimation/` (a file whose
+  subject is the estimate itself; the LQG scripts are controllers and stay in `control/`), and
+  `case_studies/` (one problem, several methods side by side, the fair comparison of ROADMAP
+  §5; the two comparison notebooks of today stay where they are).
+- **A folder is a textbook chapter:** created when it has three files, split when it passes
+  about fifteen. A course or a set of labs is a list (`courses/<name>.md`), never a folder.
+- **No file is renamed by the move.** It touches the GRO860 list, `tests/notebooks.json` and
+  `tests/scripts.json`, the README's folder table and the moved notebooks' Colab badges.
+- **Why it holds for what is coming:** the RL follow-ups, identification and imitation, the
+  RRT faces and the safety filter each have a folder; the serial chain and the GMC714 arm labs
+  are why `robotics/` stays a folder, and the growth of MPC why `mpc/` stays beside
+  `optimal_control/`.
+- **Open:** `learning/` or `machine_learning/` (`sgd_line.ipynb`, on the GRO860 list, sits in
+  `machine_learning/`); `custom_one_link_arm.py` in `robotics/` or `dynamics/`; the three
+  auto-tuning scripts together or split as above; scripts beside notebooks (proposed) or
+  apart; one word order for the names; which scripts become notebooks.
+
 ## 2. What is left of the move
 
 All at once, after the fall term:

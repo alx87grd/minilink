@@ -793,11 +793,13 @@ terms; the v1.0 rows after two cohorts.
   not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
   or moved (the row below).
 - [ ] **The teaching repository's folders and names** **[ask — student-facing]**, once the
-  triage of minilink's demos is finished: the topic folders (three hold one chapter: `mpc/`,
-  `trajectory_optimization/`, `optimal_control/`; six hold scripts only), whether a second
-  layer is needed, scripts beside notebooks or apart, one word order for the names (plant
-  first or method first), and which scripts become notebooks. Nothing is renamed before the
-  review. Done when the tree is ruled and the teaching README's folder table matches it.
+  triage of minilink's demos is finished and the full set of examples is known. The proposal
+  the maintainer agreed to in idea (2026-12-03) is one layer of eleven topic folders, two more
+  planned ([repository-structure.md](repository-structure.md) §1, with its move table and its
+  open points); it is **not applied**, and nothing is moved or renamed before his go. Still
+  open: one word order for the names (plant first or method first), and which scripts become
+  notebooks. Done when the tree is ruled and applied, and the teaching README's folder table
+  matches it.
 - [ ] **The teaching repository's switch** (K6) **[maintainer]**, after the fall term, once
   `dev` is merged into `main` and `0.4.0` tagged: every notebook's install cell and
   `requirements.txt` pinned on `0.4.0`, the citing documents updated (the GRO860 notes and
