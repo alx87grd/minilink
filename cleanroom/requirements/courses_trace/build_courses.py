@@ -294,6 +294,10 @@ def render_md(data) -> str:
     w("")
     w("## The set at a glance")
     w("")
+    w("Wall times are one run each, two notebooks at a time, beside another agent's jobs on "
+      "the same four cores: read them as orders of magnitude. No notebook came near the "
+      "20-minute limit.")
+    w("")
     w("| Course | Notebook | Mode | Ran to the end | Wall time, plain [s] | Traced [s] | "
       "Calls into minilink (sites) | minilink modules whose functions ran |")
     w("| --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -308,6 +312,23 @@ def render_md(data) -> str:
           f"{len(s['calls']) if s['mode'] == 'traced' else len(s['static']['calls'])}"
           f"{'' if s['mode'] == 'traced' else ' (static)'} | "
           f"{n_exec if s['mode'] == 'traced' else '—'} |")
+    w("")
+    w("**Per package, in one table** (details in \"Per library package\" below): the "
+      "function-body statements the 17 traced notebooks run, out of the package's, and how "
+      "many of its modules have a function that ran.")
+    w("")
+    w("| Package | Function-body statements run | Modules with a function run | "
+      "Modules imported only | Modules never imported |")
+    w("| --- | --- | --- | --- | --- |")
+    for pkg, info in packages.items():
+        mods = info["modules"].values()
+        bex = sum(m["body_executed"] for m in mods)
+        bst = sum(m["body_statements"] for m in mods)
+        ran = sum(1 for m in mods if m["body_executed"] > 0)
+        imp = sum(1 for m in mods if m["executed"] > 0 and m["body_executed"] == 0
+                  and m["body_statements"] > 0)
+        never = sum(1 for m in mods if m["executed"] == 0)
+        w(f"| `{pkg}` | {bex}/{bst} | {ran}/{len(info['modules'])} | {imp} | {never} |")
     w("")
     render_options(w, scripts)
     # Plants and blocks across the set
@@ -453,10 +474,9 @@ def render_script(w, s):
                 for k in explicit:
                     v = next((a[k] for a in c["argsets"] if k in a), None)
                     if v is None and k not in (c["argsets"][0] if c["argsets"] else {}):
-                        # a **kwargs entry
-                        kw = next((a.get("kwargs") for a in c["argsets"]
-                                   if isinstance(a.get("kwargs"), dict)), {}) or {}
-                        v = kw.get(k)
+                        # a **kwargs entry: the dict-valued argument that holds the name
+                        v = next((d[k] for a in c["argsets"] for d in a.values()
+                                  if isinstance(d, dict) and k in d), None)
                     vals.append(f"{k}={fmt(v)}")
                     if len(c["argsets"]) > 1:
                         distinct = []

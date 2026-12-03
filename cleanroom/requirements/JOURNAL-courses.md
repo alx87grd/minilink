@@ -20,9 +20,12 @@
 - courses.json / courses.md built from `traced2` (plain wall times pending); coverage split
   into function-body lines and import-time lines.
 
+- Plain runs done (all 17 to the end; gymnasium_interface with its SB3 cells failed as
+  designed); courses.json / courses.md rebuilt with plain wall times and the per-package table.
+
 ## Next
 
-- Plain runs under way (scratchpad `plain/`); then rebuild with them.
+- (done) Plain runs; rebuilt with them.
 - `build_courses.py traced2 plain static` → courses.json / courses.md and
   `courses_trace/executed_lines.json` (line numbers, union and per notebook).
 - Write context.md (syllabus from the notebooks' markdown and the traces; teaching rest;

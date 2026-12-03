@@ -8,28 +8,74 @@ The 20 notebooks on the two course lists of the teaching repository (`courses/gr
 
 ## The set at a glance
 
+Wall times are one run each, two notebooks at a time, beside another agent's jobs on the same four cores: read them as orders of magnitude. No notebook came near the 20-minute limit.
+
 | Course | Notebook | Mode | Ran to the end | Wall time, plain [s] | Traced [s] | Calls into minilink (sites) | minilink modules whose functions ran |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | GRO501 | `control/numpy_state_space.ipynb` | traced | completed | 1.8 | 2.12 | 17 | 31 |
 | GRO501 | `control/cartpole_static_controller.ipynb` | traced | completed | 0.83 | 1.14 | 15 | 52 |
 | GRO501 | `control/cartpole_dynamic_controller.ipynb` | traced | completed | 4.13 | 3.86 | 35 | 57 |
-| GRO501 | `optimal_control/racecar_toward_mpc.ipynb` | traced | completed | — | 246.66 | 101 | 104 |
+| GRO501 | `optimal_control/racecar_toward_mpc.ipynb` | traced | completed | 122.6 | 246.66 | 101 | 104 |
 | GRO501 | `control/siso_transfer_function_analysis.ipynb` | traced | completed | 7.21 | 5.47 | 14 | 41 |
 | GRO501 | `dynamics/ode_simulation.ipynb` | traced | completed | 0.76 | 0.86 | 23 | 50 |
 | GRO860 | `reinforcement_learning/drone_ppo.ipynb` | traced | completed | 19.88 | 21.75 | 29 | 75 |
-| GRO860 | `dynamic_programming/pendulum_value_iteration.ipynb` | traced | completed | — | 170.66 | 16 | 66 |
-| GRO860 | `dynamic_programming/grid_world_dynamic_programming.ipynb` | traced | completed | — | 34.26 | 15 | 51 |
-| GRO860 | `dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb` | traced | completed | — | 146.74 | 25 | 75 |
-| GRO860 | `optimal_control/cartpole_lqr.ipynb` | traced | completed | — | 122.1 | 48 | 83 |
-| GRO860 | `dynamic_programming/double_integrator_minimum_time.ipynb` | traced | completed | — | 12.12 | 23 | 51 |
-| GRO860 | `dynamic_programming/double_integrator_policy_evaluation.ipynb` | traced | completed | — | 9.77 | 30 | 53 |
-| GRO860 | `machine_learning/sgd_line.ipynb` | traced | completed | — | 0.03 | 0 | 0 |
-| GRO860 | `dynamic_programming/pendulum_cost_to_go_approximation.ipynb` | traced | completed | — | 106.28 | 30 | 40 |
-| GRO860 | `reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_rl.ipynb` | traced | completed | — | 115.98 | 39 | 90 |
-| GRO860 | `reinforcement_learning/gymnasium_interface.ipynb` | traced | completed with failed cells | — | 15.44 | 27 | 70 |
+| GRO860 | `dynamic_programming/pendulum_value_iteration.ipynb` | traced | completed | 102.17 | 170.66 | 16 | 66 |
+| GRO860 | `dynamic_programming/grid_world_dynamic_programming.ipynb` | traced | completed | 18.39 | 34.26 | 15 | 51 |
+| GRO860 | `dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb` | traced | completed | 85.03 | 146.74 | 25 | 75 |
+| GRO860 | `optimal_control/cartpole_lqr.ipynb` | traced | completed | 30.56 | 122.1 | 48 | 83 |
+| GRO860 | `dynamic_programming/double_integrator_minimum_time.ipynb` | traced | completed | 9.5 | 12.12 | 23 | 51 |
+| GRO860 | `dynamic_programming/double_integrator_policy_evaluation.ipynb` | traced | completed | 7.4 | 9.77 | 30 | 53 |
+| GRO860 | `machine_learning/sgd_line.ipynb` | traced | completed | 0.03 | 0.03 | 0 | 0 |
+| GRO860 | `dynamic_programming/pendulum_cost_to_go_approximation.ipynb` | traced | completed | 65.64 | 106.28 | 30 | 40 |
+| GRO860 | `reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_rl.ipynb` | traced | completed | 74.79 | 115.98 | 39 | 90 |
+| GRO860 | `reinforcement_learning/gymnasium_interface.ipynb` | traced | completed with failed cells | 14.81 | 15.44 | 27 | 70 |
 | GRO860 | `reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3.ipynb` | static (Stable-Baselines3 not installed) | not run | — | — | 16 (static) | — |
 | GRO860 | `reinforcement_learning/stablebaseline_bridge/drone_ppo_sb3.ipynb` | static (Stable-Baselines3 not installed) | not run | — | — | 28 (static) | — |
 | GRO860 | `reinforcement_learning/stablebaseline_bridge/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb` | static (Stable-Baselines3 not installed) | not run | — | — | 16 (static) | — |
+
+**Per package, in one table** (details in "Per library package" below): the function-body statements the 17 traced notebooks run, out of the package's, and how many of its modules have a function that ran.
+
+| Package | Function-body statements run | Modules with a function run | Modules imported only | Modules never imported |
+| --- | --- | --- | --- | --- |
+| `minilink` | 0/0 | 0/1 | 0 | 0 |
+| `minilink.analysis` | 635/1016 | 7/13 | 0 | 5 |
+| `minilink.blocks` | 145/349 | 5/9 | 0 | 3 |
+| `minilink.catalog` | 0/0 | 0/1 | 0 | 0 |
+| `minilink.control` | 371/1107 | 4/10 | 0 | 5 |
+| `minilink.core` | 1845/3130 | 22/27 | 0 | 3 |
+| `minilink.core.compile` | 858/1466 | 9/11 | 1 | 1 |
+| `minilink.core.discrete` | 227/405 | 4/4 | 0 | 0 |
+| `minilink.core.facades` | 120/292 | 3/4 | 1 | 0 |
+| `minilink.core.geometry` | 106/166 | 2/2 | 0 | 0 |
+| `minilink.dynamics` | 0/0 | 0/3 | 0 | 2 |
+| `minilink.dynamics.abstraction` | 121/434 | 2/4 | 1 | 1 |
+| `minilink.dynamics.catalog` | 726/3769 | 11/32 | 9 | 7 |
+| `minilink.estimation` | 62/106 | 2/3 | 0 | 0 |
+| `minilink.experimental` | 0/1129 | 0/13 | 0 | 13 |
+| `minilink.graphical` | 218/456 | 5/14 | 0 | 3 |
+| `minilink.graphical.animation` | 371/2018 | 9/15 | 3 | 3 |
+| `minilink.graphical.catalog` | 359/820 | 3/5 | 0 | 2 |
+| `minilink.graphical.common` | 49/198 | 6/7 | 0 | 0 |
+| `minilink.graphical.control` | 17/18 | 1/1 | 0 | 0 |
+| `minilink.graphical.diagrams` | 186/231 | 3/3 | 0 | 0 |
+| `minilink.graphical.figure_renderers` | 131/290 | 1/2 | 0 | 1 |
+| `minilink.graphical.phase_plane` | 90/125 | 1/1 | 0 | 0 |
+| `minilink.graphical.signals` | 154/366 | 2/4 | 0 | 2 |
+| `minilink.interfaces` | 83/128 | 1/2 | 0 | 0 |
+| `minilink.learning` | 0/0 | 0/2 | 0 | 0 |
+| `minilink.learning.reinforcement_learning` | 346/793 | 6/11 | 4 | 0 |
+| `minilink.optimization` | 106/301 | 2/5 | 0 | 2 |
+| `minilink.optimization.evaluators` | 157/268 | 3/4 | 0 | 1 |
+| `minilink.optimization.optimizers` | 58/238 | 3/4 | 0 | 1 |
+| `minilink.planning` | 1077/2113 | 12/17 | 0 | 3 |
+| `minilink.planning.dynamic_programming` | 537/1096 | 6/8 | 0 | 2 |
+| `minilink.planning.search` | 0/760 | 0/10 | 0 | 10 |
+| `minilink.planning.spatial` | 235/395 | 7/8 | 1 | 0 |
+| `minilink.planning.trajectory_optimization` | 806/1386 | 7/11 | 0 | 3 |
+| `minilink.simulation` | 173/402 | 4/10 | 1 | 4 |
+| `minilink.simulation.discrete` | 0/35 | 0/1 | 0 | 1 |
+| `minilink.simulation.realtime` | 0/500 | 0/4 | 0 | 4 |
+| `minilink.simulation.solvers` | 69/159 | 4/4 | 0 | 0 |
 
 ## String options the set's calls took
 
@@ -1086,7 +1132,7 @@ Imported only (no function ran): `minilink`, `analysis`, `blocks`, `blocks.routi
 
 ### `optimal_control/racecar_toward_mpc.ipynb` (GRO501)
 
-Ran to the end: **yes**. Wall time None s plain, 246.66 s traced; 36 code cells.
+Ran to the end: **yes**. Wall time 122.6 s plain, 246.66 s traced; 36 code cells.
 
 Imports: minilink.Demux, minilink.DiagramSystem, minilink.PID, minilink.PlanningProblem, minilink.QuadraticCost, minilink.TrajectoryOptimizationPlanner, minilink.UdeSRacecar, minilink.UdeSRacecarDyn, minilink.control.ModelPredictiveController, minilink.graphical.catalog.racecar_skin.racecar_skin_2d, minilink.graphical.catalog.racecar_skin.racecar_skin_3d, minilink.planning.MPPIPlanner, minilink.planning.ReferenceTrack, minilink.planning.Scene, minilink.planning.Sphere, minilink.planning.circuit_waypoints, minilink.planning.from_waypoints, minilink.planning.mount, minilink.planning.point_probe, minilink.planning.quadratic_excess, minilink.planning.quadratic_hinge, minilink.planning.spatial.plotting.plot_cost_field, minilink.planning.trajectory_optimization.mpc.mpc_animation_overlays, minilink.planning.trajectory_optimization.mpc.plant_run.
 
@@ -1309,7 +1355,7 @@ Imports: minilink.CostFunction, minilink.Drone2D, minilink.Gaussian, minilink.Pl
 | 80 | `minilink.planning.problems.PlanningProblem.__init__` | PlanningProblem | 1 | sys=NormalizedDrone2D, cost=HoverCost, horizon='inf', x0=Gaussian, U=BoxInputSet | `PlanningProblem(     plant,     cost=cost,     horizon=np.inf,     ...` |
 | 84 | `minilink.core.distributions.Gaussian.__init__` | Gaussian | 1 | mean=array[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], std=[5.0, 5.0, 1.0, 1.0, 1.0, 0.2] | `Gaussian(plant.x0, [5.0, 5.0, 1.0, 1.0, 1.0, 0.2])` |
 | 84 | `minilink.core.system.System.input_box` | NormalizedDrone2D | 1 | (implicit) | |
-| 87 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.__init__` | ReinforcementLearningPlanner | 1 | problem=PlanningProblem, dt=0.05, normalize=false, n_rollouts=1, n_steps_per_update=2048, batch_size=null, gamma=0.99 | `ReinforcementLearningPlanner(     problem,     dt=0.05,  # note the...` |
+| 87 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.__init__` | ReinforcementLearningPlanner | 1 | problem=PlanningProblem, dt=0.05, normalize=false, n_rollouts=1, n_steps_per_update=2048, batch_size=64, gamma=0.99 | `ReinforcementLearningPlanner(     problem,     dt=0.05,  # note the...` |
 | 98 | `minilink.core.facades.plotting.SystemPlotting.plot_control_law` | NeuralPolicy | 1 | x_axis=2, y_axis=5, u_axis=0 | `ppo_ctl.plot_control_law(x_axis=2, y_axis=5, u_axis=0)` |
 | 99 | `minilink.core.facades.plotting.SystemPlotting.plot_control_law` | NeuralPolicy | 1 | x_axis=2, y_axis=5, u_axis=1 | `ppo_ctl.plot_control_law(x_axis=2, y_axis=5, u_axis=1)` |
 | 102 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | ReinforcementLearningPlanner | 1 | n_timesteps=20000 | `planner.solve(n_timesteps=training_timesteps)` |
@@ -1343,7 +1389,7 @@ Imported only (no function ran): `minilink`, `blocks`, `blocks.routing`, `blocks
 
 ### `dynamic_programming/pendulum_value_iteration.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 170.66 s traced; 15 code cells.
+Ran to the end: **yes**. Wall time 102.17 s plain, 170.66 s traced; 15 code cells.
 
 Imports: minilink.CostFunction, minilink.DynamicProgrammingPlanner, minilink.Pendulum, minilink.PlanningProblem, minilink.StateSpaceGrid.
 
@@ -1384,7 +1430,7 @@ Imported only (no function ran): `minilink`, `blocks`, `blocks.routing`, `blocks
 
 ### `dynamic_programming/grid_world_dynamic_programming.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 34.26 s traced; 15 code cells.
+Ran to the end: **yes**. Wall time 18.39 s plain, 34.26 s traced; 15 code cells.
 
 Imports: minilink.DynamicProgrammingPlanner, minilink.Pendulum, minilink.PlanningProblem, minilink.QuadraticCost.
 
@@ -1424,7 +1470,7 @@ Imported only (no function ran): `minilink`, `blocks`, `blocks.routing`, `blocks
 
 ### `dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 146.74 s traced; 19 code cells.
+Ran to the end: **yes**. Wall time 85.03 s plain, 146.74 s traced; 19 code cells.
 
 Imports: minilink.DynamicProgrammingPlanner, minilink.LQRPlanner, minilink.Pendulum, minilink.PlanningProblem, minilink.QuadraticCost.
 
@@ -1439,7 +1485,7 @@ Imports: minilink.DynamicProgrammingPlanner, minilink.LQRPlanner, minilink.Pendu
 | 56 | `minilink.planning.dynamic_programming.lqr.LQRPlanner.__init__` | LQRPlanner | 1 | problem=PlanningProblem | `LQRPlanner(problem)` |
 | 56 | `minilink.planning.dynamic_programming.lqr.LQRPlanner.solve` | LQRPlanner | 1 | — | `LQRPlanner(problem).solve()` |
 | 58 | `minilink.planning.dynamic_programming.lqr.RiccatiRecord.__str__` | RiccatiRecord | 1 | (operator) | |
-| 60 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | VI=null, LQR=null, dt=0.05, episode_length=10.0 | `problem.compare(VI=sol_vi, LQR=sol_lqr, dt=DT, episode_length=TF)` |
+| 60 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | VI=PlanningSolution, LQR=PlanningSolution, dt=0.05, episode_length=10.0 | `problem.compare(VI=sol_vi, LQR=sol_lqr, dt=DT, episode_length=TF)` |
 | 61 | `minilink.planning.comparison.Comparison.__str__` | Comparison | 1 | (operator) | |
 | 63 | `minilink.planning.comparison.Comparison.plot_control_law` | Comparison | 1 | — | `race.plot_control_law()` |
 | 65 | `minilink.planning.comparison.Comparison.plot_cost_to_go` | Comparison | 1 | jmax=500.0 | `race.plot_cost_to_go(jmax=INF)` |
@@ -1472,7 +1518,7 @@ Imported only (no function ran): `minilink`, `analysis`, `analysis.structural`, 
 
 ### `optimal_control/cartpole_lqr.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 122.1 s traced; 18 code cells.
+Ran to the end: **yes**. Wall time 30.56 s plain, 122.1 s traced; 18 code cells.
 
 Imports: minilink.CartPole, minilink.LQRPlanner, minilink.PlanningProblem, minilink.QuadraticCost, minilink.SingletonSet, minilink.TrajectoryOptimizationPlanner, minilink.TrajectorySource, minilink.control.lqr_gain_schedule, minilink.linearize, minilink.lqr, minilink.lqr_finite_horizon, minilink.lqr_trajectory.
 
@@ -1501,7 +1547,7 @@ Imports: minilink.CartPole, minilink.LQRPlanner, minilink.PlanningProblem, minil
 | 90 | `minilink.planning.problems.PlanningProblem.__init__` | PlanningProblem | 1 | sys=CartPole, x0=[0.5, 3.441592653589793, 0.0, 0.0], cost=QuadraticCost, horizon=10.0, U=BoxInputSet | `PlanningProblem(plant, x0=X0_LIST[0], cost=cost, horizon=TF, U=plan...` |
 | 92 | `minilink.planning.dynamic_programming.lqr.LQRPlanner.__init__` | LQRPlanner | 2 | problem=PlanningProblem | `LQRPlanner(infinite)` |
 | 92 | `minilink.planning.dynamic_programming.lqr.LQRPlanner.solve` | LQRPlanner | 2 | — | `LQRPlanner(infinite).solve()` |
-| 92 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | infinite=null, finite=null | `finite.compare(infinite=LQRPlanner(infinite).solve(), finite=LQRPla...` |
+| 92 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | infinite=PlanningSolution, finite=PlanningSolution | `finite.compare(infinite=LQRPlanner(infinite).solve(), finite=LQRPla...` |
 | 93 | `minilink.planning.comparison.Comparison.__str__` | Comparison | 1 | (operator) | |
 | 95 | `minilink.planning.comparison.Comparison.plot_control_law` | Comparison | 1 | x_axis=1, y_axis=3, bounds=[[2.141592653589793, 4.141592653589793], [-3.0, 3.0]] | `race.plot_control_law(x_axis=1, y_axis=3, bounds=((np.pi - 1.0, np....` |
 | 97 | `minilink.planning.comparison.Comparison.plot_cost_to_go` | Comparison | 1 | x_axis=1, y_axis=3, bounds=[[2.141592653589793, 4.141592653589793], [-3.0, 3.0]] | `race.plot_cost_to_go(x_axis=1, y_axis=3, bounds=((np.pi - 1.0, np.p...` |
@@ -1543,7 +1589,7 @@ Imported only (no function ran): `minilink`, `analysis`, `analysis.structural`, 
 
 ### `dynamic_programming/double_integrator_minimum_time.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 12.12 s traced; 9 code cells.
+Ran to the end: **yes**. Wall time 9.5 s plain, 12.12 s traced; 9 code cells.
 
 Imports: minilink.DoubleIntegrator, minilink.DynamicProgrammingPlanner, minilink.PlanningProblem, minilink.TimeCost.
 
@@ -1589,7 +1635,7 @@ Imported only (no function ran): `minilink`, `blocks`, `blocks.routing`, `blocks
 
 ### `dynamic_programming/double_integrator_policy_evaluation.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 9.77 s traced; 8 code cells.
+Ran to the end: **yes**. Wall time 7.4 s plain, 9.77 s traced; 8 code cells.
 
 Imports: minilink.DoubleIntegrator, minilink.DynamicProgrammingPlanner, minilink.PlanningProblem, minilink.StateSpaceGrid, minilink.System, minilink.TimeCost.
 
@@ -1642,7 +1688,7 @@ Imported only (no function ran): `minilink`, `blocks`, `blocks.routing`, `blocks
 
 ### `machine_learning/sgd_line.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 0.03 s traced; 8 code cells.
+Ran to the end: **yes**. Wall time 0.03 s plain, 0.03 s traced; 8 code cells.
 
 Imports: none from minilink.
 
@@ -1656,7 +1702,7 @@ Imported only (no function ran): none.
 
 ### `dynamic_programming/pendulum_cost_to_go_approximation.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 106.28 s traced; 14 code cells.
+Ran to the end: **yes**. Wall time 65.64 s plain, 106.28 s traced; 14 code cells.
 
 Imports: minilink.DynamicProgrammingPlanner, minilink.InvertedPendulum, minilink.LQRPlanner, minilink.PlanningProblem, minilink.QuadraticCost, minilink.StateSpaceGrid.
 
@@ -1709,7 +1755,7 @@ Imported only (no function ran): `minilink`, `analysis`, `analysis.structural`, 
 
 ### `reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_rl.ipynb` (GRO860)
 
-Ran to the end: **yes**. Wall time None s plain, 115.98 s traced; 22 code cells.
+Ran to the end: **yes**. Wall time 74.79 s plain, 115.98 s traced; 22 code cells.
 
 Imports: minilink.DynamicProgrammingPlanner, minilink.InvertedPendulum, minilink.LQRPlanner, minilink.PlanningProblem, minilink.QuadraticCost, minilink.ReinforcementLearningPlanner, minilink.Uniform.
 
@@ -1734,11 +1780,11 @@ Imports: minilink.DynamicProgrammingPlanner, minilink.InvertedPendulum, minilink
 | 76 | `minilink.planning.problems.PlanningProblem.__init__` | PlanningProblem | 1 | sys=InvertedPendulum, cost=QuadraticCost, horizon='inf', x0=Uniform, U=BoxInputSet | `PlanningProblem(     plant,     cost=cost,     horizon=np.inf,     ...` |
 | 80 | `minilink.core.distributions.Uniform.__init__` | Uniform | 1 | lower=[-3.141592653589793, -6.0], upper=[3.141592653589793, 6.0] | `Uniform([-np.pi, -6.0], [+np.pi, +6.0])` |
 | 80 | `minilink.core.system.System.input_box` | InvertedPendulum | 1 | (implicit) | |
-| 83 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.__init__` | ReinforcementLearningPlanner | 1 | problem=PlanningProblem, dt=0.05, episode_length=10.0, hidden=[64, 64], method='ppo', n_rollouts=64, n_steps_per_update=32, batch_size=null, learning_rate=null, gamma=0.97 | `ReinforcementLearningPlanner(     ppo_problem,     dt=DT,     episo...` |
+| 83 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.__init__` | ReinforcementLearningPlanner | 1 | problem=PlanningProblem, dt=0.05, episode_length=10.0, hidden=[64, 64], method='ppo', n_rollouts=64, n_steps_per_update=32, batch_size=256, learning_rate=0.003, gamma=0.97 | `ReinforcementLearningPlanner(     ppo_problem,     dt=DT,     episo...` |
 | 96 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | ReinforcementLearningPlanner | 1 | n_timesteps=400000 | `ppo.solve(n_timesteps=400_000)` |
 | 97 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord.__str__` | ReinforcementLearningRecord | 1 | (operator) | |
 | 98 | `minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.plot_learning_curve` | ReinforcementLearningPlanner | 1 | — | `ppo.plot_learning_curve()` |
-| 102 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | VI=null, LQR=null, PPO=null, dt=0.05, episode_length=10.0 | `problem.compare(VI=sol_vi, LQR=sol_lqr, PPO=sol_ppo, dt=DT, episode...` |
+| 102 | `minilink.planning.problems.PlanningProblem.compare` | PlanningProblem | 1 | VI=PlanningSolution, LQR=PlanningSolution, PPO=PlanningSolution, dt=0.05, episode_length=10.0 | `problem.compare(VI=sol_vi, LQR=sol_lqr, PPO=sol_ppo, dt=DT, episode...` |
 | 103 | `minilink.planning.comparison.Comparison.__str__` | Comparison | 1 | (operator) | |
 | 105 | `minilink.planning.comparison.Comparison.plot_control_law` | Comparison | 1 | — | `race.plot_control_law()` |
 | 107 | `minilink.planning.comparison.Comparison.plot_cost_to_go` | Comparison | 1 | jmax=2000.0 | `race.plot_cost_to_go(jmax=INF)` |
@@ -1771,7 +1817,7 @@ Imported only (no function ran): `minilink`, `analysis`, `analysis.structural`, 
 
 ### `reinforcement_learning/gymnasium_interface.ipynb` (GRO860)
 
-Ran to the end: **yes, with failed cells**. Wall time None s plain, 15.44 s traced; 22 code cells.
+Ran to the end: **yes, with failed cells**. Wall time 14.81 s plain, 15.44 s traced; 22 code cells.
 
 Run with `--stub-sb3 --continue-on-error`: a stand-in `stable_baselines3` whose classes raise when built, every cell run. Cells that failed (not run here): cell 8 (SB3Unavailable: stable_baselines3 is not installed: cell not run); cell 9 (NameError: name 'nn' is not defined); cell 11 (NameError: name 'nn' is not defined); cell 12 (NameError: name 'nn' is not defined); cell 13 (NameError: name 'ppo_ctl' is not defined); cell 14 (NameError: name 'ppo_ctl' is not defined); cell 15 (NameError: name 'ppo_ctl' is not defined); cell 16 (NameError: name 'cl_sb3' is not defined); cell 17 (NameError: name 'cl_sb3' is not defined).
 

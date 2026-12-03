@@ -9967,8 +9967,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 246.66,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 122.6,
+   "status_plain": "completed",
    "n_cells": 36,
    "cells": [
     {
@@ -24804,8 +24804,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 170.66,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 102.17,
+   "status_plain": "completed",
    "n_cells": 15,
    "cells": [
     {
@@ -27561,8 +27561,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 34.26,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 18.39,
+   "status_plain": "completed",
    "n_cells": 15,
    "cells": [
     {
@@ -30404,8 +30404,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 146.74,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 85.03,
+   "status_plain": "completed",
    "n_cells": 19,
    "cells": [
     {
@@ -33793,8 +33793,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 122.1,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 30.56,
+   "status_plain": "completed",
    "n_cells": 18,
    "cells": [
     {
@@ -37716,8 +37716,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 12.12,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 9.5,
+   "status_plain": "completed",
    "n_cells": 9,
    "cells": [
     {
@@ -40923,8 +40923,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 9.77,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 7.4,
+   "status_plain": "completed",
    "n_cells": 8,
    "cells": [
     {
@@ -43880,8 +43880,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 0.03,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 0.03,
+   "status_plain": "completed",
    "n_cells": 8,
    "cells": [
     {
@@ -45995,8 +45995,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 106.28,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 65.64,
+   "status_plain": "completed",
    "n_cells": 14,
    "cells": [
     {
@@ -49237,8 +49237,8 @@
    "cell_errors": [],
    "flags": [],
    "wall_s_traced": 115.98,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 74.79,
+   "status_plain": "completed",
    "n_cells": 22,
    "cells": [
     {
@@ -53088,8 +53088,8 @@
     "--continue-on-error"
    ],
    "wall_s_traced": 15.44,
-   "wall_s_plain": null,
-   "status_plain": null,
+   "wall_s_plain": 14.81,
+   "status_plain": "completed with failed cells",
    "n_cells": 22,
    "cells": [
     {
