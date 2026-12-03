@@ -1,0 +1,34 @@
+
+today's evaluator (CompiledCall)
+  params=None, t=0.0                       traces 1   dx = [ 0.         -2.35158227]
+  params=None, t=np.float64(0.5)           traces 0   dx = [ 0.         -2.35158227]
+  params=None, t=1 (int)                   traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1.0 (float)               traces 1   dx = [ 0.         -2.35158227]
+  tree, leaf m = np.float64(1.0)           traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1 (int)                   traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 2.0 (float, new value)    traces 0   dx = [ 0.         -3.13544302]
+
+core B prototype (bare jax.jit)
+  params=None, t=0.0                       traces 1   dx = [ 0.         -2.35158227]
+  params=None, t=np.float64(0.5)           traces 1   dx = [ 0.         -2.35158227]
+  params=None, t=1 (int)                   traces 1   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1.0 (float)               traces 1   dx = [ 0.         -2.35158227]
+  tree, leaf m = np.float64(1.0)           traces 1   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1 (int)                   traces 1   dx = [ 0.         -2.35158227]
+  tree, leaf m = 2.0 (float, new value)    traces 0   dx = [ 0.         -3.13544302]
+
+core B + canonical boundary
+  params=None, t=0.0                       traces 1   dx = [ 0.         -2.35158227]
+  params=None, t=np.float64(0.5)           traces 0   dx = [ 0.         -2.35158227]
+  params=None, t=1 (int)                   traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1.0 (float)               traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = np.float64(1.0)           traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 1 (int)                   traces 0   dx = [ 0.         -2.35158227]
+  tree, leaf m = 2.0 (float, new value)    traces 0   dx = [ 0.         -3.13544302]
+
+per call from Python, warm, median of 7 x 2 000 calls:
+  today, params=None (frozen form)                           18.8 us
+  today, a NumPy tree                                        59.0 us
+  core B + canonical, params=None (snapshot on device)       18.8 us
+  core B + canonical, a NumPy tree                           44.8 us
+  core B bare, a device tree                                 18.3 us
