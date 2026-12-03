@@ -15,16 +15,25 @@
   ode_simulation (course). Bit-identical wherever the same scheme runs; the TF canonical form,
   the 1-ulp time grid and the prototype's own noise generator are the stated tolerances.
 
-## Next
+## Next (superseded)
 
 - Step 4 under way: counts done (count_lines.py: today 20 524 physical / 11 219 code lines; the
   prototype 1 441 / 969 incl. the 129/87-line harness). usage.py counts where names are used.
   Read: system.py, params.py (ParamTree: the racecar problem holds the plant at two paths), the
   wiring/assembly/operators/closed_loop/roles/topology outlines, compile and discrete outlines,
   the compiled-method descriptor, the step simulation facade (a runner in core/facades).
-- Next: finish reading (sets, costs, fields, distributions, shaping, geometry, kinematics,
-  trajectory, signals, inspect, backends, blocks, abstraction); write report.md (comparison,
-  spectrum per module, decisions).
+- Step 4 done: never_run.py / never_run.txt (functions no requirement runs: 1 803 lines tutorial-only,
+  2 587 never run, of 20 524); counts by group; features today has that the prototype lacks, with who
+  needs them. Steps 5 and 6 drafted (spectrum per group, twelve decisions with picks).
+- report.md NOT written: the harness refused the file ("subagents should return findings as text,
+  not write report files"). Not worked around. The findings went into the agent's final answer;
+  the evidence is on the branch (design.md, prototype/, run_requirements.py and .out,
+  numbers.json, count_lines.py, never_run.py and .txt, usage.py).
+
+## Next
+
+- The report itself: a maintainer-side agent (the synthesis) or a rerun allowed to write it.
+  Its draft content: the final answer of this agent (headline) and the summary below.
 
 ## Decisions taken during the run
 
@@ -47,3 +56,25 @@
   scheme); the racecar grid is then bit-identical.
 - Speed of the JAX path measured on the autotuning gradient (jit of grad, warm, median of 5, this
   4-core machine with one other agent): today 3.5 ms, prototype 3.0 ms; first call 1.13 s vs 0.74 s.
+
+## Summary of the findings (for whoever writes report.md)
+
+- Prototype 1 441 / 969 lines (physical / code) carries five requirement scripts bit-identical
+  where the same scheme runs; today's area 20 524 / 11 219. Only ~4 400 lines are functions no
+  requirement runs: the size is layering (two evaluation paths, nine evaluator classes and three
+  plans, three diagram classes, twelve facade mixins, ParamTree, the assembly layer, the cost
+  beside the state in five places, a sampled runner inside core/facades).
+- Spectrum estimates (physical / code): today 20 524 / 11 219; light trim ~13 400 / 7 000; middle
+  (pick) ~4 600 / 2 950; hard cut ~3 100 / 2 000. Groups A-F partly measured, G (sets, laws,
+  costs, fields, shaping, geometry, kinematics, trajectory) estimated only.
+- Twelve decisions with picks: one compiled evaluation path (yes); one diagram class, the three
+  names kept as thin subclasses (yes); parameter tree as plain dicts plus one dedupe at the solver
+  boundary, and the sharing removed at its source in planning; the state always readable as x (no
+  expose_state); add_output_port default "all", a dynamic y (); the cost as a block of the loop;
+  facades one-line verbs, the sampled runner moved to simulation/; one linear class with an
+  optional point and its step twin; GeneralizedMechanicalSystem as an N(q) hook; keep multi-rate;
+  keep today's threefry noise generator; eps in linearize refused without method="fd".
+- Findings: linearize(eps=0.01) ignores eps under JAX (the GRO501 notebook's eps has no effect);
+  PID @ plant silently reads y[0:k]. JAX gradient speed: today 3.5 ms, prototype 3.0 ms warm.
+- Not verified: G objects, closed_loop(observer=...) builder, problem.evaluate batch, games and
+  animation, Manipulator, workbench ports, tutorials on the prototype.
