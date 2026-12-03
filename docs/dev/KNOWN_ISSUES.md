@@ -79,6 +79,17 @@ lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud m
 - **Workaround:** `float(evaluation.feasibility_rate)`.
 - **Fix:** none planned yet.
 
+### A gradient in a time-shaped parameter fails when `t` is a Python float
+- **Symptom:** `jax.grad` of `Sine().h(x, u, t, params)` in `params["omega"]` (or `"phase"`)
+  raises `TracerArrayConversionError` when `t` is a Python float such as `0.3`: the block
+  picks its array module from `t` alone, so the traced parameter meets NumPy. With `t` a JAX
+  array the gradient is right. The independent test review reports the same failure for the
+  time grid of a scheduled `QuadraticField` (`matrix_at`). `Sine` reproduced 2026-12-03, JAX,
+  a cloud machine.
+- **Workaround:** pass `t` as a JAX array (`jnp.asarray(0.3)`); a compiled evaluator already
+  does.
+- **Fix:** **The array module read from the parameters too** (TODO §1.1).
+
 ## Tooling
 
 ### The basin of a region of attraction takes minutes without JAX

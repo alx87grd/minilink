@@ -142,6 +142,10 @@ mechanical names (S32, §2). What is left:
 - [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
   constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
   `success=True`; done when the record reads the failure (KNOWN_ISSUES).
+- [ ] **The array module read from the parameters too**: `Sine.h` and
+  `QuadraticField.matrix_at` pick `xp` from `t` alone, so `jax.grad` in `omega`, `phase` or a
+  schedule's time grid fails when `t` is a Python float; done when the every-leaf gradient
+  check of [test-suite-review.md](test-suite-review.md) (G3) passes on both (KNOWN_ISSUES).
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step, V1 step 8):
   - the robust-tuning and identification demos run on the export;
