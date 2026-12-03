@@ -1,0 +1,109 @@
+
+1. pendulum_classical_control: connect, >>, @ on transfer functions, the LQR loop
+  plant A, B (linearize)                       max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [ 0.     1.     0.    -4.905 -0.     0.5  ]
+    proto: [ 0.     1.     0.    -4.905 -0.     0.5  ]
+  C >> H: sorted poles (real, imag)            max|Δ| = 0.000e+00  tol 1e-08  PASS
+    today: [-5.        0.        0.        0.        0.       -2.214723]
+    proto: [-5.        0.        0.        0.        0.       -2.214723]
+  C >> H: G(1.3j)                              max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [2.539963 2.591195]
+    proto: [2.539963 2.591195]
+    subsystems today ['PID', 'TransferFunction'], proto ['PID', 'TransferFunction']
+  C @ H: sorted poles (real, imag)             max|Δ| = 0.000e+00  tol 1e-08  PASS
+    today: [-2.026179 -2.026179 -0.473821 -0.473821 -7.17704   7.17704 ]
+    proto: [-2.026179 -2.026179 -0.473821 -0.473821 -7.17704   7.17704 ]
+  C @ H: G(1.3j)                               max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [0.816064 0.134638]
+    proto: [0.816064 0.134638]
+    subsystems today ['controller', 'plant', 'error'], proto ['controller', 'plant', 'error']
+  LQR loop x(t), solver scipy                  max|Δ| = 0.000e+00  tol 0e+00  PASS
+    today: [0.35     0.350121 0.350245 0.350372 0.3505   0.350632]
+    proto: [0.35     0.350121 0.350245 0.350372 0.3505   0.350632]
+  saturated loop x(t), solver scipy            max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [1.2      1.200002 1.200006 1.200014 1.200025 1.200039]
+    proto: [1.2      1.200002 1.200006 1.200014 1.200025 1.200039]
+  saturated loop A at x_eq                     max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [ 0.        1.       -7.004215 -2.10913 ]
+    proto: [ 0.        1.       -7.004215 -2.10913 ]
+
+2. cartpole_lqg: closed_loop with an observer and two white-noise sources
+  jacobian(of='f', wrt='d')                    max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [0. 0. 1. 2.]
+    proto: [0. 0. 1. 2.]
+  jacobian(of='f', wrt='x')                    max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [0. 0. 1. 0. 0. 0.]
+    proto: [0. 0. 1. 0. 0. 0.]
+    today's solver rk4, 2401 samples; subsystems ['controller', 'plant', 'observer', 'disturbance', 'noise']
+  loop x(t) (plant and observer)               max|Δ| = 3.413e-14  tol 1e-10  PASS
+    today: [-0.5      -0.500003 -0.500013 -0.50003  -0.500044 -0.500048]
+    proto: [-0.5      -0.500003 -0.500013 -0.50003  -0.500044 -0.500048]
+
+3. pendulum_pid_autotuning: pid % dt @ plant compiled on JAX, J and dJ/dgains
+  jacobian(of='f', wrt='params')               max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [ 0. -0.  0. -0.  0. -0.]
+    proto: [ 0. -0.  0. -0.  0. -0.]
+  J(start)                                     max|Δ| = 0.000e+00  tol 1e-10  PASS
+    today: [1.327729]
+    proto: [1.327729]
+  dJ/d(Kp, Ki, Kd)                             max|Δ| = 2.220e-16  tol 1e-09  PASS
+    today: [-0.253565 -0.632247 -0.023906]
+    proto: [-0.253565 -0.632247 -0.023906]
+  J(other gains Kp=8, Ki=2, Kd=3)              max|Δ| = 0.000e+00  tol 1e-10  PASS
+    today: [0.432361]
+    proto: [0.432361]
+
+5. ode_simulation and cartpole_static_controller: student-written System subclasses
+    subsystems today ['ReferenceSignal', 'controller', 'plant'], proto ['ReferenceSignal', 'controller', 'plant']
+  ref >> ctl @ plant x(t), rk4                 max|Δ| = 2.032e-14  tol 1e-12  PASS
+    today: [0. 0. 0. 0. 0. 0.]
+    proto: [0. 0. 0. 0. 0. 0.]
+  CustomController @ CartPole x(t), scipy      max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [0.000000e+00 4.241596e-07 1.695278e-06 3.811315e-06 6.770238e-06
+ 1.057001e-05]
+    proto: [0.000000e+00 4.241596e-07 1.695278e-06 3.811315e-06 6.770238e-06
+ 1.057001e-05]
+
+4. racecar_kinematic_mppi: (mpc % 0.1) @ inner speed loop, tf = 8.0 s
+/home/user/cleanroom-wt/check-1/cleanroom/core-b/run_requirements.py:285: UserWarning: the state or input box has no finite bound: a failure costs 1e6; set failure_cost on the problem to choose it, or a discount_rate, which bounds the cost of an infinite horizon
+  return ModelPredictiveController(planner, delay=False)
+    today: 9.8 s
+    proto: 18.1 s
+    today's plant states (10, 801), proto (10, 801)
+  inner loop x(t) (car, PI), dense             max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [2.90085  2.900839 2.900796 2.900685 2.9005   2.900236]
+    proto: [2.90085  2.900839 2.900796 2.900685 2.9005   2.900236]
+  held command u(t)                            max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [2.901651 2.901651 2.901651 2.901651 2.901651 2.901651]
+    proto: [2.901651 2.901651 2.901651 2.901651 2.901651 2.901651]
+  traj.of('plant/car').x                       max|Δ| = 0.000e+00  tol 1e-09  PASS
+    today: [2.90085  2.900839 2.900796 2.900685 2.9005   2.900236]
+    proto: [2.90085  2.900839 2.900796 2.900685 2.9005   2.900236]
+  inner loop alone x(t), solver scipy          max|Δ| = 0.000e+00  tol 1e-12  PASS
+    today: [2.90085 2.90085 2.90085 2.90085 2.90085 2.90085]
+    proto: [2.90085 2.90085 2.90085 2.90085 2.90085 2.90085]
+
+Summary
+  PASS  classical  plant A, B (linearize)                       0.0e+00 (tol 1e-09)
+  PASS  classical  C >> H: sorted poles (real, imag)            0.0e+00 (tol 1e-08)
+  PASS  classical  C >> H: G(1.3j)                              0.0e+00 (tol 1e-09)
+  PASS  classical  C @ H: sorted poles (real, imag)             0.0e+00 (tol 1e-08)
+  PASS  classical  C @ H: G(1.3j)                               0.0e+00 (tol 1e-09)
+  PASS  classical  LQR loop x(t), solver scipy                  0.0e+00 (tol 0e+00)
+  PASS  classical  saturated loop x(t), solver scipy            0.0e+00 (tol 1e-12)
+  PASS  classical  saturated loop A at x_eq                     0.0e+00 (tol 1e-09)
+  PASS  lqg        jacobian(of='f', wrt='d')                    0.0e+00 (tol 1e-12)
+  PASS  lqg        jacobian(of='f', wrt='x')                    0.0e+00 (tol 1e-12)
+  PASS  lqg        loop x(t) (plant and observer)               3.4e-14 (tol 1e-10)
+  PASS  pid        jacobian(of='f', wrt='params')               0.0e+00 (tol 1e-12)
+  PASS  pid        J(start)                                     0.0e+00 (tol 1e-10)
+  PASS  pid        dJ/d(Kp, Ki, Kd)                             2.2e-16 (tol 1e-09)
+  PASS  pid        J(other gains Kp=8, Ki=2, Kd=3)              0.0e+00 (tol 1e-10)
+  PASS  notebooks  ref >> ctl @ plant x(t), rk4                 2.0e-14 (tol 1e-12)
+  PASS  notebooks  CustomController @ CartPole x(t), scipy      0.0e+00 (tol 1e-12)
+  PASS  racecar    inner loop x(t) (car, PI), dense             0.0e+00 (tol 1e-09)
+  PASS  racecar    held command u(t)                            0.0e+00 (tol 1e-09)
+  PASS  racecar    traj.of('plant/car').x                       0.0e+00 (tol 1e-09)
+  PASS  racecar    inner loop alone x(t), solver scipy          0.0e+00 (tol 1e-12)
+21 of 21 pass
+exit 0

@@ -1,0 +1,552 @@
+## [core] expose_state    /expose_state/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (1): teaching/reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3.ipynb
+  teaching other (1): teaching/discrete_time/step_fibonacci.py
+  workbench (3): workbench/log/2026/11-18_car_trajopt/run.ipynb, workbench/log/2026/11-18_car_trajopt/vehicles/extras.py, workbench/log/2026/11-18_car_trajopt/vehicles/ladder.py
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] ParamTree path helpers    /held_params|member_keys|with_leaf|param_view|delegated_params|set_leaf|write_in_place/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (4): workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, workbench/prototypes/dynamic_supervisor/minilink_proto/fields.py, workbench/prototypes/dynamic_supervisor/minilink_proto/sets.py, workbench/prototypes/dynamic_supervisor/supervisor/drivers.py
+  roadmap/todo (0): 
+
+## [core] ParamTree by name    /ParamTree|OwnParams/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/plans/TODO.md
+
+## [core] NativeSampledSystem / exact hold    /NativeSampledSystem|solver=\\?[\"']exact/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] SampledSystem kind=    /kind=\\?[\"'](law|model|plant)/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] GeneralizedMechanicalSystem and its plants    /GeneralizedMechanicalSystem|Boat2D|Plane3D/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (19): workbench/log/2024/04-24_boat_ppo/boat_with_ppo_demo.py, workbench/log/2024/04-24_boat_ppo/boat_with_ppo_helloworlds.py, workbench/log/2024/04-24_boat_ppo/boat_with_ppo_parking.py, workbench/log/2024/04-24_boat_ppo/boat_with_td3.py, workbench/log/2024/04-24_boat_ppo/boat_with_td3_loading.py, workbench/log/2024/04-24_brp/boat2Dprop.py, workbench/log/2024/04-24_brp/boat_propmodel_with_ppo.py, workbench/log/2024/04-24_brp/boat_tests.py, workbench/log/2024/04-24_brp/boat_with_diffflattraj.py, workbench/log/2024/04-24_brp/boat_with_lqr_controllability.py, workbench/log/2024/04-24_brp/boat_with_waypoints.py, workbench/log/2024/04-24_brp/diff_flat_docking.py, workbench/log/2024/04-24_brp/rigidbody_waypoints.py, workbench/log/2024/04-24_brp/run.ipynb, workbench/log/2025/07-08_boat_ppo/boat_with_ppo.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_current.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_lateral_only.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_lateral_only_long.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_far.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] linear lattice names    /\bLTISystem|LinearizedSystem|DiscreteLTISystem|StateSpaceSystem|LinearizedStepSystem|OperatingPoint|ConstantMatrices/
+  examples (0): 
+  tutorials (2): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/control/frequency_response.ipynb
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] autowire    /autowire/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/robotic/kinematic_nullspace_five_link.py
+  workbench (3): workbench/log/2026/11-11_diagram_advanced_autowire/diagram_advanced_autowire.py, workbench/log/2026/11-11_diagram_advanced_autowire/run.ipynb, workbench/prototypes/dynamic_supervisor/supervisor/estimation.py
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] expose / disconnect / subsystem_id    /\.expose\(|\.disconnect\(|subsystem_id|subsystem_signal/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] closed_loop reference= / filter=    /closed_loop\([^)]*(reference|filter)=/
+  examples (0): 
+  tutorials (6): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/advanced/03_mpc_and_mppi.ipynb, minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/basics/01_minilink.ipynb, minilink/tutorials/basics/02_analyze_and_control.ipynb, minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/control/state_space_design.ipynb
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] feedback(    /\bfeedback\(/
+  examples (0): 
+  tutorials (1): minilink/tutorials/basics/02_analyze_and_control.ipynb
+  course notebooks (0): 
+  teaching other (2): teaching/control/frequency_response.ipynb, teaching/control/pid_anti_windup.py
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] on_the_loop_clock / assembly helpers    /on_the_loop_clock|add_system_to_diagram|algebra_of|propagate_animation_camera|inline_diagram/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (1): workbench/prototypes/dynamic_supervisor/supervisor/drivers.py
+  roadmap/todo (0): 
+
+## [core] multi-rate (several % clocks)    /hybrid_multi_rate|mpc_dual_rate|dual.rate|multi.rate/
+  examples (0): 
+  tutorials (1): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/mpc/mpc_dual_rate.py
+  workbench (3): workbench/log/2026/11-11_pathtracking_E26/mpc_v1/mpc_dual_rate.py, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/run_demo.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] flatten=    /flatten=|flatten_diagram/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/plans/TODO.md
+
+## [core] render / get_diagram / plot_input_output_map    /\.render\(|get_diagram|plot_input_output_map/
+  examples (0): 
+  tutorials (2): minilink/tutorials/basics/02_analyze_and_control.ipynb, minilink/tutorials/core/01_systems.ipynb
+  course notebooks (1): teaching/reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3.ipynb
+  teaching other (0): 
+  workbench (5): workbench/log/2024/12-15_diffusion/tri_diffusion_policy_demo.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_current.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_lateral_only.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_lateral_only_long.py, workbench/reference/graphviz/graphviz_close_loop_demo.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] Trajectory save/load    /\.save\(|Trajectory\.load|traj\w*\.load/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/09_plots_and_animations.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (13): workbench/log/2024/04-24_boat_ppo/boat_with_td3.py, workbench/log/2024/12-15_diffusion/diffusion_2D.py, workbench/log/2024/12-15_diffusion/diffusion_2D_batch_gpu.py, workbench/log/2024/12-15_diffusion/diffusion_policy_basic.py, workbench/log/2024/12-15_diffusion/diffusion_policy_simplest.py, workbench/log/2024/12-15_diffusion/diffusion_trajectory.py, workbench/log/2024/12-15_diffusion/diffusion_trajectory_planning_dev_GPU.py, workbench/log/2024/12-15_diffusion/huggingface_stable_diffusion.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_current.py, workbench/log/2025/07-08_boat_ppo/boat_with_ppo_demo_lateral_only_long.py, workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, workbench/reference/pytorch/website_tutos/quickstart_tutorial.ipynb, workbench/reference/pytorch/website_tutos/saveloadrun_tutorial.ipynb
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] Trajectory resample / at    /\.resample\(|traj\w*\.at\(/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (4): teaching/driving/los_racecar.py, teaching/driving/pure_pursuit_racecar.py, teaching/driving/stanley_racecar.py, teaching/trajectory_optimization/trajopt_cartpole_collocation_jax.py
+  workbench (1): workbench/prototypes/friction/racecar_mu_mpc.py
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] Trajectory with_cost    /with_cost/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/04_costs.ipynb
+  course notebooks (1): teaching/reinforcement_learning/stablebaseline_bridge/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] Step block    /\bStep\(/
+  examples (0): 
+  tutorials (5): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/advanced/03_mpc_and_mppi.ipynb, minilink/tutorials/basics/01_minilink.ipynb, minilink/tutorials/basics/02_analyze_and_control.ipynb, minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (11): teaching/control/classical_family.py, teaching/control/pid_anti_windup.py, teaching/control/sensitivity_functions.ipynb, teaching/control/state_space_design.ipynb, teaching/hybrid_systems/hybrid_multi_rate.py, teaching/non_linear/computed_torque_pendulum.py, teaching/non_linear/sliding_mode_pendulum.py, teaching/robotic/computed_torque_two_link.py, teaching/robotic/joint_impedance_two_link.py, teaching/robotic/kinematic_nullspace_five_link.py, teaching/robotic/task_impedance_two_link.py
+  workbench (2): workbench/log/2026/10-23_minilink_first_hello_world/minilink_first_hello_world.py, workbench/log/2026/10-23_minilink_first_hello_world/run.ipynb
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] UnitDelay / NoiseSource    /UnitDelay|NoiseSource/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (2): teaching/control/lqg_monte_carlo.py, teaching/discrete_time/step_cascade_zoh.py
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] Integrator / Mux / Sum / Source / LowPassFilter    /\bIntegrator\(|\bMux\(|\bSum\(|\bSource\(|LowPassFilter/
+  examples (0): 
+  tutorials (3): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/basics/02_analyze_and_control.ipynb, minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (3): teaching/hybrid_systems/hybrid_multi_rate.py, teaching/robotic/kinematic_nullspace_five_link.py, teaching/robotic/kinematic_two_link.py
+  workbench (5): workbench/log/2026/11-11_neural_controller_jax/neural_controller_jax.py, workbench/log/2026/11-11_neural_controller_jax/run.ipynb, workbench/log/2026/11-11_pathtracking_E26/bicycle_los/run_demo.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb, workbench/prototypes/dynamic_supervisor/supervisor/drivers.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] StepCost / SampledCost    /StepCost|SampledCost/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/04_costs.ipynb, minilink/tutorials/core/05_problem.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] CallableSet / OutputField / Particles    /CallableSet|OutputField|Particles/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/02_parameters.ipynb, minilink/tutorials/core/03_sets_fields_distributions.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (4): workbench/prototypes/dynamic_supervisor/README.md, workbench/prototypes/dynamic_supervisor/minilink_proto/fields.py, workbench/prototypes/dynamic_supervisor/supervisor/limits.py, workbench/reference/sympy/mechanics_tutorial.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] barrier shapings    /inverse_barrier|occupancy|quadratic_hinge|quadratic_excess|QuadraticHinge/
+  examples (2): minilink/examples/racecar_dynamic_mpc.py, minilink/examples/racecar_kinematic_mppi.py
+  tutorials (2): minilink/tutorials/core/03_sets_fields_distributions.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (1): teaching/optimal_control/racecar_toward_mpc.ipynb
+  teaching other (4): teaching/mpc/mppi_bicycle.py, teaching/mpc/racecar_dynamic_mpc.py, teaching/mpc/racecar_kinematic_mpc.py, teaching/mpc/racecar_kinematic_mppi.py
+  workbench (16): workbench/log/2026/11-10_mpc_slalom/mpc_slalom.py, workbench/log/2026/11-10_mpc_slalom/run.ipynb, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/run_demo.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt_compare.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_kinematic_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/run.ipynb, workbench/log/2026/11-19_mpc_car_circuit/mpc_car_circuit.py, workbench/log/2026/11-19_mpc_car_circuit/run.ipynb, workbench/log/2026/11-19_mpc_path/mpc_path.py, workbench/log/2026/11-19_mpc_path/run.ipynb, workbench/log/2026/11-19_mpc_spatial_stack/mpc_spatial_stack.ipynb, workbench/prototypes/dynamic_supervisor/supervisor/limits.py, workbench/prototypes/friction/racecar_mu_mpc.py
+  roadmap/todo (0): 
+
+## [core] field adapters    /FieldSet|FieldInputSet|FieldCost|FieldTerminalCost/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/03_sets_fields_distributions.ipynb, minilink/tutorials/core/04_costs.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] IntersectionInputSet    /IntersectionInputSet|IntersectionSet/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/02_parameters.ipynb, minilink/tutorials/core/03_sets_fields_distributions.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (1): workbench/prototypes/dynamic_supervisor/minilink_proto/sets.py
+  roadmap/todo (1): minilink/docs/plans/TODO.md
+
+## [core] compute_rollout / plot_rollout / rollout_batch / compute_cost    /compute_rollout|plot_rollout|rollout_batch|compute_cost/
+  examples (0): 
+  tutorials (7): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/04_costs.ipynb, minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (4): teaching/dynamic_programming/double_integrator_policy_evaluation.ipynb, teaching/optimal_control/cartpole_lqr.ipynb, teaching/reinforcement_learning/stablebaseline_bridge/drone_ppo_sb3.ipynb, teaching/reinforcement_learning/stablebaseline_bridge/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb
+  teaching other (4): teaching/discrete_time/step_cascade_zoh.py, teaching/discrete_time/step_custom_plant.py, teaching/discrete_time/step_fibonacci.py, teaching/discrete_time/step_unity_feedback.py
+  workbench (1): workbench/log/2023/05-17_approximate_dp/approximatedynamicprogramming.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] LaTeX reprs    /_repr_latex_|latex/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (2): workbench/reference/sympy/helloworld.py, workbench/reference/sympy/mechanics_tutorial.py
+  roadmap/todo (0): 
+
+## [core] Demux / slice ports    /Demux|\[\d+:\d+\]\"/
+  examples (1): minilink/examples/racecar_kinematic_mppi.py
+  tutorials (0): 
+  course notebooks (1): teaching/optimal_control/racecar_toward_mpc.ipynb
+  teaching other (3): teaching/control/frequency_response.ipynb, teaching/mpc/racecar_kinematic_mpc.py, teaching/mpc/racecar_kinematic_mppi.py
+  workbench (1): workbench/prototypes/dynamic_supervisor/supervisor/drivers.py
+  roadmap/todo (0): 
+
+## [core] linearize eps    /linearize\([^)]*eps=/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [core] core.backends internals    /core\.backends|array_module|require_jax/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/04_costs.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (5): teaching/discrete_time/step_custom_plant.py, teaching/discrete_time/step_fibonacci.py, teaching/discrete_time/step_unity_feedback.py, teaching/hybrid_systems/hybrid_multi_rate.py, teaching/mpc/mpc_dual_rate.py
+  workbench (24): workbench/log/2026/11-10_mpc_slalom/mpc_slalom.py, workbench/log/2026/11-10_mpc_slalom/run.ipynb, workbench/log/2026/11-11_pathtracking_E26/common/allocation.py, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/nominal_refs.py, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/plant_to_mpc.py, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/run_demo.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt_compare.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_kinematic_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_lanechange_servo.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/run.ipynb, workbench/log/2026/11-18_car_trajopt/vehicles/extras.py, workbench/log/2026/11-18_car_trajopt/vehicles/ladder.py, workbench/log/2026/11-19_mpc_path/mpc_path.py, workbench/log/2026/11-19_mpc_path/run.ipynb, workbench/prototypes/dynamic_supervisor/minilink_proto/geometry.py, workbench/prototypes/dynamic_supervisor/minilink_proto/sets.py, workbench/prototypes/dynamic_supervisor/minilink_proto/vehicles.py, workbench/prototypes/dynamic_supervisor/supervisor/drivers.py, workbench/prototypes/dynamic_supervisor/supervisor/estimation.py, workbench/prototypes/dynamic_supervisor/supervisor/models.py, workbench/prototypes/friction/friction_estimation.py
+  roadmap/todo (0): 
+
+## [core] compile( on a system / evaluator methods    /\.compile\(backend|rollout_dense|call_params|port_signals/
+  examples (0): 
+  tutorials (3): minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (3): teaching/auto_tuning/pid_autotuning_animation.py, teaching/optimal_control/cartpole_rollout_gradients.ipynb, teaching/system_identification/pendulum_sys_id.py
+  workbench (4): workbench/log/2026/11-11_neural_controller_jax/neural_controller_jax.py, workbench/log/2026/11-11_neural_controller_jax/run.ipynb, workbench/log/2026/11-19_mpc_path/mpc_path.py, workbench/log/2026/11-19_mpc_path/run.ipynb
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [core] StepSystem / StepDiagramSystem    /StepSystem|StepDiagramSystem/
+  examples (0): 
+  tutorials (7): minilink/tutorials/advanced/01_discrete_and_hybrid.ipynb, minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/02_parameters.ipynb, minilink/tutorials/core/05_problem.ipynb, minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (5): teaching/discrete_time/step_cascade_zoh.py, teaching/discrete_time/step_custom_plant.py, teaching/discrete_time/step_fibonacci.py, teaching/discrete_time/step_unity_feedback.py, teaching/hybrid_systems/hybrid_multi_rate.py
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [core] Manipulator    /Manipulator|UR5|ur5/
+  examples (2): minilink/examples/game_mode/game_ur5_setpoint.py, minilink/examples/robot_arm_impedance.py
+  tutorials (1): minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (6): teaching/robotic/computed_torque_two_link.py, teaching/robotic/custom_one_link_arm.py, teaching/robotic/joint_impedance_two_link.py, teaching/robotic/kinematic_nullspace_five_link.py, teaching/robotic/kinematic_two_link.py, teaching/robotic/task_impedance_two_link.py
+  workbench (2): workbench/log/2022/11-29_sara/sara_2dof.py, workbench/log/2025/07-04_sara_sts_opti.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [sim] solver presets beyond scipy/euler/rk4    /scipy_stiff|scipy_tight|scipy_dop|scipy_lsoda|scipy_bdf|scipy_radau|\"(Radau|BDF|LSODA|DOP853)\"/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [sim] solver_warnings=    /solver_warnings/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [sim] last_* records    /last_traj|last_debug|last_solve|n_overruns/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [sim] StaticSimulator    /StaticSimulator/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/plans/TODO.md
+
+## [sim] clock runner    /clock_runner|ClockRunner|run_on_host/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [sim] realtime sync / max_steps    /sync=|max_steps/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (4): workbench/log/2024/12-15_diffusion/tri_diffusion_policy_demo.py, workbench/log/2026/11-11_pathtracking_E26/bicycle_los/los.py, workbench/log/2026/11-11_pathtracking_E26/bicycle_los_v2/path_tracking.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb
+  roadmap/todo (0): 
+
+## [sim] RealtimeInput / RealtimeOutput / output=    /RealtimeInput|RealtimeOutput|RealtimeSimulator\([^)]*output=/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [sim] PygameInput    /PygameInput/
+  examples (3): minilink/examples/game_mode/game_cartpole.py, minilink/examples/game_mode/game_offroad.py, minilink/examples/game_mode/game_ur5_setpoint.py
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (2): workbench/prototypes/dynamic_supervisor/supervisor/models.py, workbench/prototypes/friction/racecar_friction_estimation.py
+  roadmap/todo (0): 
+
+## [sim] camera_axes / gain= / joystick    /camera_axes|joystick_axes|PygameInput\([^)]*gain=/
+  examples (2): minilink/examples/game_mode/game_offroad.py, minilink/examples/game_mode/game_udes_racecar.py
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (2): workbench/prototypes/dynamic_supervisor/supervisor/models.py, workbench/prototypes/friction/racecar_friction_estimation.py
+  roadmap/todo (0): 
+
+## [sim] realtime live plot    /plot=True|plot_renderer|LivePlot|live_plot/
+  examples (2): minilink/examples/game_mode/game_offroad.py, minilink/examples/game_mode/game_udes_racecar.py
+  tutorials (4): minilink/tutorials/basics/01_minilink.ipynb, minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/core/08_planners.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (1): teaching/control/numpy_state_space.ipynb
+  teaching other (3): teaching/auto_tuning/pid_autotuning_animation.py, teaching/auto_tuning/pid_autotuning_origram.py, teaching/trajectory_optimization/trajopt_cartpole_collocation_jax.py
+  workbench (1): workbench/prototypes/friction/racecar_friction_estimation.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [sim] Simulator port=    /\.solve\([^)]*port=|compute_trajectory\([^)]*port=/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/01_systems.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [sim] game( keywords    /\.game\(/
+  examples (2): minilink/examples/game_mode/game_offroad.py, minilink/examples/game_mode/game_udes_racecar.py
+  tutorials (2): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/control/frequency_response.ipynb
+  workbench (2): workbench/prototypes/dynamic_supervisor/supervisor/models.py, workbench/prototypes/friction/racecar_friction_estimation.py
+  roadmap/todo (0): 
+
+## [sim] RealtimeSimulator    /RealtimeSimulator/
+  examples (2): minilink/examples/game_mode/game_cartpole.py, minilink/examples/game_mode/game_ur5_setpoint.py
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [trajopt] criterion=    /criterion=/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/05_problem.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [trajopt] X0=    /\bX0=/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/05_problem.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [trajopt] multiple_shooting    /multiple_shooting|MultipleShooting/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] single_shooting    /single_shooting|SingleShooting/
+  examples (0): 
+  tutorials (3): minilink/tutorials/advanced/03_mpc_and_mppi.ipynb, minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (1): teaching/auto_tuning/mpc_autotuning.py
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] use_hessian / trust-constr    /use_hessian|trust-constr/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] record_history    /record_history/
+  examples (1): minilink/examples/pendulum_value_iteration.py
+  tutorials (2): minilink/tutorials/core/08_planners.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (1): teaching/dynamic_programming/pendulum_value_iteration.ipynb
+  teaching other (1): teaching/dynamic_programming/double_integrator_minimum_time.py
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] StepPlanningProblem    /StepPlanningProblem/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/04_costs.ipynb, minilink/tutorials/core/05_problem.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] StepModel / RolloutEnvironment    /StepModel|RolloutEnvironment/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] problem.discretize    /problem\w*\.discretize/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/04_costs.ipynb, minilink/tutorials/core/05_problem.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [trajopt] planner.compile() / pv. face / CompiledTrajectoryPlanner    /planner\w*\.compile\(|\bpv\.|CompiledTrajectoryPlanner/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/02_parameters.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (5): workbench/log/2026/11-11_pathtracking_E26/mpc_v1/mpc_dual_rate.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb, workbench/log/2026/11-19_mpc_path/mpc_path.py, workbench/log/2026/11-19_mpc_path/run.ipynb, workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [trajopt] solve(params= / planner.params / solution.params    /solve\([^)]*params=|planner\w*\.params|solution\w*\.params|sol\.params/
+  examples (0): 
+  tutorials (4): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/02_parameters.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (1): workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] penalize_failure    /penalize_failure/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/05_problem.ipynb, minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (2): teaching/dynamic_programming/pendulum_cost_to_go_approximation.ipynb, teaching/reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3.ipynb
+  teaching other (1): teaching/reinforcement_learning/rocket_landing_rl.py
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [trajopt] failure_cost    /failure_cost/
+  examples (0): 
+  tutorials (2): minilink/tutorials/core/05_problem.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (2): teaching/dynamic_programming/pendulum_cost_to_go_approximation.ipynb, teaching/reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3.ipynb
+  teaching other (1): teaching/reinforcement_learning/rocket_landing_rl.py
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] program_evaluator    /program_evaluator/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/07_program.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (0): 
+
+## [trajopt] live_plot (trajopt)    /live_plot/
+  examples (0): 
+  tutorials (3): minilink/tutorials/core/06_compile_and_evaluate.ipynb, minilink/tutorials/core/08_planners.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (3): teaching/auto_tuning/pid_autotuning_animation.py, teaching/auto_tuning/pid_autotuning_origram.py, teaching/trajectory_optimization/trajopt_cartpole_collocation_jax.py
+  workbench (0): 
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [trajopt] as_step_system    /as_step_system/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/07_program.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/plans/TODO.md
+
+## [trajopt] gd / adam methods    /method=\\?[\"'](gd|adam)/
+  examples (0): 
+  tutorials (4): minilink/tutorials/advanced/03_mpc_and_mppi.ipynb, minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb
+  course notebooks (0): 
+  teaching other (2): teaching/auto_tuning/mpc_autotuning.py, teaching/auto_tuning/pid_autotuning_origram.py
+  workbench (2): workbench/log/2026/11-11_neural_controller_jax/neural_controller_jax.py, workbench/log/2026/11-11_neural_controller_jax/run.ipynb
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] ipopt    /ipopt/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/07_program.ipynb
+  course notebooks (1): teaching/optimal_control/cartpole_lqr.ipynb
+  teaching other (3): teaching/control/trajectory_lqr_cartpole.py, teaching/optimization/optim_plot.py, teaching/trajectory_optimization/trajopt_cartpole_collocation_jax.py
+  workbench (5): workbench/log/2026/11-18_car_trajopt/car_trajopt_lanechange.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_uturn.py, workbench/log/2026/11-18_car_trajopt/run.ipynb, workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, workbench/prototypes/dynamic_supervisor/tune.py
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] cvar / difference / evaluate_trajectory    /\.cvar|\.difference\(|evaluate_trajectory/
+  examples (0): 
+  tutorials (1): minilink/tutorials/core/06_compile_and_evaluate.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (0): 
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
+## [trajopt] default_initial_trajectory / guess=    /default_initial_trajectory|guess=/
+  examples (3): minilink/examples/game_mode/game_ur5_setpoint.py, minilink/examples/pendulum_classical_control.py, minilink/examples/robot_arm_impedance.py
+  tutorials (3): minilink/tutorials/core/01_systems.ipynb, minilink/tutorials/core/08_planners.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (2): workbench/log/2026/11-19_mpc_spatial_stack/mpc_spatial_stack.ipynb, workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb
+  roadmap/todo (0): 
+
+## [trajopt] maxiter on trajopt / n_iterations    /maxiter|n_iterations/
+  examples (2): minilink/examples/racecar_dynamic_mpc.py, minilink/examples/racecar_kinematic_mppi.py
+  tutorials (5): minilink/tutorials/advanced/03_mpc_and_mppi.ipynb, minilink/tutorials/advanced/05_differentiable.ipynb, minilink/tutorials/core/07_program.ipynb, minilink/tutorials/core/08_planners.ipynb, minilink/tutorials/showcase_minilink.ipynb
+  course notebooks (2): teaching/dynamic_programming/grid_world_dynamic_programming.ipynb, teaching/optimal_control/racecar_toward_mpc.ipynb
+  teaching other (7): teaching/auto_tuning/mpc_autotuning.py, teaching/mpc/mpc_dual_rate.py, teaching/mpc/racecar_dynamic_mpc.py, teaching/mpc/racecar_kinematic_mpc.py, teaching/mpc/racecar_kinematic_mppi.py, teaching/optimization/optim_plot.py, teaching/trajectory_optimization/trajopt_cartpole_collocation_jax.py
+  workbench (26): workbench/log/2025/07-04_sara_sts_opti.py, workbench/log/2026/11-10_mpc_car_minimal/mpc_car_minimal.py, workbench/log/2026/11-10_mpc_car_minimal/run.ipynb, workbench/log/2026/11-10_mpc_slalom/mpc_slalom.py, workbench/log/2026/11-10_mpc_slalom/run.ipynb, workbench/log/2026/11-11_neural_controller_jax/neural_controller_jax.py, workbench/log/2026/11-11_neural_controller_jax/run.ipynb, workbench/log/2026/11-11_pathtracking_E26/mpc_v1/run_demo.py, workbench/log/2026/11-11_pathtracking_E26/run.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt.ipynb, workbench/log/2026/11-18_car_trajopt/car_trajopt_compare.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_kinematic_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_lanechange.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_lanechange_servo.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_obstacle_scene.py, workbench/log/2026/11-18_car_trajopt/car_trajopt_uturn.py, workbench/log/2026/11-18_car_trajopt/run.ipynb, workbench/log/2026/11-19_mpc_car_circuit/mpc_car_circuit.py, workbench/log/2026/11-19_mpc_car_circuit/run.ipynb, workbench/log/2026/11-19_mpc_path/mpc_path.py, workbench/log/2026/11-19_mpc_path/run.ipynb, workbench/log/2026/11-19_mpc_spatial_stack/mpc_spatial_stack.ipynb, workbench/log/2026/12-02_mpc_integrator_numpy/mpc_integrator_numpy.py, workbench/log/2026/12-02_mpc_integrator_numpy/run.ipynb, workbench/prototypes/dynamic_supervisor/supervisor/drivers.py, workbench/prototypes/friction/racecar_mu_mpc.py
+  roadmap/todo (2): minilink/docs/dev/ROADMAP.md, minilink/docs/plans/TODO.md
+
+## [trajopt] Transcription classes    /DirectCollocationTranscription|ShootingTranscription|Transcription\(/
+  examples (0): 
+  tutorials (0): 
+  course notebooks (0): 
+  teaching other (0): 
+  workbench (1): workbench/log/2026/11-19_mpc_spatial_stack/mpc_spatial_stack.ipynb
+  roadmap/todo (1): minilink/docs/dev/ROADMAP.md
+
