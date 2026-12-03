@@ -23,6 +23,17 @@ functions never run.
 - "Lines run" are coverage.py statements executed; "hard" is the 14 scripts, "all" adds the
   18 tutorials.
 
+## The set in numbers
+
+- Runs to the end: 32 of 32.
+- Statements in `minilink/` (coverage.py count, `experimental/` included): 33712; executed by the
+  hard set 18697 (55 %), with the tutorials 21949 (65 %).
+- Modules: 290; never executed by the hard set 68, by the whole set 50.
+- Distinct minilink callables called from a script: 110 by the hard set,
+  276 with the tutorials.
+- Catalog plants built: 9 by the hard set, 14 with the tutorials; blocks:
+  8 and 15.
+
 ## 1. The runs
 
 | Script | Set | Status | Wall [s] | Call sites | Plants built | Blocks built |
@@ -231,12 +242,12 @@ ok, 65.05 s under tracing.
 | 55 | `planning.dynamic_programming.lqr.LQRPlanner.solve` |  | `verbose`=False | 1 |
 | 57 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner` | `problem`=<PlanningProblem>; `x_grid`=(101, 101); `u_grid`=(21); `dt`=0.05; `tol`=0.1; `max_iterations`=2000; `out_of_bound_cost`=500.0 | `solver`='euler'; `method`='table'; `backend`='numpy'; `interpolation`='linear'; `clean_infeasible`=True | 1 |
 | 58 | `planning.problems.PlanningProblem.replace` | `changes`={'horizon': None} |  | 1 |
-| 65 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` | (call node not matched) |  | 1 |
+| 65 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` |  | `verbose`=False; `record_history`=False | 1 |
 | 67 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=25; `transcription`='direct_collocation' | `method`='slsqp'; `backend`='numpy'; `use_hessian`=False | 1 |
-| 69 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` | (call node not matched) |  | 1 |
+| 69 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` |  | `verbose`=False; `live_plot`=False; `record_history`=False | 1 |
 | 85 | `planning.search.rrt.RRTPlanner` | `problem`=<PlanningProblem>; `extender`=<KinodynamicExtender>; `seed`=0; `max_iterations`=20000 | `return_best_effort`=True; `nearest_method`='brute_force' | 1 |
 | 87 | `planning.search.extenders.KinodynamicExtender` | `controls`=[ndarray[1]=[-5.0], ndarray[1]=[-2.0], ndarray[1]=[0.0], ndarray[1]...; `horizon`=0.3; `n_steps`=6 |  | 1 |
-| 90 | `planning.search.rrt.RRTPlanner.solve` | (call node not matched) |  | 1 |
+| 90 | `planning.search.rrt.RRTPlanner.solve` |  | `verbose`=False | 1 |
 | 92 | `control.design.lqr_trajectory` | `sys`=<Pendulum>; `trajectory`=<Trajectory>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[1.0]] | `method`='auto' | 1 |
 | 98 | `planning.problems.PlanningProblem.compare` | `entries`={'LQR': <PlanningSolution>, 'VI': <PlanningSolution>, 'TrajOpt': <P... | `solver`='rk4'; `backend`='auto' | 1 |
 | 107 | `planning.comparison.Comparison.plot_nominal_trajectory` |  | `title`='nominal trajectory'; `renderer`='matplotlib'; `show`=True | 1 |
@@ -511,6 +522,15 @@ ok, 8.28 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:8 | `LowPass.__init__` | `state_dim`=1; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 3 |
+| cell3:21 | `LowPass.compute_rollout` | `n_steps`=5; `u`=ndarray[1]=[1.0] | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
+| cell5:2 | `SampledSystem.compute_rollout` | `n_steps`=5; `u`=ndarray[1]=[1.0] | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
+| cell7:3 | `blocks.filters.LowPassFilter` | `cutoff_hz`=3.0 |  | 1 |
+| cell9:3 | `dynamics.catalog.mass_spring_damper.linear.SingleMass` |  |  | 1 |
+| cell9:6 | `core.closed_loop.closed_loop` | `controller`=<SampledSystem>; `plant`=<SingleMass>; `reference`=<Step>; `filter`=<SampledSystem> | `disturbance`=False; `noise`=False | 1 |
+| cell9:7 | `control.siso.P` | `Kp`=5.0; `ports`='reference' |  | 1 |
+| cell9:9 | `blocks.sources.Step` | `final_value`=ndarray[1]=[0.5]; `initial_value`=ndarray[1]=[0.0]; `step_time`=0.5 | `port`='y' | 1 |
+| cell9:10 | `blocks.filters.LowPassFilter` | `cutoff_hz`=3.0 |  | 1 |
 | cell13:1 | `SampledDiagramSystem.compute_trajectory` | `tf`=3.0; `dt`=0.002 | `backend`='numpy'; `record`='plant'; `show`=False; `verbose`=False | 1 |
 | cell13:2 | `SampledDiagramSystem.compute_rollout` | `n_steps`=300 | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
 | cell14:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
@@ -521,15 +541,6 @@ ok, 8.28 s under tracing.
 | cell16:10 | `dynamics.abstraction.state_space.ConstantMatrices.A` |  |  | 3 |
 | cell18:4 | `analysis.frequency.plot_pzmap` | `sys`=<LinearizedStepSystem> | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
 | cell20:2 | `SampledDiagramSystem.plot_bode` | `x_bar`=ndarray[4]=[0.0, 0.0, 0.0, 0.0]; `margins`=False | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell3:8 | `LowPass.__init__` | `state_dim`=1; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 3 |
-| cell3:21 | `LowPass.compute_rollout` | `n_steps`=5; `u`=ndarray[1]=[1.0] | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
-| cell5:2 | `SampledSystem.compute_rollout` | `n_steps`=5; `u`=ndarray[1]=[1.0] | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
-| cell7:3 | `blocks.filters.LowPassFilter` | `cutoff_hz`=3.0 |  | 1 |
-| cell9:3 | `dynamics.catalog.mass_spring_damper.linear.SingleMass` |  |  | 1 |
-| cell9:6 | `core.closed_loop.closed_loop` | `controller`=<SampledSystem>; `plant`=<SingleMass>; `reference`=<Step>; `filter`=<SampledSystem> | `disturbance`=False; `noise`=False | 1 |
-| cell9:7 | `control.siso.P` | `Kp`=5.0; `ports`='reference' |  | 1 |
-| cell9:9 | `blocks.sources.Step` | `final_value`=ndarray[1]=[0.5]; `initial_value`=ndarray[1]=[0.0]; `step_time`=0.5 | `port`='y' | 1 |
-| cell9:10 | `blocks.filters.LowPassFilter` | `cutoff_hz`=3.0 |  | 1 |
 
 Attributes and properties: `dense.t`, `dense.x`, `digital_filter.kind`, `digital_filter.sample_period`, `digital_loop.n`, `loop.sample_period`, `loop.state`, `loop_20hz.n`, `on_clock.t`, `on_clock.x`, `plant.params`, `tick_run.t`, `tick_run.x`, `ticks.t`, `ticks.x`.
 
@@ -547,17 +558,6 @@ ok, 71.88 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
-| cell11:4 | `planning.search.extenders.KinodynamicExtender` | `controls`=[ndarray[1]=[-5.0], ndarray[1]=[-2.0], ndarray[1]=[0.0], ndarray[1]...; `horizon`=0.3; `n_steps`=6 |  | 1 |
-| cell11:5 | `planning.search.rrt.RRTPlanner` | `problem`=<PlanningProblem>; `extender`=<KinodynamicExtender>; `seed`=0; `max_iterations`=20000 | `return_best_effort`=True; `nearest_method`='brute_force' | 1 |
-| cell11:8 | `planning.search.rrt.RRTPlanner.solve` |  | `verbose`=False | 1 |
-| cell13:1 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'LQR': <PlanningSolution>, 'VI': <PlanningSolution>, 'TrajOpt': <P... | `solver`='rk4'; `backend`='auto' | 1 |
-| cell15:1 | `planning.comparison.Comparison.plot_nominal_trajectory` |  | `title`='nominal trajectory'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell15:2 | `planning.comparison.Comparison.plot_simulated_trajectory` |  | `title`='simulation'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell17:1 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'VI': <PlanningSolution>, 'LQR': <PlanningSolution>} | `solver`='rk4'; `backend`='auto' | 1 |
-| cell17:2 | `planning.comparison.Comparison.plot_control_law` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell19:1 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.plot_cost_to_go` | `jmax`=100.0 | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
-| cell21:1 | `planning.search.rrt.RRTPlanner.plot_tree` | `x_axis`=0; `y_axis`=1 | `path_style`='dense'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell23:1 | `planning.search.rrt.RRTPlanner.animate_search` | `x_axis`=0; `y_axis`=1 | `renderer`='matplotlib'; `show`=True | 1 |
 | cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell3:10 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
 | cell3:11 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `X`=<BoxSet>; `U`=<BoxInputSet>; `Xf`=<BallSet>; `horizon`=5.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
@@ -569,6 +569,17 @@ ok, 71.88 s under tracing.
 | cell7:14 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` |  | `verbose`=False; `record_history`=False | 1 |
 | cell9:3 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=25; `transcription`='direct_collocation' | `method`='slsqp'; `backend`='numpy'; `use_hessian`=False | 1 |
 | cell9:6 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` |  | `verbose`=False; `live_plot`=False; `record_history`=False | 1 |
+| cell11:4 | `planning.search.extenders.KinodynamicExtender` | `controls`=[ndarray[1]=[-5.0], ndarray[1]=[-2.0], ndarray[1]=[0.0], ndarray[1]...; `horizon`=0.3; `n_steps`=6 |  | 1 |
+| cell11:5 | `planning.search.rrt.RRTPlanner` | `problem`=<PlanningProblem>; `extender`=<KinodynamicExtender>; `seed`=0; `max_iterations`=20000 | `return_best_effort`=True; `nearest_method`='brute_force' | 1 |
+| cell11:8 | `planning.search.rrt.RRTPlanner.solve` |  | `verbose`=False | 1 |
+| cell13:1 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'LQR': <PlanningSolution>, 'VI': <PlanningSolution>, 'TrajOpt': <P... | `solver`='rk4'; `backend`='auto' | 1 |
+| cell15:1 | `planning.comparison.Comparison.plot_nominal_trajectory` |  | `title`='nominal trajectory'; `renderer`='matplotlib'; `show`=True | 1 |
+| cell15:2 | `planning.comparison.Comparison.plot_simulated_trajectory` |  | `title`='simulation'; `renderer`='matplotlib'; `show`=True | 1 |
+| cell17:1 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'VI': <PlanningSolution>, 'LQR': <PlanningSolution>} | `solver`='rk4'; `backend`='auto' | 1 |
+| cell17:2 | `planning.comparison.Comparison.plot_control_law` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell19:1 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.plot_cost_to_go` | `jmax`=100.0 | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
+| cell21:1 | `planning.search.rrt.RRTPlanner.plot_tree` | `x_axis`=0; `y_axis`=1 | `path_style`='dense'; `renderer`='matplotlib'; `show`=True | 1 |
+| cell23:1 | `planning.search.rrt.RRTPlanner.animate_search` | `x_axis`=0; `y_axis`=1 | `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `pendulum.input_box`, `pendulum.state`, `vi.record`.
 
@@ -582,6 +593,19 @@ ok, 224.94 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell3:8 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
+| cell3:9 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `Xf`=<BallSet>; `horizon`=6.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell3:14 | `core.sets.BallSet` | `center`=ndarray[2]=[3.141593, 0.0]; `radius`=0.3 |  | 1 |
+| cell3:18 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]]; `S`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 10.0]] |  | 1 |
+| cell3:21 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `horizon`=3.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell5:4 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=30; `transcription`='direct_collocation'; `backend`='jax'; `method`='slsqp'; `options`={'maxiter': 100} | `use_hessian`=False | 1 |
+| cell5:12 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `delay`=True | `warm_start`=True; `verbose`=False | 1 |
+| cell5:16 | `SampledDiagramSystem.compute_trajectory` | `tf`=6.0 | `backend`='numpy'; `record`='plant'; `show`=False; `verbose`=False | 1 |
+| cell7:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
+| cell7:1 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
+| cell9:3 | `SampledDiagramSystem.animate` | `traj`=<Trajectory>; `overlays`=[<SceneHistory>] | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
+| cell9:3 | `planning.trajectory_optimization.mpc.viz.mpc_animation_overlays` | `rollout`=<Trajectory>; `mpc`=<ModelPredictiveController>; `loop`=<SampledDiagramSystem> | `trail`=True; `scene_color`='tab:red' | 1 |
 | cell11:1 | `planning.problems.PlanningProblem.evaluate` | `controller`=<ModelPredictiveController> | `trajectories`=False; `solver`='rk4'; `backend`='auto' | 1 |
 | cell13:3 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `delay`=True; `inputs`={'x0': 'y', 'cost.x_bar': 'r'} | `warm_start`=True; `verbose`=False | 1 |
 | cell13:8 | `blocks.sources.Step` | `final_value`=ndarray[2]=[3.141593, 0.0]; `initial_value`=ndarray[2]=[0.0, 0.0]; `step_time`=1.0 | `port`='y' | 1 |
@@ -624,19 +648,6 @@ ok, 224.94 s under tracing.
 | cell28:30 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
 | cell29:1 | `BicycleDynRate.animate` | `traj`=<Trajectory> | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell29:1 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell3:8 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
-| cell3:9 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `Xf`=<BallSet>; `horizon`=6.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell3:14 | `core.sets.BallSet` | `center`=ndarray[2]=[3.141593, 0.0]; `radius`=0.3 |  | 1 |
-| cell3:18 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]]; `S`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 10.0]] |  | 1 |
-| cell3:21 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `horizon`=3.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell5:4 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=30; `transcription`='direct_collocation'; `backend`='jax'; `method`='slsqp'; `options`={'maxiter': 100} | `use_hessian`=False | 1 |
-| cell5:12 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `delay`=True | `warm_start`=True; `verbose`=False | 1 |
-| cell5:16 | `SampledDiagramSystem.compute_trajectory` | `tf`=6.0 | `backend`='numpy'; `record`='plant'; `show`=False; `verbose`=False | 1 |
-| cell7:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell7:1 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
-| cell9:3 | `SampledDiagramSystem.animate` | `traj`=<Trajectory>; `overlays`=[<SceneHistory>] | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
-| cell9:3 | `planning.trajectory_optimization.mpc.viz.mpc_animation_overlays` | `rollout`=<Trajectory>; `mpc`=<ModelPredictiveController>; `loop`=<SampledDiagramSystem> | `trail`=True; `scene_color`='tab:red' | 1 |
 
 Attributes and properties: `J.params`, `best.z`, `car.params`, `car.x0`, `car.x0` (set), `pendulum.input_box`, `pendulum.x0` (set).
 
@@ -654,6 +665,13 @@ ok, 72.58 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:6 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell5:3 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `cost`=<script SwingUpCost>; `horizon`=inf; `x0`=<Uniform>; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell5:7 | `core.distributions.Uniform` | `lower`=[-3.1415926536, -1.0]; `upper`=[3.1415926536, 1.0] |  | 1 |
+| cell5:10 | `planning.problems.PlanningProblem.sample_x0` | `key`=0; `n`=3 |  | 1 |
+| cell7:11 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner` | `problem`=<PlanningProblem>; `dt`=0.05; `features`=<function features (script)>; `hidden`=(32, 32); `method`='ppo'; `n_rollouts`=64; `n_steps_per_update`=32; `gamma`=0.97; `method_numbers`={'batch_size': 256, 'learning_rate': 0.003} | `activation`='tanh'; `normalize`=True; `solver`='rk4'; `reward`='running' | 1 |
+| cell7:23 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | `n_timesteps`=120000 | `verbose`=False | 1 |
+| cell8:1 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.plot_learning_curve` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell10:5 | `DiagramSystem.compute_trajectory` | `tf`=10.0; `dt`=0.01 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell10:6 | `DiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell12:1 | `NeuralPolicy.plot_control_law` | `x_axis`=0; `y_axis`=1; `u_axis`=0 | `is_3d`=False; `cmap`='bwr'; `renderer`='matplotlib'; `show`=True | 1 |
@@ -674,13 +692,6 @@ ok, 72.58 s under tracing.
 | cell23:3 | `DiagramSystem.compute_trajectory` | `tf`=10.0; `dt`=0.01 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell23:4 | `DiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell24:1 | `DiagramSystem.animate` | `traj`=<Trajectory> | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
-| cell3:6 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell5:3 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `cost`=<script SwingUpCost>; `horizon`=inf; `x0`=<Uniform>; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell5:7 | `core.distributions.Uniform` | `lower`=[-3.1415926536, -1.0]; `upper`=[3.1415926536, 1.0] |  | 1 |
-| cell5:10 | `planning.problems.PlanningProblem.sample_x0` | `key`=0; `n`=3 |  | 1 |
-| cell7:11 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner` | `problem`=<PlanningProblem>; `dt`=0.05; `features`=<function features (script)>; `hidden`=(32, 32); `method`='ppo'; `n_rollouts`=64; `n_steps_per_update`=32; `gamma`=0.97; `method_numbers`={'batch_size': 256, 'learning_rate': 0.003} | `activation`='tanh'; `normalize`=True; `solver`='rk4'; `reward`='running' | 1 |
-| cell7:23 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | `n_timesteps`=120000 | `verbose`=False | 1 |
-| cell8:1 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.plot_learning_curve` |  | `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `drone.input_box`, `drone.x0` (set), `flight_traj.x`, `pilot.controller`, `planner.controller`, `planner.env`, `plant.input_box`, `plant.inputs`, `plant.state`, `plant.x0` (set), `solution.record`.
 
@@ -698,21 +709,6 @@ ok, 66.83 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
-| cell11:7 | `DiagramSystem.rollout_batch` | `x0`=ArrayImpl[7, 3]:float64; `n_steps`=400; `dt`=0.01; `params`={'controller': {'Kp': ArrayImpl[1]:float64, 'Kd': ArrayImpl[1]:floa... | `solver`='rk4'; `backend`='auto' | 1 |
-| cell13:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell13:7 | `MLP.rename_ports` | `names`={'u': 'x'} |  | 1 |
-| cell13:7 | `blocks.neural.MLP` | `input_dim`=2; `output_dim`=1; `hidden`=(4); `output_gain`=0.1 | `activation`='tanh' | 1 |
-| cell13:8 | `core.closed_loop.closed_loop` | `controller`=<MLP>; `plant`=<Pendulum>; `reference`=False; `disturbance`=True | `noise`=False | 1 |
-| cell13:12 | `QuadraticCost.from_system` | `sys`=<DiagramSystem>; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.1]]; `R`=ndarray[1, 1]=[[0.01]] |  | 1 |
-| cell13:13 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=5; `transcription`='single_shooting'; `backend`='jax'; `method`='adam'; `n_iterations`=5 | `use_hessian`=False | 1 |
-| cell13:14 | `planning.problems.PlanningProblem` | `sys`=<DiagramSystem>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[1.0, 0.0]; `horizon`=0.5; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell13:23 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `inputs`={'x0': 'y', 'cost.x_bar': 'r'} | `delay`=False; `warm_start`=True; `verbose`=False | 1 |
-| cell15:1 | `planning.problems.PlanningProblem` | `sys`=<DiagramSystem>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[1.0, 0.0]; `horizon`=2.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell15:2 | `planning.problems.PlanningProblem.compile` | `controller`=<ModelPredictiveController>; `backend`='jax' | `solver`='rk4' | 1 |
-| cell15:7 | `optimization.optimizer.Optimizer` | `program`=<MathematicalProgram>; `method`='adam'; `n_iterations`=20 | `use_hessian`=False | 1 |
-| cell15:8 | `planning.evaluator.ProblemEvaluator.program` | `wrt`=['plant.plant.m', 'plant.controller.b1', 'controller.solve.cost.R']; `bounds`={'controller.solve.cost.R': (0.001, None)}; `params`={'controller': {'solve': {'x0': ndarray[2]=[1.0, 0.0], 't0': ndarra... |  | 1 |
-| cell15:11 | `optimization.optimizer.Optimizer.solve` | (call node not matched) |  | 1 |
-| cell17:4 | `analysis.frequency.plot_bode` | `sys`=<SampledDiagramSystem>; `of`=('y', 0); `wrt`=('r', 0); `method`='jax'; `margins`=False | `renderer`='matplotlib'; `show`=True | 1 |
 | cell3:7 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
 | cell3:8 | `control.siso.PD` | `Kp`=12.0; `Kd`=2.0; `tau`=0.05 | `ports`='error' | 1 |
 | cell3:9 | `DiagramSystem.compile` | `backend`='jax' | `verbose`=False; `flatten`=False | 1 |
@@ -727,7 +723,22 @@ ok, 66.83 s under tracing.
 | cell7:10 | `optimization.optimizer.Optimizer.solve` |  | `verbose`=False | 1 |
 | cell9:1 | `optimization.optimizer.Optimizer` | `program`=<MathematicalProgram>; `method`='auto' | `use_hessian`=False | 1 |
 | cell9:2 | `planning.evaluator.ProblemEvaluator.program` | `wrt`=['controller.Kp', 'controller.Kd'] |  | 1 |
-| cell9:3 | `optimization.optimizer.Optimizer.solve` | (call node not matched) |  | 1 |
+| cell9:3 | `optimization.optimizer.Optimizer.solve` |  | `verbose`=False | 1 |
+| cell11:7 | `DiagramSystem.rollout_batch` | `x0`=ArrayImpl[7, 3]:float64; `n_steps`=400; `dt`=0.01; `params`={'controller': {'Kp': ArrayImpl[1]:float64, 'Kd': ArrayImpl[1]:floa... | `solver`='rk4'; `backend`='auto' | 1 |
+| cell13:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell13:7 | `MLP.rename_ports` | `names`={'u': 'x'} |  | 1 |
+| cell13:7 | `blocks.neural.MLP` | `input_dim`=2; `output_dim`=1; `hidden`=(4); `output_gain`=0.1 | `activation`='tanh' | 1 |
+| cell13:8 | `core.closed_loop.closed_loop` | `controller`=<MLP>; `plant`=<Pendulum>; `reference`=False; `disturbance`=True | `noise`=False | 1 |
+| cell13:12 | `QuadraticCost.from_system` | `sys`=<DiagramSystem>; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.1]]; `R`=ndarray[1, 1]=[[0.01]] |  | 1 |
+| cell13:13 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=5; `transcription`='single_shooting'; `backend`='jax'; `method`='adam'; `n_iterations`=5 | `use_hessian`=False | 1 |
+| cell13:14 | `planning.problems.PlanningProblem` | `sys`=<DiagramSystem>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[1.0, 0.0]; `horizon`=0.5; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell13:23 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `inputs`={'x0': 'y', 'cost.x_bar': 'r'} | `delay`=False; `warm_start`=True; `verbose`=False | 1 |
+| cell15:1 | `planning.problems.PlanningProblem` | `sys`=<DiagramSystem>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[1.0, 0.0]; `horizon`=2.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell15:2 | `planning.problems.PlanningProblem.compile` | `controller`=<ModelPredictiveController>; `backend`='jax' | `solver`='rk4' | 1 |
+| cell15:7 | `optimization.optimizer.Optimizer` | `program`=<MathematicalProgram>; `method`='adam'; `n_iterations`=20 | `use_hessian`=False | 1 |
+| cell15:8 | `planning.evaluator.ProblemEvaluator.program` | `wrt`=['plant.plant.m', 'plant.controller.b1', 'controller.solve.cost.R']; `bounds`={'controller.solve.cost.R': (0.001, None)}; `params`={'controller': {'solve': {'x0': ndarray[2]=[1.0, 0.0], 't0': ndarra... |  | 1 |
+| cell15:11 | `optimization.optimizer.Optimizer.solve` |  | `verbose`=False | 1 |
+| cell17:4 | `analysis.frequency.plot_bode` | `sys`=<SampledDiagramSystem>; `of`=('y', 0); `wrt`=('r', 0); `method`='jax'; `margins`=False | `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `J.loop`, `J.params`, `codesign.J`, `gains_only.J`, `inner.input_box`, `inner.inputs`, `loop.params`, `pendulum.x0`, `pendulum.x0` (set).
 
@@ -743,6 +754,12 @@ ok, 5.0 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:8 | `MassSpringDamper.__init__` | `state_dim`=2; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 1 |
+| cell5:2 | `MassSpringDamper.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
+| cell5:3 | `MassSpringDamper.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell7:2 | `MassSpringDamper.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
+| cell7:3 | `MassSpringDamper.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell9:3 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell10:3 | `Pendulum.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell10:4 | `Pendulum.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell11:1 | `Pendulum.animate` |  | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
@@ -762,13 +779,7 @@ ok, 5.0 s under tracing.
 | cell24:1 | `Pendulum.plot_phase_plane` |  | `streamplot`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell26:1 | `Pendulum.plot_phase_plane` | `streamplot`=True | `renderer`='matplotlib'; `show`=True | 1 |
 | cell28:2 | `Pendulum.animate` | `renderer`='plotly' | `is_3d`=False; `show`=True | 1 |
-| cell3:8 | `MassSpringDamper.__init__` | `state_dim`=2; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 1 |
 | cell30:1 | `Pendulum.animate` | `renderer`='meshcat' | `is_3d`=False; `show`=True | 1 |
-| cell5:2 | `MassSpringDamper.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
-| cell5:3 | `MassSpringDamper.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell7:2 | `MassSpringDamper.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
-| cell7:3 | `MassSpringDamper.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell9:3 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 
 Attributes and properties: `msd.params`, `pendulum.camera_scale` (set), `pendulum.params`, `pendulum.x0` (set).
 
@@ -786,6 +797,13 @@ ok, 20.52 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell3:7 | `Pendulum.linearize` | `x_bar`=ndarray[2]=[3.141593, 0.0] | `method`='auto' | 1 |
+| cell5:1 | `LinearizedSystem.A` |  |  | 1 |
+| cell5:2 | `LinearizedSystem.A` |  |  | 1 |
+| cell5:2 | `Pendulum.linearize` | `x_bar`=ndarray[2]=[0.0, 0.0] | `method`='auto' | 1 |
+| cell7:1 | `LinearizedSystem.plot_pzmap` |  | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
+| cell9:1 | `Pendulum.animate_modal` |  | `mode`='all'; `method`='auto'; `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell11:5 | `control.design.lqr` | `sys`=<Pendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[1.0]]; `x_bar`=ndarray[2]=[3.141593, 0.0] | `method`='auto' | 1 |
 | cell12:3 | `DiagramSystem.compute_trajectory` | `tf`=5.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell12:4 | `DiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
@@ -815,8 +833,6 @@ ok, 20.52 s under tracing.
 | cell25:1 | `DiagramSystem.plot_bode` |  | `margins`=True; `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
 | cell27:1 | `DiagramSystem.plot_root_locus` |  | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
 | cell29:1 | `DiagramSystem.plot_nyquist` |  | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell3:7 | `Pendulum.linearize` | `x_bar`=ndarray[2]=[3.141593, 0.0] | `method`='auto' | 1 |
 | cell31:4 | `blocks.routing.Gain` | `K`=ndarray[2, 4]=[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]] |  | 1 |
 | cell31:12 | `estimation.design.kalman` | `sys`=<DiagramSystem>; `Q_n`=ndarray[4, 4]:float64; `R_n`=ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]]; `x_bar`=ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`='auto' | 1 |
 | cell32:1 | `control.design.lqg` | `sys`=<DiagramSystem>; `Q`=ndarray[4, 4]:float64; `R`=ndarray[1, 1]=[[1.0]]; `Q_n`=ndarray[4, 4]:float64; `R_n`=ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]]; `x_bar`=ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`='auto' | 1 |
@@ -872,11 +888,6 @@ ok, 20.52 s under tracing.
 | cell48:8 | `blocks.sources.WhiteNoise` | `dim`=2; `psd`=0.0001; `seed`=2 | `hold`='zoh'; `port`='y' | 1 |
 | cell48:10 | `DiagramSystem.compute_trajectory` | `tf`=10.0; `solver`='euler'; `dt`=0.01 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell48:11 | `DiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell5:1 | `LinearizedSystem.A` |  |  | 1 |
-| cell5:2 | `LinearizedSystem.A` |  |  | 1 |
-| cell5:2 | `Pendulum.linearize` | `x_bar`=ndarray[2]=[0.0, 0.0] | `method`='auto' | 1 |
-| cell7:1 | `LinearizedSystem.plot_pzmap` |  | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell9:1 | `Pendulum.animate_modal` |  | `mode`='all'; `method`='auto'; `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `bias.params`, `cartpole.x0` (set), `diagram.name` (set), `lqr_controller.params`, `pendulum.x0` (set), `plant.params`, `traj.t`.
 
@@ -892,6 +903,16 @@ ok, 13.24 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
+| cell3:6 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
+| cell3:7 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `x0`=ndarray[2]=[0.4, 0.0]; `cost`=<QuadraticCost>; `horizon`=4.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell3:8 | `planning.dynamic_programming.lqr.LQRPlanner` | `problem`=<PlanningProblem> | `method`='auto' | 1 |
+| cell3:8 | `planning.dynamic_programming.lqr.LQRPlanner.solve` |  | `verbose`=False | 1 |
+| cell3:10 | `planning.problems.PlanningProblem.evaluate` | `controller`=<PlanningSolution> | `trajectories`=False; `solver`='rk4'; `backend`='auto' | 1 |
+| cell4:1 | `planning.results.PlanningSolution.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell6:1 | `TimeVaryingFeedback.plot_gain_schedule` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell8:3 | `control.siso.PD` | `Kp`=20.0; `Kd`=4.0; `tau`=0.05 | `ports`='error' | 1 |
+| cell8:4 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'LQR': <PlanningSolution>, 'PD': <PD>} | `solver`='rk4'; `backend`='auto' | 1 |
 | cell10:1 | `planning.comparison.Comparison.plot_simulated_trajectory` |  | `title`='simulation'; `renderer`='matplotlib'; `show`=True | 1 |
 | cell12:3 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell12:5 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
@@ -904,16 +925,6 @@ ok, 13.24 s under tracing.
 | cell17:4 | `SampledDiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell19:2 | `SampledDiagramSystem.compute_trajectory` | `tf`=4.0 | `backend`='numpy'; `record`='plant'; `show`=False; `verbose`=False | 1 |
 | cell19:3 | `SampledDiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
-| cell3:6 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
-| cell3:7 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `x0`=ndarray[2]=[0.4, 0.0]; `cost`=<QuadraticCost>; `horizon`=4.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell3:8 | `planning.dynamic_programming.lqr.LQRPlanner` | `problem`=<PlanningProblem> | `method`='auto' | 1 |
-| cell3:8 | `planning.dynamic_programming.lqr.LQRPlanner.solve` |  | `verbose`=False | 1 |
-| cell3:10 | `planning.problems.PlanningProblem.evaluate` | `controller`=<PlanningSolution> | `trajectories`=False; `solver`='rk4'; `backend`='auto' | 1 |
-| cell4:1 | `planning.results.PlanningSolution.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell6:1 | `TimeVaryingFeedback.plot_gain_schedule` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell8:3 | `control.siso.PD` | `Kp`=20.0; `Kd`=4.0; `tau`=0.05 | `ports`='error' | 1 |
-| cell8:4 | `planning.problems.PlanningProblem.compare` | `dt`=0.01; `entries`={'LQR': <PlanningSolution>, 'PD': <PD>} | `solver`='rk4'; `backend`='auto' | 1 |
 
 Attributes and properties: `lqr_solution.controller`, `pendulum.input_box`, `plan.trajectory`, `plant.x0` (set).
 
@@ -929,6 +940,8 @@ ok, 10.41 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell9:4 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0 |  | 1 |
 | cell10:1 | `Pendulum.h` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0 |  | 1 |
 | cell11:1 | `Pendulum.tf` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0 |  | 1 |
 | cell13:1 | `Pendulum.find_equilibrium` | `x_guess`=ndarray[2]=[3.0, 0.0] |  | 1 |
@@ -950,7 +963,6 @@ ok, 10.41 s under tracing.
 | cell29:21 | `core.backends.array_module` | `values`=(ndarray[2]=[1.0, 0.0]) |  | 322016 |
 | cell29:44 | `core.backends.array_module` | `values`=(ndarray[2]=[1.0, 0.0]) |  | 10622 |
 | cell29:60 | `SpringMass.compute_trajectory` | `tf`=6.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell30:1 | `SpringMass.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell32:3 | `control.siso.PID` | `Kp`=10.0; `Ki`=4.0; `Kd`=2.0 | `ports`='error' | 1 |
 | cell34:1 | `DiagramSystem.of` | `block`='plant' |  | 1 |
@@ -1011,7 +1023,6 @@ ok, 10.41 s under tracing.
 | cell57:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell59:1 | `Pendulum.get_kinematic_geometry` |  |  | 1 |
 | cell59:2 | `Pendulum.get_dynamic_geometry` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0 |  | 1 |
-| cell9:4 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0 |  | 1 |
 
 Attributes and properties: `cascade_traj.x`, `coarse_traj.t`, `coarse_traj.x`, `diagram.connections`, `diagram.state_index`, `diagram.subsystems`, `digital_loop.sample_period`, `forced_traj.u`, `forced_traj.x`, `loop_traj.signal_names`, `named.connections`, `named_traj.x`, `plant.camera_plot_axes`, `plant.camera_target`, `plant.input_box`, `plant.inputs`, `plant.m`, `plant.n`, `plant.outputs`, `plant.p`, `plant.state`, `plant.u_nominal`, `plant.x0`, `plant.x0` (set), `plant_only_traj.u`, `plant_only_traj.x`, `rollout.t`, `rollout.x`, `sampled_spring.kind`, `sampled_spring.sample_period`, `sim.n_samples`, `sim.params`, `sim.solver_mode`, `spring.outputs`, `spring.x0`, `spring.x0` (set), `ticks.t`, `traj.n_samples`, `traj.t`, `traj.t0`, `traj.tf`, `traj.u`, `traj.x`.
 
@@ -1029,6 +1040,13 @@ ok, 3.37 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell4:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell5:5 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0] |  | 1 |
+| cell5:6 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0; `params`={'m': 1.0, 'l': 2.0, 'I': 1.0, 'gravity': 9.81, 'd': 0.0} |  | 1 |
+| cell6:3 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0] |  | 1 |
+| cell8:4 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell8:6 | `Pendulum.f` | `x`=ArrayImpl[2]:float32; `u`=ArrayImpl[1]:float32; `t`=0.0; `params`={'I': LinearizeTracer[]:float32, 'd': LinearizeTracer[]:float32, 'g... |  | 1 |
+| cell9:1 | `Pendulum.jacobian` | `of`='f'; `wrt`='params'; `x_bar`=ndarray[2]=[0.5, 0.0]; `u_bar`=ndarray[1]=[0.0] | `method`='auto' | 1 |
 | cell11:3 | `control.impedance.Impedance` |  | `tracking_ref`=False | 1 |
 | cell14:5 | `core.sets.BoxSet` | `lower`=[-1.0, -1.0]; `upper`=[1.0, 1.0] |  | 1 |
 | cell14:9 | `core.sets.BoxSet.margin` | `z`=ndarray[2]=[1.5, 0.0] |  | 1 |
@@ -1048,13 +1066,6 @@ ok, 3.37 s under tracing.
 | cell24:2 | `planning.problems.PlanningProblem.realize` | `key`=0 |  | 1 |
 | cell25:2 | `planning.problems.PlanningProblem.realize` | `key`=0; `n_trials`=3 |  | 1 |
 | cell25:3 | `planning.problems.PlanningProblem.realize` | `key`=None |  | 1 |
-| cell4:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell5:5 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0] |  | 1 |
-| cell5:6 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0]; `t`=0.0; `params`={'m': 1.0, 'l': 2.0, 'I': 1.0, 'gravity': 9.81, 'd': 0.0} |  | 1 |
-| cell6:3 | `Pendulum.f` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[0.0] |  | 1 |
-| cell8:4 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell8:6 | `Pendulum.f` | `x`=ArrayImpl[2]:float32; `u`=ArrayImpl[1]:float32; `t`=0.0; `params`={'I': LinearizeTracer[]:float32, 'd': LinearizeTracer[]:float32, 'g... |  | 1 |
-| cell9:1 | `Pendulum.jacobian` | `of`='f'; `wrt`='params'; `x_bar`=ndarray[2]=[0.5, 0.0]; `u_bar`=ndarray[1]=[0.0] | `method`='auto' | 1 |
 
 Attributes and properties: `barrier.params`, `box.params`, `cost.Q` (set), `cost.params`, `evaluator.params`, `law.params`, `loop.params`, `moved_law.cov`, `moved_law.mean`, `moved_law.params`, `noise.is_random`, `noise.params`, `plant.params`, `problem.distributions`, `problem.params`, `wider_box.params`, `wider_box.upper`.
 
@@ -1070,6 +1081,13 @@ ok, 0.59 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `core.sets.BoxSet` | `lower`=[-3.1415926536, -4.0]; `upper`=[3.1415926536, 4.0] |  | 1 |
+| cell5:1 | `core.sets.BoxSet.margin` | `z`=ndarray[2]=[1.0, 5.0] |  | 1 |
+| cell5:1 | `core.sets.Set.contains` | `z`=ndarray[2]=[1.0, 5.0] |  | 1 |
+| cell6:2 | `core.sets.BoxSet.margin` | `z`=ndarray[2]=[1.0, 2.0] |  | 1 |
+| cell6:2 | `core.sets.Set.contains` | `z`=ndarray[2]=[1.0, 2.0] |  | 1 |
+| cell8:1 | `core.sets.BoxSet.sample` | `key`=0 |  | 1 |
+| cell8:2 | `core.sets.BoxSet.sample` | `key`=0; `n`=3 |  | 1 |
 | cell10:1 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell11:1 | `core.sets.BallSet` | `center`=[3.1415926536, 0.0]; `radius`=0.2 |  | 1 |
 | cell11:2 | `core.sets.BallSet.bounding_box` |  |  | 1 |
@@ -1110,17 +1128,10 @@ ok, 0.59 s under tracing.
 | cell27:4 | `core.sets.BallSet` | `center`=[0.5, 0.0]; `radius`=1.2 |  | 1 |
 | cell27:6 | `core.sets.Set.contains` | `z`=ndarray[2]=[0.860556, -1.841706] |  | 2000 |
 | cell29:4 | `core.distributions.Gaussian` | `mean`=[0.0, 0.0]; `std`=[0.1, 0.5] |  | 1 |
-| cell3:5 | `core.sets.BoxSet` | `lower`=[-3.1415926536, -4.0]; `upper`=[3.1415926536, 4.0] |  | 1 |
 | cell31:2 | `core.distributions.Gaussian.sample` | `key`=0 |  | 3 |
 | cell32:1 | `core.distributions.Uniform` | `lower`=[0.8]; `upper`=[1.2] |  | 1 |
 | cell33:1 | `core.distributions.Particles` | `points`=ndarray[3, 2]=[[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]] |  | 1 |
 | cell33:2 | `core.distributions.Particles.sample` | `key`=0; `n`=4 |  | 1 |
-| cell5:1 | `core.sets.BoxSet.margin` | `z`=ndarray[2]=[1.0, 5.0] |  | 1 |
-| cell5:1 | `core.sets.Set.contains` | `z`=ndarray[2]=[1.0, 5.0] |  | 1 |
-| cell6:2 | `core.sets.BoxSet.margin` | `z`=ndarray[2]=[1.0, 2.0] |  | 1 |
-| cell6:2 | `core.sets.Set.contains` | `z`=ndarray[2]=[1.0, 2.0] |  | 1 |
-| cell8:1 | `core.sets.BoxSet.sample` | `key`=0 |  | 1 |
-| cell8:2 | `core.sets.BoxSet.sample` | `key`=0; `n`=3 |  | 1 |
 
 Attributes and properties: `X.dim`, `X.params`, `cloud.cov`, `cloud.dim`, `cloud.mean`, `mass_law.cov`, `mass_law.mean`, `mass_law.support`, `plant.input_box`, `plant.state`, `safe_goal.params`, `start_law.cov`, `start_law.dim`, `start_law.mean`, `start_law.support`.
 
@@ -1138,6 +1149,18 @@ ok, 2.01 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell3:6 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]]; `S`=ndarray[2, 2]=[[5.0, 0.0], [0.0, 5.0]]; `x_bar`=ndarray[2]=[3.141593, 0.0] |  | 1 |
+| cell4:4 | `core.costs.QuadraticCost.g` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[1.0]; `t`=0.0 |  | 1 |
+| cell4:4 | `core.costs.QuadraticCost.h` | `x`=ndarray[2]=[0.5, 0.0]; `t`=5.0 |  | 1 |
+| cell5:2 | `core.costs.QuadraticCost.g_max` | `X`=<BoxSet>; `U`=<BoxSet> |  | 1 |
+| cell5:2 | `core.costs.QuadraticCost.h_max` | `X`=<BoxSet> |  | 1 |
+| cell7:2 | `Pendulum.compute_trajectory` | `tf`=5.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
+| cell7:4 | `core.costs.CostFunction.integrate` | `traj`=<Trajectory> |  | 1 |
+| cell8:1 | `core.trajectory.Trajectory.with_cost` | `cost`=<QuadraticCost> |  | 1 |
+| cell8:2 | `Pendulum.compute_cost` | `cost`=<QuadraticCost>; `traj`=<Trajectory> |  | 1 |
+| cell8:2 | `core.trajectory.SampledSignals.signal` | `name`='J' |  | 1 |
+| cell9:1 | `Pendulum.plot_cost` | `cost`=<QuadraticCost>; `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell11:3 | `core.sets.BoxSet` | `lower`=[-2.0, -3.0]; `upper`=[2.0, 3.0] |  | 1 |
 | cell11:3 | `core.sets.Set.as_cost` |  |  | 1 |
 | cell12:3 | `SumCost.of` | `named`={'tracking': <QuadraticCost>, 'barrier': <ScaledCost>} |  | 1 |
@@ -1152,18 +1175,6 @@ ok, 2.01 s under tracing.
 | cell17:4 | `core.costs.SampledCost.c` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[1.0]; `k`=0 |  | 1 |
 | cell17:5 | `core.costs.SampledCost.h` | `x`=ndarray[2]=[0.5, 0.0]; `k`=0 |  | 1 |
 | cell17:6 | `core.costs.SampledCost.stage_at` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[1.0]; `t_k`=0.0 |  | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell3:6 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]]; `S`=ndarray[2, 2]=[[5.0, 0.0], [0.0, 5.0]]; `x_bar`=ndarray[2]=[3.141593, 0.0] |  | 1 |
-| cell4:4 | `core.costs.QuadraticCost.g` | `x`=ndarray[2]=[0.5, 0.0]; `u`=ndarray[1]=[1.0]; `t`=0.0 |  | 1 |
-| cell4:4 | `core.costs.QuadraticCost.h` | `x`=ndarray[2]=[0.5, 0.0]; `t`=5.0 |  | 1 |
-| cell5:2 | `core.costs.QuadraticCost.g_max` | `X`=<BoxSet>; `U`=<BoxSet> |  | 1 |
-| cell5:2 | `core.costs.QuadraticCost.h_max` | `X`=<BoxSet> |  | 1 |
-| cell7:2 | `Pendulum.compute_trajectory` | `tf`=5.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
-| cell7:4 | `core.costs.CostFunction.integrate` | `traj`=<Trajectory> |  | 1 |
-| cell8:1 | `core.trajectory.Trajectory.with_cost` | `cost`=<QuadraticCost> |  | 1 |
-| cell8:2 | `Pendulum.compute_cost` | `cost`=<QuadraticCost>; `traj`=<Trajectory> |  | 1 |
-| cell8:2 | `core.trajectory.SampledSignals.signal` | `name`='J' |  | 1 |
-| cell9:1 | `Pendulum.plot_cost` | `cost`=<QuadraticCost>; `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `named_total.params`, `named_total.terms`, `plant.input_box`, `plant.state`, `plant.x0` (set), `scored_traj.signal_names`.
 
@@ -1181,22 +1192,6 @@ ok, 0.46 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
-| cell11:2 | `planning.problems.PlanningProblem.sample_x0` | `key`=0 |  | 2 |
-| cell12:1 | `planning.problems.PlanningProblem.realize` | `key`=0; `n_trials`=3 |  | 1 |
-| cell12:2 | `planning.problems.PlanningProblem.sample_params` | `key`=0 |  | 1 |
-| cell13:2 | `planning.problems.PlanningProblem.nominal` |  |  | 1 |
-| cell15:3 | `dynamics.catalog.pendulum.pendulum.NoisyPendulum` |  |  | 1 |
-| cell15:4 | `QuadraticCost.from_system` | `sys`=<NoisyPendulum>; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[3, 3]=[[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] |  | 1 |
-| cell15:6 | `planning.problems.PlanningProblem` | `sys`=<NoisyPendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `horizon`=5.0; `disturbances`={'d': <WhiteNoise>} | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell15:11 | `blocks.sources.WhiteNoise` | `dim`=1; `psd`=0.04; `sample_period`=0.01; `seed`=1 | `hold`='zoh'; `port`='y' | 1 |
-| cell15:13 | `planning.problems.PlanningProblem.drawn_paths` |  |  | 1 |
-| cell15:13 | `planning.problems.PlanningProblem.realize` | `key`=0; `n_trials`=3 |  | 1 |
-| cell17:1 | `planning.problems.PlanningProblem.discretize` | `dt`=0.05 | `solver`='rk4' | 1 |
-| cell18:3 | `planning.step_problems.StepPlanningProblem.transition` | `x`=ndarray[2]=[0.0, 0.0]; `u`=ndarray[1]=[1.0]; `k`=0 |  | 1 |
-| cell18:4 | `planning.step_problems.StepPlanningProblem.cost_bound` |  |  | 1 |
-| cell18:4 | `planning.step_problems.StepPlanningProblem.terminal` | `x`=ndarray[2]=[3.141593, 0.0] |  | 1 |
-| cell19:2 | `planning.step_problems.StepPlanningProblem.rollout` | `controller`=<function <lambda> (script)> |  | 1 |
-| cell19:3 | `core.trajectory.SampledSignals.signal` | `name`='J' |  | 1 |
 | cell3:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell3:7 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.1]]; `R`=ndarray[1, 1]=[[0.01]]; `x_bar`=ndarray[2]=[3.141593, 0.0] |  | 1 |
 | cell3:9 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `X`=<BoxSet>; `U`=<BoxInputSet>; `Xf`=<BallSet>; `horizon`=5.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
@@ -1213,6 +1208,22 @@ ok, 0.46 s under tracing.
 | cell9:5 | `core.distributions.Uniform` | `lower`=[-0.2, -0.2]; `upper`=[0.2, 0.2] |  | 1 |
 | cell9:8 | `core.distributions.Uniform` | `lower`=[0.8]; `upper`=[1.2] |  | 1 |
 | cell9:12 | `planning.problems.PlanningProblem.drawn_paths` |  |  | 1 |
+| cell11:2 | `planning.problems.PlanningProblem.sample_x0` | `key`=0 |  | 2 |
+| cell12:1 | `planning.problems.PlanningProblem.realize` | `key`=0; `n_trials`=3 |  | 1 |
+| cell12:2 | `planning.problems.PlanningProblem.sample_params` | `key`=0 |  | 1 |
+| cell13:2 | `planning.problems.PlanningProblem.nominal` |  |  | 1 |
+| cell15:3 | `dynamics.catalog.pendulum.pendulum.NoisyPendulum` |  |  | 1 |
+| cell15:4 | `QuadraticCost.from_system` | `sys`=<NoisyPendulum>; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[3, 3]=[[1.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]] |  | 1 |
+| cell15:6 | `planning.problems.PlanningProblem` | `sys`=<NoisyPendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `horizon`=5.0; `disturbances`={'d': <WhiteNoise>} | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell15:11 | `blocks.sources.WhiteNoise` | `dim`=1; `psd`=0.04; `sample_period`=0.01; `seed`=1 | `hold`='zoh'; `port`='y' | 1 |
+| cell15:13 | `planning.problems.PlanningProblem.drawn_paths` |  |  | 1 |
+| cell15:13 | `planning.problems.PlanningProblem.realize` | `key`=0; `n_trials`=3 |  | 1 |
+| cell17:1 | `planning.problems.PlanningProblem.discretize` | `dt`=0.05 | `solver`='rk4' | 1 |
+| cell18:3 | `planning.step_problems.StepPlanningProblem.transition` | `x`=ndarray[2]=[0.0, 0.0]; `u`=ndarray[1]=[1.0]; `k`=0 |  | 1 |
+| cell18:4 | `planning.step_problems.StepPlanningProblem.cost_bound` |  |  | 1 |
+| cell18:4 | `planning.step_problems.StepPlanningProblem.terminal` | `x`=ndarray[2]=[3.141593, 0.0] |  | 1 |
+| cell19:2 | `planning.step_problems.StepPlanningProblem.rollout` | `controller`=<function <lambda> (script)> |  | 1 |
+| cell19:3 | `core.trajectory.SampledSignals.signal` | `name`='J' |  | 1 |
 
 Attributes and properties: `noisy_plant.inputs`, `nominal.is_stochastic`, `nominal.sys`, `nominal.x0`, `plant.input_box`, `plant.state`, `problem.X0`, `problem.params`, `problem.x0`, `random_problem.X0`, `random_problem.is_stochastic`, `random_problem.start_law`, `step_problem.cost`, `step_problem.dt`, `step_problem.gamma`, `step_problem.n_steps`, `step_problem.params`, `step_problem.sys`, `traj.u`, `traj.x`.
 
@@ -1226,6 +1237,17 @@ ok, 14.28 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:5 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
+| cell3:8 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
+| cell3:9 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[0.4, 0.0]; `horizon`=4.0; `Xf`=<BallSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell3:14 | `core.sets.BallSet` | `center`=ndarray[2]=[0.0, 0.0]; `radius`=0.05 |  | 1 |
+| cell3:17 | `control.siso.PID` | `Kp`=20.0; `Kd`=4.0 | `ports`='error' | 1 |
+| cell3:18 | `planning.problems.PlanningProblem.compile` | `controller`=<SampledSystem> | `solver`='rk4'; `backend`='auto' | 1 |
+| cell4:1 | `planning.evaluator.ProblemEvaluator.evaluate` |  | `trajectories`=False | 1 |
+| cell5:1 | `planning.evaluator.ProblemEvaluator.trajectory` |  |  | 1 |
+| cell5:2 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
+| cell6:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
+| cell9:4 | `planning.evaluator.ProblemEvaluator.evaluate` | `params`={'controller': {'Kp': ndarray[1]=[20.0], 'Ki': ndarray[1]=[0.0], 'e... | `trajectories`=False | 1 |
 | cell11:3 | `planning.evaluator.<unnamed function>` | `args`=({'controller': {'Kp': ndarray[1]=[20.0], 'Ki': ndarray[1]=[0.0], '... |  | 1 |
 | cell13:3 | `planning.problems.PlanningProblem.replace` | `changes`={'x0': <Uniform>, 'distributions': {'plant': {'m': <Uniform>}}} |  | 1 |
 | cell13:4 | `core.distributions.Uniform` | `lower`=[0.2, -0.2]; `upper`=[0.6, 0.2] |  | 1 |
@@ -1247,17 +1269,6 @@ ok, 14.28 s under tracing.
 | cell23:1 | `SampledSystem.compile` |  | `backend`='numpy'; `verbose`=False | 1 |
 | cell23:4 | `StepEvaluator.step` | `x`=ndarray[2]=[0.4, 0.0]; `u`=ndarray[1]=[0.0]; `k`=0 |  | 1 |
 | cell23:5 | `StepEvaluator.rollout` | `x0`=ndarray[2]=[0.4, 0.0]; `n_steps`=100 |  | 1 |
-| cell3:5 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
-| cell3:8 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
-| cell3:9 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[0.4, 0.0]; `horizon`=4.0; `Xf`=<BallSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell3:14 | `core.sets.BallSet` | `center`=ndarray[2]=[0.0, 0.0]; `radius`=0.05 |  | 1 |
-| cell3:17 | `control.siso.PID` | `Kp`=20.0; `Kd`=4.0 | `ports`='error' | 1 |
-| cell3:18 | `planning.problems.PlanningProblem.compile` | `controller`=<SampledSystem> | `solver`='rk4'; `backend`='auto' | 1 |
-| cell4:1 | `planning.evaluator.ProblemEvaluator.evaluate` |  | `trajectories`=False | 1 |
-| cell5:1 | `planning.evaluator.ProblemEvaluator.trajectory` |  |  | 1 |
-| cell5:2 | `core.trajectory.Trajectory.of` | `role`='plant' |  | 1 |
-| cell6:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell9:4 | `planning.evaluator.ProblemEvaluator.evaluate` | `params`={'controller': {'Kp': ndarray[1]=[20.0], 'Ki': ndarray[1]=[0.0], 'e... | `trajectories`=False | 1 |
 
 Attributes and properties: `J.backend`, `J.dt`, `J.loop`, `J.n_steps`, `J.params`, `evaluator.jacobian`, `evaluator.params`, `heavier.objective`, `monte_carlo.mean`, `monte_carlo.n_trials`, `monte_carlo.std`, `monte_carlo.success_rate`, `monte_carlo.worst`, `plant_traj.u`, `plant_traj.x`, `report.J`, `report.failed`, `report.feasibility_margin`, `report.objective`, `report.raw_cost`, `report.reachability_margin`, `report.reached`, `report.x0`, `traj.signal_names`.
 
@@ -1273,6 +1284,17 @@ ok, 8.36 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell4:12 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
+| cell4:13 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
+| cell4:14 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[0.4, 0.0]; `horizon`=4.0; `Xf`=<BallSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell4:19 | `core.sets.BallSet` | `center`=ndarray[2]=[0.0, 0.0]; `radius`=0.05 |  | 1 |
+| cell4:21 | `control.siso.PID` | `Kp`=20.0; `Kd`=4.0 | `ports`='error' | 1 |
+| cell4:21 | `planning.problems.PlanningProblem.compile` | `controller`=<SampledSystem> | `solver`='rk4'; `backend`='auto' | 1 |
+| cell4:24 | `planning.evaluator.ProblemEvaluator.program` | `wrt`=['controller.Kp', 'controller.Kd'] |  | 1 |
+| cell5:1 | `optimization.optimizer.Optimizer` | `program`=<MathematicalProgram> | `method`='auto'; `use_hessian`=False | 1 |
+| cell5:2 | `optimization.optimizer.Optimizer.solve` |  | `verbose`=False | 1 |
+| cell8:2 | `planning.evaluator.ProblemEvaluator.program.<locals>.unpack` | `z`=ndarray[2]=[9.789825, 2.166027] |  | 1 |
+| cell9:1 | `planning.evaluator.ProblemEvaluator.evaluate` | `params`={'controller': {'Kp': ndarray[1]=[9.789825], 'Ki': ndarray[1]=[0.0]... | `trajectories`=False | 1 |
 | cell10:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell10:1 | `planning.evaluator.ProblemEvaluator.trajectory` | `params`={'controller': {'Kp': ndarray[1]=[9.789825], 'Ki': ndarray[1]=[0.0]... |  | 1 |
 | cell12:24 | `optimization.mathematical_program.MathematicalProgram` | `n_z`=2; `J`=<function J (script)>; `h`=<function h (script)>; `g`=<function g (script)>; `lower`=[0.0, 0.0]; `upper`=[1.0, 1.0]; `backend`='jax' |  | 1 |
@@ -1292,17 +1314,6 @@ ok, 8.36 s under tracing.
 | cell19:2 | `IterationSystem.compute_rollout` | `n_steps`=20 | `record`='plant'; `backend`='numpy'; `show`=False; `verbose`=False | 1 |
 | cell20:1 | `IterationSystem.plot_rollout` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell22:7 | `optimization.optimizer.Optimizer.solve` | `params`={'z_bar': LinearizeTracer[2]:float64, 'method': {'learning_rate': 0... | `verbose`=False | 1 |
-| cell4:12 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` |  |  | 1 |
-| cell4:13 | `QuadraticCost.from_system` | `sys`=<InvertedPendulum>; `Q`=ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
-| cell4:14 | `planning.problems.PlanningProblem` | `sys`=<InvertedPendulum>; `cost`=<QuadraticCost>; `x0`=ndarray[2]=[0.4, 0.0]; `horizon`=4.0; `Xf`=<BallSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell4:19 | `core.sets.BallSet` | `center`=ndarray[2]=[0.0, 0.0]; `radius`=0.05 |  | 1 |
-| cell4:21 | `control.siso.PID` | `Kp`=20.0; `Kd`=4.0 | `ports`='error' | 1 |
-| cell4:21 | `planning.problems.PlanningProblem.compile` | `controller`=<SampledSystem> | `solver`='rk4'; `backend`='auto' | 1 |
-| cell4:24 | `planning.evaluator.ProblemEvaluator.program` | `wrt`=['controller.Kp', 'controller.Kd'] |  | 1 |
-| cell5:1 | `optimization.optimizer.Optimizer` | `program`=<MathematicalProgram> | `method`='auto'; `use_hessian`=False | 1 |
-| cell5:2 | `optimization.optimizer.Optimizer.solve` |  | `verbose`=False | 1 |
-| cell8:2 | `planning.evaluator.ProblemEvaluator.program.<locals>.unpack` | `z`=ndarray[2]=[9.789825, 2.166027] |  | 1 |
-| cell9:1 | `planning.evaluator.ProblemEvaluator.evaluate` | `params`={'controller': {'Kp': ndarray[1]=[9.789825], 'Ki': ndarray[1]=[0.0]... | `trajectories`=False | 1 |
 
 Attributes and properties: `best.J`, `best.n_iterations`, `best.success`, `best.z`, `descent.params`, `iter_sys.n`, `iter_sys.p`, `iterates.x`, `lbfgs_opt.params`, `nlp_opt.method`, `nlp_opt.program_evaluator`, `opt.method`, `program.z0`, `solution.J`, `solution.success`, `solution.z`.
 
@@ -1316,6 +1327,21 @@ ok, 21.88 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell4:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell4:7 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
+| cell4:8 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `Xf`=ndarray[2]=[3.141593, 0.0]; `horizon`=5.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
+| cell4:10 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=20; `transcription`='direct_collocation'; `backend`='jax' | `method`='slsqp'; `use_hessian`=False | 1 |
+| cell4:13 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` |  | `verbose`=False; `live_plot`=False; `record_history`=False | 1 |
+| cell6:1 | `planning.results.PlanningSolution.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell8:3 | `planning.problems.PlanningProblem.replace` | `changes`={'x0': ndarray[2]=[2.941593, 0.0], 'horizon': None, 'Xf': None} |  | 1 |
+| cell8:5 | `planning.dynamic_programming.lqr.LQRPlanner` | `problem`=<PlanningProblem> | `method`='auto' | 1 |
+| cell8:5 | `planning.dynamic_programming.lqr.LQRPlanner.solve` |  | `verbose`=False | 1 |
+| cell8:6 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner` | `problem`=<PlanningProblem>; `x_grid`=(81, 81); `u_grid`=(11); `dt`=0.05; `tol`=0.1 | `solver`='euler'; `method`='table'; `backend`='numpy'; `interpolation`='linear'; `clean_infeasible`=True | 1 |
+| cell8:7 | `planning.problems.PlanningProblem.replace` | `changes`={'discount_rate': 0.2} |  | 1 |
+| cell8:9 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` | `record_history`=True | `verbose`=False | 1 |
+| cell9:3 | `GridField.__call__` | `x`=ndarray[2]=[0.0, 0.0] |  | 1 |
+| cell9:4 | `GridField.__call__` | `x`=ndarray[2]=[3.141593, 0.0] |  | 1 |
+| cell9:5 | `QuadraticField.__call__` | `x`=ndarray[2]=[0.0, 0.0] |  | 1 |
 | cell11:1 | `planning.problems.PlanningProblem.compare` | `dt`=0.05; `episode_length`=8.0; `entries`={'LQR': <PlanningSolution>, 'VI': <PlanningSolution>} | `solver`='rk4'; `backend`='auto' | 1 |
 | cell12:1 | `planning.comparison.Comparison.plot_control_law` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell13:1 | `planning.comparison.Comparison.plot_cost_to_go` |  | `renderer`='matplotlib'; `show`=True | 1 |
@@ -1339,21 +1365,6 @@ ok, 21.88 s under tracing.
 | cell26:2 | `planning.evaluator.ProblemEvaluator.evaluate` |  | `trajectories`=False | 1 |
 | cell27:1 | `planning.evaluator.ProblemEvaluator.trajectory` |  |  | 1 |
 | cell28:1 | `SampledDiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell4:5 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell4:7 | `QuadraticCost.from_system` | `sys`=<Pendulum>; `x_bar`=ndarray[2]=[3.141593, 0.0]; `Q`=ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]]; `R`=ndarray[1, 1]=[[0.1]] |  | 1 |
-| cell4:8 | `planning.problems.PlanningProblem` | `sys`=<Pendulum>; `x0`=ndarray[2]=[0.0, 0.0]; `cost`=<QuadraticCost>; `U`=<BoxInputSet>; `Xf`=ndarray[2]=[3.141593, 0.0]; `horizon`=5.0 | `penalize_failure`=False; `criterion`='expectation' | 1 |
-| cell4:10 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=20; `transcription`='direct_collocation'; `backend`='jax' | `method`='slsqp'; `use_hessian`=False | 1 |
-| cell4:13 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` |  | `verbose`=False; `live_plot`=False; `record_history`=False | 1 |
-| cell6:1 | `planning.results.PlanningSolution.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell8:3 | `planning.problems.PlanningProblem.replace` | `changes`={'x0': ndarray[2]=[2.941593, 0.0], 'horizon': None, 'Xf': None} |  | 1 |
-| cell8:5 | `planning.dynamic_programming.lqr.LQRPlanner` | `problem`=<PlanningProblem> | `method`='auto' | 1 |
-| cell8:5 | `planning.dynamic_programming.lqr.LQRPlanner.solve` |  | `verbose`=False | 1 |
-| cell8:6 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner` | `problem`=<PlanningProblem>; `x_grid`=(81, 81); `u_grid`=(11); `dt`=0.05; `tol`=0.1 | `solver`='euler'; `method`='table'; `backend`='numpy'; `interpolation`='linear'; `clean_infeasible`=True | 1 |
-| cell8:7 | `planning.problems.PlanningProblem.replace` | `changes`={'discount_rate': 0.2} |  | 1 |
-| cell8:9 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` | `record_history`=True | `verbose`=False | 1 |
-| cell9:3 | `GridField.__call__` | `x`=ndarray[2]=[0.0, 0.0] |  | 1 |
-| cell9:4 | `GridField.__call__` | `x`=ndarray[2]=[3.141593, 0.0] |  | 1 |
-| cell9:5 | `QuadraticField.__call__` | `x`=ndarray[2]=[0.0, 0.0] |  | 1 |
 
 Attributes and properties: `J.loop`, `mpc.inputs`, `mpc.outputs`, `mpc.subsystems`, `plan.controller`, `plan.family`, `plan.open_loop`, `plan.params`, `plan.record`, `plan.success`, `plan.trajectory`, `plant.input_box`, `pv.knot_spacing`, `pv.n_z`, `pv.params`, `pv.predicts`, `rebuilt.record`, `rebuilt.trajectory`, `vi_loop.n`, `vi_solution.controller`.
 
@@ -1369,6 +1380,12 @@ ok, 16.3 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell2:8 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell2:10 | `Pendulum.compute_trajectory` | `tf`=6.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
+| cell4:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
+| cell7:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
+| cell7:1 | `graphical.common.plot_result.PlotResult.save` | `file_name`=<pathlib._local.PosixPath> |  | 1 |
+| cell9:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory>; `renderer`='plotly' | `show`=True | 1 |
 | cell11:3 | `core.geometry.shapes.Sphere` | `center`=(4.0, 0.3); `radius`=0.4 |  | 1 |
 | cell11:3 | `planning.spatial.scene.Scene` | `obstacles`=[<Sphere>] |  | 1 |
 | cell11:4 | `core.geometry.paths.from_waypoints` | `waypoints`=[[0, 0], [5, 1], [10, 0]] | `kind`='polyline'; `closed`=False | 1 |
@@ -1387,8 +1404,6 @@ ok, 16.3 s under tracing.
 | cell19:16 | `graphical.figure.Contour` | `x`=ndarray[41]:float64; `y`=ndarray[41]:float64; `z`=ndarray[41, 41]:float64; `levels`=(1.0); `color`='black'; `label`='V = 1' | `filled`=False; `dash`='solid' | 1 |
 | cell19:17 | `graphical.figure.Trace` | `x`=ndarray[10001]:float64; `y`=ndarray[10001]:float64; `color`='#1f77b4'; `label`='run' | `mode`='lines'; `marker`='o'; `dash`='solid'; `fill`=False; `arrows`=False | 1 |
 | cell19:25 | `graphical.figure.draw` | `spec`=<FigureSpec> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell2:8 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell2:10 | `Pendulum.compute_trajectory` | `tf`=6.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell20:1 | `graphical.figure.draw` | `spec`=<FigureSpec>; `renderer`='plotly' | `show`=True | 1 |
 | cell22:1 | `Pendulum.animate` | `traj`=<Trajectory> | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell23:1 | `Pendulum.animate` | `traj`=<Trajectory>; `show`=False | `is_3d`=False; `renderer`='matplotlib' | 1 |
@@ -1400,10 +1415,6 @@ ok, 16.3 s under tracing.
 | cell29:1 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
 | cell29:2 | `DiagramSystem.plot_diagram` |  | `expand`=True; `show`=True | 1 |
 | cell30:1 | `graphical.common.plot_result.PlotResult.save` | `file_name`=<pathlib._local.PosixPath> |  | 1 |
-| cell4:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell7:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
-| cell7:1 | `graphical.common.plot_result.PlotResult.save` | `file_name`=<pathlib._local.PosixPath> |  | 1 |
-| cell9:1 | `Pendulum.plot_trajectory` | `traj`=<Trajectory>; `renderer`='plotly' | `show`=True | 1 |
 
 Attributes and properties: `first.axes`, `other.x`, `pendulum.x0` (set), `result.axes`, `result.renderer`, `result.spec`.
 
@@ -1417,6 +1428,15 @@ ok, 360.96 s under tracing.
 
 | Where | Call | Written | Option defaults | n |
 | --- | --- | --- | --- | ---: |
+| cell3:8 | `SimplePendulum.__init__` | `state_dim`=2; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 1 |
+| cell3:18 | `control.siso.PID` | `Kp`=10.0; `Ki`=1.0; `Kd`=2.0 | `ports`='error' | 1 |
+| cell3:20 | `DiagramSystem.plot_diagram` |  | `expand`=True; `show`=True | 1 |
+| cell5:1 | `DiagramSystem.of` | `block`='plant' |  | 1 |
+| cell5:2 | `DiagramSystem.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
+| cell6:1 | `DiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
+| cell8:3 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
+| cell8:6 | `Pendulum.plot_bode` |  | `margins`=True; `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
+| cell9:1 | `Pendulum.plot_root_locus` | `x_bar`=ndarray[2]=[3.141593, 0.0] | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
 | cell10:1 | `Pendulum.compute_trajectory` | `tf`=6.0; `x0`=[2.0, 0.0] | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell10:2 | `Pendulum.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell11:1 | `Pendulum.animate` |  | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
@@ -1445,9 +1465,6 @@ ok, 360.96 s under tracing.
 | cell29:21 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner` | `problem`=<PlanningProblem>; `dt`=0.05; `features`=<function <lambda> (script)>; `hidden`=(32, 32); `n_rollouts`=64; `n_steps_per_update`=32; `gamma`=0.97; `method_numbers`={'batch_size': 256, 'learning_rate': 0.003} | `activation`='tanh'; `normalize`=True; `method`='ppo'; `solver`='rk4'; `reward`='running' | 1 |
 | cell29:32 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | `n_timesteps`=120000 | `verbose`=False | 1 |
 | cell29:33 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.plot_learning_curve` |  | `renderer`='matplotlib'; `show`=True | 1 |
-| cell3:8 | `SimplePendulum.__init__` | `state_dim`=2; `input_dim`=1; `output_dim`=1 | `expose_state`=False | 1 |
-| cell3:18 | `control.siso.PID` | `Kp`=10.0; `Ki`=1.0; `Kd`=2.0 | `ports`='error' | 1 |
-| cell3:20 | `DiagramSystem.plot_diagram` |  | `expand`=True; `show`=True | 1 |
 | cell30:2 | `DiagramSystem.compute_trajectory` | `tf`=8.0; `dt`=0.01; `x0`=[0.05, 0.0] | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell30:3 | `DiagramSystem.animate` |  | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell32:4 | `planning.problems.PlanningProblem.replace` | `changes`={'horizon': 2.0, 'Xf': None} |  | 1 |
@@ -1476,14 +1493,12 @@ ok, 360.96 s under tracing.
 | cell43:3 | `DiagramSystem.plot_trajectory` | `traj`=<Trajectory> | `renderer`='matplotlib'; `show`=True | 1 |
 | cell44:1 | `DiagramSystem.animate` | `traj`=<Trajectory> | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell46:2 | `Pendulum.rollout_batch` | `x0`=ndarray[1000, 2]:float64; `tf`=5.0; `dt`=0.005; `backend`='jax' | `solver`='rk4' | 1 |
-| cell5:1 | `DiagramSystem.of` | `block`='plant' |  | 1 |
-| cell5:2 | `DiagramSystem.compute_trajectory` | `tf`=10.0 | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell50:4 | `dynamics.catalog.pendulum.cartpole.CartPole` |  |  | 1 |
 | cell50:9 | `planning.problems.PlanningProblem` | `sys`=<CartPole>; `horizon`=4.0; `x0`=[-2.0, 1.0, 0.0, 0.0]; `Xf`=<SingletonSet>; `cost`=<QuadraticCost>; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
 | cell50:13 | `core.sets.SingletonSet` | `point`=ndarray[4]=[0.0, 3.141593, 0.0, 0.0] |  | 1 |
 | cell50:14 | `QuadraticCost.from_system` | `sys`=<CartPole>; `Q`=ndarray[4, 4]:float64; `R`=ndarray[1, 1]=[[0.01]]; `x_bar`=ndarray[4]=[0.0, 3.141593, 0.0, 0.0] |  | 1 |
 | cell50:19 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=40; `transcription`='direct_collocation'; `backend`='jax'; `method`='slsqp' | `use_hessian`=False | 1 |
-| cell50:25 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` | (call node not matched) |  | 1 |
+| cell50:25 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` |  | `verbose`=False; `live_plot`=False; `record_history`=False | 1 |
 | cell50:26 | `planning.results.PlanningSolution.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell51:1 | `graphical.animation.primitives.camera_matrix` | `target`=(-1.0, 0.75, 0.0); `scale`=3.6 |  | 1 |
 | cell51:1 | `planning.results.PlanningSolution.animate` | `camera`=ndarray[4, 4]:float64 | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
@@ -1519,7 +1534,6 @@ ok, 360.96 s under tracing.
 | cell59:13 | `planning.problems.PlanningProblem` | `sys`=<UdeSRacecarDyn>; `x0`=ndarray[9]=[0.121885, -3.85, 0.0, 4.5, 0.0, 0.0, 90.0, 0.0, 10.0]; `cost`=<SumCost>; `horizon`=1.2; `X`=<BoxSet>; `U`=<BoxInputSet> | `penalize_failure`=False; `criterion`='expectation' | 1 |
 | cell59:21 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | `problem`=<PlanningProblem>; `n_steps`=12; `transcription`='direct_collocation'; `backend`='jax'; `method`='slsqp'; `options`={'maxiter': 60, 'ftol': 1.0} | `use_hessian`=False | 1 |
 | cell59:29 | `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | `planner`=<TrajectoryOptimizationPlanner>; `delay`=True | `warm_start`=True; `verbose`=False | 1 |
-| cell6:1 | `DiagramSystem.plot_trajectory` |  | `renderer`='matplotlib'; `show`=True | 1 |
 | cell60:6 | `dynamics.catalog.vehicles.racecar.UdeSRacecarDyn` | `named_ports`=False | `wheel_angles`=False | 1 |
 | cell60:13 | `SampledDiagramSystem.compute_trajectory` | `tf`=10.3; `dt`=0.002 | `backend`='numpy'; `record`='plant'; `show`=False; `verbose`=False | 1 |
 | cell60:14 | `core.trajectory.Trajectory.resample` | `n_samples`=155 |  | 1 |
@@ -1535,9 +1549,6 @@ ok, 360.96 s under tracing.
 | cell64:2 | `DiagramSystem.compute_trajectory` | `tf`=7.0; `dt`=0.01; `x0`=[6.0, 14.0, 0.0, 0.0, 0.0, 0.0] | `show`=False; `backend`='numpy'; `verbose`=False; `solver_warnings`='warn'; `record`='plant' | 1 |
 | cell64:3 | `DiagramSystem.animate` | `camera`=ndarray[4, 4]:float64 | `is_3d`=False; `renderer`='matplotlib'; `show`=True | 1 |
 | cell64:3 | `graphical.animation.primitives.camera_matrix` | `target`=(3.0, 7.0, 0.0); `scale`=8.0 |  | 1 |
-| cell8:3 | `dynamics.catalog.pendulum.pendulum.Pendulum` |  |  | 1 |
-| cell8:6 | `Pendulum.plot_bode` |  | `margins`=True; `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
-| cell9:1 | `Pendulum.plot_root_locus` | `x_bar`=ndarray[2]=[3.141593, 0.0] | `method`='auto'; `renderer`='matplotlib'; `show`=True | 1 |
 
 Attributes and properties: `J.loop`, `arm.x0` (set), `best.z`, `car.camera_scale` (set), `car.params`, `car.skin` (set), `car.x0` (set), `cartpole.input_box`, `cartpole.inputs`, `model.input_box`, `model.n`, `model.params`, `model.state`, `model.state_box`, `pilot.controller`, `plant.input_box`, `plant.state_box`, `ppo.controller`, `rocket.input_box`, `rocket.inputs`, `rocket.params`, `rocket.state`, `rocket.state_box`.
 
@@ -1549,7 +1560,160 @@ Classes the script defines on minilink bases: `SimplePendulum` (core.system.Dyna
 
 Lines run per package: core 2793, planning 1774, core.compile.evaluators 896, dynamics.catalog.vehicles 766, analysis 730, planning.trajectory_optimization 625, planning.dynamic_programming 567, graphical.animation 502, control 483, learning.reinforcement_learning 461, core.compile 392, core.discrete 376, planning.search 367, graphical.catalog 357, dynamics.catalog.manipulators 345, graphical.animation.renderers 293, optimization.evaluators 293, dynamics.abstraction 264, planning.trajectory_optimization.mpc 262, dynamics.catalog.pendulum 260, optimization 258, graphical 257, planning.spatial 236, graphical.diagrams 223, graphical.signals 218, simulation 207, core.geometry 192, core.facades 185, blocks 162, graphical.common 160, dynamics.catalog.aerial 158, learning.reinforcement_learning.algorithms 157, graphical.figure_renderers 141, optimization.optimizers 132, simulation.solvers 63, graphical.control 43, graphical.phase_plane 24, minilink 13, catalog 4, dynamics 4, learning 4.
 
-## 3. Per library package
+## 3. String option values across the set
+
+Every string-valued argument the callee received at a call from a script, by parameter name:
+written at the call site or left at its default, in the hard set or in the tutorials only.
+The callables are named by class or function and method.
+
+| Parameter | Value | Written, hard | Default, hard | Tutorials only (written / default) |
+| --- | --- | --- | --- | --- |
+| `a` | 'PD' |  |  | `Comparison.difference` /  |
+| `activation` | 'tanh' |  | `ReinforcementLearningPlanner` |  / `MLP` |
+| `b` | 'LQR' |  |  | `Comparison.difference` /  |
+| `backend` | 'auto' |  | `PlanningProblem.compare`, `PlanningProblem.compile`, `PlanningProblem.evaluate` |  / `DynamicSimulation.rollout_batch` |
+| `backend` | 'jax' | `PlanningProblem.evaluate`, `RealtimeSimulator`, `TrajectoryOptimizationPlanner` |  | `DiagramSystem.compile`, `DynamicSimulation.rollout_batch`, `MathematicalProgram`, `PlanningProblem.compile` +1 /  |
+| `backend` | 'numpy' |  | `DynamicProgrammingPlanner`, `DynamicSimulation.compute_trajectory`, `StepSimulation.compute_trajectory`, `TrajectoryOptimizationPlanner` |  / `Simulator`, `StepSimulation.compute_rollout`, `SystemSimulation.compile` |
+| `block` | 'plant' |  |  | `WiredDiagramMixin.of` /  |
+| `cmap` | 'YlOrRd' |  |  | `Heatmap` /  |
+| `cmap` | 'bwr' |  |  |  / `SystemPlotting.plot_control_law`, `SystemPlotting.plot_input_output_map` |
+| `color` | '#1f77b4' |  |  | `Trace` /  |
+| `color` | 'black' |  |  | `Contour` /  |
+| `colorbar` | 'V' |  |  | `Heatmap` /  |
+| `criterion` | 'expectation' |  | `PlanningProblem` |  |
+| `dash` | 'solid' |  |  |  / `Contour`, `Trace` |
+| `frame` | 'body' |  | `mount` |  |
+| `hold` | 'linear' |  | `TrajectorySource` |  |
+| `hold` | 'zoh' |  | `WhiteNoise` |  |
+| `id` | 'energy' |  |  | `System.add_output_port` /  |
+| `id` | 'u' | `System.add_input_port` |  |  |
+| `interpolation` | 'linear' |  | `DynamicProgrammingPlanner` |  |
+| `kind` | 'polyline' |  | `from_waypoints` |  |
+| `label` | 'V = 1' |  |  | `Contour` /  |
+| `label` | 'run' |  |  | `Trace` /  |
+| `marker` | 'o' |  |  |  / `Trace` |
+| `method` | 'adam' |  |  | `Optimizer`, `TrajectoryOptimizationPlanner` /  |
+| `method` | 'auto' | `Optimizer` | `DynamicAnimation.animate_modal`, `LQRPlanner`, `LinearAnalysis.linearize`, `LinearAnalysis.transfer_function` +13 |  / `LinearPlotting.plot_nyquist`, `linearize`, `plot_pzmap` |
+| `method` | 'gd' |  |  | `Optimizer` /  |
+| `method` | 'jax' |  |  | `plot_bode` /  |
+| `method` | 'l-bfgs' |  |  | `Optimizer` /  |
+| `method` | 'linear' |  |  |  / `GridField` |
+| `method` | 'lyapunov' |  | `region_of_attraction` |  |
+| `method` | 'ppo' |  | `ReinforcementLearningPlanner` |  |
+| `method` | 'slsqp' | `TrajectoryOptimizationPlanner` | `TrajectoryOptimizationPlanner` |  |
+| `method` | 'table' |  | `DynamicProgrammingPlanner` |  |
+| `mode` | 'all' |  | `DynamicAnimation.animate_modal` |  |
+| `mode` | 'hold' |  | `PygameInput` |  |
+| `mode` | 'lines' |  |  |  / `Trace` |
+| `mode` | 'rate' | `PygameInput` |  |  |
+| `name` | 'J' |  |  | `SampledSignals.signal` /  |
+| `name` | 'plant:u' |  |  | `SampledSignals.signal` /  |
+| `name` | 'x' |  |  |  / `Trajectory.at` |
+| `nearest_method` | 'brute_force' |  | `RRTPlanner` |  |
+| `of` | 'f' | `SystemAnalysis.jacobian` |  |  |
+| `output_port_id` | 'y' | `WiredDiagramMixin.connect_new_output_port` |  |  |
+| `path_style` | 'dense' |  |  |  / `RRTPlanner.plot_tree` |
+| `plot_renderer` | 'matplotlib' |  | `RealtimeSimulator` |  |
+| `plot_renderer` | 'plotly' | `DynamicAnimation.game` |  |  |
+| `port` | 'u' |  | `Demux` |  |
+| `port` | 'x_ref' |  |  | `Step` /  |
+| `port` | 'y' |  | `TrajectorySource`, `WhiteNoise` |  / `Source`, `Step` |
+| `ports` | 'error' |  | `PID` |  / `P`, `PD`, `PI` |
+| `ports` | 'reference' | `PI` |  | `P` /  |
+| `record` | 'plant' |  | `DynamicSimulation.compute_trajectory`, `StepSimulation.compute_trajectory` |  / `StepSimulation.compute_rollout` |
+| `renderer` | 'matplotlib' |  | `Comparison.plot_nominal_trajectory`, `Comparison.plot_simulated_trajectory`, `DynamicAnimation.animate_modal`, `DynamicPlotting.plot_phase_plane` +14 |  / `Comparison.plot_control_law`, `Comparison.plot_cost_to_go`, `LinearPlotting.plot_nyquist`, `PlanningSolution.animate` +15 |
+| `renderer` | 'meshcat' | `DynamicAnimation.game`, `RealtimeSimulator`, `SystemAnimation.animate` |  | `SampledDiagramSystem.animate` /  |
+| `renderer` | 'plotly' |  |  | `SystemAnimation.animate`, `SystemPlotting.plot_trajectory`, `draw` /  |
+| `renderer` | 'pygame' | `RealtimeSimulator` |  |  |
+| `reward` | 'running' |  | `ReinforcementLearningPlanner` |  |
+| `role` | 'plant' | `Trajectory.of` |  |  |
+| `scene_color` | 'tab:red' |  | `mpc_animation_overlays` |  |
+| `shading` | 'smooth' |  |  |  / `Heatmap` |
+| `solver` | 'euler' |  | `DynamicProgrammingPlanner` | `DynamicSimulation.compute_trajectory` /  |
+| `solver` | 'rk4' |  | `MPPIPlanner`, `PlanningProblem.compare`, `PlanningProblem.compile`, `PlanningProblem.evaluate` +1 | `Simulator` / `ContinuousEvaluator.rollout_batch`, `DynamicAnalysis.discretize`, `DynamicSimulation.rollout_batch`, `PlanningProblem.discretize` +1 |
+| `solver_warnings` | 'warn' |  | `DynamicSimulation.compute_trajectory` |  / `Simulator` |
+| `source_port_id` | 'speed' | `WiredDiagramMixin.connect` |  |  |
+| `source_port_id` | 'u' | `WiredDiagramMixin.connect` |  |  |
+| `source_port_id` | 'u[0]' | `WiredDiagramMixin.connect` |  |  |
+| `source_port_id` | 'u[1]' | `WiredDiagramMixin.connect` |  |  |
+| `source_port_id` | 'y' | `WiredDiagramMixin.connect`, `WiredDiagramMixin.connect_new_output_port` |  |  |
+| `source_sys_id` | 'bias' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'car' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'commands' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'controller' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'inner' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'input' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'limit' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'outer' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'plant' | `WiredDiagramMixin.connect` |  | `WiredDiagramMixin.connect_new_output_port` /  |
+| `source_sys_id` | 'pose' | `WiredDiagramMixin.connect_new_output_port` |  |  |
+| `source_sys_id` | 'position' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'source' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'speed_loop' | `WiredDiagramMixin.connect` |  |  |
+| `source_sys_id` | 'src' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'step' |  |  | `WiredDiagramMixin.connect` /  |
+| `source_sys_id` | 'velocity' |  |  | `WiredDiagramMixin.connect` /  |
+| `sync` | 'locked' |  | `DynamicAnimation.game`, `RealtimeSimulator` |  |
+| `sys_id` | 'bias' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'car' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'commands' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'controller' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'gain' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'inner' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'limit' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'lpf' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'mux' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'outer' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'plant' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'pose' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'position' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'sat' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'source' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'speed_loop' | `DiagramSystem.add_subsystem` |  |  |
+| `sys_id` | 'src' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'step' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'sum' |  |  | `DiagramSystem.add_subsystem` /  |
+| `sys_id` | 'velocity' |  |  | `DiagramSystem.add_subsystem` /  |
+| `target_port_id` | 'P_cmd' | `WiredDiagramMixin.connect` |  |  |
+| `target_port_id` | 'delta_cmd' | `WiredDiagramMixin.connect` |  |  |
+| `target_port_id` | 'in0' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_port_id` | 'in1' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_port_id` | 'r' | `WiredDiagramMixin.connect` |  |  |
+| `target_port_id` | 'u' | `WiredDiagramMixin.connect` |  |  |
+| `target_port_id` | 'x' | `WiredDiagramMixin.connect` |  |  |
+| `target_port_id` | 'y' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'car' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'commands' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'controller' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'gain' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'inner' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'limit' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'mux' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'outer' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'plant' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'pose' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'position' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'sat' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'speed_loop' | `WiredDiagramMixin.connect` |  |  |
+| `target_sys_id` | 'sum' |  |  | `WiredDiagramMixin.connect` /  |
+| `target_sys_id` | 'velocity' |  |  | `WiredDiagramMixin.connect` /  |
+| `title` | '' |  |  |  / `FigureSpec` |
+| `title` | 'a level set and a run' |  |  | `Panel` /  |
+| `title` | 'nominal trajectory' |  | `Comparison.plot_nominal_trajectory` |  |
+| `title` | 'simulation' |  | `Comparison.plot_simulated_trajectory` |  |
+| `transcription` | 'direct_collocation' | `TrajectoryOptimizationPlanner` |  |  |
+| `transcription` | 'single_shooting' |  |  | `TrajectoryOptimizationPlanner` /  |
+| `window` | 'auto' |  | `PygameInput` |  |
+| `wrt` | 'd' | `SystemAnalysis.jacobian` |  |  |
+| `wrt` | 'params' | `SystemAnalysis.jacobian` |  |  |
+| `wrt` | 'u' | `SystemAnalysis.jacobian` |  |  |
+| `wrt` | 'x' | `SystemAnalysis.jacobian` |  |  |
+| `x_axis` | 't' |  |  | `plot_sampled_futures` /  |
+| `x_label` | 'θ' |  |  | `Panel` /  |
+| `y_label` | 'ω' |  |  | `Panel` /  |
+| `z_label` | '' |  |  |  / `Panel` |
+
+## 4. Per library package
 
 Statements are coverage.py's count. A module counts as executed when any of its lines ran,
 import included; the per-module tables in the JSON also give functions run.
@@ -1644,14 +1808,14 @@ Never executed by any script or tutorial: `analysis.sensitivity_functions`.
 
 Executed by tutorials only: `analysis.discretization`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
 | `analysis.frequency.margins` | pendulum_classical_control | basics_02_analyze_and_control | `sys`: <DiagramSystem> | `method`: 'auto' |
-| `analysis.frequency.plot_bode` |  | advanced_05_differentiable | `margins`: False; `method`: 'jax'; `of`: ('y', 0); `sys`: <SampledDiagramSystem>; `wrt`: ('r', 0) | `renderer`: 'matplotlib'; `show`: True |
-| `analysis.frequency.plot_pzmap` |  | advanced_01_discrete_and_hybrid | `sys`: <LinearizedStepSystem> | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
-| `analysis.linearization.linearize` |  | advanced_01_discrete_and_hybrid | `sys`: <SampledDiagramSystem>; `x_bar`: ndarray[4]=[0.0, 0.0, 0.0, 0.0] | `method`: 'auto' |
+| `analysis.frequency.plot_bode` |  | advanced_05_differentiable | `margins`: False (t); `method`: 'jax' (t); `of`: ('y', 0) (t); `sys`: <SampledDiagramSystem> (t); `wrt`: ('r', 0) (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `analysis.frequency.plot_pzmap` |  | advanced_01_discrete_and_hybrid | `sys`: <LinearizedStepSystem> (t) | `method`: 'auto' (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `analysis.linearization.linearize` |  | advanced_01_discrete_and_hybrid | `sys`: <SampledDiagramSystem> (t); `x_bar`: ndarray[4]=[0.0, 0.0, 0.0, 0.0] (t) | `method`: 'auto' (t) |
 | `analysis.lyapunov.plot_region_of_attraction` | pendulum_classical_control | basics_02_analyze_and_control, showcase_minilink | `regions`: <EllipsoidSet>; `sys`: <DiagramSystem> | `basin`: False; `renderer`: 'matplotlib'; `show`: True |
 | `analysis.lyapunov.region_of_attraction` | pendulum_classical_control | basics_02_analyze_and_control, showcase_minilink | `sys`: <DiagramSystem>; `x_bar`: ndarray[2]=[3.141593, 0.0] | `method`: 'lyapunov' |
 | `analysis.structural.controllability` | cartpole_lqg, pendulum_classical_control |  | `sys`: <InvertedPendulum>, <NoisyCartPole>; `x_bar`: ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
@@ -1675,24 +1839,24 @@ Public calls into the package:
 
 Executed by tutorials only: `blocks.basic`, `blocks.filters`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
 | `blocks.basic.Integrator` |  | core_01_systems |  |  |
-| `blocks.filters.LowPassFilter` |  | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control | `cutoff_hz`: 0.5, 3.0 |  |
-| `blocks.neural.MLP` |  | advanced_05_differentiable | `hidden`: (4); `input_dim`: 2; `output_dim`: 1; `output_gain`: 0.1 | `activation`: 'tanh' |
-| `blocks.nonlinear.Saturation` | pendulum_classical_control | basics_02_analyze_and_control | `lower`: -0.5, -10.0; `upper`: 0.5, 10.0 |  |
+| `blocks.filters.LowPassFilter` |  | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control | `cutoff_hz`: 0.5 (t), 3.0 (t) |  |
+| `blocks.neural.MLP` |  | advanced_05_differentiable | `hidden`: (4) (t); `input_dim`: 2 (t); `output_dim`: 1 (t); `output_gain`: 0.1 (t) | `activation`: 'tanh' (t) |
+| `blocks.nonlinear.Saturation` | pendulum_classical_control | basics_02_analyze_and_control | `lower`: -10.0, -0.5 (t); `upper`: 10.0, 0.5 (t) |  |
 | `blocks.routing.Demux` | racecar_kinematic_mppi |  | `dims`: [1, 1] | `port`: 'u' |
-| `blocks.routing.Gain` | racecar_kinematic_mppi | basics_02_analyze_and_control | `K`: 2.0, ndarray[2, 4]=[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0,..., ndarray[3, 9]:float64; `dim`: 1 |  |
-| `blocks.routing.Mux` |  | basics_02_analyze_and_control | `dims`: (1, 1) |  |
-| `blocks.routing.Sum` |  | basics_02_analyze_and_control | `signs`: (1.0, -1.0) |  |
-| `blocks.sources.NoiseSource.realize on WhiteNoise` |  | core_02_parameters | `key`: 42 |  |
-| `blocks.sources.Source` |  | basics_02_analyze_and_control | `dim`: 1 | `port`: 'y' |
-| `blocks.sources.Step` |  | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, basics_01_minilink, basics_02_analyze_and_control, core_01_systems | `final_value`: 1.0, 2.0, 4.0, 5.0, [0.5], [1.0] ...; `initial_value`: ndarray[1]=[0.0], ndarray[2]=[0.0, 0.0]; `port`: 'x_ref'; `step_time`: 0.5, 1.0, 2.0 | `port`: 'y' |
-| `blocks.sources.TrajectorySource` | cartpole_swingup_trajopt, robot_arm_impedance | showcase_minilink | `t`: [0.0, 0.5, 2.0, 2.5, 4.0, 4.5, 6.0, 6.5, ...], [0.0, 1.0, 4.0, 5.0, 8.0, 9.0, 12.0, 13.0, ...], ndarray[41]:float64; `values`: ndarray[1, 41]:float64, ndarray[3, 9]:float64 | `hold`: 'linear'; `port`: 'y' |
-| `blocks.sources.WhiteNoise` | cartpole_lqg | basics_02_analyze_and_control, core_02_parameters, core_05_problem | `dim`: 1, 2, 4; `psd`: 0.0001, 0.01, 0.04, 0.05, 0.1; `sample_period`: 0.01; `seed`: 0, 1, 2 | `hold`: 'zoh'; `port`: 'y' |
-| `blocks.transfer_function.TransferFunction` |  | basics_02_analyze_and_control | `denominator`: [1.0, 1.2, 4.0]; `numerator`: [4.0] | `expose_state`: True |
+| `blocks.routing.Gain` | racecar_kinematic_mppi | basics_02_analyze_and_control | `K`: ndarray[3, 9]:float64, 2.0 (t), ndarray[2, 4]=[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0,... (t); `dim`: 1 (t) |  |
+| `blocks.routing.Mux` |  | basics_02_analyze_and_control | `dims`: (1, 1) (t) |  |
+| `blocks.routing.Sum` |  | basics_02_analyze_and_control | `signs`: (1.0, -1.0) (t) |  |
+| `blocks.sources.NoiseSource.realize on WhiteNoise` |  | core_02_parameters | `key`: 42 (t) |  |
+| `blocks.sources.Source` |  | basics_02_analyze_and_control | `dim`: 1 (t) | `port`: 'y' (t) |
+| `blocks.sources.Step` |  | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, basics_01_minilink, basics_02_analyze_and_control, core_01_systems | `final_value`: 1.0 (t), 2.0 (t), 4.0 (t), 5.0 (t), [0.5] (t), [1.0] (t) ...; `initial_value`: ndarray[1]=[0.0] (t), ndarray[2]=[0.0, 0.0] (t); `port`: 'x_ref' (t); `step_time`: 0.5 (t), 1.0 (t), 2.0 (t) | `port`: 'y' (t) |
+| `blocks.sources.TrajectorySource` | cartpole_swingup_trajopt, robot_arm_impedance | showcase_minilink | `t`: [0.0, 1.0, 4.0, 5.0, 8.0, 9.0, 12.0, 13.0, ...], ndarray[41]:float64, [0.0, 0.5, 2.0, 2.5, 4.0, 4.5, 6.0, 6.5, ...] (t); `values`: ndarray[1, 41]:float64, ndarray[3, 9]:float64 | `hold`: 'linear'; `port`: 'y' |
+| `blocks.sources.WhiteNoise` | cartpole_lqg | basics_02_analyze_and_control, core_02_parameters, core_05_problem | `dim`: 1, 4, 2 (t); `psd`: 0.0001, 0.01, 0.04 (t), 0.05 (t), 0.1 (t); `sample_period`: 0.01; `seed`: 1, 2, 0 (t) | `hold`: 'zoh'; `port`: 'y' |
+| `blocks.transfer_function.TransferFunction` |  | basics_02_analyze_and_control | `denominator`: [1.0, 1.2, 4.0] (t); `numerator`: [4.0] (t) | `expose_state`: True (t) |
 
 ### `minilink.catalog`
 
@@ -1721,21 +1885,21 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `control.geometric`, `control.modelbased`, `control.stochastic`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `control.design.lqg` | cartpole_lqg | basics_02_analyze_and_control | `Q`: ndarray[4, 4]:float64; `Q_n`: ndarray[4, 4]:float64; `R`: ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]]; `R_n`: ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]], ndarray[4, 4]:float64; `sys`: <DiagramSystem>, <NoisyCartPole>; `x_bar`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
-| `control.design.lqr` | cartpole_lqg, pendulum_classical_control | basics_02_analyze_and_control, core_06_compile_and_evaluate, showcase_minilink | `Q`: ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.01]], ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]], ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]], ndarray[4, 4]:float64; `R`: ndarray[1, 1]=[[0.01]], ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]]; `sys`: <CartPole>, <InvertedPendulum>, <NoisyCartPole>, <Pendulum>; `x_bar`: ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
+| `control.design.lqg` | cartpole_lqg | basics_02_analyze_and_control | `Q`: ndarray[4, 4]:float64; `Q_n`: ndarray[4, 4]:float64; `R`: ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]] (t); `R_n`: ndarray[4, 4]:float64, ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]] (t); `sys`: <NoisyCartPole>, <DiagramSystem> (t); `x_bar`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
+| `control.design.lqr` | cartpole_lqg, pendulum_classical_control | basics_02_analyze_and_control, core_06_compile_and_evaluate, showcase_minilink | `Q`: ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.01]], ndarray[4, 4]:float64, ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]] (t), ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]] (t); `R`: ndarray[1, 1]=[[0.01]], ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]] (t); `sys`: <InvertedPendulum>, <NoisyCartPole>, <CartPole> (t), <Pendulum> (t); `x_bar`: ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
 | `control.design.lqr_trajectory` | cartpole_swingup_trajopt, pendulum_compare_planner |  | `Q`: ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]], ndarray[4, 4]:float64; `R`: ndarray[1, 1]=[[1.0]]; `sys`: <CartPole>, <Pendulum>; `trajectory`: <Trajectory> | `method`: 'auto' |
-| `control.impedance.Impedance` |  | basics_01_minilink, basics_02_analyze_and_control, core_02_parameters, showcase_minilink | `Kd`: 1.0, 10.0, 2.0; `Kp`: 1.0, 20.0, 50.0 | `tracking_ref`: False |
+| `control.impedance.Impedance` |  | basics_01_minilink, basics_02_analyze_and_control, core_02_parameters, showcase_minilink | `Kd`: 1.0 (t), 10.0 (t), 2.0 (t); `Kp`: 1.0 (t), 20.0 (t), 50.0 (t) | `tracking_ref`: False (t) |
 | `control.robotic.TaskImpedance` | game_ur5_setpoint, robot_arm_impedance | showcase_minilink | `Kd`: [20.0, 20.0, 20.0], [40.0, 40.0, 40.0]; `Kp`: [100.0, 100.0, 100.0], [200.0, 200.0, 200.0]; `gravity_comp`: True; `plant`: <UR5Manipulator>; `show_task_force`: True; `task_force_scale`: 0.05, 0.08 | `tracking_ref`: False |
-| `control.siso.P` |  | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control, core_01_systems | `Kp`: 1.0, 20.0, 4.0, 5.0; `ports`: 'reference' | `ports`: 'error' |
-| `control.siso.PD` |  | advanced_05_differentiable, basics_02_analyze_and_control, basics_03_plan_and_sample | `Kd`: 2.0, 4.0; `Kp`: 12.0, 20.0; `tau`: 0.05 | `ports`: 'error' |
-| `control.siso.PI` | racecar_kinematic_mppi | basics_02_analyze_and_control | `Ki`: 10.0, 40.0; `Kp`: 20.0, 40.0; `ports`: 'reference'; `u_max`: 80.0; `u_min`: -80.0 | `ports`: 'error' |
-| `control.siso.PID` | pendulum_classical_control, pendulum_pid_autotuning | advanced_01_discrete_and_hybrid, basics_01_minilink, basics_02_analyze_and_control, core_01_systems, core_06_compile_and_evaluate, core_07_program, core_09_plots_and_animations, showcase_minilink | `Kd`: 1.0, 2.0, 20.0, 3.0, 4.0; `Ki`: 0.0, 1.0, 10.0, 4.0, 5.0; `Kp`: 1.0, 10.0, 20.0, 5.0; `tau`: 0.05, 0.2; `u_max`: 0.5; `u_min`: -0.5 | `ports`: 'error' |
-| `control.state.StateFeedback` |  | advanced_04_reinforcement_learning | `K`: [[30.0, 8.0]]; `x_bar`: ndarray[2]=[3.141593, 0.0] |  |
-| `control.state.TimeVaryingFeedback.plot_gain_schedule on TimeVaryingFeedback` |  | basics_03_plan_and_sample |  | `renderer`: 'matplotlib'; `show`: True |
+| `control.siso.P` |  | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control, core_01_systems | `Kp`: 1.0 (t), 20.0 (t), 4.0 (t), 5.0 (t); `ports`: 'reference' (t) | `ports`: 'error' (t) |
+| `control.siso.PD` |  | advanced_05_differentiable, basics_02_analyze_and_control, basics_03_plan_and_sample | `Kd`: 2.0 (t), 4.0 (t); `Kp`: 12.0 (t), 20.0 (t); `tau`: 0.05 (t) | `ports`: 'error' (t) |
+| `control.siso.PI` | racecar_kinematic_mppi | basics_02_analyze_and_control | `Ki`: 40.0, 10.0 (t); `Kp`: 40.0, 20.0 (t); `ports`: 'reference'; `u_max`: 80.0; `u_min`: -80.0 | `ports`: 'error' (t) |
+| `control.siso.PID` | pendulum_classical_control, pendulum_pid_autotuning | advanced_01_discrete_and_hybrid, basics_01_minilink, basics_02_analyze_and_control, core_01_systems, core_06_compile_and_evaluate, core_07_program, core_09_plots_and_animations, showcase_minilink | `Kd`: 1.0, 20.0, 2.0 (t), 3.0 (t), 4.0 (t); `Ki`: 0.0, 10.0, 1.0 (t), 4.0 (t), 5.0 (t); `Kp`: 1.0, 10.0, 20.0 (t), 5.0 (t); `tau`: 0.2, 0.05 (t); `u_max`: 0.5 (t); `u_min`: -0.5 (t) | `ports`: 'error' |
+| `control.state.StateFeedback` |  | advanced_04_reinforcement_learning | `K`: [[30.0, 8.0]] (t); `x_bar`: ndarray[2]=[3.141593, 0.0] (t) |  |
+| `control.state.TimeVaryingFeedback.plot_gain_schedule on TimeVaryingFeedback` |  | basics_03_plan_and_sample |  | `renderer`: 'matplotlib' (t); `show`: True (t) |
 
 ### `minilink.core`
 
@@ -1767,87 +1931,87 @@ Public calls into the package:
 | `core.trajectory` | 192 | 147 | 160 | 19 / 25 / 31 | 14 |
 | `core.wiring` | 346 | 294 | 303 | 51 / 54 / 55 | 14 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `core.backends.array_module` |  | core_01_systems, core_04_costs | `values`: (ndarray[2]=[-3.1, 0.0]), (ndarray[2]=[1.0, 0.0]) |  |
-| `core.closed_loop.closed_loop` | cartpole_lqg | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_01_minilink, basics_02_analyze_and_control | `controller`: <Impedance>, <MLP>, <ModelPredictiveController>, <P>, <PID>, <SampledSystem> ...; `disturbance`: <WhiteNoise>, True; `filter`: <SampledSystem>; `noise`: <WhiteNoise>; `observer`: <StateObserver>; `plant`: <NoisyCartPole>, <Pendulum>, <SingleMass>, <script MassSpringDamper>; `reference`: <Step>, False | `disturbance`: False; `noise`: False; `reference`: True |
-| `core.closed_loop.feedback` |  | basics_02_analyze_and_control | `sys`: <DiagramSystem> |  |
-| `core.costs.CostFunction.h` |  | core_04_costs | `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.CostFunction.integrate` |  | core_04_costs | `traj`: <Trajectory> |  |
-| `core.costs.QuadraticCost.from_system on QuadraticCost` | cartpole_lqg, cartpole_swingup_trajopt, pendulum_compare_planner, pendulum_pid_autotuning, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_03_plan_and_sample, core_02_parameters, core_04_costs, core_05_problem, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `Q`: ndarray[2, 2]=[[0.2, 0.0], [0.0, 0.0]], ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.1]], ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]], ndarray[2, 2]=[[10.0, 0.0], [0.0, 1.0]], ndarray[3, 3]=[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]..., ndarray[4, 4]:float64 ...; `R`: ndarray[1, 1]=[[0.002]], ndarray[1, 1]=[[0.01]], ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]], ndarray[2, 2]=[[0.0005, 0.0], [0.0, 60.0]], ndarray[2, 2]=[[1.0, 0.0], [0.0, 25.0]] ...; `S`: ndarray[2, 2]=[[10.0, 0.0], [0.0, 10.0]], ndarray[2, 2]=[[100.0, 0.0], [0.0, 100.0]], ndarray[2, 2]=[[5.0, 0.0], [0.0, 5.0]], ndarray[8, 8]:float64, ndarray[9... |  |
-| `core.costs.QuadraticCost.g` |  | core_04_costs | `t`: 0.0; `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.QuadraticCost.g_max` |  | core_04_costs | `U`: <BoxSet>; `X`: <BoxSet> |  |
-| `core.costs.QuadraticCost.h` |  | core_04_costs | `t`: 5.0; `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.QuadraticCost.h_max` |  | core_04_costs | `X`: <BoxSet> |  |
-| `core.costs.SampledCost` |  | core_04_costs | `cost`: <QuadraticCost>; `dt`: 0.05; `plant`: <Pendulum> | `solver`: 'rk4' |
-| `core.costs.SampledCost.c` |  | core_04_costs | `k`: 0; `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.SampledCost.h` |  | core_04_costs | `k`: 0; `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.SampledCost.stage_at` |  | core_04_costs | `t_k`: 0.0; `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
-| `core.costs.SumCost.g` |  | core_04_costs | `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[2.5, 0.0] |  |
-| `core.costs.SumCost.of on SumCost` |  | core_04_costs | `named`: {'tracking': <QuadraticCost>, 'barrier': <Scale... |  |
-| `core.costs.TimeCost.from_system on TimeCost` |  | core_04_costs | `radius`: 0.05; `sys`: <Pendulum>; `x_bar`: ndarray[2]=[3.141593, 0.0] |  |
-| `core.costs.TimeCost.g` |  | core_04_costs | `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[0.0, 0.0], ndarray[2]=[3.141593, 0.0] |  |
-| `core.costs.TimeCost.g_max` |  | core_04_costs | `U`: <BoxSet>; `X`: <BoxSet> |  |
+| `core.backends.array_module` |  | core_01_systems, core_04_costs | `values`: (ndarray[2]=[-3.1, 0.0]) (t), (ndarray[2]=[1.0, 0.0]) (t) |  |
+| `core.closed_loop.closed_loop` | cartpole_lqg | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_01_minilink, basics_02_analyze_and_control | `controller`: <StateFeedback>, <Impedance> (t), <MLP> (t), <ModelPredictiveController> (t), <P> (t), <PID> (t) ...; `disturbance`: <WhiteNoise>, True (t); `filter`: <SampledSystem> (t); `noise`: <WhiteNoise>; `observer`: <StateObserver>; `plant`: <NoisyCartPole>, <Pendulum> (t), <SingleMass> (t), <script MassSpringDamper> (t); `reference`: <Step> (t), False (t) | `disturbance`: False (t); `noise`: False (t); `reference`: True |
+| `core.closed_loop.feedback` |  | basics_02_analyze_and_control | `sys`: <DiagramSystem> (t) |  |
+| `core.costs.CostFunction.h` |  | core_04_costs | `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.CostFunction.integrate` |  | core_04_costs | `traj`: <Trajectory> (t) |  |
+| `core.costs.QuadraticCost.from_system on QuadraticCost` | cartpole_lqg, cartpole_swingup_trajopt, pendulum_compare_planner, pendulum_pid_autotuning, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_03_plan_and_sample, core_02_parameters, core_04_costs, core_05_problem, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `Q`: ndarray[2, 2]=[[0.2, 0.0], [0.0, 0.0]], ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]], ndarray[3, 3]=[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]..., ndarray[4, 4]:float64, ndarray[9, 9]:float64, ndarray[2, 2]=[[1.0, 0.0], [0.0, 0.1]] (t) ...; `R`: ndarray[1, 1]=[[0.002]], ndarray[1, 1]=[[0.01]], ndarray[1, 1]=[[0.1]], ndarray[1, 1]=[[1.0]], ndarray[2, 2]=[[0.0005, 0.0], [0.0, 60.0]], ndarray[2, 2]=[[2.0, 0.0], [0.0, 1.0]] ...; `S`: ndarray[2, 2]=[[10.0, 0.0], [0.0, 10.0]], ndarray[9, 9]:float64, ndarray[2, 2]=[[100.0, 0.0], [0.0, 100.0]] (t), ndarray[2, 2]=[[5.0, 0.0], [0.0, 5.0]] (t), ndarray[8, 8]:fl... |  |
+| `core.costs.QuadraticCost.g` |  | core_04_costs | `t`: 0.0 (t); `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.QuadraticCost.g_max` |  | core_04_costs | `U`: <BoxSet> (t); `X`: <BoxSet> (t) |  |
+| `core.costs.QuadraticCost.h` |  | core_04_costs | `t`: 5.0 (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.QuadraticCost.h_max` |  | core_04_costs | `X`: <BoxSet> (t) |  |
+| `core.costs.SampledCost` |  | core_04_costs | `cost`: <QuadraticCost> (t); `dt`: 0.05 (t); `plant`: <Pendulum> (t) | `solver`: 'rk4' (t) |
+| `core.costs.SampledCost.c` |  | core_04_costs | `k`: 0 (t); `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.SampledCost.h` |  | core_04_costs | `k`: 0 (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.SampledCost.stage_at` |  | core_04_costs | `t_k`: 0.0 (t); `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
+| `core.costs.SumCost.g` |  | core_04_costs | `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[2.5, 0.0] (t) |  |
+| `core.costs.SumCost.of on SumCost` |  | core_04_costs | `named`: {'tracking': <QuadraticCost>, 'barrier': <Scale... (t) |  |
+| `core.costs.TimeCost.from_system on TimeCost` |  | core_04_costs | `radius`: 0.05 (t); `sys`: <Pendulum> (t); `x_bar`: ndarray[2]=[3.141593, 0.0] (t) |  |
+| `core.costs.TimeCost.g` |  | core_04_costs | `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[0.0, 0.0] (t), ndarray[2]=[3.141593, 0.0] (t) |  |
+| `core.costs.TimeCost.g_max` |  | core_04_costs | `U`: <BoxSet> (t); `X`: <BoxSet> (t) |  |
 | `core.diagram.DiagramSystem` | pendulum_classical_control, racecar_kinematic_mppi | basics_02_analyze_and_control, core_01_systems |  |  |
-| `core.diagram.DiagramSystem.add_subsystem on DiagramSystem` | pendulum_classical_control, racecar_kinematic_mppi | basics_02_analyze_and_control, core_01_systems | `sys`: <Demux>, <Gain>, <Integrator>, <InvertedPendulum>, <LowPassFilter>, <Mux> ...; `sys_id`: 'bias', 'car', 'commands', 'controller', 'gain', 'inner' ... |  |
-| `core.diagram.DiagramSystem.compile on DiagramSystem` |  | advanced_05_differentiable | `backend`: 'jax' | `flatten`: False; `verbose`: False |
-| `core.distributions.Gaussian` | drone_learns_to_fly | advanced_04_reinforcement_learning, core_02_parameters, core_03_sets_fields_distributions, showcase_minilink | `mean`: [0.0, 0.0], [0.0, 20.0, 0.0, 0.0, 0.0, 0.0], ndarray[6]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; `std`: [0.1, 0.2], [0.1, 0.5], [10.0, 8.0, 0.3, 2.0, 2.0, 0.3], [5.0, 5.0, 1.0, 1.0, 1.0, 0.2] |  |
-| `core.distributions.Gaussian.sample` |  | core_03_sets_fields_distributions | `key`: 0 |  |
-| `core.distributions.Particles` |  | core_03_sets_fields_distributions | `points`: ndarray[3, 2]=[[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]] |  |
-| `core.distributions.Particles.sample` |  | core_03_sets_fields_distributions | `key`: 0; `n`: 4 |  |
-| `core.distributions.Uniform` | pendulum_compare_planner | advanced_04_reinforcement_learning, core_02_parameters, core_03_sets_fields_distributions, core_05_problem, core_06_compile_and_evaluate, showcase_minilink | `lower`: 0.8, [-0.2, -0.2], [-0.2, -0.5], [-3.1415926536, -1.0], [0.2, -0.2], [0.8]; `upper`: 1.2, [0.2, 0.2], [0.2, 0.5], [0.6, 0.2], [1.2], [3.1415926536, 1.0] |  |
+| `core.diagram.DiagramSystem.add_subsystem on DiagramSystem` | pendulum_classical_control, racecar_kinematic_mppi | basics_02_analyze_and_control, core_01_systems | `sys`: <Demux>, <Gain>, <InvertedPendulum>, <PI>, <Saturation>, <StateFeedback> ...; `sys_id`: 'car', 'commands', 'controller', 'limit', 'plant', 'pose' ... |  |
+| `core.diagram.DiagramSystem.compile on DiagramSystem` |  | advanced_05_differentiable | `backend`: 'jax' (t) | `flatten`: False (t); `verbose`: False (t) |
+| `core.distributions.Gaussian` | drone_learns_to_fly | advanced_04_reinforcement_learning, core_02_parameters, core_03_sets_fields_distributions, showcase_minilink | `mean`: ndarray[6]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0], [0.0, 0.0] (t), [0.0, 20.0, 0.0, 0.0, 0.0, 0.0] (t); `std`: [5.0, 5.0, 1.0, 1.0, 1.0, 0.2], [0.1, 0.2] (t), [0.1, 0.5] (t), [10.0, 8.0, 0.3, 2.0, 2.0, 0.3] (t) |  |
+| `core.distributions.Gaussian.sample` |  | core_03_sets_fields_distributions | `key`: 0 (t) |  |
+| `core.distributions.Particles` |  | core_03_sets_fields_distributions | `points`: ndarray[3, 2]=[[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]] (t) |  |
+| `core.distributions.Particles.sample` |  | core_03_sets_fields_distributions | `key`: 0 (t); `n`: 4 (t) |  |
+| `core.distributions.Uniform` | pendulum_compare_planner | advanced_04_reinforcement_learning, core_02_parameters, core_03_sets_fields_distributions, core_05_problem, core_06_compile_and_evaluate, showcase_minilink | `lower`: [-0.2, -0.5], 0.8 (t), [-0.2, -0.2] (t), [-3.1415926536, -1.0] (t), [0.2, -0.2] (t), [0.8] (t); `upper`: [0.2, 0.5], 1.2 (t), [0.2, 0.2] (t), [0.6, 0.2] (t), [1.2] (t), [3.1415926536, 1.0] (t) |  |
 | `core.fields.EllipsoidSet.bounding_box` |  | core_03_sets_fields_distributions |  |  |
-| `core.fields.Field.__call__ on GridField, QuadraticField` |  | core_03_sets_fields_distributions, core_08_planners | `x`: ndarray[2]=[0.0, 0.0], ndarray[2]=[0.5, 0.5], ndarray[2]=[1.0, 2.0], ndarray[2]=[3.141593, 0.0] |  |
-| `core.fields.Field.as_cost` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_02_parameters, core_03_sets_fields_distributions, showcase_minilink | `shaping`: <QuadraticExcess>, <QuadraticHinge>; `weight`: 2.0, 20.0, 200.0, 3.0, 40.0, 400.0 ... |  |
-| `core.fields.Field.as_terminal_cost` |  | core_03_sets_fields_distributions | `weight`: 5.0 |  |
-| `core.fields.Field.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] |  |
-| `core.fields.FieldCost.g` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[1.0, 2.0] |  |
-| `core.fields.FieldTerminalCost.h` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] |  |
-| `core.fields.GridField` |  | core_03_sets_fields_distributions | `levels`: (ndarray[5]=[-1.0, -0.5, 0.0, 0.5, 1.0], ndarra...; `outside`: 10.0; `values`: ndarray[5, 5]:float64 | `method`: 'linear' |
-| `core.fields.GridField.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[0.25, 0.5] |  |
-| `core.fields.MarginField` |  | core_03_sets_fields_distributions | `set_`: <BoxSet> |  |
-| `core.fields.MarginField.value` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] |  |
-| `core.fields.QuadraticField` |  | core_02_parameters, core_03_sets_fields_distributions | `P`: ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]], ndarray[2, 2]=[[2.0, 0.0], [0.0, 0.5]]; `center`: ndarray[2]=[0.0, 0.0] |  |
-| `core.fields.QuadraticField.as_set` |  | core_03_sets_fields_distributions | `lower`: 1.0; `upper`: 1.0, 4.0 |  |
-| `core.fields.QuadraticField.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] |  |
-| `core.fields.QuadraticField.value` |  | core_02_parameters, core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 0.0], ndarray[2]=[1.0, 2.0] |  |
-| `core.sets.BallSet` | pendulum_compare_planner | advanced_02_optimal_control, advanced_03_mpc_and_mppi, core_03_sets_fields_distributions, core_05_problem, core_06_compile_and_evaluate, core_07_program, showcase_minilink | `center`: [0.5, 0.0], [3.1415926536, 0.0], ndarray[2]=[0.0, 0.0], ndarray[2]=[3.141593, 0.0]; `radius`: 0.05, 0.2, 0.3, 1.2 |  |
+| `core.fields.Field.__call__ on GridField, QuadraticField` |  | core_03_sets_fields_distributions, core_08_planners | `x`: ndarray[2]=[0.0, 0.0] (t), ndarray[2]=[0.5, 0.5] (t), ndarray[2]=[1.0, 2.0] (t), ndarray[2]=[3.141593, 0.0] (t) |  |
+| `core.fields.Field.as_cost` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_02_parameters, core_03_sets_fields_distributions, showcase_minilink | `shaping`: <QuadraticHinge>, <QuadraticExcess> (t); `weight`: 20.0, 40.0, 400.0, 2.0 (t), 200.0 (t), 3.0 (t) ... |  |
+| `core.fields.Field.as_terminal_cost` |  | core_03_sets_fields_distributions | `weight`: 5.0 (t) |  |
+| `core.fields.Field.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.fields.FieldCost.g` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.fields.FieldTerminalCost.h` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.fields.GridField` |  | core_03_sets_fields_distributions | `levels`: (ndarray[5]=[-1.0, -0.5, 0.0, 0.5, 1.0], ndarra... (t); `outside`: 10.0 (t); `values`: ndarray[5, 5]:float64 (t) | `method`: 'linear' (t) |
+| `core.fields.GridField.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[0.25, 0.5] (t) |  |
+| `core.fields.MarginField` |  | core_03_sets_fields_distributions | `set_`: <BoxSet> (t) |  |
+| `core.fields.MarginField.value` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.fields.QuadraticField` |  | core_02_parameters, core_03_sets_fields_distributions | `P`: ndarray[2, 2]=[[1.0, 0.0], [0.0, 1.0]] (t), ndarray[2, 2]=[[2.0, 0.0], [0.0, 0.5]] (t); `center`: ndarray[2]=[0.0, 0.0] (t) |  |
+| `core.fields.QuadraticField.as_set` |  | core_03_sets_fields_distributions | `lower`: 1.0 (t); `upper`: 1.0 (t), 4.0 (t) |  |
+| `core.fields.QuadraticField.gradient` |  | core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.fields.QuadraticField.value` |  | core_02_parameters, core_03_sets_fields_distributions | `x`: ndarray[2]=[1.0, 0.0] (t), ndarray[2]=[1.0, 2.0] (t) |  |
+| `core.sets.BallSet` | pendulum_compare_planner | advanced_02_optimal_control, advanced_03_mpc_and_mppi, core_03_sets_fields_distributions, core_05_problem, core_06_compile_and_evaluate, core_07_program, showcase_minilink | `center`: ndarray[2]=[3.141593, 0.0], [0.5, 0.0] (t), [3.1415926536, 0.0] (t), ndarray[2]=[0.0, 0.0] (t); `radius`: 0.3, 0.05 (t), 0.2 (t), 1.2 (t) |  |
 | `core.sets.BallSet.bounding_box` |  | core_03_sets_fields_distributions |  |  |
-| `core.sets.BallSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.191593, 0.0] |  |
-| `core.sets.BoxInputSet` |  | core_03_sets_fields_distributions | `box`: <BoxSet> |  |
+| `core.sets.BallSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.191593, 0.0] (t) |  |
+| `core.sets.BoxInputSet` |  | core_03_sets_fields_distributions | `box`: <BoxSet> (t) |  |
 | `core.sets.BoxInputSet.bounding_box` |  | core_03_sets_fields_distributions |  |  |
-| `core.sets.BoxInputSet.margin` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[3.0] |  |
-| `core.sets.BoxInputSet.sample` |  | core_03_sets_fields_distributions | `key`: 0; `n`: 3 |  |
-| `core.sets.BoxSet` |  | core_02_parameters, core_03_sets_fields_distributions, core_04_costs | `lower`: [-1.0, -1.0], [-2.0, -3.0], [-3.1415926536, -4.0], [-5.0]; `upper`: [1.0, 1.0], [2.0, 3.0], [3.1415926536, 4.0], [5.0] |  |
-| `core.sets.BoxSet.margin` |  | core_02_parameters, core_03_sets_fields_distributions | `z`: ndarray[2]=[1.0, 2.0], ndarray[2]=[1.0, 5.0], ndarray[2]=[1.5, 0.0] |  |
-| `core.sets.BoxSet.sample` |  | core_03_sets_fields_distributions | `key`: 0; `n`: 2000, 3 |  |
-| `core.sets.InputSet.contains` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[6.0] |  |
+| `core.sets.BoxInputSet.margin` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[3.0] (t) |  |
+| `core.sets.BoxInputSet.sample` |  | core_03_sets_fields_distributions | `key`: 0 (t); `n`: 3 (t) |  |
+| `core.sets.BoxSet` |  | core_02_parameters, core_03_sets_fields_distributions, core_04_costs | `lower`: [-1.0, -1.0] (t), [-2.0, -3.0] (t), [-3.1415926536, -4.0] (t), [-5.0] (t); `upper`: [1.0, 1.0] (t), [2.0, 3.0] (t), [3.1415926536, 4.0] (t), [5.0] (t) |  |
+| `core.sets.BoxSet.margin` |  | core_02_parameters, core_03_sets_fields_distributions | `z`: ndarray[2]=[1.0, 2.0] (t), ndarray[2]=[1.0, 5.0] (t), ndarray[2]=[1.5, 0.0] (t) |  |
+| `core.sets.BoxSet.sample` |  | core_03_sets_fields_distributions | `key`: 0 (t); `n`: 2000 (t), 3 (t) |  |
+| `core.sets.InputSet.contains` |  | core_03_sets_fields_distributions | `u`: ndarray[1]=[6.0] (t) |  |
 | `core.sets.IntersectionSet.bounding_box` |  | core_03_sets_fields_distributions |  |  |
-| `core.sets.IntersectionSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.141593, 0.0] |  |
-| `core.sets.Set.as_cost` |  | core_03_sets_fields_distributions, core_04_costs | `weight`: 10.0 |  |
-| `core.sets.Set.contains` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[0.860556, -1.841706], ndarray[2]=[1.0, 2.0], ndarray[2]=[1.0, 5.0], ndarray[2]=[1.5, 0.0], ndarray[2]=[3.141593, 0.0] |  |
-| `core.sets.SingletonSet` | cartpole_swingup_trajopt | core_03_sets_fields_distributions, showcase_minilink | `point`: [3.1415926536, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] |  |
-| `core.sets.SingletonSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.0, 0.1] |  |
-| `core.sets.SingletonSet.residual` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.0, 0.1] |  |
-| `core.shaping.quadratic_excess` |  | showcase_minilink | `threshold`: 0.05 |  |
-| `core.shaping.quadratic_hinge` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `threshold`: 0.0, 0.2, 0.3 |  |
-| `core.system.DynamicSystem.__init__ on MassSpringDamper, SimplePendulum, SpringMass` |  | basics_01_minilink, core_01_systems, showcase_minilink | `input_dim`: 1; `output_dim`: 1; `state_dim`: 2 | `expose_state`: False |
+| `core.sets.IntersectionSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.141593, 0.0] (t) |  |
+| `core.sets.Set.as_cost` |  | core_03_sets_fields_distributions, core_04_costs | `weight`: 10.0 (t) |  |
+| `core.sets.Set.contains` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[0.860556, -1.841706] (t), ndarray[2]=[1.0, 2.0] (t), ndarray[2]=[1.0, 5.0] (t), ndarray[2]=[1.5, 0.0] (t), ndarray[2]=[3.141593, 0.0] (t) |  |
+| `core.sets.SingletonSet` | cartpole_swingup_trajopt | core_03_sets_fields_distributions, showcase_minilink | `point`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0], [3.1415926536, 0.0] (t) |  |
+| `core.sets.SingletonSet.margin` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.0, 0.1] (t) |  |
+| `core.sets.SingletonSet.residual` |  | core_03_sets_fields_distributions | `z`: ndarray[2]=[3.0, 0.1] (t) |  |
+| `core.shaping.quadratic_excess` |  | showcase_minilink | `threshold`: 0.05 (t) |  |
+| `core.shaping.quadratic_hinge` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `threshold`: 0.2, 0.0 (t), 0.3 (t) |  |
+| `core.system.DynamicSystem.__init__ on MassSpringDamper, SimplePendulum, SpringMass` |  | basics_01_minilink, core_01_systems, showcase_minilink | `input_dim`: 1 (t); `output_dim`: 1 (t); `state_dim`: 2 (t) | `expose_state`: False (t) |
 | `core.system.System.add_input_port on DiagramSystem` | racecar_kinematic_mppi |  | `dim`: 2; `id`: 'u'; `nominal_value`: ndarray[2]=[3.0, 0.0] |  |
-| `core.system.System.add_output_port on SpringMass` |  | core_01_systems | `dim`: 1; `function`: <function SpringMass.energy (script)>; `id`: 'energy'; `labels`: ['mechanical energy']; `units`: ['J'] |  |
-| `core.system.System.rename_ports on Integrator, MLP, P` |  | advanced_05_differentiable, core_01_systems | `names`: {'r': 'v_ref', 'y': 'v', 'u': 'F'}, {'r': 'x_ref', 'y': 'x', 'u': 'v_ref'}, {'u': 'F', 'y': 'v'}, {'u': 'v', 'y': 'x'}, {'u': 'x'} |  |
-| `core.trajectory.SampledSignals.signal` |  | core_01_systems, core_04_costs, core_05_problem | `name`: 'J', 'plant:u' |  |
-| `core.trajectory.Trajectory.at` |  | core_01_systems | `t`: 2.5 | `name`: 'x' |
+| `core.system.System.add_output_port on SpringMass` |  | core_01_systems | `dim`: 1 (t); `function`: <function SpringMass.energy (script)> (t); `id`: 'energy' (t); `labels`: ['mechanical energy'] (t); `units`: ['J'] (t) |  |
+| `core.system.System.rename_ports on Integrator, MLP, P` |  | advanced_05_differentiable, core_01_systems | `names`: {'r': 'v_ref', 'y': 'v', 'u': 'F'} (t), {'r': 'x_ref', 'y': 'x', 'u': 'v_ref'} (t), {'u': 'F', 'y': 'v'} (t), {'u': 'v', 'y': 'x'} (t), {'u': 'x'} (t) |  |
+| `core.trajectory.SampledSignals.signal` |  | core_01_systems, core_04_costs, core_05_problem | `name`: 'J' (t), 'plant:u' (t) |  |
+| `core.trajectory.Trajectory.at` |  | core_01_systems | `t`: 2.5 (t) | `name`: 'x' (t) |
 | `core.trajectory.Trajectory.of` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_03_mpc_and_mppi, basics_02_analyze_and_control, core_01_systems, core_06_compile_and_evaluate | `role`: 'plant' |  |
-| `core.trajectory.Trajectory.resample` |  | core_01_systems, showcase_minilink | `n_samples`: 155, 21 |  |
-| `core.trajectory.Trajectory.with_cost` |  | core_04_costs | `cost`: <QuadraticCost> |  |
-| `core.wiring.WiredDiagramMixin.autowire on DiagramSystem` |  | core_01_systems | `strict`: True |  |
-| `core.wiring.WiredDiagramMixin.connect on DiagramSystem` | pendulum_classical_control, racecar_kinematic_mppi | basics_02_analyze_and_control, core_01_systems | `source_port_id`: 'speed', 'u', 'u[0]', 'u[1]', 'y'; `source_sys_id`: 'bias', 'car', 'commands', 'controller', 'inner', 'input' ...; `target_port_id`: 'P_cmd', 'delta_cmd', 'in0', 'in1', 'r', 'u' ...; `target_sys_id`: 'car', 'commands', 'controller', 'gain', 'inner', 'limit' ... |  |
-| `core.wiring.WiredDiagramMixin.connect_new_output_port on DiagramSystem` | racecar_kinematic_mppi | core_01_systems | `output_port_id`: 'y'; `source_port_id`: 'y'; `source_sys_id`: 'plant', 'pose' |  |
-| `core.wiring.WiredDiagramMixin.expose on DiagramSystem` |  | core_01_systems | `names`: ('energy') |  |
-| `core.wiring.WiredDiagramMixin.of on DiagramSystem` |  | core_01_systems, showcase_minilink | `block`: 'plant' |  |
-| `core.wiring.WiredDiagramMixin.subsystem_id on DiagramSystem` |  | core_01_systems | `subsystem`: <script SpringMass> |  |
+| `core.trajectory.Trajectory.resample` |  | core_01_systems, showcase_minilink | `n_samples`: 155 (t), 21 (t) |  |
+| `core.trajectory.Trajectory.with_cost` |  | core_04_costs | `cost`: <QuadraticCost> (t) |  |
+| `core.wiring.WiredDiagramMixin.autowire on DiagramSystem` |  | core_01_systems | `strict`: True (t) |  |
+| `core.wiring.WiredDiagramMixin.connect on DiagramSystem` | pendulum_classical_control, racecar_kinematic_mppi | basics_02_analyze_and_control, core_01_systems | `source_port_id`: 'speed', 'u', 'u[0]', 'u[1]', 'y'; `source_sys_id`: 'car', 'commands', 'controller', 'input', 'limit', 'plant' ...; `target_port_id`: 'P_cmd', 'delta_cmd', 'r', 'u', 'x', 'y' ...; `target_sys_id`: 'car', 'commands', 'controller', 'limit', 'plant', 'pose' ... |  |
+| `core.wiring.WiredDiagramMixin.connect_new_output_port on DiagramSystem` | racecar_kinematic_mppi | core_01_systems | `output_port_id`: 'y'; `source_port_id`: 'y'; `source_sys_id`: 'pose', 'plant' (t) |  |
+| `core.wiring.WiredDiagramMixin.expose on DiagramSystem` |  | core_01_systems | `names`: ('energy') (t) |  |
+| `core.wiring.WiredDiagramMixin.of on DiagramSystem` |  | core_01_systems, showcase_minilink | `block`: 'plant' (t) |  |
+| `core.wiring.WiredDiagramMixin.subsystem_id on DiagramSystem` |  | core_01_systems | `subsystem`: <script SpringMass> (t) |  |
 
 ### `minilink.core.compile`
 
@@ -1879,15 +2043,15 @@ Never executed by any script or tutorial: `core.compile`.
 
 Never executed by any script or tutorial: `core.compile.evaluators`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `core.compile.evaluators.base.ContinuousEvaluator.rollout_batch` |  | core_06_compile_and_evaluate | `dt`: 0.01; `n_steps`: 100; `params`: {'m': ndarray[3]=[0.5, 1.0, 2.0], 'l': 1.0, 'I'...; `x0s`: ndarray[3, 2]=[[0.1, 0.0], [0.2, 0.0], [0.3, 0.0]] | `solver`: 'rk4' |
-| `core.compile.evaluators.compiled.CompiledCall.__call__ on CompiledCall` |  | advanced_05_differentiable, core_06_compile_and_evaluate | `args`: (ArrayImpl[3]:float64, None, 0.0, 0.01, {'contr..., (ndarray[2]=[0.4, 0.0], ndarray[100, 1]:float64..., (ndarray[2]=[0.4, 0.0], ndarray[1]=[0.0]), (ndarray[2]=[0.4, 0.0], ndarray[1]=[0.0], 0.0); `kwargs`: {'dt': 0.01}, {'n_steps': 400}, {} |  |
-| `core.compile.evaluators.discrete.DiscreteEvaluator.rollout on StepEvaluator` |  | core_06_compile_and_evaluate | `n_steps`: 100; `x0`: ndarray[2]=[0.4, 0.0] |  |
-| `core.compile.evaluators.discrete.StepEvaluator.step on StepEvaluator` |  | core_06_compile_and_evaluate | `k`: 0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[0.4, 0.0] |  |
-| `core.compile.evaluators.dynamic.DynamicEvaluator.f on DynamicEvaluator` |  | core_02_parameters | `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
+| `core.compile.evaluators.base.ContinuousEvaluator.rollout_batch` |  | core_06_compile_and_evaluate | `dt`: 0.01 (t); `n_steps`: 100 (t); `params`: {'m': ndarray[3]=[0.5, 1.0, 2.0], 'l': 1.0, 'I'... (t); `x0s`: ndarray[3, 2]=[[0.1, 0.0], [0.2, 0.0], [0.3, 0.0]] (t) | `solver`: 'rk4' (t) |
+| `core.compile.evaluators.compiled.CompiledCall.__call__ on CompiledCall` |  | advanced_05_differentiable, core_06_compile_and_evaluate | `args`: (ArrayImpl[3]:float64, None, 0.0, 0.01, {'contr... (t), (ndarray[2]=[0.4, 0.0], ndarray[100, 1]:float64... (t), (ndarray[2]=[0.4, 0.0], ndarray[1]=[0.0]) (t), (ndarray[2]=[0.4, 0.0], ndarray[1]=[0.0], 0.0) (t); `kwargs`: {'dt': 0.01} (t), {'n_steps': 400} (t), {} (t) |  |
+| `core.compile.evaluators.discrete.DiscreteEvaluator.rollout on StepEvaluator` |  | core_06_compile_and_evaluate | `n_steps`: 100 (t); `x0`: ndarray[2]=[0.4, 0.0] (t) |  |
+| `core.compile.evaluators.discrete.StepEvaluator.step on StepEvaluator` |  | core_06_compile_and_evaluate | `k`: 0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[0.4, 0.0] (t) |  |
+| `core.compile.evaluators.dynamic.DynamicEvaluator.f on DynamicEvaluator` |  | core_02_parameters | `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
 
 ### `minilink.core.discrete`
 
@@ -1903,14 +2067,14 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `core.discrete`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `core.discrete.sampled_diagram.SampledDiagramSystem.animate on SampledDiagramSystem` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, showcase_minilink | `overlays`: [<SceneHistory>], [<TrackCorridorOverlay>, <SceneVisualizer>, <Sc...; `renderer`: 'meshcat'; `speed`: 2.0; `traj`: <Trajectory> | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `core.discrete.sampled_system.SampledSystem.step on SampledSystem` |  | core_01_systems | `k`: 0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[1.0, 0.0] |  |
-| `core.discrete.sampled_system.SampledSystem.update on SampledSystem` |  | core_01_systems | `t`: 0.0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[1.0, 0.0] |  |
-| `core.discrete.step_system.StepSystem.__init__ on LowPass, MovingAverage` |  | advanced_01_discrete_and_hybrid, core_01_systems | `input_dim`: 1; `output_dim`: 1; `state_dim`: 1 | `expose_state`: False |
+| `core.discrete.sampled_diagram.SampledDiagramSystem.animate on SampledDiagramSystem` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, showcase_minilink | `overlays`: [<SceneHistory>] (t), [<TrackCorridorOverlay>, <SceneVisualizer>, <Sc... (t); `renderer`: 'meshcat' (t); `speed`: 2.0 (t); `traj`: <Trajectory> | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
+| `core.discrete.sampled_system.SampledSystem.step on SampledSystem` |  | core_01_systems | `k`: 0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[1.0, 0.0] (t) |  |
+| `core.discrete.sampled_system.SampledSystem.update on SampledSystem` |  | core_01_systems | `t`: 0.0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[1.0, 0.0] (t) |  |
+| `core.discrete.step_system.StepSystem.__init__ on LowPass, MovingAverage` |  | advanced_01_discrete_and_hybrid, core_01_systems | `input_dim`: 1 (t); `output_dim`: 1 (t); `state_dim`: 1 (t) | `expose_state`: False (t) |
 
 ### `minilink.core.facades`
 
@@ -1926,36 +2090,36 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `core.facades`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `core.facades.analysis.DynamicAnalysis.discretize on InvertedPendulum, SpringMass` |  | core_01_systems, core_06_compile_and_evaluate | `dt`: 0.01, 0.05 | `solver`: 'rk4' |
-| `core.facades.analysis.DynamicAnalysis.find_equilibrium on InvertedPendulum, Pendulum` | pendulum_classical_control | core_01_systems | `x_guess`: ndarray[2]=[3.0, 0.0], ndarray[2]=[3.141593, 0.0] |  |
-| `core.facades.analysis.LinearAnalysis.linearize on DiagramSystem, InvertedPendulum, NoisyCartPole, Pendulum` | cartpole_lqg, pendulum_classical_control | advanced_04_reinforcement_learning, basics_02_analyze_and_control, core_01_systems | `u_bar`: ndarray[1]=[0.0]; `x_bar`: ndarray[2]=[0.0, 0.0], ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
+| `core.facades.analysis.DynamicAnalysis.discretize on InvertedPendulum, SpringMass` |  | core_01_systems, core_06_compile_and_evaluate | `dt`: 0.01 (t), 0.05 (t) | `solver`: 'rk4' (t) |
+| `core.facades.analysis.DynamicAnalysis.find_equilibrium on InvertedPendulum, Pendulum` | pendulum_classical_control | core_01_systems | `x_guess`: ndarray[2]=[3.141593, 0.0], ndarray[2]=[3.0, 0.0] (t) |  |
+| `core.facades.analysis.LinearAnalysis.linearize on DiagramSystem, InvertedPendulum, NoisyCartPole, Pendulum` | cartpole_lqg, pendulum_classical_control | advanced_04_reinforcement_learning, basics_02_analyze_and_control, core_01_systems | `u_bar`: ndarray[1]=[0.0] (t); `x_bar`: ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0], ndarray[2]=[0.0, 0.0] (t) | `method`: 'auto' |
 | `core.facades.analysis.LinearAnalysis.transfer_function on InvertedPendulum` | pendulum_classical_control |  | `x_bar`: ndarray[2]=[3.141593, 0.0] | `method`: 'auto' |
-| `core.facades.analysis.SystemAnalysis.jacobian on NoisyCartPole, Pendulum` | cartpole_lqg, pendulum_pid_autotuning | core_01_systems, core_02_parameters | `of`: 'f'; `u_bar`: ndarray[1]=[0.0]; `wrt`: 'd', 'params', 'u', 'x'; `x_bar`: ndarray[2]=[0.5, 0.0], ndarray[2]=[3.141593, 0.0], ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
+| `core.facades.analysis.SystemAnalysis.jacobian on NoisyCartPole, Pendulum` | cartpole_lqg, pendulum_pid_autotuning | core_01_systems, core_02_parameters | `of`: 'f'; `u_bar`: ndarray[1]=[0.0] (t); `wrt`: 'd', 'params', 'u', 'x'; `x_bar`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0], ndarray[2]=[0.5, 0.0] (t), ndarray[2]=[3.141593, 0.0] (t) | `method`: 'auto' |
 | `core.facades.animation.DynamicAnimation.animate_modal on InvertedPendulum, NoisyCartPole, Pendulum` | cartpole_lqg, pendulum_classical_control | basics_02_analyze_and_control | `x_bar`: ndarray[2]=[3.141593, 0.0] | `is_3d`: False; `method`: 'auto'; `mode`: 'all'; `renderer`: 'matplotlib'; `show`: True |
 | `core.facades.animation.DynamicAnimation.game on OffRoadCar3D, UdeSRacecarDyn` | game_offroad, game_udes_racecar |  | `input`: <PygameInput>; `is_3d`: True; `joystick_axes`: [(1, 1.0), (0, -1.0)]; `plot`: ('loads', 'rollover'), ('slip', 'grip'); `plot_renderer`: 'plotly'; `renderer`: 'meshcat' | `sync`: 'locked'; `verbose`: False |
-| `core.facades.animation.SystemAnimation.animate on BicycleDynRate, DiagramSystem, Pendulum, UdeSRacecarDyn` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_classical_control, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi, robot_arm_impedance | advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, basics_03_plan_and_sample, core_09_plots_and_animations, showcase_minilink | `camera`: ndarray[4, 4]:float64; `is_3d`: True; `overlays`: [<TrackCorridorOverlay>, <SceneVisualizer>, <Sa..., [<TrackCorridorOverlay>, <SceneVisualizer>, <Sc...; `renderer`: 'meshcat', 'plotly'; `show`: False; `traj`: <Trajectory> | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.DynamicPlotting.plot_phase_plane on InvertedPendulum, Pendulum` | pendulum_classical_control | basics_01_minilink, core_01_systems, core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes>; `streamplot`: True; `traj`: <Trajectory> | `renderer`: 'matplotlib'; `show`: True; `streamplot`: False |
-| `core.facades.plotting.LinearPlotting.plot_bode on DiagramSystem, Pendulum, SampledDiagramSystem, TransferFunction` | pendulum_classical_control | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control, showcase_minilink | `margins`: False; `x_bar`: ndarray[4]=[0.0, 0.0, 0.0, 0.0] | `margins`: True; `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.LinearPlotting.plot_nyquist on DiagramSystem` |  | basics_02_analyze_and_control |  | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.LinearPlotting.plot_pzmap on DiagramSystem, LinearizedSystem, Pendulum, TransferFunction` | pendulum_classical_control | basics_02_analyze_and_control, core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes> | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.LinearPlotting.plot_root_locus on DiagramSystem, Pendulum` | pendulum_classical_control | basics_02_analyze_and_control, showcase_minilink | `x_bar`: ndarray[2]=[3.141593, 0.0] | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.animation.SystemAnimation.animate on BicycleDynRate, DiagramSystem, Pendulum, UdeSRacecarDyn` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_classical_control, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi, robot_arm_impedance | advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, basics_03_plan_and_sample, core_09_plots_and_animations, showcase_minilink | `camera`: ndarray[4, 4]:float64 (t); `is_3d`: True; `overlays`: [<TrackCorridorOverlay>, <SceneVisualizer>, <Sa..., [<TrackCorridorOverlay>, <SceneVisualizer>, <Sc...; `renderer`: 'meshcat', 'plotly' (t); `show`: False (t); `traj`: <Trajectory> | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.plotting.DynamicPlotting.plot_phase_plane on InvertedPendulum, Pendulum` | pendulum_classical_control | basics_01_minilink, core_01_systems, core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes> (t); `streamplot`: True (t); `traj`: <Trajectory> (t) | `renderer`: 'matplotlib'; `show`: True; `streamplot`: False |
+| `core.facades.plotting.LinearPlotting.plot_bode on DiagramSystem, Pendulum, SampledDiagramSystem, TransferFunction` | pendulum_classical_control | advanced_01_discrete_and_hybrid, basics_02_analyze_and_control, showcase_minilink | `margins`: False (t); `x_bar`: ndarray[4]=[0.0, 0.0, 0.0, 0.0] (t) | `margins`: True; `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.plotting.LinearPlotting.plot_nyquist on DiagramSystem` |  | basics_02_analyze_and_control |  | `method`: 'auto' (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `core.facades.plotting.LinearPlotting.plot_pzmap on DiagramSystem, LinearizedSystem, Pendulum, TransferFunction` | pendulum_classical_control | basics_02_analyze_and_control, core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes> (t) | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.plotting.LinearPlotting.plot_root_locus on DiagramSystem, Pendulum` | pendulum_classical_control | basics_02_analyze_and_control, showcase_minilink | `x_bar`: ndarray[2]=[3.141593, 0.0] (t) | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
 | `core.facades.plotting.LinearPlotting.plot_step_response on DiagramSystem, TransferFunction` | pendulum_classical_control | basics_02_analyze_and_control |  | `method`: 'auto'; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.StepPlotting.plot_rollout on IterationSystem, MovingAverage` |  | core_01_systems, core_07_program | `traj`: <Trajectory> | `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.SystemPlotting.plot_control_law on NeuralPolicy` |  | advanced_04_reinforcement_learning | `u_axis`: 0; `x_axis`: 0; `y_axis`: 1 | `cmap`: 'bwr'; `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.SystemPlotting.plot_cost on Pendulum` |  | core_04_costs | `cost`: <QuadraticCost>; `traj`: <Trajectory> | `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.plotting.StepPlotting.plot_rollout on IterationSystem, MovingAverage` |  | core_01_systems, core_07_program | `traj`: <Trajectory> (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `core.facades.plotting.SystemPlotting.plot_control_law on NeuralPolicy` |  | advanced_04_reinforcement_learning | `u_axis`: 0 (t); `x_axis`: 0 (t); `y_axis`: 1 (t) | `cmap`: 'bwr' (t); `is_3d`: False (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `core.facades.plotting.SystemPlotting.plot_cost on Pendulum` |  | core_04_costs | `cost`: <QuadraticCost> (t); `traj`: <Trajectory> (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
 | `core.facades.plotting.SystemPlotting.plot_diagram on DiagramSystem, SampledDiagramSystem` | cartpole_lqg, cartpole_swingup_trajopt, game_ur5_setpoint, pendulum_classical_control, pendulum_pid_autotuning, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi, robot_arm_impedance | basics_01_minilink, basics_02_analyze_and_control, core_01_systems, core_09_plots_and_animations, showcase_minilink |  | `expand`: True; `show`: True |
-| `core.facades.plotting.SystemPlotting.plot_input_output_map on Saturation` |  | basics_02_analyze_and_control | `bounds`: (-2.0, 2.0) | `cmap`: 'bwr'; `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.plotting.SystemPlotting.plot_trajectory on BicycleDynRate, CartPole, DiagramSystem, MassSpringDamper, Pe...` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, game_cartpole, game_ur5_setpoint, pendulum_classical_control, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi, robot_arm_impedance | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, basics_03_plan_and_sample, core_01_systems, core_06_compile_and_evaluate, core_07_program, core_08_planners, core_09_plots_and_animations, showcase_minilink | `renderer`: 'plotly'; `show`: False; `signals`: ('src:y', 'gain:y', 'sat:y', 'lpf:y', 'sum:y', ..., ('x'), ((<TrajectorySource>, 'y'), (<UR5Manipulator>, ...; `traj`: <Trajectory> | `renderer`: 'matplotlib'; `show`: True |
-| `core.facades.simulation.DynamicSimulation.compute_trajectory on DiagramSystem, MassSpringDamper, Pendulum, SpringMass` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_classical_control, pendulum_value_iteration, robot_arm_impedance | advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, core_01_systems, core_04_costs, core_08_planners, core_09_plots_and_animations, showcase_minilink | `dt`: 0.01; `n_samples`: 260; `record`: ('plant:u', 'plant:energy'); `solver`: 'euler'; `tf`: 10.0, 17.0, 20.0, 4.0, 5.0, 6.0 ...; `u`: <function <lambda> (script)>; `verbose`: False; `x0`: [0.05, 0.0], [2.0, 0.0], [2.1415926536, 0.0], [6.0, 14.0, 0.0, 0.0, 0.0, 0.0], ndarray[2]=[0.0, 0.0] | `backend`: 'numpy'; `record`: 'plant'; `show`: False; `solver_warnings`: 'warn'; `verbose`: False |
-| `core.facades.simulation.DynamicSimulation.rollout_batch on DiagramSystem, Pendulum` |  | advanced_05_differentiable, showcase_minilink | `backend`: 'jax'; `dt`: 0.005, 0.01; `n_steps`: 400; `params`: {'controller': {'Kp': ArrayImpl[1]:float64, 'Kd...; `tf`: 5.0; `x0`: ArrayImpl[7, 3]:float64, ndarray[1000, 2]:float64 | `backend`: 'auto'; `solver`: 'rk4' |
-| `core.facades.simulation.StepSimulation.compute_rollout on IterationSystem, LowPass, MovingAverage, SampledDiagramSyst...` |  | advanced_01_discrete_and_hybrid, core_01_systems, core_07_program | `n_steps`: 15, 20, 200, 300, 5; `u`: ndarray[1, 15]:float64, ndarray[1]=[1.0] | `backend`: 'numpy'; `record`: 'plant'; `show`: False; `verbose`: False |
-| `core.facades.simulation.StepSimulation.compute_trajectory on SampledDiagramSystem` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, basics_03_plan_and_sample, core_01_systems, showcase_minilink | `dt`: 0.002, 0.01, 0.05; `tf`: 10.3, 3.0, 4.0, 5.0, 6.0, 8.0 | `backend`: 'numpy'; `record`: 'plant'; `show`: False; `verbose`: False |
-| `core.facades.simulation.SystemSimulation.compile on InvertedPendulum, Pendulum, SampledSystem` |  | core_02_parameters, core_06_compile_and_evaluate | `backend`: 'jax' | `backend`: 'numpy'; `verbose`: False |
-| `core.facades.simulation.SystemSimulation.compute_cost on Pendulum` |  | core_04_costs | `cost`: <QuadraticCost>; `traj`: <Trajectory> |  |
+| `core.facades.plotting.SystemPlotting.plot_input_output_map on Saturation` |  | basics_02_analyze_and_control | `bounds`: (-2.0, 2.0) (t) | `cmap`: 'bwr' (t); `is_3d`: False (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `core.facades.plotting.SystemPlotting.plot_trajectory on BicycleDynRate, CartPole, DiagramSystem, MassSpringDamper, Pe...` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, game_cartpole, game_ur5_setpoint, pendulum_classical_control, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi, robot_arm_impedance | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, basics_03_plan_and_sample, core_01_systems, core_06_compile_and_evaluate, core_07_program, core_08_planners, core_09_plots_and_animations, showcase_minilink | `renderer`: 'plotly' (t); `show`: False (t); `signals`: ((<TrajectorySource>, 'y'), (<UR5Manipulator>, ..., ('src:y', 'gain:y', 'sat:y', 'lpf:y', 'sum:y', ... (t), ('x') (t); `traj`: <Trajectory> | `renderer`: 'matplotlib'; `show`: True |
+| `core.facades.simulation.DynamicSimulation.compute_trajectory on DiagramSystem, MassSpringDamper, Pendulum, SpringMass` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_classical_control, pendulum_value_iteration, robot_arm_impedance | advanced_04_reinforcement_learning, basics_01_minilink, basics_02_analyze_and_control, core_01_systems, core_04_costs, core_08_planners, core_09_plots_and_animations, showcase_minilink | `dt`: 0.01; `n_samples`: 260; `record`: ('plant:u', 'plant:energy') (t); `solver`: 'euler' (t); `tf`: 10.0, 17.0, 6.0, 8.0, 20.0 (t), 4.0 (t) ...; `u`: <function <lambda> (script)> (t); `verbose`: False (t); `x0`: [0.05, 0.0] (t), [2.0, 0.0] (t), [2.1415926536, 0.0] (t), [6.0, 14.0, 0.0, 0.0, 0.0, 0.0] (t), ndarray[2]=[0.0, 0.0] (t) | `backend`: 'numpy'; `record`: 'plant'; `show`: False; `solver_warnings`: 'warn'; `verbose`: False |
+| `core.facades.simulation.DynamicSimulation.rollout_batch on DiagramSystem, Pendulum` |  | advanced_05_differentiable, showcase_minilink | `backend`: 'jax' (t); `dt`: 0.005 (t), 0.01 (t); `n_steps`: 400 (t); `params`: {'controller': {'Kp': ArrayImpl[1]:float64, 'Kd... (t); `tf`: 5.0 (t); `x0`: ArrayImpl[7, 3]:float64 (t), ndarray[1000, 2]:float64 (t) | `backend`: 'auto' (t); `solver`: 'rk4' (t) |
+| `core.facades.simulation.StepSimulation.compute_rollout on IterationSystem, LowPass, MovingAverage, SampledDiagramSyst...` |  | advanced_01_discrete_and_hybrid, core_01_systems, core_07_program | `n_steps`: 15 (t), 20 (t), 200 (t), 300 (t), 5 (t); `u`: ndarray[1, 15]:float64 (t), ndarray[1]=[1.0] (t) | `backend`: 'numpy' (t); `record`: 'plant' (t); `show`: False (t); `verbose`: False (t) |
+| `core.facades.simulation.StepSimulation.compute_trajectory on SampledDiagramSystem` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_01_discrete_and_hybrid, advanced_03_mpc_and_mppi, basics_03_plan_and_sample, core_01_systems, showcase_minilink | `dt`: 0.002, 0.01, 0.05 (t); `tf`: 8.0, 10.3 (t), 3.0 (t), 4.0 (t), 5.0 (t), 6.0 (t) | `backend`: 'numpy'; `record`: 'plant'; `show`: False; `verbose`: False |
+| `core.facades.simulation.SystemSimulation.compile on InvertedPendulum, Pendulum, SampledSystem` |  | core_02_parameters, core_06_compile_and_evaluate | `backend`: 'jax' (t) | `backend`: 'numpy' (t); `verbose`: False (t) |
+| `core.facades.simulation.SystemSimulation.compute_cost on Pendulum` |  | core_04_costs | `cost`: <QuadraticCost> (t); `traj`: <Trajectory> (t) |  |
 
 ### `minilink.core.geometry`
 
@@ -1967,13 +2131,13 @@ Public calls into the package:
 | `core.geometry.paths` | 149 | 122 | 122 | 13 / 13 / 21 | 2 |
 | `core.geometry.shapes` | 108 | 67 | 68 | 5 / 6 / 20 | 2 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `core.geometry.paths.circuit_waypoints` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `length`: 12.0, 6.0; `radius`: 1.0, 2.0; `width`: 4.0, 8.0 |  |
-| `core.geometry.paths.from_waypoints` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `waypoints`: [[0, 0], [5, 1], [10, 0]], ndarray[146, 2]:float64, ndarray[73, 2]:float64 | `closed`: False; `kind`: 'polyline' |
-| `core.geometry.shapes.Sphere` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `center`: (0.0, 2.0), (2.0, 3.87), (4.0, 0.3); `radius`: 0.15, 0.25, 0.4 |  |
+| `core.geometry.paths.circuit_waypoints` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `length`: 6.0, 12.0 (t); `radius`: 1.0, 2.0 (t); `width`: 4.0, 8.0 (t) |  |
+| `core.geometry.paths.from_waypoints` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `waypoints`: ndarray[73, 2]:float64, [[0, 0], [5, 1], [10, 0]] (t), ndarray[146, 2]:float64 (t) | `closed`: False; `kind`: 'polyline' |
+| `core.geometry.shapes.Sphere` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `center`: (0.0, 2.0), (2.0, 3.87) (t), (4.0, 0.3) (t); `radius`: 0.15, 0.25 (t), 0.4 (t) |  |
 
 ### `minilink.dynamics`
 
@@ -1997,13 +2161,13 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `dynamics.abstraction`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
 | `dynamics.abstraction.manipulator.Manipulator.inverse_kinematics on UR5Manipulator` | game_ur5_setpoint, robot_arm_impedance | showcase_minilink | `p_d`: ndarray[3]=[-0.5, -0.0, 0.5], ndarray[3]=[-0.5, 0.0, 0.5]; `q_guess`: [0.0, -1.0, 1.2, -1.4, 0.0, 0.0], ndarray[6]=[0.0, -1.0, 1.2, -1.4, 0.0, 0.0] | `method`: 'auto' |
-| `dynamics.abstraction.mechanical.MechanicalSystem.f on NormalizedDrone, Pendulum` | drone_learns_to_fly | advanced_04_reinforcement_learning, core_01_systems, core_02_parameters | `params`: {'I': LinearizeTracer[]:float32, 'd': Linearize..., {'m': 1.0, 'l': 2.0, 'I': 1.0, 'gravity': 9.81,..., {'mass': 1.0, 'inertia': 0.1, 'thruster_offset'...; `t`: 0.0, BatchTracer[]:float64; `u`: ArrayImpl[1]:float32, BatchTracer[2]:float64, ndarray[1]=[0.0]; `x`: ArrayImpl[2]:float32, BatchTracer[6]:float64, ndarray[2]=[0.5, 0.0] |  |
-| `dynamics.abstraction.mechanical.MechanicalSystem.h on Pendulum` |  | core_01_systems | `t`: 0.0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
+| `dynamics.abstraction.mechanical.MechanicalSystem.f on NormalizedDrone, Pendulum` | drone_learns_to_fly | advanced_04_reinforcement_learning, core_01_systems, core_02_parameters | `params`: {'mass': 1.0, 'inertia': 0.1, 'thruster_offset'..., {'I': LinearizeTracer[]:float32, 'd': Linearize... (t), {'m': 1.0, 'l': 2.0, 'I': 1.0, 'gravity': 9.81,... (t); `t`: BatchTracer[]:float64, 0.0 (t); `u`: BatchTracer[2]:float64, ArrayImpl[1]:float32 (t), ndarray[1]=[0.0] (t); `x`: BatchTracer[6]:float64, ArrayImpl[2]:float32 (t), ndarray[2]=[0.5, 0.0] (t) |  |
+| `dynamics.abstraction.mechanical.MechanicalSystem.h on Pendulum` |  | core_01_systems | `t`: 0.0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
 | `dynamics.abstraction.mechanical.MechanicalSystem.q2x on UR5Manipulator` | game_ur5_setpoint, robot_arm_impedance | showcase_minilink | `q`: ndarray[6]=[-0.387975, -1.185002, 1.0188, 1.420...; `v`: ndarray[6]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0] |  |
 | `dynamics.abstraction.state_space.ConstantMatrices.A on LinearizedStepSystem, LinearizedSystem` | cartpole_lqg | advanced_01_discrete_and_hybrid, advanced_04_reinforcement_learning, basics_02_analyze_and_control, core_01_systems |  |  |
 | `dynamics.abstraction.state_space.ConstantMatrices.B on LinearizedSystem` | cartpole_lqg | core_01_systems |  |  |
@@ -2029,7 +2193,7 @@ Never executed by any script or tutorial: `dynamics.catalog`.
 | `dynamics.catalog.aerial.plane` | 375 | 41 | 41 | 0 / 0 / 30 | 1 |
 | `dynamics.catalog.aerial.rocket` | 82 | 17 | 77 | 0 / 10 / 10 | 1 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2060,7 +2224,7 @@ Never executed by any script or tutorial: `dynamics.catalog.astro`, `dynamics.ca
 
 Executed by tutorials only: `dynamics.catalog.equations`, `dynamics.catalog.equations.integrators`, `dynamics.catalog.equations.oscillators`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2076,7 +2240,7 @@ Public calls into the package:
 | `dynamics.catalog.manipulators.arms` | 523 | 71 | 71 | 0 / 0 / 57 | 2 |
 | `dynamics.catalog.manipulators.ur5` | 328 | 271 | 271 | 16 / 16 / 23 | 2 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2104,7 +2268,7 @@ Never executed by any script or tutorial: `dynamics.catalog.marine`, `dynamics.c
 
 Executed by tutorials only: `dynamics.catalog.mass_spring_damper`, `dynamics.catalog.mass_spring_damper.linear`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2121,7 +2285,7 @@ Public calls into the package:
 | `dynamics.catalog.pendulum.double_pendulum` | 136 | 22 | 22 | 0 / 0 / 14 | 7 |
 | `dynamics.catalog.pendulum.pendulum` | 203 | 120 | 128 | 17 / 18 / 29 | 7 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2130,9 +2294,9 @@ Public calls into the package:
 | `dynamics.catalog.pendulum.pendulum.InvertedPendulum` | pendulum_classical_control | advanced_05_differentiable, basics_03_plan_and_sample, core_06_compile_and_evaluate, core_07_program |  |  |
 | `dynamics.catalog.pendulum.pendulum.NoisyPendulum` |  | core_05_problem |  |  |
 | `dynamics.catalog.pendulum.pendulum.Pendulum` | pendulum_compare_planner, pendulum_pid_autotuning, pendulum_value_iteration | advanced_01_discrete_and_hybrid, advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, advanced_05_differentiable, basics_01_minilink, basics_02_analyze_and_control, basics_03_plan_and_sample, core_01_systems, core_02_parameters, core_03_sets_fields_distributions, core_04_costs, core_05_problem, core_08_planners, core_09_plots_and_animations, showcase_minilink |  |  |
-| `dynamics.catalog.pendulum.pendulum.Pendulum.get_dynamic_geometry on Pendulum` |  | core_01_systems | `t`: 0.0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
+| `dynamics.catalog.pendulum.pendulum.Pendulum.get_dynamic_geometry on Pendulum` |  | core_01_systems | `t`: 0.0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
 | `dynamics.catalog.pendulum.pendulum.Pendulum.get_kinematic_geometry on Pendulum` |  | core_01_systems |  |  |
-| `dynamics.catalog.pendulum.pendulum.Pendulum.tf on Pendulum` |  | core_01_systems | `t`: 0.0; `u`: ndarray[1]=[0.0]; `x`: ndarray[2]=[0.5, 0.0] |  |
+| `dynamics.catalog.pendulum.pendulum.Pendulum.tf on Pendulum` |  | core_01_systems | `t`: 0.0 (t); `u`: ndarray[1]=[0.0] (t); `x`: ndarray[2]=[0.5, 0.0] (t) |  |
 
 ### `minilink.dynamics.catalog.vehicles`
 
@@ -2153,14 +2317,14 @@ Public calls into the package:
 | `dynamics.catalog.vehicles.terrain` | 99 | 45 | 45 | 5 / 5 / 14 | 4 |
 | `dynamics.catalog.vehicles.tires` | 131 | 80 | 103 | 11 / 15 / 20 | 4 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
 | `dynamics.catalog.vehicles.car_presets_3d.OffRoadCar3D` | game_offroad |  | `terrain`: <Bumps>; `wheel_angles`: True | `named_ports`: False |
-| `dynamics.catalog.vehicles.dynamic_bicycle.BicycleDynRate` |  | advanced_03_mpc_and_mppi |  | `named_ports`: False |
+| `dynamics.catalog.vehicles.dynamic_bicycle.BicycleDynRate` |  | advanced_03_mpc_and_mppi |  | `named_ports`: False (t) |
 | `dynamics.catalog.vehicles.racecar.UdeSRacecar` | racecar_kinematic_mppi |  |  |  |
-| `dynamics.catalog.vehicles.racecar.UdeSRacecarDyn` | game_udes_racecar, racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `named_ports`: False, True; `wheel_angles`: True | `named_ports`: False; `wheel_angles`: False |
+| `dynamics.catalog.vehicles.racecar.UdeSRacecarDyn` | game_udes_racecar, racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `named_ports`: True, False (t); `wheel_angles`: True | `named_ports`: False; `wheel_angles`: False |
 | `dynamics.catalog.vehicles.terrain.Bumps` | game_offroad |  |  |  |
 
 ### `minilink.estimation`
@@ -2173,11 +2337,11 @@ Public calls into the package:
 | `estimation.design` | 53 | 33 | 33 | 3 / 3 / 6 | 1 |
 | `estimation.observer` | 91 | 80 | 80 | 10 / 10 / 11 | 1 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `estimation.design.kalman` | cartpole_lqg | basics_02_analyze_and_control | `Q_n`: ndarray[4, 4]:float64; `R_n`: ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]], ndarray[4, 4]:float64; `sys`: <DiagramSystem>, <NoisyCartPole>; `x_bar`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
+| `estimation.design.kalman` | cartpole_lqg | basics_02_analyze_and_control | `Q_n`: ndarray[4, 4]:float64; `R_n`: ndarray[4, 4]:float64, ndarray[2, 2]=[[0.0001, 0.0], [0.0, 0.0001]] (t); `sys`: <NoisyCartPole>, <DiagramSystem> (t); `x_bar`: ndarray[4]=[0.0, 3.141593, 0.0, 0.0] | `method`: 'auto' |
 
 ### `minilink.experimental`
 
@@ -2243,16 +2407,16 @@ Never executed by any script or tutorial: `experimental.symbolic.mechanics`, `ex
 
 Executed by tutorials only: `graphical.live_plots`, `graphical.port_map`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `graphical.figure.Contour` |  | core_09_plots_and_animations | `color`: 'black'; `label`: 'V = 1'; `levels`: (1.0); `x`: ndarray[41]:float64; `y`: ndarray[41]:float64; `z`: ndarray[41, 41]:float64 | `dash`: 'solid'; `filled`: False |
-| `graphical.figure.FigureSpec` |  | core_09_plots_and_animations | `panels`: (<Panel>) | `share_x`: False; `title`: '' |
-| `graphical.figure.Heatmap` |  | core_09_plots_and_animations | `cmap`: 'YlOrRd'; `colorbar`: 'V'; `x`: ndarray[41]:float64; `y`: ndarray[41]:float64; `z`: ndarray[41, 41]:float64 | `shading`: 'smooth' |
-| `graphical.figure.Panel` |  | core_09_plots_and_animations | `layers`: (<Heatmap>, <Contour>, <Trace>); `title`: 'a level set and a run'; `x_label`: 'θ'; `y_label`: 'ω' | `equal_aspect`: False; `is_3d`: False; `legend`: True; `x_log`: False; `z_label`: '' |
-| `graphical.figure.Trace` |  | core_09_plots_and_animations | `color`: '#1f77b4'; `label`: 'run'; `x`: ndarray[10001]:float64; `y`: ndarray[10001]:float64 | `arrows`: False; `dash`: 'solid'; `fill`: False; `marker`: 'o'; `mode`: 'lines' |
-| `graphical.figure.draw` |  | core_09_plots_and_animations | `renderer`: 'plotly'; `spec`: <FigureSpec> | `renderer`: 'matplotlib'; `show`: True |
+| `graphical.figure.Contour` |  | core_09_plots_and_animations | `color`: 'black' (t); `label`: 'V = 1' (t); `levels`: (1.0) (t); `x`: ndarray[41]:float64 (t); `y`: ndarray[41]:float64 (t); `z`: ndarray[41, 41]:float64 (t) | `dash`: 'solid' (t); `filled`: False (t) |
+| `graphical.figure.FigureSpec` |  | core_09_plots_and_animations | `panels`: (<Panel>) (t) | `share_x`: False (t); `title`: '' (t) |
+| `graphical.figure.Heatmap` |  | core_09_plots_and_animations | `cmap`: 'YlOrRd' (t); `colorbar`: 'V' (t); `x`: ndarray[41]:float64 (t); `y`: ndarray[41]:float64 (t); `z`: ndarray[41, 41]:float64 (t) | `shading`: 'smooth' (t) |
+| `graphical.figure.Panel` |  | core_09_plots_and_animations | `layers`: (<Heatmap>, <Contour>, <Trace>) (t); `title`: 'a level set and a run' (t); `x_label`: 'θ' (t); `y_label`: 'ω' (t) | `equal_aspect`: False (t); `is_3d`: False (t); `legend`: True (t); `x_log`: False (t); `z_label`: '' (t) |
+| `graphical.figure.Trace` |  | core_09_plots_and_animations | `color`: '#1f77b4' (t); `label`: 'run' (t); `x`: ndarray[10001]:float64 (t); `y`: ndarray[10001]:float64 (t) | `arrows`: False (t); `dash`: 'solid' (t); `fill`: False (t); `marker`: 'o' (t); `mode`: 'lines' (t) |
+| `graphical.figure.draw` |  | core_09_plots_and_animations | `renderer`: 'plotly' (t); `spec`: <FigureSpec> (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
 
 ### `minilink.graphical.animation`
 
@@ -2271,11 +2435,11 @@ Public calls into the package:
 
 Executed by tutorials only: `graphical.animation.line_animations`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `graphical.animation.primitives.camera_matrix` |  | showcase_minilink | `scale`: 3.6, 8.0; `target`: (-1.0, 0.75, 0.0), (3.0, 7.0, 0.0) |  |
+| `graphical.animation.primitives.camera_matrix` |  | showcase_minilink | `scale`: 3.6 (t), 8.0 (t); `target`: (-1.0, 0.75, 0.0) (t), (3.0, 7.0, 0.0) (t) |  |
 
 ### `minilink.graphical.animation.renderers`
 
@@ -2326,12 +2490,12 @@ Never executed by any script or tutorial: `graphical.catalog.boat_skin`.
 
 Never executed by any script or tutorial: `graphical.common`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `graphical.common.animation_result.AnimationResult.save` |  | core_09_plots_and_animations | `file_name`: <pathlib._local.PosixPath> |  |
-| `graphical.common.plot_result.PlotResult.save` |  | core_09_plots_and_animations | `file_name`: <pathlib._local.PosixPath> |  |
+| `graphical.common.animation_result.AnimationResult.save` |  | core_09_plots_and_animations | `file_name`: <pathlib._local.PosixPath> (t) |  |
+| `graphical.common.plot_result.PlotResult.save` |  | core_09_plots_and_animations | `file_name`: <pathlib._local.PosixPath> (t) |  |
 | `graphical.common.plot_result.PlotResult.show` |  | core_09_plots_and_animations |  |  |
 
 ### `minilink.graphical.control`
@@ -2421,13 +2585,13 @@ Never executed by any script or tutorial: `interfaces`, `interfaces.gymnasium`.
 | `learning.reinforcement_learning.policy` | 129 | 90 | 90 | 16 / 16 / 26 | 1 |
 | `learning.reinforcement_learning.tabular` | 214 | 62 | 62 | 0 / 0 / 25 | 1 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `learning.reinforcement_learning.planner.ReinforcementLearningPlanner` | drone_learns_to_fly | advanced_04_reinforcement_learning, showcase_minilink | `dt`: 0.05; `features`: <function <lambda> (script)>, <function features (script)>; `gamma`: 0.97, 0.99, 0.995; `hidden`: (32, 32), (64, 64); `log_std_init`: -1.0; `method`: 'ppo'; `method_numbers`: {'batch_size': 256, 'learning_rate': 0.001}, {'batch_size': 256, 'learning_rate': 0.003}, {'batch_size': 64}; `n_rollouts`: 1, 64; `n_steps_per_update`: 2048, 32; `normalize`: False; `problem`: <PlanningProblem>; `seed`: 0 | `activation`: 'tanh'; `method`: 'ppo'; `normalize`: True; `reward`: 'running'; `solver`: 'rk4' |
+| `learning.reinforcement_learning.planner.ReinforcementLearningPlanner` | drone_learns_to_fly | advanced_04_reinforcement_learning, showcase_minilink | `dt`: 0.05; `features`: <function <lambda> (script)> (t), <function features (script)> (t); `gamma`: 0.99, 0.97 (t), 0.995 (t); `hidden`: (32, 32) (t), (64, 64) (t); `log_std_init`: -1.0 (t); `method`: 'ppo' (t); `method_numbers`: {'batch_size': 64}, {'batch_size': 256, 'learning_rate': 0.001} (t), {'batch_size': 256, 'learning_rate': 0.003} (t); `n_rollouts`: 1, 64 (t); `n_steps_per_update`: 2048, 32 (t); `normalize`: False; `problem`: <PlanningProblem>; `seed`: 0 (t) | `activation`: 'tanh'; `method`: 'ppo'; `normalize`: True (t); `reward`: 'running'; `solver`: 'rk4' |
 | `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.plot_learning_curve` | drone_learns_to_fly | advanced_04_reinforcement_learning, showcase_minilink |  | `renderer`: 'matplotlib'; `show`: True |
-| `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | drone_learns_to_fly | advanced_04_reinforcement_learning, showcase_minilink | `n_timesteps`: 120000, 150000, 4000000, 600000 | `verbose`: False |
+| `learning.reinforcement_learning.planner.ReinforcementLearningPlanner.solve` | drone_learns_to_fly | advanced_04_reinforcement_learning, showcase_minilink | `n_timesteps`: 600000, 120000 (t), 150000 (t), 4000000 (t) | `verbose`: False |
 
 ### `minilink.learning.reinforcement_learning.algorithms`
 
@@ -2452,14 +2616,14 @@ Public calls into the package:
 | `optimization.mathematical_program` | 153 | 110 | 130 | 11 / 14 / 19 | 6 |
 | `optimization.optimizer` | 277 | 139 | 224 | 17 / 36 / 43 | 4 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `optimization.mathematical_program.MathematicalProgram` |  | core_07_program | `J`: <function J (script)>, <function J_target (script)>; `backend`: 'jax'; `g`: <function g (script)>; `h`: <function h (script)>; `lower`: [0.0, 0.0]; `n_z`: 2; `params`: {'z_bar': ndarray[2]=[1.0, -0.5]}; `upper`: [1.0, 1.0] |  |
-| `optimization.optimizer.Optimizer` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `method`: 'adam', 'auto', 'gd', 'l-bfgs'; `method_numbers`: {'learning_rate': 0.3}; `n_iterations`: 20; `program`: <MathematicalProgram>; `z0`: ndarray[2]=[0.0, 0.0], ndarray[2]=[0.5, 0.5] | `method`: 'auto'; `use_hessian`: False |
+| `optimization.mathematical_program.MathematicalProgram` |  | core_07_program | `J`: <function J (script)> (t), <function J_target (script)> (t); `backend`: 'jax' (t); `g`: <function g (script)> (t); `h`: <function h (script)> (t); `lower`: [0.0, 0.0] (t); `n_z`: 2 (t); `params`: {'z_bar': ndarray[2]=[1.0, -0.5]} (t); `upper`: [1.0, 1.0] (t) |  |
+| `optimization.optimizer.Optimizer` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `method`: 'auto', 'adam' (t), 'gd' (t), 'l-bfgs' (t); `method_numbers`: {'learning_rate': 0.3} (t); `n_iterations`: 20 (t); `program`: <MathematicalProgram>; `z0`: ndarray[2]=[0.0, 0.0] (t), ndarray[2]=[0.5, 0.5] (t) | `method`: 'auto' (t); `use_hessian`: False |
 | `optimization.optimizer.Optimizer.as_step_system` |  | core_07_program |  |  |
-| `optimization.optimizer.Optimizer.solve` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `params`: {'z_bar': LinearizeTracer[2]:float64, 'method':... | `verbose`: False |
+| `optimization.optimizer.Optimizer.solve` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `params`: {'z_bar': LinearizeTracer[2]:float64, 'method':... (t) | `verbose`: False |
 
 ### `minilink.optimization.evaluators`
 
@@ -2475,16 +2639,16 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `optimization.evaluators`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `optimization.evaluators.jax_evaluator.JaxMathematicalProgramEvaluator.grad_J` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
-| `optimization.evaluators.jax_evaluator.JaxMathematicalProgramEvaluator.jac_h` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
-| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.constraint_violations` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
-| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.equality_residual` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
-| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.inequality_margin` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
-| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.objective` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] |  |
+| `optimization.evaluators.jax_evaluator.JaxMathematicalProgramEvaluator.grad_J` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
+| `optimization.evaluators.jax_evaluator.JaxMathematicalProgramEvaluator.jac_h` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
+| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.constraint_violations` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
+| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.equality_residual` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
+| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.inequality_margin` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
+| `optimization.evaluators.program_evaluator.MathematicalProgramEvaluator.objective` |  | core_07_program | `z`: ndarray[2]=[0.7, 0.3] (t) |  |
 
 ### `minilink.optimization.optimizers`
 
@@ -2520,48 +2684,48 @@ Never executed by any script or tutorial: `optimization.optimizers`, `optimizati
 | `planning.step_model` | 239 | 119 | 165 | 15 / 20 / 29 | 8 |
 | `planning.step_problems` | 225 | 68 | 129 | 2 / 19 / 37 | 8 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `planning.comparison.Comparison.difference` |  | core_06_compile_and_evaluate | `a`: 'PD'; `b`: 'LQR' |  |
-| `planning.comparison.Comparison.plot_control_law` |  | advanced_02_optimal_control, core_08_planners |  | `renderer`: 'matplotlib'; `show`: True |
-| `planning.comparison.Comparison.plot_cost_to_go` |  | core_08_planners |  | `renderer`: 'matplotlib'; `show`: True |
+| `planning.comparison.Comparison.difference` |  | core_06_compile_and_evaluate | `a`: 'PD' (t); `b`: 'LQR' (t) |  |
+| `planning.comparison.Comparison.plot_control_law` |  | advanced_02_optimal_control, core_08_planners |  | `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `planning.comparison.Comparison.plot_cost_to_go` |  | core_08_planners |  | `renderer`: 'matplotlib' (t); `show`: True (t) |
 | `planning.comparison.Comparison.plot_nominal_trajectory` | pendulum_compare_planner | advanced_02_optimal_control |  | `renderer`: 'matplotlib'; `show`: True; `title`: 'nominal trajectory' |
 | `planning.comparison.Comparison.plot_simulated_trajectory` | pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, showcase_minilink |  | `renderer`: 'matplotlib'; `show`: True; `title`: 'simulation' |
 | `planning.environment.RolloutEnvironment.describe` |  | advanced_04_reinforcement_learning |  |  |
-| `planning.evaluation.Evaluation.cvar` |  | core_06_compile_and_evaluate | `alpha`: 0.1 |  |
-| `planning.evaluator.<unnamed function>` | pendulum_pid_autotuning | core_06_compile_and_evaluate, showcase_minilink | `args`: ({'controller': {'Kp': ndarray[1, 1]=[[1.0]], '..., ({'controller': {'Kp': ndarray[1]=[1.0], 'Ki': ..., ({'controller': {'Kp': ndarray[1]=[20.0], 'Ki':... |  |
-| `planning.evaluator.ProblemEvaluator.evaluate` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_06_compile_and_evaluate, core_07_program, core_08_planners | `params`: {'controller': {'Kp': ndarray[1]=[0.023362], 'K..., {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'Kp': ndarray[1]=[20.0], 'Ki': ..., {'controller': {'Kp': ndarray[1]=[9.789825], 'K..., {'controller': {'solve': {'x0': ndarray[2]=[1.0... | `trajectories`: False |
-| `planning.evaluator.ProblemEvaluator.program` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `bounds`: {'controller.Kp': (0.0, 50.0), 'controller.Kd':..., {'controller.solve.cost.R': (0.001, None)}, {'plant.l': (0.5, 1.5)}; `params`: {'controller': {'Kp': ndarray[1, 1]=[[1.0]], 'K..., {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'solve': {'x0': ndarray[2]=[1.0..., {'controller': {'solve': {'x0': ndarray[2]=[1.0...; `wrt`: ['controller.Kp', 'controller.Kd'], ['controller.Kp', 'controller.Ki', 'controller...., ['controller.solve.cost.Q', 'controller.solve.c..., ['plant.l', 'controller.Kp', 'controller.Kd'], ['plant.plant.m', 'plant.controller.b1', 'contr... |  |
-| `planning.evaluator.ProblemEvaluator.program.<locals>.unpack` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, core_07_program, showcase_minilink | `z`: ndarray[2]=[0.777875, 3.542029], ndarray[2]=[9.789825, 2.166027], ndarray[3]=[0.023362, 12.236086, 2.467156], ndarray[5]=[1.290728, 0.163663, 0.163663, 1.466... |  |
-| `planning.evaluator.ProblemEvaluator.realize` |  | showcase_minilink | `key`: 0; `n_trials`: 20 |  |
-| `planning.evaluator.ProblemEvaluator.trajectory` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `params`: {'controller': {'Kp': ndarray[1, 1]=[[0.777875]..., {'controller': {'Kp': ndarray[1]=[0.023362], 'K..., {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'Kp': ndarray[1]=[9.789825], 'K..., {'controller': {'solve': {'x0': ndarray[2]=[1.0... |  |
+| `planning.evaluation.Evaluation.cvar` |  | core_06_compile_and_evaluate | `alpha`: 0.1 (t) |  |
+| `planning.evaluator.<unnamed function>` | pendulum_pid_autotuning | core_06_compile_and_evaluate, showcase_minilink | `args`: ({'controller': {'Kp': ndarray[1]=[1.0], 'Ki': ..., ({'controller': {'Kp': ndarray[1, 1]=[[1.0]], '... (t), ({'controller': {'Kp': ndarray[1]=[20.0], 'Ki':... (t) |  |
+| `planning.evaluator.ProblemEvaluator.evaluate` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_06_compile_and_evaluate, core_07_program, core_08_planners | `params`: {'controller': {'Kp': ndarray[1]=[0.023362], 'K..., {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'Kp': ndarray[1]=[20.0], 'Ki': ... (t), {'controller': {'Kp': ndarray[1]=[9.789825], 'K... (t), {'controller': {'solve': {'x0': ndarray[2]=[1.0... (t) | `trajectories`: False |
+| `planning.evaluator.ProblemEvaluator.program` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_07_program, showcase_minilink | `bounds`: {'controller.Kp': (0.0, 50.0), 'controller.Kd':... (t), {'controller.solve.cost.R': (0.001, None)} (t), {'plant.l': (0.5, 1.5)} (t); `params`: {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'Kp': ndarray[1, 1]=[[1.0]], 'K... (t), {'controller': {'solve': {'x0': ndarray[2]=[1.0... (t), {'controller': {'solve': {'x0': ndarray[2]=[1.0... (t); `wrt`: ['controller.Kp', 'controller.Ki', 'controller...., ['controller.Kp', 'controller.Kd'] (t), ['controller.solve.cost.Q', 'controller.solve.c... (t), ['plant.l', 'controller.Kp', 'controller.Kd'] (t), ['plant.plant.m', ... |  |
+| `planning.evaluator.ProblemEvaluator.program.<locals>.unpack` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, core_07_program, showcase_minilink | `z`: ndarray[3]=[0.023362, 12.236086, 2.467156], ndarray[2]=[0.777875, 3.542029] (t), ndarray[2]=[9.789825, 2.166027] (t), ndarray[5]=[1.290728, 0.163663, 0.163663, 1.466... (t) |  |
+| `planning.evaluator.ProblemEvaluator.realize` |  | showcase_minilink | `key`: 0 (t); `n_trials`: 20 (t) |  |
+| `planning.evaluator.ProblemEvaluator.trajectory` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `params`: {'controller': {'Kp': ndarray[1]=[0.023362], 'K..., {'controller': {'Kp': ndarray[1]=[1.0], 'Ki': n..., {'controller': {'Kp': ndarray[1, 1]=[[0.777875]... (t), {'controller': {'Kp': ndarray[1]=[9.789825], 'K... (t), {'controller': {'solve': {'x0': ndarray[2]=[1.0... (t) |  |
 | `planning.planner.Planner.plot_control_law` | pendulum_value_iteration |  | `trajectory`: <Trajectory> | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
 | `planning.planner.Planner.plot_trajectory` | cartpole_swingup_trajopt |  |  | `renderer`: 'matplotlib'; `show`: True |
-| `planning.problems.PlanningProblem` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_compare_planner, pendulum_pid_autotuning, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, advanced_05_differentiable, basics_03_plan_and_sample, core_02_parameters, core_05_problem, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `U`: <BoxInputSet>; `X`: <BoxSet>; `Xf`: <BallSet>, <SingletonSet>, ndarray[2]=[3.141593, 0.0]; `cost`: <QuadraticCost>, <SumCost>, <script HoverCost>, <script LandingCost>, <script SwingUpCost>; `distributions`: {'plant': {'m': <Uniform>}}; `disturbances`: {'d': <WhiteNoise>, 'n': <WhiteNoise>}, {'d': <WhiteNoise>}; `failure_cost`: 100.0; `horizon`: 0.5, 1.0, 1.2, 15.0, 2.0, 3.0 ...; `penalize_failure`: True; `sys`: <BicycleDynRate>, <CartPole>, <DiagramSystem>, <InvertedPendulum>, <NoisyCartPole>, <NoisyPendulum> ...; `x0`: <Gaussian>, <Uniform>, [-2.0, 1.0, 0.0, 0.0], [0.0, 0.0], [2.0, 0... | `criterion`: 'expectation'; `penalize_failure`: False |
-| `planning.problems.PlanningProblem.compare` | pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_06_compile_and_evaluate, core_08_planners, showcase_minilink | `dt`: 0.01, 0.05; `entries`: {'LQR': <PlanningSolution>, 'PD': <PD>}, {'LQR': <PlanningSolution>, 'VI': <PlanningSolu..., {'LQR': <PlanningSolution>, 'VI': <PlanningSolu..., {'LQR': <PlanningSolution>, 'VI': <PlanningSolu..., {'LQR': <SampledSystem>, 'PD': <SampledSystem>,..., {'VI': <PlanningSolution>, 'LQR': <PlanningSolu... ...; `episode_length`: 8.0; `key`: 1; `n_trials`: 100, 20, 50 | `backend`: 'auto'; `solver`: 'rk4' |
-| `planning.problems.PlanningProblem.compile` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `backend`: 'jax'; `controller`: <Impedance>, <ModelPredictiveController>, <SampledDiagramSystem>, <SampledSystem>; `substeps`: 1 | `backend`: 'auto'; `solver`: 'rk4' |
+| `planning.problems.PlanningProblem` | cartpole_lqg, cartpole_swingup_trajopt, drone_learns_to_fly, pendulum_compare_planner, pendulum_pid_autotuning, pendulum_value_iteration, racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, advanced_05_differentiable, basics_03_plan_and_sample, core_02_parameters, core_05_problem, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `U`: <BoxInputSet>; `X`: <BoxSet>; `Xf`: <BallSet>, <SingletonSet>, ndarray[2]=[3.141593, 0.0] (t); `cost`: <QuadraticCost>, <SumCost>, <script HoverCost>, <script LandingCost> (t), <script SwingUpCost> (t); `distributions`: {'plant': {'m': <Uniform>}} (t); `disturbances`: {'d': <WhiteNoise>, 'n': <WhiteNoise>}, {'d': <WhiteNoise>} (t); `failure_cost`: 100.0 (t); `horizon`: 1.0, 1.2, 4.0, 5.0, 8.0, inf ...; `penalize_failure`: True (t); `sys`: <CartPole>, <NoisyCartPole>, <Pendulum>, <UdeSRacecar>, <UdeSRacecarDyn>, <script NormalizedDrone> ...; `x0`: <Gaussian>, ndarray[2]=[0.0, 0.0], ndar... | `criterion`: 'expectation'; `penalize_failure`: False |
+| `planning.problems.PlanningProblem.compare` | pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_06_compile_and_evaluate, core_08_planners, showcase_minilink | `dt`: 0.01 (t), 0.05 (t); `entries`: {'LQR': <PlanningSolution>, 'VI': <PlanningSolu..., {'LQR': <PlanningSolution>, 'PD': <PD>} (t), {'LQR': <PlanningSolution>, 'VI': <PlanningSolu... (t), {'LQR': <PlanningSolution>, 'VI': <PlanningSolu... (t), {'LQR': <SampledSystem>, 'PD': <SampledSystem>,... (t), {'VI': <PlanningSolution>, 'LQR': <PlanningSolu... (t) ...; `episode_length`: 8.0 (t); `key`: 1 (t); `n_trials`: 100, 20 (t), 50 (t) | `backend`: 'auto'; `solver`: 'rk4' |
+| `planning.problems.PlanningProblem.compile` | pendulum_pid_autotuning | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_06_compile_and_evaluate, core_07_program, core_08_planners, showcase_minilink | `backend`: 'jax' (t); `controller`: <SampledDiagramSystem>, <Impedance> (t), <ModelPredictiveController> (t), <SampledSystem> (t); `substeps`: 1 | `backend`: 'auto'; `solver`: 'rk4' |
 | `planning.problems.PlanningProblem.cost_bound` |  | core_05_problem |  |  |
-| `planning.problems.PlanningProblem.discount_factor` |  | core_05_problem | `dt`: 0.05 |  |
-| `planning.problems.PlanningProblem.discretize` |  | core_05_problem | `dt`: 0.05 | `solver`: 'rk4' |
+| `planning.problems.PlanningProblem.discount_factor` |  | core_05_problem | `dt`: 0.05 (t) |  |
+| `planning.problems.PlanningProblem.discretize` |  | core_05_problem | `dt`: 0.05 (t) | `solver`: 'rk4' (t) |
 | `planning.problems.PlanningProblem.drawn_paths` |  | core_02_parameters, core_05_problem |  |  |
-| `planning.problems.PlanningProblem.evaluate on PlanningProblem` | cartpole_lqg, drone_learns_to_fly | advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_03_plan_and_sample, core_06_compile_and_evaluate | `backend`: 'jax'; `controller`: <DiagramSystem>, <ModelPredictiveController>, <NeuralPolicy>, <PlanningSolution>, <SampledSystem>, <StateFeedback>; `dt`: 0.01, 0.05; `episode_length`: 10.0; `key`: 1; `n_trials`: 100, 200 | `backend`: 'auto'; `solver`: 'rk4'; `trajectories`: False |
+| `planning.problems.PlanningProblem.evaluate on PlanningProblem` | cartpole_lqg, drone_learns_to_fly | advanced_03_mpc_and_mppi, advanced_04_reinforcement_learning, basics_03_plan_and_sample, core_06_compile_and_evaluate | `backend`: 'jax'; `controller`: <DiagramSystem>, <NeuralPolicy>, <ModelPredictiveController> (t), <PlanningSolution> (t), <SampledSystem> (t), <StateFeedback> (t); `dt`: 0.01, 0.05; `episode_length`: 10.0; `key`: 1; `n_trials`: 100, 200 | `backend`: 'auto'; `solver`: 'rk4'; `trajectories`: False |
 | `planning.problems.PlanningProblem.failure_cost_at` |  | core_05_problem |  |  |
 | `planning.problems.PlanningProblem.goal_point` |  | core_05_problem |  |  |
 | `planning.problems.PlanningProblem.horizon_kind` |  | core_05_problem |  |  |
 | `planning.problems.PlanningProblem.nominal` |  | core_05_problem |  |  |
-| `planning.problems.PlanningProblem.realize` |  | core_02_parameters, core_05_problem | `key`: 0, None; `n_trials`: 3 |  |
-| `planning.problems.PlanningProblem.replace` | pendulum_compare_planner | advanced_02_optimal_control, core_05_problem, core_06_compile_and_evaluate, core_08_planners, showcase_minilink | `changes`: {'discount_rate': 0.2}, {'distributions': {'plant': {'m': <Uniform>}}}, {'horizon': 1.0}, {'horizon': 2.0, 'Xf': None}, {'horizon': None, 'Xf': None, 'discount_rate': ..., {'horizon': None} ... |  |
-| `planning.problems.PlanningProblem.sample_params` |  | core_05_problem | `key`: 0 |  |
-| `planning.problems.PlanningProblem.sample_x0` |  | advanced_04_reinforcement_learning, core_05_problem | `key`: 0; `n`: 3 |  |
-| `planning.results.PlanningSolution.animate` |  | showcase_minilink | `camera`: ndarray[4, 4]:float64 | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `planning.results.PlanningSolution.plot_cost_to_go` |  | showcase_minilink |  | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
-| `planning.results.PlanningSolution.plot_trajectory` |  | basics_03_plan_and_sample, core_08_planners, showcase_minilink |  | `renderer`: 'matplotlib'; `show`: True |
+| `planning.problems.PlanningProblem.realize` |  | core_02_parameters, core_05_problem | `key`: 0 (t), None (t); `n_trials`: 3 (t) |  |
+| `planning.problems.PlanningProblem.replace` | pendulum_compare_planner | advanced_02_optimal_control, core_05_problem, core_06_compile_and_evaluate, core_08_planners, showcase_minilink | `changes`: {'horizon': None}, {'x0': <Uniform>}, {'discount_rate': 0.2} (t), {'distributions': {'plant': {'m': <Uniform>}}} (t), {'horizon': 1.0} (t), {'horizon': 2.0, 'Xf': None} (t) ... |  |
+| `planning.problems.PlanningProblem.sample_params` |  | core_05_problem | `key`: 0 (t) |  |
+| `planning.problems.PlanningProblem.sample_x0` |  | advanced_04_reinforcement_learning, core_05_problem | `key`: 0 (t); `n`: 3 (t) |  |
+| `planning.results.PlanningSolution.animate` |  | showcase_minilink | `camera`: ndarray[4, 4]:float64 (t) | `is_3d`: False (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `planning.results.PlanningSolution.plot_cost_to_go` |  | showcase_minilink |  | `is_3d`: False (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `planning.results.PlanningSolution.plot_trajectory` |  | basics_03_plan_and_sample, core_08_planners, showcase_minilink |  | `renderer`: 'matplotlib' (t); `show`: True (t) |
 | `planning.step_problems.StepPlanningProblem.cost_bound` |  | core_05_problem |  |  |
-| `planning.step_problems.StepPlanningProblem.rollout` |  | core_05_problem | `controller`: <function <lambda> (script)> |  |
-| `planning.step_problems.StepPlanningProblem.terminal` |  | core_05_problem | `x`: ndarray[2]=[3.141593, 0.0] |  |
-| `planning.step_problems.StepPlanningProblem.transition` |  | core_05_problem | `k`: 0; `u`: ndarray[1]=[1.0]; `x`: ndarray[2]=[0.0, 0.0] |  |
+| `planning.step_problems.StepPlanningProblem.rollout` |  | core_05_problem | `controller`: <function <lambda> (script)> (t) |  |
+| `planning.step_problems.StepPlanningProblem.terminal` |  | core_05_problem | `x`: ndarray[2]=[3.141593, 0.0] (t) |  |
+| `planning.step_problems.StepPlanningProblem.transition` |  | core_05_problem | `k`: 0 (t); `u`: ndarray[1]=[1.0] (t); `x`: ndarray[2]=[0.0, 0.0] (t) |  |
 
 ### `minilink.planning.dynamic_programming`
 
@@ -2581,14 +2745,14 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `planning.dynamic_programming`, `planning.dynamic_programming.approximation`, `planning.dynamic_programming.dp_jax`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `planning.dynamic_programming.dp.DynamicProgrammingPlanner` | pendulum_compare_planner, pendulum_value_iteration | advanced_02_optimal_control, core_08_planners, showcase_minilink | `dt`: 0.05; `max_iterations`: 2000; `out_of_bound_cost`: 500.0; `problem`: <PlanningProblem>; `tol`: 0.1; `u_grid`: (11), (21); `x_grid`: (101, 101), (201, 201), (81, 81) | `backend`: 'numpy'; `clean_infeasible`: True; `interpolation`: 'linear'; `method`: 'table'; `solver`: 'euler' |
+| `planning.dynamic_programming.dp.DynamicProgrammingPlanner` | pendulum_compare_planner, pendulum_value_iteration | advanced_02_optimal_control, core_08_planners, showcase_minilink | `dt`: 0.05; `max_iterations`: 2000; `out_of_bound_cost`: 500.0; `problem`: <PlanningProblem>; `tol`: 0.1; `u_grid`: (21), (11) (t); `x_grid`: (101, 101), (201, 201), (81, 81) (t) | `backend`: 'numpy'; `clean_infeasible`: True; `interpolation`: 'linear'; `method`: 'table'; `solver`: 'euler' |
 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.animate_control_law` | pendulum_value_iteration | core_08_planners |  | `renderer`: 'matplotlib'; `show`: True |
 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.animate_cost_to_go` | pendulum_value_iteration | core_08_planners, showcase_minilink |  | `renderer`: 'matplotlib'; `show`: True |
-| `planning.dynamic_programming.dp.DynamicProgrammingPlanner.plot_cost_to_go` | pendulum_value_iteration | advanced_02_optimal_control | `is_3d`: True; `jmax`: 100.0 | `is_3d`: False; `renderer`: 'matplotlib'; `show`: True |
+| `planning.dynamic_programming.dp.DynamicProgrammingPlanner.plot_cost_to_go` | pendulum_value_iteration | advanced_02_optimal_control | `is_3d`: True; `jmax`: 100.0 (t) | `is_3d`: False (t); `renderer`: 'matplotlib'; `show`: True |
 | `planning.dynamic_programming.dp.DynamicProgrammingPlanner.solve` | pendulum_compare_planner, pendulum_value_iteration | advanced_02_optimal_control, core_08_planners, showcase_minilink | `record_history`: True; `verbose`: True | `record_history`: False; `verbose`: False |
 | `planning.dynamic_programming.lqr.LQRPlanner` | pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_08_planners | `problem`: <PlanningProblem> | `method`: 'auto' |
 | `planning.dynamic_programming.lqr.LQRPlanner.solve` | pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_08_planners |  | `verbose`: False |
@@ -2615,14 +2779,14 @@ Never executed by any script or tutorial: `planning.search`, `planning.search.du
 
 Executed by tutorials only: `planning.search.plotting`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
 | `planning.search.extenders.KinodynamicExtender` | pendulum_compare_planner | advanced_02_optimal_control | `controls`: [ndarray[1]=[-5.0], ndarray[1]=[-2.0], ndarray[...; `horizon`: 0.3; `n_steps`: 6 |  |
 | `planning.search.rrt.RRTPlanner` | pendulum_compare_planner | advanced_02_optimal_control, showcase_minilink | `extender`: <KinodynamicExtender>; `max_iterations`: 20000; `problem`: <PlanningProblem>; `seed`: 0 | `nearest_method`: 'brute_force'; `return_best_effort`: True |
-| `planning.search.rrt.RRTPlanner.animate_search` |  | advanced_02_optimal_control | `x_axis`: 0; `y_axis`: 1 | `renderer`: 'matplotlib'; `show`: True |
-| `planning.search.rrt.RRTPlanner.plot_tree` |  | advanced_02_optimal_control, showcase_minilink | `x_axis`: 0; `y_axis`: 1 | `path_style`: 'dense'; `renderer`: 'matplotlib'; `show`: True |
+| `planning.search.rrt.RRTPlanner.animate_search` |  | advanced_02_optimal_control | `x_axis`: 0 (t); `y_axis`: 1 (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
+| `planning.search.rrt.RRTPlanner.plot_tree` |  | advanced_02_optimal_control, showcase_minilink | `x_axis`: 0 (t); `y_axis`: 1 (t) | `path_style`: 'dense' (t); `renderer`: 'matplotlib' (t); `show`: True (t) |
 | `planning.search.rrt.RRTPlanner.solve` | pendulum_compare_planner | advanced_02_optimal_control, showcase_minilink |  | `verbose`: False |
 
 ### `minilink.planning.spatial`
@@ -2643,20 +2807,20 @@ Public calls into the package:
 
 Executed by tutorials only: `planning.spatial.grid`, `planning.spatial.plotting`, `planning.spatial.workspace_fields`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `planning.spatial.collision.car_outline` |  | showcase_minilink | `length`: 0.34; `margin`: 0.02; `width`: 0.2 |  |
-| `planning.spatial.collision.mount` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `geometry`: (<Sphere>, <Sphere>, <Sphere>, <Sphere>, <Spher..., <Sphere>; `on`: <UdeSRacecar>, <UdeSRacecarDyn> | `frame`: 'body' |
+| `planning.spatial.collision.car_outline` |  | showcase_minilink | `length`: 0.34 (t); `margin`: 0.02 (t); `width`: 0.2 (t) |  |
+| `planning.spatial.collision.mount` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `geometry`: <Sphere>, (<Sphere>, <Sphere>, <Sphere>, <Sphere>, <Spher... (t); `on`: <UdeSRacecar>, <UdeSRacecarDyn> | `frame`: 'body' |
 | `planning.spatial.collision.point_probe` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink |  |  |
-| `planning.spatial.scene.Scene` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `obstacles`: [<Sphere>, <Sphere>], [<Sphere>] |  |
+| `planning.spatial.scene.Scene` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `obstacles`: [<Sphere>], [<Sphere>, <Sphere>] (t) |  |
 | `planning.spatial.scene.Scene.clearance_field` | racecar_kinematic_mppi | showcase_minilink | `body`: <BoundCollisionBody> |  |
-| `planning.spatial.scene.Scene.plot` |  | core_09_plots_and_animations | `show`: False | `renderer`: 'matplotlib'; `show_clearance_contour`: False; `show_density`: True; `show_obstacles`: True |
-| `planning.spatial.track.ReferenceTrack` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `half_width`: 0.4, 0.6, 0.8; `path`: <PolylinePath> |  |
+| `planning.spatial.scene.Scene.plot` |  | core_09_plots_and_animations | `show`: False (t) | `renderer`: 'matplotlib' (t); `show_clearance_contour`: False (t); `show_density`: True (t); `show_obstacles`: True (t) |
+| `planning.spatial.track.ReferenceTrack` | racecar_dynamic_mpc, racecar_kinematic_mppi | core_09_plots_and_animations, showcase_minilink | `half_width`: 0.4, 0.6, 0.8 (t); `path`: <PolylinePath> |  |
 | `planning.spatial.track.ReferenceTrack.corridor_field` | racecar_dynamic_mpc, racecar_kinematic_mppi | showcase_minilink | `body`: <BoundCollisionBody> |  |
-| `planning.spatial.track.ReferenceTrack.distance_field` |  | showcase_minilink | `body`: <BoundCollisionBody> |  |
-| `planning.spatial.track.ReferenceTrack.plot` |  | core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes> | `renderer`: 'matplotlib'; `show`: True; `show_waypoints`: True |
+| `planning.spatial.track.ReferenceTrack.distance_field` |  | showcase_minilink | `body`: <BoundCollisionBody> (t) |  |
+| `planning.spatial.track.ReferenceTrack.plot` |  | core_09_plots_and_animations | `ax`: <matplotlib.axes._axes.Axes> (t) | `renderer`: 'matplotlib' (t); `show`: True (t); `show_waypoints`: True (t) |
 
 ### `minilink.planning.trajectory_optimization`
 
@@ -2678,20 +2842,20 @@ Never executed by any script or tutorial: `planning.trajectory_optimization`, `p
 
 Executed by tutorials only: `planning.trajectory_optimization.live_plot`, `planning.trajectory_optimization.shooting`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.command` |  | core_08_planners | `t`: 0.0; `x`: ndarray[2]=[2.641593, 0.0]; `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... |  |
+| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.command` |  | core_08_planners | `t`: 0.0 (t); `x`: ndarray[2]=[2.641593, 0.0] (t); `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... (t) |  |
 | `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.initial` |  | core_08_planners |  |  |
-| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.predict_start` |  | core_08_planners | `delta`: 0.1; `t`: 0.0; `u`: ndarray[1]=[4.779207]; `x`: ndarray[2]=[2.641593, 0.0] |  |
-| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.shift` |  | core_08_planners | `t`: 0.1; `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... |  |
-| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.solution` |  | core_08_planners | `status`: {'success': True, 'n_iterations': 30, 'J': 1.62...; `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... |  |
-| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.solve` |  | core_08_planners | `params`: {'x0': ndarray[2]=[2.641783, 0.003829], 't0': 0...; `z0`: ndarray[12]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,..., ndarray[12]=[4.682116, 4.504844, 4.285784, 4.01... |  |
-| `planning.trajectory_optimization.path_integral.MPPIPlanner` | racecar_kinematic_mppi | advanced_03_mpc_and_mppi | `control_cost`: 1.0; `dt`: 0.05, 0.1; `n_rollouts`: 2048, 512; `noise`: 9.0, ndarray[2]=[0.09, 0.0225]; `problem`: <PlanningProblem>; `temperature`: 0.05, 0.1 | `solver`: 'rk4' |
-| `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | cartpole_swingup_trajopt, pendulum_compare_planner, racecar_dynamic_mpc | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_03_plan_and_sample, core_08_planners, showcase_minilink | `backend`: 'jax'; `method`: 'adam', 'slsqp'; `method_numbers`: {'learning_rate': 0.05}, {'learning_rate': 0.2}; `n_iterations`: 30, 5; `n_steps`: 10, 12, 20, 25, 30, 40 ...; `options`: {'maxiter': 10, 'ftol': 1.0}, {'maxiter': 100}, {'maxiter': 60, 'ftol': 0.3}, {'maxiter': 60, 'ftol': 1.0}; `problem`: <PlanningProblem>; `transcription`: 'direct_collocation', 'single_shooting' | `backend`: 'numpy'; `method`: 'slsqp'; `use_hessian`: False |
+| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.predict_start` |  | core_08_planners | `delta`: 0.1 (t); `t`: 0.0 (t); `u`: ndarray[1]=[4.779207] (t); `x`: ndarray[2]=[2.641593, 0.0] (t) |  |
+| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.shift` |  | core_08_planners | `t`: 0.1 (t); `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... (t) |  |
+| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.solution` |  | core_08_planners | `status`: {'success': True, 'n_iterations': 30, 'J': 1.62... (t); `z`: ndarray[12]=[4.779207, 4.682116, 4.504844, 4.28... (t) |  |
+| `planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner.solve` |  | core_08_planners | `params`: {'x0': ndarray[2]=[2.641783, 0.003829], 't0': 0... (t); `z0`: ndarray[12]=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,... (t), ndarray[12]=[4.682116, 4.504844, 4.285784, 4.01... (t) |  |
+| `planning.trajectory_optimization.path_integral.MPPIPlanner` | racecar_kinematic_mppi | advanced_03_mpc_and_mppi | `control_cost`: 1.0; `dt`: 0.1, 0.05 (t); `n_rollouts`: 2048, 512 (t); `noise`: ndarray[2]=[0.09, 0.0225], 9.0 (t); `problem`: <PlanningProblem>; `temperature`: 0.05, 0.1 (t) | `solver`: 'rk4' |
+| `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner` | cartpole_swingup_trajopt, pendulum_compare_planner, racecar_dynamic_mpc | advanced_02_optimal_control, advanced_03_mpc_and_mppi, advanced_05_differentiable, basics_03_plan_and_sample, core_08_planners, showcase_minilink | `backend`: 'jax'; `method`: 'slsqp', 'adam' (t); `method_numbers`: {'learning_rate': 0.05} (t), {'learning_rate': 0.2} (t); `n_iterations`: 30 (t), 5 (t); `n_steps`: 12, 25, 40, 10 (t), 20 (t), 30 (t) ...; `options`: {'maxiter': 60, 'ftol': 0.3}, {'maxiter': 10, 'ftol': 1.0} (t), {'maxiter': 100} (t), {'maxiter': 60, 'ftol': 1.0} (t); `problem`: <PlanningProblem>; `transcription`: 'direct_collocation', 'single_shooting' (t) | `backend`: 'numpy'; `method`: 'slsqp'; `use_hessian`: False |
 | `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.compile` |  | core_08_planners |  |  |
-| `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` | cartpole_swingup_trajopt, pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_08_planners, showcase_minilink | `live_plot`: True | `live_plot`: False; `record_history`: False; `verbose`: False |
+| `planning.trajectory_optimization.planner.TrajectoryOptimizationPlanner.solve` | cartpole_swingup_trajopt, pendulum_compare_planner | advanced_02_optimal_control, basics_03_plan_and_sample, core_08_planners, showcase_minilink | `live_plot`: True (t) | `live_plot`: False; `record_history`: False; `verbose`: False |
 
 ### `minilink.planning.trajectory_optimization.mpc`
 
@@ -2703,14 +2867,14 @@ Public calls into the package:
 | `planning.trajectory_optimization.mpc.predictive` | 186 | 159 | 167 | 19 / 19 / 21 | 2 |
 | `planning.trajectory_optimization.mpc.viz` | 175 | 137 | 157 | 18 / 22 / 22 | 2 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_08_planners, showcase_minilink | `delay`: False, True; `inputs`: {'x0': 'y', 'cost.x_bar': 'r'}; `planner`: <MPPIPlanner>, <TrajectoryOptimizationPlanner> | `delay`: False; `verbose`: False; `warm_start`: True |
-| `planning.trajectory_optimization.mpc.viz.mpc_animation_overlays` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_03_mpc_and_mppi, showcase_minilink | `loop`: <SampledDiagramSystem>; `mpc`: <ModelPredictiveController>; `rollout`: <Trajectory>; `samples`: 32; `scene`: <Scene>; `track`: <ReferenceTrack>; `traj`: <Trajectory> | `scene_color`: 'tab:red'; `trail`: True |
-| `planning.trajectory_optimization.mpc.viz.plant_run` |  | showcase_minilink | `loop`: <SampledDiagramSystem>; `rollout`: <Trajectory> |  |
-| `planning.trajectory_optimization.mpc.viz.plot_sampled_futures` |  | advanced_03_mpc_and_mppi | `loop`: <SampledDiagramSystem>; `mpc`: <ModelPredictiveController>; `rollout`: <Trajectory>; `ticks`: (0, 20, 40); `x_axis`: 't'; `y_axis`: 0 | `renderer`: 'matplotlib'; `show`: True |
+| `planning.trajectory_optimization.mpc.predictive.ModelPredictiveController` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_03_mpc_and_mppi, advanced_05_differentiable, core_08_planners, showcase_minilink | `delay`: False, True (t); `inputs`: {'x0': 'y', 'cost.x_bar': 'r'} (t); `planner`: <MPPIPlanner>, <TrajectoryOptimizationPlanner> | `delay`: False (t); `verbose`: False; `warm_start`: True |
+| `planning.trajectory_optimization.mpc.viz.mpc_animation_overlays` | racecar_dynamic_mpc, racecar_kinematic_mppi | advanced_03_mpc_and_mppi, showcase_minilink | `loop`: <SampledDiagramSystem>; `mpc`: <ModelPredictiveController>; `rollout`: <Trajectory>; `samples`: 32; `scene`: <Scene>; `track`: <ReferenceTrack>; `traj`: <Trajectory> (t) | `scene_color`: 'tab:red'; `trail`: True |
+| `planning.trajectory_optimization.mpc.viz.plant_run` |  | showcase_minilink | `loop`: <SampledDiagramSystem> (t); `rollout`: <Trajectory> (t) |  |
+| `planning.trajectory_optimization.mpc.viz.plot_sampled_futures` |  | advanced_03_mpc_and_mppi | `loop`: <SampledDiagramSystem> (t); `mpc`: <ModelPredictiveController> (t); `rollout`: <Trajectory> (t); `ticks`: (0, 20, 40) (t); `x_axis`: 't' (t); `y_axis`: 0 (t) | `renderer`: 'matplotlib' (t); `show`: True (t) |
 
 ### `minilink.simulation`
 
@@ -2728,11 +2892,11 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `simulation.static_simulator`.
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
-| `simulation.simulator.Simulator` |  | core_01_systems | `dt`: 0.01; `solver`: 'rk4'; `sys`: <Pendulum>; `tf`: 5.0 | `backend`: 'numpy'; `solver_warnings`: 'warn'; `verbose`: False |
+| `simulation.simulator.Simulator` |  | core_01_systems | `dt`: 0.01 (t); `solver`: 'rk4' (t); `sys`: <Pendulum> (t); `tf`: 5.0 (t) | `backend`: 'numpy' (t); `solver_warnings`: 'warn' (t); `verbose`: False (t) |
 | `simulation.simulator.Simulator.solve` |  | core_01_systems |  |  |
 
 ### `minilink.simulation.discrete`
@@ -2758,7 +2922,7 @@ Never executed by any script or tutorial: `simulation.discrete`, `simulation.dis
 | `simulation.realtime.pygame_input` | 202 | 166 | 166 | 9 / 9 / 9 | 4 |
 | `simulation.realtime.simulator` | 246 | 212 | 212 | 11 / 11 / 16 | 4 |
 
-Public calls into the package:
+Public calls into the package (a value marked (t) appears in the tutorials only):
 
 | Callable | Hard scripts | Tutorials | Values written at the call sites | Option values left at default |
 | --- | --- | --- | --- | --- |
@@ -2780,7 +2944,7 @@ Public calls into the package:
 
 Never executed by any script or tutorial: `simulation.solvers`.
 
-## 4. Catalog plants, blocks and other systems built
+## 5. Catalog plants, blocks and other systems built
 
 Every System-family class instantiated during the runs, by the script or inside the library.
 

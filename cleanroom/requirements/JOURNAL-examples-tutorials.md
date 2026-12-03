@@ -5,11 +5,15 @@
 - Tracer written (scratchpad `inv/tracer.py`): sys.monitoring CALL events on the script's own
   code objects, PY_START on the minilink callee to read the bound arguments; a `System.__new__`
   hook counts every System-family object built; coverage.py per script for line coverage.
-- Batch of 14 scripts and 18 tutorials started (2 parallel jobs, 20-minute timeout each).
+- Batch of 14 scripts and 18 tutorials run (2 parallel jobs, 20-minute limit each): all 32
+  ran to the end; the longest were `tutorials/showcase_minilink.ipynb` (361 s) and
+  `examples/racecar_dynamic_mpc.py` (234 s) under tracing.
+- `examples-tutorials.json` and `examples-tutorials.md` generated (scratchpad `inv/build.py`),
+  committed and pushed: runs table, per-script call tables, string option values across the set,
+  per-package coverage and public calls, plants and blocks built.
 
 ## Next
-- When the batch ends: generate `examples-tutorials.json` and `examples-tutorials.md` from the
-  per-run JSON and coverage files, commit, push.
+- Nothing: the inventory is complete.
 
 ## Decisions taken during the run
 - Own worktree path `/home/user/cleanroom-wt/req-examples` instead of `requirements`: the other
@@ -24,3 +28,11 @@
   `pass`; `display` is IPython's; figures are closed after each cell. A cell error stops the
   notebook and is recorded.
 - Wall times are measured under tracing (coverage.py plus the call recorder), not bare runs.
+- Explicit versus defaulted arguments: the bound arguments come from the callee frame at entry;
+  the ones written at the call site are found by matching the call's AST node (positional args
+  mapped to the parameters in order, keywords by name). Keywords that land in a `**kwargs`
+  parameter are reported as that parameter's dict.
+- A script's own subclass of a catalog plant (`NormalizedDrone` on `Drone2D`) is counted as a
+  plant under its minilink base.
+- The tracer and the builder stay in the scratchpad, not in the folder: the brief lists only the
+  three files this agent writes. The method is described in the md.
