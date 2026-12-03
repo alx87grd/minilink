@@ -1,0 +1,82 @@
+"""Compare the fingerprints of today's runs and the integrated prototype's, case by case.
+
+Run from the worktree root after both sweeps:
+
+    python cleanroom/round3/integrate-spine/compare_runs.py [rtol]
+
+For every case run on both sides: the two statuses, then every number both runs left, as
+``identical`` (byte for byte), ``within`` (largest relative gap ≤ rtol, the gap scaled by the
+largest magnitude of today's array) or ``DIFFERS``, and the numbers only one side left. Writes
+``comparison.tsv`` (one row per number) and prints one line per case.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+RTOL = float(sys.argv[1]) if len(sys.argv) > 1 else 1e-6
+
+
+def main():
+    rows, lines = [], []
+    for today_json in sorted((HERE / "runs" / "today").glob("*.json")):
+        name = today_json.stem
+        other_json = HERE / "runs" / "integrated" / f"{name}.json"
+        if not other_json.exists():
+            continue
+        a, b = json.loads(today_json.read_text()), json.loads(other_json.read_text())
+        na, nb = load(today_json.with_suffix(".npz")), load(other_json.with_suffix(".npz"))
+        counts = {"identical": 0, "within": 0, "DIFFERS": 0, "SHAPE": 0}
+        worst = (0.0, "")
+        for key in sorted(set(na) & set(nb)):
+            verdict, gap, rel = compare(na[key], nb[key])
+            counts[verdict] += 1
+            if verdict in ("DIFFERS", "SHAPE") or (verdict == "within" and rel > worst[0]):
+                worst = max(worst, (rel if np.isfinite(rel) else 1e300, key))
+            rows.append([name, key, verdict, f"{gap:.3g}", f"{rel:.3g}", str(np.shape(na[key])), str(np.shape(nb[key]))])
+        only_today = sorted(set(na) - set(nb))
+        only_other = sorted(set(nb) - set(na))
+        for key in only_today:
+            rows.append([name, key, "only today", "", "", str(np.shape(na[key])), ""])
+        for key in only_other:
+            rows.append([name, key, "only integrated", "", "", "", str(np.shape(nb[key]))])
+        lines.append(f"{name}: today {a['status']} ({a['wall_s']} s), integrated {b['status']} ({b['wall_s']} s); "
+                     f"{counts['identical']} identical, {counts['within']} within {RTOL:g}, "
+                     f"{counts['DIFFERS']} differ, {counts['SHAPE']} shape; only today {len(only_today)}, "
+                     f"only integrated {len(only_other)}; worst {worst[1]} ({worst[0]:.3g})")
+        if b["status"] != "ok":
+            lines.append("    " + b["error"].strip().splitlines()[-1][:300])
+    header = ["case", "number", "verdict", "max_abs", "max_rel", "shape_today", "shape_integrated"]
+    (HERE / "comparison.tsv").write_text("\n".join("\t".join(r) for r in [header] + rows) + "\n")
+    (HERE / "comparison.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+def load(path):
+    if not path.exists():
+        return {}
+    with np.load(path, allow_pickle=False) as data:
+        return {key: data[key] for key in data.files}
+
+
+def compare(a, b):
+    """``(verdict, largest gap, largest gap / largest |a|)``."""
+    if np.shape(a) != np.shape(b):
+        return "SHAPE", float("nan"), float("inf")
+    a, b = np.asarray(a, dtype=complex if np.iscomplexobj(a) or np.iscomplexobj(b) else float), np.asarray(b)
+    if np.array_equal(a, b, equal_nan=True):
+        return "identical", 0.0, 0.0
+    finite = np.isfinite(a) & np.isfinite(b)
+    if not np.array_equal(np.isfinite(a), np.isfinite(b)):
+        return "DIFFERS", float("inf"), float("inf")
+    gap = float(np.max(np.abs(a[finite] - b[finite]))) if finite.any() else 0.0
+    scale = float(np.max(np.abs(a[finite]))) if finite.any() else 0.0
+    rel = gap / scale if scale > 0 else gap
+    return ("within" if rel <= RTOL else "DIFFERS"), gap, rel
+
+
+if __name__ == "__main__":
+    main()
