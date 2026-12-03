@@ -23,8 +23,9 @@ the area report recommends:
    ruling that shaped it (DESIGN, ROADMAP, TODO, QUESTIONS, KNOWN_ISSUES, and their history),
    and the tests added with it: a test that failed before the change encodes its reason.
 2. **Who uses it, beyond the hard requirements:** the tutorials, all of the teaching repository,
-   all of workbench (its `log/` entries are frozen and only counted), the tests, the
-   benchmarks, the docs, and the roadmap's planned work.
+   all of workbench (its `log/` entries are frozen and only counted), the research repository
+   `alx87grd/jaxnet` (below), the tests, the benchmarks, the docs, and the roadmap's planned
+   work.
 3. **The reason, classified:**
    - **accretion:** added for one case that no longer needs it, a second way kept beside the
      first, a layer that only connects two others, an option nobody passes;
@@ -39,6 +40,16 @@ the area report recommends:
 5. **The revised verdict:** confirmed, amended (what has to be kept, and its lines), or
    rejected; and, where the real reason could be met more simply than today, that simpler
    shape.
+
+**jaxnet, read only.** `alx87grd/jaxnet` (towed fishing gear: boat, warps, doors, a
+finite-element net, underwater planes, controllers, as one minilink `DiagramSystem` under JAX,
+animated in Meshcat, with a live game) is a research user of minilink outside the course: its
+blocks build on `GeneralizedMechanicalSystem`, `System`, `DynamicSystem`, `Controller`,
+`DiagramSystem`, `Gain`, the kinematics (`SE`, `Rx`, `Ry`, `Rz`, `translation`), `array_module`,
+the animation primitives and meshes, `RealtimeSimulator` with `PygameInput`, and `linearize`.
+It pins minilink `main` and imports by deep paths. It is evidence of what the library is for,
+weighed like workbench: not a hard requirement, never edited, its demos and tests run only to
+check a case (its `tests/` mirror each demo headless). The checkout is `/home/user/jaxnet`.
 
 The bar is the plan of round 1 ([cleanroom-run.md](cleanroom-run.md) §1 and §2): judgement
 over usage counts, the constitution first, and the bar no reason to keep what exists only
