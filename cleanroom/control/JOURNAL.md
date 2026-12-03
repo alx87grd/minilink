@@ -4,8 +4,7 @@
 - Worktree set up at /home/user/cleanroom-wt/control.
 
 ## Next
-- Step 4 in progress: today's code read (analysis: __init__, derivatives, equilibria, discretization, linearization, frequency, linear, structural, time_response, modal, lyapunov, sensitivity_functions; control: __init__, design, riccati, state, siso). Still to read: impedance, robotic, modelbased, geometric, neural, stochastic. Then the feature table, the spectrum, the report.
-- Next after reading the rest: the feature table (step 4) and the spectrum (step 5), then the report returned in report_markdown.
+- Steps 4 to 6 done: every module of the area read; usage.py counts each public name and option by tier; the report is returned in report_markdown (the harness saves it as report.md). If this journal is found again with no report.md beside it, rebuild the report from design.md section 6, results.json and the usage table.
 - (previous next line, kept for history:) - Prototype in cleanroom/control/prototype/ (analysis, design, laws) and run_requirements.py on four scripts: pendulum_classical_control, cartpole_lqg, GRO501 numpy_state_space + siso_transfer_function_analysis, GRO860 cartpole_lqr (with cartpole_swingup_trajopt's lqr_trajectory).
 
 - Prototype written (prototype/: linearization, analysis, plots, design, laws) and run_requirements.py; three of four requirements pass on it: pendulum_classical_control, cartpole_lqg (the LQG Monte Carlo objective byte-identical), gro501_state_space_and_siso.
@@ -16,6 +15,8 @@
 
 - Prototype revised after reading today's derivatives and Riccati code and the cartpole_lqr notebook text: jacobian reads the core evaluator's derivative (with sys.realize(None)); the Riccati sweep is the exact Hamiltonian step, A, B frozen at the left sample (today's rule). All five requirements now pass, every number byte-identical or within 1e-13 except the sampled region level (1.2 %, tol 10 %); pendulum_pid_autotuning added (df/dp, J and dJ/d gains identical).
 - Riccati grid check: K(0) along the 41-sample plan: left freeze [1.05,-2.22,2.02,-0.74], converged (x100 finer) [0.94,-1.04,1.79,-0.81], mean-of-ends freeze [0.91,-0.83,1.74,-0.88], first prototype (interpolated A, solve_ivp) [0.92,-0.93,1.76,-0.84]. Design.md section 6 records it.
+
+- Findings outside the prototype: the RL planner's GaussianHead / SquashedGaussianHead duplicate control/stochastic.py's GaussianPolicy (no library caller of the latter); JointImpedance is Impedance plus gravity; TimeVaryingFeedback is TrajectoryFeedback with a constant reference; the four sensitivity functions repeat one loop computation; analysis/linearization.py imports graphics for channel labels; ROADMAP §4.3 (GMC714, term from January 9) freezes the robotic law names.
 
 ## Decisions taken during the run
 - Kept today's left-sample freeze in the prototype so the numbers match; the mean-of-ends freeze is reported as a maintainer decision, not applied.
