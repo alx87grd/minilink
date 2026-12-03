@@ -1,0 +1,171 @@
+# Per file: equation paths, those with no mechanical fault, and the faults
+
+file                                     paths clean      bind        xp      self    packed    return      hint        np        if nocomment  selfcall
+aerial/drone.py                             13    13         0         0         0         0         0         0         0         0         1         0
+aerial/plane.py                             21    18         0         0         2         0         0         0         1         0         2         9
+aerial/rocket.py                             6     6         0         0         0         0         0         0         0         0         1         0
+astro/three_body.py                          6     5         0         0         0         0         0         0         0         1         1         5
+contact/bouncing_spheres.py                  3     2         0         0         1         0         0         0         1         0         0         2
+equations/integrators.py                     6     6         0         0         0         0         0         0         0         0         2         0
+equations/oscillators.py                     4     4         0         0         0         0         0         0         0         0         0         0
+manipulators/arms.py                        33    24         1         2         3         0         8         0         1         3         3        17
+manipulators/ur5.py                         21    12         0         0         9         0         0         0         0         2         0        10
+marine/boat.py                              10    10         0         0         0         0         0         0         0         0         0         2
+mass_spring_damper/linear.py                15     9         0         0         2         0         0         0         4         0         0         0
+pendulum/cartpole.py                        14    12         0         0         2         0         0         0         0         0         0         1
+pendulum/double_pendulum.py                  8     5         0         0         3         0         0         0         0         0         0         4
+pendulum/pendulum.py                        15    12         0         0         1         0         2         0         0         0         4         1
+vehicles/car_presets_3d.py                   0     0         0         0         0         0         0         0         0         0         0         0
+vehicles/drivetrain_bicycle.py              11     7         1         0         3         0         0         0         0         0         0         6
+vehicles/dynamic_bicycle.py                 28    17         4         0         7         0         0         0         1         0         2        16
+vehicles/mountain_car.py                    10    10         0         0         0         0         0         0         0         0         1         6
+vehicles/propulsion.py                       8     8         0         0         0         0         0         0         0         0         0         4
+vehicles/racecar.py                          4     1         1         0         0         0         1         0         0         1         0         0
+vehicles/steering.py                         6     6         0         0         0         0         0         0         0         0         0         0
+vehicles/suspension.py                       5     5         0         0         0         0         0         0         0         0         0         1
+vehicles/suspension_car.py                  15    11         0         0         4         0         0         0         1         2         0         8
+vehicles/terrain.py                         10     7         0         0         3         0         0         0         0         0         3         0
+vehicles/tires.py                           16    16         0         0         0         0         0         0         0         0         2         0
+all                                        288   226         7         2        40         0        11         0         9         9        22        92
+
+clean share: 226/288 = 78%
+
+# Every path with a fault (nocomment is a pointer to read, not a fault)
+
+aerial/drone.py:57 Drone2D.H: nocomment
+aerial/plane.py:101 Plane2D.Cd: selfcall
+aerial/plane.py:128 Plane2D.aerodynamic_forces: selfcall
+aerial/plane.py:161 Plane2D.H: nocomment
+aerial/plane.py:192 Plane2D.d: self, selfcall
+aerial/plane.py:525 Plane3D.Cd: selfcall
+aerial/plane.py:581 Plane3D.aerodynamic_forces: selfcall
+aerial/plane.py:647 Plane3D.M: nocomment
+aerial/plane.py:687 Plane3D.N: selfcall
+aerial/plane.py:718 Plane3D.g: selfcall
+aerial/plane.py:735 Plane3D.d: self, selfcall
+aerial/plane.py:765 Plane3D.tf: np, selfcall
+aerial/rocket.py:56 Rocket.H: nocomment
+astro/three_body.py:110 ThreeBody.f: if, selfcall
+astro/three_body.py:141 ThreeBody.kinetic_energy: selfcall
+astro/three_body.py:158 ThreeBody.potential_energy: selfcall
+astro/three_body.py:178 ThreeBody.total_energy: nocomment, selfcall
+astro/three_body.py:196 ThreeBody.tf: selfcall
+contact/bouncing_spheres.py:68 BouncingSpheres.f: selfcall
+contact/bouncing_spheres.py:117 BouncingSpheres.tf: np, self, selfcall
+equations/integrators.py:31 DoubleIntegrator.f: nocomment
+equations/integrators.py:82 TripleIntegrator.f: nocomment
+manipulators/arms.py:144 OneLinkManipulator.tf: nocomment, return, selfcall
+manipulators/arms.py:218 TwoLinkManipulator.H: selfcall
+manipulators/arms.py:246 TwoLinkManipulator.C: selfcall
+manipulators/arms.py:272 TwoLinkManipulator.g: selfcall
+manipulators/arms.py:304 TwoLinkManipulator.forward_kinematics: selfcall
+manipulators/arms.py:318 TwoLinkManipulator.J: selfcall
+manipulators/arms.py:355 TwoLinkManipulator.tf: nocomment, return, selfcall
+manipulators/arms.py:446 ThreeLinkManipulator.H: selfcall
+manipulators/arms.py:491 ThreeLinkManipulator.C: selfcall
+manipulators/arms.py:540 ThreeLinkManipulator.g: selfcall
+manipulators/arms.py:573 ThreeLinkManipulator.forward_kinematics: selfcall
+manipulators/arms.py:589 ThreeLinkManipulator.J: selfcall
+manipulators/arms.py:637 ThreeLinkManipulator.tf: selfcall
+manipulators/arms.py:725 FiveLinkManipulator.forward_kinematics: selfcall
+manipulators/arms.py:738 FiveLinkManipulator.J: self, selfcall
+manipulators/arms.py:762 FiveLinkManipulator.tf: nocomment, return, selfcall
+manipulators/arms.py:858 KinematicManipulator.forward_kinematics: if, return, self, xp
+manipulators/arms.py:872 KinematicManipulator.J: if, return, self, xp
+manipulators/arms.py:887 KinematicManipulator.link_lengths: bind, if, np, return
+manipulators/arms.py:905 KinematicManipulator.tf: return, selfcall
+manipulators/arms.py:960 <module>.planar_joint_positions: return
+manipulators/ur5.py:87 UR5Manipulator.forward_dynamics: selfcall
+manipulators/ur5.py:104 UR5Manipulator.forward_dynamics_rnea_h: self, selfcall
+manipulators/ur5.py:128 UR5Manipulator.inverse_dynamics: selfcall
+manipulators/ur5.py:140 UR5Manipulator.inverse_dynamics_matrix: selfcall
+manipulators/ur5.py:162 UR5Manipulator.H: self, selfcall
+manipulators/ur5.py:185 UR5Manipulator.C: self, selfcall
+manipulators/ur5.py:207 UR5Manipulator.g: self, selfcall
+manipulators/ur5.py:236 UR5Manipulator.forward_kinematics: selfcall
+manipulators/ur5.py:247 UR5Manipulator.J: self, selfcall
+manipulators/ur5.py:263 UR5Manipulator.tf: self, selfcall
+manipulators/ur5.py:289 UR5Manipulator.kinematic_chain: self
+manipulators/ur5.py:322 UR5Manipulator.rnea: if, self
+manipulators/ur5.py:387 UR5Manipulator.aba: if, self
+marine/boat.py:135 Boat2D.d: selfcall
+marine/boat.py:301 Boat2DWithCurrent.d: selfcall
+mass_spring_damper/linear.py:74 SingleMass.C: np
+mass_spring_damper/linear.py:80 SingleMass.D: np
+mass_spring_damper/linear.py:196 TwoMass.C: self
+mass_spring_damper/linear.py:201 TwoMass.D: np
+mass_spring_damper/linear.py:341 ThreeMass.C: self
+mass_spring_damper/linear.py:346 ThreeMass.D: np
+pendulum/cartpole.py:164 CartPole.d: self
+pendulum/cartpole.py:227 CartPole.tf: self
+pendulum/cartpole.py:296 NoisyCartPole.generalized_force: selfcall
+pendulum/double_pendulum.py:79 DoublePendulum.H: selfcall
+pendulum/double_pendulum.py:107 DoublePendulum.C: selfcall
+pendulum/double_pendulum.py:133 DoublePendulum.B: self
+pendulum/double_pendulum.py:143 DoublePendulum.g: selfcall
+pendulum/double_pendulum.py:205 DoublePendulum.tf: self, selfcall
+pendulum/double_pendulum.py:247 DoublePendulum.joint_torque_arc: self
+pendulum/pendulum.py:87 Pendulum.H: nocomment
+pendulum/pendulum.py:107 Pendulum.g: nocomment
+pendulum/pendulum.py:121 Pendulum.d: nocomment
+pendulum/pendulum.py:186 NoisyPendulum.generalized_force: selfcall
+pendulum/pendulum.py:198 NoisyPendulum.h: self
+pendulum/pendulum.py:224 InvertedPendulum.tf: return
+pendulum/pendulum.py:290 TwoIndependentPendulums.g: nocomment
+pendulum/pendulum.py:321 TwoIndependentPendulums.tf: return
+vehicles/drivetrain_bicycle.py:210 DrivetrainBicycle.f: selfcall
+vehicles/drivetrain_bicycle.py:279 DrivetrainBicycle.slips: self, selfcall
+vehicles/drivetrain_bicycle.py:303 DrivetrainBicycle.grip: self, selfcall
+vehicles/drivetrain_bicycle.py:334 DrivetrainBicycle.imu: selfcall
+vehicles/drivetrain_bicycle.py:379 DrivetrainBicycle.ltr: selfcall
+vehicles/drivetrain_bicycle.py:444 DrivetrainBicycle.compute_tire_physics: self, selfcall
+vehicles/drivetrain_bicycle.py:495 DrivetrainBicycle.rolling_angle_rates: bind
+vehicles/dynamic_bicycle.py:227 DynamicBicycle.f: selfcall
+vehicles/dynamic_bicycle.py:255 DynamicBicycle.slips: self, selfcall
+vehicles/dynamic_bicycle.py:278 DynamicBicycle.grip: self, selfcall
+vehicles/dynamic_bicycle.py:307 DynamicBicycle.imu: selfcall
+vehicles/dynamic_bicycle.py:334 DynamicBicycle.ltr: selfcall
+vehicles/dynamic_bicycle.py:440 DynamicBicycle.compute_tire_physics: self, selfcall
+vehicles/dynamic_bicycle.py:478 DynamicBicycle.contact_friction: self
+vehicles/dynamic_bicycle.py:500 DynamicBicycle.generalized_d: selfcall
+vehicles/dynamic_bicycle.py:533 DynamicBicycle.rear_wheel_ground_torque: selfcall
+vehicles/dynamic_bicycle.py:596 DynamicBicycle.tf: selfcall
+vehicles/dynamic_bicycle.py:693 DynamicBicycle.lent_tire_params: bind, nocomment
+vehicles/dynamic_bicycle.py:704 DynamicBicycle.part_tire_params: bind
+vehicles/dynamic_bicycle.py:711 DynamicBicycle.lent_tire_stiffnesses: bind, nocomment
+vehicles/dynamic_bicycle.py:719 DynamicBicycle.part_tire_stiffnesses: bind, self
+vehicles/dynamic_bicycle.py:737 DynamicBicycle.contact_fields: np, selfcall
+vehicles/dynamic_bicycle.py:877 BicycleDynRate.f: selfcall
+vehicles/dynamic_bicycle.py:904 BicycleDynRate.slips: self, selfcall
+vehicles/dynamic_bicycle.py:927 BicycleDynRate.grip: self, selfcall
+vehicles/dynamic_bicycle.py:956 BicycleDynRate.imu: selfcall
+vehicles/dynamic_bicycle.py:983 BicycleDynRate.ltr: selfcall
+vehicles/dynamic_bicycle.py:1007 BicycleDynRate.inverse_propulsion_dynamics: selfcall
+vehicles/mountain_car.py:88 MountainCar.H: selfcall
+vehicles/mountain_car.py:103 MountainCar.C: selfcall
+vehicles/mountain_car.py:119 MountainCar.B: selfcall
+vehicles/mountain_car.py:132 MountainCar.g: selfcall
+vehicles/mountain_car.py:154 MountainCar.forward_kinematic_effector: nocomment, selfcall
+vehicles/mountain_car.py:178 MountainCar.tf: selfcall
+vehicles/propulsion.py:67 LongitudinalSlipCar.acceleration: selfcall
+vehicles/propulsion.py:92 LongitudinalSlipCar.f: selfcall
+vehicles/propulsion.py:205 LongitudinalTorqueCar.f: selfcall
+vehicles/propulsion.py:235 LongitudinalTorqueCar.h: selfcall
+vehicles/racecar.py:81 UdeSRacecar.tf: return
+vehicles/racecar.py:131 UdeSRacecarDyn.tf: if
+vehicles/racecar.py:175 <module>.link_frames: bind
+vehicles/suspension.py:79 QuarterCar.f: selfcall
+vehicles/suspension_car.py:209 SuspensionCar3D.f: if, self, selfcall
+vehicles/suspension_car.py:328 SuspensionCar3D.corner_geometry: self
+vehicles/suspension_car.py:400 SuspensionCar3D.contact_forces: if, self, selfcall
+vehicles/suspension_car.py:559 SuspensionCar3D.slips: selfcall
+vehicles/suspension_car.py:569 SuspensionCar3D.grip: selfcall
+vehicles/suspension_car.py:578 SuspensionCar3D.loads: selfcall
+vehicles/suspension_car.py:587 SuspensionCar3D.rollover: selfcall
+vehicles/suspension_car.py:600 SuspensionCar3D.imu: selfcall
+vehicles/suspension_car.py:631 SuspensionCar3D.tf: np, self, selfcall
+vehicles/terrain.py:160 TerrainBlock.h_height: nocomment, self
+vehicles/terrain.py:174 TerrainBlock.h_gradient: nocomment, self
+vehicles/terrain.py:190 TerrainBlock.h_friction: nocomment, self
+vehicles/tires.py:63 Tire.stiffnesses: nocomment
+vehicles/tires.py:94 LinearTire.forces: nocomment

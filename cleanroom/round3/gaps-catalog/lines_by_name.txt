@@ -1,0 +1,224 @@
+# minilink/dynamics/catalog
+
+__init__.py                                        0   (module level 0)
+
+aerial/__init__.py                                17   (module level 17)
+
+aerial/drone.py                                  230   (module level 18)
+  class Drone2D(MechanicalSystem)                                    103
+  class Drone2DWithSideThruster(Drone2D)                              28
+  class SpeedControlledDrone2D(DynamicSystem)                         30
+  class ConstantSpeedHelicopterTunnel(DynamicSystem)                  47
+  def   drone_body                                                     4
+aerial/plane.py                                  578   (module level 63)
+  class Plane2D(MechanicalSystem)                                    273
+  class Plane3D(GeneralizedMechanicalSystem)                         242
+aerial/rocket.py                                 127   (module level 16)
+  class Rocket(MechanicalSystem)                                     111
+astro/__init__.py                                  2   (module level 2)
+
+astro/three_body.py                              155   (module level 31)
+  class ThreeBody(DynamicSystem)                                     115
+  def   require_three_masses                                           3
+  def   initial_state_of                                               6
+contact/__init__.py                                2   (module level 2)
+
+contact/bouncing_spheres.py                       84   (module level 9)
+  class BouncingSpheres(DynamicSystem)                                75
+equations/__init__.py                             11   (module level 11)
+
+equations/integrators.py                          80   (module level 13)
+  class DoubleIntegrator(DynamicSystem)                               32
+  class TripleIntegrator(DynamicSystem)                               35
+equations/oscillators.py                          59   (module level 8)
+  class VanDerPol(DynamicSystem)                                      21
+  class Lorenz(DynamicSystem)                                         30
+manipulators/__init__.py                          16   (module level 16)
+
+manipulators/arms.py                             691   (module level 22)
+  class OneLinkManipulator(Manipulator)                               86
+  class TwoLinkManipulator(Manipulator)                              136
+  class ThreeLinkManipulator(Manipulator)                            224
+  class FiveLinkManipulator(Manipulator)                              67
+  class KinematicManipulator(DynamicSystem)                           86
+  def   planar_reach_camera                                            5
+  def   planar_kinematic_geometry                                     18
+  def   planar_joint_positions                                         8
+  def   planar_frames                                                  7
+  def   planar_torque_geometry                                        17
+  def   require_manipulator                                            3
+  def   planar_velocity_geometry                                      12
+manipulators/ur5.py                              378   (module level 16)
+  class UR5Manipulator(Manipulator)                                  295
+  def   cylinder_inertia                                               7
+  def   dh_transform                                                  15
+  def   link_transform                                                12
+  def   skew                                                          10
+  def   motion_cross                                                  10
+  def   spatial_inertia                                               13
+marine/__init__.py                                 5   (module level 5)
+
+marine/boat.py                                   237   (module level 18)
+  class Boat2D(GeneralizedMechanicalSystem)                          181
+  class Boat2DWithCurrent(Boat2D)                                     38
+mass_spring_damper/__init__.py                    16   (module level 16)
+
+mass_spring_damper/linear.py                     303   (module level 24)
+  class SingleMass(StateSpaceSystem)                                  53
+  class TwoMass(StateSpaceSystem)                                     82
+  class ThreeMass(StateSpaceSystem)                                  105
+  class FloatingSingleMass(SingleMass)                                 3
+  class FloatingTwoMass(TwoMass)                                       4
+  class FloatingThreeMass(ThreeMass)                                   4
+  def   mass_box                                                       8
+  def   force_arrow                                                    9
+  def   mass_output_matrix                                             5
+  def   require_output_mass                                            6
+pendulum/__init__.py                              25   (module level 25)
+
+pendulum/cartpole.py                             359   (module level 26)
+  class CartPole(MechanicalSystem)                                   173
+  class NoisyCartPole(CartPole)                                       21
+  class RotatingCartPole(MechanicalSystem)                           123
+  class UnderactuatedRotatingCartPole(RotatingCartPole)               16
+pendulum/double_pendulum.py                      200   (module level 16)
+  class DoublePendulum(MechanicalSystem)                             166
+  class Acrobot(DoublePendulum)                                       18
+pendulum/pendulum.py                             235   (module level 22)
+  class Pendulum(MechanicalSystem)                                    82
+  class NoisyPendulum(Pendulum)                                       26
+  class InvertedPendulum(Pendulum)                                    10
+  class TwoIndependentPendulums(MechanicalSystem)                     74
+  def   link_geometry                                                  8
+  def   pivot_mount                                                    3
+  def   torque_arc                                                    10
+vehicles/__init__.py                              40   (module level 40)
+
+vehicles/car_presets_3d.py                        99   (module level 51)
+  class FormulaCar3D(SuspensionCar3D)                                 24
+  class OffRoadCar3D(SuspensionCar3D)                                 24
+vehicles/drivetrain_bicycle.py                   319   (module level 5)
+  class DrivetrainBicycle(DynamicBicycle)                            314
+vehicles/dynamic_bicycle.py                      680   (module level 20)
+  class DynamicBicycle(DynamicSystem)                                476
+  class BicycleDynRate(DynamicBicycle)                               184
+vehicles/mountain_car.py                         129   (module level 16)
+  class MountainCar(MechanicalSystem)                                113
+vehicles/propulsion.py                           172   (module level 17)
+  class LongitudinalSlipCar(DynamicSystem)                            86
+  class LongitudinalTorqueCar(LongitudinalSlipCar)                    69
+vehicles/racecar.py                              131   (module level 47)
+  class UdeSRacecar(KinematicBicycle)                                 18
+  class UdeSRacecarDyn(DrivetrainBicycle)                             35
+  def   stiff_tires                                                    8
+  def   link_frames                                                   23
+vehicles/steering.py                             109   (module level 21)
+  class KinematicBicycle(DynamicSystem)                               51
+  class HolonomicMobileRobot(DynamicSystem)                           37
+vehicles/suspension.py                           101   (module level 16)
+  class QuarterCar(DynamicSystem)                                     85
+vehicles/suspension_car.py                       622   (module level 14)
+  class SuspensionCar3D(DynamicSystem)                               562
+  class SpringDamper                                                  12
+  def   attitude                                                       3
+  def   euler_rate_map                                                14
+  def   euler_rate_map_derivative                                     11
+  def   static_loads                                                   6
+vehicles/terrain.py                              105   (module level 4)
+  class Terrain                                                       19
+  class Slope(Terrain)                                                16
+  class Bumps(Terrain)                                                20
+  class TerrainBlock(System)                                          46
+vehicles/tires.py                                141   (module level 5)
+  class Tire                                                          24
+  class LinearTire(Tire)                                               8
+  class BrushTire(Tire)                                               14
+  class MagicFormulaTire(Tire)                                        26
+  class LinearSaturation(Tire)                                        27
+  def   tire_slip                                                      6
+  def   wheel_slip                                                     6
+  def   used_grip                                                      4
+  def   smooth_sign                                                    4
+  def   smooth_floor                                                   4
+  def   brush_saturation                                               4
+  def   wheel_parts                                                    9
+
+total minilink/dynamics/catalog: 6458
+
+# minilink/graphical/catalog
+
+__init__.py                                       45   (module level 45)
+
+boat_skin.py                                       6   (module level 1)
+  def   boat_skin_2d                                                   5
+car_skins_3d.py                                  500   (module level 39)
+  def   formula_car_skin_3d                                          192
+  def   offroad_car_skin_3d                                           99
+  def   chassis                                                       10
+  def   mount_rear_wheels                                              9
+  def   loft                                                          29
+  def   tube                                                          13
+  def   pitched                                                        9
+  def   arc_band                                                      23
+  def   on_axle                                                        2
+  def   slick_wheel                                                   28
+  def   knobby_wheel                                                  47
+racecar_skin.py                                  829   (module level 111)
+  def   racecar_frames                                                58
+  def   ackermann_angles                                               8
+  def   racecar_skin_3d                                               46
+  def   racecar_skin_2d                                               95
+  def   frame_axes_skin                                               10
+  def   track_scene                                                   32
+  def   track_lines                                                   22
+  def   racecar_geometry                                              16
+  def   join                                                           5
+  def   origin                                                         4
+  def   rpy_matrix                                                     4
+  def   axis_rotation                                                 14
+  def   aligned                                                        3
+  def   palette_colors                                                 6
+  def   drawn_wheel_radius                                             4
+  def   mesh_primitive                                                11
+  def   stl_mesh                                                       3
+  def   outward_sign                                                   2
+  def   wheel_details                                                 38
+  def   steering_knuckle                                               9
+  def   rounded_rectangle                                             15
+  def   chassis_equipment                                             98
+  def   box_at                                                        10
+  def   rod_between                                                    7
+  def   polyline_rods                                                  5
+  def   rplidar                                                       22
+  def   raspicam                                                      19
+  def   contact_shadow                                                10
+  def   scene_from                                                    12
+  def   floor_tiles                                                   15
+  def   wall_panels                                                    8
+  def   painted_line                                                  12
+  def   scene_lines_from                                              11
+  def   outline_xy                                                    33
+  def   closed                                                         4
+  def   hatch_lines                                                   35
+  def   rectangle                                                      3
+  def   wheel_2d                                                       9
+shapes.py                                        216   (module level 47)
+  def   spring_between                                                17
+  def   segment_pose_2d                                               20
+  def   link_pose_3d                                                  23
+  def   point_pose                                                     9
+  def   plane_airframe_3d                                             70
+  def   perp_axis                                                     21
+  def   spring_coil_template                                           9
+skins.py                                         204   (module level 13)
+  def   car_skin_2d                                                   14
+  def   car_skin_3d                                                   54
+  def   plane_skin_3d                                                 35
+  def   ur5_skin                                                      19
+  def   axle_offsets                                                   8
+  def   wheel_rectangle                                               11
+  def   terrain_surface                                               41
+  def   ground_plane                                                   9
+
+total minilink/graphical/catalog: 1800
+

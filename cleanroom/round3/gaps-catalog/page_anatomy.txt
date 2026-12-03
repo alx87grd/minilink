@@ -1,0 +1,92 @@
+# Per family
+
+                                               equations     build   outputs     hints   drawing    module   total  eq %
+-                                                      0         0         0         0         0         0       0     0
+aerial (drones, rocket, planes)                      392       190         0         0       256       114     952    41
+three bodies                                          56        53         0         0        15        33     157    36
+contact (bouncing spheres)                            22        29         0         0        24        11      86    26
+equation-level (integrators, oscillators)             47        49         0         0        22        32     150    31
+manipulators (planar arms, UR5)                      637       223         0         0       171        54    1085    59
+marine (boat)                                         86        38         0         0        95        23     242    36
+mass-spring-damper chains                            115        76         0         0        88        40     319    36
+pendulums and cart-poles                             259       170         0        36       265        89     819    32
+vehicles (the car ladder, its parts, mountain car)       913       771       333        90       285       256    2648    34
+all                                                 2527      1599       333       126      1221       652    6458    39
+
+# Per class
+
+                                               equations     build   outputs     hints   drawing    module   total  eq %
+aerial/drone.py:Drone2D                               46        24         0         0        33         0     103    45
+aerial/drone.py:Drone2DWithSideThruster                7        10         0         0        11         0      28    25
+aerial/drone.py:SpeedControlledDrone2D                 6        11         0         0        13         0      30    20
+aerial/drone.py:ConstantSpeedHelicopterTunnel         11        15         0         0        21         0      47    23
+aerial/plane.py:Plane2D                              110        35         0         0       128         0     273    40
+aerial/plane.py:Plane3D                              165        70         0         0         7         0     242    68
+aerial/rocket.py:Rocket                               47        25         0         0        39         0     111    42
+astro/three_body.py:ThreeBody                         56        44         0         0        15         0     115    49
+contact/bouncing_spheres.py:BouncingSpheres           22        29         0         0        24         0      75    29
+equations/integrators.py:DoubleIntegrator             11        11         0         0        10         0      32    34
+equations/integrators.py:TripleIntegrator             12        11         0         0        12         0      35    34
+equations/oscillators.py:VanDerPol                    10        11         0         0         0         0      21    48
+equations/oscillators.py:Lorenz                       14        16         0         0         0         0      30    47
+manipulators/arms.py:OneLinkManipulator               47        23         0         0        16         0      86    55
+manipulators/arms.py:TwoLinkManipulator               94        28         0         0        14         0     136    69
+manipulators/arms.py:ThreeLinkManipulator            138        45         0         0        41         0     224    62
+manipulators/arms.py:FiveLinkManipulator              26        27         0         0        14         0      67    39
+manipulators/arms.py:KinematicManipulator             25        49         0         0        12         0      86    29
+manipulators/ur5.py:UR5Manipulator                   232        48         0         0        15         0     295    79
+marine/boat.py:Boat2D                                 76        34         0         0        71         0     181    42
+marine/boat.py:Boat2DWithCurrent                      10         4         0         0        24         0      38    26
+mass_spring_damper/linear.py:SingleMass               26        11         0         0        16         0      53    49
+mass_spring_damper/linear.py:TwoMass                  39        20         0         0        23         0      82    48
+mass_spring_damper/linear.py:ThreeMass                50        23         0         0        32         0     105    48
+ass_spring_damper/linear.py:FloatingSingleMass         0         3         0         0         0         0       3     0
+mass_spring_damper/linear.py:FloatingTwoMass           0         4         0         0         0         0       4     0
+mass_spring_damper/linear.py:FloatingThreeMass         0         4         0         0         0         0       4     0
+pendulum/cartpole.py:CartPole                         46        27         0        17        83         0     173    27
+pendulum/cartpole.py:NoisyCartPole                    11        10         0         0         0         0      21    52
+pendulum/cartpole.py:RotatingCartPole                 48        25         0         0        50         0     123    39
+ulum/cartpole.py:UnderactuatedRotatingCartPole         4        12         0         0         0         0      16    25
+pendulum/double_pendulum.py:DoublePendulum            72        26         0         0        68         0     166    43
+pendulum/double_pendulum.py:Acrobot                    4        12         0         0         2         0      18    22
+pendulum/pendulum.py:Pendulum                         28        22         0        19        13         0      82    34
+pendulum/pendulum.py:NoisyPendulum                    16        10         0         0         0         0      26    62
+pendulum/pendulum.py:InvertedPendulum                  3         3         0         0         4         0      10    30
+pendulum/pendulum.py:TwoIndependentPendulums          27        23         0         0        24         0      74    36
+vehicles/car_presets_3d.py:FormulaCar3D                0        24         0         0         0         0      24     0
+vehicles/car_presets_3d.py:OffRoadCar3D                0        24         0         0         0         0      24     0
+hicles/drivetrain_bicycle.py:DrivetrainBicycle        96       111        90        17         0         0     314    31
+vehicles/dynamic_bicycle.py:DynamicBicycle           166       150        77        27        56         0     476    35
+vehicles/dynamic_bicycle.py:BicycleDynRate            32        75        77         0         0         0     184    17
+vehicles/mountain_car.py:MountainCar                  64        19         0         0        30         0     113    57
+vehicles/propulsion.py:LongitudinalSlipCar            32        21         0         0        33         0      86    37
+vehicles/propulsion.py:LongitudinalTorqueCar          33        31         0         0         5         0      69    48
+vehicles/racecar.py:UdeSRacecar                        0        15         0         0         3         0      18     0
+vehicles/racecar.py:UdeSRacecarDyn                     0        21         0         0        14         0      35     0
+vehicles/steering.py:KinematicBicycle                 18        19         0         0        14         0      51    35
+vehicles/steering.py:HolonomicMobileRobot              6        11         0         0        20         0      37    16
+vehicles/suspension.py:QuarterCar                     33        20         0         0        32         0      85    39
+vehicles/suspension_car.py:SuspensionCar3D           238       172        60        46        46         0     562    42
+vehicles/suspension_car.py:SpringDamper                8         4         0         0         0         0      12    67
+vehicles/terrain.py:Terrain                           15         4         0         0         0         0      19    79
+vehicles/terrain.py:Slope                             13         3         0         0         0         0      16    81
+vehicles/terrain.py:Bumps                             17         3         0         0         0         0      20    85
+vehicles/terrain.py:TerrainBlock                       0        17        29         0         0         0      46     0
+vehicles/tires.py:Tire                                20         4         0         0         0         0      24    83
+vehicles/tires.py:LinearTire                           7         1         0         0         0         0       8    88
+vehicles/tires.py:BrushTire                           13         1         0         0         0         0      14    93
+vehicles/tires.py:MagicFormulaTire                    16        10         0         0         0         0      26    62
+vehicles/tires.py:LinearSaturation                    24         3         0         0         0         0      27    89
+
+# The names in each role
+
+equations: A, B, C, Cd, Cl, Cm, D, H, J, M, N, R_wb, aba, absolute_trig, acceleration, aerodynamic_forces, attitude, brush_saturation, commands, compute_tire_physics, compute_wheel_velocities, contact_fields, contact_forces, contact_friction, corner_geometry, current_coefficients, cylinder_inertia, d, d2z_dx2, damping, dh_transform, dz, dz_dx, euler_rate_map, euler_rate_map_derivative, f, forces, forward_dynamics, forward_dynamics_aba, forward_dynamics_rnea_h, forward_kinematic_effector, forward_kinematics, friction, friction_use, g, generalized_d, generalized_force, gradient, h, h_p, height, inverse_dynamics, inverse_dynamics_matrix, inverse_dynamics_rnea, inverse_propulsion_dynamics, kinematic_chain, kinetic_energy, lengths, link_transform, load, motion_cross, no_wheel_angle_rates, planar_joint_positions, positions, potential_energy, rates, rear_wheel_ground_torque, rnea, rolling_angle_rates, skew, slip, slip2force, slip_ratio, smooth_floor, smooth_sign, spatial_inertia, static_loads, stiffnesses, tire_slip, total_energy, trig, used_grip, velocities, velocity_angles, velocity_vector, wheel_rate_and_steer, wheel_slip, z
+
+build: __init__, add_command_ports, add_sensor_ports, bound_commands, from_manipulator, initial_state_of, lent_tire_params, lent_tire_stiffnesses, link_lengths, mass_output_matrix, param_parts, part_tire_params, part_tire_stiffnesses, require_manipulator, require_output_mass, require_three_masses, rest_state, set_numbers, stiff_tires, track
+
+outputs: grip, h_friction, h_gradient, h_height, imu, loads, ltr, power, rollover, slips, speed
+
+hints: fastest_mode, solver_info
+
+drawing: body_shape, chord_line, drone_body, force_arrow, get_dynamic_geometry, get_kinematic_geometry, joint_torque_arc, link_frames, link_geometry, mass_box, pivot_mount, planar_frames, planar_kinematic_geometry, planar_reach_camera, planar_torque_geometry, planar_velocity_geometry, tf, torque_arc, wheel_parts
+
