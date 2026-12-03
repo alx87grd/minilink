@@ -4,10 +4,15 @@
 - Worktree set up at /home/user/cleanroom-wt/control.
 
 ## Next
-- Run gro860_cartpole_lqr (LQR finite horizon and along the plan) through run_requirements.py; then step 4 (read today's code).
+- Step 4 in progress: today's code read (analysis: __init__, derivatives, equilibria, discretization, linearization, frequency, linear, structural, time_response, modal, lyapunov, sensitivity_functions; control: __init__, design, riccati, state, siso). Still to read: impedance, robotic, modelbased, geometric, neural, stochastic. Then the feature table, the spectrum, the report.
+- Pending: the Riccati convergence check (scratchpad riccati_check.py) to say which discretization of the LQR along the plan is closer to the continuous one; add pendulum_pid_autotuning (the PID under jax.grad) as a fifth requirement.
 - (previous next line, kept for history:) - Prototype in cleanroom/control/prototype/ (analysis, design, laws) and run_requirements.py on four scripts: pendulum_classical_control, cartpole_lqg, GRO501 numpy_state_space + siso_transfer_function_analysis, GRO860 cartpole_lqr (with cartpole_swingup_trajopt's lqr_trajectory).
 
 - Prototype written (prototype/: linearization, analysis, plots, design, laws) and run_requirements.py; three of four requirements pass on it: pendulum_classical_control, cartpole_lqg (the LQG Monte Carlo objective byte-identical), gro501_state_space_and_siso.
+
+- gro860_cartpole_lqr run: infinite and finite-horizon LQR and their costs agree to 1e-10; the LQR along the swing-up plan differs (K(0) by 58 %, final state 6e-4). Cause found in today's code: today freezes A, B on each interval at its left sample and steps the Riccati equation exactly (Hamiltonian transition); the prototype interpolates A, B linearly and integrates with solve_ivp. Two discretizations of one equation on a 0.1 s plan grid.
+- The prototype is slower (pendulum 14 s vs 6 s, gro860 30 s vs 4 s): its jacobian compiles the system twice per call; today's caches the compiled evaluator (compiler.compile_auto).
+- count_lines.py: code lines = non-blank, non-comment, non-docstring.
 
 ## Decisions taken during the run
 - The runner compares the area's numbers, with the script's own calls in function form on both sides (today's facades `minilink.analysis`, `minilink.control`; the prototype's functions). The System shortcuts (`sys.linearize`, `H.plot_bode`) are the core's facades; the same function is called underneath.
