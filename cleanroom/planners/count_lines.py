@@ -40,7 +40,9 @@ def files_of(arguments):
     for argument in arguments:
         path = Path(argument)
         if path.is_dir():
-            yield from sorted(p for p in path.rglob("*.py") if "__pycache__" not in p.parts)
+            yield from sorted(
+                p for p in path.rglob("*.py") if "__pycache__" not in p.parts
+            )
         else:
             yield path
 

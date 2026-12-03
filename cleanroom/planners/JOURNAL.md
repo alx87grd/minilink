@@ -31,9 +31,19 @@
 - count_lines.py: wc and code lines (no blank, comment or docstring line). Area today:
   11130 / 6333 (with environment.py); prototype 1386 / 982.
 
+- Step 4 done: today's DP, LQR, RRT, MPPI, MPC and RL read; lines in results/lines.txt; the
+  inventories' executed-line tables and a grep of teaching, workbench and the tutorials for
+  each feature the prototype lacks.
+- Findings that bear on the textbook: today's value iteration prices an inadmissible pair at
+  the failure cost plus γ J(x⁺) when x⁺ is on the grid (the prototype: the failure cost,
+  terminal); its cleanup uses an absolute tolerance of 1.0 under the failure cost (10 % on
+  the double integrator's cap of 10) and pins the policy there to the nominal action; its
+  policy evaluation is not capped (J^π reaches 21.3 over a cap of 20). RRT's edge cost is the
+  edge's duration, not the problem's cost; its edges are RK4. MPPI's control_cost is α
+  (1 turns the term off).
+
 ## Next
-- Step 4: read today's DP, search, MPC, learning; list what the prototype lacks with lines.
-- (done) Run run_requirements.py on the value-iteration, compare-planner, notebook and MPPI cases;
+- Return the report (spectrum per module, decisions, what was not verified). on the value-iteration, compare-planner, notebook and MPPI cases;
   fix the prototype until each passes its stated tolerance; record the numbers in results/.
 - Then open the area's code (step 4), count lines, write the spectrum, return the report.
 

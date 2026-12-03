@@ -1,0 +1,64 @@
+# Lines, counted by cleanroom/planners/count_lines.py: every line (wc -l) and code lines (no blank, comment-only or docstring line). Tree of the run's branch, 62b85901.
+
+## The prototype
+   102     69  cleanroom/planners/prototype/lqr_planner.py
+   229    158  cleanroom/planners/prototype/mpc.py
+   292    214  cleanroom/planners/prototype/path_integral.py
+   239    167  cleanroom/planners/prototype/rrt.py
+   524    374  cleanroom/planners/prototype/value_iteration.py
+  1386    982  total (all lines, code lines)
+
+## Today's area
+### minilink/planning/dynamic_programming
+  3750   2167  total (all lines, code lines)
+### minilink/planning/search
+  2371   1397  total (all lines, code lines)
+### minilink/planning/trajectory_optimization/path_integral.py
+   666    396  total (all lines, code lines)
+### minilink/planning/trajectory_optimization/mpc
+   948    511  total (all lines, code lines)
+### minilink/learning
+  2931   1608  total (all lines, code lines)
+### minilink/planning/environment.py
+   464    254  total (all lines, code lines)
+
+## Today's area, per file
+     1      0  minilink/planning/dynamic_programming/__init__.py
+   199    101  minilink/planning/dynamic_programming/approximation.py
+   693    413  minilink/planning/dynamic_programming/discretizer.py
+  1120    610  minilink/planning/dynamic_programming/dp.py
+   449    274  minilink/planning/dynamic_programming/dp_jax.py
+   175     82  minilink/planning/dynamic_programming/lookup_policy.py
+   409    217  minilink/planning/dynamic_programming/lqr.py
+   516    369  minilink/planning/dynamic_programming/plotting.py
+   188    101  minilink/planning/dynamic_programming/progress.py
+     1      0  minilink/planning/search/__init__.py
+   115     64  minilink/planning/search/dubins.py
+    44     11  minilink/planning/search/edge.py
+   232    113  minilink/planning/search/extenders.py
+   132     59  minilink/planning/search/live_plot.py
+    40     14  minilink/planning/search/metric.py
+   400    256  minilink/planning/search/plotting.py
+   554    364  minilink/planning/search/rrt.py
+   484    324  minilink/planning/search/rrt_star.py
+   192     95  minilink/planning/search/steering.py
+   177     97  minilink/planning/search/tree.py
+   666    396  minilink/planning/trajectory_optimization/path_integral.py
+    25     20  minilink/planning/trajectory_optimization/mpc/__init__.py
+   426    210  minilink/planning/trajectory_optimization/mpc/predictive.py
+   497    281  minilink/planning/trajectory_optimization/mpc/viz.py
+    30     18  minilink/learning/__init__.py
+    47     44  minilink/learning/reinforcement_learning/__init__.py
+     9      6  minilink/learning/reinforcement_learning/algorithms/__init__.py
+   129     70  minilink/learning/reinforcement_learning/algorithms/actor_critic.py
+    92     36  minilink/learning/reinforcement_learning/algorithms/base.py
+   192    116  minilink/learning/reinforcement_learning/algorithms/ppo.py
+   117     59  minilink/learning/reinforcement_learning/algorithms/reinforce.py
+   202    120  minilink/learning/reinforcement_learning/algorithms/sac.py
+   258    130  minilink/learning/reinforcement_learning/collect.py
+   137     68  minilink/learning/reinforcement_learning/critics.py
+   811    475  minilink/learning/reinforcement_learning/planner.py
+   306    152  minilink/learning/reinforcement_learning/policy.py
+   601    314  minilink/learning/reinforcement_learning/tabular.py
+   464    254  minilink/planning/environment.py
+ 11130   6333  total (all lines, code lines)
