@@ -1,0 +1,228 @@
+{
+  "pendulum_classical_control": {
+    "seconds": {
+      "today": 6.062893643999814,
+      "prototype": 13.90386222899997
+    },
+    "rows": [
+      {
+        "number": "x_eq",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "A",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "B",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "H num",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "H den",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "H step y(t), tf=10",
+        "relative_error": 1.942890293094024e-14,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "margins pm, w_pc, w_gc",
+        "relative_error": 3.374697356134273e-13,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "L bode at w",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "L root locus at k",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL poles",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL zeros",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL gain",
+        "relative_error": 5.167583532800731e-16,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL step y(t), tf=10",
+        "relative_error": 3.885780586188048e-15,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "ranks",
+        "relative_error": 0.0,
+        "tolerance": 0.0,
+        "status": "ok"
+      },
+      {
+        "number": "K",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "LQR loop x(6)",
+        "relative_error": 0.0,
+        "tolerance": 0.0001,
+        "status": "ok"
+      },
+      {
+        "number": "region P",
+        "relative_error": 9.71445146547012e-17,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "region level c",
+        "relative_error": 0.012431049362680384,
+        "tolerance": 0.1,
+        "status": "ok"
+      }
+    ]
+  },
+  "gro501_state_space_and_siso": {
+    "seconds": {
+      "today": 4.295184091999545,
+      "prototype": 6.728151963000528
+    },
+    "rows": [
+      {
+        "number": "pzmap poles",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "pzmap zeros, gain",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "Wc, Wo",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "ranks",
+        "relative_error": 0.0,
+        "tolerance": 0.0,
+        "status": "ok"
+      },
+      {
+        "number": "G num, den",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "place_gain",
+        "relative_error": 2.1862853408003084e-15,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "place K",
+        "relative_error": 2.1862853408003084e-15,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "lqr_gain",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "kalman_gain",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "kalman L",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "H step y(t), tf=60",
+        "relative_error": 3.9968028886505635e-15,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "H bode at w",
+        "relative_error": 0.0,
+        "tolerance": 1e-09,
+        "status": "ok"
+      },
+      {
+        "number": "L margins pm, w_gc",
+        "relative_error": 1.8193779816044753e-14,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "L root locus at k",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL poles",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL zeros",
+        "relative_error": 0.0,
+        "tolerance": 1e-06,
+        "status": "ok"
+      },
+      {
+        "number": "CL step y(t), tf=30",
+        "relative_error": 4.3298697960381105e-14,
+        "tolerance": 1e-09,
+        "status": "ok"
+      }
+    ]
+  }
+}
