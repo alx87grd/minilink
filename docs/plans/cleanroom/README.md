@@ -15,6 +15,7 @@ scripts, and only then compared with the code. No decision is recorded here.
 | [control.md](control.md) | Control and analysis |
 | [graphics.md](graphics.md) | Graphics |
 | [check-1.md](check-1.md), [check-2.md](check-2.md) | The adversarial checks: every number re-run, lines recounted, each drop searched for what it breaks |
+| [round2/](round2/README.md) | The second round: each proposal's history and wider use, the reasons round 1 missed, the revised verdicts and lines |
 | [context.md](context.md) | The facts the reviewers read: the courses as a syllabus, the teaching repository, workbench, the roadmap's direction |
 
 **Where the rest is.** The prototypes, each area's `design.md` (written before the area's code

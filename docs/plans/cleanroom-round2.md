@@ -10,7 +10,8 @@ the course notebooks). A feature built for a case outside that set, or to fix a 
 never meets, looks like accretion from there. The maintainer found one such case on the first
 proposal he read; there are probably others.  
 **Where it sits:** between the clean-room review and the decisions (TODO §1.12). Nothing in the
-library changes.
+library changes.  
+**Status:** run on 2026-12-03; the reports are in [cleanroom/round2/](cleanroom/round2/README.md). No decision taken yet.
 
 ## 1. The question, per proposal
 
