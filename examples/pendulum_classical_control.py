@@ -84,8 +84,8 @@ print(n_ctrb, n_obsv)
 
 Q = np.diag([1.0, 0.01])
 R = np.diag([0.01])
-controller = lqr(plant, Q=Q, R=R, x_bar=x_eq)
-closed_loop = controller @ plant
+ctl = lqr(plant, Q=Q, R=R, x_bar=x_eq)
+closed_loop = ctl @ plant
 closed_loop.plot_diagram()
 
 plant.x0 = np.array([0.35, 0.2])

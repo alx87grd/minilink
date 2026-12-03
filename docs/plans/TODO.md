@@ -40,7 +40,7 @@ as the maintainer would and logged in the run's record.
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
 | A dead module | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) |
 | A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three (the tutorials and the showcase already write `J`) |
-| The RRT demo's run length | — | v0.4 | `rrt_holonomic_obstacles.py` (in the teaching repository since 2026-12-02) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
+| The RRT demo's run length | — | v0.4 | `motion_planning/holonomic_robot_rrt_vs_rrt_star.py` (in the teaching repository) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
 | The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
 | LQG as a planner | LQGPlanner | v0.5 | `LQGPlanner(problem)` beside `LQRPlanner` |
 | The rest of the field object | A1 | v0.5 | tabular RL's `Q` on a `GridField`, `CallableField`, `LinearApproximator` as a field |
@@ -205,7 +205,7 @@ DESIGN §6. Better solvers are v0.5 (§4); MPPI runs on the face (its rest is S7
 
 - [ ] **The faces and the MPC protocol** (`PP-7` to `PP-9`): done when the MPC and the
   follower read the state for a feedback face (`pv.feedback`), the open-loop loops
-  byte-identical (`mpc_dual_rate.py`, `test_mpc.py`, `test_v03_core.py`, the MPC parity
+  byte-identical (`bicycle_mpc_dual_rate.py`, `test_mpc.py`, `test_v03_core.py`, the MPC parity
   benchmark); `pv.solution(pv.solve(p)[0])` equals `planner.solve()` on the fields of the plan's
   §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
@@ -467,8 +467,8 @@ are AGENTS'. The row below holds what the pass left, behaviour, backend or API i
 maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 
 - [ ] **Native reporting the demos hand-roll** (D1.1) (agent lane, plotting): an `Optimizer`
-  convergence plot (`optim_plot.py`); two planners' trees or solutions side by side
-  (`rrt_holonomic_obstacles.py`); a `rollout_batch` family plot (`rollout_param_family.py`);
+  convergence plot (`nonconvex_iterates.py`); two planners' trees or solutions side by side
+  (`holonomic_robot_rrt_vs_rrt_star.py`); a `rollout_batch` family plot (`rollout_param_family.py`);
   a 3-D phase plot (`lorenz_attractor.py`). Each one `plot_*` on the plotting contract
   (`renderer=`, `show=`, `ax=`, a `PlotResult`) or a `__str__`, with a test; DESIGN §7 lists
   them.
@@ -787,14 +787,11 @@ terms; the v1.0 rows after two cohorts.
   move when the folder does; the linter, which the repository does not configure and CI does
   not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
   or moved (the row below).
-- [ ] **The teaching repository's folders and names** **[ask — student-facing]**, now that the
-  sort of minilink's demos is finished and the full set of examples is known. The proposal
-  the maintainer agreed to in idea (2026-12-03) is one layer of eleven topic folders, two more
-  planned ([repository-structure.md](repository-structure.md) §1, with its move table and its
-  open points); it is **not applied**, and nothing is moved or renamed before his go. Still
-  open: one word order for the names (plant first or method first), and which scripts become
-  notebooks. Done when the tree is ruled and applied, and the teaching README's folder table
-  matches it.
+- [x] **The teaching repository's folders and names** **in review**: applied on `dev-alex` in
+  both repositories, uncommitted ([teaching-reorganization.md](teaching-reorganization.md)):
+  sixteen chapter folders, every file named `<plant>[_<task>]_<method>[_<variant>]`, the
+  teaching `STYLE.md` for the layout, RULES §6 (6.10, 6.16, 6.17) amended for the code both
+  repositories share; every script at most three knobs.
 - [ ] **The teaching repository's switch** (K6) **[maintainer]**, after the fall term, once
   `dev` is merged into `main` and `0.4.0` tagged: every notebook's install cell and
   `requirements.txt` pinned on `0.4.0`, the citing documents updated (the GRO860 notes and
@@ -904,7 +901,7 @@ terms; the v1.0 rows after two cohorts.
   Four, in the teaching repository's `reinforcement_learning/`: retire `drone_ppo_sb3.ipynb` and
   `pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb` (delete them, their entries in its
   `tests/notebooks.json` and `courses/gro860.md`) once the course notes
-  point only at the native twins; decide `particle_gymnasium_sb3.ipynb` and
+  point only at the native twins; decide `particle_gymnasium_environment.ipynb` and
   `gymnasium_interface.ipynb` then.
 - [ ] **Realtime architectural review** **[ask — core]**: `RealtimeSimulator` and the pygame
   I/O (`simulation/realtime/simulator.py`, `io.py`, each marked `TODO: User Architectural

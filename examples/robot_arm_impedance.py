@@ -42,16 +42,18 @@ target = TrajectorySource(t_knots, np.array(p_knots).T)
 ### Arm at the first waypoint
 ########################################################
 
-arm = UR5Manipulator()
-q_start = arm.inverse_kinematics(waypoints[0], q_guess=[0.0, -1.0, 1.2, -1.4, 0.0, 0.0])
-arm.x0 = arm.q2x(q_start, np.zeros(6))
+plant = UR5Manipulator()
+q_start = plant.inverse_kinematics(
+    waypoints[0], q_guess=[0.0, -1.0, 1.2, -1.4, 0.0, 0.0]
+)
+plant.x0 = plant.q2x(q_start, np.zeros(6))
 
 ########################################################
 ### Task impedance
 ########################################################
 
-controller = TaskImpedance(
-    arm,
+ctl = TaskImpedance(
+    plant,
     gravity_comp=True,
     Kp=[100.0, 100.0, 100.0],
     Kd=[20.0, 20.0, 20.0],
@@ -59,7 +61,7 @@ controller = TaskImpedance(
     task_force_scale=0.08,
 )
 
-closed_loop = target >> controller @ arm
+closed_loop = target >> ctl @ plant
 closed_loop.plot_diagram()
 
 ########################################################
@@ -67,5 +69,5 @@ closed_loop.plot_diagram()
 ########################################################
 
 traj = closed_loop.compute_trajectory(tf=t_knots[-1] + HOLD, n_samples=260)
-closed_loop.plot_trajectory(signals=((target, "y"), (arm, "p")))
+closed_loop.plot_trajectory(signals=((target, "y"), (plant, "p")))
 closed_loop.animate(traj, renderer="meshcat", is_3d=True)

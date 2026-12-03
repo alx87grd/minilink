@@ -598,8 +598,9 @@ concrete formatting, ordered by the cost of being wrong:
   and use catalog plant framing. The no-other-tool rule
   is enforced by `tests/unittest/test_repo_contract.py`.
 - **6.10 Flat demos.** No functions or classes in a demo or a teaching notebook except the
-  model or cost it is about (its `f`, `h`, `g`) and a step the notebook's text teaches by hand
-  (a hand-written RK4, a policy-gradient update). No wiring, tuning or plotting helpers, no
+  model or cost it is about (its `f`, `h`, `g`, or the script's own planning model, its inputs
+  normalized and its bounds set for its problem) and a step the text teaches by hand (a
+  hand-written RK4, a policy-gradient update, a controller the student writes). No wiring, tuning or plotting helpers, no
   configuration dictionaries feeding them, no `main()`, no `try / except ImportError` around
   plots. A loop over variants is fine; a factory is not.
 - **6.11 Side work is quarantined.** A custom plot or a side analysis that earns its place is
@@ -643,10 +644,21 @@ concrete formatting, ordered by the cost of being wrong:
   `examples/pendulum_pid_autotuning.py`, for gradient descent).
 - **6.16 A demo's numbers: a few knobs on top, the rest where the story needs them.** A demo
   reads like a worked example: sections in the order a textbook builds it (the world, the
-  plant, its start, the law, the loop, the run, the look), each a title comment (a sentence
-  naming the object, its equation when it has one), then the section's named numbers, then
-  the code that builds the object, a blank line between the three. Its numbers are of two
-  kinds, and both can sit in one script:
+  plant, its start, the law, the loop, the run, the look), each a title comment, then the
+  section's named numbers, then the code that builds the object, a blank line between the
+  three. The title comment names the object, and adds its equation in symbols only when the
+  call below hides the math (`# Value iteration: J(x) = min_u [ g dt + J(x + f dt) ]` above
+  `planner.solve()`); never when the code writes the math out or the method's name says it
+  (`# LQR`, not `# LQR: u = -K x`), and never a number. When a demo's sections each run past
+  about five to ten lines, banners may frame them, as guidance rather than rule:
+
+  ```python
+  ####################################
+  ### Kinematic model for planning
+  ####################################
+  ```
+
+  Its numbers are of two kinds, and both can sit in one script:
   - **Knobs**, the two or three numbers a reader is invited to change and rerun (the final
     time, the floor's grip, a cruise speed): in capitals at the top, under the imports, each
     with its unit. At most three; a demo that wants more is a research script.
@@ -674,15 +686,31 @@ concrete formatting, ordered by the cost of being wrong:
   Research scripts (benchmarks, prototypes) keep whatever settings block they
   need. A demo over three knobs is listed in `tests/unittest/demo_knob_allowlist.txt`, which
   only shrinks (6.12).
-- **6.17 A system is named by the dynamics it is.** A variable holding a system, in a demo,
-  a notebook or the library, names what it is in the block diagram: `sys`, `plant`,
-  `controller`, `observer`, `inner_loop`, `closed_loop`, `diagram`. Never the scenario it is
-  run on (`lap`, `episode`, `sim`, `run`): the scenario is the run, and the run is the
-  trajectory it returns (`result`, `traj`).
+- **6.17 A system is named by the dynamics it is, and every object by its role.** A variable
+  in a demo or a notebook names what the object is, never the scenario it is run on (`lap`,
+  `episode`, `sim`, `run`): the scenario is the run, and the run is the trajectory it returns.
+
+  | Object | Name |
+  | --- | --- |
+  | A system with a loop closed around it, from the script's first line | `plant` |
+  | A system only simulated or analyzed | its domain noun: `pendulum`, `car`, `arm` |
+  | The system a controller or planner is designed on, when it differs from the plant | `model` |
+  | The controller; several, by method | `ctl`; `mpc`, `pid`, `stanley` |
+  | A system with its feedback closed, with or without a source in front, built with `@` or by hand; a loop nested in another | `closed_loop`; `inner_loop` |
+  | An assembly with no feedback loop | `diagram` |
+  | A nominal planned trajectory; a simulated run | `plan`; `traj` |
+  | The problem; the planner; a planner's answer | `problem`; `planner`; `sol` or `solution` |
+  | The cost; the compiled cost | `cost`; `J`, one meaning per script |
+  | `problem.evaluate(...)`; `problem.compare(...)` | `evaluation`; `comparison` |
+
+  Several objects of one role take the role first, then what differs, never a number
+  (`pid_anti_windup` and `pid_saturated`, `sol_rrt` and `sol_rrt_star`, `ctl_speed`).
+  `_loop` names only a system whose feedback is closed, never a controller. One object keeps
+  one name for the whole script. Library functions keep `sys` as their generic parameter.
 
   ```python
-  closed_loop = (mpc % dt) @ car  # Good
-  lap = (mpc % dt) @ car  # Bad: a lap is what the closed loop drives, not what it is
+  closed_loop = (mpc % dt) @ plant  # Good
+  lap = (mpc % dt) @ plant  # Bad: a lap is what the closed loop drives, not what it is
   ```
 
 ---
