@@ -31,8 +31,11 @@
   autowire(strict=True) in teaching/robotic/kinematic_nullspace_five_link.py, resample in three
   teaching driving scripts, expose_state in teaching/discrete_time/step_fibonacci.py: missed breaks.
 
+- Report written and returned in report_markdown (the harness refuses report files; the
+  orchestrating session saves it).
+
 ## Next
-- Return the report in report_markdown.
+- Nothing: the work is done and the report is complete in the returned result.
 
 ## Decisions taken during the run
 - Reran each prototype from a scratchpad copy where the script writes into its own folder
