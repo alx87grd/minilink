@@ -44,6 +44,15 @@ it:
   (§4.4);
 - breaks the five contract invariants (§2) or the two-audience guarantee (§3).
 
+The bar is not a reason to keep things. The library was built layer by layer, and each layer
+was shaped by what existed when it landed: the maintainer expects room to improve within these
+constraints, and the reviewer is to find it. Where a piece exists because of the order things
+were built in (an option added for one demo, a second backend kept beside the first, an adapter
+between two layers that a fresh design would make one, a record that only feeds another record)
+rather than because a requirement needs it, the reviewer says so and shows the simpler shape.
+A from-scratch design that ends up identical to today's code in an area has to say why, piece
+by piece.
+
 Each report scores its proposed shape on simplicity, readability, modularity and the verb
 interface beside the line count, and a drop that saves lines while costing one of them is
 listed with that cost, as the maintainer's decision.
