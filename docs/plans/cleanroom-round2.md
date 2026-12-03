@@ -1,0 +1,77 @@
+# The clean-room review, round 2: why each piece exists
+
+**What it is:** the plan of a second automatic run over the clean-room review's proposals
+([cleanroom/SYNTHESIS.md](cleanroom/SYNTHESIS.md) §5.2 to §5.4, about 70 of them). For each
+proposal that drops or simplifies something, it asks why that thing was built, and whether the
+proposed design is better because the old one grew layer by layer, or worse because the first
+review missed a good reason.  
+**Why:** the first round judged each area against a strict set of requirements (the examples and
+the course notebooks). A feature built for a case outside that set, or to fix a defect that set
+never meets, looks like accretion from there. The maintainer found one such case on the first
+proposal he read; there are probably others.  
+**Where it sits:** between the clean-room review and the decisions (TODO §1.12). Nothing in the
+library changes.
+
+## 1. The question, per proposal
+
+For every proposal that drops, merges or simplifies something, at every point of its spectrum
+the area report recommends:
+
+1. **Where it came from.** The commits that built it and their messages (the why of a change
+   lives in its commit message), the plan doc of the time (deleted plan docs are read from
+   history: `git log --all -- docs/plans/<name>.md`, then `git show <commit>:<path>`), the
+   ruling that shaped it (DESIGN, ROADMAP, TODO, QUESTIONS, KNOWN_ISSUES, and their history),
+   and the tests added with it: a test that failed before the change encodes its reason.
+2. **Who uses it, beyond the hard requirements:** the tutorials, all of the teaching repository,
+   all of workbench (its `log/` entries are frozen and only counted), the tests, the
+   benchmarks, the docs, and the roadmap's planned work.
+3. **The reason, classified:**
+   - **accretion:** added for one case that no longer needs it, a second way kept beside the
+     first, a layer that only connects two others, an option nobody passes;
+   - **a real reason:** a defect it fixed, a ruling, a requirement outside the hard set
+     (research, a contrast a course teaches), a measured performance need, a guarantee the
+     constitution asks for;
+   - **mixed:** part of it is each.
+4. **The test.** Where the reason is real, reproduce the case it was built for against the
+   proposed design (the area's prototype on `claude/cleanroom-run`, or a minimal script on
+   it): does the new design handle it, or bring the old defect back? A claim either way comes
+   with the script and its output.
+5. **The revised verdict:** confirmed, amended (what has to be kept, and its lines), or
+   rejected; and, where the real reason could be met more simply than today, that simpler
+   shape.
+
+The bar is the plan of round 1 ([cleanroom-run.md](cleanroom-run.md) §1 and §2): judgement
+over usage counts, the constitution first, and the bar no reason to keep what exists only
+because of the order it was built in. Round 2 is not a defence of today's code: a piece whose
+history shows accretion is confirmed for removal as firmly as a piece with a real reason is
+kept.
+
+## 2. The batches
+
+Two agents at a time, fixed waves, each agent a batch of proposals:
+
+| Wave | Agent 1 | Agent 2 |
+| --- | --- | --- |
+| 1 | Core architecture: §5.2 items 1 to 5 (one compiled evaluator, the interpreted reference, the sampled loop, parameters, the running cost) | Core architecture: §5.2 items 6 to 11 (linear systems, facades, `expose_state` and dependencies, operators and the loop, `GeneralizedMechanicalSystem`, blocks and math objects) |
+| 2 | The cross-cutting rules (§5.3) and simulation | The planning problem and trajectory optimization |
+| 3 | The other planners | Control and analysis |
+| 4 | Graphics | The round-2 synthesis |
+
+Seven investigators and one synthesis. The synthesis writes one table (each proposal, its
+origin, the reason, the test, the verdict), the cases where round 1 missed a real reason, the
+revised line totals per area and in all, and the decisions as they now stand, in order.
+
+## 3. How it runs
+
+As round 1 ([cleanroom-run.md](cleanroom-run.md) §6), with what that run taught:
+
+- the branch `claude/cleanroom-run`, each agent in its own worktree, writing only under
+  `cleanroom/round2/<batch>/`, a journal, a push at every milestone;
+- reports are returned in the agent's result (the harness refuses report files written by
+  subagents) and saved by the orchestrating session;
+- the workflow resumes from its cache after a usage limit, and an hourly check-in in this
+  session relaunches it and saves the reports;
+- the library, `dev-alex`, `dev` and `main` are never touched.
+
+When it is done, the round-2 synthesis and the seven reports move to
+`docs/plans/cleanroom/round2/` on `dev-alex` on the maintainer's go.
