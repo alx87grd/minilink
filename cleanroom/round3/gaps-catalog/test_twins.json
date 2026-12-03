@@ -7,15 +7,15 @@
  },
  {
   "kind": "parameter",
-  "case": "FloatingTwoMass = TwoMass with k1 = 0",
-  "max_df": 3.6348739452713974,
+  "case": "FloatingTwoMass = TwoMass(k=1, b=0) with k1 = 0",
+  "max_df": 0.0,
   "max_dh": 0.0
  },
  {
   "kind": "parameter",
-  "case": "FloatingThreeMass = ThreeMass with k1 = 0",
-  "max_df": 6.655203781968425,
-  "max_dh": 4.330615117817877
+  "case": "FloatingThreeMass = ThreeMass(k=1, b=0, output_mass=3) with k1 = 0",
+  "max_df": 0.0,
+  "max_dh": 0.0
  },
  {
   "kind": "parameter",
