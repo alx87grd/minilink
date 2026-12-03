@@ -22,9 +22,17 @@ Areas: `planning/spatial/`, `estimation/`, `interfaces/` (Gymnasium), `experimen
   notes: gain = the notes' recursion (8e-17), block = hand (0.0), jit, closes a sampled loop in
   minilink (1.4e-13 against the hand loop).
 
+- Gym prototype (one class 151 code lines at 88 columns) and test_gym.py: the three GRO860
+  notebooks' calls, failure/horizon branches, SB3Controller: byte-identical. Today's two paths
+  are one environment. The view written on the RL environment's pure step (Sys2GymOnRollout)
+  is byte-identical on four problems, the cost-bound failure included. check_env fails on the
+  notebook's drone env (Gaussian start outside the state box), today and prototype alike.
+- c_export coverage (test_c_export.py): P, PID, PI, LQR gain, Kalman observer export and match
+  (float32); tanh (MLP, NeuralPolicy) and lu (mechanical plants) refused; dynamic laws export f only.
+- check_track_edges.py: the track plot and the corridor overlay compute the same edges (identical).
+
 ## Next
-- Gym: one class; from_problem vs Sys2Gym equivalence; notebook calls.
-- c_export: coverage of the hard set's controllers.
+- Write the report (returned, not saved) and the handoff; final journal; push.
 
 ## Decisions taken during the run
 - Teaching read at origin/dev-alex (e5dbe80, newer than local dev-alex and the checked-out branch); nothing switched.

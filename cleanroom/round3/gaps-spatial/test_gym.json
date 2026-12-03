@@ -58,5 +58,43 @@
    "ports identical": true,
    "output identical": true
   }
+ },
+ "7 from_problem today vs the view on the RL environment's step": {
+  "swing-up, infinite": {
+   "identical": true,
+   "steps": 1020,
+   "terminated": 0,
+   "truncated": 3,
+   "return_sum": -64.14261167093228,
+   "max |r_today \u2212 r_rollout|": 0.0,
+   "observations identical": true
+  },
+  "failure, failure_cost=123": {
+   "identical": true,
+   "steps": 993,
+   "terminated": 1,
+   "truncated": 2,
+   "return_sum": -221.5617252943087,
+   "max |r_today \u2212 r_rollout|": 0.0,
+   "observations identical": true
+  },
+  "failure, failure_cost=None (the cost bound)": {
+   "identical": true,
+   "steps": 993,
+   "terminated": 1,
+   "truncated": 2,
+   "return_sum": -143.30033798803757,
+   "max |r_today \u2212 r_rollout|": 0.0,
+   "observations identical": true
+  },
+  "finite horizon with h": {
+   "identical": true,
+   "steps": 123,
+   "terminated": 3,
+   "truncated": 0,
+   "return_sum": -34.133401519983465,
+   "max |r_today \u2212 r_rollout|": 0.0,
+   "observations identical": true
+  }
  }
 }

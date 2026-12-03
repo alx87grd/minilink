@@ -16,7 +16,9 @@ compared to the byte. ``check_env`` runs on each prototype environment.
    pendulum with a narrow ``X``;
 5. today's two paths are one environment: ``Sys2Gym(sys, cost, x0=law)`` against today's
    ``from_problem(PlanningProblem(sys, cost=cost, x0=law), episode_length)``;
-6. ``SB3Controller`` on a duck-typed model: ports, bounds, labels and its output.
+6. ``SB3Controller`` on a duck-typed model: ports, bounds, labels and its output;
+7. today's ``from_problem`` against ``Sys2GymOnRollout``, the view written on the RL
+   environment's pure ``reset`` and ``step`` (four problems: infinite, two failures, finite).
 """
 
 import json
@@ -235,6 +237,42 @@ def case_sb3():
     record("6 SB3Controller", out)
 
 
+def case_on_rollout():
+    """7. ``from_problem`` today against the same view written on the RL environment's step."""
+    out = {}
+    plant, cost = swing_up()
+    narrow = BoxSet(np.array([-1.0, -3.0]), np.array([1.0, 3.0]))
+    problems = {
+        "swing-up, infinite": ml.PlanningProblem(
+            plant, cost=cost, horizon=np.inf, x0=ml.Uniform([-np.pi, -1.0], [np.pi, 1.0]), U=plant.input_box
+        ),
+        "failure, failure_cost=123": ml.PlanningProblem(
+            plant, cost=cost, horizon=np.inf, X=narrow, penalize_failure=True, failure_cost=123.0,
+            x0=ml.Uniform([-0.5, -0.5], [0.5, 0.5]), U=plant.input_box,
+        ),
+        "failure, failure_cost=None (the cost bound)": ml.PlanningProblem(
+            plant, cost=cost, horizon=np.inf, X=narrow, penalize_failure=True,
+            x0=ml.Uniform([-0.5, -0.5], [0.5, 0.5]), U=plant.input_box,
+        ),
+        "finite horizon with h": ml.PlanningProblem(
+            plant, cost=ml.QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1), S=5.0 * np.eye(2)),
+            horizon=2.0, x0=ml.Uniform([-0.5, -0.5], [0.5, 0.5]), U=plant.input_box,
+        ),
+    }
+    for label, problem in problems.items():
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            a = today.Sys2Gym.from_problem(problem, dt=0.05, episode_length=20.0, solver="euler", backend="numpy")
+            b = proto.Sys2GymOnRollout(problem, dt=0.05, episode_length=20.0, solver="euler")
+            ra, rb = rollout(a), rollout(b)
+        row = compare(ra, rb)
+        steps = [(x, y) for x, y in zip(ra, rb) if x[0] != "reset"]
+        row["max |r_today − r_rollout|"] = max(abs(x[1] - y[1]) for x, y in steps)
+        row["observations identical"] = all(x[0] == y[0] for x, y in zip(ra, rb))
+        out[label] = row
+    record("7 from_problem today vs the view on the RL environment's step", out)
+
+
 if __name__ == "__main__":
     case_swing_up()
     case_drone()
@@ -242,4 +280,5 @@ if __name__ == "__main__":
     case_failure_and_horizon()
     case_two_paths_today()
     case_sb3()
+    case_on_rollout()
     (HERE / "test_gym.json").write_text(json.dumps(RESULTS, indent=1, default=str))

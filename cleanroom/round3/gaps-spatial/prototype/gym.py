@@ -1,13 +1,13 @@
-"""The Gymnasium view of a planning problem, from scratch: one class, one episode rule.
+"""The Gymnasium view of a planning problem, from scratch: one class, then the same view on the RL environment's step.
 
 An environment step is the problem's step model at the period ``dt``, the action held::
 
     x_{k+1} = Φ(x_k, u_k)          (RK4 or Euler on the compiled plant, ``substeps`` per period)
     r_k     = −g(x_k, u_k, t_k) dt
 
-and the episode ends as the judge scores a run: leaving ``X`` is a failure (terminated,
-charged the failure cost), the end of a finite horizon is charged ``h`` (terminated),
-leaving the plant's state box or passing ``episode_length`` is a truncation. ``reset``
+and the episode ends as the RL environment ends it: leaving ``X`` is a failure
+(terminated, charged the failure cost), the end of a finite horizon is charged ``h``
+(terminated), leaving the plant's state box or passing ``episode_length`` is a truncation. ``reset``
 draws ``x0`` from the problem's start law with the environment's generator.
 
 ``Sys2Gym(sys, cost, x0=law)`` is the same environment on the problem
@@ -27,7 +27,7 @@ from minilink.planning.problems import PlanningProblem, require_cost
 
 
 class Sys2Gym(gym.Env):
-    """A planning problem as a ``gymnasium.Env``: ``reward = −g dt``, failures and horizon as the judge counts them."""
+    """A planning problem as a ``gymnasium.Env``: ``reward = −g dt``, failures and horizon as the RL environment counts them."""
 
     metadata = {"render_modes": ["human"]}
 
@@ -145,3 +145,37 @@ class SB3Controller(System):
         """``u = π(x)``; the ``x`` input port carries the plant state in ``u``."""
         action, _ = self.model.predict(np.asarray(u, dtype=np.float32), deterministic=True)
         return np.asarray(action, dtype=float).reshape(-1)
+
+
+###############################################################################
+# The same view on the RL environment's step: one owner of an episode's rules
+###############################################################################
+
+
+class Sys2GymOnRollout(gym.Env):
+    """``from_problem``'s environment as a stateful face of the RL environment's pure ``reset`` and ``step``."""
+
+    def __init__(self, problem, dt=0.05, episode_length=None, *, solver="rk4", substeps=1):
+        from minilink.planning.environment import RolloutEnvironment
+
+        self.env = RolloutEnvironment(
+            problem, dt=dt, episode_length=episode_length, solver=solver, substeps=substeps, backend="numpy"
+        )
+        self.sys = problem.sys
+        box_x, box_u = self.sys.state.box, self.sys.input_box.box
+        self.observation_space = spaces.Box(box_x.lower.astype(np.float32), box_x.upper.astype(np.float32))
+        self.action_space = spaces.Box(box_u.lower.astype(np.float32), box_u.upper.astype(np.float32))
+
+    def reset(self, seed=None, options=None):
+        super().reset(seed=seed)
+        self.x, self.t = np.asarray(self.env.reset(self.np_random), dtype=float), self.env.t0
+        return self.observe(), {"state": self.x}
+
+    def step(self, u):
+        u = np.clip(np.asarray(u, dtype=float).reshape(-1), self.action_space.low, self.action_space.high)
+        self.x, self.t, r, terminated, truncated = self.env.step(self.x, u, self.t, None)
+        self.x = np.asarray(self.x, dtype=float)
+        return self.observe(), float(r), bool(terminated), bool(truncated), {"state": self.x}
+
+    def observe(self):
+        return np.asarray(self.sys.h(self.x, self.sys.u_nominal, self.t), dtype=np.float32)
