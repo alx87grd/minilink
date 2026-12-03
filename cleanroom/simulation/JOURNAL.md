@@ -26,10 +26,24 @@
 - Opened the area's code (step 4): simulator, solvers, input coercion, time grid, solver
   warnings, reporting, static simulator, the realtime package.
 
+- Full rerun of the nine scripts on both sides: results.txt (the same numbers as above).
+- Step 4 to 6 worked out (comparison, spectrum, decisions); the write of report.md was
+  refused by the agent tool ("subagents return findings as text"), as for core-a and trajopt.
+  The report's content went into the agent's final message to the workflow. Its gist:
+  today 2 072 code lines (3 433 physical, count_lines.py), the prototype 416 (677); hard cut
+  about 430, middle about 680 (+59 moved to tests), light trim about 1 400 (estimates).
+  Twelve decisions for the maintainer, with the pick: 1 solver classes go (engine calls the
+  step model and solve_ivp); 2 presets scipy + scipy_stiff; 3 drop solver_warnings=; 4 drop
+  last_traj / last_solve_time_s / last_debug; 5 fold StaticSimulator into Simulator; 6 the
+  host clock runner to the tests; 7 drop auto-RK4 on JAX for long grids; 8 keep u(t) at RK4
+  stages; 9 a constant u as one adaptive solve; 10 the live sub-step is the automatic step;
+  11 live options: keep camera orbit, renderer=None, a duck-typed output=, drop sync,
+  max_steps, the ABCs; 12 a released key returns to the nominal input.
+
 ## Next
 
-- Write the comparison (comparison.md): every feature the prototype lacks, lines both sides,
-  who needs it. Then the spectrum and report.md.
+- Nothing: the area is done except report.md, which the tool refuses; a later step (the
+  synthesis, or the maintainer) can write it from the final message.
 
 ## Decisions taken during the run
 
