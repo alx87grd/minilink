@@ -1,0 +1,34 @@
+==============================================================================
+pendulum_compare_planner
+tolerance: LQR and value iteration: same scheme, K, P and the table to 1e-9, the simulated J of each to 1e-3 relative; RRT: another random search, so the verdict is the search reaching Xf and its plan's nominal J (scored on the problem, no simulation) within 25 %; the open-loop replays are printed, not judged
+  today: {"lqr_K": [[20.117081020536034, 9.511482800369098]], "vi_n_iterations": 1136, "rrt": "goal reached after 286 extensions (287 nodes), path cost 5.4; solved in 0.833 s", "rrt_reached": true, "nominal": {"LQR": [47.07686110900052, 0.0], "VI": [38.7621733737982, 1.0], "TrajOpt": [41.22126681869689, 0.0], "RRT": [51.875066886239836, 0.0], "TrajOpt_tracked": [38.02073539538434, 0.0]}, "monte_carlo": {"LQR": [47.07512485245706, 0.0], "VI": [39.12518035235255, 1.0], "TrajOpt": [73.48479836345058, 0.0], "RRT": [87.72284920495528, 0.019999999552965164], "TrajOpt_tracked": [38.084660452046116, 0.04999999701976776]}, "rrt_nominal": [51.8184405068081, false], "wall_s": 41.183458013001655}
+  proto: {"lqr_K": [[20.117081020536034, 9.511482800369098]], "vi_n_iterations": 1136, "rrt": "RRT: goal reached, 3213 nodes after 3579 iterations, path cost 50.1, 3.50 s", "rrt_reached": true, "nominal": {"LQR": [47.07870995012404, 0.0], "VI": [38.7621733737982, 1.0], "TrajOpt": [41.22126681869689, 0.0], "RRT": [69.06596754525107, 0.0], "TrajOpt_tracked": [38.02073539538435, 0.0]}, "monte_carlo": {"LQR": [47.077009058965565, 0.0], "VI": [39.125180352352544, 1.0], "TrajOpt": [73.48479836345058, 0.0], "RRT": [68.12471067769458, 0.0], "TrajOpt_tracked": [38.08466045204612, 0.05]}, "rrt_nominal": [49.7711890974725, true], "wall_s": 40.91595038500054}
+  J: max |today - proto| = 6.54e-13 (relative 1.31e-15), entries beyond 1e-9 relative: 0 of 10201
+    on the 5227 nodes feasible on both: max |difference| 6.54e-13, beyond 1e-9 relative: 0
+  P: max |today - proto| = 0 (relative 0), entries beyond 1e-9 relative: 0 of 4
+==============================================================================
+double_integrator_minimum_time
+tolerance: same scheme: J*(x0), the sweep counts and the Bellman residual to 1e-9
+  today: {"n_iterations": 100, "J_x0": 2.127493859873624, "max_residual_interior": 0.0006206814502052183, "t_arrival": 2.1, "wall_s": 9.36389073600003}
+  proto: {"n_iterations": 100, "J_x0": 2.127493859873625, "max_residual_interior": 0.0006206814502025537, "t_arrival": 2.1, "wall_s": 4.660527701998944}
+  J: max |today - proto| = 0.994 (relative 0.0994), entries beyond 1e-9 relative: 288 of 40401
+    on the 33459 nodes feasible on both: max |difference| 3.55e-15, beyond 1e-9 relative: 0
+  pi: max |today - proto| = 1 (relative 0.5), entries beyond 1e-9 relative: 6845 of 40401
+==============================================================================
+double_integrator_policy_evaluation
+tolerance: same scheme: J_pi and J* tables to 1e-9 on the feasible nodes
+  today: {"J_pi_x0": 7.787091387132993, "J_star_x0": 1.3183109472055154, "wall_s": 6.5331404539992946}
+  proto: {"J_pi_x0": 7.787091387132993, "J_star_x0": 1.3183109472055154, "wall_s": 7.187022297999647}
+  J_pi: max |today - proto| = 1.34 (relative 0.0626), entries beyond 1e-9 relative: 6142 of 40401
+    on the 33659 nodes feasible on both: max |difference| 1.6e-14, beyond 1e-9 relative: 0
+  J: max |today - proto| = 0.99 (relative 0.0495), entries beyond 1e-9 relative: 208 of 40401
+    on the 33753 nodes feasible on both: max |difference| 7.11e-15, beyond 1e-9 relative: 0
+==============================================================================
+pendulum_cost_to_go_approximation
+tolerance: same scheme: the table and the least-squares weights to 1e-9; the Riccati P exact
+  today: {"w_quadratic": [35.75100133630896, 7.244959365160858e-15, 1.4527328211697972e-16, 0.6785435902564825, 3.0385701006096837, 2.3743957036353747], "lqr_P": [[88.02328026957494, 39.34167335699477], [39.34167335699477, 17.853105804199945]], "wall_s": 67.66350970599888}
+  proto: {"w_quadratic": [35.75091876171175, 4.1363330102399464e-15, 8.483959107322388e-16, 0.6785433589317327, 3.0385583200910347, 2.374387173455506], "lqr_P": [[88.02328026957494, 39.34167335699477], [39.34167335699477, 17.853105804199945]], "wall_s": 55.96127010700002}
+  J: max |today - proto| = 0.86 (relative 0.0043), entries beyond 1e-9 relative: 14 of 40401
+    on the 34823 nodes feasible on both: max |difference| 1.14e-13, beyond 1e-9 relative: 0
+  J_hat: max |today - proto| = 0.000822 (relative 3.22e-06), entries beyond 1e-9 relative: 40401 of 40401
+    on the 40400 nodes feasible on both: max |difference| 0.000822, beyond 1e-9 relative: 40400

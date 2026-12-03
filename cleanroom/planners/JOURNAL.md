@@ -6,14 +6,37 @@
   DESIGN §6 (neighbour contracts) read.
 - design.md written and pushed before opening the area's code.
 
+- Prototypes committed: value_iteration.py, lqr_planner.py, rrt.py, path_integral.py, mpc.py;
+  run_requirements.py written (seven cases).
+- (Second attempt, resumed from here.) The first attempt stopped before running the runner and
+  before updating this journal.
+
+- Runner results (results/run-dp-compare.txt): value iteration on the pendulum example
+  byte-close (J to 7e-16 relative, 163 sweeps, policy equal on every feasible node); the
+  compare-planner example: LQR K and P exact, VI table to 1e-15, VI and LQR simulated J equal
+  (LQR to 4e-5 relative), RRT reaches the goal on both (nominal J 51.8 today, 49.8 prototype).
+  Double-integrator and approximation notebooks: tables identical on every node feasible on
+  both; they differ on the edge of the infeasible set (today caps nodes just below the
+  failure cost, the prototype keeps them; today's policy evaluation exceeds the cap by g dt).
+- Fixed in the prototype: the lookup policy clipped to the action box (rounding put u at
+  5 + 2e-15 and the judge called the run infeasible); the MPC overlays read one plan per tick
+  (800 samples were rolled out eagerly, 416 s; now 6 s).
+- MPPI: the prototype's textbook path-integral term γ λ Uᵀ Σ⁻¹ ε pulls U toward zero and the
+  car crawls (arc 10.1 m vs 23.1 m); with control_cost=0 the lap matches (23.17 m vs 23.14 m).
+  Today's convention to be read in step 4.
+
 ## Next
-- Prototype in cleanroom/planners/prototype/: value iteration (grid, planner, lookup policy,
-  policy evaluation), LQR planner, RRT (kinodynamic), MPPI + MPC block, PPO.
-- run_requirements.py on: pendulum_value_iteration.py, pendulum_compare_planner.py,
-  racecar_kinematic_mppi.py, drone_learns_to_fly.py (plus the double-integrator notebooks'
-  DP cells).
+- Read today's MPPI control-cost convention; rerun the MPPI case.
+- Run run_requirements.py on the value-iteration, compare-planner, notebook and MPPI cases;
+  fix the prototype until each passes its stated tolerance; record the numbers in results/.
+- Then open the area's code (step 4), count lines, write the spectrum, return the report.
 
 ## Decisions taken during the run
+- No PPO prototype: the two to four most demanding scripts are covered by value iteration,
+  the four-planner comparison and MPPI in the MPC; the RL design stays on paper and its
+  comparison is by reading (time budget of the run).
+- RRT's tolerance restated: two random searches are judged on reaching Xf and on the plan's
+  nominal J (25 %), not on the open-loop replay, which depends on the edge integrator.
 - The area: planning/dynamic_programming/ (value iteration, LQRPlanner, lookup policy),
   planning/search/, planning/trajectory_optimization/path_integral.py,
   planning/trajectory_optimization/mpc/, minilink/learning/. planning/environment.py

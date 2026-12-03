@@ -1,0 +1,5 @@
+==============================================================================
+racecar_kinematic_mppi
+tolerance: a sampled method with another random stream: the lap's arc length, its least corridor and obstacle margins and its running cost within 10 % (both laps clean)
+  today: {"arc_length": 23.1425138489308, "least_corridor_margin": 0.16809398950127308, "least_clearance": 0.20455813493441297, "x_end": [-1.8030443317454585, 2.120360715797474, 9.882941616749548], "wall_s": 34.19704774599995}
+  proto: {"arc_length": 10.09808777417457, "least_corridor_margin": 0.00327085634479507, "least_clearance": 0.3968794337230359, "x_end": [-3.501383535199275, -0.9961512395801486, 4.832060218918909], "wall_s": 450.0968535739994}

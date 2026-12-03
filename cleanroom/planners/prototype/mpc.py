@@ -211,12 +211,16 @@ def plant_run(traj, loop):
 
 
 def plan_ticks(traj, n_z):
-    """The plan solved at each tick: the memory's state one tick later (the memory is the controller's first state)."""
-    return [
-        (k, traj.x[:n_z, k + 1])
-        for k in range(traj.t.size - 1)
-        if np.all(np.isfinite(traj.x[:n_z, k + 1]))
-    ]
+    """The plan solved at each tick: the memory's state one sample later (the memory is the controller's first state), kept where it changes."""
+    ticks = []
+    for k in range(traj.t.size - 1):
+        z = traj.x[:n_z, k + 1]
+        if not np.all(np.isfinite(z)):
+            continue
+        if ticks and np.array_equal(z, ticks[-1][1]):
+            continue
+        ticks.append((k, z))
+    return ticks
 
 
 def measurement_of(loop, run, k):

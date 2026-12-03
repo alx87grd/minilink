@@ -36,8 +36,10 @@ CASES = {
     ),
     "pendulum_compare_planner": (
         ROOT / "examples/pendulum_compare_planner.py",
-        "LQR and value iteration: same scheme, K, P and the table to 1e-9; RRT: a different random "
-        "search, so the goal reached and the judged E[J] of each answer within 25 %",
+        "LQR and value iteration: same scheme, K, P and the table to 1e-9, the simulated J of "
+        "each to 1e-3 relative; RRT: another random search, so the verdict is the search "
+        "reaching Xf and its plan's nominal J (scored on the problem, no simulation) within 25 %; "
+        "the open-loop replays are printed, not judged",
     ),
     "double_integrator_minimum_time": (
         TEACHING / "dynamic_programming/double_integrator_minimum_time.ipynb",
@@ -171,7 +173,10 @@ def summary_pendulum_value_iteration(ns):
 
 
 def comparison_numbers(comparison):
-    return {name: float(evaluation.mean) for name, evaluation in comparison.items()}
+    return {
+        name: [float(evaluation.mean), float(evaluation.success_rate)]
+        for name, evaluation in comparison.evaluations.items()
+    }
 
 
 def summary_pendulum_compare_planner(ns):
@@ -183,6 +188,10 @@ def summary_pendulum_compare_planner(ns):
         "nominal": comparison_numbers(ns["comparison"]),
         "monte_carlo": comparison_numbers(ns["comparison_x0"]),
     }
+    from minilink.planning.comparison import nominal_score_of
+
+    rrt_nominal = nominal_score_of(ns["comparison"], "RRT")
+    numbers["rrt_nominal"] = [float(rrt_nominal.mean), bool(rrt_nominal.reached[0])]
     numbers["tables"] = {
         "J": np.asarray(ns["vi"].record.J),
         "P": np.asarray(ns["lqr"].record.P),

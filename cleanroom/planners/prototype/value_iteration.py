@@ -390,6 +390,8 @@ class LookupPolicy(System):
             grid.field(grid.actions[pi, j]) for j in range(grid.actions.shape[1])
         ]
         m = grid.actions.shape[1]
+        self.u_lower = grid.actions.min(axis=0)
+        self.u_upper = grid.actions.max(axis=0)
         self.add_input_port("x", dim=grid.n)
         self.add_output_port("u", dim=m, function=self.ctl, dependencies="all")
 
@@ -397,7 +399,8 @@ class LookupPolicy(System):
         u_pi = np.array(
             [np.asarray(field.value(u)).reshape(()) for field in self.fields]
         )
-        return u_pi
+        # The weights sum to one up to rounding: keep π(x) in the action box
+        return np.clip(u_pi, self.u_lower, self.u_upper)
 
 
 ###############################################################################

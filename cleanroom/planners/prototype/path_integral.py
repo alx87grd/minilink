@@ -108,6 +108,7 @@ class MPPIFace:
         self.u_lower = jnp.asarray(box.lower)
         self.u_upper = jnp.asarray(box.upper)
         self.passes = jax.jit(self.passes_of)
+        self.rollout_jit = jax.jit(self.rollout)
         self.n_solves = 0
 
     @property
@@ -176,7 +177,7 @@ class MPPIFace:
         params = self.params if params is None else params
         x0 = params["x0"] if x0 is None else x0
         U = np.asarray(z[:-1]).reshape(self.N, self.m)
-        xs, _ = self.rollout(np.asarray(x0, dtype=float), U, float(z[-1]))
+        xs, _ = self.rollout_jit(np.asarray(x0, dtype=float), U, float(z[-1]))
         t = z[-1] + self.dt * np.arange(self.N + 1)
         u = np.concatenate([U, U[-1:]]).T
         return Trajectory(t, np.asarray(xs).T, u)
