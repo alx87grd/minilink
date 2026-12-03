@@ -1,0 +1,4 @@
+1. pendulum, matplotlib: render (675, 900, 4) vs one-sample animate (675, 900, 4); identical pixels: False; pixels that differ: 1218, rows (18, 37) of 675; titles: 'Time = 0.00 s' / 'Time = 0.00 s'
+2. trawl rig, Meshcat: render 1111 commands, one-sample animate 1111; same commands: True
+3. prototype, pendulum, matplotlib: drew Figure (no camera)
+3. prototype, trawl rig, meshcat: drew Figure (the camera keyword is accepted and ignored)

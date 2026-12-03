@@ -1,0 +1,2 @@
+rotating_cartpole: today '3d' axes, 92 frames; prototype 'rectilinear' axes, 92 frames
+three_link_arm: today '3d' axes, 92 frames; prototype 'rectilinear' axes, 92 frames

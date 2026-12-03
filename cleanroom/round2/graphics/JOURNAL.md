@@ -24,8 +24,18 @@ Batch: cleanroom/SYNTHESIS.md §5.4 "Graphics", items 1 to 11 (round-1 area grap
   animation commit (1f8aac300, 2026-03-05), before Meshcat (2026-03-25); catalog RotatingCartPole
   __main__ calls animate(is_3d=True) on matplotlib.
 
+- Item 11 (render): built 2026-03-05 (402479cef, "basic animation shortcut"), pyro's show(q).
+  test_render_one_frame.py: a one-sample animate draws the same Meshcat commands as render on
+  jaxnet's rig (1111/1111) and the same matplotlib pixels but the title row; the prototype draws
+  a one-sample run but ignores camera=. Verdict: amended (keep the verb as a facade over a
+  one-sample animate; Animator.render_frame goes).
+- Item 6 (3-D matplotlib): test_3d_matplotlib.py: today's default 3-D view of the rotating
+  cart-pole and the three-link arm looks straight down (top view, depth invisible), the prototype's
+  flat view shows the same plane; out_3d/*.png. Drop confirmed; the catalog __main__ moves to
+  Meshcat; pyro's 3-D ports go to Meshcat.
+
 ## Next
-- render / one-frame animate test; 3-D matplotlib RotatingCartPole; live plot timing; history of
-  FigureSpec, Plotly animation, diagrams, overlays, shapes.
+- Live plot timing; history of FigureSpec, Plotly animation, diagrams, overlays, shapes,
+  layered frames.
 
 ## Decisions taken during the run
