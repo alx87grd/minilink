@@ -1,0 +1,59 @@
+figure                                                         source                               stated     unit    phys    code files  diff
+library, files                                                 R1 §1                                   290    files   82685   49086   284  -6
+library                                                        R1 §1                                 84663 physical   82685   49086   284  -1978
+library                                                        R1 §1, R2 §4                          50401     code   82685   49086   284  -1315
+core area                                                      R1 §2.1                               11219     code   20524   11219    62  +0
+simulation area                                                R1 §2.1                                2072     code    3433    2072    19  +0
+trajopt area (planning problem, judge, trajopt, optimizer)     R1 §2.1                                7665     code   12837    7665    33  +0
+other planners area                                            R1 §2.1                                6079     code   10666    6079    37  +0
+control and analysis area                                      R1 §2.1                                4217     code    7544    4217    23  +0
+graphics machinery (skins apart)                               R1 §2.1                                7306     code   11119    7306    46  +0
+catalog plants                                                 R1 §1                                  6369     code   10254    6458    35  +89
+catalog skins                                                  R1 §1                                  1934     code    2749    1800     6  -134
+planning/spatial                                               R1 §1, §2.3                             999     code    1656     999     9  +0
+experimental                                                   R1 §1, §2.3                            1704     code     572     433     5  -1271
+interfaces                                                     R1 §2.3                                 221     code     456     221     2  +0
+estimation                                                     R1 §2.3                                 206     code     375     206     3  +0
+package __init__ files and catalog index                       R1 totals.py                            410     code     500     411     4  +1
+interfaces + estimation + inits                                R1 §1                                   837     code    1331     838     9  +1
+core A prototype, all (spine 882 + adopt.py 87)                R1 §2.1, §6.3; check-1                  969     code    1441     969     9  +0
+core A harness adopt.py                                        check-1                                  87     code     129      87     1  +0
+core B prototype, all                                          check-1                                1039     code    1571    1039    10  +0
+simulation prototype                                           R1 §2.1, §6.3                           416     code     677     416     3  +0
+trajopt prototype                                              R1 §2.1, §6.1                           771     code    1122     771     5  +0
+planners prototype                                             R1 §6.3                                 986     code    1393     986     5  +0
+control prototype (with __init__)                              R1 §2.1, §6.3                           796     code    1227     796     6  +0
+graphics prototype (minigfx)                                   R1 §2.1, §6.1                           709     code    1067     709    15  +0
+trajectory-optimization files (7 + initial_guess)              R1 §2.1 (1,957)                        1957     code    3068    1957     9  +0
+compile (evaluators and plans)                                 R1 §5.2 d1, R2 §5.2 d1                 2438     code    3996    2438    12  +0
+FigureSpec and its two renderers                               R1 §2.2                                 825     code    1197     825     4  +0
+Plotly animation renderer                                      R1 §2.2, R2 Graphics 2                  633     code     741     633     1  +0
+layered matplotlib frames                                      R1 §5.4 G5, R2 Graphics 5               237     code     375     237     1  +0
+graphics signals/                                              R1 §6.1                                 629     code     960     629     5  +0
+solver classes (SolverBackend and three subclasses)            R1 §5.4 S1, R2 Sim 1                    338     code     574     338     5  +0
+approximation.py                                               R1 §5.4 P3                              199 physical     199     101     1  +0
+approximation.py                                               R2 P3 (−≈110)                           110     code     199     101     1  -9
+rollout environment                                            R1 §5.3 rule 5                          254     code     464     254     1  +0
+control/stochastic.py                                          R1 §5.3 rule 4                          136     code     259     136     1  +0
+sensitivity functions module                                   R1 §5.4 C9                              139     code     261     139     1  +0
+VI loop and JAX engines: dp_jax.py + the JAX build + backward_step_loop R1 §2.2 (≈660 physical)                 660 physical     645     401     3  -15
+math objects (sets, costs, fields, distributions, shaping, kinematics, geometry/) R1 §6.4 (≈2,138)                       2138     code    4143    2138     9  +0
+params.py                                                      R2 core 4b                              510     code     960     510     1  +0
+facades                                                        R2 core 7                              1082     code    1861    1082     5  +0
+linear classes (state_space.py)                                R2 core 6                               361     code     615     361     1  +0
+GeneralizedMechanicalSystem                                    R2 core 10                              115     code     231     115     1  +0
+NativeSampledSystem                                            R2 core 3f                               72     code     122      72     1  +0
+planner compile face (compiled.py)                             R2 trajopt 1                            244     code     421     244     1  +0
+multiple_shooting.py                                           R2 trajopt 2                            110     code     165     110     1  +0
+step problem (step_problems + step_model)                      R2 trajopt 6                            630     code    1090     630     2  +0
+LiveSearchPlot (search/live_plot.py)                           R2 P4 (132-line class)                  132 physical     132      59     1  +0
+trajopt live_plot.py                                           R1 §5.4 T9 (48)                          48     code      84      48     1  +0
+IntegralImpedance                                              R2 C6                                    62     code     106      62     1  +0
+JointImpedance                                                 R2 §7                                    55     code      79      55     1  +0
+StaticSimulator module                                         R2 Sim 5                               None     code     164     100     1  
+finite-horizon law per stage (today)                           R1 §5.4 P2, R2 P2 (≈130 physical)       130 physical  (located by hand, see report)
+JAX VI engine: dp_jax.py + StateSpaceGrid's three JAX build methods R2 P1b (≈584 physical)                  584 physical     583     371     2  -1
+VI loop engine: DynamicProgrammingPlanner.backward_step_loop   R1 §2.2 (part of ≈660)                 None physical      62      30     1  
+host clock runner (clock_runner.py)                            R2 Sim 6 (59)                            59     code     105      59     1  +0
+Meshcat pipelined window (PipelinedWindow + pipelined)         R2 §3 44 (48)                            48     code      76      48     1  +0
+poles                                                          R2 C13 (15)                              15     code      35      15     1  +0

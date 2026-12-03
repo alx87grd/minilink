@@ -1,0 +1,41 @@
+# pendulum_classical_control: 5.9 s
+# cartpole_dynamic_controller: 11.9 s
+# pendulum_pid_autotuning: 7.4 s
+racecar wall time [s]: today 9.98, prototype 10.01
+# racecar_kinematic_mppi: 20.0 s
+# ode_simulation: 0.5 s
+pendulum_classical_control   equilibrium x_eq                             identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   linearization A                              identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   linearization B                              identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   H numerator                                  identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   H denominator                                identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   loop gain L poles                            identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 1e-12
+pendulum_classical_control   closed loop CL poles                         within    max_abs 2.665e-15  max_rel 3.713e-16  rtol 1e-09
+pendulum_classical_control   margins(L) (gm, pm, w_pc, w_gc)              within    max_abs 8.882e-16  max_rel 2.871e-17  rtol 1e-09
+pendulum_classical_control   CL unit-step response y(t)                   within    max_abs 8.882e-16  max_rel 6.927e-16  rtol 1e-09
+pendulum_classical_control   LQR loop: x(t), 6 s, default solver          identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   saturated loop: x(t)                         identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_classical_control   saturated loop: A at x_eq                    identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  linearize(eps=0.01) A, B, C, D               identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  linearize A, central differences at eps=0.01 within    max_abs 5.755e-04  max_rel 2.667e-05  rtol 1e-04
+cartpole_dynamic_controller  solver chosen (rk4=1)                        identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  loop x(t), today's noise blocks              identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  controller:u, today's noise blocks           identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  controller:z, today's noise blocks           identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  plant:y, today's noise blocks                identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+cartpole_dynamic_controller  measurement noise std, prototype's noise     within    max_abs 8.603e-04  max_rel 2.703e-02  rtol 1e-01
+cartpole_dynamic_controller  angle error std after 5 s, mean of 8 seeds   within    max_abs 9.037e-04  max_rel 1.015e-01  rtol 1e-01
+pendulum_pid_autotuning      plant df/dparams (m, l, I, gravity, d)       identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_pid_autotuning      loop states x(t_k), controller then plant    identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+pendulum_pid_autotuning      J at the start gains                         identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 1e-12
+pendulum_pid_autotuning      dJ/d(Kp, Ki, Kd), jax.grad                   within    max_abs 1.110e-16  max_rel 1.756e-16  rtol 1e-10
+pendulum_pid_autotuning      J at today's tuned gains                     identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 1e-12
+racecar_kinematic_mppi       time grid                                    identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+racecar_kinematic_mppi       inner loop x(t): car (9) and speed PI (1)    identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+racecar_kinematic_mppi       MPC command held on the inner loop u(t)      identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+racecar_kinematic_mppi       final car pose (x, y, heading)               identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+racecar_kinematic_mppi       wall time of the run [s] (one run each)      within    max_abs 3.235e-02  max_rel 3.243e-03  rtol 1e+00
+ode_simulation               open loop x(t), 30 s                         identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+ode_simulation               ref >> ctl @ plant: x(t), 10 s               identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+ode_simulation               ref >> ctl @ plant: inputs, outputs (r, y)   identical max_abs 0.000e+00  max_rel 0.000e+00  rtol 0e+00
+exit 0

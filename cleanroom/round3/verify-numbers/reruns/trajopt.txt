@@ -1,0 +1,54 @@
+
+=== cartpole_swingup_trajopt ===  tolerance: converged J within 1e-5 relative (the same trapezoidal scheme); at the script's 100 iterations J within 10 % (both stop unconverged); closed-loop x(8 s) within 0.05 rad of the upright
+              J (maxiter 500, converged)  prototype                          9.97347   today                          9.97349
+                   success (maxiter 500)  prototype                             True   today                             True
+                                       J  prototype                          11.5547   today                          12.1978
+                                 success  prototype                            False   today                            False
+                            n_iterations  prototype                              100   today                              100
+                              max defect  prototype                        0.0027421   today                       0.00157747
+                       x(tf) of the plan  prototype    [0.     3.1416 0.     0.    ]   today    [0.     3.1416 0.     0.    ]
+                      closed loop x(8 s)  prototype [ 0.9154  3.1486  0.092  -0.0028]   today [ 0.8801  3.1488  0.0902 -0.0032]
+                           wall time [s]  prototype                          4.07138   today                          12.2182
+
+=== pendulum_pid_autotuning ===  tolerance: byte-identical expected where both integrate the cost beside the state (the same core rollout); the rectangle-rule row (the first design) within 1e-3 relative
+                                J before  prototype                          1.32773   today                          1.32773
+J before, the rectangle rule (design.md)  prototype                          1.32777   today                             None
+                  dJ/dKp, dJ/dKi, dJ/dKd  prototype        [-0.2536 -0.6322 -0.0239]   today        [-0.2536 -0.6322 -0.0239]
+                        tuned Kp, Ki, Kd  prototype        [ 0.0234 12.2361  2.4672]   today        [ 0.0234 12.2361  2.4672]
+                                 J tuned  prototype                         0.147099   today                         0.147099
+                 optimizer wall time [s]  prototype                          1.74834   today                          1.44911
+
+=== pendulum_compare_planner ===  tolerance: the same controller scored by both judges within 1e-6 relative where both integrate the cost beside the state on the same step; the rectangle rows (the first design) within 5 %; MC means within 3 σ/√K
+                          TrajOpt plan J  prototype                          38.2962   today                          38.2962
+nominal LQR J, rectangle rule at 0.01 s (design.md)  prototype                           49.155   today                             None
+nominal VI J, rectangle rule at 0.01 s (design.md)  prototype                          38.8245   today                             None
+nominal RRT J, rectangle rule at 0.01 s (design.md)  prototype                          52.0249   today                             None
+nominal TrajOpt J, rectangle rule at 0.01 s (design.md)  prototype                          42.1906   today                             None
+nominal TrajOpt_tracked J, rectangle rule at 0.01 s (design.md)  prototype                          38.0835   today                             None
+                        nominal LQR E[J]  prototype                          47.0769   today                          47.0769
+                nominal LQR success rate  prototype                                0   today                                0
+                         nominal VI E[J]  prototype                          38.7622   today                          38.7622
+                 nominal VI success rate  prototype                                1   today                                1
+                        nominal RRT E[J]  prototype                          53.4633   today                          51.8751
+                nominal RRT success rate  prototype                                0   today                                0
+                    nominal TrajOpt E[J]  prototype                          42.1794   today                          41.2213
+            nominal TrajOpt success rate  prototype                                0   today                                0
+            nominal TrajOpt_tracked E[J]  prototype                          38.0207   today                          38.0207
+    nominal TrajOpt_tracked success rate  prototype                                0   today                                0
+             nominal judge wall time [s]  prototype                           4.1082   today                          3.93234
+                     100 starts LQR E[J]  prototype                           46.387   today                          47.0751
+             100 starts LQR success rate  prototype                                0   today                                0
+                      100 starts VI E[J]  prototype                          39.0129   today                          39.1252
+              100 starts VI success rate  prototype                                1   today                                1
+                     100 starts RRT E[J]  prototype                          88.7018   today                          87.7228
+             100 starts RRT success rate  prototype                             0.01   today                             0.02
+                 100 starts TrajOpt E[J]  prototype                          83.3691   today                          73.4848
+         100 starts TrajOpt success rate  prototype                                0   today                                0
+         100 starts TrajOpt_tracked E[J]  prototype                          38.1549   today                          38.0847
+ 100 starts TrajOpt_tracked success rate  prototype                             0.06   today                             0.05
+          100 starts judge wall time [s]  prototype                          8.21434   today                          6.13646
+    100 starts LQR E[J] on today's draws  prototype                          47.0751   today                          47.0751
+     100 starts VI E[J] on today's draws  prototype                          39.1252   today                          39.1252
+    100 starts RRT E[J] on today's draws  prototype                          88.4587   today                          87.7228
+100 starts TrajOpt E[J] on today's draws  prototype                          73.6475   today                          73.4848
+100 starts TrajOpt_tracked E[J] on today's draws  prototype                          38.0846   today                          38.0847

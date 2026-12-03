@@ -1,0 +1,14 @@
+cartpole_lqg                       today      ok 1 runs captured in 8.2 s
+cartpole_lqg                       prototype  ok 1 runs captured in 8.1 s
+robot_arm_impedance                today      ok 1 runs captured in 22.0 s
+robot_arm_impedance                prototype  ok 1 runs captured in 21.2 s
+double_integrator_minimum_time     today      ok 1 runs captured in 9.2 s
+double_integrator_minimum_time     prototype  ok 1 runs captured in 9.1 s
+drone_ppo_open_loop                today      ok 2 runs captured in 15.1 s
+drone_ppo_open_loop                prototype  ok 2 runs captured in 14.1 s
+formula_car_3d_sampled_input       today      ok 1 runs captured in 3.5 s
+formula_car_3d_sampled_input       prototype  ok 1 runs captured in 3.8 s
+game_cartpole                      today      ok 1 runs captured in 3.1 s
+game_cartpole                      prototype  ok 1 runs captured in 2.6 s
+game_udes_racecar                  today      ok 1 runs captured in 6.6 s
+game_udes_racecar                  prototype  ok 1 runs captured in 3.7 s
