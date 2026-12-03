@@ -33,7 +33,6 @@ tests/
   run/                   ← human IDE launchers (click Run)
   demo_checks/           ← catalog + demo check scripts
   unittest/              ← contract tests (pytest)
-  experimental/          ← the experimental tier's tests (nightly only, off the merge gate)
   fixtures/              ← graphics/regression fixtures
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
@@ -96,7 +95,7 @@ pull requests to the branches its `on:` block lists (`main` and `dev` among them
 | Job | Steps |
 | --- | --- |
 | **`test`** | py 3.12, the Basic tier: ruff, the `nbstripout` hook over every notebook (committed notebooks carry no outputs and no volatile metadata), `pytest -n auto` with a coverage report (no gate; JAX tests and demos skip; the slow tests deselected), then the demo-check bridge on its own (catalog and graphics; the flagship demos are slow) |
-| **`regression`** | py 3.12 with the full optional stack: `pytest -n auto` (the JAX tests included; the slow tests and the experimental tier's tests are nightly only), the demo-check bridge with `--runslow` (the **flagship demos**, JAX ones included), the regression gates (CI flags above) |
+| **`regression`** | py 3.12 with the full optional stack: `pytest -n auto` (the JAX tests included; the slow tests are nightly only), the demo-check bridge with `--runslow` (the **flagship demos**, JAX ones included), the regression gates (CI flags above) |
 | **`notebooks`** | **notebook smoke** with the full stack, three notebooks at once (`run_notebook_checks.py --jobs 3`) |
 | **`docs`** | the Sphinx build, warnings as errors (`docs.yml` deploys it from `main`) |
 | **`packaging`** | `python -m build` + wheel/sdist check (no `experimental/`) + `twine check` + install the wheel and `import minilink` |

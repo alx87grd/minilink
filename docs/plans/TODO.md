@@ -341,8 +341,8 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   bounds and declare `τ = L / (v_max tan δ_max)`, so their loops leave the 1 ms default (1000
   substeps a 0.1 s MPC period today). Done when the car family's automatic step reads its
   declared `τ` and the moved numbers sit in a ledger.
-- [ ] **The experimental tier, untested** (K9): its scripts sit in the top-level
-  `experimental/`, off the merge gate. Left: the
+- [ ] **The experimental tier, untested** (K9): what is left of it is
+  `minilink/experimental/c_export/`, off the merge gate. Left: the
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
   under `minilink/experimental/` but `c_export`'s flagship smoke (the JAX regression job), and
   `pip wheel` ships nothing under it.
