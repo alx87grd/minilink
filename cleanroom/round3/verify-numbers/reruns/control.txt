@@ -142,3 +142,35 @@
   ok       CL step y(t), tf=30                          rel err  4.33e-14  tol 1e-09
            today     [0.       0.057222 0.126869 ... 0.935824 0.937148 0.939117]
            prototype [0.       0.057222 0.126869 ... 0.935824 0.937148 0.939117]
+
+## gro860_cartpole_lqr  (today 3.3 s, prototype 8.9 s)
+  ok       A, B                                         rel err  0.00e+00  tol 1e-06
+           today     [0. 0. 1. ... 0. 0. 2.]
+           prototype [0. 0. 1. ... 0. 0. 2.]
+  ok       K infinite                                   rel err  0.00e+00  tol 1e-06
+           today     [-1.       30.614977 -2.245348  6.723118]
+           prototype [-1.       30.614977 -2.245348  6.723118]
+  ok       K finite at t = 0, 5                         rel err  9.33e-15  tol 1e-04
+           today     [-0.999999 30.614969 -2.245345  6.723116 -0.996179 30.592231 -2.239134  6.718018]
+           prototype [-0.999999 30.614969 -2.245345  6.723116 -0.996179 30.592231 -2.239134  6.718018]
+  ok       J infinite, finite at three starts           rel err  4.53e-15  tol 1e-04
+           today     [  8.42101    8.421009  42.343932  42.343926 269.24429  269.244176]
+           prototype [  8.42101    8.421009  42.343932  42.343926 269.24429  269.244176]
+  ok       K along the plan at t = 0, T/2               rel err  0.00e+00  tol 1e-04
+           today     [ 1.049438 -2.218398  2.017523 -0.741004 -0.998947 30.734918 -2.24145   6.730468]
+           prototype [ 1.049438 -2.218398  2.017523 -0.741004 -0.998947 30.734918 -2.24145   6.730468]
+  ok       tracking loop x(8)                           rel err  0.00e+00  tol 1e-04
+           today     [ 0.880148  3.14877   0.090215 -0.003215]
+           prototype [ 0.880148  3.14877   0.090215 -0.003215]
+
+## pendulum_pid_autotuning  (today 2.5 s, prototype 1.8 s)
+  ok       df/dp (every leaf)                           rel err  0.00e+00  tol 1e-06
+           today     [ 0. -0.  0. ... -0.  0. -0.]
+           prototype [ 0. -0.  0. ... -0.  0. -0.]
+  ok       J at the start gains                         rel err  0.00e+00  tol 1e-09
+           today     [1.327729]
+           prototype [1.327729]
+  ok       dJ/d(Kp, Ki, Kd)                             rel err  0.00e+00  tol 1e-09
+           today     [-0.253565 -0.632247 -0.023906]
+           prototype [-0.253565 -0.632247 -0.023906]
+exit 0

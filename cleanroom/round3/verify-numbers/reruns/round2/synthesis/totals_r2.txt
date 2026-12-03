@@ -1,0 +1,26 @@
+hard    core          2,293 -   3,343   round 1: (2070, 3170)
+hard    simulation      446 -     446   round 1: (430, 430)
+hard    trajopt       1,960 -   1,960   round 1: (1880, 1880)
+hard    planners      1,415 -   1,415   round 1: (1390, 1390)
+hard    control       1,200 -   1,200   round 1: (1150, 1150)
+hard    graphics      1,350 -   1,350   round 1: (1350, 1350)
+hard    six areas     8,664 -   9,714   round 1: None
+hard    library      20,507 -  21,557   round 1: None
+middle  core          4,333 -   4,893   round 1: (2950, 4500)
+middle  simulation      666 -     666   round 1: (680, 680)
+middle  trajopt       2,640 -   2,640   round 1: (2480, 2480)
+middle  planners      2,576 -   2,576   round 1: (2380, 2380)
+middle  control       2,060 -   2,060   round 1: (1900, 1900)
+middle  graphics      2,010 -   2,010   round 1: (1750, 1750)
+middle  six areas    14,285 -  14,845   round 1: None
+middle  library      26,128 -  26,688   round 1: None
+light   core          7,000 -   8,000   round 1: (7000, 8000)
+light   simulation    1,400 -   1,400   round 1: (1400, 1400)
+light   trajopt       5,820 -   5,820   round 1: (5820, 5820)
+light   planners      5,370 -   5,370   round 1: (5370, 5370)
+light   control       3,860 -   3,860   round 1: (3860, 3860)
+light   graphics      6,500 -   6,500   round 1: (6500, 6500)
+light   six areas    29,950 -  30,950   round 1: None
+light   library      41,793 -  42,793   round 1: None
+conditional, middle: {'tabular learning, on a yes to the demo': 250, 'SAC, if the website keeps it': 260}
+exit 0 (0 s)

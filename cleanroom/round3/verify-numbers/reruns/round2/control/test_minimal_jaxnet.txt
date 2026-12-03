@@ -1,0 +1,11 @@
+states: 276
+/home/user/cleanroom-wt/r3-verify-numbers/cleanroom/control/prototype/analysis.py:88: RuntimeWarning: invalid value encountered in matmul
+  (c @ np.linalg.matrix_power(A, k) @ b)[0, 0] for k in range(n)
+/usr/local/lib/python3.13/site-packages/numpy/linalg/_linalg.py:3398: RuntimeWarning: overflow encountered in matmul
+  return _core_matmul(x1, x2)
+/usr/local/lib/python3.13/site-packages/numpy/linalg/_linalg.py:3398: RuntimeWarning: invalid value encountered in matmul
+  return _core_matmul(x1, x2)
+round-1 prototype (pairs cancelled by distance): 147 poles, 138 zeros, poles within 3 rad/s 19, 2.04 s
+minimal=False: 276 poles (45 within 3 rad/s), 267 zeros, RHP zeros within 3 rad/s [2.19e+00+0.j 1.00e-03+0.j 0.00e+00+0.j], gain -1.417e+14, 0.39 s, warnings: []
+minimal=True: LinAlgError: SVD did not converge
+exit 0 (40 s)

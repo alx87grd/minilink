@@ -1,0 +1,13 @@
+1. pendulum, matplotlib: render (675, 900, 4) vs one-sample animate (675, 900, 4); identical pixels: False; pixels that differ: 1218, rows (18, 37) of 675; titles: 'Time = 0.00 s' / 'Time = 0.00 s'
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7000/static/
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7001/static/
+2. trawl rig, Meshcat: render 1111 commands, one-sample animate 1111; same commands: True
+3. prototype, pendulum, matplotlib: drew Figure (no camera)
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7002/static/
+3. prototype, trawl rig, meshcat: drew Figure (the camera keyword is accepted and ignored)
+/usr/local/lib/python3.13/site-packages/matplotlib/animation.py:920: UserWarning: Animation was deleted without rendering anything. This is most likely not intended. To prevent deletion, assign the Animation to a variable, e.g. `anim`, that exists until you output the Animation using `plt.show()` or `anim.save()`.
+  warnings.warn(
+exit 0 (3 s)

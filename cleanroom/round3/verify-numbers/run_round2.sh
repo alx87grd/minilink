@@ -70,6 +70,22 @@ if [[ -z "$WANTED" || " $WANTED " == *" graphics "* ]]; then
     run graphics test_nested_diagram 1800 "$ROOT:$J" python "$MIRROR/cleanroom/round2/graphics/test_nested_diagram.py"
     run graphics test_render_one_frame 1800 "$ROOT:$J" python $R2/graphics/test_render_one_frame.py
 fi
+if [[ -z "$WANTED" || " $WANTED " == *" planners "* ]]; then
+    # One cold process each, in round 2's order (results/*.txt); vi_engines once a side, not twice
+    run planners finite_horizon 1800 "$ROOT" python $R2/planners/finite_horizon.py
+    run planners rrt_nearest-brute_force 1800 "$ROOT" python $R2/planners/rrt_nearest.py brute_force 3000
+    run planners rrt_nearest-kd_tree 1800 "$ROOT" python $R2/planners/rrt_nearest.py kd_tree 3000
+    for mode in numpy proto jax loop; do
+        run planners vi_engines-$mode 1800 "$ROOT" python $R2/planners/vi_engines.py $mode
+    done
+    run planners vi_min_time-jax 1800 "$ROOT" python $R2/planners/vi_min_time.py jax
+    run planners vi_min_time-proto 1800 "$ROOT" python $R2/planners/vi_min_time.py proto
+    run planners vi_cartpole-jax-small 1800 "$ROOT" python $R2/planners/vi_cartpole.py jax 11,21,11,21 50
+    run planners vi_cartpole-numpy-small 1800 "$ROOT" python $R2/planners/vi_cartpole.py numpy 11,21,11,21 50
+    run planners vi_cartpole-proto-small 1800 "$ROOT" python $R2/planners/vi_cartpole.py proto 11,21,11,21 50
+    run planners vi_cartpole-proto-medium 1800 "$ROOT" python $R2/planners/vi_cartpole.py proto 21,31,21,31 20
+    run planners vi_cartpole-jax-large 1800 "$ROOT" python $R2/planners/vi_cartpole.py jax 31,51,31,51 20
+fi
 if [[ -z "$WANTED" || " $WANTED " == *" synthesis "* ]]; then
     run synthesis totals_r2 120 "$ROOT" python $R2/synthesis/totals_r2.py
 fi

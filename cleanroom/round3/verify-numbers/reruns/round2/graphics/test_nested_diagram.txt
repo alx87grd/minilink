@@ -1,0 +1,2 @@
+trawl_game: today (41, 108) (nodes, edges); prototype (46, 112); clusters today 1, prototype 1
+exit 0 (1 s)

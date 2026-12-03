@@ -1,0 +1,10 @@
+today: jacobian through the wire controller:u, shape (2, 6)
+prototype: same wire, max |difference| 0.0
+today: poles(closed_loop, x_bar=hover): [(-1.991+0j), (-0.3949+0j), (0.3694-0.0837j), (0.3694+0.0837j), (0.3975-1.5303j), (0.3975+1.5303j)]
+prototype: has a poles verb? False
+prototype: linearize(closed_loop, hover): ValueError: D shape must be (C rows, B columns)
+prototype: eig of A, max |difference| to today's poles 0.0
+prototype: Bode from d to z, max |dB difference| 0.0
+today: region of attraction: ValueError: the loop is not stable at this equilibrium (pole at 0.4128+1.488j); there is no region of attraction
+prototype: region of attraction: ValueError: D shape must be (C rows, B columns)
+exit 0 (9 s)

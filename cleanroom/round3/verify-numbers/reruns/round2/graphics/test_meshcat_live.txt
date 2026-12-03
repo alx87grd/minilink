@@ -1,0 +1,29 @@
+== racecar
+   counts: {'kinematic_frames_with_shapes': 10, 'frames_from_tf': 18, 'shapes': 96, 'today_primitives_per_frame': 96}
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7000/static/
+   today (per shape, pipelined):              5.17 ms/frame, 98 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7001/static/
+   prototype (per frame, one round trip):     2.13 ms/frame, 11 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7002/static/
+   prototype on a pipelined window:           0.93 ms/frame, 11 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7003/static/
+   ... pipelined, general packer:             0.96 ms/frame, 11 commands
+== jaxnet trawl rig
+   counts: {'kinematic_frames_with_shapes': 524, 'frames_from_tf': 539, 'shapes': 551, 'today_primitives_per_frame': 551}
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7004/static/
+   today (per shape, pipelined):             35.00 ms/frame, 553 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7005/static/
+   prototype (per frame, one round trip):    94.31 ms/frame, 525 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7006/static/
+   prototype on a pipelined window:          33.96 ms/frame, 525 commands
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7007/static/
+   ... pipelined, general packer:            42.19 ms/frame, 525 commands
+exit 0 (14 s)

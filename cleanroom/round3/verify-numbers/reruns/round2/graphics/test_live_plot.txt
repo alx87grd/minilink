@@ -1,0 +1,5 @@
+matplotlib: 99.69 ms a redraw (median of 30); panels 5; signals ('slip', 'grip')
+plotly: 0.89 ms a redraw (median of 30); panels None; signals ('slip', 'grip')
+matplotlib: 210.22 ms a redraw (median of 30); panels 13; signals ('x', 'u')
+plotly: 1.71 ms a redraw (median of 30); panels None; signals ('x', 'u')
+exit 0 (13 s)

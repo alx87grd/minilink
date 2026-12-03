@@ -1,0 +1,13 @@
+1. Swing-up (examples/cartpole_swingup_trajopt.py's problem, n_steps 40, JAX)
+   options=None: {'success': False, 'n_iterations': 100, 'J': 12.197812205936113}  wall 8.5 s (one warm-ish run)
+   record: J* = 12.1978, infeasible at 1e-06 (max defect 0.0016); solver stopped: Iteration limit reached, 100 iterations, 7.29 s
+   options={'maxiter': 500}: {'success': True, 'n_iterations': 179, 'J': 9.973487091783726}  wall 5.2 s (one warm-ish run)
+   record: J* = 9.97349, feasible to 1e-06 (max defect 3.4e-08); solver ok: Optimization terminated successfully, 179 iterations, 4.55 s
+
+2. Open-loop plan scored on a step (examples/pendulum_compare_planner.py's problem)
+   dt=None: J = 41.2213
+   dt=0.2: J = 41.2213
+   dt=0.05: J = 42.1973
+   dt=0.01: J = 42.2003
+   dt=0.002: J = 42.2003
+exit 0

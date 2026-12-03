@@ -1,0 +1,70 @@
+/usr/local/lib/python3.13/site-packages/matplotlib/animation.py:920: UserWarning: Animation was deleted without rendering anything. This is most likely not intended. To prevent deletion, assign the Animation to a variable, e.g. `anim`, that exists until you output the Animation using `plt.show()` or `anim.save()`.
+  warnings.warn(
+
+## pendulum_classical_control: ok (9.8 s)
+- 00_plot_phase_plane [0.041 s / 0.034 s]: prototype items in today 1/1, today items in prototype 1/1  (today / prototype)
+- 01_plot_pzmap [0.242 s / 0.043 s]: prototype items in today 1/1, today items in prototype 1/1  (today / prototype)
+- 02_plot_bode [0.15 s / 0.133 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 03_plot_step_response [0.041 s / 0.053 s]: prototype items in today 1/1, today items in prototype 1/2  (today / prototype)
+- 04_plot_root_locus [1.555 s / 0.237 s]: prototype items in today 6/6, today items in prototype 6/6  (today / prototype)
+- 05_plot_bode [0.193 s / 0.272 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 06_plot_diagram [0.01 s / 0.0 s]: nodes 5 / 5, edges 5 / 5  (today / prototype)
+- 07_plot_pzmap [0.568 s / 0.131 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 08_plot_bode [0.223 s / 0.291 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 09_plot_step_response [0.123 s / 0.116 s]: prototype items in today 1/1, today items in prototype 1/2  (today / prototype)
+- 10_plot_diagram [0.0 s / 0.0 s]: nodes 4 / 4, edges 4 / 4  (today / prototype)
+- 11_plot_trajectory [0.123 s / 0.129 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+- 12_animate [0.03 s / 0.033 s]: frames 180 / 180, last extent [-0.105, 0.095, -1.1, 0.07] / [-0.105, 0.095, -1.1, 0.07]  (today / prototype)
+- 13_animate_modal [0.024 s / 0.032 s]: frames 68 / 68, last extent [-0.07, 0.423, -1.046, 0.07] / [-0.07, 0.423, -1.046, 0.07]; frames 68 / 68, last extent [-0.07, 0.423, -1.046, 0.07] / [-0.07, 0.423, -1.046, 0.07]  (today / prototype)
+- 14_plot_diagram [0.0 s / 0.0 s]: nodes 3 / 3, edges 3 / 3  (today / prototype)
+- 15_plot_region_of_attraction [0.359 s / 0.237 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+/usr/local/lib/python3.13/site-packages/matplotlib/animation.py:920: UserWarning: Animation was deleted without rendering anything. This is most likely not intended. To prevent deletion, assign the Animation to a variable, e.g. `anim`, that exists until you output the Animation using `plt.show()` or `anim.save()`.
+  warnings.warn(
+
+## pendulum_value_iteration: ok (41.0 s)
+- 00_animate_cost_to_go [0.017 s / 0.023 s]: frames 164 / 164, last extent [] / [], last image sum 1.12702e+07 / 1.12702e+07 equal  (today / prototype)
+- 01_animate_control_law [0.013 s / 0.067 s]: frames 164 / 164, last extent [] / [], last image sum -8826.5 / -8826.5 equal  (today / prototype)
+- 02_plot_cost_to_go [0.04 s / 0.043 s]: prototype items in today 0/1, today items in prototype 0/1  (today / prototype)
+- 03_plot_diagram [0.009 s / 0.0 s]: nodes 3 / 3, edges 3 / 3  (today / prototype)
+- 04_plot_trajectory [0.39 s / 0.527 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+- 05_plot_control_law [0.114 s / 0.043 s]: prototype items in today 3/3, today items in prototype 3/5  (today / prototype)
+- 06_animate [0.076 s / 0.073 s]: frames 305 / 305, last extent [-0.128, 0.072, -0.07, 1.1] / [-0.128, 0.072, -0.07, 1.1]  (today / prototype)
+
+## racecar_dynamic_mpc: ok (38.3 s)
+- 00_plot_diagram [0.011 s / 0.0 s]: nodes 5 / 10, edges 6 / 11  (today / prototype)
+- 01_plot_trajectory [0.188 s / 0.182 s]: prototype items in today 11/11, today items in prototype 11/11  (today / prototype)
+- 02_animate [0.248 s / 0.355 s]: clip frames 237 / 237, shapes sent 1364 / 1522, final node positions shared 6 (today 71, prototype 9), MB 5.751 / 8.273  (today / prototype)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+
+## game_cartpole: ok (3.4 s)
+- 00_realtime_pygame [- s / - s]: live frames 61 / 61  (today / prototype)
+- 01_plot_trajectory [0.106 s / 0.092 s]: prototype items in today 5/5, today items in prototype 5/5  (today / prototype)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3/mirror1/minilink/simulation/realtime/simulator.py:287: UserWarning: PygameInput: joystick_axes was specified, but no joystick was detected by pygame; falling back to keyboard.
+  self.input.open(sys)
+
+## game_udes_racecar: ok (5.9 s)
+- 00_realtime_meshcat [- s / - s]: live frames 61 / 60, Meshcat commands per frame 98.0 / 11.2, kB per frame 20.03 / 2.17  (today / prototype)
+exit 0

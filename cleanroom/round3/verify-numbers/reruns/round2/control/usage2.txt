@@ -1,0 +1,315 @@
+## Names: files per place (code only for notebooks)
+
+name                        examples    course tutorials  teaching   wb-live    wb-log    jaxnet     tests     bench      pyro
+linearize_matrices                 0         0         0         0         0         0         0         3         0         0
+modal_analysis                     0         0         0         0         0         0         0         5         0         0
+poles                              1         1         0         0         0         0         0         4         0         0
+animate_modal                      3         0         1         0         0         0         0         3         1         0
+modal_trajectory                   0         0         0         0         0         0         0         0         0         0
+controllability_matrix             0         0         0         0         0         0         0         3         0         0
+observability_matrix               0         0         0         0         0         0         0         2         0         0
+controllability                    2         1         0         1         0         0         0         4         0         0
+observability                      2         1         0         1         0         0         0         4         0         0
+lqr_gain                           0         1         0         1         0         2         0         5         0         0
+place_gain                         0         1         0         0         0         0         0         3         0         0
+kalman_gain                        0         1         0         0         0         0         0         2         0         0
+lqr_gain_schedule                  0         1         0         0         0         0         0         4         0         0
+lqr_finite_horizon                 0         1         0         0         0         0         0         4         0         0
+lqr_trajectory                     2         1         0         1         0         0         0         4         0         0
+plot_gain_schedule                 0         1         1         1         0         0         0         1         0         0
+TimeVaryingFeedback                0         0         0         0         0         0         0         5         0         0
+TrajectoryFeedback                 0         0         0         0         0         0         0         3         0         0
+StateFeedback                      0         0         1         0         0         0         0        18         0         0
+OutputReference                    0         0         0         1         0         0         0         4         0         0
+Impedance                          0         0         4         2         0         2         0        12         0         0
+JointImpedance                     0         0         0         2         0         0         0         4         0         0
+TaskImpedance                      2         0         1         3         0         0         0         4         0         0
+IntegralImpedance                  0         0         0         2         0         0         0         5         0         0
+ComputedTorque                     0         0         0         2         0         0         0         6         0         0
+SlidingMode                        0         0         0         2         0         0         0         6         0         0
+TaskKinematic                      0         0         0         1         0         0         0         3         0         0
+TaskKinematicNullspace             0         0         0         1         0         0         0         3         0         0
+PurePursuit                        0         0         0         2         1         0         0         3         0         0
+Stanley                            0         0         0         2         1         0         0         3         0         0
+LineOfSight                        0         0         0         2         1         0         0         3         0         0
+HeadingController                  0         0         0         2         1         0         0         2         0         0
+NeuralPolicy                       0         0         0         0         0         2         0         7         0         0
+GaussianPolicy                     0         0         0         0         0         0         0         3         0         0
+SquashedGaussianPolicy             0         0         0         0         0         0         0         1         0         0
+region_of_attraction               2         0         2         0         0         0         0         5         0         0
+plot_region_of_attraction          2         0         2         0         0         0         0         3         0         0
+sensitivity                        0         0         0         1         0         0         3         3         0         0
+complementary_sensitivity          0         0         0         1         0         0         0         2         0         0
+load_sensitivity                   0         0         0         1         0         0         0         3         0         0
+noise_sensitivity                  0         0         0         1         0         0         0         3         0         0
+plot_sensitivity                   0         0         0         0         0         0         0         0         0         0
+PID                                2         2         8         4         0         0         0        21         1         0
+PI                                 1         0         1         3         0         0         0         4         0         0
+PD                                 0         0         3         1         0         0         0         3         0         0
+P                                  0         0         3         4         0         0         0        18         0         0
+place                              0         1         0         1         0         0         4         3         0         0
+lqr                                2         3         3         2         0         0         0        15         0         8
+
+## Keyword uses (AST), file:line
+
+### analysis verbs: t/params/method/eps
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/advanced/05_differentiable.ipynb:111 plot_bode(method)
+  [jaxnet] /home/user/jaxnet/demos/femnet_dynamic.py:33 find_equilibrium(params)
+  [jaxnet] /home/user/jaxnet/demos/femnet_static.py:17 find_equilibrium(method)
+  [jaxnet] /home/user/jaxnet/tests/test_femnet.py:250 find_equilibrium(method)
+  [jaxnet] /home/user/jaxnet/demos/getting_started.ipynb:54 find_equilibrium(method)
+  [jaxnet] /home/user/jaxnet/demos/getting_started.ipynb:168 find_equilibrium(params)
+  [jaxnet] /home/user/jaxnet/demos/getting_started.ipynb:123 find_equilibrium(params)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:196 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:262 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:208 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1068 bode(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1077 bode(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1095 pzmap(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1103 pzmap(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:882 modal_analysis(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:883 modal_analysis(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:833 poles(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:834 poles(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:2265 sensitivity(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:2266 sensitivity(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:444 bode(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:451 pzmap(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:455 transfer_function(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:528 lqr(eps, method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_differentiable_loops.py:84 poles(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_random.py:242 lqr(method)
+
+### linearize/jacobian knobs
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/cartpole_lqg.py:40 jacobian(of, wrt)
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/cartpole_lqg.py:41 jacobian(of, wrt)
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/drone_learns_to_fly_with_PPO.py:141 jacobian(of, wrt)
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/pendulum_pid_autotuning.py:24 jacobian(of, wrt)
+  [course] /home/user/teaching/control/cartpole_dynamic_controller.ipynb:102 linearize(eps)
+  [jaxnet] /home/user/jaxnet/tests/test_minirig_analysis.py:43 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/tests/test_trawl_analysis.py:54 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:122 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:123 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:124 linearize(of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:125 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/trawl_analysis.ipynb:32 linearize(method, of, wrt)
+  [jaxnet] /home/user/jaxnet/demos/trawl_analysis.ipynb:33 linearize(method, of, wrt)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_blocks.py:453 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:885 linearize(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:886 linearize(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:119 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:217 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:231 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:248 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:351 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:408 linearize(of, wrt)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:97 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:100 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:103 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:108 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:111 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:114 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:117 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:205 jacobian(params)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:228 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:233 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:236 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:254 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:275 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:276 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:289 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:297 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:355 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:222 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:242 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:270 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:271 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_derivatives.py:293 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_estimation.py:265 linearize(of)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_random.py:233 jacobian(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_random.py:234 jacobian(method)
+
+### minimal=
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:152 plot_pzmap(minimal)
+  [jaxnet] /home/user/jaxnet/demos/minirig_analysis.ipynb:154 plot_root_locus(minimal)
+  [jaxnet] /home/user/jaxnet/demos/trawl_analysis.ipynb:38 plot_pzmap(minimal)
+  [jaxnet] /home/user/jaxnet/demos/trawl_analysis.ipynb:40 plot_pzmap(minimal)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1861 pzmap(minimal)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1846 transfer_function(minimal)
+
+### lqr_finite_horizon after=
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:456 lqr_gain_schedule(horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:463 lqr_gain_schedule(horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:471 lqr_gain_schedule(horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:524 lqr_finite_horizon(S_f, horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:532 lqr_finite_horizon(S_f, horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:539 lqr_finite_horizon(S_f, after, horizon)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:555 lqr_finite_horizon(S_f, horizon)
+
+### region of attraction options
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:294 plot_region_of_attraction(basin)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:163 region_of_attraction(n_samples)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:196 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:247 plot_region_of_attraction(basin)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:262 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:208 region_of_attraction(method)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_analysis_lyapunov.py:227 region_of_attraction(n_samples)
+
+### NeuralPolicy display
+  [wb-log] /home/user/workbench/log/2026/11-10_boat_parking/parking_compare.py:52 NeuralPolicy(features)
+  [wb-log] /home/user/workbench/log/2026/11-10_boat_parking/run.ipynb:350 NeuralPolicy(features)
+
+### PID options
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/pendulum_classical_control.py:57 PID(tau)
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/racecar_kinematic_mppi.py:115 PI(ports, u_max, u_min)
+  [course] /home/user/teaching/control/siso_transfer_function_analysis.ipynb:109 PID(tau)
+  [course] /home/user/teaching/optimal_control/racecar_toward_mpc.ipynb:205 PID(ports, tau, u_max, u_min)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/advanced/01_discrete_and_hybrid.ipynb:49 P(ports)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/advanced/05_differentiable.ipynb:16 PD(tau)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/basics/02_analyze_and_control.ipynb:77 PID(tau)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/basics/02_analyze_and_control.ipynb:140 PID(u_max, u_min)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/basics/02_analyze_and_control.ipynb:59 PD(tau)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/basics/02_analyze_and_control.ipynb:60 PID(tau)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/basics/03_plan_and_sample.ipynb:23 PD(tau)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/core/01_systems.ipynb:136 P(ports)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/core/01_systems.ipynb:137 P(ports)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/core/01_systems.ipynb:158 P(ports)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/core/01_systems.ipynb:159 P(ports)
+  [teaching] /home/user/teaching/control/frequency_response.ipynb:44 PID(tau)
+  [teaching] /home/user/teaching/control/frequency_response.ipynb:77 PID(tau)
+  [teaching] /home/user/teaching/control/frequency_response.ipynb:40 PID(tau)
+  [teaching] /home/user/teaching/control/sensitivity_functions.ipynb:29 PID(tau)
+  [teaching] /home/user/teaching/control/classical_family.py:17 PD(tau)
+  [teaching] /home/user/teaching/control/classical_family.py:18 PID(tau)
+  [teaching] /home/user/teaching/control/pid_anti_windup.py:9 PID(tau, u_max, u_min)
+  [teaching] /home/user/teaching/control/pid_anti_windup.py:17 PID(tau)
+  [teaching] /home/user/teaching/discrete_time/step_unity_feedback.py:27 P(ports)
+  [teaching] /home/user/teaching/hybrid_systems/hybrid_multi_rate.py:39 P(ports)
+  [teaching] /home/user/teaching/mpc/racecar_kinematic_mpc.py:97 PI(ports, u_max, u_min)
+  [teaching] /home/user/teaching/mpc/racecar_kinematic_mppi.py:115 PI(ports, u_max, u_min)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/flatten_diagram_helpers.py:85 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_blocks.py:123 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_blocks.py:134 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_compile.py:93 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_compile.py:1448 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:567 P(dim, ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:573 P(u_max)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:651 PID(ports, tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:664 PID(e_int_max, e_int_min, ports, u_max, u_min)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:680 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:743 PID(dim, ports, tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1564 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1757 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1772 PD(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:2287 PI(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:578 P(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1765 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1767 PD(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1710 PI(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1711 PD(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1718 PD(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1719 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1741 PD(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1748 PD(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1750 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:308 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:367 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:252 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:376 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:120 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:282 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:295 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:304 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:309 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:324 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:404 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:281 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:319 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:321 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:258 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:544 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:335 PI(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:529 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:827 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:26 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:308 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:619 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:717 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_diagrams.py:929 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_estimation.py:406 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:283 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:55 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:69 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:78 PID(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:220 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:233 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:234 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:251 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:258 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:289 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:315 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:315 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:616 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:169 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:195 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:197 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:197 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:224 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:278 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:280 PID(ports, tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:345 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:640 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:203 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:310 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:535 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_feedback_composition.py:541 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_flatten_diagram.py:89 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1829 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1880 PID(ports, tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1891 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1910 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1290 PID(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mpc.py:712 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_sampled_loop.py:41 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_sampled_loop.py:160 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_sampled_loop.py:642 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_sampled_loop.py:652 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_simulation.py:432 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_simulation.py:1226 PID(tau)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_step_discrete.py:235 P(ports)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_v03_core.py:222 P(ports)
+
+### impedance options
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/game_mode/game_ur5_setpoint.py:31 TaskImpedance(gravity_comp, show_task_force)
+  [examples] /home/user/cleanroom-wt/r3-verify-numbers/examples/robot_arm_impedance.py:55 TaskImpedance(gravity_comp, show_task_force)
+  [tutorials] /home/user/cleanroom-wt/r3-verify-numbers/tutorials/showcase_minilink.ipynb:213 TaskImpedance(gravity_comp, show_task_force)
+  [teaching] /home/user/teaching/auto_tuning/pid_autotuning_animation.py:32 IntegralImpedance(Ki)
+  [teaching] /home/user/teaching/auto_tuning/pid_autotuning_origram.py:33 IntegralImpedance(Ki)
+  [teaching] /home/user/teaching/robotic/custom_one_link_arm.py:80 TaskImpedance(gravity_comp)
+  [teaching] /home/user/teaching/robotic/joint_impedance_two_link.py:20 JointImpedance(gravity_comp)
+  [teaching] /home/user/teaching/robotic/joint_impedance_ur5.py:19 JointImpedance(gravity_comp)
+  [teaching] /home/user/teaching/robotic/task_impedance_two_link.py:17 TaskImpedance(gravity_comp, show_task_force)
+  [teaching] /home/user/teaching/robotic/task_impedance_ur5.py:22 TaskImpedance(gravity_comp, show_task_force)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:634 IntegralImpedance(Ki)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:703 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:709 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:719 IntegralImpedance(Ki)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:730 Impedance(dim, tracking_ref)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:714 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_control_analysis.py:1730 IntegralImpedance(Ki)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:355 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_core.py:359 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_graphics.py:1856 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:472 JointImpedance(gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:490 JointImpedance(gravity, gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:552 TaskImpedance(gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:575 TaskImpedance(gravity_comp, show_task_force)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:606 TaskImpedance(show_task_force)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:625 TaskImpedance(show_task_force)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:466 Impedance(dim)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:533 JointImpedance(gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:508 JointImpedance(gravity, gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_mechanical_robotics.py:527 JointImpedance(gravity, gravity_comp)
+  [tests] /home/user/cleanroom-wt/r3-verify-numbers/tests/unittest/test_planning.py:2355 IntegralImpedance(Ki)
+
+exit 0 (5 s)
