@@ -5,11 +5,18 @@
 - Worktree `/home/user/cleanroom-wt/requirements` on `claude/cleanroom-run` (8cc4ddad).
 - Read PLAN.md, CONSTITUTION, the two course lists (teaching at 3b7442e, `origin/dev-alex`).
 
+- Tracer, static reader and builder written (`courses_trace/`); traced run started
+  (`run_all.sh`, outputs in the scratchpad `traced/`); 8 of 17 traced runs finished, all to
+  the end. Static records of all 20 written (scratchpad `static/`).
+- Read ROADMAP §1, §4, §5.4–5.7, TODO §4–§6; workbench imports tabulated.
+
 ## Next
 
-- Write the tracer (`courses_trace/trace_notebook.py`) and the static reader; run the 17
-  runnable notebooks traced, then plain for wall time; static pass on the three SB3 notebooks.
-- Write courses.json / courses.md, then context.md.
+- Wait for the traced runs; then the plain runs (`run_all.sh OUT --plain`) for wall time.
+- `build_courses.py traced plain static` → courses.json / courses.md; copy the per-notebook
+  trace JSONs into `courses_trace/raw/`.
+- Write context.md (syllabus from the notebooks' markdown and the traces; teaching rest;
+  workbench; direction).
 
 ## Decisions taken during the run
 

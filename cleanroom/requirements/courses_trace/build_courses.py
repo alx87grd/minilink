@@ -1,0 +1,435 @@
+"""Gather the traced and static records of the course notebooks into courses.json and courses.md.
+
+    python build_courses.py TRACED_DIR PLAIN_DIR STATIC_DIR
+
+Run from the worktree root (minilink is imported from it to read the coverage). Writes
+``cleanroom/requirements/courses.json`` and ``cleanroom/requirements/courses.md``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import coverage
+
+HERE = Path(__file__).resolve().parent
+OUT_DIR = HERE.parent
+ROOT = Path.cwd().resolve()
+MINI = ROOT / "minilink"
+TEACHING = Path("/home/user/teaching")
+
+# Parameters whose values are the options a requirement pins
+SIMPLE = (str, bool, int, float, type(None))
+
+
+def module_name(path: Path) -> str:
+    rel = path.relative_to(ROOT).with_suffix("")
+    mod = ".".join(rel.parts)
+    return mod[: -len(".__init__")] if mod.endswith(".__init__") else mod
+
+
+def package_of(mod: str) -> str:
+    parts = mod.split(".")
+    if len(parts) <= 2:
+        return mod
+    # minilink.dynamics.catalog.<family> and minilink.core.compile.evaluators stay one level deeper
+    if parts[1] in ("dynamics", "graphical", "planning", "core", "learning", "simulation",
+                    "optimization") and len(parts) >= 4:
+        return ".".join(parts[:3])
+    return ".".join(parts[:2])
+
+
+def is_simple(v) -> bool:
+    if isinstance(v, SIMPLE):
+        return True
+    if isinstance(v, list) and len(v) <= 8 and all(isinstance(x, (int, float)) for x in v):
+        return True
+    return False
+
+
+def fmt(v) -> str:
+    if isinstance(v, dict) and "ndarray" in v:
+        if "values" in v:
+            return f"array{v['values']}"
+        return f"array{tuple(v['ndarray'])}"
+    if isinstance(v, dict) and "jax_array" in v:
+        return f"jax.Array{tuple(v['jax_array'])}"
+    if isinstance(v, str) and v.startswith("<") and v.endswith(">"):
+        name = v.strip("<>")
+        if name.startswith("function "):
+            return name.split(".")[-1] + "()"
+        return name.split(".")[-1]
+    s = json.dumps(v, default=str) if not isinstance(v, str) else repr(v)
+    return s if len(s) <= 60 else s[:57] + "..."
+
+
+def classify(c: dict) -> str:
+    cls = c["class"]
+    if cls.startswith("__main__."):
+        return "script_subclass"
+    if not c["system"]:
+        return "object"
+    if cls.startswith("minilink.dynamics.catalog."):
+        return "catalog_plant"
+    if cls.startswith("minilink.blocks."):
+        return "block"
+    if cls.startswith(("minilink.control.", "minilink.estimation.")):
+        return "controller_or_observer"
+    return "other_system"
+
+
+def load_notebooks():
+    rows = []
+    for line in (HERE / "notebooks.txt").read_text().split("\n"):
+        if not line.strip():
+            continue
+        course, path, mode = line.split()
+        rows.append({"course": course, "notebook": path, "mode": mode})
+    # Courses list a notebook once each
+    return rows
+
+
+def git_head(path: Path, *args) -> str:
+    return subprocess.run(["git", "-C", str(path), "log", "-1", "--format=%h", *args],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def main():
+    traced_dir, plain_dir, static_dir = (Path(a) for a in sys.argv[1:4])
+    notebooks = load_notebooks()
+    scripts = []
+    cov_files = []
+    for nb in notebooks:
+        name = Path(nb["notebook"]).name
+        static = json.loads((static_dir / f"{name}.json").read_text())
+        rec = {
+            "course": nb["course"],
+            "notebook": nb["notebook"] + ".ipynb",
+            "mode": "traced" if nb["mode"] == "run" else "static (Stable-Baselines3 not installed)",
+            "imports": static["imports"],
+            "static": {k: static[k] for k in ("calls", "attribute_assignments", "operators")},
+        }
+        if nb["mode"] == "run":
+            t = json.loads((traced_dir / f"{name}.json").read_text())
+            p_path = plain_dir / f"{name}.json"
+            p = json.loads(p_path.read_text()) if p_path.exists() else None
+            rec.update({
+                "status": t["status"],
+                "error": t["error"],
+                "wall_s_traced": t["wall_s"],
+                "wall_s_plain": p["wall_s"] if p else None,
+                "status_plain": p["status"] if p else None,
+                "n_cells": len(t["cells"]),
+                "cells": t["cells"],
+                "calls": t["calls"],
+                "constructed": t["constructed"],
+                "coverage": t["coverage"],
+            })
+            cov_files.append(str(traced_dir / f"{name}.coverage"))
+        else:
+            rec.update({"status": "not run", "error": None, "wall_s_traced": None,
+                        "wall_s_plain": None, "calls": [], "constructed": [], "coverage": {}})
+        scripts.append(rec)
+
+    # Union of the executed lines over the whole set
+    combined = Path(traced_dir) / "combined.coverage"
+    if combined.exists():
+        combined.unlink()
+    cov = coverage.Coverage(data_file=str(combined))
+    cov.combine(cov_files, keep=True)
+    cov.save()
+    union = {}
+    all_modules = sorted(p for p in MINI.rglob("*.py"))
+    for path in all_modules:
+        _, stmts, _, missing, _ = cov.analysis2(str(path))
+        union[module_name(path)] = [len(stmts) - len(missing), len(stmts)]
+
+    packages = build_packages(scripts, union)
+
+    meta = {
+        "teaching_commit": git_head(TEACHING),
+        "minilink_commit": git_head(ROOT, "--", "minilink"),
+        "python": sys.version.split()[0],
+        "machine": f"{os.cpu_count()} cores, shared with one other agent; traced runs two at a time",
+        "method": (
+            "Each notebook's code cells written out as one script and executed cell by cell "
+            "in one namespace from the notebook's folder (Agg backend, figures closed after "
+            "each cell, MINILINK_HEADLESS=1, first error stops the run, 1200 s limit). "
+            "Traced run: coverage.py line coverage over minilink/ and a sys.monitoring "
+            "PY_START hook that records each call whose caller frame is the script and whose "
+            "callee code is under minilink/ (bound arguments summarized; 'explicit' = the "
+            "names the call site passes, read from the script's syntax tree; operators and "
+            "callbacks have no explicit list). Plain run: the same, untraced, for the wall "
+            "time. Static record: the syntax tree alone (names imported from minilink and "
+            "what is assigned from them)."
+        ),
+    }
+    data = {"meta": meta, "scripts": scripts, "packages": packages, "union_coverage": union}
+    (OUT_DIR / "courses.json").write_text(json.dumps(data, indent=1, default=str))
+    (OUT_DIR / "courses.md").write_text(render_md(data))
+    print("wrote courses.json and courses.md")
+
+
+def callee_name(c: dict) -> str:
+    return f"{c['module']}.{c['qualname']}"
+
+
+def build_packages(scripts, union):
+    pk = defaultdict(lambda: {"calls": {}, "modules": {}})
+    for s in scripts:
+        short = Path(s["notebook"]).stem
+        for c in s["calls"]:
+            name = callee_name(c)
+            entry = pk[package_of(c["module"])]["calls"].setdefault(
+                name, {"scripts": [], "receivers": [], "passed": {}, "defaults": {}, "count": 0})
+            if short not in entry["scripts"]:
+                entry["scripts"].append(short)
+            r = c["receiver"]
+            if r and r not in entry["receivers"]:
+                entry["receivers"].append(r)
+            entry["count"] += c["count"]
+            explicit = set(c["explicit"] or [])
+            for argset in c["argsets"]:
+                for k, v in argset.items():
+                    if not is_simple(v):
+                        if k in explicit:
+                            v = fmt(v)
+                        else:
+                            continue
+                    bucket = entry["passed"] if k in explicit else entry["defaults"]
+                    vals = bucket.setdefault(k, [])
+                    if v not in vals and len(vals) < 12:
+                        vals.append(v)
+    for mod, (ex, st) in union.items():
+        pk[package_of(mod)]["modules"][mod] = {
+            "executed": ex, "statements": st,
+            "scripts": sorted(Path(s["notebook"]).stem for s in scripts
+                              if s["coverage"].get(mod, [0])[0] > 0),
+        }
+    return dict(sorted(pk.items()))
+
+
+def render_md(data) -> str:
+    meta, scripts, packages, union = (data["meta"], data["scripts"], data["packages"],
+                                      data["union_coverage"])
+    L = []
+    w = L.append
+    w("# Requirements inventory: the course notebooks")
+    w("")
+    w("The 20 notebooks on the two course lists of the teaching repository "
+      "(`courses/gro501.md`, `courses/gro860.md`), run headless against this worktree's "
+      "minilink with tracing on. Facts only: what each notebook calls, with which options, "
+      "what it builds and which library lines it executes. The same data for scripts is "
+      "[courses.json](courses.json); the tools that produced it are in "
+      "[courses_trace/](courses_trace/).")
+    w("")
+    w(f"- teaching commit `{meta['teaching_commit']}` (`origin/dev-alex`); minilink: this "
+      f"worktree, library last changed in `{meta['minilink_commit']}`; Python {meta['python']}; "
+      f"{meta['machine']}.")
+    w(f"- Method: {meta['method']}")
+    w("- python-control (imported by two GRO501 notebooks for their comparison part) was "
+      "installed outside the shared environment for these runs only.")
+    w("")
+    w("## The set at a glance")
+    w("")
+    w("| Course | Notebook | Mode | Ran to the end | Wall time, plain [s] | Traced [s] | "
+      "Calls into minilink (sites) | minilink modules executed |")
+    w("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for s in scripts:
+        n_exec = sum(1 for v in s["coverage"].values() if v[0] > 0)
+        status = s["status"]
+        if s.get("error"):
+            status += f" (cell {s['error']['cell']}: {s['error']['type']})"
+        w(f"| {s['course'].upper()} | `{s['notebook']}` | {s['mode']} | {status} | "
+          f"{s.get('wall_s_plain') if s.get('wall_s_plain') is not None else '—'} | "
+          f"{s.get('wall_s_traced') if s.get('wall_s_traced') is not None else '—'} | "
+          f"{len(s['calls']) if s['calls'] else len(s['static']['calls'])}"
+          f"{'' if s['calls'] else ' (static)'} | {n_exec if s['coverage'] else '—'} |")
+    w("")
+    # Plants and blocks across the set
+    w("## Catalog plants, blocks and controllers built, across the set")
+    w("")
+    w("A class counts when its `__init__` ran during the notebook, built by the script or "
+      "inside the library; *by script* when the call came from the notebook's code.")
+    w("")
+    rows = defaultdict(lambda: defaultdict(list))
+    for s in scripts:
+        for c in s["constructed"]:
+            kind = classify(c)
+            if kind in ("catalog_plant", "block", "controller_or_observer", "other_system",
+                        "script_subclass"):
+                rows[kind][c["class"] if kind != "script_subclass" else
+                           f"{c['class'][9:]} (from `{c['minilink_base']}`)"].append(
+                    (Path(s["notebook"]).stem, c["by_script"] > 0))
+    titles = {"catalog_plant": "Catalog plants", "block": "Blocks",
+              "controller_or_observer": "Controllers and observers",
+              "other_system": "Other systems (diagrams, policies, wrappers)",
+              "script_subclass": "Systems the notebooks write themselves"}
+    for kind in titles:
+        w(f"**{titles[kind]}**")
+        w("")
+        w("| Class | Notebooks (by script ✓) |")
+        w("| --- | --- |")
+        for cls in sorted(rows[kind]):
+            nbs = ", ".join(f"{n}{' ✓' if b else ''}" for n, b in rows[kind][cls])
+            w(f"| `{cls}` | {nbs} |")
+        w("")
+    # Static-only plants for SB3 notebooks
+    w("Static notebooks (not run): the plants and blocks their code names are in their "
+      "own sections below.")
+    w("")
+    w("## Per notebook")
+    w("")
+    for s in scripts:
+        render_script(w, s)
+    w("## Per library package")
+    w("")
+    w("For each package: the public calls the set makes into it (callee as defined, the "
+      "notebooks, the argument values passed explicitly, and the values the defaults took "
+      "for option-like parameters), then its modules with the lines the whole set executes "
+      "(union over the 17 traced notebooks) and the modules it never executes. The three "
+      "static notebooks add no coverage.")
+    w("")
+    for pkg, info in packages.items():
+        render_package(w, pkg, info)
+    return "\n".join(L) + "\n"
+
+
+def render_script(w, s):
+    name = s["notebook"]
+    w(f"### `{name}` ({s['course'].upper()})")
+    w("")
+    if s["mode"].startswith("static"):
+        w(f"**{s['mode']}.** The minilink calls below are read from the code, not run.")
+    else:
+        line = f"Ran to the end: **{'yes' if s['status'] == 'completed' else 'no'}**"
+        if s.get("error"):
+            line += f" (stopped in cell {s['error']['cell']}: {s['error']['type']}: " \
+                    f"{s['error']['message'][:200]})"
+        line += f". Wall time {s.get('wall_s_plain')} s plain, {s['wall_s_traced']} s traced; " \
+                f"{s['n_cells']} code cells."
+        w(line)
+    w("")
+    imports = ", ".join(sorted({f"{i['module']}.{i['name']}" if i["name"] else i["module"]
+                                for i in s["imports"]}))
+    w(f"Imports: {imports or 'none from minilink'}.")
+    w("")
+    if s["calls"]:
+        w("| Line | Callee | Receiver | Calls | Passed explicitly | Call site |")
+        w("| --- | --- | --- | --- | --- | --- |")
+        for c in s["calls"]:
+            explicit = c["explicit"]
+            if explicit is None:
+                passed = f"({c['site']['kind']})"
+            else:
+                vals = []
+                for k in explicit:
+                    v = next((a[k] for a in c["argsets"] if k in a), None)
+                    if v is None and k not in (c["argsets"][0] if c["argsets"] else {}):
+                        # a **kwargs entry
+                        kw = next((a.get("kwargs") for a in c["argsets"]
+                                   if isinstance(a.get("kwargs"), dict)), {}) or {}
+                        v = kw.get(k)
+                    vals.append(f"{k}={fmt(v)}")
+                    if len(c["argsets"]) > 1:
+                        distinct = []
+                        for a in c["argsets"]:
+                            if k in a and a[k] not in distinct:
+                                distinct.append(a[k])
+                        if len(distinct) > 1:
+                            vals[-1] = f"{k}∈{{{', '.join(fmt(d) for d in distinct)}}}"
+                passed = ", ".join(vals) or "—"
+            rec = (c["receiver"] or "").split(".")[-1]
+            site = (c["site"]["text"] or "").replace("\n", " ").replace("|", "\\|")
+            if len(site) > 70:
+                site = site[:67] + "..."
+            w(f"| {c['line']} | `{c['module']}.{c['qualname']}` | {rec} | {c['count']} | "
+              f"{passed.replace('|', '\\|')} | `{site}` |" if site else
+              f"| {c['line']} | `{c['module']}.{c['qualname']}` | {rec} | {c['count']} | "
+              f"{passed.replace('|', '\\|')} | |")
+        w("")
+    else:
+        st = s["static"]
+        if st["calls"]:
+            w("| Line | Call (static) | Positional | Keywords |")
+            w("| --- | --- | --- | --- |")
+            for c in st["calls"]:
+                kws = ", ".join(f"{k}={fmt(v['expr']) if isinstance(v, dict) and 'expr' in v else fmt(v)}"
+                                for k, v in c["keywords"].items())
+                w(f"| {c['line']} | `{c['callee']}` | {c['n_args']} | {kws.replace('|', '\\|')} |")
+            w("")
+        if st["operators"]:
+            w("Composition (static): " + "; ".join(f"line {o['line']} `{o['text']}`"
+                                                   for o in st["operators"]) + ".")
+            w("")
+        if st["attribute_assignments"]:
+            w("Attributes set on minilink objects (static): " + ", ".join(
+                sorted({f"`{a['target']}`" for a in st["attribute_assignments"]})) + ".")
+            w("")
+    if s["constructed"]:
+        built = defaultdict(list)
+        for c in s["constructed"]:
+            kind = classify(c)
+            if kind != "object":
+                label = c["class"].split(".")[-1]
+                if kind == "script_subclass":
+                    label += f" ← {c['minilink_base'].split('.')[-1]}"
+                built[kind].append(f"{label}{'' if c['by_script'] else ' (library)'} ×{c['count']}")
+        parts = [f"{k.replace('_', ' ')}: {', '.join(v)}" for k, v in built.items()]
+        w("Systems built: " + "; ".join(parts) + ".")
+        w("")
+    if s["static"]["attribute_assignments"] and s["calls"]:
+        w("Attributes set on minilink objects (static): " + ", ".join(
+            sorted({f"`{a['target']}`" for a in s["static"]["attribute_assignments"]})) + ".")
+        w("")
+    if s["coverage"]:
+        mods = sorted((m, v) for m, v in s["coverage"].items() if v[0] > 0)
+        w(f"<details><summary>Modules executed: {len(mods)} "
+          f"({sum(v[0] for _, v in mods)} lines)</summary>")
+        w("")
+        w(", ".join(f"`{m[9:]}` {v[0]}/{v[1]}" for m, v in mods))
+        w("")
+        w("</details>")
+        w("")
+
+
+def render_package(w, pkg, info):
+    mods = info["modules"]
+    ex = sum(m["executed"] for m in mods.values())
+    st = sum(m["statements"] for m in mods.values())
+    w(f"### `{pkg}` — {ex}/{st} statements executed by the set")
+    w("")
+    if info["calls"]:
+        w("| Callee | Notebooks | Passed explicitly | Defaults taken (options) |")
+        w("| --- | --- | --- | --- |")
+        for name, e in sorted(info["calls"].items()):
+            passed = "; ".join(f"{k}: {', '.join(fmt(v) for v in vals)}"
+                               for k, vals in e["passed"].items())
+            dflt = "; ".join(f"{k}: {', '.join(fmt(v) for v in vals)}"
+                             for k, vals in e["defaults"].items()
+                             if k not in e["passed"] and any(isinstance(v, (str, bool)) for v in vals))
+            w(f"| `{name[len(pkg) + 1:] if name.startswith(pkg + '.') else name}` | "
+              f"{', '.join(e['scripts'])} | {passed.replace('|', '\\|') or '—'} | "
+              f"{dflt.replace('|', '\\|') or '—'} |")
+        w("")
+    w("| Module | Executed / statements | Notebooks that execute it |")
+    w("| --- | --- | --- |")
+    never = []
+    for mod, m in sorted(mods.items()):
+        if m["executed"] == 0:
+            never.append(mod)
+            continue
+        w(f"| `{mod}` | {m['executed']}/{m['statements']} | {', '.join(m['scripts'])} |")
+    w("")
+    if never:
+        w("Never executed by the set: " + ", ".join(f"`{m}`" for m in never) + ".")
+        w("")
+
+
+if __name__ == "__main__":
+    main()
