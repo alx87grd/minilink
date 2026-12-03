@@ -64,7 +64,24 @@ because of the order it was built in. Round 2 is not a defence of today's code: 
 history shows accretion is confirmed for removal as firmly as a piece with a real reason is
 kept.
 
-## 2. The batches
+## 2. What an agent weighs to judge a feature
+
+Each source answers a different question; a verdict names the sources it rests on.
+
+| Source | Where | What it tells |
+| --- | --- | --- |
+| The vision and the bar | minilink `docs/dev/CONSTITUTION.md` (§1, the five invariants, §5's precedence), `docs/dev/RULES.md` | what the library is for, and what a simpler design may not cost |
+| The rulings | DESIGN, ROADMAP, TODO, QUESTIONS, KNOWN_ISSUES, and their git history | what the maintainer already decided about this piece, and why |
+| The feature's history | the commits that built it and their messages; the plan doc of the time, deleted ones read from history; the tests added with it | the case it was built for: the defect, the request, the measurement |
+| The class notes | `alx87grd/dp-notes` (GRO860, dynamic programming to reinforcement learning, the course's path from LQR to PPO; branch `master`), `alx87grd/gro501-guide` (GRO501, systèmes asservis: the course guide and staff kit), `alx87grd/notes-modelisationetcommande` (GRO501's notes in progress); LaTeX, read only, in `/home/user/<repo>` | what the courses teach: the methods, the contrasts, the order of ideas, the vocabulary a name should follow; where the notes cite minilink, the call they show |
+| The courses | teaching `courses/*.md` and their notebooks, all of teaching's topic folders | what students run, and the topics teaching is growing into |
+| The research | workbench (`prototypes/`, `courses/`; `log/` only counted), jaxnet | what minilink is used for beyond the course, and what that use leans on |
+| minilink's own use | `examples/`, `tutorials/`, `tests/`, `benchmarks/` | the hard requirements, the soft ones, and what a test protects |
+| The direction | ROADMAP §1, §4 and the path to v1.0, TODO §4 onward | planned work a design must not block |
+| Round 1 | `cleanroom/<area>/` (design, prototype, report), the checks, the synthesis | the proposal itself, its measured lines, and a prototype to test the old case on |
+| The test | a script on the prototype, run headless | whether the new design handles the case the history names |
+
+## 3. The batches
 
 Two agents at a time, fixed waves, each agent a batch of proposals:
 
@@ -79,7 +96,7 @@ Seven investigators and one synthesis. The synthesis writes one table (each prop
 origin, the reason, the test, the verdict), the cases where round 1 missed a real reason, the
 revised line totals per area and in all, and the decisions as they now stand, in order.
 
-## 3. How it runs
+## 4. How it runs
 
 As round 1 ([cleanroom-run.md](cleanroom-run.md) §6), with what that run taught:
 
