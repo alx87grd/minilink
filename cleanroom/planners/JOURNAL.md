@@ -46,6 +46,9 @@
   prototype's MPC block gives the same lap to every digit (arc 28.6352078 m, end state equal),
   overlays built (results/run-dynamic-mpc.txt).
 
+- Value iteration timed (results/vi-timing.txt): same 1136 sweeps, the prototype's solve
+  2.0-2.9 s against today's 12.3-13.3 s, build 4.4-4.7 s against 6.6-6.9 s.
+
 ## Next
 - Return the report (spectrum per module, decisions, what was not verified). on the value-iteration, compare-planner, notebook and MPPI cases;
   fix the prototype until each passes its stated tolerance; record the numbers in results/.

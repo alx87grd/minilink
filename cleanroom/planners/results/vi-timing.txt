@@ -1,0 +1,11 @@
+Value iteration on the compare-planner example's grid (101 x 101 nodes, 21 actions, dt 0.05,
+tol 0.1, failure cost 500, infinite horizon), cleanroom/planners/vi_time.py, one cold process
+per line, the two sides alternated, this machine (4 cores, one other agent running beside):
+
+today build 6.93 s, solve 13.31 s, sweeps 1136
+proto build 4.68 s, solve 2.88 s, sweeps 1136
+today build 6.55 s, solve 12.29 s, sweeps 1136
+proto build 4.42 s, solve 1.96 s, sweeps 1136
+
+The prototype builds the successors' multilinear weights once, a sparse matrix P, and each
+sweep is J_next = P J; today's interpolates J at every successor on every sweep.
