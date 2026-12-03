@@ -1,0 +1,8 @@
+vi_cartpole.py: teaching's 4-D cart-pole (u_grid 5, dt 0.02, failure cost 500, gamma 1), solve_steps(N).
+Peak RSS includes the JAX import (about 0.3 GB).
+
+jax   (11, 21, 11, 21) nodes 53361    build   2.45 s  50 sweeps   2.28 s  peak RSS 0.49 GB                 sum J 1.091220661e+07
+numpy (11, 21, 11, 21) nodes 53361    build  12.64 s  50 sweeps  46.92 s  peak RSS 0.30 GB                 sum J 1.091220661e+07
+proto (11, 21, 11, 21) nodes 53361    build  43.39 s  50 sweeps   0.52 s  peak RSS 0.56 GB  P nnz 4268880  sum J 1.091220661e+07
+proto (21, 31, 21, 31) nodes 423801   build 361.28 s  20 sweeps   2.22 s  peak RSS 2.75 GB  P nnz 33904080 sum J 5.809001880e+07
+jax   (31, 51, 31, 51) nodes 2499561  build   9.20 s  20 sweeps  16.77 s  peak RSS 6.44 GB                 sum J 2.915267892e+08

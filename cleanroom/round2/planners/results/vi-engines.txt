@@ -1,0 +1,10 @@
+vi_engines.py: pendulum, 101 x 101 nodes, 21 actions, dt 0.05, tol 0.1, failure cost 500, infinite horizon.
+One cold process per line, alternated, this machine (4 cores, 15 GB, another agent possibly running).
+
+numpy build  11.34 s  solve   15.86 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+proto build   6.74 s  solve    2.69 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+jax   build  12.96 s  solve    3.06 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+numpy build  13.07 s  solve   16.87 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+proto build   8.84 s  solve    3.12 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+jax   build  13.81 s  solve    3.00 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+loop  build  11.56 s  solve   79.64 s  sweeps 3     J(x0) 1.4804406602  sum J 3.920324e+05   (26.5 s a sweep)

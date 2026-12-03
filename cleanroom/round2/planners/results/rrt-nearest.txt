@@ -1,0 +1,4 @@
+rrt_nearest.py: teaching's rrt_star_live.py problem (seed 2, the script's settings, no live plot), 3000 iterations.
+
+brute_force   25.58 s  nodes 1292  path_cost 14.561143
+kd_tree       67.62 s  nodes 2255  path_cost 13.867208

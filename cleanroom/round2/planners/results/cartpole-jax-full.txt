@@ -1,1 +1,0 @@
-jax   (31, 51, 31, 51) nodes 2499561  build    9.20 s  20 sweeps   16.77 s  peak RSS  6.44 GB  P nnz None  sum J 2.915267892e+08

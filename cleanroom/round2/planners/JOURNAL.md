@@ -19,7 +19,24 @@ engines, finite-horizon law, approximation.py, search, RL, MPC block, LQR planne
   user the maintainer deleted 2026-09-16 (1102c4d45) and replaced the same day with a notebook writing
   its own classes (c0a70fd65).
 
+- Item 1 measured: results/vi-engines.txt (2-D: prototype solve = JAX solve), results/cartpole.txt
+  (4-D: prototype build 361 s and 2.75 GB at 424k nodes, extrapolates to ~35 min and ~14 GB at teaching's
+  2.5M nodes; JAX 9 s and 6.4 GB), results/min-time.txt (teaching's 201x201x101 grid).
+- Item 4: history (rrt-search.md 2026-06-23; pyro ugv project's Dubins + RRT* Jan 2026; k-d tree
+  2026-06-24, benchmark removed 2026-11-07); rrt_nearest.py: k-d tree slower on rrt_star_live's problem.
+- Item 5: history (41124ece8 PPO/SAC 2026-09-10; 311c762b2 tabular/REINFORCE/AC for the ladder notebook
+  2026-09-15; ladder notebooks deleted by the maintainer 2026-09-16, 1102c4d45); dp-notes chapters;
+  website "PPO / SAC"; TODO's pending tabular demo ask.
+- Item 6: MPC history (94188cc07 2026-10-28), PP-D7 dual rate; helpers' users counted.
+- Item 7: LQRPlanner born 2026-09-17 with every knob (b2e7fa9e3), mirroring control's lqr; x_bar the
+  planner's params number since 3a91fcc7c.
+
 ## Next
-- Items 4 to 7: history, usage, pyro; the 4-D proto run (results/cartpole-proto-mid.txt).
+- Prototype min-time run, then the report.
 
 ## Decisions taken during the run
+- Workbench and teaching checkouts sit on branch claude/inspiring-mayer-ks1ito whose HEAD equals
+  origin/dev-alex (checked with merge-base); read in place, no branch switched.
+- RRT* "path shortens" (round 1's path_cost) belongs to §5.1 decision 9, outside this batch: noted only.
+- The prototype's 4-D build at teaching's full grid was not run (extrapolated from two grids) to keep the
+  shared machine's memory safe.
