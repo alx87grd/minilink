@@ -678,5 +678,229 @@
    0.14709894417525748
   ],
   "note": ""
+ },
+ {
+  "script": "racecar_kinematic_mppi",
+  "quantity": "time grid",
+  "verdict": "within",
+  "max_abs": 1.7763568394002505e-15,
+  "max_rel": 2.220446049250313e-16,
+  "rtol": 1e-15,
+  "today": {
+   "shape": [
+    801
+   ],
+   "last": [
+    7.970000000000001,
+    7.980000000000001,
+    7.99,
+    8.0
+   ],
+   "norm": 130.76192106267024
+  },
+  "prototype": {
+   "shape": [
+    801
+   ],
+   "last": [
+    7.97,
+    7.98,
+    7.99,
+    8.0
+   ],
+   "norm": 130.76192106267024
+  },
+  "note": "the sample time formed by another product of the tick and the step"
+ },
+ {
+  "script": "racecar_kinematic_mppi",
+  "quantity": "inner loop x(t): car (9) and speed PI (1)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    10,
+    801
+   ],
+   "last": [
+    0.25367090802523246,
+    0.2533121388317269,
+    0.25297459496884644,
+    0.25265858044452494
+   ],
+   "norm": 1809.6533572943968
+  },
+  "prototype": {
+   "shape": [
+    10,
+    801
+   ],
+   "last": [
+    0.25367090802523246,
+    0.2533121388317269,
+    0.25297459496884644,
+    0.25265858044452494
+   ],
+   "norm": 1809.6533572943968
+  },
+  "note": ""
+ },
+ {
+  "script": "racecar_kinematic_mppi",
+  "quantity": "MPC command held on the inner loop u(t)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    2,
+    801
+   ],
+   "last": [
+    0.1761506398180883,
+    0.1761506398180883,
+    0.1761506398180883,
+    0.1761506398180883
+   ],
+   "norm": 84.71278316811308
+  },
+  "prototype": {
+   "shape": [
+    2,
+    801
+   ],
+   "last": [
+    0.1761506398180883,
+    0.1761506398180883,
+    0.1761506398180883,
+    0.1761506398180883
+   ],
+   "norm": 84.71278316811308
+  },
+  "note": ""
+ },
+ {
+  "script": "racecar_kinematic_mppi",
+  "quantity": "final car pose (x, y, heading)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   -1.8030443317454585,
+   2.120360715797474,
+   9.882941616749548
+  ],
+  "prototype": [
+   -1.8030443317454585,
+   2.120360715797474,
+   9.882941616749548
+  ],
+  "note": ""
+ },
+ {
+  "script": "racecar_kinematic_mppi",
+  "quantity": "wall time of the run [s] (one run each)",
+  "verdict": "within",
+  "max_abs": 0.22428272799970728,
+  "max_rel": 0.029209684257754116,
+  "rtol": 1.0,
+  "today": [
+   7.678368791000139
+  ],
+  "prototype": [
+   7.902651518999846
+  ],
+  "note": "information, not a gate: same machine, one run each, the MPPI solve dominates"
+ },
+ {
+  "script": "ode_simulation",
+  "quantity": "open loop x(t), 30 s",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    -0.20599512352673402,
+    -0.20601733674943093,
+    -0.20603768769338562,
+    -0.2060561768892136
+   ],
+   "norm": 106.4661443045116
+  },
+  "prototype": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    -0.20599512352673402,
+    -0.20601733674943093,
+    -0.20603768769338562,
+    -0.2060561768892136
+   ],
+   "norm": 106.4661443045116
+  },
+  "note": ""
+ },
+ {
+  "script": "ode_simulation",
+  "quantity": "ref >> ctl @ plant: x(t), 10 s",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    3.974183348524952e-08,
+    3.7432009891847284e-08,
+    3.515787907087499e-08,
+    3.2920489985949587e-08
+   ],
+   "norm": 104.47913621278454
+  },
+  "prototype": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    3.974183348524952e-08,
+    3.7432009891847284e-08,
+    3.515787907087499e-08,
+    3.2920489985949587e-08
+   ],
+   "norm": 104.47913621278454
+  },
+  "note": ""
+ },
+ {
+  "script": "ode_simulation",
+  "quantity": "ref >> ctl @ plant: inputs, outputs (r, y)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   0.0,
+   1.0
+  ],
+  "prototype": [
+   0.0,
+   1.0
+  ],
+  "note": ""
  }
 ]

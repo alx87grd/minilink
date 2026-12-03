@@ -52,12 +52,12 @@ def clocked_run(compiled, tf, dt):
     for k in range(n_ticks):
         x_next, (path, held) = compiled.tick(x, u, k, P, n_substeps)
         for j, z in enumerate(path[:-1]):
-            t_j = k * period + j * period / n_substeps
+            t_j = (k * n_substeps + j) * dt
             t.append(t_j)
             xs.append(np.asarray(z))
             records.append(leaf_records(compiled, xs[-1], u, t_j, P, held))
         x = x_next
-    t.append(n_ticks * period)
+    t.append(n_ticks * n_substeps * dt)
     xs.append(np.asarray(x))
     records.append(leaf_records(compiled, xs[-1], u, t[-1], P, held))
 

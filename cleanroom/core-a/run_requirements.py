@@ -383,6 +383,198 @@ def pendulum_pid_autotuning():
     compare(script, "J at today's tuned gains", J_tuned, J_tuned_p, 1e-12)
 
 
+def racecar_kinematic_mppi():
+    """examples/racecar_kinematic_mppi.py: the MPC's step diagram on a clock, closed on a hand-wired inner speed loop."""
+    from prototype import blocks
+    from prototype.adopt import adopt
+    from prototype.diagram import DiagramSystem as ProtoDiagram
+
+    from minilink import (
+        PI,
+        DiagramSystem,
+        PlanningProblem,
+        QuadraticCost,
+        UdeSRacecar,
+        UdeSRacecarDyn,
+    )
+    from minilink.blocks import Demux, Gain
+    from minilink.control import ModelPredictiveController
+    from minilink.planning import (
+        MPPIPlanner,
+        ReferenceTrack,
+        Scene,
+        Sphere,
+        circuit_waypoints,
+        from_waypoints,
+        mount,
+        point_probe,
+        quadratic_hinge,
+    )
+
+    script = "racecar_kinematic_mppi"
+    V_CRUISE = 3.0
+    TF = 8.0
+
+    path = circuit_waypoints(length=6.0, width=4.0, radius=1.0)
+    track = ReferenceTrack(from_waypoints(path), half_width=0.6)
+    scene = Scene(obstacles=[Sphere((0.0, 2.0), 0.15)])
+    heading = np.arctan2(path[1, 1] - path[0, 1], path[1, 0] - path[0, 0])
+    x0 = np.array([path[0, 0] - 0.1 * np.sin(heading), path[0, 1] + 0.1 * np.cos(heading), heading])
+
+    def mpc_of():
+        model = UdeSRacecar()
+        model.inputs["u"].lower = np.array([0.0, -0.52])
+        model.inputs["u"].upper = np.array([5.0, 0.52])
+        model.inputs["u"].nominal_value = np.array([V_CRUISE, 0.0])
+        centre = mount(point_probe(), on=model)
+        cost = (
+            QuadraticCost.from_system(model, Q=np.zeros((3, 3)), R=np.diag([2.0, 1.0]), u_bar=np.array([V_CRUISE, 0.0]))
+            + track.corridor_field(centre).as_cost(weight=20.0, shaping=quadratic_hinge())
+            + scene.clearance_field(centre).as_cost(weight=40.0, shaping=quadratic_hinge(threshold=0.2))
+        )
+        planner = MPPIPlanner(
+            PlanningProblem(model, x0=x0, cost=cost, U=model.input_box, horizon=1.0),
+            dt=0.1, n_rollouts=2048, temperature=0.05, noise=np.square([0.3, 0.15]), control_cost=1.0,
+        )
+        return ModelPredictiveController(planner, delay=False)
+
+    def car_of():
+        car = UdeSRacecarDyn(named_ports=True)
+        car.x0[0:3] = x0
+        return car
+
+    # Today
+    inner_loop = DiagramSystem()
+    inner_loop.add_subsystem(car_of(), "car")
+    inner_loop.add_subsystem(PI(Kp=40.0, Ki=40.0, ports="reference", u_min=-80.0, u_max=80.0), "speed_loop")
+    inner_loop.add_subsystem(Demux([1, 1]), "commands")
+    inner_loop.add_subsystem(Gain(np.eye(9)[:3]), "pose")
+    inner_loop.add_input_port("u", dim=2, nominal_value=np.array([V_CRUISE, 0.0]))
+    inner_loop.connect("input", "u", "commands", "u")
+    inner_loop.connect("commands", "u[0]", "speed_loop", "r")
+    inner_loop.connect("car", "speed", "speed_loop", "y")
+    inner_loop.connect("speed_loop", "u", "car", "P_cmd")
+    inner_loop.connect("commands", "u[1]", "car", "delta_cmd")
+    inner_loop.connect("car", "y", "pose", "u")
+    inner_loop.connect_new_output_port("pose", "y", "y")
+    closed_loop = (mpc_of() % 0.1) @ inner_loop
+    started = time.perf_counter()
+    traj = closed_loop.compute_trajectory(tf=TF, dt=0.01)
+    wall_today = time.perf_counter() - started
+    lap = traj.of("plant")
+
+    # The prototype: the same wiring on the prototype's diagram, the MPC's three blocks adopted and rewired
+    inner_p = ProtoDiagram()
+    inner_p.add_subsystem(adopt(car_of()), "car")
+    inner_p.add_subsystem(adopt(PI(Kp=40.0, Ki=40.0, ports="reference", u_min=-80.0, u_max=80.0)), "speed_loop")
+    inner_p.add_subsystem(blocks.Demux([1, 1]), "commands")
+    inner_p.add_subsystem(blocks.Gain(np.eye(9)[:3]), "pose")
+    inner_p.add_input_port("u", dim=2, nominal_value=np.array([V_CRUISE, 0.0]))
+    inner_p.connect("input", "u", "commands", "u")
+    inner_p.connect("commands", "u[0]", "speed_loop", "r")
+    inner_p.connect("car", "speed", "speed_loop", "y")
+    inner_p.connect("speed_loop", "u", "car", "P_cmd")
+    inner_p.connect("commands", "u[1]", "car", "delta_cmd")
+    inner_p.connect("car", "y", "pose", "u")
+    inner_p.connect_new_output_port("pose", "y", "y")
+    closed_p = (adopt(mpc_of()) % 0.1) @ inner_p
+    started = time.perf_counter()
+    traj_p = closed_p.compute_trajectory(tf=TF, dt=0.01)
+    wall_proto = time.perf_counter() - started
+
+    lap_p = np.vstack([traj_p.signals["plant/car:x"], traj_p.signals["plant/speed_loop:x"]])
+    command_p = traj_p.signals["plant/commands:u"]
+
+    # The numbers
+    compare(script, "time grid", traj.t, traj_p.t, 1e-15, "the sample time formed by another product of the tick and the step")
+    compare(script, "inner loop x(t): car (9) and speed PI (1)", lap.x, lap_p)
+    compare(script, "MPC command held on the inner loop u(t)", lap.u, command_p)
+    compare(script, "final car pose (x, y, heading)", lap.x[0:3, -1], lap_p[0:3, -1])
+    print(f"racecar wall time [s]: today {wall_today:.2f}, prototype {wall_proto:.2f}")
+    compare(script, "wall time of the run [s] (one run each)", wall_today, wall_proto, 1.0,
+            "information, not a gate: same machine, one run each, the MPPI solve dominates")
+
+
+def ode_simulation_classes(System, DynamicSystem):
+    """The notebook's three student classes, their bodies verbatim, on the given bases."""
+    m, k, b = 1.0, 1.0, 1.0
+    kp, kd = 100.0, 5.0
+
+    class NonlinearMassSpringDamper(DynamicSystem):
+        def __init__(self):
+            super().__init__(state_dim=2, input_dim=1, output_dim=2)
+
+        def f(self, x, u, t=0, params=None):
+            pos, vel = x
+            force = u[0]
+            acc = (force - k * pos - b * vel**3) / m
+            return np.array([vel, acc])
+
+        def h(self, x, u, t=0, params=None):
+            y = x
+            return y
+
+    class InputSignal(System):
+        def __init__(self):
+            super().__init__()
+            self.id = "source"
+            self.add_output_port("u", function=self.signal)
+
+        def signal(self, x, u, t=0, params=None):
+            force = 1.0
+            return force
+
+    class MyCustomController(System):
+        def __init__(self):
+            super().__init__()
+            self.add_input_port("y", dim=2)
+            self.add_input_port("r")
+            self.add_output_port("u", function=self.ctl, dependencies="all")
+
+        def ctl(self, x, u, t=0, params=None):
+            pos, vel, r = u
+            force = kp * (r - pos) - kd * vel
+            return force
+
+    class ReferenceSignal(System):
+        def __init__(self):
+            super().__init__()
+            self.add_output_port("r", function=self.signal)
+
+        def signal(self, x, u, t=0, params=None):
+            if t < 2.0:
+                r = 0.0
+            else:
+                r = 1.0
+            return r
+
+    return NonlinearMassSpringDamper, InputSignal, MyCustomController, ReferenceSignal
+
+
+def ode_simulation():
+    """teaching dynamics/ode_simulation (GRO501 template): student classes, ``source >> plant``, ``ref >> ctl @ plant``."""
+    from prototype import system as proto
+
+    from minilink import DynamicSystem, System
+
+    script = "ode_simulation"
+    runs = {}
+    for side, bases in (("today", (System, DynamicSystem)), ("prototype", (proto.System, proto.DynamicSystem))):
+        Plant, Source, Controller, Reference = ode_simulation_classes(*bases)
+        plant = Plant()
+        open_loop = Source() >> plant
+        open_traj = open_loop.compute_trajectory(tf=30.0)
+        closed_loop = Reference() >> Controller() @ plant
+        closed_traj = closed_loop.compute_trajectory(tf=10.0)
+        runs[side] = (open_traj, closed_traj, closed_loop)
+
+    compare(script, "open loop x(t), 30 s", runs["today"][0].x, runs["prototype"][0].x)
+    compare(script, "ref >> ctl @ plant: x(t), 10 s", runs["today"][1].x, runs["prototype"][1].x)
+    compare(script, "ref >> ctl @ plant: inputs, outputs (r, y)",
+            [len(runs["today"][2].inputs), len(runs["today"][2].outputs)],
+            [len(runs["prototype"][2].inputs), len(runs["prototype"][2].outputs)])
+
+
 def sorted_poles(A):
     poles = np.linalg.eigvals(A)
     poles = poles[np.lexsort((poles.imag, poles.real))]
@@ -397,6 +589,8 @@ SCRIPTS = {
     "pendulum_classical_control": pendulum_classical_control,
     "cartpole_dynamic_controller": cartpole_dynamic_controller,
     "pendulum_pid_autotuning": pendulum_pid_autotuning,
+    "racecar_kinematic_mppi": racecar_kinematic_mppi,
+    "ode_simulation": ode_simulation,
 }
 
 

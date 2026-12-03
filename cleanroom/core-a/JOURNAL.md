@@ -10,11 +10,16 @@
 - Prototype written (prototype/: system, diagram, compile, abstraction, blocks, run, backends;
   adopt.py is the harness bridge). run_requirements.py: pendulum_classical_control passes
   (12 quantities identical or within 4e-16).
+- All five scripts pass (run_requirements.out, numbers.json): pendulum_classical_control,
+  cartpole_dynamic_controller (course), pendulum_pid_autotuning, racecar_kinematic_mppi,
+  ode_simulation (course). Bit-identical wherever the same scheme runs; the TF canonical form,
+  the 1-ulp time grid and the prototype's own noise generator are the stated tolerances.
 
 ## Next
 
-- Next scripts in run_requirements.py: cartpole_dynamic_controller (course),
-  pendulum_pid_autotuning, racecar_kinematic_mppi, ode_simulation (course, bonus).
+- Step 4: read the current code of core/, blocks/, dynamics/abstraction/; count lines both sides
+  (cleanroom/core-a/count_lines.py); list every feature, option, backend and layer the
+  prototype does not have, with what needs it.
 
 ## Decisions taken during the run
 
@@ -27,3 +32,9 @@
   Adopted mechanical plants use the prototype's own forward dynamics from their H, C, g hooks.
 - Read outside the area (allowed, consumers): simulation/simulator.py and its solvers, control/siso.py
   (PID), the MPC's predictive.py, planning/evaluator.py's run and cost rate.
+- The scoring layer's running cost is prototyped as a block of the loop (`RunningCost`, an
+  integrator of g wired from the plant's x and u), in run_requirements.py: it reproduces today's
+  cost carried beside the state bit for bit. Not part of the core design; reported as evidence.
+- Findings kept for the report: today's `linearize(eps=0.01)` runs forward mode under JAX, so
+  the eps a course notebook passes has no effect; `PID @ plant` reads only y[0:k] of a wider y
+  (today through an inserted Demux, in the prototype through a slice).

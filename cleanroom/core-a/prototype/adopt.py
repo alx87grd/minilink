@@ -4,6 +4,9 @@ import numpy as np
 
 import minilink.core.system as ml_system
 from minilink.core.diagram import DiagramSystem as MLDiagramSystem
+from minilink.core.discrete.sampled_diagram import (
+    SampledDiagramSystem as MLSampledDiagramSystem,
+)
 from minilink.core.discrete.step_system import StepSystem as MLStepSystem
 from minilink.dynamics.abstraction.mechanical import (
     MechanicalSystem as MLMechanicalSystem,
@@ -25,7 +28,7 @@ def adopt(ml):
     except a mechanical plant's ``f``, which the prototype's mechanical page
     computes from the plant's ``H, C, g, B, d`` hooks.
     """
-    if isinstance(ml, MLDiagramSystem):
+    if isinstance(ml, (MLDiagramSystem, MLSampledDiagramSystem)):
         return adopt_diagram(ml)
     return Foreign(ml)
 
