@@ -36,8 +36,10 @@ Areas: `minilink/dynamics/catalog/` (the plants) and `minilink/graphical/catalog
 - ROADMAP §4.3 (GMC714) names KinematicBicycle, TwoLink, ThreeLink, UR5,
   LongitudinalTorqueCar, DynamicBicycle, Pendulum, CartPole: a gate outside round 1's hard set.
 
+- Report and handoff returned to the orchestrator (report.md is saved by it).
+
 ## Next
-- Write the report and the handoff (returned to the orchestrator).
+- Nothing: stage A2's gaps agent is done.
 
 ## Decisions taken during the run
 - Teaching read at origin/dev-alex (e5dbe80), workbench dev-alex, jaxnet dev; nothing switched.
