@@ -74,10 +74,8 @@ open_loop.animate()
 ### Feedback along the plan, u = u_d(t) − K(t) (x − x_d(t))
 ########################################################
 
-controller = lqr_trajectory(
-    plant, plan, Q=np.diag([1.0, 10.0, 1.0, 1.0]), R=np.diag([1.0])
-)
-closed_loop = controller @ plant
+ctl = lqr_trajectory(plant, plan, Q=np.diag([1.0, 10.0, 1.0, 1.0]), R=np.diag([1.0]))
+closed_loop = ctl @ plant
 closed_loop.plot_diagram()
 
 closed_loop.compute_trajectory(tf=2 * TF)

@@ -108,22 +108,22 @@ mpc = ModelPredictiveController(planner, delay=False)
 ### Dynamic car and inner speed loop
 ########################################################
 
-car = UdeSRacecarDyn(named_ports=True)
-car.x0[0:3] = x0
-car.skin = racecar_skin_3d
+plant = UdeSRacecarDyn(named_ports=True)
+plant.x0[0:3] = x0
+plant.skin = racecar_skin_3d
 
-speed_loop = PI(Kp=40.0, Ki=40.0, ports="reference", u_min=-80.0, u_max=80.0)
+ctl_speed = PI(Kp=40.0, Ki=40.0, ports="reference", u_min=-80.0, u_max=80.0)
 
 inner_loop = DiagramSystem()
-inner_loop.add_subsystem(car, "car")
-inner_loop.add_subsystem(speed_loop, "speed_loop")
+inner_loop.add_subsystem(plant, "car")
+inner_loop.add_subsystem(ctl_speed, "ctl_speed")
 inner_loop.add_subsystem(Demux([1, 1]), "commands")
 inner_loop.add_subsystem(Gain(np.eye(9)[:3]), "pose")
 inner_loop.add_input_port("u", dim=2, nominal_value=np.array([V_CRUISE, 0.0]))
 inner_loop.connect("input", "u", "commands", "u")
-inner_loop.connect("commands", "u[0]", "speed_loop", "r")
-inner_loop.connect("car", "speed", "speed_loop", "y")
-inner_loop.connect("speed_loop", "u", "car", "P_cmd")
+inner_loop.connect("commands", "u[0]", "ctl_speed", "r")
+inner_loop.connect("car", "speed", "ctl_speed", "y")
+inner_loop.connect("ctl_speed", "u", "car", "P_cmd")
 inner_loop.connect("commands", "u[1]", "car", "delta_cmd")
 inner_loop.connect("car", "y", "pose", "u")
 inner_loop.connect_new_output_port("pose", "y", "y")
@@ -138,8 +138,8 @@ closed_loop.plot_diagram()
 
 traj = closed_loop.compute_trajectory(tf=TF, dt=0.01)
 
-lap = traj.of("plant")
-inner_loop.plot_trajectory(lap)
+traj_plant = traj.of("plant")
+inner_loop.plot_trajectory(traj_plant)
 
 overlays = mpc_animation_overlays(
     traj,
@@ -149,4 +149,4 @@ overlays = mpc_animation_overlays(
     track=track,
     samples=N_FUTURES,
 )
-inner_loop.animate(lap, overlays=overlays, renderer="meshcat")
+inner_loop.animate(traj_plant, overlays=overlays, renderer="meshcat")

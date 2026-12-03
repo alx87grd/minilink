@@ -101,11 +101,11 @@ planner = TrajectoryOptimizationPlanner(
 )
 mpc = ModelPredictiveController(planner, delay=False)
 
-car = UdeSRacecarDyn()
-car.x0 = x0.copy()
-car.skin = racecar_skin_3d
+plant = UdeSRacecarDyn()
+plant.x0 = x0.copy()
+plant.skin = racecar_skin_3d
 
-closed_loop = (mpc % 0.1) @ car
+closed_loop = (mpc % 0.1) @ plant
 closed_loop.plot_diagram()
 
 traj = closed_loop.compute_trajectory(tf=TF, dt=0.002)
@@ -114,8 +114,8 @@ traj = closed_loop.compute_trajectory(tf=TF, dt=0.002)
 ### Lap replay
 ########################################################
 
-lap = traj.of("plant")
-car.plot_trajectory(lap)
+traj_plant = traj.of("plant")
+plant.plot_trajectory(traj_plant)
 
 overlays = mpc_animation_overlays(traj, mpc, loop=closed_loop, scene=scene, track=track)
-car.animate(lap, overlays=overlays, renderer="meshcat")
+plant.animate(traj_plant, overlays=overlays, renderer="meshcat")

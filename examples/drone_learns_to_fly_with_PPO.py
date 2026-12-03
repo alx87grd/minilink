@@ -107,10 +107,10 @@ planner.plot_control_law()
 ### Simulation of the closed-loop
 ########################################################
 
-controller = planner.controller
+ctl = planner.controller
 
 plant.x0 = np.array([-1.0, -2.0, 1.0, 0.0, 0.0, 0.0])
-closed_loop = controller @ plant
+closed_loop = ctl @ plant
 closed_loop.plot_diagram()
 closed_loop.compute_trajectory(tf=10.0, dt=0.01)
 closed_loop.plot_trajectory()
@@ -122,9 +122,7 @@ closed_loop.animate()
 
 # Many flights from random starts, each scored by the hover cost J: its mean, spread and
 # worst case, and every flight drawn as one faint line
-comparison = problem.compare(
-    PPO=controller, dt=0.05, n_trials=100, episode_length=10.0, key=1
-)
+comparison = problem.compare(PPO=ctl, dt=0.05, n_trials=100, episode_length=10.0, key=1)
 print("\nMonte Carlo: the hover cost J over random starts x0 ~ N(0, Σ)\n")
 print(comparison)
 comparison.plot_simulated_trajectory(signals="x")
@@ -152,9 +150,7 @@ print(poles(closed_loop, x_bar=hover))
 # A gust on the left rotor's command, seen in the height: z(jω) / d(jω), the loop with a
 # disturbance input d added to the command, since the learned law has no reference
 print("\nBode: a gust d on the left rotor's command, seen in the height z(jω) / d(jω)")
-disturbed_loop = control.closed_loop(
-    controller, plant, reference=False, disturbance=True
-)
+disturbed_loop = control.closed_loop(ctl, plant, reference=False, disturbance=True)
 disturbed_loop.plot_diagram()
 disturbed_loop.plot_bode(x_bar=hover, of=("y", 1), wrt=("d", 0))
 
@@ -167,7 +163,7 @@ plot_region_of_attraction(closed_loop, region, x_axis=0, y_axis=1)
 
 # The Monte Carlo cost J(p) on the same draws, compiled once on JAX: p holds every number of
 # the loop (plant, network, cost, starts), and ∂J/∂p comes through the network in one pass
-J = problem.compile(controller, dt=0.05, backend="jax", episode_length=10.0)
+J = problem.compile(ctl, dt=0.05, backend="jax", episode_length=10.0)
 runs = J.realize(key=1, n_trials=100)
 dJ = jax.grad(J)(runs)
 print(

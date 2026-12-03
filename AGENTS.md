@@ -99,9 +99,11 @@ RULES 5.24 is the review form of this section.
 A comment in a demo, an example or a notebook cell never repeats what the code below it
 says, and never restates a number the code holds: a grid size, a limit, a horizon, a stride,
 a gain. The maintainer tunes those numbers, and a comment that copies one has to be edited
-with it. A section's title comment names the object and, where it has one, its equation in
-symbols (`# Value iteration: J(x) = min_u [ g dt + J(x + f dt) ]`), and stops there. A unit
-beside a number (`TF = 4.0  # [s]`) is not a copy and stays.
+with it. A section's title comment names the object, and adds its equation in symbols only
+when the call below hides the math (`# Value iteration: J(x) = min_u [ g dt + J(x + f dt) ]`
+above `planner.solve()`); never when the code writes the math out or the method's name already
+says it (`# LQR`, not `# LQR: u = -K x`). A unit beside a number (`TF = 4.0  # [s]`) is not a
+copy and stays. The same rules hold in the teaching repository (RULES §6).
 
 ## Non-negotiables
 

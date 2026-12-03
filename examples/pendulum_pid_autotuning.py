@@ -38,11 +38,11 @@ problem = PlanningProblem(plant, cost=cost, horizon=TF)
 ########################################################
 
 pid = PID(Kp=1.0, Ki=0.0, Kd=1.0)
-diagram = pid % DT @ plant
+closed_loop = pid % DT @ plant
 
-diagram.plot_diagram()
+closed_loop.plot_diagram()
 
-J = problem.compile(diagram, substeps=1)
+J = problem.compile(closed_loop, substeps=1)
 
 ########################################################
 ### Baseline cost before tuning
