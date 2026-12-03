@@ -34,8 +34,39 @@ Batch: cleanroom/SYNTHESIS.md §5.4 "Graphics", items 1 to 11 (round-1 area grap
   flat view shows the same plane; out_3d/*.png. Drop confirmed; the catalog __main__ moves to
   Meshcat; pyro's 3-D ports go to Meshcat.
 
+- Item 3: test_live_plot.py: racecar, game's signals (5 panels), Agg at 200 dpi: matplotlib
+  140 ms a redraw, Plotly 1.3 ms (13 panels: 297 / 2.6). Reason in 8585604bc (measured, 60 ms on
+  the maintainer's machine); keep confirmed, reason corrected.
+- Item 1: Plotly static built by the maintainer 2026-05-10/11 (graphical-backends-plan.md:
+  "Plotly for interactive signals"); RENDERER "hover; the one to use in Colab" written by the
+  maintainer 2026-09-07 (f5ed4fc81) in frequency_response, now teaching control/ (GRO501's
+  neighbouring notebooks: Bode x10, pzmap, root locus x3, step x2, Nyquist, trajectory) and
+  jaxnet minirig_analysis (pzmap, root locus, step). FigureSpec 2026-11-18 (plotting contract),
+  narrowed same day; 11-24 ruling's stated reason is the live plot. Verdict amended: Plotly on the
+  line plots through a three-layer line description; fields matplotlib only.
+- Item 2: Plotly animation built 2026-05-11 by the maintainer (cdc923514); users basics_01,
+  core_09; Meshcat already plays in Colab. Drop confirmed (reopens the ruling's scope).
+- Item 9: HTML port tables 2026-02-26 (maintainer); rerouting bf46a5656 2026-10-02 (maintainer,
+  expand=; nobody passes expand=False); exporter interface 2026-05-10 for Mermaid, Mermaid deleted
+  as dead (81003f3fe). test_nested_diagram.py on jaxnet's trawl game: today 41 nodes / 108 edges,
+  prototype 46 / 112. Middle confirmed.
+- Item 7: HorizonPolyline/TrajectoryPolyline 2026-06-17, overlays 2026-06-29; no user outside
+  minilink but workbench log; pyro's forward_kinematic_lines_plus(x,u,t) is the per-instant hook.
+  Confirmed.
+- Item 8: jaxnet imports Rod (4 files), ExtrudedPolygon (1), Box, Sphere, TriangleMesh; round 1's
+  bridge maps Rod to a Line (radius lost). Amended: Rod, ExtrudedPolygon kept as helper names.
+- Item 10: camera= 4x4 by jaxnet (3 demos + notebook), docs/make_assets.py (4), showcase (2);
+  callable form: no caller found. Keep confirmed; callable form can go.
+- Item 5: keep confirmed (website GIFs from make_assets; live matplotlib scene 35 -> 14 ms).
+
 ## Next
-- Live plot timing; history of FigureSpec, Plotly animation, diagrams, overlays, shapes,
-  layered frames.
+- The report, returned in the result.
 
 ## Decisions taken during the run
+- Workbench and teaching are read on their checked-out branch (claude/inspiring-mayer-ks1ito),
+  which contains dev-alex plus newer log entries (workbench) and differs from origin/dev-alex by
+  15 files (teaching); no branch switched.
+- Meshcat timings: a real server started by meshcat.Visualizer, no browser, browser open/wait
+  patched as the suite's own server test does; median of 40 frames after 5 warm-up.
+- The trawl rig is built from jaxnet's flying_trawl_system(solver="dynamic", speed=0.0), the
+  rig of trawl_game.py, and moved by a uniform shift so every pose changes.

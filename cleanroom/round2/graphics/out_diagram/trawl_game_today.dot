@@ -1,0 +1,930 @@
+digraph "Trawl game" {
+	node [fontname=Helvetica fontsize=11]
+	edge [arrowsize=0.7]
+	fontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7
+	input [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3">
+<TR><TD PORT="out_thrust"><FONT COLOR="#71717a">thrust</FONT></TD></TR>
+<TR><TD PORT="out_altitude__target"><FONT COLOR="#71717a">altitude_target</FONT></TD></TR>
+</TABLE>> shape=none]
+	kN [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Gain::kN</B></TD>
+</TR>
+<TR>
+<TD PORT="in_u" align="left">u</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+</TABLE>> shape=none]
+	subgraph cluster_rig {
+		color="#71717a" fillcolor="#f4f4f5" fontname=Helvetica fontsize=12 label=<<B>Flying trawl::rig</B>> labeljust=l margin=12 penwidth=1.2 style=filled
+		rig__boat [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Boat::boat</B></TD>
+</TR>
+<TR>
+<TD PORT="in_u" align="left">u</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+<TR>
+<TD PORT="in_f__tow__port" align="left">f_tow_port</TD>
+<TD PORT="out_x" align="right">x</TD>
+</TR>
+<TR>
+<TD PORT="in_f__tow__starboard" align="left">f_tow_starboard</TD>
+<TD PORT="out_p__tow__port" align="right">p_tow_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__tow__port" align="right">v_tow_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__tow__starboard" align="right">p_tow_starboard</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__tow__starboard" align="right">v_tow_starboard</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__net [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::net</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__mouth" align="left">f_mouth</TD>
+<TD PORT="out_p__mouth" align="right">p_mouth</TD>
+</TR>
+<TR>
+<TD PORT="in_f__top" align="left">f_top</TD>
+<TD PORT="out_v__mouth" align="right">v_mouth</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bottom" align="left">f_bottom</TD>
+<TD PORT="out_p__top" align="right">p_top</TD>
+</TR>
+<TR>
+<TD PORT="in_f__cod" align="left">f_cod</TD>
+<TD PORT="out_v__top" align="right">v_top</TD>
+</TR>
+<TR>
+<TD PORT="in_f__wing__top__port" align="left">f_wing_top_port</TD>
+<TD PORT="out_p__bottom" align="right">p_bottom</TD>
+</TR>
+<TR>
+<TD PORT="in_f__wing__bottom__port" align="left">f_wing_bottom_port</TD>
+<TD PORT="out_v__bottom" align="right">v_bottom</TD>
+</TR>
+<TR>
+<TD PORT="in_f__wing__top__starboard" align="left">f_wing_top_starboard</TD>
+<TD PORT="out_p__cod" align="right">p_cod</TD>
+</TR>
+<TR>
+<TD PORT="in_f__wing__bottom__starboard" align="left">f_wing_bottom_starboard</TD>
+<TD PORT="out_v__cod" align="right">v_cod</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__wing__top__port" align="right">p_wing_top_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__wing__top__port" align="right">v_wing_top_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__wing__bottom__port" align="right">p_wing_bottom_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__wing__bottom__port" align="right">v_wing_bottom_port</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__wing__top__starboard" align="right">p_wing_top_starboard</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__wing__top__starboard" align="right">v_wing_top_starboard</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__wing__bottom__starboard" align="right">p_wing_bottom_starboard</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__wing__bottom__starboard" align="right">v_wing_bottom_starboard</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__door_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Door::door_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__warp" align="left">f_warp</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bridle__top" align="left">f_bridle_top</TD>
+<TD PORT="out_x" align="right">x</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bridle__bottom" align="left">f_bridle_bottom</TD>
+<TD PORT="out_p__warp" align="right">p_warp</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__warp" align="right">v_warp</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bridle__top" align="right">p_bridle_top</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bridle__top" align="right">v_bridle_top</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bridle__bottom" align="right">p_bridle_bottom</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bridle__bottom" align="right">v_bridle_bottom</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__warp_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::warp_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_boat_tow_port_warp_port_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_boat_tow_port_warp_port_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_warp_port_end_b_door_port_warp [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_warp_port_end_b_door_port_warp</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_top_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_top_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_door_port_bridle_top_bridle_top_port_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_door_port_bridle_top_bridle_top_port_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_top_port_end_b_net_wing_top_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_top_port_end_b_net_wing_top_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__aquarius_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Aquarius::aquarius_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_u" align="left">u</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bracket__fore" align="left">f_bracket_fore</TD>
+<TD PORT="out_x" align="right">x</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bracket__aft" align="left">f_bracket_aft</TD>
+<TD PORT="out_p__bracket__fore" align="right">p_bracket_fore</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bracket__fore" align="right">v_bracket_fore</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bracket__aft" align="right">p_bracket_aft</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bracket__aft" align="right">v_bracket_aft</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_fore_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_fore_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_aft_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_aft_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_door_port_bridle_bottom_bridle_fore_port_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_fore_port_end_b_aquarius_port_bracket_fore</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_aquarius_port_bracket_aft_bridle_aft_port_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_aft_port_end_b_net_wing_bottom_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_aft_port_end_b_net_wing_bottom_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__sonar_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Sonar::sonar_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_x" align="left">x</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__attitude_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Attitude::attitude_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_x" align="left">x</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__controller_port [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Altitude Controller::controller_port</B></TD>
+</TR>
+<TR>
+<TD PORT="in_r" align="left">r</TD>
+<TD PORT="out_u" align="right">u</TD>
+</TR>
+<TR>
+<TD PORT="in_y" align="left">y</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__door_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Door::door_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__warp" align="left">f_warp</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bridle__top" align="left">f_bridle_top</TD>
+<TD PORT="out_x" align="right">x</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bridle__bottom" align="left">f_bridle_bottom</TD>
+<TD PORT="out_p__warp" align="right">p_warp</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__warp" align="right">v_warp</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bridle__top" align="right">p_bridle_top</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bridle__top" align="right">v_bridle_top</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bridle__bottom" align="right">p_bridle_bottom</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bridle__bottom" align="right">v_bridle_bottom</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__warp_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::warp_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_boat_tow_starboard_warp_starboard_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_boat_tow_starboard_warp_starboard_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_warp_starboard_end_b_door_starboard_warp [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_warp_starboard_end_b_door_starboard_warp</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_top_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_top_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_door_starboard_bridle_top_bridle_top_starboard_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_top_starboard_end_b_net_wing_top_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__aquarius_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Aquarius::aquarius_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_u" align="left">u</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bracket__fore" align="left">f_bracket_fore</TD>
+<TD PORT="out_x" align="right">x</TD>
+</TR>
+<TR>
+<TD PORT="in_f__bracket__aft" align="left">f_bracket_aft</TD>
+<TD PORT="out_p__bracket__fore" align="right">p_bracket_fore</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bracket__fore" align="right">v_bracket_fore</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_p__bracket__aft" align="right">p_bracket_aft</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__bracket__aft" align="right">v_bracket_aft</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_fore_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_fore_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__bridle_aft_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Net::bridle_aft_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__a" align="left">f_end_a</TD>
+<TD PORT="out_p__end__a" align="right">p_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__end__b" align="left">f_end_b</TD>
+<TD PORT="out_v__end__a" align="right">v_end_a</TD>
+</TR>
+<TR>
+<TD PORT="in_f__ext" align="left">f_ext</TD>
+<TD PORT="out_p__end__b" align="right">p_end_b</TD>
+</TR>
+<TR>
+<TD> </TD>
+<TD PORT="out_v__end__b" align="right">v_end_b</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Cable::cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_p__a" align="left">p_a</TD>
+<TD PORT="out_f__a" align="right">f_a</TD>
+</TR>
+<TR>
+<TD PORT="in_v__a" align="left">v_a</TD>
+<TD PORT="out_f__b" align="right">f_b</TD>
+</TR>
+<TR>
+<TD PORT="in_p__b" align="left">p_b</TD>
+<TD> </TD>
+</TR>
+<TR>
+<TD PORT="in_v__b" align="left">v_b</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__sonar_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Sonar::sonar_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_x" align="left">x</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__attitude_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Attitude::attitude_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_x" align="left">x</TD>
+<TD PORT="out_y" align="right">y</TD>
+</TR>
+</TABLE>> shape=none]
+		rig__controller_starboard [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Altitude Controller::controller_starboard</B></TD>
+</TR>
+<TR>
+<TD PORT="in_r" align="left">r</TD>
+<TD PORT="out_u" align="right">u</TD>
+</TR>
+<TR>
+<TD PORT="in_y" align="left">y</TD>
+<TD> </TD>
+</TR>
+</TABLE>> shape=none]
+		rig__seabed [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+<TR>
+<TD align="left" COLSPAN="2" BGCOLOR="#e5e7eb"><B>Seabed::seabed</B></TD>
+</TR>
+</TABLE>> shape=none]
+	}
+	kN:out_y:e -> rig__boat:in_u:w
+	input:out_altitude__target:e -> rig__controller_port:in_r:w
+	input:out_altitude__target:e -> rig__controller_starboard:in_r:w
+	input:out_thrust:e -> kN:in_u:w
+	rig__cable_boat_tow_port_warp_port_end_a:out_f__a:e -> rig__boat:in_f__tow__port:w
+	rig__cable_boat_tow_starboard_warp_starboard_end_a:out_f__a:e -> rig__boat:in_f__tow__starboard:w
+	rig__cable_bridle_top_port_end_b_net_wing_top_port:out_f__b:e -> rig__net:in_f__wing__top__port:w
+	rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:out_f__b:e -> rig__net:in_f__wing__bottom__port:w
+	rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:out_f__b:e -> rig__net:in_f__wing__top__starboard:w
+	rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:out_f__b:e -> rig__net:in_f__wing__bottom__starboard:w
+	rig__cable_warp_port_end_b_door_port_warp:out_f__b:e -> rig__door_port:in_f__warp:w
+	rig__cable_door_port_bridle_top_bridle_top_port_end_a:out_f__a:e -> rig__door_port:in_f__bridle__top:w
+	rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:out_f__a:e -> rig__door_port:in_f__bridle__bottom:w
+	rig__cable_boat_tow_port_warp_port_end_a:out_f__b:e -> rig__warp_port:in_f__end__a:w
+	rig__cable_warp_port_end_b_door_port_warp:out_f__a:e -> rig__warp_port:in_f__end__b:w
+	rig__boat:out_p__tow__port:e -> rig__cable_boat_tow_port_warp_port_end_a:in_p__a:w
+	rig__boat:out_v__tow__port:e -> rig__cable_boat_tow_port_warp_port_end_a:in_v__a:w
+	rig__warp_port:out_p__end__a:e -> rig__cable_boat_tow_port_warp_port_end_a:in_p__b:w
+	rig__warp_port:out_v__end__a:e -> rig__cable_boat_tow_port_warp_port_end_a:in_v__b:w
+	rig__warp_port:out_p__end__b:e -> rig__cable_warp_port_end_b_door_port_warp:in_p__a:w
+	rig__warp_port:out_v__end__b:e -> rig__cable_warp_port_end_b_door_port_warp:in_v__a:w
+	rig__door_port:out_p__warp:e -> rig__cable_warp_port_end_b_door_port_warp:in_p__b:w
+	rig__door_port:out_v__warp:e -> rig__cable_warp_port_end_b_door_port_warp:in_v__b:w
+	rig__cable_door_port_bridle_top_bridle_top_port_end_a:out_f__b:e -> rig__bridle_top_port:in_f__end__a:w
+	rig__cable_bridle_top_port_end_b_net_wing_top_port:out_f__a:e -> rig__bridle_top_port:in_f__end__b:w
+	rig__door_port:out_p__bridle__top:e -> rig__cable_door_port_bridle_top_bridle_top_port_end_a:in_p__a:w
+	rig__door_port:out_v__bridle__top:e -> rig__cable_door_port_bridle_top_bridle_top_port_end_a:in_v__a:w
+	rig__bridle_top_port:out_p__end__a:e -> rig__cable_door_port_bridle_top_bridle_top_port_end_a:in_p__b:w
+	rig__bridle_top_port:out_v__end__a:e -> rig__cable_door_port_bridle_top_bridle_top_port_end_a:in_v__b:w
+	rig__bridle_top_port:out_p__end__b:e -> rig__cable_bridle_top_port_end_b_net_wing_top_port:in_p__a:w
+	rig__bridle_top_port:out_v__end__b:e -> rig__cable_bridle_top_port_end_b_net_wing_top_port:in_v__a:w
+	rig__net:out_p__wing__top__port:e -> rig__cable_bridle_top_port_end_b_net_wing_top_port:in_p__b:w
+	rig__net:out_v__wing__top__port:e -> rig__cable_bridle_top_port_end_b_net_wing_top_port:in_v__b:w
+	rig__controller_port:out_u:e -> rig__aquarius_port:in_u:w
+	rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:out_f__b:e -> rig__aquarius_port:in_f__bracket__fore:w
+	rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:out_f__a:e -> rig__aquarius_port:in_f__bracket__aft:w
+	rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:out_f__b:e -> rig__bridle_fore_port:in_f__end__a:w
+	rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:out_f__a:e -> rig__bridle_fore_port:in_f__end__b:w
+	rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:out_f__b:e -> rig__bridle_aft_port:in_f__end__a:w
+	rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:out_f__a:e -> rig__bridle_aft_port:in_f__end__b:w
+	rig__door_port:out_p__bridle__bottom:e -> rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:in_p__a:w
+	rig__door_port:out_v__bridle__bottom:e -> rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:in_v__a:w
+	rig__bridle_fore_port:out_p__end__a:e -> rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:in_p__b:w
+	rig__bridle_fore_port:out_v__end__a:e -> rig__cable_door_port_bridle_bottom_bridle_fore_port_end_a:in_v__b:w
+	rig__bridle_fore_port:out_p__end__b:e -> rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:in_p__a:w
+	rig__bridle_fore_port:out_v__end__b:e -> rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:in_v__a:w
+	rig__aquarius_port:out_p__bracket__fore:e -> rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:in_p__b:w
+	rig__aquarius_port:out_v__bracket__fore:e -> rig__cable_bridle_fore_port_end_b_aquarius_port_bracket_fore:in_v__b:w
+	rig__aquarius_port:out_p__bracket__aft:e -> rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:in_p__a:w
+	rig__aquarius_port:out_v__bracket__aft:e -> rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:in_v__a:w
+	rig__bridle_aft_port:out_p__end__a:e -> rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:in_p__b:w
+	rig__bridle_aft_port:out_v__end__a:e -> rig__cable_aquarius_port_bracket_aft_bridle_aft_port_end_a:in_v__b:w
+	rig__bridle_aft_port:out_p__end__b:e -> rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:in_p__a:w
+	rig__bridle_aft_port:out_v__end__b:e -> rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:in_v__a:w
+	rig__net:out_p__wing__bottom__port:e -> rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:in_p__b:w
+	rig__net:out_v__wing__bottom__port:e -> rig__cable_bridle_aft_port_end_b_net_wing_bottom_port:in_v__b:w
+	rig__aquarius_port:out_x:e -> rig__sonar_port:in_x:w
+	rig__aquarius_port:out_x:e -> rig__attitude_port:in_x:w
+	rig__sonar_port:out_y:e -> rig__controller_port:in_y:w
+	rig__cable_warp_starboard_end_b_door_starboard_warp:out_f__b:e -> rig__door_starboard:in_f__warp:w
+	rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:out_f__a:e -> rig__door_starboard:in_f__bridle__top:w
+	rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:out_f__a:e -> rig__door_starboard:in_f__bridle__bottom:w
+	rig__cable_boat_tow_starboard_warp_starboard_end_a:out_f__b:e -> rig__warp_starboard:in_f__end__a:w
+	rig__cable_warp_starboard_end_b_door_starboard_warp:out_f__a:e -> rig__warp_starboard:in_f__end__b:w
+	rig__boat:out_p__tow__starboard:e -> rig__cable_boat_tow_starboard_warp_starboard_end_a:in_p__a:w
+	rig__boat:out_v__tow__starboard:e -> rig__cable_boat_tow_starboard_warp_starboard_end_a:in_v__a:w
+	rig__warp_starboard:out_p__end__a:e -> rig__cable_boat_tow_starboard_warp_starboard_end_a:in_p__b:w
+	rig__warp_starboard:out_v__end__a:e -> rig__cable_boat_tow_starboard_warp_starboard_end_a:in_v__b:w
+	rig__warp_starboard:out_p__end__b:e -> rig__cable_warp_starboard_end_b_door_starboard_warp:in_p__a:w
+	rig__warp_starboard:out_v__end__b:e -> rig__cable_warp_starboard_end_b_door_starboard_warp:in_v__a:w
+	rig__door_starboard:out_p__warp:e -> rig__cable_warp_starboard_end_b_door_starboard_warp:in_p__b:w
+	rig__door_starboard:out_v__warp:e -> rig__cable_warp_starboard_end_b_door_starboard_warp:in_v__b:w
+	rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:out_f__b:e -> rig__bridle_top_starboard:in_f__end__a:w
+	rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:out_f__a:e -> rig__bridle_top_starboard:in_f__end__b:w
+	rig__door_starboard:out_p__bridle__top:e -> rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:in_p__a:w
+	rig__door_starboard:out_v__bridle__top:e -> rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:in_v__a:w
+	rig__bridle_top_starboard:out_p__end__a:e -> rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:in_p__b:w
+	rig__bridle_top_starboard:out_v__end__a:e -> rig__cable_door_starboard_bridle_top_bridle_top_starboard_end_a:in_v__b:w
+	rig__bridle_top_starboard:out_p__end__b:e -> rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:in_p__a:w
+	rig__bridle_top_starboard:out_v__end__b:e -> rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:in_v__a:w
+	rig__net:out_p__wing__top__starboard:e -> rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:in_p__b:w
+	rig__net:out_v__wing__top__starboard:e -> rig__cable_bridle_top_starboard_end_b_net_wing_top_starboard:in_v__b:w
+	rig__controller_starboard:out_u:e -> rig__aquarius_starboard:in_u:w
+	rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:out_f__b:e -> rig__aquarius_starboard:in_f__bracket__fore:w
+	rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:out_f__a:e -> rig__aquarius_starboard:in_f__bracket__aft:w
+	rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:out_f__b:e -> rig__bridle_fore_starboard:in_f__end__a:w
+	rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:out_f__a:e -> rig__bridle_fore_starboard:in_f__end__b:w
+	rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:out_f__b:e -> rig__bridle_aft_starboard:in_f__end__a:w
+	rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:out_f__a:e -> rig__bridle_aft_starboard:in_f__end__b:w
+	rig__door_starboard:out_p__bridle__bottom:e -> rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:in_p__a:w
+	rig__door_starboard:out_v__bridle__bottom:e -> rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:in_v__a:w
+	rig__bridle_fore_starboard:out_p__end__a:e -> rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:in_p__b:w
+	rig__bridle_fore_starboard:out_v__end__a:e -> rig__cable_door_starboard_bridle_bottom_bridle_fore_starboard_end_a:in_v__b:w
+	rig__bridle_fore_starboard:out_p__end__b:e -> rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:in_p__a:w
+	rig__bridle_fore_starboard:out_v__end__b:e -> rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:in_v__a:w
+	rig__aquarius_starboard:out_p__bracket__fore:e -> rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:in_p__b:w
+	rig__aquarius_starboard:out_v__bracket__fore:e -> rig__cable_bridle_fore_starboard_end_b_aquarius_starboard_bracket_fore:in_v__b:w
+	rig__aquarius_starboard:out_p__bracket__aft:e -> rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:in_p__a:w
+	rig__aquarius_starboard:out_v__bracket__aft:e -> rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:in_v__a:w
+	rig__bridle_aft_starboard:out_p__end__a:e -> rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:in_p__b:w
+	rig__bridle_aft_starboard:out_v__end__a:e -> rig__cable_aquarius_starboard_bracket_aft_bridle_aft_starboard_end_a:in_v__b:w
+	rig__bridle_aft_starboard:out_p__end__b:e -> rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:in_p__a:w
+	rig__bridle_aft_starboard:out_v__end__b:e -> rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:in_v__a:w
+	rig__net:out_p__wing__bottom__starboard:e -> rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:in_p__b:w
+	rig__net:out_v__wing__bottom__starboard:e -> rig__cable_bridle_aft_starboard_end_b_net_wing_bottom_starboard:in_v__b:w
+	rig__aquarius_starboard:out_x:e -> rig__sonar_starboard:in_x:w
+	rig__aquarius_starboard:out_x:e -> rig__attitude_starboard:in_x:w
+	rig__sonar_starboard:out_y:e -> rig__controller_starboard:in_y:w
+}
