@@ -24,8 +24,7 @@ The strict scope, to be widened later if a middle ground is wanted. The hard req
 
 The 18 notebooks in `tutorials/` are not a hard requirement: they are traced, and what they use
 beyond the hard set is reported, but a tutorial is rewritten to fit the library, not the
-reverse. Everything else (the rest of the teaching repository, workbench, `experimental/`,
-`examples/triage/`) is not a requirement either. A drop that breaks one of them is reported with the
+reverse. Everything else (the rest of the teaching repository, workbench, `experimental/`) is not a requirement either. A drop that breaks one of them is reported with the
 file it breaks, never avoided. The roadmap's planned features (ROADMAP §4, v0.5 onward) are
 "do not design them out, do not build them".
 

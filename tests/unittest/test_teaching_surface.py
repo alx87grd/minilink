@@ -385,7 +385,7 @@ class TestApiPages(unittest.TestCase):
 _BASIC_TIER_PROBE = r"""
 import builtins, sys, warnings
 warnings.filterwarnings("ignore")
-BLOCKED = {"graphviz", "jax", "jaxlib", "meshcat", "plotly", "pygame", "sympy",
+BLOCKED = {"graphviz", "jax", "jaxlib", "meshcat", "plotly", "pygame",
            "gymnasium", "cyipopt", "torch", "stable_baselines3"}
 _real_import = builtins.__import__
 def _guard(name, *args, **kwargs):

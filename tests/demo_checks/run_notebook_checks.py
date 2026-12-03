@@ -8,8 +8,7 @@ until the user quits, as ``run_all_demos.py`` skips the interactive scripts.
 Defaults: ``timeout=180``, ``requires=[]``. Overrides in
 ``notebook_overrides.json`` (``smoke: false`` drops a long notebook from the
 default suite; ``--all`` keeps it; ``nightly: false`` drops it from ``--all``
-too, so it runs only when named with ``--notebook``). Not run:
-``experimental/``.
+too, so it runs only when named with ``--notebook``).
 
 Usage (from repo root)::
 

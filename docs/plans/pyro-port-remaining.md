@@ -56,8 +56,6 @@ Release criterion carried over: every **in-scope** pyro library module has a min
 | `minilink/planning/spatial/` | Scene, WorkspaceField, CollisionBody (`mount`) | Obstacle/clearance layer replaces *withObstacles plants (retires into `core/geometry/`) |
 | `minilink/planning/search/dubins.py` | Dubins steering | Extra beyond pyro RRT |
 | `minilink/blocks/neural.py` | MLP block (JAX) | Prototype; pyro RL is SB3-only |
-| `minilink/experimental/symbolic/` | Symbolic derivation | Quarantine; no pyro equivalent |
-| `minilink/experimental/engines/` | Contact, ANCF tire (JAX) | Experimental physics engines |
 | `examples/racecar_dynamic_mpc.py`, `teaching:mpc/` | Rate MPC closed-loop demos | Minilink extra; no pyro MPC module |
 
 ---
@@ -99,8 +97,8 @@ The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 s
 | --- | --- | --- |
 | `demos_by_system/acrobot/acrobot_with_lqr.py` | **Partial** | Controller exists; plant demo TODO |
 | `demos_by_system/acrobot/acrobot_with_trajectory_optimization.py` | **Partial** | Trajopt done; plant-specific demo TODO |
-| `demos_by_system/boat/boat_position_controller.py` | **Partial** | Research-lane prototype `experimental/boat/parking_cascade.py` (cascade with a heading switch, in a current); no `demos/` twin yet |
-| `demos_by_system/boat/boat_with_ppo_demo.py` | **Partial** | Research-lane prototype `experimental/boat/parking_ppo.py` (native PPO planner, in a current); no `demos/` twin yet |
+| `demos_by_system/boat/boat_position_controller.py` | **Done** | `teaching:control/boat_parking_cascade.py` (a position loop over an LQR velocity loop, in a current) |
+| `demos_by_system/boat/boat_with_ppo_demo.py` | **Done** | `teaching:reinforcement_learning/boat_parking_ppo.py` (native PPO planner, in a current) |
 | `demos_by_system/car_dynamic/demo_oversteer.py` | **TODO** | Representative closed-loop for car_dynamic |
 | `demos_by_system/car_dynamic/demo_understeer.py` | **TODO** | Representative closed-loop for car_dynamic |
 | `demos_by_system/car_propulsion/longitudinal_car_braking_value_iteration.py` | **Partial** | DP done; plant-specific demo TODO |

@@ -214,13 +214,14 @@ examples/                              scripts only
   pendulum_classical_control.py        ┐
   pendulum_value_iteration.py          │
   pendulum_compare_planner.py          │
+  pendulum_mpc_autotuning.py           │
   pendulum_pid_autotuning.py           │
-  cartpole_swingup_trajopt.py          │  the showcase: 8–10 flat scripts,
+  cartpole_swingup_trajopt.py          │  the showcase: 11 flat scripts,
   cartpole_lqg.py                      │  one story each, nothing else at this level
   racecar_dynamic_mpc.py               │
   racecar_kinematic_mppi.py            │
   robot_arm_impedance.py               │
-  drone_learns_to_fly.py               ┘
+  drone_learns_to_fly_with_PPO.py      ┘
   game_mode/
     game_cartpole.py
     game_udes_racecar.py
@@ -290,9 +291,9 @@ the target folders sit beside it. Since 2026-12-02 `examples/` holds the kept se
 `tutorials/` the 18 notebooks; the projects (spatial MPC, path tracking, car trajectory optimization) left for the
 teaching repository and workbench, and the old demos left the same day: to the teaching
 repository as scripts under their topic folder, to the workbench log, or deleted where a
-tutorial runs the same thing. `triage/` is empty and gone. The triage is still under way:
-two showcase candidates wait in `examples/triage/`, run by no check until the maintainer
-rules, and `experimental/` is not started. The checks (the demo runners, the flagship list,
+tutorial runs the same thing. `triage/` is empty and gone, and its last two candidates are ruled (2026-12-03): the MPC
+tuning kept as `examples/pendulum_mpc_autotuning.py`, the nested network-and-MPC loop turned
+into a test. The top-level `experimental/` is sorted and gone (2026-12-03). The checks (the demo runners, the flagship list,
 the import and knob allowlists) read `examples/` and `tutorials/` as they stand.
 
 - `example_minimal/` and the old demos folded into `examples/` (done 2026-12-02). The scripts that are not
@@ -300,7 +301,10 @@ the import and knob allowlists) read `examples/` and `tutorials/` as they stand.
   each went one of three ways: to the teaching repository as a notebook, under its topic
   folder, when a course or a student uses it; to workbench, unsupported; or deleted. No
   `demos/` folder remains.
-- `experimental/` goes to workbench (consolidation.md §7); the projects went on 2026-12-02.
+- `experimental/` sorted and gone (2026-12-03): C export's demos beside it in
+  `minilink/experimental/c_export/`; the engine, the symbolic mechanics, the boat comparison and
+  the MPPI demos to the workbench, the boat and UR5 laws to the teaching repository, the rest
+  deleted.
 - `benchmarks/public_names.py` moves beside the unit test that reads it: it is an inventory,
   not a benchmark.
 
@@ -310,7 +314,6 @@ from `benchmarks`, all in one change; nothing in `minilink/` imports from these 
 
 ### 4.4 Still open
 
-- The two candidates of `examples/triage/`: the showcase, the teaching repository, or deleted.
 - Which of the scripts moved to the teaching repository become notebooks (TODO, "The teaching
   repository's folders and names").
 - Which 6–8 notebooks remain in `tutorials/`, and whether they stay grouped by layer

@@ -134,7 +134,6 @@ _OPTIONAL_IMPORT_NAMES = frozenset(
         "plotly",
         "pygame",
         "stable_baselines3",
-        "sympy",
     }
 )
 _REQUIRES_MANIFESTS = (

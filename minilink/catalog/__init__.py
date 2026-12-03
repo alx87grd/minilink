@@ -55,6 +55,8 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "Lorenz": ("minilink.dynamics.catalog.equations", "Lorenz"),
     # Astro
     "ThreeBody": ("minilink.dynamics.catalog.astro", "ThreeBody"),
+    # Contact
+    "BouncingSpheres": ("minilink.dynamics.catalog.contact", "BouncingSpheres"),
     # Aerial
     "ConstantSpeedHelicopterTunnel": (
         "minilink.dynamics.catalog.aerial",

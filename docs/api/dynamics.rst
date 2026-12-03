@@ -87,3 +87,6 @@ Catalog
 
 .. automodule:: minilink.dynamics.catalog.astro.three_body
    :members:
+
+.. automodule:: minilink.dynamics.catalog.contact.bouncing_spheres
+   :members:

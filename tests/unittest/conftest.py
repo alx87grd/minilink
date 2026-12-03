@@ -6,7 +6,7 @@ import pytest
 # No figure opens during the tests: every show resolves to nothing
 os.environ.setdefault("MINILINK_HEADLESS", "1")
 
-OPTIONAL_MARKERS = ("jax", "symbolic", "visualization", "plotting", "ipopt", "rl")
+OPTIONAL_MARKERS = ("jax", "visualization", "plotting", "ipopt", "rl")
 
 
 def pytest_addoption(parser):

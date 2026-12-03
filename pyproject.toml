@@ -70,7 +70,6 @@ full = [
     "plotly",
     "meshcat",
     "pygame",
-    "sympy>=1.12",
     "gymnasium",
 ]
 
@@ -103,7 +102,6 @@ ignore = ["E501", "E741"]
 "tests/unittest/test_costs_optimizer.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_diagrams.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_dynamics_catalog.py" = ["E402", "F811", "I001"]
-"tests/experimental/test_engine_jax.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_graphics.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_hybrid.py" = ["E402", "F811", "I001", "F401"]
 "tests/unittest/test_jax_planning.py" = ["E402", "F811", "I001"]
@@ -124,7 +122,6 @@ pythonpath = "."
 markers = [
     "optional: tests that require an optional library",
     "jax: tests that require JAX",
-    "symbolic: tests that require SymPy",
     "visualization: tests that require meshcat or pygame",
     "plotting: tests that require Plotly",
     "ipopt: tests that require cyipopt",
@@ -143,7 +140,6 @@ git_describe_command = "git describe --dirty --tags --long --match '0.*'"
 [tool.hatch.build.targets.sdist]
 exclude = [
     "/minilink/experimental",
-    "/experimental",
     "/docs/_static/showcase",
 ]
 

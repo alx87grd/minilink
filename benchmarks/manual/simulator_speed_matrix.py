@@ -24,8 +24,8 @@ from benchmarks.simulation import (
     print_simulation_matrix_benchmark,
 )
 from benchmarks.systems.basic import make_pendulum
-from benchmarks.systems.engine import make_physics_many_spheres
 from benchmarks.systems.network import make_dense_network
+from minilink.catalog import BouncingSpheres
 
 ########################################################
 ### Tunables
@@ -72,13 +72,13 @@ result = benchmark_simulation_matrix(
 print_simulation_matrix_benchmark(result)
 
 ########################################################
-### Many coupled spheres
+### Bouncing spheres
 ########################################################
 
-sys = make_physics_many_spheres(nx=6, ny=4)
+sys = BouncingSpheres(n_x=6, n_y=4)
 result = benchmark_simulation_matrix(
     sys,
-    case_name="PhysicsManySpheres (24 bodies)",
+    case_name="Bouncing spheres (24 spheres)",
     variants=DEFAULT_SIMULATION_VARIANTS,
     t0=0.0,
     tf=1.0,

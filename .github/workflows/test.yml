@@ -198,8 +198,8 @@ jobs:
         pip install graphviz
 
     # The whole suite with the full stack: the JAX tests skip in the ``test`` job (no
-    # extra), and a JAX test without its marker still runs here. The experimental
-    # tier's tests and the tests marked slow are nightly only (ROADMAP §2; tests/README.md, Marker policy).
+    # extra), and a JAX test without its marker still runs here. The tests marked slow
+    # are nightly only (tests/README.md, Marker policy).
     - name: Test with pytest (incl. JAX, parallel)
       run: pytest -n auto --ignore=tests/unittest/test_demo_check_runners.py
 

@@ -40,18 +40,31 @@ mpc = ModelPredictiveController(planner, delay=True)
 # The closed loop, one scan on JAX: J of the plan's weights
 pe = problem.compile(mpc % DT, substeps=1, backend="jax")
 start = pe.params
-print(pe.evaluate(start))
 before = pe.trajectory(start)
 
 # The tuning program over the plan's weights, solved by the class default (L-BFGS)
 wrt = ["controller.solve.cost.Q", "controller.solve.cost.R"]
+weights = start["controller"]["solve"]["cost"]
+print("Q before tuning")
+print(np.asarray(weights["Q"]))
+print("R before tuning")
+print(np.asarray(weights["R"]))
+print(pe.evaluate(start))
 program = pe.program(wrt, params=start)
 best = Optimizer(program, method="auto").solve()
 print(best)
 
 # The tuned loop, judged; the pendulum's state and its torque, before and after
 tuned = program.unpack(best.z)
+weights = tuned["controller"]["solve"]["cost"]
+print("Q after tuning")
+print(np.asarray(weights["Q"]))
+print("R after tuning")
+print(np.asarray(weights["R"]))
 print(pe.evaluate(tuned))
 after = pe.trajectory(tuned)
 plant.plot_trajectory(before.of("plant"), title="Before tuning")
 plant.plot_trajectory(after.of("plant"), title="After tuning")
+
+# plant.animate(before.of("plant"))
+plant.animate(after.of("plant"))

@@ -44,7 +44,7 @@ benchmarks/
   baselines/*.json          ← committed regression goldens
 ```
 
-The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the ten examples (the games aside) and three scripts outside `examples/`; the two undecided candidates of `examples/triage/` are run by no check.
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the eleven examples (the games aside) and three scripts outside `examples/`.
 
 ### Human (IDE — open script, click **Run**)
 
@@ -108,8 +108,7 @@ The jobs run side by side, and a newer push to a branch cancels the run it repla
 Not merge gates: `publish.yml` runs on a `0.*` tag, and its **`check`** job (ruff +
 `pytest --runslow`) and **`build`** job (sdist and wheel, checked) must pass before **`publish`**
 uploads to PyPI; `nightly.yml` installs the full optional stack (every extra, Ipopt,
-Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests included), the other Pythons and the laptops, the experimental tier's
-tests (`pytest tests/experimental`: the symbolic mechanics and the contact engines), every demo
+Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests included), the other Pythons and the laptops, every demo
 script, and every notebook (`run_notebook_checks.py --all`: those marked `smoke: false`
 in `notebook_overrides.json` too, except those marked `nightly: false`, run only by name);
 a scheduled run is `main`'s, and its `branches` job starts the same nightly on `dev` and `dev-alex`, each from its own copy of the workflow, when the branch holds commits `main` lacks;
@@ -214,7 +213,6 @@ runners and CI) shows no figure, whatever `show=` asks.
 
 - `optional`: any test that needs a dependency outside the base package
 - `jax`: tests requiring `jax` / `jaxlib`
-- `symbolic`: tests requiring `sympy`
 - `visualization`: tests requiring `meshcat` or `pygame`
 - `plotting`: tests requiring `plotly`
 - `ipopt`: tests requiring `cyipopt`
