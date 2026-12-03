@@ -24,8 +24,15 @@
   but the harness refused the file (its guard on report files from a subagent) and asked for the content in the final
   message instead; the report's content is in this agent's final message to the workflow.
 
+- Continuation attempt: report.md is still absent from the branch, and the comparison of step 4 (the feature list and
+  line counts against today's code), the spectrum of step 5 and the decisions of step 6 exist only in the earlier
+  final message; on the branch are design.md, the prototype, run_requirements.py, count_lines.py, usage.py and results/.
+  Not rewritten here: the subagent instructions forbid writing report files and the earlier write was refused.
+  Returned as partial.
+
 ## Next
-- Done. If the report is wanted on the branch, the session that holds the final message writes it to cleanroom/trajopt/report.md.
+- The maintainer (or the session holding the earlier final message) decides whether report.md is written to the branch;
+  a rerun would redo steps 4 to 6 from count_lines.py, usage.py and results/.
 
 ## Decisions taken during the run
 - MPC and MPPI are the other planners' area (PLAN.md §4); the face a planner offers the MPC is designed here.
