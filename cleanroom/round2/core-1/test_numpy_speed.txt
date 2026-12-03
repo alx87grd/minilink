@@ -1,0 +1,2 @@
+lqr(CartPole) @ CartPole   today   29.8 us  core A   37.2 us  core B   51.9 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+PID @ Pendulum             today   71.2 us  core A   86.4 us  core B  115.1 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
