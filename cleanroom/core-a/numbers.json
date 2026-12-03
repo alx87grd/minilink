@@ -1,0 +1,306 @@
+[
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "equilibrium x_eq",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   3.141592653589793,
+   0.0
+  ],
+  "prototype": [
+   3.141592653589793,
+   0.0
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "linearization A",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   0.0,
+   1.0,
+   -4.905,
+   -0.0
+  ],
+  "prototype": [
+   0.0,
+   1.0,
+   -4.905,
+   -0.0
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "linearization B",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   0.0,
+   0.5
+  ],
+  "prototype": [
+   0.0,
+   0.5
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "H numerator",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   0.5
+  ],
+  "prototype": [
+   0.5
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "H denominator",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   1.0,
+   0.0,
+   4.905
+  ],
+  "prototype": [
+   1.0,
+   0.0,
+   4.905
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "loop gain L poles",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 1e-12,
+  "today": {
+   "shape": [
+    2,
+    4
+   ],
+   "last": [
+    0.0,
+    -2.2147234590350102,
+    0.0,
+    2.2147234590350102
+   ],
+   "norm": 5.9
+  },
+  "prototype": {
+   "shape": [
+    2,
+    4
+   ],
+   "last": [
+    0.0,
+    -2.2147234590350102,
+    0.0,
+    2.2147234590350102
+   ],
+   "norm": 5.9
+  },
+  "note": "the TF's canonical form differs (state coordinates), so poles, not matrices"
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "closed loop CL poles",
+  "verdict": "within",
+  "max_abs": 2.6645352591003757e-15,
+  "max_rel": 3.7125826388746e-16,
+  "rtol": 1e-09,
+  "today": {
+   "shape": [
+    2,
+    4
+   ],
+   "last": [
+    -7.177039592869722,
+    7.177039592869722,
+    -0.47435241976731285,
+    0.47435241976731285
+   ],
+   "norm": 10.589127921742884
+  },
+  "prototype": {
+   "shape": [
+    2,
+    4
+   ],
+   "last": [
+    -7.177039592869725,
+    7.177039592869725,
+    -0.4743524197673118,
+    0.4743524197673118
+   ],
+   "norm": 10.589127921742888
+  },
+  "note": "the TF's canonical form differs (state coordinates), so poles, not matrices"
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "margins(L) (gm, pm, w_pc, w_gc)",
+  "verdict": "within",
+  "max_abs": 8.881784197001252e-16,
+  "max_rel": 2.8709537202666744e-17,
+  "rtol": 1e-09,
+  "today": [
+   1.6007878381175926e-13,
+   30.936702790793333,
+   2.214723459035767,
+   7.03233577595953
+  ],
+  "prototype": [
+   1.6006480574282913e-13,
+   30.936702790793333,
+   2.214723459035767,
+   7.032335775959531
+  ],
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "CL unit-step response y(t)",
+  "verdict": "within",
+  "max_abs": 8.881784197001252e-16,
+  "max_rel": 6.926833964660754e-16,
+  "rtol": 1e-09,
+  "today": {
+   "shape": [
+    500
+   ],
+   "last": [
+    0.9996916864542406,
+    0.9996970804564717,
+    0.9997024576605668,
+    0.9997078158733352
+   ],
+   "norm": 21.25306819546894
+  },
+  "prototype": {
+   "shape": [
+    500
+   ],
+   "last": [
+    0.9996916864542404,
+    0.9996970804564715,
+    0.9997024576605665,
+    0.999707815873335
+   ],
+   "norm": 21.25306819546894
+  },
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "LQR loop: x(t), 6 s, default solver",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    0.012858533522792273,
+    0.012861782288890625,
+    0.012864994636954688,
+    0.012868170607745706
+   ],
+   "norm": 320.6037449909804
+  },
+  "prototype": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    0.012858533522792273,
+    0.012861782288890625,
+    0.012864994636954688,
+    0.012868170607745706
+   ],
+   "norm": 320.6037449909804
+  },
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "saturated loop: x(t)",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    0.012835938726391634,
+    0.012839249490094544,
+    0.012842523711881892,
+    0.0128457614299445
+   ],
+   "norm": 320.5579066883975
+  },
+  "prototype": {
+   "shape": [
+    2,
+    10001
+   ],
+   "last": [
+    0.012835938726391634,
+    0.012839249490094544,
+    0.012842523711881892,
+    0.0128457614299445
+   ],
+   "norm": 320.5579066883975
+  },
+  "note": ""
+ },
+ {
+  "script": "pendulum_classical_control",
+  "quantity": "saturated loop: A at x_eq",
+  "verdict": "identical",
+  "max_abs": 0.0,
+  "max_rel": 0.0,
+  "rtol": 0.0,
+  "today": [
+   0.0,
+   1.0,
+   -7.004214802531396,
+   -2.1091300588305897
+  ],
+  "prototype": [
+   0.0,
+   1.0,
+   -7.004214802531396,
+   -2.1091300588305897
+  ],
+  "note": ""
+ }
+]
