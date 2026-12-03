@@ -6,14 +6,13 @@ import time
 from dataclasses import dataclass
 
 import numpy as np
+from program import MathematicalProgram, Optimizer
+from solution import Planner, PlanningSolution
 
 from minilink.blocks.sources import TrajectorySource
 from minilink.core.backends import array_module
 from minilink.core.sets import BallSet, BoxSet, SingletonSet
 from minilink.core.trajectory import Trajectory
-
-from program import MathematicalProgram, Optimizer
-from solution import Planner, PlanningSolution
 
 FEASIBILITY_TOL = 1e-6
 

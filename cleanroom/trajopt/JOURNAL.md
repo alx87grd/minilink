@@ -9,8 +9,12 @@
   PID autotuning (J 1.32777 vs 1.32773, tuned gains within 7 % on Kp, 0.02 % on Ki, Kd), compare planner (TrajOpt plan J identical,
   38.2962; judge scores within 1-4 % nominal, MC TrajOpt 83 vs 73: the step and quadrature differ).
 
+- Racecar MPC through the prototype's face (a receding loop written out): path length 27.3 m vs 28.6 m, mean speed 3.38 vs 3.54 m/s (within 10 %).
+- Step 4 started: problems.py, evaluator.py (cost integrated beside the state by rollout_with_cost; automatic dt 0.1 tau_min), planner base, trajopt planner and transcriptions read.
+  Finding: each transcription is written twice (a NumPy loop path and a JAX vmap path).
+
 ## Next
-- Racecar MPC section running (results/racecar_dynamic_mpc.json); then step 4: read the area's code.
+- Finish step 4 (compiled.py, step_problems, step_model, environment, evaluation, comparison, results, optimization/), count lines, list features the prototype lacks.
 
 ## Decisions taken during the run
 - MPC and MPPI are the other planners' area (PLAN.md §4); the face a planner offers the MPC is designed here.
