@@ -1,0 +1,25 @@
+{
+ "script": "examples/game_mode/game_udes_racecar.py",
+ "status": "ok",
+ "wall_s": 5.5,
+ "calls": [
+  {
+   "call": "00_realtime_meshcat",
+   "kind": "live",
+   "today": [
+    {
+     "frames": 61,
+     "commands_per_frame": 98.0,
+     "kb_per_frame": 20.03
+    }
+   ],
+   "prototype": [
+    {
+     "frames": 60,
+     "commands_per_frame": 11.2,
+     "kb_per_frame": 2.17
+    }
+   ]
+  }
+ ]
+}

@@ -12,7 +12,10 @@ class View:
         import matplotlib.pyplot as plt
 
         self.plt = plt
-        self.fig, self.ax = axes_of(ax, figsize=figsize or (6.0, 6.0))
+        self.fig, self.ax = axes_of(ax, figsize=figsize or (6.0, 4.5))
+        if ax is None:
+            # The player embeds every frame as an image: its pixel count sets its size
+            self.fig.set_dpi(150)
         self.camera = camera
         self.static = [(shape, frame, artist_of(self.ax, shape)) for shape, frame in static]
         self.dynamic = []

@@ -1,19 +1,19 @@
 {
  "script": "examples/racecar_dynamic_mpc.py",
  "status": "ok",
- "wall_s": 12.4,
+ "wall_s": 13.9,
  "calls": [
   {
    "call": "00_plot_diagram",
    "kind": "diagram",
-   "today_s": 0.015,
+   "today_s": 0.019,
    "today": [
     {
      "nodes": 5,
      "edges": 6
     }
    ],
-   "prototype_s": 0.001,
+   "prototype_s": 0.0,
    "prototype": [
     {
      "nodes": 10,
@@ -24,7 +24,7 @@
   {
    "call": "01_plot_trajectory",
    "kind": "plot",
-   "today_s": 0.184,
+   "today_s": 0.225,
    "today": [
     {
      "items": [
@@ -97,7 +97,7 @@
      ]
     }
    ],
-   "prototype_s": 0.178,
+   "prototype_s": 0.202,
    "prototype": [
     {
      "items": [
@@ -174,11 +174,12 @@
   {
    "call": "02_animate",
    "kind": "animation",
-   "today_s": 0.316,
+   "today_s": 0.261,
    "today": [
     {
      "shapes_sent": 1364,
      "commands": 2741,
+     "megabytes": 5.751,
      "clip_frames": 237,
      "final_positions": [
       [
@@ -539,11 +540,12 @@
      ]
     }
    ],
-   "prototype_s": 0.312,
+   "prototype_s": 0.359,
    "prototype": [
     {
      "shapes_sent": 1522,
      "commands": 3283,
+     "megabytes": 8.273,
      "clip_frames": 237,
      "final_positions": [
       [

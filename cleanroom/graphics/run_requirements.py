@@ -45,6 +45,7 @@ SCRIPTS = {
     "pendulum_value_iteration": "examples/pendulum_value_iteration.py",
     "racecar_dynamic_mpc": "examples/racecar_dynamic_mpc.py",
     "game_cartpole": "examples/game_mode/game_cartpole.py",
+    "game_udes_racecar": "examples/game_mode/game_udes_racecar.py",
 }
 RTOL = 1e-9
 
@@ -171,6 +172,7 @@ def anim_fp(anim, fig, png):
 
 MESHCAT_LOG = []
 DEPTH = [0]
+BUILD_S = [0.0]
 
 
 class RecordingWindow:
@@ -178,11 +180,11 @@ class RecordingWindow:
 
     web_url = "http://recorded"
 
-    def __init__(self, *args, **kwargs):
-        pass
+    def __init__(self, *args, log=None, **kwargs):
+        self.log = MESHCAT_LOG if log is None else log
 
     def send(self, command):
-        MESHCAT_LOG.append(command.lower())
+        self.log.append(command.lower())
 
     def open(self):
         return self
@@ -194,12 +196,19 @@ class RecordingWindow:
         return ""
 
 
+def packed_mb(log):
+    """The size of the commands as Meshcat's wire packs them, in MB."""
+    import umsgpack
+
+    return round(sum(len(umsgpack.packb(c)) for c in log) / 1e6, 3)
+
+
 def meshcat_fp(start):
     """Shapes sent, the clip's frames, the animated nodes' final positions."""
     log = MESHCAT_LOG[start:]
     shapes = sum(1 for c in log if c["type"] == "set_object")
     clips = [c for c in log if c["type"] == "set_animation"]
-    out = {"shapes_sent": shapes, "commands": len(log)}
+    out = {"shapes_sent": shapes, "commands": len(log), "megabytes": packed_mb(log)}
     if not clips:
         return out
     final, frames = set(), 0
@@ -247,7 +256,9 @@ def fingerprint(record, label, side, kind):
             if renderer == "meshcat" or (side == "today" and anim is None):
                 if side == "today" and hasattr(r, "clip"):
                     # Today's clip is built when it is shown or saved
+                    t0 = time.perf_counter()
                     r.clip.built()
+                    BUILD_S[0] = round(time.perf_counter() - t0, 3)
                 fps.append({"meshcat": True})
             else:
                 fig = anim._fig
@@ -290,6 +301,7 @@ def wrap(owner, name, proto, kind, label=None):
                 and "meshcat" in entry["today"][0]
             ):
                 entry["today"] = [meshcat_fp(start)]
+                entry["today_s"] = round(entry["today_s"] + BUILD_S[0], 3)
         except Exception as e:
             entry["today_error"] = repr(e)
         start = len(MESHCAT_LOG)
@@ -388,7 +400,7 @@ def install_live():
             self.pg = pygame
             self.screen = pygame.Surface((proto_pygame.SIZE, proto_pygame.SIZE))
             self.static, self.camera, self.centre = static, camera, camera.target
-            self.frames = 0
+            self.drawn = 0
 
         def draw(self, inst):
             pg = self.pg
@@ -397,7 +409,7 @@ def install_live():
                 n = super().draw(inst)
             finally:
                 pg.display.flip = flip
-            self.frames += 1
+            self.drawn += 1
             return n
 
     TodayAnimator = today_animator.Animator
@@ -411,9 +423,18 @@ def install_live():
                 self.sys if hasattr(self, "sys") else SYS[0]
             )
             first = [proto_animation.instant_of(SYS[0], x, u, t)]
-            self.proto = OffscreenView(
-                static, proto_animation.camera_of(SYS[0], static, first)
-            )
+            camera = proto_animation.camera_of(SYS[0], static, first)
+            if "Meshcat" in type(backend).__name__:
+                import meshcat
+                import minigfx.renderers.meshcat as proto_meshcat
+
+                self.proto_log, self.today_start = [], len(MESHCAT_LOG)
+                vis = meshcat.Visualizer(window=RecordingWindow(log=self.proto_log))
+                self.proto = proto_meshcat.View(static, camera, vis=vis)
+                self.proto.drawn = 0
+                self.proto_open = len(self.proto_log)
+            else:
+                self.proto = OffscreenView(static, camera)
             self.proto.draw(first[0])
             self.today_frames = 0
             return out
@@ -423,10 +444,19 @@ def install_live():
             self.today_frames += 1
             import pygame
 
-            surface = pygame.display.get_surface()
+            surface = (
+                pygame.display.get_surface() if pygame.display.get_init() else None
+            )
             if surface is not None:
                 self.today_last = surface.copy()
+            if self.today_frames == 1 and hasattr(self, "proto_log"):
+                # The live frames start after the scene is open and the first frame drawn
+                self.today_open = len(MESHCAT_LOG) - self.today_start
+                self.proto_open = len(self.proto_log)
             self.proto.draw(proto_animation.instant_of(SYS[0], x, u, t))
+            self.proto.drawn = getattr(self.proto, "drawn", 0) + (
+                1 if hasattr(self, "proto_log") else 0
+            )
             return events
 
     SYS = []
@@ -452,16 +482,29 @@ def install_live():
             "call": f"{len(LOG):02d}_realtime_{self.renderer}",
             "kind": "live",
             "today": [{"frames": animator.today_frames + 1}],
-            "prototype": [{"frames": animator.proto.frames}],
+            "prototype": [{"frames": animator.proto.drawn}],
         }
+        if hasattr(animator, "proto_log"):
+            n = animator.today_frames - 1
+            today_live = MESHCAT_LOG[animator.today_start + animator.today_open :]
+            proto_live = animator.proto_log[animator.proto_open :]
+            entry["today"][0].update(
+                commands_per_frame=round(len(today_live) / n, 1),
+                kb_per_frame=round(1e3 * packed_mb(today_live) / n, 2),
+            )
+            entry["prototype"][0].update(
+                commands_per_frame=round(len(proto_live) / n, 1),
+                kb_per_frame=round(1e3 * packed_mb(proto_live) / n, 2),
+            )
         out_dir = RESULTS / os.environ["CLEANROOM_SCRIPT"]
         out_dir.mkdir(parents=True, exist_ok=True)
         surface = getattr(animator, "today_last", None)
         if surface is not None:
             pygame.image.save(surface, str(out_dir / f"{entry['call']}_today.png"))
-        pygame.image.save(
-            animator.proto.screen, str(out_dir / f"{entry['call']}_prototype.png")
-        )
+        if hasattr(animator.proto, "screen"):
+            pygame.image.save(
+                animator.proto.screen, str(out_dir / f"{entry['call']}_prototype.png")
+            )
         LOG.append(entry)
         return traj
 
@@ -504,7 +547,8 @@ def compare(entry):
             notes.append(
                 f"clip frames {a.get('clip_frames')} / {b.get('clip_frames')}, shapes sent "
                 f"{a.get('shapes_sent')} / {b.get('shapes_sent')}, final node positions "
-                f"shared {len(fa & fb)} (today {len(fa)}, prototype {len(fb)})"
+                f"shared {len(fa & fb)} (today {len(fa)}, prototype {len(fb)}), "
+                f"MB {a.get('megabytes')} / {b.get('megabytes')}"
             )
         elif "frames" in a and "first" in a:
             ext = [np.round(a.get(k) or [], 3).tolist() for k in ("last",)] + [
@@ -520,7 +564,14 @@ def compare(entry):
                 f"frames {a['frames']} / {b['frames']}, last extent {ext[0]} / {ext[1]}{img}"
             )
         elif "frames" in a:
-            notes.append(f"live frames {a['frames']} / {b['frames']}")
+            note = f"live frames {a['frames']} / {b['frames']}"
+            if "commands_per_frame" in a:
+                note += (
+                    f", Meshcat commands per frame {a['commands_per_frame']} / "
+                    f"{b['commands_per_frame']}, kB per frame {a['kb_per_frame']} / "
+                    f"{b['kb_per_frame']}"
+                )
+            notes.append(note)
         elif "nodes" in a:
             notes.append(
                 f"nodes {a['nodes']} / {b['nodes']}, edges {a['edges']} / {b['edges']}"
