@@ -69,22 +69,31 @@ def lqr_finite_horizon(
 
 
 def lqr_trajectory(sys, trajectory, Q, R, S_f=None):
-    """The LQR along a planned path ``u = u_d(t) − K(t) (x − x_d(t))``, on ``A(t), B(t)`` linearized along it."""
+    """The LQR along a planned path ``u = u_d(t) − K(t) (x − x_d(t))``, on ``A(t), B(t)`` linearized along it.
+
+    The terminal weight ``S_f`` defaults to the infinite-horizon ``P`` at the path's end,
+    so the law past the plan is the regulator about its last point.
+    """
     t = np.asarray(trajectory.t, dtype=float)
     x_d = np.asarray(trajectory.x, dtype=float).T
     u_d = np.asarray(trajectory.u, dtype=float).T
-    S_f = np.zeros((x_d.shape[1],) * 2) if S_f is None else np.atleast_2d(S_f)
+    Q = np.atleast_2d(Q)
+    R = np.atleast_2d(R)
 
     # A(t), B(t) at the samples of the path, read linearly between them
     A_k = np.array([jacobian(sys, "f", "x", x, u) for x, u in zip(x_d, u_d)])
     rows = port_slice(sys, command_port(sys))
     B_k = np.array([jacobian(sys, "f", "u", x, u)[:, rows] for x, u in zip(x_d, u_d)])
 
+    # P(T) = S_f, else the solution of AᵀP + PA − PBR⁻¹BᵀP + Q = 0 at the end
+    if S_f is None:
+        S_f = scipy.linalg.solve_continuous_are(A_k[-1], B_k[-1], Q, R)
+
     def AB(tk):
         return interpolated(tk, t, A_k), interpolated(tk, t, B_k)
 
-    P = riccati_backward(AB, np.atleast_2d(Q), np.atleast_2d(R), S_f, t)
-    K = np.linalg.solve(np.atleast_2d(R), np.transpose(B_k, (0, 2, 1)) @ P)
+    P = riccati_backward(AB, Q, R, np.atleast_2d(S_f), t)
+    K = np.linalg.solve(R, np.transpose(B_k, (0, 2, 1)) @ P)
 
     return TrajectoryFeedback(t, K, x_d, u_d)
 
