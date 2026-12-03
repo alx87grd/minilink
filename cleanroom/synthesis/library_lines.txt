@@ -1,0 +1,14 @@
+set                                              files  physical    code   strip
+library                                            290     84663   50401   50401
+core                                                62     20524   11219   11219
+simulation                                          19      3433    2072    2072
+optimization                                        13      2695    1544    1544
+learning                                            13      2931    1608    1608
+control                                             23      7544    4217    4217
+graphical                                           52     14088    9240    9240
+graphics_skins                                       6      2969    1934    1934
+catalog_plants                                      33     10101    6369    6369
+planning_spatial                                     9      1656     999     999
+experimental                                        13      2485    1704    1704
+interfaces                                           2       456     221     221
+estimation                                           3       375     206     206
