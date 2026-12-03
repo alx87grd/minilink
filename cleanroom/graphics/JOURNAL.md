@@ -11,11 +11,15 @@
   again by the prototype from the same arguments and compared as data. All four pass; the
   summary is results/summary.txt.
 
+- Measured: Meshcat clip size and live traffic (run_requirements.py, game_udes_racecar added),
+  the notebook player and GIF (measure_players.py, results/players.md).
+- Step 4 read: minilink/graphical/ outlined module by module; lines counted with
+  count_lines.py (raw, and code = no blank, comment or docstring line); coverage of each module
+  in the hard set, tutorials and courses read from the inventories.
+
 ## Next
-- Step 4: read minilink/graphical/ and the facades, list every feature/option/backend/layer the
-  prototype lacks, measured lines both sides (count method: non-blank, non-comment lines by a
-  tokenizer-free script, plus raw wc -l).
-- Step 5 spectrum, step 6 report (returned in report_markdown, not written).
+- Step 5 spectrum and step 6 report, returned in report_markdown (the harness refuses report
+  files from subagents).
 
 ## Decisions taken during the run
 - Did not read DESIGN §7 before the design: it describes the current graphics code, and the
@@ -29,3 +33,7 @@
 - The games run with tf forced to 2.0 s, as the inventory ran them.
 - Fixed two prototype bugs found by the runner (an open input in a diagram; Meshcat's frame
   set_property signature) and added a colour bar to the 3-D surface for parity.
+- The prototype's animation figure is 6 x 4.5 in at 150 dpi, today's size, so the player
+  comparison measures the layering and not the pixel count (the machine's rcParams say 200 dpi).
+- Fixed the prototype's notebook display of a Meshcat clip (render_static, a page of its own):
+  the first version handed IPython the viewer, which needs a reachable server.

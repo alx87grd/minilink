@@ -74,6 +74,9 @@ def display(record):
 
         if record.renderer == "animation":
             ipython_display(HTML(record.figure.to_jshtml()))
+        elif record.renderer == "meshcat":
+            # The scene as a page of its own: plays where no server is reachable (Colab)
+            ipython_display(record.figure.render_static())
         else:
             ipython_display(record.figure)
         close_matplotlib(record)
