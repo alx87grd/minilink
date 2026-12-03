@@ -227,8 +227,8 @@
   },
   "gro860_cartpole_lqr": {
     "seconds": {
-      "today": 3.709638962999634,
-      "prototype": 25.02641147399936
+      "today": 4.109340515999065,
+      "prototype": 29.472375433000707
     },
     "rows": [
       {
@@ -257,13 +257,13 @@
       },
       {
         "number": "K along the plan at t = 0, T/2",
-        "relative_error": 0.5909273765422576,
+        "relative_error": 0.5816401077038492,
         "tolerance": 0.0001,
         "status": "DIFFERS"
       },
       {
         "number": "tracking loop x(8)",
-        "relative_error": 7.696253072411472,
+        "relative_error": 0.0006211405186022922,
         "tolerance": 0.0001,
         "status": "DIFFERS"
       }
