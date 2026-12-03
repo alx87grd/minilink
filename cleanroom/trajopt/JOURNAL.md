@@ -20,8 +20,12 @@
   Remaining differences: open-loop entries (today integrates a trajopt plan on its knot spacing, 0.2 s; reads a held RRT plan at period middles).
 - Cart-pole: with maxiter 500 both converge to J = 9.97347 (prototype) vs 9.97349 (today): the same trapezoidal scheme.
 
+- Steps 5 and 6 done in this session: the spectrum per module and the maintainer's decisions were written as report.md,
+  but the harness refused the file (its guard on report files from a subagent) and asked for the content in the final
+  message instead; the report's content is in this agent's final message to the workflow.
+
 ## Next
-- report.md (steps 5 and 6).
+- Done. If the report is wanted on the branch, the session that holds the final message writes it to cleanroom/trajopt/report.md.
 
 ## Decisions taken during the run
 - MPC and MPPI are the other planners' area (PLAN.md §4); the face a planner offers the MPC is designed here.
@@ -30,3 +34,4 @@
 - The racecar MPC is checked with a receding loop written out, not today's MPC block: the block calls planner.compile() and a face of eleven members.
 - The judge's first design (the rectangle rule) is kept as an option in the prototype so its numbers stay visible beside the revision.
 - Draws: the prototype draws the start law once from the key; today names a stream per consumer. Compared on today's draws for a like-for-like row.
+- report.md not written: the harness's guard refused it; the guard was not worked around (no write by another route).
