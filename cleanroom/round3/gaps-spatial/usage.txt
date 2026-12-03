@@ -1,0 +1,92 @@
+course notebooks found on the lists: 19
+
+## spatial
+
+name                          hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+ReferenceTrack                   3         2         3         3         7         2        10         0
+Scene                            3         2         4         5         6         2        10         0
+mount                            3         1         3         4         6         3        14         0
+car_outline                      0         1         1         2         0         1        10         0
+point_probe                      3         1         2         2         5         2        12         0
+disc                             0         0         8         1         2         2         3         0
+CollisionBody                    0         0         2         0         0         0         0         0
+ClearanceField                   0         0         0         0         0         0         0         0
+CostDensityField                 0         0         0         0         0         0         0         0
+PathDistanceField                0         0         0         1         0         0         0         0
+CorridorMarginField              0         0         0         0         0         0         0         0
+clearance_field                  2         1         3         1         5         3        10         0
+cost_field                       0         0         1         0         0         0         0         0
+distance_field                   1         1         2         1         0         2        10         0
+corridor_field                   3         1         2         1         4         3        10         0
+corridor_margin                  0         0         2         0         0         0         0         0
+cost_density                     0         0         1         0         0         0         0         0
+GaussianField                    0         0         1         0         1         0         0         0
+WorkspaceField                   0         0         0         0         0         0         0         0
+workspace_fields                 0         0         1         0         1         0         0         0
+plot_scene                       0         0         0         0         0         2         0         0
+plot_track                       0         0         1         1         0         0         0         0
+plot_cost_field                  1         0         1         0         0         0         8         0
+is_3d                           11         3         7        26         3         1         5         5
+show_clearance_contour           0         0         1         0         2         0         0         0
+TrackCorridorOverlay             0         0         1         2         3         1         5         0
+as_visualizer                    0         0         1         2         0         1         5         0
+sample_grid                      0         0         0         0         0         0         0         0
+pad_bounds                       0         0         0         0         0         0         1         0
+iter_probes                      0         0         0         0         0         0         0         0
+collision_spheres                0         0         0         0         0         0         0         0
+body_poses                       0         0         2         0         0         0         0         0
+iter_placed_parts                0         0         0         0         0         0         0         0
+quadratic_hinge                  3         2         4         5         4         2        10         0
+quadratic_excess                 1         2         3         4         0         2        10         0
+inverse_barrier                  0         1         3         3         0         0        10         0
+occupancy                        0         1         3         2         0         0         0         0
+mpc_animation_overlays           3         2         2         3         6         2         9         0
+  hard files: examples/game_mode/game_offroad.py, examples/game_mode/game_udes_racecar.py, examples/game_mode/game_ur5_setpoint.py, examples/pendulum_value_iteration.py, examples/racecar_dynamic_mpc.py, examples/racecar_kinematic_mppi.py, examples/robot_arm_impedance.py, teaching:dynamic_programming/double_integrator_minimum_time_value_iteration.ipynb, teaching:dynamic_programming/double_integrator_policy_evaluation.ipynb, teaching:dynamic_programming/grid_world_value_iteration.ipynb, teaching:dynamic_programming/pendulum_cost_to_go_approximation.ipynb, teaching:dynamic_programming/pendulum_value_iteration.ipynb, teaching:mpc/racecar_lqr_to_mpc.ipynb
+  tutorial files: tutorials/advanced/03_mpc_and_mppi.ipynb, tutorials/core/01_systems.ipynb, tutorials/core/03_sets_fields_distributions.ipynb, tutorials/core/08_planners.ipynb, tutorials/core/09_plots_and_animations.ipynb, tutorials/showcase_minilink.ipynb
+  teaching files: dynamic_programming/double_integrator_minimum_time_value_iteration.py, motion_planning/holonomic_robot_rrt_star_live.py, motion_planning/holonomic_robot_rrt_vs_rrt_star.py, mpc/bicycle_mpc_dual_rate.py, mpc/boat_parking_mpc.py, mpc/racecar_cone_avoidance_mppi.py, mpc/racecar_dynamic_mpc.py, mpc/racecar_kinematic_mpc.py, mpc/racecar_kinematic_mppi.py, robotics/ur5_joint_impedance.py, robotics/ur5_task_impedance.py, vehicles/racecar_line_of_sight.py, vehicles/racecar_pure_pursuit.py, vehicles/racecar_stanley.py
+  workbench files: prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, prototypes/dynamic_supervisor/supervisor/limits.py, prototypes/dynamic_supervisor/supervisor/models.py, prototypes/dynamic_supervisor/supervisor/scenes.py, prototypes/dynamic_supervisor/supervisor/views.py, prototypes/friction/racecar_mu_mpc.py
+
+## estimation
+
+name                          hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+StateObserver                    1         0         5         2         0         0         0         0
+kalman                           2         1         2         5         2         0         0         0
+luenberger                       0         0         3         3         1         0         0         0
+kalman_gain                      1         0         2         2         0         0         0         0
+luenberger_gain                  0         0         2         2         0         0         0         0
+lqg                              1         1         4         4         2         0         0         0
+observer                         3         2         6         9         3         5         0         0
+  hard files: examples/cartpole_lqg.py, teaching:state_space_control/cartpole_dynamic_controller.ipynb, teaching:state_space_control/numpy_linear_systems.ipynb
+  tutorial files: tutorials/basics/02_analyze_and_control.ipynb, tutorials/core/01_systems.ipynb
+  teaching files: state_space_control/cartpole_lqg.py, state_space_control/pendulum_lqg_monte_carlo.py, state_space_control/pole_placement_lqr_observers.ipynb
+  workbench files: prototypes/dynamic_supervisor/dynamic_supervisor.ipynb, prototypes/dynamic_supervisor/supervisor/estimation.py, prototypes/friction/friction_estimation.ipynb, prototypes/friction/friction_estimation.py, prototypes/friction/racecar_mu_mpc.py
+
+## gymnasium
+
+name                          hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+Sys2Gym                          3         0         3         0         0         0         0         0
+from_problem                     2         0         2         0         0         0         0         0
+SB3Controller                    2         0         2         0         0         0         0         0
+ProblemEnv                       0         0         0         0         0         0         0         0
+render_mode                      1         0         1         0         0         0        14         0
+termination_is_reached           0         0         0         0         0         0         3         0
+clipping_inputs                  0         0         0         0         0         0         3         0
+clipping_states                  1         0         0         0         0         0         5         0
+substeps                         2         7        10        28         3         0         0         4
+check_env                        2         0         1         0         0         0         0         0
+  hard files: examples/pendulum_mpc_autotuning.py, examples/pendulum_pid_autotuning.py, teaching:reinforcement_learning/gymnasium_interface.ipynb, teaching:reinforcement_learning/particle_gymnasium_environment.ipynb, teaching:reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb
+  tutorial files: tutorials/advanced/01_discrete_and_hybrid.ipynb, tutorials/advanced/03_mpc_and_mppi.ipynb, tutorials/core/01_systems.ipynb, tutorials/core/04_costs.ipynb, tutorials/core/05_problem.ipynb, tutorials/core/06_compile_and_evaluate.ipynb, tutorials/core/08_planners.ipynb
+  teaching files: auto_tuning/pendulum_mpc_autotuning.py, nonlinear_control/pendulum_sliding_mode_sampled.py, state_space_control/pendulum_lqg_monte_carlo.py
+  workbench files: -
+
+## c_export
+
+name                          hard  tutorial     tests   library  teaching workbench    wb-log    jaxnet
+export_system_to_c               0         0         0         0         0         0         0         0
+load_exported_c                  0         0         0         0         0         0         0         0
+compile_c_shared                 0         0         0         0         0         0         0         0
+transpile_jaxpr_to_c             0         0         0         0         0         0         0         0
+  hard files: -
+  tutorial files: -
+  teaching files: -
+  workbench files: -
