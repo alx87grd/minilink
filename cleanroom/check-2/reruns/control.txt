@@ -1,0 +1,176 @@
+
+## pendulum_classical_control  (today 6.8 s, prototype 5.2 s)
+  ok       x_eq                                         rel err  0.00e+00  tol 1e-09
+           today     [3.141593 0.      ]
+           prototype [3.141593 0.      ]
+  ok       A                                            rel err  0.00e+00  tol 1e-06
+           today     [ 0.     1.    -4.905 -0.   ]
+           prototype [ 0.     1.    -4.905 -0.   ]
+  ok       B                                            rel err  0.00e+00  tol 1e-06
+           today     [0.  0.5]
+           prototype [0.  0.5]
+  ok       H num                                        rel err  0.00e+00  tol 1e-06
+           today     [0.5]
+           prototype [0.5]
+  ok       H den                                        rel err  0.00e+00  tol 1e-06
+           today     [1.    0.    4.905]
+           prototype [1.    0.    4.905]
+  ok       H step y(t), tf=10                           rel err  1.94e-14  tol 1e-09
+           today     [0.       0.00249  0.009838 ... 0.199708 0.203656 0.202634]
+           prototype [0.       0.00249  0.009838 ... 0.199708 0.203656 0.202634]
+  ok       margins pm, w_pc, w_gc                       rel err  3.37e-13  tol 1e-06
+           today     [30.936703  2.214723  7.032336]
+           prototype [30.936703  2.214723  7.032336]
+  ok       L bode at w                                  rel err  0.00e+00  tol 1e-09
+           today     [   9.650136    6.570571   16.496062   -5.751551  -69.259377   33.690068 -131.804062 -1...
+           prototype [   9.650136    6.570571   16.496062   -5.751551  -69.259377   33.690068 -131.804062 -1...
+  ok       L root locus at k                            rel err  0.00e+00  tol 1e-06
+           today     [-4.068324 +0.j       -0.418828 -2.521996j -0.418828 +2.521996j ... -2.20779 +23.387969...
+           prototype [-4.068324 +0.j       -0.418828 -2.521996j -0.418828 +2.521996j ... -2.20779 +23.387969...
+  ok       CL poles                                     rel err  0.00e+00  tol 1e-06
+           today     [-2.026179-7.17704j  -2.026179+7.17704j  -0.473821-0.474352j -0.473821+0.474352j]
+           prototype [-2.026179-7.17704j  -2.026179+7.17704j  -0.473821-0.474352j -0.473821+0.474352j]
+  ok       CL zeros                                     rel err  0.00e+00  tol 1e-06
+           today     [-0.272727-0.616575j -0.272727+0.616575j]
+           prototype [-0.272727-0.616575j -0.272727+0.616575j]
+  ok       CL gain                                      rel err  5.17e-16  tol 1e-06
+           today     [55.]
+           prototype [55.]
+  ok       CL step y(t), tf=10                          rel err  3.89e-15  tol 1e-09
+           today     [0.       0.227482 0.694607 ... 1.008441 1.008071 1.0077  ]
+           prototype [0.       0.227482 0.694607 ... 1.008441 1.008071 1.0077  ]
+  ok       ranks                                        rel err  0.00e+00  tol 0e+00
+           today     [2. 2.]
+           prototype [2. 2.]
+  ok       K                                            rel err  0.00e+00  tol 1e-06
+           today     [4.19843 4.21826]
+           prototype [4.19843 4.21826]
+  ok       LQR loop x(6)                                rel err  0.00e+00  tol 1e-04
+           today     [3.136966 0.012868]
+           prototype [3.136966 0.012868]
+  ok       region P                                     rel err  9.71e-17  tol 1e-06
+           today     [2.048077 0.071386 0.071386 0.270911]
+           prototype [2.048077 0.071386 0.071386 0.270911]
+  ok       region level c                               rel err  1.24e-02  tol 1e-01
+           today     [6.108517]
+           prototype [6.184452]
+
+## cartpole_lqg  (today 5.8 s, prototype 4.1 s)
+  ok       A (jacobian)                                 rel err  0.00e+00  tol 1e-06
+           today     [ 0.     0.     1.    ... 21.582  0.     0.   ]
+           prototype [ 0.     0.     1.    ... 21.582  0.     0.   ]
+  ok       B (jacobian)                                 rel err  0.00e+00  tol 1e-06
+           today     [0. 0. 0. ... 0. 0. 0.]
+           prototype [0. 0. 0. ... 0. 0. 0.]
+  ok       A (linearize)                                rel err  0.00e+00  tol 1e-06
+           today     [ 0.     0.     1.    ... 21.582  0.     0.   ]
+           prototype [ 0.     0.     1.    ... 21.582  0.     0.   ]
+  ok       ctrb                                         rel err  0.00e+00  tol 1e-06
+           today     [ 0.     1.     0.    ...  0.    43.164  0.   ]
+           prototype [ 0.     1.     0.    ...  0.    43.164  0.   ]
+  ok       obsv                                         rel err  0.00e+00  tol 1e-06
+           today     [  1.         0.         0.       ... 465.782724   0.         0.      ]
+           prototype [  1.         0.         0.       ... 465.782724   0.         0.      ]
+  ok       ranks                                        rel err  0.00e+00  tol 0e+00
+           today     [4. 4.]
+           prototype [4. 4.]
+  ok       B_w (port d)                                 rel err  0.00e+00  tol 1e-06
+           today     [0. 0. 1. 2.]
+           prototype [0. 0. 1. 2.]
+  ok       K                                            rel err  0.00e+00  tol 1e-06
+           today     [-3.162278 46.031694 -5.720127 10.406622]
+           prototype [-3.162278 46.031694 -5.720127 10.406622]
+  ok       L                                            rel err  0.00e+00  tol 1e-06
+           today     [ 0.99036  -0.046675  0.86955  ...  1.671224  6.912733 20.531874]
+           prototype [ 0.99036  -0.046675  0.86955  ...  1.671224  6.912733 20.531874]
+  ok       noisy loop x(8)                              rel err  0.00e+00  tol 1e-04
+           today     [-0.100674  3.140223  0.04886  -0.034156 -0.109451  3.144874  0.053237  0.005006]
+           prototype [-0.100674  3.140223  0.04886  -0.034156 -0.109451  3.144874  0.053237  0.005006]
+  ok       LQG Monte Carlo objective (200 trials, JAX)  rel err  0.00e+00  tol 1e-04
+           today     [8.852016]
+           prototype [8.852016]
+
+## gro501_state_space_and_siso  (today 1.6 s, prototype 1.5 s)
+  ok       pzmap poles                                  rel err  0.00e+00  tol 1e-09
+           today     [-0.5-1.936492j -0.5+1.936492j]
+           prototype [-0.5-1.936492j -0.5+1.936492j]
+  ok       pzmap zeros, gain                            rel err  0.00e+00  tol 1e-09
+           today     [1.]
+           prototype [1.]
+  ok       Wc, Wo                                       rel err  0.00e+00  tol 1e-09
+           today     [ 0.  1.  1. -1.  1.  0.  0.  1.]
+           prototype [ 0.  1.  1. -1.  1.  0.  0.  1.]
+  ok       ranks                                        rel err  0.00e+00  tol 0e+00
+           today     [2. 2.]
+           prototype [2. 2.]
+  ok       G num, den                                   rel err  0.00e+00  tol 1e-06
+           today     [1. 1. 1. 4.]
+           prototype [1. 1. 1. 4.]
+  ok       place_gain                                   rel err  2.19e-15  tol 1e-09
+           today     [6.5 5.5]
+           prototype [6.5 5.5]
+  ok       place K                                      rel err  2.19e-15  tol 1e-09
+           today     [6.5 5.5]
+           prototype [6.5 5.5]
+  ok       lqr_gain                                     rel err  0.00e+00  tol 1e-09
+           today     [1.09902  2.632911]
+           prototype [1.09902  2.632911]
+  ok       kalman_gain                                  rel err  0.00e+00  tol 1e-09
+           today     [ 0.576478 -0.333837]
+           prototype [ 0.576478 -0.333837]
+  ok       kalman L                                     rel err  0.00e+00  tol 1e-09
+           today     [ 0.576478 -0.333837]
+           prototype [ 0.576478 -0.333837]
+  ok       H step y(t), tf=60                           rel err  4.00e-15  tol 1e-09
+           today     [0.       0.011845 0.043103 ... 0.100128 0.100218 0.100248]
+           prototype [0.       0.011845 0.043103 ... 0.100128 0.100218 0.100248]
+  ok       H bode at w                                  rel err  0.00e+00  tol 1e-09
+           today     [ -19.914476   -6.0206    -59.914476   -1.157333  -90.       -178.842667]
+           prototype [ -19.914476   -6.0206    -59.914476   -1.157333  -90.       -178.842667]
+  ok       L margins pm, w_gc                           rel err  1.82e-14  tol 1e-06
+           today     [94.634152  0.100493]
+           prototype [94.634152  0.100493]
+  ok       L root locus at k                            rel err  0.00e+00  tol 1e-06
+           today     [-9.994988e+01+0.j       -1.010284e-01-1.015189j -1.010284e-01+1.015189j -4.806338e-02+...
+           prototype [-9.994988e+01+0.j       -1.010284e-01-1.015189j -1.010284e-01+1.015189j -4.806338e-02+...
+  ok       CL poles                                     rel err  0.00e+00  tol 1e-06
+           today     [-9.989971e+01+0.j       -1.038828e-01-1.034934j -1.038828e-01+1.034934j -9.252450e-02+...
+           prototype [-9.989971e+01+0.j       -1.038828e-01-1.034934j -1.038828e-01+1.034934j -9.252450e-02+...
+  ok       CL zeros                                     rel err  0.00e+00  tol 1e-06
+           today     [-0.5-0.86029j -0.5+0.86029j]
+           prototype [-0.5-0.86029j -0.5+0.86029j]
+  ok       CL step y(t), tf=30                          rel err  4.33e-14  tol 1e-09
+           today     [0.       0.057222 0.126869 ... 0.935824 0.937148 0.939117]
+           prototype [0.       0.057222 0.126869 ... 0.935824 0.937148 0.939117]
+
+## gro860_cartpole_lqr  (today 3.9 s, prototype 3.5 s)
+  ok       A, B                                         rel err  0.00e+00  tol 1e-06
+           today     [0. 0. 1. ... 0. 0. 2.]
+           prototype [0. 0. 1. ... 0. 0. 2.]
+  ok       K infinite                                   rel err  0.00e+00  tol 1e-06
+           today     [-1.       30.614977 -2.245348  6.723118]
+           prototype [-1.       30.614977 -2.245348  6.723118]
+  ok       K finite at t = 0, 5                         rel err  9.33e-15  tol 1e-04
+           today     [-0.999999 30.614969 -2.245345  6.723116 -0.996179 30.592231 -2.239134  6.718018]
+           prototype [-0.999999 30.614969 -2.245345  6.723116 -0.996179 30.592231 -2.239134  6.718018]
+  ok       J infinite, finite at three starts           rel err  4.53e-15  tol 1e-04
+           today     [  8.42101    8.421009  42.343932  42.343926 269.24429  269.244176]
+           prototype [  8.42101    8.421009  42.343932  42.343926 269.24429  269.244176]
+  ok       K along the plan at t = 0, T/2               rel err  0.00e+00  tol 1e-04
+           today     [ 1.049438 -2.218398  2.017523 -0.741004 -0.998947 30.734918 -2.24145   6.730468]
+           prototype [ 1.049438 -2.218398  2.017523 -0.741004 -0.998947 30.734918 -2.24145   6.730468]
+  ok       tracking loop x(8)                           rel err  0.00e+00  tol 1e-04
+           today     [ 0.880148  3.14877   0.090215 -0.003215]
+           prototype [ 0.880148  3.14877   0.090215 -0.003215]
+
+## pendulum_pid_autotuning  (today 2.3 s, prototype 1.7 s)
+  ok       df/dp (every leaf)                           rel err  0.00e+00  tol 1e-06
+           today     [ 0. -0.  0. ... -0.  0. -0.]
+           prototype [ 0. -0.  0. ... -0.  0. -0.]
+  ok       J at the start gains                         rel err  0.00e+00  tol 1e-09
+           today     [1.327729]
+           prototype [1.327729]
+  ok       dJ/d(Kp, Ki, Kd)                             rel err  0.00e+00  tol 1e-09
+           today     [-0.253565 -0.632247 -0.023906]
+           prototype [-0.253565 -0.632247 -0.023906]
+exit 0

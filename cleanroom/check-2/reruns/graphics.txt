@@ -1,0 +1,46 @@
+/usr/local/lib/python3.13/site-packages/matplotlib/animation.py:920: UserWarning: Animation was deleted without rendering anything. This is most likely not intended. To prevent deletion, assign the Animation to a variable, e.g. `anim`, that exists until you output the Animation using `plt.show()` or `anim.save()`.
+  warnings.warn(
+
+## pendulum_classical_control: ok (11.3 s)
+- 00_plot_phase_plane [0.041 s / 0.1 s]: prototype items in today 1/1, today items in prototype 1/1  (today / prototype)
+- 01_plot_pzmap [0.404 s / 0.082 s]: prototype items in today 1/1, today items in prototype 1/1  (today / prototype)
+- 02_plot_bode [0.244 s / 0.151 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 03_plot_step_response [0.045 s / 0.045 s]: prototype items in today 1/1, today items in prototype 1/2  (today / prototype)
+- 04_plot_root_locus [1.663 s / 0.191 s]: prototype items in today 6/6, today items in prototype 6/6  (today / prototype)
+- 05_plot_bode [0.188 s / 0.317 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 06_plot_diagram [0.018 s / 0.0 s]: nodes 5 / 5, edges 5 / 5  (today / prototype)
+- 07_plot_pzmap [0.795 s / 0.132 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 08_plot_bode [0.249 s / 0.364 s]: prototype items in today 2/2, today items in prototype 2/2  (today / prototype)
+- 09_plot_step_response [0.145 s / 0.143 s]: prototype items in today 1/1, today items in prototype 1/2  (today / prototype)
+- 10_plot_diagram [0.0 s / 0.0 s]: nodes 4 / 4, edges 4 / 4  (today / prototype)
+- 11_plot_trajectory [0.192 s / 0.122 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+- 12_animate [0.03 s / 0.04 s]: frames 180 / 180, last extent [-0.105, 0.095, -1.1, 0.07] / [-0.105, 0.095, -1.1, 0.07]  (today / prototype)
+- 13_animate_modal [0.022 s / 0.042 s]: frames 68 / 68, last extent [-0.07, 0.423, -1.046, 0.07] / [-0.07, 0.423, -1.046, 0.07]; frames 68 / 68, last extent [-0.07, 0.423, -1.046, 0.07] / [-0.07, 0.423, -1.046, 0.07]  (today / prototype)
+- 14_plot_diagram [0.0 s / 0.0 s]: nodes 3 / 3, edges 3 / 3  (today / prototype)
+- 15_plot_region_of_attraction [0.353 s / 0.225 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+/usr/local/lib/python3.13/site-packages/matplotlib/animation.py:920: UserWarning: Animation was deleted without rendering anything. This is most likely not intended. To prevent deletion, assign the Animation to a variable, e.g. `anim`, that exists until you output the Animation using `plt.show()` or `anim.save()`.
+  warnings.warn(
+
+## pendulum_value_iteration: ok (47.0 s)
+- 00_animate_cost_to_go [0.017 s / 0.016 s]: frames 164 / 164, last extent [] / [], last image sum 1.12702e+07 / 1.12702e+07 equal  (today / prototype)
+- 01_animate_control_law [0.014 s / 0.056 s]: frames 164 / 164, last extent [] / [], last image sum -8826.5 / -8826.5 equal  (today / prototype)
+- 02_plot_cost_to_go [0.047 s / 0.047 s]: prototype items in today 0/1, today items in prototype 0/1  (today / prototype)
+- 03_plot_diagram [0.01 s / 0.0 s]: nodes 3 / 3, edges 3 / 3  (today / prototype)
+- 04_plot_trajectory [0.426 s / 0.402 s]: prototype items in today 3/3, today items in prototype 3/3  (today / prototype)
+- 05_plot_control_law [0.106 s / 0.042 s]: prototype items in today 3/3, today items in prototype 3/5  (today / prototype)
+- 06_animate [0.105 s / 0.085 s]: frames 305 / 305, last extent [-0.128, 0.072, -0.07, 1.1] / [-0.128, 0.072, -0.07, 1.1]  (today / prototype)
+
+## racecar_dynamic_mpc: ok (13.7 s)
+- 00_plot_diagram [0.018 s / 0.001 s]: nodes 5 / 10, edges 6 / 11  (today / prototype)
+- 01_plot_trajectory [0.24 s / 0.187 s]: prototype items in today 11/11, today items in prototype 11/11  (today / prototype)
+- 02_animate [0.272 s / 0.423 s]: clip frames 237 / 237, shapes sent 1364 / 1522, final node positions shared 6 (today 71, prototype 9), MB 5.751 / 8.273  (today / prototype)
+
+## game_cartpole: ok (3.5 s)
+- 00_realtime_pygame [- s / - s]: live frames 61 / 61  (today / prototype)
+- 01_plot_trajectory [0.109 s / 0.083 s]: prototype items in today 5/5, today items in prototype 5/5  (today / prototype)
+/home/user/cleanroom-wt/check-2/minilink/simulation/realtime/simulator.py:287: UserWarning: PygameInput: joystick_axes was specified, but no joystick was detected by pygame; falling back to keyboard.
+  self.input.open(sys)
+
+## game_udes_racecar: ok (5.2 s)
+- 00_realtime_meshcat [- s / - s]: live frames 61 / 60, Meshcat commands per frame 98.0 / 11.2, kB per frame 20.03 / 2.17  (today / prototype)
+exit 0

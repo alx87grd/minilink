@@ -4,7 +4,7 @@
 - Worktree set up at /home/user/cleanroom-wt/check-2.
 
 ## Next
-- Wait for control and graphics reruns; run riccati_freeze.py and vi_time.py; write the report (returned in report_markdown).
+- Write the report (returned in report_markdown, not as a file).
 
 ## Decisions taken during the run
 - count.py (copied from check-1) and count_defs.py written; every area's line claims recounted (reruns/lines-*.txt).
@@ -17,4 +17,8 @@
 - Policy evaluation cap (planners decision 3) confirmed from the npz: J_pi max 21.34 over cap 20 on 6131 nodes; the notebook names INF "cap for the plots".
 - RRT* teaching scripts have no cost on their problem: planners decision 4 (rewire on the problem's cost) would leave RRT* nothing to shorten.
 - TODO §4 plans approximate DP *on* approximation.py (fitted VI), not only LinearApproximator as a field.
-- Control and graphics reruns started from scratch copies (check2-control, check2-gfx).
+- Control and graphics reruns done from scratch copies: results.json and the five graphics JSONs identical to the committed ones once times are dropped (reruns/compare-committed.txt).
+- riccati_freeze.py: control decision 3 confirmed (left 1.204 from converged, mean 0.234; the converged K does not depend on the interpolant).
+- vi_time.py rerun: today solve 12.6-13.8 s, prototype 2.0-2.5 s; build 6.8-7.6 vs 4.6-4.9 s.
+- call_keywords.py (AST search of calls and keywords, multi-line calls included): call_keywords.txt.
+- Rulings found that reports did not cite: Plotly stays, all three pieces (the maintainer, 2026-11-24; TODO, consolidation.md); ROADMAP §5.5 'the DP planner's three backends' a deliberate ladder; ROADMAP §5.4 ruling 10 (path-tracking laws take the plant); ruling 9 (IntegralImpedance's signature).

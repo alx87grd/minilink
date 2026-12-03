@@ -1,0 +1,4 @@
+today build 7.56 s, solve 13.81 s, sweeps 1136
+proto build 4.87 s, solve 2.03 s, sweeps 1136
+today build 6.79 s, solve 12.60 s, sweeps 1136
+proto build 4.63 s, solve 2.48 s, sweeps 1136

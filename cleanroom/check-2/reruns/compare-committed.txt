@@ -1,0 +1,6 @@
+control results.json, times dropped: identical
+graphics game_cartpole.json, times dropped: identical
+graphics game_udes_racecar.json, times dropped: identical
+graphics pendulum_classical_control.json, times dropped: identical
+graphics pendulum_value_iteration.json, times dropped: identical
+graphics racecar_dynamic_mpc.json, times dropped: identical
