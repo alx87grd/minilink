@@ -40,10 +40,17 @@
   11 live options: keep camera orbit, renderer=None, a duck-typed output=, drop sync,
   max_steps, the ABCs; 12 a released key returns to the nominal input.
 
+- Second attempt (resumed from this journal): re-read the area's code and redid steps 4 to 6
+  with measured code lines per module (count_lines.py); the write of report.md was refused
+  again by the agent tool, so the report's full text (sections: in plain words, the proposed
+  shape, the proof, what today has that the prototype does not, the spectrum per module with
+  totals, where the prototype differs, the twelve decisions with picks, what could not be
+  verified) is in this attempt's final message in the session transcript, not on the branch.
+
 ## Next
 
-- Nothing: the area is done except report.md, which the tool refuses; a later step (the
-  synthesis, or the maintainer) can write it from the final message.
+- Nothing the agent can do: report.md must be written by a step that may write files (the
+  synthesis, or the maintainer's session) from the final message of the second attempt.
 
 ## Decisions taken during the run
 
