@@ -1,0 +1,4 @@
+today, cart.params = {'spring': {'k': 2}}: law k = 2.0, cart k = 2.0, loop xdd = -4.000 (both at 2: -4)
+plain attribute, the same assignment: law k = 1.0, cart k = 2.0 (the law holds the replaced dict: stale)
+item write cart.params['spring']['k'] = 2: law k = 2.0, loop xdd = -4.000
+NetStep.__init__ assigns self.params = net.params: True
