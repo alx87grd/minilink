@@ -49,8 +49,12 @@
 - Value iteration timed (results/vi-timing.txt): same 1136 sweeps, the prototype's solve
   2.0-2.9 s against today's 12.3-13.3 s, build 4.4-4.7 s against 6.6-6.9 s.
 
+- The report is written and returned to the orchestrator in report_markdown (the harness
+  refuses report files from subagents; the orchestrating session saves it as report.md).
+
 ## Next
-- Return the report (spectrum per module, decisions, what was not verified). on the value-iteration, compare-planner, notebook and MPPI cases;
+- Nothing: the work is done. A resumed attempt returns the report again from the orchestrator's
+  copy (cleanroom/planners/report.md once saved). on the value-iteration, compare-planner, notebook and MPPI cases;
   fix the prototype until each passes its stated tolerance; record the numbers in results/.
 - Then open the area's code (step 4), count lines, write the spectrum, return the report.
 
