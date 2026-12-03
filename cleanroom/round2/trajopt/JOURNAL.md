@@ -26,8 +26,14 @@ at every point of round 1's spectrum (hard cut, middle, light trim). Round-1 are
 - Line counts with check-1's counter (step_problems 334, step_model 296, environment 254,
   compiled face 244, multiple shooting 110, trajopt live plot 48, program evaluators 430).
 
+- Found after round 1: examples/pendulum_mpc_autotuning.py (added 2026-12-03, fb463e126) is a hard
+  requirement with transcription="single_shooting", method="adam", n_iterations; the website's
+  minilink page names "direct collocation & shooting" and material.html links the rollout-gradient
+  notebook.
+- Report written and returned in the result.
+
 ## Next
-- Write the report (returned in the result, not a file).
+- None: the batch is done.
 
 ## Decisions taken during the run
 - teaching and workbench are checked out on claude/* branches that contain dev-alex with no extra
