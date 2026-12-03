@@ -1,0 +1,14 @@
+add_output_port calls inside classes: 109
+  leaving dependencies to the default: 29
+  of those, in a state-holding class: 11
+    minilink/dynamics/catalog/vehicles/dynamic_bicycle.py:138 DynamicBicycle
+    minilink/dynamics/catalog/vehicles/dynamic_bicycle.py:139 DynamicBicycle
+    minilink/dynamics/catalog/vehicles/suspension_car.py:798 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:799 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:807 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:814 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:821 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:828 SuspensionCar3D
+    minilink/dynamics/catalog/vehicles/suspension_car.py:835 SuspensionCar3D
+    /home/user/workbench/prototypes/dynamic_supervisor/supervisor/models.py:328 OffRoadKinematicBicycle
+    /home/user/workbench/prototypes/dynamic_supervisor/supervisor/models.py:335 OffRoadKinematicBicycle
