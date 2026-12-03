@@ -1,0 +1,12 @@
+== racecar
+   counts: {'kinematic_frames_with_shapes': 10, 'frames_from_tf': 18, 'shapes': 96, 'today_primitives_per_frame': 96}
+   today (per shape, pipelined):              5.71 ms/frame, 98 commands
+   prototype (per frame, one round trip):     2.64 ms/frame, 11 commands
+   prototype on a pipelined window:           1.69 ms/frame, 11 commands
+   ... pipelined, general packer:             1.86 ms/frame, 11 commands
+== jaxnet trawl rig
+   counts: {'kinematic_frames_with_shapes': 524, 'frames_from_tf': 539, 'shapes': 551, 'today_primitives_per_frame': 551}
+   today (per shape, pipelined):             65.72 ms/frame, 553 commands
+   prototype (per frame, one round trip):   131.42 ms/frame, 525 commands
+   prototype on a pipelined window:          54.47 ms/frame, 525 commands
+   ... pipelined, general packer:            47.68 ms/frame, 525 commands
