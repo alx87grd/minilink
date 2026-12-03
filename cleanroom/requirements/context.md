@@ -37,7 +37,9 @@ The sequence: state space and linear algebra by hand → the same through a libr
 from the catalog with a student-written static law → a student-written dynamic law with noise
 → (optional) MPC. Three of the six notebooks put minilink beside NumPy/SciPy (and python-control)
 on the same example; the student-written controllers are plain `System` / `DynamicSystem`
-subclasses with ports.
+subclasses with ports. ROADMAP §4.2 gate 2 puts GRO501 on the Basic tier (no JAX on its path);
+the optional C5.5 notebook, `racecar_toward_mpc`, passes `backend="jax"` to its trajectory
+optimizer and runs MPPI (courses.md has its calls).
 
 ### GRO860 — reinforcement learning and optimal control (graduate, *Notes-DynamicProgramming*)
 

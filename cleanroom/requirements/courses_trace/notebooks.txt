@@ -14,7 +14,7 @@ gro860 dynamic_programming/double_integrator_policy_evaluation run
 gro860 machine_learning/sgd_line run
 gro860 dynamic_programming/pendulum_cost_to_go_approximation run
 gro860 reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_rl run
-gro860 reinforcement_learning/gymnasium_interface run
+gro860 reinforcement_learning/gymnasium_interface run --stub-sb3 --continue-on-error
 gro860 reinforcement_learning/stablebaseline_bridge/particle_gymnasium_sb3 static
 gro860 reinforcement_learning/stablebaseline_bridge/drone_ppo_sb3 static
 gro860 reinforcement_learning/stablebaseline_bridge/pendulum_value_iteration_vs_lqr_vs_ppo_sb3 static

@@ -17,6 +17,10 @@ Traced (default): coverage.py over ``minilink/`` (line coverage, per-script data
 - every class under ``minilink/`` whose ``__init__`` ran, and whether the script built it.
 
 ``--plain`` runs the same cells with no tracing, for the wall time.
+
+``--stub-sb3`` puts a stand-in ``stable_baselines3`` module in place (its classes raise when
+built) and ``--continue-on-error`` runs every cell, recording each failed one: together they run
+a notebook whose Stable-Baselines3 cells cannot run here, and every other cell.
 """
 
 from __future__ import annotations
@@ -42,6 +46,23 @@ MAX_DISTINCT = 6  # distinct argument sets kept per call site
 
 class ScriptTimeout(BaseException):
     """The run went past its time limit."""
+
+
+class SB3Unavailable(RuntimeError):
+    """Stable-Baselines3 is not installed here."""
+
+
+def install_sb3_stub():
+    import types
+
+    module = types.ModuleType("stable_baselines3")
+
+    class _Unavailable:
+        def __init__(self, *args, **kwargs):
+            raise SB3Unavailable("stable_baselines3 is not installed: cell not run")
+
+    module.__getattr__ = lambda name: type(name, (_Unavailable,), {})
+    sys.modules["stable_baselines3"] = module
 
 
 class _IPythonStub:
@@ -286,7 +307,7 @@ class Recorder:
 # ---------------------------------------------------------------------------
 
 
-def run(nb_path: Path, out: Path, plain: bool, timeout: float) -> dict:
+def run(nb_path: Path, out: Path, plain: bool, timeout: float, keep_going: bool = False) -> dict:
     cells = notebook_cells(nb_path)
     script = out.with_suffix(".py")
     starts = write_script(cells, script)
@@ -348,17 +369,22 @@ def run(nb_path: Path, out: Path, plain: bool, timeout: float) -> dict:
             result["error"] = {"cell": i, "type": "timeout", "message": f"stopped after {timeout} s"}
         except BaseException as exc:  # noqa: BLE001 - the notebook's own error is the record
             status = "error"
-            result["status"] = "error"
             tb = traceback.format_exception(exc)
-            result["error"] = {"cell": i, "type": type(exc).__name__, "message": str(exc)[:800],
-                               "traceback_tail": "".join(tb)[-2500:]}
+            err = {"cell": i, "type": type(exc).__name__, "message": str(exc)[:800],
+                   "traceback_tail": "".join(tb)[-2500:]}
+            if keep_going:
+                result.setdefault("cell_errors", []).append(err)
+                result["status"] = "completed with failed cells"
+            else:
+                result["status"] = "error"
+                result["error"] = err
         try:
             plt.close("all")
         except Exception:
             pass
         result["cells"].append({"index": i, "first_line": start,
                                 "seconds": round(time.perf_counter() - c0, 3), "status": status})
-        if status != "ok":
+        if status == "timeout" or (status != "ok" and not keep_going):
             break
     result["wall_s"] = round(time.perf_counter() - t0, 2)
     signal.alarm(0)
@@ -426,10 +452,15 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--plain", action="store_true")
     ap.add_argument("--timeout", type=float, default=1200)
+    ap.add_argument("--stub-sb3", action="store_true")
+    ap.add_argument("--continue-on-error", action="store_true")
     a = ap.parse_args()
+    if a.stub_sb3:
+        install_sb3_stub()
     out = Path(a.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
-    result = run(Path(a.notebook).resolve(), out, a.plain, a.timeout)
+    result = run(Path(a.notebook).resolve(), out, a.plain, a.timeout, a.continue_on_error)
+    result["flags"] = {"stub_sb3": a.stub_sb3, "continue_on_error": a.continue_on_error}
     out.write_text(json.dumps(result, indent=1, default=str))
     print(f"{result['status']} {result['wall_s']} s {a.notebook}")
 

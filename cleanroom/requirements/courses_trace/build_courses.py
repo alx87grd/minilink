@@ -93,8 +93,8 @@ def load_notebooks():
     for line in (HERE / "notebooks.txt").read_text().split("\n"):
         if not line.strip():
             continue
-        course, path, mode = line.split()
-        rows.append({"course": course, "notebook": path, "mode": mode})
+        course, path, mode, *flags = line.split()
+        rows.append({"course": course, "notebook": path, "mode": mode, "flags": flags})
     # Courses list a notebook once each
     return rows
 
@@ -130,6 +130,8 @@ def main():
             rec.update({
                 "status": t["status"],
                 "error": t["error"],
+                "cell_errors": t.get("cell_errors", []),
+                "flags": nb["flags"],
                 "wall_s_traced": t["wall_s"],
                 "wall_s_plain": p["wall_s"] if p else None,
                 "status_plain": p["status"] if p else None,
@@ -384,13 +386,19 @@ def render_script(w, s):
     elif s["status"] == "missing trace":
         w("**No trace yet.**")
     else:
-        line = f"Ran to the end: **{'yes' if s['status'] == 'completed' else 'no'}**"
+        ended = {"completed": "yes", "completed with failed cells": "yes, with failed cells"}
+        line = f"Ran to the end: **{ended.get(s['status'], 'no')}**"
         if s.get("error"):
             line += f" (stopped in cell {s['error']['cell']}: {s['error']['type']}: " \
                     f"{s['error']['message'][:200]})"
         line += f". Wall time {s.get('wall_s_plain')} s plain, {s['wall_s_traced']} s traced; " \
                 f"{s['n_cells']} code cells."
         w(line)
+        if s.get("cell_errors"):
+            w("")
+            w(f"Run with `{' '.join(s['flags'])}`: a stand-in `stable_baselines3` whose classes "
+              "raise when built, every cell run. Cells that failed (not run here): " + "; ".join(
+                  f"cell {e['cell']} ({e['type']}: {e['message'][:90]})" for e in s["cell_errors"]) + ".")
     w("")
     imports = ", ".join(sorted({f"{i['module']}.{i['name']}" if i["name"] else i["module"]
                                 for i in s["imports"]}))
