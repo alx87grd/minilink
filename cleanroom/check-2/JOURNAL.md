@@ -4,9 +4,16 @@
 - Worktree set up at /home/user/cleanroom-wt/check-2.
 
 ## Next
-- Write the report (returned in report_markdown, not as a file).
+- players rerun (reruns/players.txt): player today 3.0-3.5x faster than the prototype (claimed 2.8-2.9x), GIF 1.55-1.63x.
+- Hard-cut import breaks found: course cartpole_lqr imports lqr_gain_schedule in its first code cell; course ode_simulation imports ground_line (no prototype helper).
+- Next: report returned in report_markdown; then done.
 
 ## Decisions taken during the run
+- One line counter for all three areas: check-1's count.py copied unchanged ("code" = token lines minus docstring lines); the "strip" column agrees with it on every set here.
+- Reruns of control and graphics ran from scratch copies of their folders, so their committed results stay untouched; compared as JSON with times dropped.
+- MPPI judged on eight seeds a side (0-7), not four, because the claim rests on a seed spread.
+- The Riccati check holds A, B at the left sample on a 100x finer grid for the converged reference, with two interpolants of the plan, to see whether the reference depends on how the plan is filled in between samples.
+- A regex search misses multi-line calls, so an AST search of calls and keywords (call_keywords.py) backs every keyword claim.
 - count.py (copied from check-1) and count_defs.py written; every area's line claims recounted (reruns/lines-*.txt).
 - search_drops.py (adapted from check-1) run: search_drops.txt.
 - Planners rerun done (reruns/planners.txt): every number of the seven cases reproduced exactly; pi equal on all feasible nodes (checked from the npz).
