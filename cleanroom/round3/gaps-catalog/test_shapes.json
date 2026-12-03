@@ -1,0 +1,512 @@
+{
+ "Acrobot": {
+  "classes": {
+   "Circle": 2,
+   "CustomLine": 1,
+   "Rod": 2,
+   "TorqueArrow": 1
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "BicycleDynRate": {
+  "classes": {
+   "Arrow": 4,
+   "CustomLine": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "Boat2D": {
+  "classes": {
+   "Arrow": 1,
+   "CustomLine": 1,
+   "Point": 1
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "Boat2DWithCurrent": {
+  "classes": {
+   "Arrow": 2,
+   "CustomLine": 1,
+   "Point": 1
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "BouncingSpheres": {
+  "classes": {
+   "Plane": 1,
+   "Sphere": 120
+  },
+  "converted": 121,
+  "objects": 121
+ },
+ "CartPole": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "Circle": 4,
+   "CustomLine": 1,
+   "Rod": 1
+  },
+  "converted": 8,
+  "objects": 8
+ },
+ "ConstantSpeedHelicopterTunnel": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "Circle": 2
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "DoubleIntegrator": {
+  "classes": {
+   "Point": 2
+  },
+  "converted": 2,
+  "objects": 2
+ },
+ "DoublePendulum": {
+  "classes": {
+   "Circle": 2,
+   "CustomLine": 1,
+   "Rod": 2,
+   "TorqueArrow": 2
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "DrivetrainBicycle": {
+  "classes": {
+   "Arrow": 4,
+   "CustomLine": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "DrivetrainBicycle+offroad_car_skin_3d": {
+  "classes": {
+   "Arrow": 4,
+   "Sphere": 7,
+   "TriangleMesh": 32
+  },
+  "converted": 43,
+  "objects": 43
+ },
+ "Drone2D": {
+  "classes": {
+   "Arrow": 2,
+   "Box": 1,
+   "CustomLine": 1,
+   "Point": 1
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "Drone2DWithSideThruster": {
+  "classes": {
+   "Arrow": 3,
+   "Box": 1,
+   "CustomLine": 1,
+   "Point": 1
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "DynamicBicycle": {
+  "classes": {
+   "Arrow": 4,
+   "CustomLine": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "DynamicBicycle+car_skin_3d": {
+  "classes": {
+   "Arrow": 4,
+   "Box": 1,
+   "Plane": 1,
+   "Rod": 4
+  },
+  "converted": 10,
+  "objects": 10
+ },
+ "FiveLinkManipulator": {
+  "classes": {
+   "Circle": 10,
+   "Rod": 5,
+   "TorqueArrow": 5
+  },
+  "converted": 20,
+  "objects": 20
+ },
+ "FloatingSingleMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "CustomLine": 1
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "FloatingThreeMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 3,
+   "CustomLine": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "FloatingTwoMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 2,
+   "CustomLine": 2
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "FormulaCar3D": {
+  "classes": {
+   "TriangleMesh": 32
+  },
+  "converted": 32,
+  "objects": 32
+ },
+ "HolonomicMobileRobot": {
+  "classes": {
+   "Arrow": 1,
+   "Circle": 1
+  },
+  "converted": 2,
+  "objects": 2
+ },
+ "InvertedPendulum": {
+  "classes": {
+   "Circle": 3,
+   "Rod": 1,
+   "TorqueArrow": 1
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "KinematicBicycle": {
+  "classes": {
+   "CustomLine": 3
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "KinematicBicycle+car_skin_3d": {
+  "classes": {
+   "Box": 1,
+   "Plane": 1,
+   "Rod": 4
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "KinematicManipulator": {
+  "classes": {
+   "Arrow": 1,
+   "Circle": 4,
+   "Rod": 2
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "LongitudinalSlipCar": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 2,
+   "CustomLine": 2
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "LongitudinalTorqueCar": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 2,
+   "CustomLine": 2
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "Lorenz": {
+  "classes": {},
+  "converted": 0,
+  "objects": 0
+ },
+ "MountainCar": {
+  "classes": {
+   "Arrow": 1,
+   "Circle": 1,
+   "CustomLine": 1
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "NoisyCartPole": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "Circle": 4,
+   "CustomLine": 1,
+   "Rod": 1
+  },
+  "converted": 8,
+  "objects": 8
+ },
+ "NoisyPendulum": {
+  "classes": {
+   "Circle": 3,
+   "Rod": 1,
+   "TorqueArrow": 1
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "OffRoadCar3D": {
+  "classes": {
+   "Sphere": 7,
+   "TriangleMesh": 32
+  },
+  "converted": 39,
+  "objects": 39
+ },
+ "OneLinkManipulator": {
+  "classes": {
+   "Circle": 2,
+   "Rod": 1,
+   "TorqueArrow": 1
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "Pendulum": {
+  "classes": {
+   "Circle": 3,
+   "Rod": 1,
+   "TorqueArrow": 1
+  },
+  "converted": 5,
+  "objects": 5
+ },
+ "Plane2D": {
+  "classes": {
+   "Arrow": 6,
+   "CustomLine": 4,
+   "Point": 1
+  },
+  "converted": 11,
+  "objects": 11
+ },
+ "Plane3D": {
+  "classes": {
+   "Box": 3,
+   "ExtrudedPolygon": 1,
+   "Plane": 1,
+   "Sphere": 1
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "QuarterCar": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "CustomLine": 2
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "Rocket": {
+  "classes": {
+   "Arrow": 1,
+   "CustomLine": 2,
+   "Point": 1
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "RotatingCartPole": {
+  "classes": {
+   "CustomLine": 1,
+   "Rod": 3,
+   "Sphere": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "SingleMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1,
+   "CustomLine": 2
+  },
+  "converted": 4,
+  "objects": 4
+ },
+ "SpeedControlledDrone2D": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 1
+  },
+  "converted": 2,
+  "objects": 2
+ },
+ "SuspensionCar3D": {
+  "classes": {
+   "Box": 1,
+   "Plane": 1,
+   "Rod": 4
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "ThreeBody": {
+  "classes": {
+   "Sphere": 3
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "ThreeLinkManipulator": {
+  "classes": {
+   "Rod": 3,
+   "Sphere": 4
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "ThreeMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 3,
+   "CustomLine": 4
+  },
+  "converted": 8,
+  "objects": 8
+ },
+ "TripleIntegrator": {
+  "classes": {
+   "Point": 3
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "TwoIndependentPendulums": {
+  "classes": {
+   "Circle": 4,
+   "Rod": 2,
+   "TorqueArrow": 2
+  },
+  "converted": 8,
+  "objects": 8
+ },
+ "TwoLinkManipulator": {
+  "classes": {
+   "Circle": 4,
+   "Rod": 2,
+   "TorqueArrow": 2
+  },
+  "converted": 8,
+  "objects": 8
+ },
+ "TwoMass": {
+  "classes": {
+   "Arrow": 1,
+   "Box": 2,
+   "CustomLine": 3
+  },
+  "converted": 6,
+  "objects": 6
+ },
+ "UR5Manipulator": {
+  "classes": {
+   "Rod": 14,
+   "Sphere": 8
+  },
+  "converted": 22,
+  "objects": 22
+ },
+ "UdeSRacecar": {
+  "classes": {
+   "CustomLine": 3
+  },
+  "converted": 3,
+  "objects": 3
+ },
+ "UdeSRacecar+racecar_skin_3d": {
+  "classes": {
+   "Box": 14,
+   "ExtrudedPolygon": 3,
+   "Rod": 46,
+   "TriangleMesh": 33
+  },
+  "converted": 96,
+  "objects": 96
+ },
+ "UdeSRacecarDyn": {
+  "classes": {
+   "Arrow": 4,
+   "CustomLine": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "UdeSRacecarDyn+racecar_skin_2d": {
+  "classes": {
+   "Arrow": 4,
+   "Circle": 3,
+   "CustomLine": 42
+  },
+  "converted": 49,
+  "objects": 49
+ },
+ "UdeSRacecarDyn+racecar_skin_3d": {
+  "classes": {
+   "Arrow": 4,
+   "Box": 14,
+   "ExtrudedPolygon": 3,
+   "Rod": 46,
+   "TriangleMesh": 33
+  },
+  "converted": 100,
+  "objects": 100
+ },
+ "UnderactuatedRotatingCartPole": {
+  "classes": {
+   "CustomLine": 1,
+   "Rod": 3,
+   "Sphere": 3
+  },
+  "converted": 7,
+  "objects": 7
+ },
+ "VanDerPol": {
+  "classes": {},
+  "converted": 0,
+  "objects": 0
+ },
+ "_classes": {
+  "Arrow": 63,
+  "Box": 57,
+  "Circle": 52,
+  "CustomLine": 98,
+  "ExtrudedPolygon": 7,
+  "Plane": 5,
+  "Point": 11,
+  "Rod": 148,
+  "Sphere": 156,
+  "TorqueArrow": 16,
+  "TriangleMesh": 162
+ },
+ "_failures": []
+}
