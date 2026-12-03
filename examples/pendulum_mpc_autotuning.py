@@ -8,7 +8,6 @@ from minilink.planning import TrajectoryOptimizationPlanner
 
 TF = 3.0  # the scored run, s
 DT = 0.1  # the MPC's period, s
-HORIZON = 1.0  # the plan's horizon, s
 ITERATIONS = 30  # Adam steps per tick: a fixed count, so the tick traces
 
 # The task the loop is scored on: bring the pendulum down from 1 rad with little effort
@@ -20,12 +19,13 @@ problem = PlanningProblem(
 
 # The MPC's own plan: a shorter horizon and its own weights, the ones to tune
 plan_cost = QuadraticCost.from_system(plant, Q=np.diag([1.0, 1.0]), R=np.eye(1))
+horizon = 1.0  # [s]
 planner = TrajectoryOptimizationPlanner(
     PlanningProblem(
         plant,
         cost=plan_cost,
         x0=np.array([1.0, 0.0]),
-        horizon=HORIZON,
+        horizon=horizon,
         U=plant.input_box,
     ),
     n_steps=10,
