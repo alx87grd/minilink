@@ -1,0 +1,2 @@
+proto (21, 31, 21, 31) nodes 423801  build  199.47 s  20 sweeps    1.65 s  peak RSS  2.75 GB  P nnz 33904080  sum J 5.809001880e+07
+exit 0 (202 s)

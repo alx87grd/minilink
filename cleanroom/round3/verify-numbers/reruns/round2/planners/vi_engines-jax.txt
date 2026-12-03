@@ -1,0 +1,2 @@
+jax   build   8.65 s  solve    1.81 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+exit 0 (11 s)

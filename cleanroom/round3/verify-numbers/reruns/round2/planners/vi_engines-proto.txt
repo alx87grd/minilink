@@ -1,0 +1,2 @@
+proto build   4.56 s  solve    2.28 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+exit 0 (8 s)

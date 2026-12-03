@@ -1,0 +1,2 @@
+numpy (11, 21, 11, 21) nodes 53361  build    7.64 s  50 sweeps   28.27 s  peak RSS  0.30 GB  P nnz None  sum J 1.091220661e+07
+exit 0 (37 s)

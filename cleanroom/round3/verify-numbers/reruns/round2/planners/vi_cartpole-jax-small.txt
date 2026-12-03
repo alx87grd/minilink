@@ -1,0 +1,2 @@
+jax   (11, 21, 11, 21) nodes 53361  build    1.71 s  50 sweeps    1.72 s  peak RSS  0.51 GB  P nnz None  sum J 1.091220661e+07
+exit 0 (5 s)

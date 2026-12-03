@@ -1,0 +1,2 @@
+kd_tree       36.77 s  nodes 2255  path_cost 13.867208
+exit 0 (37 s)

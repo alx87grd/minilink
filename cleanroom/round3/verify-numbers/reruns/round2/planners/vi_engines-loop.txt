@@ -1,0 +1,2 @@
+loop  build   6.49 s  solve   50.47 s  sweeps 3  J(x0) 1.4804406602  sum J 3.920324e+05
+exit 0 (57 s)

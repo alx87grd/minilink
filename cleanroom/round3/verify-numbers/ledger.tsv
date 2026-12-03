@@ -1,0 +1,112 @@
+n	group	figure	source	stated	value on today's tree (2026-12-03, d46f43ed5)	how known	difference / verdict	evidence
+L1	lines	library, code lines	R1 §1; R2 §4 (+11,843 outside)	50,401	49,086	recounted	-1,315: experimental -1,271, plants +89, skins -134, inits +1	recount_lines.txt
+L2	lines	library, physical lines	R1 §1	84,663	82,685	recounted	-1,978	recount_lines.txt
+L3	lines	library, files	R1 §1	290	284	recounted	-6	recount_lines.txt
+L4	lines	six areas	R1 §1, §2.1	38,558	38,558	recounted	0 (no file of the six areas changed since round 1)	recount_lines.txt
+L5	lines	core (core/, blocks/, dynamics/abstraction/)	R1 §2.1	11,219	11,219	recounted	0	recount_lines.txt
+L6	lines	simulation	R1 §2.1	2,072	2,072	recounted	0	recount_lines.txt
+L7	lines	planning problem, judge, trajopt, optimizer	R1 §2.1	7,665	7,665	recounted	0	recount_lines.txt
+L8	lines	other planners	R1 §2.1	6,079	6,079	recounted	0	recount_lines.txt
+L9	lines	control and analysis	R1 §2.1	4,217	4,217	recounted	0	recount_lines.txt
+L10	lines	graphics machinery (skins apart)	R1 §2.1	7,306	7,306	recounted	0	recount_lines.txt
+L11	lines	outside the run	R1 §1, R1 totals.py, R2 totals_r2.py	11,843	10,528	recounted	-1,315; every "library" figure of both syntheses is 1,315 too high on today's tree	recount_lines.txt
+L12	lines	catalog plants	R1 §1	6,369	6,458	recounted	+89 (BouncingSpheres in, boat trimmed, fb463e126)	recount_lines.txt
+L13	lines	catalog skins	R1 §1	1,934	1,800	recounted	-134 (the boat's 3-D look out)	recount_lines.txt
+L14	lines	planning/spatial	R1 §1, §2.3	999	999	recounted	0	recount_lines.txt
+L15	lines	experimental	R1 §1, §2.3	1,704	433	recounted	-1,271 (engines/ and symbolic/ deleted, c_export split, fb463e126); excluded from the wheel by pyproject	recount_lines.txt
+L16	lines	interfaces	R1 §2.3	221	221	recounted	0	recount_lines.txt
+L17	lines	estimation	R1 §2.3	206	206	recounted	0	recount_lines.txt
+L18	lines	package __init__ files and catalog index	R1 totals.py	410	411	recounted	+1 (catalog index, BouncingSpheres)	recount_lines.txt
+L19	lines	interfaces + estimation + inits	R1 §1	837	838	recounted	+1	recount_lines.txt
+L20	lines	core A prototype spine	R1 §2.1, §6.3	882	882 (969 with adopt.py 87)	recounted	0	recount_lines.txt
+L21	lines	core B prototype spine	R1 §2.1, §6.3	838	838 (system 159 + diagram 211 + compile 284 + step 127 + trajectory 27 + linear 30; 1,039 with blocks, hosted, simulate, __init__)	recounted	0	count.py per file of cleanroom/core-b/prototype/minicore
+L22	lines	simulation prototype	R1 §2.1, §6.3	416	416	recounted	0	recount_lines.txt
+L23	lines	trajopt prototype	R1 §6.1	771	771	recounted	0	recount_lines.txt
+L24	lines	planners prototype	R1 §6.3	986	986	recounted	0	recount_lines.txt
+L25	lines	planners prototype modules VI / LQR / MPPI / MPC	R1 §2.1, §6.1	374 / 69 / 214 / 162	374 / 69 / 214 / 162	recounted (check-2's lines-planners.txt; prototype unchanged)	0	check-2/reruns/lines-planners.txt; recount of the folder total
+L26	lines	control prototype with __init__	R1 §2.1, §6.3	796	796	recounted	0	recount_lines.txt
+L27	lines	graphics prototype (minigfx)	R1 §2.1, §6.1	709	709	recounted	0	recount_lines.txt
+L28	lines	trajectory-optimization files	R1 §2.1 ("files sum to 1,957")	1,957	1,957 (7 files + initial_guess.py)	recounted	0; the trajopt report's 2,031 double-counts initial_guess.py (74)	recount_lines.txt
+L29	lines	compile (evaluators and plans)	R1 §5.2 d1; R2 §5.2 d1	2,438	2,438	recounted	0	recount_lines.txt
+L30	lines	FigureSpec and its two renderers	R1 §2.2	825	825	recounted	0	recount_lines.txt
+L31	lines	Plotly animation renderer	R1 §2.2; R2 graphics 2	633	633	recounted	0	recount_lines.txt
+L32	lines	layered matplotlib frames	R1 §5.4 G5; R2 graphics 5	237	237	recounted	0	recount_lines.txt
+L33	lines	graphics signals/	R1 §6.1	629	629	recounted	0	recount_lines.txt
+L34	lines	solver classes	R1 §5.4 S1; R2 sim 1	338	338	recounted	0	recount_lines.txt
+L35	lines	approximation.py	R1 §5.4 P3 (199 lines); R2 P3 (-≈110)	199 / ≈110	199 physical, 101 code	recounted	199 is physical; the code figure is 101, not ≈110	recount_lines.txt
+L36	lines	rollout environment	R1 §5.3 rule 5	254	254	recounted	0	recount_lines.txt
+L37	lines	control/stochastic.py	R1 §5.3 rule 4	136	136	recounted	0	recount_lines.txt
+L38	lines	sensitivity functions	R1 §5.4 C9	139	139	recounted	0	recount_lines.txt
+L39	lines	VI loop and JAX engines	R1 §2.2	≈660 physical	645 physical (dp_jax.py 449 + three JAX build methods 134 + backward_step_loop 62)	recounted	-15 (≈ holds)	recount_lines.txt
+L40	lines	JAX engine	R2 P1b	≈584 physical	583 physical	recounted	-1	recount_lines.txt
+L41	lines	math objects	R1 §6.4	≈2,138	2,138 (costs, sets, distributions, fields, shaping, kinematics, geometry/)	recounted	0 (the "≈" is not needed)	recount_lines.txt
+L42	lines	params.py	R2 core 4b	510	510	recounted	0	recount_lines.txt
+L43	lines	facades	R2 core 7	1,082	1,082	recounted	0	recount_lines.txt
+L44	lines	linear classes (state_space.py)	R2 core 6	361	361	recounted	0	recount_lines.txt
+L45	lines	GeneralizedMechanicalSystem	R2 core 10 (115); R2 test (231 physical)	115 / 231 physical	115 code, 231 physical	recounted	0	recount_lines.txt
+L46	lines	NativeSampledSystem	R2 core 3f	72	72	recounted	0	recount_lines.txt
+L47	lines	planner compile face	R2 trajopt 1	244	244	recounted	0	recount_lines.txt
+L48	lines	multiple_shooting.py	R2 trajopt 2	110	110	recounted	0	recount_lines.txt
+L49	lines	step problem	R2 trajopt 6	630	630 (step_problems 334 + step_model 296)	recounted	0	recount_lines.txt
+L50	lines	LiveSearchPlot	R2 P4 ("132-line class")	132	132 physical (59 code)	recounted	physical, not code, unlike the table's unit	recount_lines.txt
+L51	lines	trajopt live_plot	R1 §5.4 T9	48	48	recounted	0	recount_lines.txt
+L52	lines	IntegralImpedance / JointImpedance / poles	R2 §7	62 / 55 / 15	62 / 55 / 15	recounted	0	recount_lines.txt
+L53	lines	host clock runner	R2 sim 6	59	59	recounted	0	recount_lines.txt
+L54	lines	Meshcat pipelined window	R2 §3.44	48	48	recounted	0	recount_lines.txt
+L55	lines	mechanical child class (prototype)	R2 §7	13	13	recounted	0	check-2/count_defs.py on test_mechanical_child.py
+L56	lines	finite-horizon extension (prototype)	R2 §7	24	23 (StagedLookupPolicy 11 + finite_sweep 12)	recounted	-1	count_defs.py on finite_horizon.py
+L57	lines	static fold (prototype)	R2 §7	6	4 (outputs_on_grid)	recounted	-2; the "6" also counts lines outside the function	count_defs.py on test_static_leaf.py
+L58	lines	canonical boundary (prototype)	R2 §3.1 ("ten-line")	10	13 (canonical 6 + canonical_entry 7)	recounted	+3	count_defs.py on test_compile_forms.py
+L59	lines	shared-part boundary (prototype)	R2 table 4b ("a 30-line boundary")	30	26 (once 11 + spread 15)	recounted	-4	count_defs.py on test_shared_part.py
+L60	lines	finite-horizon law today	R1 §5.4 P2; R2 P2	≈130 physical	not a unit: spread across dp.py (solve's finite branch, keep_stages, stage_schedule, require_stage_memory) and lookup_policy.py	not recountable	unverified
+L61	arithmetic	round-1 totals per point	R1 §1, §2.1	as tabled	totals.py rerun: identical output	recounted (arithmetic)	0	reruns/totals_r1.txt
+L62	arithmetic	round-2 totals per point	R2 §4	as tabled	totals_r2.py rerun: identical to totals_r2.txt	recounted (arithmetic)	0	reruns/totals_r2.txt
+L63	arithmetic	round-2 hard-cut library, high end	R2 §1.3 (21,550) vs §4 (21,560)	21,550 / 21,560	21,557	recounted (arithmetic)	the two sections round differently	reruns/totals_r2.txt
+L64	arithmetic	rise at the low end from decision 11	R2 §1.3 ("about 830") vs §4 ("about +780")	830 / 780	780 (230 blocks + 500 math objects + 50 adapters); 990 with B's linear and mechanical (+210)	recounted (arithmetic)	830 matches neither sum	totals_r2.py DELTAS
+L65	arithmetic	library at each point, restated on today's tree	R2 §4	hard 20,500-21,560; middle 26,130-26,690; light 41,790-42,790	hard 19,192-20,242; middle 24,813-25,373; light 40,478-41,478	recounted (arithmetic: R2 six-area figures + 10,528)	-1,315 each; the six-area figures are unchanged	totals_r2.txt + L11
+R1	round-1 runner	core A: 34 rows on six scripts	core-a/run_requirements_output.txt	33 identical or within tol, 1 timing row	33 of 34 identical; the wall-time row differs	measured	0	reruns/core-a.txt
+R2	round-1 runner	core B: 21 checks	check-1/reruns/core-b.txt	21 of 21 PASS, 18 at 0	21 of 21 PASS; same rows	measured	0 (racecar today 10.3 s, prototype 17.5 s; check-1 9.8 / 18.1)	reruns/core-b.txt
+R3	round-1 runner	simulation: 11 scripts, comparison section	simulation/results.txt	byte-identical on non-live scripts; offroad 2.63e-01; cart-pole game 3.57e-05	identical text, times dropped	measured	0	reruns/simulation.txt
+R4	round-1 runner	trajopt: 4 JSONs, 55 rows	trajopt/results/*.json	as committed	every row identical, times dropped	measured	0; tracked plan 38.020677 vs 38.020735, racecar MPC state cost 181.708 vs 152.105, 80 infeasible solves reproduced	reruns/trajopt.txt, reruns/trajopt-results/
+R5	round-1 runner	control: 5 scripts, 55 rows	control/results.json	as committed	every row identical; max rel 0.0124 (the sampled region-of-attraction level, 1.2 %)	measured	0	reruns/control.txt, reruns/control-results.json
+R6	round-1 runner	graphics: 5 scripts	graphics/results/*.json	as committed	identical, times dropped; Meshcat 98.0 vs 11.2 commands, 20.03 vs 2.17 kB a frame	measured	0	reruns/graphics.txt, reruns/graphics-results/
+R7	round-1 runner	planners, as committed	planners/run_requirements.py	runs the 8 cases	fails on 2 of 8 today: racecar_kinematic_mppi (KeyError 'lap', the style pass renamed it traj_plant) and drone_learns_to_fly (file renamed _with_PPO)	measured	the runner no longer runs on today's examples	reruns/planners-committed.txt
+R8	round-1 runner	planners, adapted (two renames only)	check-2/reruns/planners.txt	7 cases	the 7 cases identical to check-2's rerun, times dropped	measured	0	reruns/planners-adapted.txt
+R9	round-1 runner	planners: drone case	planners report §"not run"	not run on the prototype	runs; today and "prototype" identical (E[J] 436.44) because the prototype has no RL planner to swap in	measured	the case proves nothing about a prototype	reruns/planners-adapted.txt
+R10	round-1 runner	VI edge cells: 288 of 40,401 nodes, 14 on the approximation notebook	R1 §5.1 d6	288; 14	288; 14	measured	0	reruns/planners-adapted.txt
+R11	round-1 runner	RRT path_cost printed 5.4 vs the problem's cost 50.1	R1 §5.1 d9	5.4 / 50.1	5.4 / 50.1	measured	0	reruns/planners-adapted.txt
+R12	round-1 runner	pendulum_mpc_autotuning (a hard example since fb463e126)	R2 §3.29	-	no round-1 runner covers it	not run	gap
+C1	claim	swing-up at default maxiter: success False, defect 1.6e-3	R1 §5.1 d1	False; 1.6e-3; 100 iterations	False; max defect 0.0016; 100 iterations; J 12.1978	measured	0	reruns/verify_claims.txt
+C2	claim	swing-up at maxiter 500: 179 iterations, about 2 s more	R1 §5.1 d1	179; ≈2 s	179; J 9.97349; solver 4.55 s against 7.29 s at 100 (JAX warm)	measured	179 holds; at 500 it is faster than at 100 here (converges)	reruns/verify_claims.txt
+C3	claim	open-loop plan scored 41.22 on the knots, 42.20 at 0.05-0.002 s	R1 §5.1 d2	41.22 / 42.20	41.2213 (None, 0.2) / 42.1973 (0.05), 42.2003 (0.01, 0.002)	measured	0.05 gives 42.197 (check-1 said so too)	reruns/verify_claims.txt
+C4	claim	linearize(eps=0.01) ignored under JAX: A 2.7e-5 relative from fd	R1 §5.1 d3	2.7e-5	2.667e-05 relative (5.755e-04 absolute)	measured	0	reruns/core-a.txt
+C5	claim	live game: offroad 0.26 error	R1 §5.1 d4	0.26	max rel diff 2.63e-01 today vs prototype	measured	0 (the RK4-reference comparison, 2.6e-13, was not rerun)	reruns/simulation.txt
+T1	round-2 test	core-1 test_compile_forms: traces 2 in 7 today, 6 bare jit, 1 canonical	R2 table 1	2 / 6 / 1	2 / 6 / 1	measured	0	reruns/round2/core-1/
+T2	round-2 test	frozen form gains nothing: 18.8 µs both	R2 table 1, §3.1	18.8 / 18.8	frozen 10.4 µs, snapshot on device 12.1 µs (median of 7 x 2,000)	measured	the frozen form is 1.7 µs (14 %) faster in this run	reruns/round2/core-1/test_compile_forms.txt
+T3	round-2 test	nested reference: 400 calls on a 1 s RK4 run; NumPy 2.3x slower	R2 table 2, §3.2	400; 2.3x	400; 1.63x (51.0 vs 31.3 ms, median of 5)	measured	calls hold; the ratio is 1.6x here	reruns/round2/core-1/test_nested_reference.txt
+T4	round-2 test	jaxnet sampled loop: core A 2.1e-14	R2 table 3a	2.146e-14	2.146e-14	measured	0	reruns/round2/core-1/
+T5	round-2 test	shared part: ẍ -3 (-4 due), grad -1/-1 (-2)	R2 table 4b	as stated	as stated	measured	0	reruns/round2/core-1/
+T6	round-2 test	running cost: 6.5e-16; 2,000 extra signal passes	R2 table 5	6.5e-16; 2,000	6.48e-16; 2,000	measured	0	reruns/round2/core-1/
+T7	round-2 test	NumPy speed of the cores (in budget)	R2 §5.2 d1	A 37.2 vs today 29.8 µs (1.25x); B 51.9 (1.74x)	A 25.3 vs 17.7 µs (1.43x); B 33.3 (1.88x)	measured	the gap to today widens in this run	reruns/round2/core-1/test_numpy_speed.txt
+T8	round-2 test	core-2: 6.13 rad, byte-identical subclasses, 1.9e-15, 13-line child on 5 bodies, plant role lost, 28 of 29 ports	R2 tables core 6, 8b, 9i, 9ii, 10	as stated	identical outputs	measured	0 (count_output_dependencies prints 29 default, 11 in state-holding classes; "28 of 29 on plants" is the batch's reading)	reruns/round2/core-2/
+T9	round-2 test	constant u: 2.60 -> 0.01 s; 48 -> 0.04 s	R2 sim 8, §5.4 sim 8 ("260 to 1,200 times")	2.60/0.01; 48.05/0.04	1.79/0.01; 31.17/0.03 s; differences 5.7e-05, 1.1e-04	measured	ratio 179x-1,039x; the claim's direction holds	reruns/round2/rules-sim/test_constant_u.txt
+T10	round-2 test	presets: energy drift 1.1e-14 on scipy	R2 sim 2	1.08e-14	1.08e-14 (all four drifts identical)	measured	0; walls 31.5/96.8/56.2/3.2 s (were 46.0/140.5/82.2/4.3)	reruns/round2/rules-sim/test_presets.txt
+T11	round-2 test	host seam gap 0.0; static fold matches; exit rule cannot act (X whole space)	R2 sim 5, 6; rule 5	as stated	identical	measured	0	reruns/round2/rules-sim/
+T12	round-2 test	released key: plane 20 -> 0.40 m; nominal holds 20.01 m	R2 sim 11	0.40 / 20.01	0.40 / 20.01	measured	0	reruns/round2/rules-sim/test_released_key.txt
+T13	round-2 test	failure switch: mean J 16.68 -> 27.93	R2 trajopt 4	16.68 / 27.93	16.6826 / 27.9326	measured	0	reruns/round2/trajopt/
+T14	round-2 test	multiple shooting J within 8.3e-7	R2 trajopt 2	8.3e-7	8.314e-07	measured	0	reruns/round2/trajopt/
+T15	round-2 test	control: drone poles/linearize, minimal (276 poles; LinAlgError), end gain 31.3, Ackermann K = [30, 96]	R2 control 3, 4, 12, 13	as stated	identical	measured	0	reruns/round2/control/
+T16	round-2 test	usage2.py call-site list	R2 control batch	as committed	identical but for two line numbers moved by the style pass (drone 143 -> 141, robot arm 53 -> 55)	measured	0 in substance	reruns/round2/control/usage2.txt
+T17	round-2 test	live plot: 140 ms vs 1.3 ms a redraw	R2 graphics 3	139.66 / 1.31 ms	99.69 / 0.89 ms (median of 30); 13 panels: 210.2 / 1.71	measured	ratio 112x (was 107x); holds	reruns/round2/graphics/test_live_plot.txt
+T18	round-2 test	Meshcat on jaxnet's rig: unpipelined 131, today 66, pipelined 54 ms/frame	R2 graphics 4, §3.44	131.4 / 65.7 / 54.5 (general packer 47.7)	94.3 / 35.0 / 34.0 (general packer 42.2), one run each	measured	order holds (unpipelined worst); the general packer is now slower than hand packing, the opposite of round 2's run	reruns/round2/graphics/test_meshcat_live.txt
+T19	round-2 test	render = one-sample animate: 1,111 commands	R2 graphics 11	1,111	1,111; same commands True	measured	0	reruns/round2/graphics/
+T20	round-2 test	nested diagram: 41 against 46 nodes	R2 graphics 9	41 / 46	41 / 46	measured	0	reruns/round2/graphics/
+T21	round-2 test	3-D matplotlib: today '3d' axes, prototype rectilinear	R2 graphics 6	as stated	as stated	measured	0	reruns/round2/graphics/
+T22	round-2 test	finite horizon: today 0.464, prototype 0.580, LQR 0.431; extension to 4.5e-13	R2 P2, §3.31	0.464 / 0.580 / 0.431; 4.5e-13	0.463904 / 0.580127 / 0.431238; 4.547e-13; 167 sweeps	measured	0	reruns/round2/planners/finite_horizon.txt
+T23	round-2 test	k-d tree 67.6 s against 25.6 s (2.6x slower); trees 2,255 vs 1,292 nodes	R2 P4	67.62 / 25.58 s	36.77 / 15.23 s (2.4x); nodes and path costs identical	measured	ratio 2.4x here; the direction holds	reruns/round2/planners/rrt_nearest-*.txt
+T24	round-2 test	VI engines, pendulum 101x101: loop 26.5 s a sweep; prototype 5-6x faster than NumPy in solve	R1 §3, R2 P1a	26.5 s; 15.9-16.9 vs 2.7-3.1 s	loop 16.8 s a sweep; NumPy 13.42 s, prototype 2.28 s (5.9x), JAX 1.81 s; J(x0) 44.0075610171 on all three	measured (one cold run each)	values identical; the prototype is 5.9x faster than NumPy but 1.3x slower than today's JAX engine in this run (round 2: 3.06 vs 2.69-3.12, a tie)	reruns/round2/planners/vi_engines-*.txt
+T25	round-2 test	min-time grid: JAX solve 6.4 s, prototype 11.0 s; builds 113 vs 83 s	R2 P1b	6.41 / 10.98; 112.96 / 83.08	3.55 / 6.38; 60.86 / 38.10; J(1.2,0) 2.595874670 both; feasible 33,437 vs 33,721	measured (one cold run each)	values identical; ratios hold	reruns/round2/planners/vi_min_time-*.txt
+T26	round-2 test	4-D cart-pole: JAX 9 s and 6.4 GB on 2.5 M nodes; prototype 361 s and 2.75 GB on 424 k, "about 35 min and about 14 GB" extrapolated	R2 P1b, §3.33	9.20 s + 16.77 s, 6.44 GB; 361.28 s, 2.75 GB	5.48 s + 11.08 s, 6.44 GB; 199.47 s, 2.75 GB; checksums identical	measured; extrapolation is arithmetic	memory holds; the prototype's build is 45 % faster here, so the same linear extrapolation gives about 20 min (and about 16 GB), not 35 min	reruns/round2/planners/vi_cartpole-*.txt
+T27	round-2 test	4-D small grid: JAX / NumPy / prototype sum J 1.091220661e+07	R2 planners results/cartpole.txt	as stated	identical checksums; builds 1.71 / 7.64 / 24.74 s	measured	0	reruns/round2/planners/vi_cartpole-*-small.txt
+C6	claim	MPPI clearance on 8 seeds: prototype below today's lowest (0.083) on 2 seeds (0.054, 0.028); mean 0.146 vs 0.178; arcs within 0.3 %	R1 §6.1	as stated	the 14 seeded runs identical to check-2's; seed 0 from the adapted runner identical; mean 0.1455 vs 0.178	measured	0	reruns/mppi-seeds.txt
+C7	claim	MPPI control_cost read as a weight: the car crawls 10.1 m	R1 §5.1 d8	10.1 m	not rerun: the prototype's first reading is gone; only its recorded output exists (planners/results/run-mppi-first.txt)	recorded only	unverified	

@@ -1,0 +1,2 @@
+brute_force   15.23 s  nodes 1292  path_cost 14.561143
+exit 0 (16 s)
