@@ -23,12 +23,18 @@ class ProblemEvaluator:
     ``"x0"`` has one more leading axis is a batch of runs.
     """
 
-    def __init__(self, problem, controller, dt=None, *, solver="rk4", substeps=1, backend="auto", episode_length=None):
+    def __init__(
+        self, problem, controller, dt=None, *, solver="rk4", substeps=1, backend="auto", episode_length=None, quadrature="integrated"
+    ):
         self.problem = problem
+        self.quadrature = quadrature
         self.loop, own_dt = loop_of(problem, controller)
-        self.dt = sample_period_of(self.loop, dt, own_dt)
+        self.dt = sample_period_of(self.loop, dt, own_dt, quadrature)
         self.horizon = problem.horizon if problem.horizon is not None else (episode_length or 10.0)
-        self.n_steps = int(round(self.horizon / self.dt))
+        self.n_steps = int(np.ceil(self.horizon / self.dt - 1e-9))
+        if not isinstance(self.loop, SampledDiagramSystem):
+            # The largest step under the period that ends on the horizon: Δt = T / ⌈T / Δt⌉
+            self.dt = self.horizon / self.n_steps
         self.solver = solver
         self.substeps = substeps
         self.backend, self.evaluator = compiled_loop_of(self.loop, backend)
@@ -122,8 +128,7 @@ class ProblemEvaluator:
         """The loop's states ``(N + 1, n)`` and the plant's inputs ``(N, m)``."""
         xp = np if self.backend == "numpy" else jax_numpy()
         loop_params = {key: params[key] for key in self.loop.params}
-        x0 = xp.asarray(self.loop.x0, dtype=float)
-        x0 = x0.at[self.plant_slice].set(params["x0"]) if xp is not np else set_slice(x0, self.plant_slice, params["x0"])
+        x0 = self.loop_start(params, xp)
         u_seq = free_inputs_of(self.loop, params, self.n_steps, xp)
         t0 = self.problem.t0
 
@@ -136,6 +141,35 @@ class ProblemEvaluator:
             xs, us = self.evaluator.rollout(x0, u_seq, t0, self.dt, loop_params, solver=self.solver, substeps=self.substeps, n_steps=self.n_steps, record=(f"{self.plant_id}:u",))
 
         return xs, us
+
+    def integrated_cost(self, params):
+        """``∫_{t0}^{t0+T} e^{−ρ(τ − t0)} g(x, u, τ) dτ``, integrated beside the plant's state by the core's rollout."""
+        xp = np if self.backend == "numpy" else jax_numpy()
+        loop_params = {key: params[key] for key in self.loop.params}
+        x0 = self.loop_start(params, xp)
+        u_seq = free_inputs_of(self.loop, params, self.n_steps, xp)
+        t0 = self.problem.t0
+        rho = self.problem.discount_rate
+        g = self.problem.cost.g
+
+        # ċ = e^{−ρ(τ − t0)} g(x_plant, u_plant, τ)
+        def rate(x, u, tau):
+            c_dot = xp.exp(-rho * (tau - t0)) * g(x, u, tau, params["cost"])
+            return c_dot
+
+        if isinstance(self.loop, SampledDiagramSystem):
+            _, running = self.evaluator.rollout_with_cost(x0, u_seq, loop_params, rate, n_steps=self.n_steps, t0=t0)
+        else:
+            _, running = self.evaluator.rollout_with_cost(
+                x0, u_seq, t0, self.dt, loop_params, rate, sys_id=self.plant_id, solver=self.solver, substeps=self.substeps, n_steps=self.n_steps
+            )
+        return running[-1]
+
+    def loop_start(self, params, xp):
+        x0 = xp.asarray(self.loop.x0, dtype=float)
+        if xp is np:
+            return set_slice(x0, self.plant_slice, params["x0"])
+        return x0.at[self.plant_slice].set(params["x0"])
 
     def score(self, params):
         """``(raw_cost, J, feasibility margin, reachability margin, x0)`` of one run."""
@@ -152,10 +186,15 @@ class ProblemEvaluator:
         x = xs[:, self.plant_slice]
         t = t0 + dt * xp.arange(N + 1)
 
-        # J = Σ_{k<N} e^{−ρ(t_k − t0)} g(x_k, u_k, t_k) Δt + e^{−ρT} h(x_N, t_N)
-        g_k = per_sample(lambda x_k, u_k, t_k: cost.g(x_k, u_k, t_k, params=params["cost"]), x[:-1], us, t[:-1])
+        # J = ∫ e^{−ρ(t − t0)} g dt + e^{−ρT} h(x_N, t_N): the integral carried beside the state by
+        # the plant's own solver, or the rectangle rule of the held input on the samples
         terminal = cost.h(x[-1], t[-1], params=params["cost"]) if problem.horizon is not None else 0.0
-        raw_cost = xp.sum(xp.exp(-rho * (t[:-1] - t0)) * g_k) * dt + xp.exp(-rho * (t[-1] - t0)) * terminal
+        if self.quadrature == "integrated":
+            running = self.integrated_cost(params)
+        else:
+            g_k = per_sample(lambda x_k, u_k, t_k: cost.g(x_k, u_k, t_k, params=params["cost"]), x[:-1], us, t[:-1])
+            running = xp.sum(xp.exp(-rho * (t[:-1] - t0)) * g_k) * dt
+        raw_cost = running + xp.exp(-rho * (t[-1] - t0)) * terminal
 
         # The least margin to X and U along the run, the margin of x_N to Xf
         feasibility_margin = least_margin(problem, x, us, t, xp)
@@ -239,7 +278,7 @@ class Comparison:
 
 def compare(problem, dt, n_trials, key, **entries_and_options):
     """Score every entry by ``problem.evaluate`` on the same draws (one ``key``)."""
-    option_names = ("solver", "substeps", "backend", "episode_length")
+    option_names = ("solver", "substeps", "backend", "episode_length", "quadrature")
     options = {k: entries_and_options.pop(k) for k in option_names if k in entries_and_options}
     evaluations = {
         name: problem.evaluate(entry, dt, n_trials=n_trials, key=key, **options) for name, entry in entries_and_options.items()
@@ -272,12 +311,19 @@ def plant_id_of(loop, plant):
     return next(sys_id for sys_id, sys in loop.subsystems.items() if sys is plant)
 
 
-def sample_period_of(loop, dt, own_dt):
+def sample_period_of(loop, dt, own_dt, quadrature):
+    """The run's period: the loop's clock, the caller's ``dt``, the solution's own; else the simulator's automatic step."""
     if isinstance(loop, SampledDiagramSystem):
         return float(loop.sample_period)
     if dt is not None:
         return float(dt)
-    return 0.01 if own_dt is None else float(own_dt)
+    if own_dt is not None:
+        return float(own_dt)
+    if quadrature != "integrated":
+        return 0.01
+    from minilink.core.system import automatic_step_of
+
+    return float(automatic_step_of(loop.solver_info))
 
 
 def compiled_loop_of(loop, backend):

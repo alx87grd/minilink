@@ -88,7 +88,12 @@ def cartpole_swingup():
         plant.x0 = np.array([0.5, 0.3, 0.0, 0.0])
         controller = ml.lqr_trajectory(plant, plan, Q=np.diag([1.0, 10.0, 1.0, 1.0]), R=np.diag([1.0]))
         traj = (controller @ plant).compute_trajectory(tf=8.0)
+        converged = Planner(
+            problem, n_steps=40, transcription="direct_collocation", backend="jax", options={"maxiter": 500}
+        ).solve()
         out[side] = {
+            "J (maxiter 500, converged)": converged.record.J,
+            "success (maxiter 500)": converged.record.success,
             "J": solution.record.J,
             "success": solution.record.success,
             "n_iterations": solution.record.n_iterations,
@@ -98,7 +103,7 @@ def cartpole_swingup():
             "wall time [s]": wall,
         }
     rows = [(k, out["prototype"][k], out["today"][k]) for k in out["prototype"]]
-    report("cartpole_swingup_trajopt", rows, "plan J within 10 % (a different guess, both stop at SLSQP's 100 iterations); closed-loop x(8 s) within 0.05 of the upright")
+    report("cartpole_swingup_trajopt", rows, "converged J within 1e-5 relative (the same trapezoidal scheme); at the script's 100 iterations J within 10 % (both stop unconverged); closed-loop x(8 s) within 0.05 rad of the upright")
 
 
 ###############################################################################
@@ -126,6 +131,11 @@ def pid_autotuning():
         start = J.params
         start["r"] = np.array([R_REF])
         J_start = float(np.asarray(J.evaluate(start).J).reshape(-1)[0])
+        if side == "prototype":
+            rectangle = problem.compile(diagram, substeps=1, quadrature="rectangle")
+            J_rectangle = float(np.asarray(rectangle.evaluate(start).J).reshape(-1)[0])
+        else:
+            J_rectangle = None
         grad = jax.grad(J)(start)["controller"]
         program = J.program(["controller.Kp", "controller.Ki", "controller.Kd"], params=start)
         t = time.perf_counter()
@@ -135,13 +145,14 @@ def pid_autotuning():
         J_tuned = float(np.asarray(J.evaluate(tuned).J).reshape(-1)[0])
         out[side] = {
             "J before": J_start,
+            "J before, the rectangle rule (design.md)": J_rectangle,
             "dJ/dKp, dJ/dKi, dJ/dKd": np.concatenate([np.ravel(grad[k]) for k in ("Kp", "Ki", "Kd")]),
             "tuned Kp, Ki, Kd": np.asarray(best.z),
             "J tuned": J_tuned,
             "optimizer wall time [s]": wall,
         }
     rows = [(k, out["prototype"][k], out["today"][k]) for k in out["prototype"]]
-    report("pendulum_pid_autotuning", rows, "the scores within 1e-2 relative (a rectangle rule against today's quadrature); the tuned gains within 5 %")
+    report("pendulum_pid_autotuning", rows, "byte-identical expected where both integrate the cost beside the state (the same core rollout); the rectangle-rule row (the first design) within 1e-3 relative")
 
 
 ###############################################################################
@@ -175,6 +186,11 @@ def compare_planner():
     tracked = {side: ml.lqr_trajectory(plant, sol.trajectory, Q=np.diag([10.0, 1.0]), R=np.eye(1)) for side, sol in trajopt.items()}
 
     rows = [("TrajOpt plan J", trajopt["prototype"].record.J, trajopt["today"].record.J)]
+    rectangle = proto.compare(
+        LQR=lqr, VI=vi, RRT=rrt, TrajOpt=trajopt["prototype"], TrajOpt_tracked=tracked["prototype"], dt=0.01, quadrature="rectangle"
+    )
+    for name, evaluation in rectangle.evaluations.items():
+        rows.append((f"nominal {name} J, rectangle rule at 0.01 s (design.md)", float(np.mean(np.asarray(evaluation.J))), None))
     for label, n_trials, p_judge, t_judge in (
         ("nominal", None, proto, today_problem),
         ("100 starts", 100, proto.replace(x0=ml.Uniform([-0.2, -0.5], [0.2, 0.5])), today_problem.replace(x0=ml.Uniform([-0.2, -0.5], [0.2, 0.5]))),
@@ -191,7 +207,16 @@ def compare_planner():
             rows.append((f"{label} {name} E[J]", float(np.mean(np.asarray(a.J))), float(np.mean(np.asarray(b.J)))))
             rows.append((f"{label} {name} success rate", a.success_rate, float(b.success_rate)))
         rows.append((f"{label} judge wall time [s]", t_mine, t_theirs))
-    report("pendulum_compare_planner", rows, "the same controller scored by both judges within 2 % (rectangle rule against today's quadrature, dt differs where today picks the step); MC means within 3 σ/√K")
+        if n_trials is not None:
+            # The same entries on today's draws (today names a stream per consumer; the prototype draws the law once)
+            draws = np.asarray(t_judge.realize(0, n_trials)["x0"])
+            for name, entry in {**entries, "TrajOpt": trajopt["prototype"], "TrajOpt_tracked": tracked["prototype"]}.items():
+                J = p_judge.compile(entry)
+                params = J.params
+                params["x0"] = draws
+                mean = float(np.mean(np.asarray(J.evaluate(params).J)))
+                rows.append((f"{label} {name} E[J] on today's draws", mean, float(np.mean(np.asarray(theirs.evaluations[name].J)))))
+    report("pendulum_compare_planner", rows, "the same controller scored by both judges within 1e-6 relative where both integrate the cost beside the state on the same step; the rectangle rows (the first design) within 5 %; MC means within 3 σ/√K")
 
 
 ###############################################################################

@@ -1,6 +1,16 @@
 {
- "tolerance": "plan J within 10 % (a different guess, both stop at SLSQP's 100 iterations); closed-loop x(8 s) within 0.05 of the upright",
+ "tolerance": "converged J within 1e-5 relative (the same trapezoidal scheme); at the script's 100 iterations J within 10 % (both stop unconverged); closed-loop x(8 s) within 0.05 rad of the upright",
  "rows": [
+  [
+   "J (maxiter 500, converged)",
+   9.973474095161436,
+   9.973487091783726
+  ],
+  [
+   "success (maxiter 500)",
+   true,
+   true
+  ],
   [
    "J",
    11.554679126160103,
@@ -53,8 +63,8 @@
   ],
   [
    "wall time [s]",
-   24.250045664000027,
-   32.11765600600029
+   4.25321852199977,
+   2.878306092999992
   ]
  ]
 }

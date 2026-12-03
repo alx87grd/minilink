@@ -94,7 +94,7 @@ class TrajectoryOptimizationPlanner(Planner):
     def initial(self, params=None):
         """The default guess: the states on the line from the start to the goal, the inputs at zero (in the box)."""
         params = self.params if params is None else params
-        n, m, N = self.problem.sys.n, self.problem.sys.m, self.n_steps
+        m, N = self.problem.sys.m, self.n_steps
 
         x0 = np.asarray(params["x0"], dtype=float)
         x_goal = goal_of(self.problem.Xf, x0)
