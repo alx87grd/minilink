@@ -1,0 +1,62 @@
+{
+ "1 gymnasium_interface: swing-up from_problem": {
+  "identical": true,
+  "steps": 603,
+  "terminated": 0,
+  "truncated": 3,
+  "return_sum": -47.152081478980975
+ },
+ "2 gymnasium_interface: drone Sys2Gym(sys, cost, x0=Gaussian)": {
+  "today check_env": "fails: The observation returned by `env.reset(seed=456)` is not within the observation space.",
+  "today backend": "jax",
+  "proto check_env": "fails: The observation returned by `env.reset(seed=456)` is not within the observation space.",
+  "proto backend": "jax",
+  "identical": true,
+  "steps": 122,
+  "terminated": 0,
+  "truncated": 3,
+  "return_sum": -246.68970174166395
+ },
+ "3 vi_vs_lqr_vs_ppo_sb3: Sys2Gym(plant, cost, episode_length, x0=Uniform), automatic backend": {
+  "today backend": "jax",
+  "proto backend": "jax",
+  "identical": true,
+  "steps": 432,
+  "terminated": 0,
+  "truncated": 3,
+  "return_sum": -559.2608083606118
+ },
+ "4 from_problem's failure and horizon branches": {
+  "failure (X, penalize_failure, failure_cost)": {
+   "identical": true,
+   "steps": 993,
+   "terminated": 1,
+   "truncated": 2,
+   "return_sum": -221.5617252943087
+  },
+  "finite horizon with h": {
+   "identical": true,
+   "steps": 123,
+   "terminated": 3,
+   "truncated": 0,
+   "return_sum": -34.133401519983465
+  }
+ },
+ "5 today: Sys2Gym(sys, cost) == from_problem(PlanningProblem(sys, cost))": {
+  "identical": true,
+  "steps": 122,
+  "terminated": 0,
+  "truncated": 3,
+  "return_sum": -246.68970174166392
+ },
+ "6 SB3Controller": {
+  "no sys": {
+   "ports identical": true,
+   "output identical": true
+  },
+  "with sys": {
+   "ports identical": true,
+   "output identical": true
+  }
+ }
+}
