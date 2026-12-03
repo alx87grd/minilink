@@ -3,8 +3,9 @@
 # suite (symbolic, Ipopt and slow tests included), every example script, and every
 # teaching notebook (`--all`: the ones marked `smoke: false` in
 # notebook_overrides.json too, except `nightly: false`). Not a merge gate (see tests/README.md); CI's jobs are the per-push
-# gates. Also the other Pythons (3.10, 3.11, 3.13) and the students' laptops. Run on demand with
-# workflow_dispatch.
+# gates. Also the other Pythons (3.10, 3.11, 3.13) and the students' laptops. The scheduled run
+# is the default branch's; its `branches` job starts the same run on `dev` and `dev-alex`. Run
+# on demand with workflow_dispatch.
 name: Nightly demos
 
 on:
@@ -13,6 +14,31 @@ on:
   workflow_dispatch:
 
 jobs:
+  # A scheduled run starts from the default branch only. This job starts the same workflow on
+  # the development branches, each from its own copy of this file, when the branch holds
+  # commits the default branch lacks.
+  branches:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [dev, dev-alex]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - name: Start the nightly run on ${{ matrix.branch }}
+      run: |
+        ahead=$(gh api "repos/${{ github.repository }}/compare/${{ github.event.repository.default_branch }}...${{ matrix.branch }}" --jq .ahead_by)
+        if [ "$ahead" -gt 0 ]; then
+          gh workflow run "nightly.yml" --repo "${{ github.repository }}" --ref "${{ matrix.branch }}"
+        else
+          echo "${{ matrix.branch }} holds nothing the default branch lacks: not run"
+        fi
+
   demos:
     runs-on: ubuntu-latest
 

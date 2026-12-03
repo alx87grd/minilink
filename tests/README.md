@@ -112,6 +112,7 @@ Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests include
 tests (`pytest tests/experimental`: the symbolic mechanics and the contact engines), every demo
 script, and every notebook (`run_notebook_checks.py --all`: those marked `smoke: false`
 in `notebook_overrides.json` too, except those marked `nightly: false`, run only by name);
+a scheduled run is `main`'s, and its `branches` job starts the same nightly on `dev` and `dev-alex`, each from its own copy of the workflow, when the branch holds commits `main` lacks;
 `docs.yml` deploys the Sphinx site from `main`.
 
 ### Validation layers
