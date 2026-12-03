@@ -14,15 +14,16 @@ Nothing in the library changes during the run.
 
 ## 1. The requirements (the maintainer's ruling of 2026-12-03)
 
-The strict scope, to be widened later if a middle ground is wanted:
+The strict scope, to be widened later if a middle ground is wanted. The hard requirements:
 
 - the scripts in `examples/` (the ten flagships and the four games in `examples/game_mode/`);
-- the 18 notebooks in `tutorials/`;
 - the 20 notebooks on the two course lists of the teaching repository
   (`courses/gro501.md`, `courses/gro860.md`).
 
-Everything else (the rest of the teaching repository, workbench, `experimental/`,
-`examples/triage/`) is not a requirement. A drop that breaks one of them is reported with the
+The 18 notebooks in `tutorials/` are not a hard requirement: they are traced, and what they use
+beyond the hard set is reported, but a tutorial is rewritten to fit the library, not the
+reverse. Everything else (the rest of the teaching repository, workbench, `experimental/`,
+`examples/triage/`) is not a requirement either. A drop that breaks one of them is reported with the
 file it breaks, never avoided. The roadmap's planned features (ROADMAP §4, v0.5 onward) are
 "do not design them out, do not build them".
 
@@ -72,10 +73,20 @@ Each clean-room reviewer works in this order, and the order is the point:
    tolerance stated (byte-identical where the same scheme runs; a stated relative tolerance on
    costs and final states where a scheme changes).
 4. **Only then open the current code** and list every feature, option, backend and internal
-   layer the prototype does not have: kept, dropped, or "needed by …", with the measured
-   line counts on both sides.
-5. **Report** the proposed shape, the drop list ranked by lines, and the decisions that are
-   the maintainer's (every public name or behaviour).
+   layer the prototype does not have, with the measured line counts on both sides and what
+   needs it (a hard requirement, a tutorial, another teaching file, nothing).
+5. **Lay out a spectrum for every module and feature**, not one verdict. The maintainer decides
+   later; the reviewer recommends but never narrows the choice. At least three points:
+   - **hard cut:** only what the hard requirements need, the prototype's shape;
+   - **middle:** the hard cut plus what the tutorials and the course's neighbouring notebooks
+     use, or one alternative kept where the textbook teaches the contrast;
+   - **light trim:** today's features, with the layering and duplication removed.
+
+   Each point states the lines (measured where the prototype covers it, estimated and marked
+   so otherwise), what is lost, which files break, and how it scores on simplicity,
+   readability, modularity and the verb interface.
+6. **Report** the proposed shape, the spectrum per module, and the decisions that are the
+   maintainer's (every public name or behaviour), with the reviewer's pick on each.
 
 ## 4. The areas
 
@@ -113,7 +124,8 @@ executes, and the catalog plants it uses. Notebooks that need Stable-Baselines3 
 here) are read, not run, and marked so. **The adversarial checks** re-run each prototype's
 scripts to confirm the claimed numbers, recount the claimed lines, and search the teaching
 repository, workbench and the roadmap for whatever each proposed drop would break. **The
-synthesis** lines the six areas up into one document: the proposed shape of the library, the
+synthesis** lines the six areas up into one document: the spectrum per area and the library's
+total at each point (hard cut, middle, light trim), the proposed shape, the
 total, and the decisions in the order the maintainer should take them.
 
 ## 6. Saving as it goes
