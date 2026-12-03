@@ -1,0 +1,9 @@
+left sample, plan grid (today)           K(0) = [ 1.049 -2.218  2.018 -0.741]
+mean of ends, plan grid (proposal)       K(0) = [ 0.909 -0.828  1.738 -0.88 ]
+converged, x and u linear (x100)         K(0) = [ 0.94  -1.044  1.787 -0.809]
+converged, x cubic, u linear (x100)      K(0) = [ 0.938 -1.048  1.786 -0.815]
+|K(0) left sample - converged, x and u linear (x100)| = 1.204
+|K(0) mean of ends - converged, x and u linear (x100)| = 0.234
+|K(0) left sample - converged, x cubic, u linear (x100)| = 1.201
+|K(0) mean of ends - converged, x cubic, u linear (x100)| = 0.236
+exit 0

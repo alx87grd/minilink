@@ -1,0 +1,60 @@
+## repeat 1
+  today, params=None (frozen form)                           11.6 us
+  today, a NumPy tree                                        36.7 us
+  core B + canonical, params=None (snapshot on device)       12.8 us
+  core B + canonical, a NumPy tree                           25.8 us
+  core B bare, a device tree                                 13.0 us
+compile(flatten=False): 2 000 ev.f calls, median of 5: 50.5 ms
+compile(flatten=True): 2 000 ev.f calls, median of 5: 30.8 ms
+lqr(CartPole) @ CartPole   today   18.2 us  core A   27.1 us  core B   37.2 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+PID @ Pendulum             today   47.6 us  core A   64.4 us  core B   76.6 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+== racecar
+   today (per shape, pipelined):              4.84 ms/frame, 98 commands
+   prototype (per frame, one round trip):     2.05 ms/frame, 11 commands
+   prototype on a pipelined window:           0.85 ms/frame, 11 commands
+   ... pipelined, general packer:             1.26 ms/frame, 11 commands
+== jaxnet trawl rig
+   today (per shape, pipelined):             33.46 ms/frame, 553 commands
+   prototype (per frame, one round trip):    91.98 ms/frame, 525 commands
+   prototype on a pipelined window:          30.66 ms/frame, 525 commands
+   ... pipelined, general packer:            30.59 ms/frame, 525 commands
+## repeat 2
+  today, params=None (frozen form)                           10.6 us
+  today, a NumPy tree                                        37.7 us
+  core B + canonical, params=None (snapshot on device)       14.0 us
+  core B + canonical, a NumPy tree                           25.4 us
+  core B bare, a device tree                                 12.4 us
+compile(flatten=False): 2 000 ev.f calls, median of 5: 50.7 ms
+compile(flatten=True): 2 000 ev.f calls, median of 5: 31.7 ms
+lqr(CartPole) @ CartPole   today   18.9 us  core A   25.4 us  core B   33.5 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+PID @ Pendulum             today   41.3 us  core A   56.4 us  core B   71.3 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+== racecar
+   today (per shape, pipelined):              5.28 ms/frame, 98 commands
+   prototype (per frame, one round trip):     1.98 ms/frame, 11 commands
+   prototype on a pipelined window:           0.87 ms/frame, 11 commands
+   ... pipelined, general packer:             0.95 ms/frame, 11 commands
+== jaxnet trawl rig
+   today (per shape, pipelined):             32.77 ms/frame, 553 commands
+   prototype (per frame, one round trip):    91.43 ms/frame, 525 commands
+   prototype on a pipelined window:          30.13 ms/frame, 525 commands
+   ... pipelined, general packer:            29.83 ms/frame, 525 commands
+## repeat 3
+  today, params=None (frozen form)                           10.6 us
+  today, a NumPy tree                                        36.0 us
+  core B + canonical, params=None (snapshot on device)       12.2 us
+  core B + canonical, a NumPy tree                           24.6 us
+  core B bare, a device tree                                 12.4 us
+compile(flatten=False): 2 000 ev.f calls, median of 5: 55.9 ms
+compile(flatten=True): 2 000 ev.f calls, median of 5: 32.9 ms
+lqr(CartPole) @ CartPole   today   17.2 us  core A   23.9 us  core B   31.5 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+PID @ Pendulum             today   41.8 us  core A   55.1 us  core B   70.9 us   |f_A - f_today| 0.0e+00  |f_B - f_today| 0.0
+== racecar
+   today (per shape, pipelined):              4.40 ms/frame, 98 commands
+   prototype (per frame, one round trip):     2.08 ms/frame, 11 commands
+   prototype on a pipelined window:           1.09 ms/frame, 11 commands
+   ... pipelined, general packer:             1.14 ms/frame, 11 commands
+== jaxnet trawl rig
+   today (per shape, pipelined):             33.78 ms/frame, 553 commands
+   prototype (per frame, one round trip):    98.81 ms/frame, 525 commands
+   prototype on a pipelined window:          29.89 ms/frame, 525 commands
+   ... pipelined, general packer:            30.61 ms/frame, 525 commands

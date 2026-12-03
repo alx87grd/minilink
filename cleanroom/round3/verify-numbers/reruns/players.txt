@@ -1,0 +1,5 @@
+| Run | Frames | Player today [s] | Player prototype [s] | Player today [MB] | Player prototype [MB] | GIF today [s] | GIF prototype [s] | GIF today [MB] | GIF prototype [MB] |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pendulum, 6 s | 180 | 3.46 | 10.25 | 6.6 | 9.3 | 7.57 | 12.03 | 1.01 | 0.88 |
+| cart-pole, 10 s | 305 | 6.90 | 19.93 | 11.4 | 14.1 | 12.70 | 23.88 | 1.09 | 0.71 |
+exit 0

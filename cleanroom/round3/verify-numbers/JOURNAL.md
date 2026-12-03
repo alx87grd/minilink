@@ -24,10 +24,20 @@
 - planners: committed runner fails on racecar_kinematic_mppi (KeyError 'lap') and drone (file gone);
   adapted runner: the seven cases equal check-2's rerun; drone today == proto (RL not prototyped).
 
+- Round-2 planners scripts: every value identical (finite horizon, RRT nearest, VI engines, min-time,
+  4-D cart-pole); timings move (prototype 4-D build 199 s, not 361 s; JAX engine solve 1.81 s
+  against the prototype's 2.28 s on the 2-D grid).
+- MPPI seeds 1-7 both sides: 14 runs identical to check-2's. mppi_weight.py: alpha = 0 gives
+  10.098 m on the prototype (the recorded 10.1 m) and 10.14 m on today's planner.
+- riccati_freeze 1.204 / 0.234 identical; vi_time 5.5-5.7x; players 2.9-3.0x; timing repeats x3
+  for the short round-2 timing scripts (timing-repeats.txt).
+- ledger.tsv: 114 rows.
+- Incident: a commit+rebase while two background runs wrote into reruns/ replaced their output
+  files (the remote had moved); riccati and players were rerun in the foreground. Rule kept since:
+  commit only when no run is writing.
+
 ## Next
-- Round-2 planners scripts (running), MPPI seeds 1-7 (running); then riccati_freeze, vi_time,
-  measure_players; repeat the short timing scripts 3x on a quiet machine.
-- Ledger (ledger.tsv) and report.
+- Report (returned in report_markdown), final push.
 
 ## Decisions taken during the run
 - One counter: check-1's count.py, copied unchanged into this folder (code lines = token lines
