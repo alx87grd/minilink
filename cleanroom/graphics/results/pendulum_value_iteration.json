@@ -1,12 +1,12 @@
 {
  "script": "examples/pendulum_value_iteration.py",
  "status": "ok",
- "wall_s": 40.2,
+ "wall_s": 38.8,
  "calls": [
   {
    "call": "00_animate_cost_to_go",
    "kind": "animation",
-   "today_s": 0.015,
+   "today_s": 0.017,
    "today": [
     {
      "frames": 164,
@@ -16,7 +16,7 @@
      "last_image_sum": 11270202.323505634
     }
    ],
-   "prototype_s": 0.014,
+   "prototype_s": 0.013,
    "prototype": [
     {
      "frames": 164,
@@ -40,7 +40,7 @@
      "last_image_sum": -8826.5
     }
    ],
-   "prototype_s": 0.053,
+   "prototype_s": 0.054,
    "prototype": [
     {
      "frames": 164,
@@ -54,7 +54,7 @@
   {
    "call": "02_plot_cost_to_go",
    "kind": "plot",
-   "today_s": 0.038,
+   "today_s": 0.039,
    "today": [
     {
      "items": [
@@ -67,7 +67,7 @@
      ]
     }
    ],
-   "prototype_s": 0.038,
+   "prototype_s": 0.087,
    "prototype": [
     {
      "items": [
@@ -102,7 +102,7 @@
   {
    "call": "04_plot_trajectory",
    "kind": "plot",
-   "today_s": 0.427,
+   "today_s": 0.378,
    "today": [
     {
      "items": [
@@ -127,7 +127,7 @@
      ]
     }
    ],
-   "prototype_s": 0.513,
+   "prototype_s": 0.471,
    "prototype": [
     {
      "items": [
@@ -156,7 +156,7 @@
   {
    "call": "05_plot_control_law",
    "kind": "plot",
-   "today_s": 0.119,
+   "today_s": 0.123,
    "today": [
     {
      "items": [
@@ -193,7 +193,7 @@
      ]
     }
    ],
-   "prototype_s": 0.038,
+   "prototype_s": 0.037,
    "prototype": [
     {
      "items": [
@@ -222,7 +222,7 @@
   {
    "call": "06_animate",
    "kind": "animation",
-   "today_s": 0.072,
+   "today_s": 0.071,
    "today": [
     {
      "frames": 305,
@@ -240,7 +240,7 @@
      ]
     }
    ],
-   "prototype_s": 0.07,
+   "prototype_s": 0.069,
    "prototype": [
     {
      "frames": 305,

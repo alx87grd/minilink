@@ -20,7 +20,7 @@
   {
    "call": "01_plot_trajectory",
    "kind": "plot",
-   "today_s": 0.09,
+   "today_s": 0.119,
    "today": [
     {
      "items": [
@@ -57,7 +57,7 @@
      ]
     }
    ],
-   "prototype_s": 0.083,
+   "prototype_s": 0.088,
    "prototype": [
     {
      "items": [

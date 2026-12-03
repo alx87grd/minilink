@@ -1,7 +1,7 @@
 {
  "script": "examples/game_mode/game_udes_racecar.py",
  "status": "ok",
- "wall_s": 5.5,
+ "wall_s": 5.3,
  "calls": [
   {
    "call": "00_realtime_meshcat",

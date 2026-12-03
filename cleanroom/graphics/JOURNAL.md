@@ -17,9 +17,11 @@
   count_lines.py (raw, and code = no blank, comment or docstring line); coverage of each module
   in the hard set, tutorials and courses read from the inventories.
 
+- Final run of the five scripts (results/summary.txt); report composed and returned in the
+  result's report_markdown (the harness refuses report files from subagents).
+
 ## Next
-- Step 5 spectrum and step 6 report, returned in report_markdown (the harness refuses report
-  files from subagents).
+- Nothing: the work is done; the orchestrator saves report.md from the returned result.
 
 ## Decisions taken during the run
 - Did not read DESIGN §7 before the design: it describes the current graphics code, and the
