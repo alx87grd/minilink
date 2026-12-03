@@ -1,0 +1,9 @@
+## GRO501 procedural 6, Dorf P11.11 (zeta = 1): poles [-10.0, -10.0]
+  today (Ackermann): K = [[30.0, 96.0]], eig(A - BK) = [(-10+0j), (-10+0j)]
+  round-1 prototype: ValueError: at least one of the requested pole is repeated more than rank(B) times
+## double integrator, critically damped: poles [-2.0, -2.0]
+  today (Ackermann): K = [[4.0, 4.0]], eig(A - BK) = [(-2+0j), (-2+0j)]
+  round-1 prototype: ValueError: at least one of the requested pole is repeated more than rank(B) times
+## distinct poles (control case): poles [-8.0, -12.0]
+  today (Ackermann): K = [[30.0, 92.0]], eig(A - BK) = [(-12+0j), (-8+0j)]
+  round-1 prototype: K = [[30.0, 92.0]], eig(A - BK) = [(-12+0j), (-8+0j)]

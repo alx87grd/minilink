@@ -15,7 +15,19 @@ Batch: cleanroom/SYNTHESIS.md §5.4 "Control and analysis", items 1 to 14 (round
   optimizers' convergence) and R175 (2026-10-29, the loop grammar), root locus and step in z
   2026-11-07; linear-analysis rulings 2026-10-15 (R3: the matrix twins are a ruling).
 
+- Item 12 (`place`): Ackermann was written (5dd1baed2) because the general solver refuses a
+  pole repeated with one input; test_place_repeated.py: the round-1 prototype refuses GRO501's
+  own worked exercise (Dorf P11.11, zeta = 1, poles -10, -10; K = [30, 96]). Keep, reason corrected.
+- Item 5: R63 (2026-10-23) ruled joint and task impedance two plain classes, deleting a factory
+  that merged them; the robotics notes teach them in two subsections. Merge rejected.
+- Item 6: IntegralImpedance is the rate-measured PID (was PIDController, 2026-06-30), pyro's
+  JointPID used by the GMC714 demo; ruling 9; ROADMAP's one family. Keep.
+- Item 7: the display options were built for the UR5 RL-to-Bode showcase (809db6359),
+  removed by the maintainer 2026-11-12; `squash` is SAC's (planner sets it). Amended.
+- Item 8: the maintainer built method="simulation", several regions and basin= on 2026-11-15
+  and folded their demo away on 2026-11-25. Drop confirmed, with the TODO basin row.
+
 ## Next
-- Items 1, 2, 4 to 14: history, users, pyro, tests where a reason is real.
+- Items 4 and 14 (test the merge), 10, 11, 13, then 1, 2, 9 write-ups.
 
 ## Decisions taken during the run
