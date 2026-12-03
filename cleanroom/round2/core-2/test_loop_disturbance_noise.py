@@ -60,9 +60,8 @@ for w in (0.3, 1.6, 20.0):
 print(f"   d -> y is PS and n -> y is -T: worst relative error {worst:.1e}")
 
 # 2. Reviewer B's prototype on the same plant: the PID, then a state-feedback law (reads x)
-from minilink.control.design import lqr  # noqa: E402
-
 from minilink import Step  # noqa: E402
+from minilink.control.design import lqr  # noqa: E402
 
 source = mc.Hosted(Step())  # a source block with the output y
 for name, law in (("PID", C), ("lqr", lqr(plant, np.eye(2), np.eye(1)))):
