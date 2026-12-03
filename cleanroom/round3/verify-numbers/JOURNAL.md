@@ -36,8 +36,10 @@
   files (the remote had moved); riccati and players were rerun in the foreground. Rule kept since:
   commit only when no run is writing.
 
+- Report written and returned in report_markdown (the orchestrating session saves it).
+
 ## Next
-- Report (returned in report_markdown), final push.
+- Nothing: the stage is done.
 
 ## Decisions taken during the run
 - One counter: check-1's count.py, copied unchanged into this folder (code lines = token lines
