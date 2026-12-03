@@ -14,9 +14,22 @@
 
 - design.md written and pushed before the area's code was opened.
 
+- Prototype written: prototype/simulator.py (the engine), prototype/realtime.py (the live
+  session, PygameInput, a matplotlib live plot), harness.py (runs one script, captures every
+  continuous run and live session), run_requirements.py (both modes, compares).
+- cartpole_lqg: byte-identical on the prototype (auto RK4 on held noise, plant:u record).
+- robot_arm_impedance (adaptive, n_samples=260), double_integrator_minimum_time (course,
+  Euler + n_samples), drone_ppo (course, u=lambda + adaptive, and dt=0.01),
+  formula_car_3d (teaching, sampled (m, N) input, per-period restarts): byte-identical.
+- game_cartpole: 61 samples, max rel diff 3.6e-5 (today's sim_dt calibrated on wall time;
+  the prototype's is the automatic step). game_ur5_setpoint: 2.5e-13 (arm at rest).
+- Opened the area's code (step 4): simulator, solvers, input coercion, time grid, solver
+  warnings, reporting, static simulator, the realtime package.
+
 ## Next
 
-- Prototype: prototype/simulator.py, prototype/realtime.py, run_requirements.py on the four scripts of design.md §7. Then open minilink/simulation/ (step 4).
+- Write the comparison (comparison.md): every feature the prototype lacks, lines both sides,
+  who needs it. Then the spectrum and report.md.
 
 ## Decisions taken during the run
 
@@ -25,3 +38,9 @@
   the `Simulator` engine, its solvers, grid, input and record rules, the static and host
   clock runners, and the realtime band. The facades are read as the interface the area
   serves, and changes to them are named as consequences, not designed here.
+- The harness makes Meshcat's open and wait no-ops (both modes), as the inventory did: without
+  it the UR5 game blocks waiting for a browser.
+- A constant `u=` vector runs as one adaptive solve in the prototype (today: one restart per
+  sample, as for sampled inputs). No requirement passes one; noted as a behaviour change.
+- Sampled inputs restart the adaptive solver at each sample, as today (adopted after reading
+  the code: it is the faithful zero-order hold).
