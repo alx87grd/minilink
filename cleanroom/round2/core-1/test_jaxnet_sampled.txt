@@ -1,0 +1,4 @@
+today, bare plant: refused: TypeError: DiagramSystem 'plant' has continuous states and cannot join a SampledDiagramSystem: put it on a clock (block % dt, or discretize(plant, dt)), or close the loop with (block % dt) @ plant
+prototype kind: sampled, period 0.1
+today, kind='plant' wrapper        n= 132  max |X - X_today| = 0.000e+00  full-state max diff = 0.000e+00  (3.9 s)
+core A prototype (NumPy)           n= 132  max |X - X_today| = 3.331e-16  full-state max diff = 2.146e-14  (8.7 s)
