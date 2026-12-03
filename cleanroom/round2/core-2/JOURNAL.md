@@ -20,9 +20,24 @@ dependencies, operators and the loop, GeneralizedMechanicalSystem, blocks and ma
 - Item 9 (operators, loop): sensitivity_functions.ipynb cell 22 uses disturbance=True,
   noise=True on SingleMass (the Sum insertion); test_loop_disturbance_noise.py.
 
+- Resumed after an interruption; pyro (/home/user/sherbyrobotics/pyro, dev-alex) added as a
+  source on the user's request.
+- Item 10 (GeneralizedMechanicalSystem): round 1 missed two users. jaxnet builds every rigid
+  body on it (RigidBody, Boat, and Door, Gate, Aquarius through RigidBody), and teaching
+  dev-alex has three boat-parking scripts on Boat2DWithCurrent (cascade, MPC, PPO; added
+  2026-12-03, ports of pyro's boat demos). The robotics notes teach the body-frame form
+  (M_b, C_b, J(q) q̇ = ν) as its own form. Origin: pyro's rigidbody.py (2024, a sibling of
+  MechanicalSystem), ported in eb5ecb004 (2026-05-11). test_mechanical_child.py: a 13-line
+  child of MechanicalSystem gives f byte-identical for Boat2D, Plane3D, jaxnet's Boat, Door,
+  Gate; an N = I hook keeps a pendulum byte-identical too. pos != dof: never passed (pyro or
+  minilink). Verdict: (b) rejected; (c) the child, as the TODO row proposes.
+- Note: teaching and workbench local checkouts are on a claude/ branch; read dev-alex through
+  `git grep origin/dev-alex` and `git show origin/dev-alex:<path>`.
+
 ## Next
 
-- Item 9 remaining: merge rule, wider y, Demux, autowire. Then items 10, 11. Then the report.
+- Item 9 remaining: merge rule, wider y, Demux, autowire. Item 11. pyro history for 6 to 9.
+  Then the report.
 
 ## Decisions taken during the run
 
