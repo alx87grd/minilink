@@ -1,0 +1,170 @@
+{
+ "tolerance": "the same controller scored by both judges within 1e-6 relative where both integrate the cost beside the state on the same step; the rectangle rows (the first design) within 5 %; MC means within 3 \u03c3/\u221aK",
+ "rows": [
+  [
+   "TrajOpt plan J",
+   38.29616221639883,
+   38.296163515345874
+  ],
+  [
+   "nominal LQR J, rectangle rule at 0.01 s (design.md)",
+   49.154960027153045,
+   null
+  ],
+  [
+   "nominal VI J, rectangle rule at 0.01 s (design.md)",
+   38.82451437714295,
+   null
+  ],
+  [
+   "nominal RRT J, rectangle rule at 0.01 s (design.md)",
+   52.024933998235305,
+   null
+  ],
+  [
+   "nominal TrajOpt J, rectangle rule at 0.01 s (design.md)",
+   42.19062996105318,
+   null
+  ],
+  [
+   "nominal TrajOpt_tracked J, rectangle rule at 0.01 s (design.md)",
+   38.08354263481826,
+   null
+  ],
+  [
+   "nominal LQR E[J]",
+   47.07686110900052,
+   47.07686110900052
+  ],
+  [
+   "nominal LQR success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "nominal VI E[J]",
+   38.7621733737982,
+   38.7621733737982
+  ],
+  [
+   "nominal VI success rate",
+   1.0,
+   1.0
+  ],
+  [
+   "nominal RRT E[J]",
+   53.46330866339928,
+   51.875066886239836
+  ],
+  [
+   "nominal RRT success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "nominal TrajOpt E[J]",
+   42.17938388083744,
+   41.22126681869689
+  ],
+  [
+   "nominal TrajOpt success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "nominal TrajOpt_tracked E[J]",
+   38.02067710049953,
+   38.02073539538434
+  ],
+  [
+   "nominal TrajOpt_tracked success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "nominal judge wall time [s]",
+   4.026872354999796,
+   4.1467402310008765
+  ],
+  [
+   "100 starts LQR E[J]",
+   46.38698190056893,
+   47.07512485245706
+  ],
+  [
+   "100 starts LQR success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "100 starts VI E[J]",
+   39.012898581133726,
+   39.125180352352544
+  ],
+  [
+   "100 starts VI success rate",
+   1.0,
+   1.0
+  ],
+  [
+   "100 starts RRT E[J]",
+   88.70179305858196,
+   87.72284920495525
+  ],
+  [
+   "100 starts RRT success rate",
+   0.01,
+   0.019999999552965164
+  ],
+  [
+   "100 starts TrajOpt E[J]",
+   83.36912781392651,
+   73.48479836345057
+  ],
+  [
+   "100 starts TrajOpt success rate",
+   0.0,
+   0.0
+  ],
+  [
+   "100 starts TrajOpt_tracked E[J]",
+   38.15490879699619,
+   38.084660452046116
+  ],
+  [
+   "100 starts TrajOpt_tracked success rate",
+   0.06,
+   0.04999999701976776
+  ],
+  [
+   "100 starts judge wall time [s]",
+   8.161487254999884,
+   4.96294577199842
+  ],
+  [
+   "100 starts LQR E[J] on today's draws",
+   47.07512485245706,
+   47.07512485245706
+  ],
+  [
+   "100 starts VI E[J] on today's draws",
+   39.125180352352544,
+   39.125180352352544
+  ],
+  [
+   "100 starts RRT E[J] on today's draws",
+   88.45866572132067,
+   87.72284920495525
+  ],
+  [
+   "100 starts TrajOpt E[J] on today's draws",
+   73.64745908704516,
+   73.48479836345057
+  ],
+  [
+   "100 starts TrajOpt_tracked E[J] on today's draws",
+   38.084606884644735,
+   38.084660452046116
+  ]
+ ]
+}

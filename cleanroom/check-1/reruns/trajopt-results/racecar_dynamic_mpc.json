@@ -1,0 +1,48 @@
+{
+ "tolerance": "a different loop (a receding horizon written out vs the MPC block): path length and mean speed within 10 %",
+ "rows": [
+  [
+   "x, y, heading at 8 s",
+   [
+    -1.7476219507311377,
+    -1.9698819879931602,
+    12.11287738846142
+   ],
+   [
+    -0.09871819507889928,
+    -2.3320533480117627,
+    12.713653861138281
+   ]
+  ],
+  [
+   "path length driven [m]",
+   27.30989561268565,
+   28.610585834384302
+  ],
+  [
+   "mean speed [m/s]",
+   3.3792647468075114,
+   3.5426122343070587
+  ],
+  [
+   "state cost on the 0.1 s ticks",
+   181.70786018704678,
+   152.10472429633919
+  ],
+  [
+   "solves flagged infeasible",
+   80,
+   null
+  ],
+  [
+   "mean solve time [s]",
+   0.35125195323732894,
+   null
+  ],
+  [
+   "wall time of the run [s]",
+   30.524028787000134,
+   8.771379424999395
+  ]
+ ]
+}
