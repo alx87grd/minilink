@@ -27,7 +27,6 @@ reverse. Everything else (the rest of the teaching repository, workbench, `exper
 file it breaks, never avoided. The roadmap's planned features (ROADMAP §4, v0.5 onward) are
 "do not design them out, do not build them".
 
-
 ### Judgement, not a usage count
 
 The requirements say what must keep working; they do not decide on their own whether a feature
@@ -38,8 +37,7 @@ doing and where it is going:
 
 - **the vision:** CONSTITUTION §1 (one toolbox, one model; code that reads like a textbook);
 - **the teaching:** the two course lists and their notebooks, read as a syllabus (which ideas
-  each course builds on, which contrasts it teaches: shooting against collocation, value
-  iteration against LQR against learning), and a glance at the rest of the teaching repository
+  each course builds on, which comparisons it actually teaches), and a glance at the rest of the teaching repository
   for the topics it is growing into;
 - **the research:** what `alx87grd/workbench` builds on minilink;
 - **the direction:** ROADMAP §1 (the releases), §4 and the path to v1.0, and the planned
