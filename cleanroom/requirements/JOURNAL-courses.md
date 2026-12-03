@@ -25,11 +25,11 @@
 
 ## Next
 
-- (done) Plain runs; rebuilt with them.
-- `build_courses.py traced2 plain static` → courses.json / courses.md and
-  `courses_trace/executed_lines.json` (line numbers, union and per notebook).
-- Write context.md (syllabus from the notebooks' markdown and the traces; teaching rest;
-  workbench; direction).
+- Done. courses.json, courses.md, context.md and `courses_trace/` (tools, notebook list,
+  executed line numbers) are complete and pushed. To regenerate: `run_all.sh OUT`,
+  `run_all.sh OUT --plain`, `static_calls.py` per notebook, then
+  `build_courses.py TRACED PLAIN STATIC` from the worktree root (EXTRA_SITE pointing at a
+  python-control install for the two GRO501 notebooks that import it).
 
 ## Decisions taken during the run
 
