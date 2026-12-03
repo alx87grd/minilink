@@ -1,0 +1,2 @@
+after='hold': max |u_TimeVarying - u_Trajectory| inside the horizon 1.599e-14 (92 points), past it 0.000e+00 (108 points)
+after='stationary': max |u_TimeVarying - u_Trajectory| inside the horizon 1.599e-14 (92 points), past it 3.131e+01 (108 points)

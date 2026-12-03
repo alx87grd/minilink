@@ -27,7 +27,23 @@ Batch: cleanroom/SYNTHESIS.md §5.4 "Control and analysis", items 1 to 14 (round
 - Item 8: the maintainer built method="simulation", several regions and basin= on 2026-11-15
   and folded their demo away on 2026-11-25. Drop confirmed, with the TODO basin row.
 
+- Item 4: test_one_trajectory_feedback.py: TrajectoryFeedback on a constant reference equals
+  TimeVaryingFeedback to 1.6e-14 with the end gain held; after="stationary" (and LQRPlanner,
+  which always sets K_after) needs a gain past the end on the merged class. Amended.
+- Item 14: lqr_gain_schedule built 2026-09-15 for the course notebook's Euler-vs-exact cell
+  (dropped 09-17, the import left); the arrays twin of lqr_finite_horizon (2026-10-15 arrays-tier
+  decision); LQRPlanner's sweep. Keep at every point.
+- Item 13: the maintainer wrote poles(closed_loop, x_bar=hover) into the drone flagship on
+  2026-12-03, after round 1 (test_drone_analysis.py): poles is now a hard requirement; the
+  prototype also fails to linearize that input-less loop with a y port. modal_analysis and
+  linearize_matrices: drops confirmed; the matrix twins are ruling R3 of 2026-10-15.
+- Item 11: the 2026-10-15 classical-family rulings R1 and R6 back four classes; R1's grammar
+  names e_int_min / e_int_max, so their drop goes to the maintainer with R1 cited.
+- Item 10: the robotics notes' vehicle-control chapter is pursuit, Stanley, line of sight. Keep.
+- Items 1, 2, 9: histories read (one calling pattern 09-06; z tier dropped 10-17, back R122 and
+  R175, root locus and step in z 11-07 with no user; the sensitivity functions 10-10).
+
 ## Next
-- Items 4 and 14 (test the merge), 10, 11, 13, then 1, 2, 9 write-ups.
+- The report, returned in the result.
 
 ## Decisions taken during the run
