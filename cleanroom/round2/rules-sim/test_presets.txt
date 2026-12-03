@@ -1,0 +1,7 @@
+  phi = guarded_norm(xp.stack([Fx, Fy]), axis=0) / (mu * Fz)
+scipy        energy drift 1.08e-14  momentum 8.24e-12  test passes: True  wall 46.0 s
+scipy_stiff  energy drift 1.04e-14  momentum 7.79e-12  test passes: True  wall 140.5 s
+scipy_max    energy drift 1.31e-14  momentum 9.55e-12  test passes: True  wall 82.2 s
+rk4          energy drift 1.72e-15  momentum 1.64e-11  test passes: True  wall 4.3 s
+
+[exited with code 0]
