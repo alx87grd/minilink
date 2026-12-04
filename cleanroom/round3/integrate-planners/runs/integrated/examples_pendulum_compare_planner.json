@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 168.44,
- "stdout": "===========================================================================\nComparison, Pendulum, horizon=5\n===========================================================================\n                \u2502 nominal trajectory          \u2502 simulation\n                \u2502     J  goal     constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR             \u2502 -                           \u2502 47.08  reached  violated\nVI              \u2502 -                           \u2502 38.76  reached  ok\nTrajOpt         \u2502  38.3  reached  ok          \u2502 42.18  missed   ok\nRRT             \u2502 51.82  missed   ok          \u2502    52  missed   ok\nTrajOpt_tracked \u2502 -                           \u2502 38.02  reached  violated\n===========================================================================\n==========================================================================================\nComparison, Pendulum, horizon=5, criterion=expectation, 100 draws\n==========================================================================================\n                \u2502 nominal trajectory          \u2502 simulation\n                \u2502     J  goal     constraints \u2502  E[J]    \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR             \u2502 -                           \u2502 47.08   4.455  56.06  100/100  0/100\nVI              \u2502 -                           \u2502 39.12   1.473  42.89  100/100  100/100\nTrajOpt         \u2502  38.3  reached  ok          \u2502 73.65   25.59  166.3  0/100    61/100\nRRT             \u2502 51.82  missed   ok          \u2502 87.55   21.35  130.4  0/100    67/100\nTrajOpt_tracked \u2502 -                           \u2502 38.08  0.1575  38.59  100/100  5/100\n==========================================================================================\n",
+ "wall_s": 58.13,
+ "stdout": "===========================================================================\nComparison, Pendulum, horizon=5\n===========================================================================\n                \u2502 nominal trajectory          \u2502 simulation\n                \u2502     J  goal     constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR             \u2502 -                           \u2502 47.08  reached  violated\nVI              \u2502 -                           \u2502 38.76  reached  ok\nTrajOpt         \u2502  38.3  reached  ok          \u2502 42.18  missed   ok\nRRT             \u2502 47.94  reached  ok          \u2502 48.98  missed   ok\nTrajOpt_tracked \u2502 -                           \u2502 38.02  reached  violated\n===========================================================================\n==========================================================================================\nComparison, Pendulum, horizon=5, criterion=expectation, 100 draws\n==========================================================================================\n                \u2502 nominal trajectory          \u2502 simulation\n                \u2502     J  goal     constraints \u2502  E[J]    \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR             \u2502 -                           \u2502 47.08   4.455  56.06  100/100  0/100\nVI              \u2502 -                           \u2502 39.12   1.473  42.89  100/100  100/100\nTrajOpt         \u2502  38.3  reached  ok          \u2502 73.65   25.59  166.3  0/100    61/100\nRRT             \u2502 47.94  reached  ok          \u2502 77.89   12.11   99.3  0/100    61/100\nTrajOpt_tracked \u2502 -                           \u2502 38.08  0.1575  38.59  100/100  5/100\n==========================================================================================\n",
  "numbers": {
   "TF": [
    5.0
@@ -30,6 +30,11 @@
   "integrated.core.sampled",
   "integrated.core.system",
   "integrated.judge",
+  "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
   "minilink",
@@ -143,6 +148,7 @@
   "minilink.planning.dynamic_programming.lqr",
   "minilink.planning.dynamic_programming.plotting",
   "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
   "minilink.planning.evaluation",
   "minilink.planning.evaluator",
   "minilink.planning.initial_guess",
@@ -161,6 +167,7 @@
   "minilink.planning.step_problems",
   "minilink.planning.trajectory_optimization",
   "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.path_integral",
   "minilink.planning.trajectory_optimization.planner",
   "minilink.planning.trajectory_optimization.transcription",
   "minilink.simulation",

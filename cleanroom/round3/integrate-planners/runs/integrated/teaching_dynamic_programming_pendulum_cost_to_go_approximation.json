@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 40.69,
+ "wall_s": 42.63,
  "stdout": "",
  "numbers": {
   "INF": [
@@ -41,7 +41,7 @@
     201,
     201
    ],
-   "norm": 337651.52408544964
+   "norm": 337651.5240855234
   },
   "X": {
    "shape": [
@@ -72,22 +72,22 @@
    "norm": 5321.51737192196
   },
   "S": [
-   88.02328026955351,
-   39.34167335698838,
-   39.34167335698838,
-   17.85310580419855
+   88.02328026957494,
+   39.34167335699477,
+   39.34167335699477,
+   17.853105804199945
   ],
   "w_riccati": {
    "shape": [
     6
    ],
-   "norm": 98.05405916532087
+   "norm": 98.05405916534292
   },
   "J_riccati": {
    "shape": [
     40401
    ],
-   "norm": 337651.52408544964
+   "norm": 337651.5240855234
   }
  },
  "todays_compile_used": [],
@@ -104,6 +104,9 @@
   "integrated.core.system",
   "integrated.judge",
   "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
   "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
@@ -202,6 +205,7 @@
   "minilink.planning.dynamic_programming.lqr",
   "minilink.planning.dynamic_programming.plotting",
   "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
   "minilink.planning.evaluation",
   "minilink.planning.evaluator",
   "minilink.planning.planner",
@@ -212,8 +216,13 @@
   "minilink.planning.search",
   "minilink.planning.search.edge",
   "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
   "minilink.planning.step_model",
   "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
   "minilink.simulation",
   "minilink.simulation.realtime",
   "minilink.simulation.realtime.io",

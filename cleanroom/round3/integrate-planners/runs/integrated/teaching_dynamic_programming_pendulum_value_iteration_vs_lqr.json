@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 24.48,
- "stdout": "sweep     1   max |\u0394J| = 500\nsweep    50   max |\u0394J| = 64.85\nsweep   100   max |\u0394J| = 4.407\nsweep   150   max |\u0394J| = 0.5102\nsweep   200   max |\u0394J| = 0.5078\nsweep   250   max |\u0394J| = 0.5062\nsweep   300   max |\u0394J| = 0.5049\nsweep   350   max |\u0394J| = 0.5037\nsweep   400   max |\u0394J| = 0.5026\nsweep   450   max |\u0394J| = 0.5017\nsweep   500   max |\u0394J| = 0.5008\nsweep   550   max |\u0394J| = 0.5001\nsweep   600   max |\u0394J| = 0.4994\nsweep   650   max |\u0394J| = 0.4988\nsweep   700   max |\u0394J| = 0.4982\nsweep   750   max |\u0394J| = 0.4977\nsweep   800   max |\u0394J| = 0.4973\nsweep   850   max |\u0394J| = 0.4969\nsweep   900   max |\u0394J| = 0.4952\nsweep   950   max |\u0394J| = 0.4935\nsweep  1000   max |\u0394J| = 0.4935\nValue iteration: converged after 1021 sweeps (max |\u0394J| = 0.0582), 6.57 s\nK = [[19.671,  8.927]], closed-loop poles -2.01+0j, -2.46+0j; solved in 0.00292 s; U ignored\n============================================================\nComparison, Pendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502 90.51  reached  ok\nLQR \u2502 -                    \u2502 365.9  reached  violated\n============================================================\n",
+ "wall_s": 28.27,
+ "stdout": "sweep     1   max |\u0394J| = 500\nsweep    50   max |\u0394J| = 64.85\nsweep   100   max |\u0394J| = 4.407\nsweep   150   max |\u0394J| = 0.5102\nsweep   200   max |\u0394J| = 0.5078\nsweep   250   max |\u0394J| = 0.5062\nsweep   300   max |\u0394J| = 0.5049\nsweep   350   max |\u0394J| = 0.5037\nsweep   400   max |\u0394J| = 0.5026\nsweep   450   max |\u0394J| = 0.5017\nsweep   500   max |\u0394J| = 0.5008\nsweep   550   max |\u0394J| = 0.5001\nsweep   600   max |\u0394J| = 0.4994\nsweep   650   max |\u0394J| = 0.4988\nsweep   700   max |\u0394J| = 0.4982\nsweep   750   max |\u0394J| = 0.4977\nsweep   800   max |\u0394J| = 0.4973\nsweep   850   max |\u0394J| = 0.4969\nsweep   900   max |\u0394J| = 0.4952\nsweep   950   max |\u0394J| = 0.4935\nsweep  1000   max |\u0394J| = 0.4935\nValue iteration: converged after 1021 sweeps (max |\u0394J| = 0.0582), 7.37 s\nLQR (infinite horizon): closed loop stable, poles [-2.008+0.j -2.455+0.j], 0.826 s\n============================================================\nComparison, Pendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502 90.51  reached  ok\nLQR \u2502 -                    \u2502 365.9  reached  violated\n============================================================\n",
  "numbers": {
   "UPRIGHT": [
    -3.141592653589793,
@@ -80,7 +80,7 @@
     2,
     201
    ],
-   "norm": 45.14854154070081
+   "norm": 45.148541540216414
   },
   "cl_lqr.traj.u": {
    "shape": [
@@ -100,7 +100,7 @@
     2,
     201
    ],
-   "norm": 45.14854154070081
+   "norm": 45.148541540216414
   },
   "traj_lqr.u": {
    "shape": [
@@ -124,6 +124,9 @@
   "integrated.core.system",
   "integrated.judge",
   "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
   "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
@@ -244,6 +247,7 @@
   "minilink.planning.dynamic_programming.lqr",
   "minilink.planning.dynamic_programming.plotting",
   "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
   "minilink.planning.evaluation",
   "minilink.planning.evaluator",
   "minilink.planning.planner",
@@ -254,8 +258,13 @@
   "minilink.planning.search",
   "minilink.planning.search.edge",
   "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
   "minilink.planning.step_model",
   "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
   "minilink.simulation",
   "minilink.simulation.realtime",
   "minilink.simulation.realtime.io",

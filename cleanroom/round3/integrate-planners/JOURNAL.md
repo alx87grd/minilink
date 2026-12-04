@@ -21,8 +21,14 @@
     wall 168 s against 35 s (single runs; to profile).
 
 ## Next
-- Planners: value iteration from the prototype with the round-2 amendments (three engines, the
-  finite-horizon law), then the LQR planner, RRT, MPPI.
+- (resumed 00:44, second attempt) The first attempt's value iteration, LQR planner, RRT, MPPI and
+  optimizer files were saved uncommitted; VI was wired (NAMES swap in activate.py) and the 8 DP cases
+  ran. Their differences are defect 6's intended edge fixes (min-time residual on the feasible set
+  0.4728 -> 0.0006; J* edge cells), printed J values identical.
+- Wire LQR planner, RRT, MPPI (done 00:55) and run their cases (cases_planners.txt; the two MPPI
+  callers adapted: control_cost= -> alpha=, pick (a) of defect 8).
+- Then: trajectory optimization (planner with the compiled face, round 2 trajopt 1), the optimizer;
+  control; full sweep; BORROWED.md; report.
 
 ## Decisions taken during the run
 - MPC block: today's `predictive.py` stays borrowed. Round 2 confirmed its architecture (planners 6);

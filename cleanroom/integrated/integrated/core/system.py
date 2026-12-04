@@ -451,3 +451,18 @@ def add_standard_ports(system, input_dim, output_dim, expose_state, y_dependenci
             DeprecationWarning,
             stacklevel=4,
         )
+        # A page that labels the old port writes the state's labels: outputs["x"] reads the state
+        system.outputs = StatePortView(system.state, system.outputs)
+
+
+class StatePortView(dict):
+    """The output ports; ``["x"]`` the state's signal, for a page written for ``expose_state=True`` (not a port: not listed, not wired)."""
+
+    def __init__(self, state, ports):
+        super().__init__(ports)
+        self.state = state
+
+    def __missing__(self, key):
+        if key == "x":
+            return self.state
+        raise KeyError(key)

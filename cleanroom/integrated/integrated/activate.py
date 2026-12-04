@@ -28,6 +28,15 @@ NAMES = {
         ("integrated.planning.value_iteration", "DynamicProgrammingPlanner"),
     ("minilink.planning.dynamic_programming.discretizer", "StateSpaceGrid"):
         ("integrated.planning.value_iteration", "StateSpaceGrid"),
+    ("minilink.planning.dynamic_programming.lqr", "LQRPlanner"):
+        ("integrated.planning.lqr_planner", "LQRPlanner"),
+    ("minilink.planning.search.rrt", "RRTPlanner"): ("integrated.planning.rrt", "RRTPlanner"),
+    ("minilink.planning.search.extenders", "KinodynamicExtender"):
+        ("integrated.planning.rrt", "KinodynamicExtender"),
+    ("minilink.planning.trajectory_optimization.path_integral", "MPPIPlanner"):
+        ("integrated.planning.path_integral", "MPPIPlanner"),
+    ("minilink.planning.trajectory_optimization.planner", "TrajectoryOptimizationPlanner"):
+        ("integrated.planning.trajopt", "TrajectoryOptimizationPlanner"),
 }
 
 # Today's module -> the integrated module that replaces it

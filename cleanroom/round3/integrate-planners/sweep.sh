@@ -9,7 +9,9 @@ export MINILINK_HEADLESS=1 MPLBACKEND=Agg SDL_VIDEODRIVER=dummy PYTHONPATH=$PWD
 FLAG=""; [ "$MODE" = integrated ] && FLAG=--integrated
 run() {
   case=$1; src=$case
-  [[ $case == teaching/* ]] && src=$TEACHING/${case#teaching/}
+  # "adapted:<case>": the copy under adapted/ (a call edited for a pick), saved under the case's name
+  if [[ $case == adapted:* ]]; then case=${case#adapted:}; src=$HERE/adapted/$(basename $case)
+  elif [[ $case == teaching/* ]]; then src=$TEACHING/${case#teaching/}; fi
   out=$HERE/runs/$MODE/$(echo $case | tr / _ | sed 's/\.[a-z]*$//')
   timeout $TIMEOUT python $HERE/run_case.py $src $out $FLAG > $out.log 2>&1 || echo "exit $? (timeout=124)" >> $out.log
   tail -1 $out.log | head -c 300; echo
