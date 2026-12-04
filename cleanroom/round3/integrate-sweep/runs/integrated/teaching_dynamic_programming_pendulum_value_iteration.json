@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 31.79,
- "stdout": "sweep     1   max |\u0394J| = 500\nsweep    50   max |\u0394J| = 64.85\nsweep   100   max |\u0394J| = 4.407\nsweep   150   max |\u0394J| = 0.5102\nsweep   200   max |\u0394J| = 0.5078\nsweep   250   max |\u0394J| = 0.5062\nsweep   300   max |\u0394J| = 0.5049\nsweep   350   max |\u0394J| = 0.5037\nsweep   400   max |\u0394J| = 0.5026\nsweep   450   max |\u0394J| = 0.5017\nsweep   500   max |\u0394J| = 0.5008\nsweep   550   max |\u0394J| = 0.5001\nsweep   600   max |\u0394J| = 0.4994\nsweep   650   max |\u0394J| = 0.4988\nsweep   700   max |\u0394J| = 0.4982\nsweep   750   max |\u0394J| = 0.4977\nsweep   800   max |\u0394J| = 0.4973\nsweep   850   max |\u0394J| = 0.4969\nsweep   900   max |\u0394J| = 0.4952\nsweep   950   max |\u0394J| = 0.4935\nsweep  1000   max |\u0394J| = 0.4935\nValue iteration: converged after 1021 sweeps (max |\u0394J| = 0.0582), 10.54 s\n",
+ "wall_s": 33.83,
+ "stdout": "sweep     1   max |\u0394J| = 500\nsweep    50   max |\u0394J| = 64.85\nsweep   100   max |\u0394J| = 4.407\nsweep   150   max |\u0394J| = 0.5102\nsweep   200   max |\u0394J| = 0.5078\nsweep   250   max |\u0394J| = 0.5062\nsweep   300   max |\u0394J| = 0.5049\nsweep   350   max |\u0394J| = 0.5037\nsweep   400   max |\u0394J| = 0.5026\nsweep   450   max |\u0394J| = 0.5017\nsweep   500   max |\u0394J| = 0.5008\nsweep   550   max |\u0394J| = 0.5001\nsweep   600   max |\u0394J| = 0.4994\nsweep   650   max |\u0394J| = 0.4988\nsweep   700   max |\u0394J| = 0.4982\nsweep   750   max |\u0394J| = 0.4977\nsweep   800   max |\u0394J| = 0.4973\nsweep   850   max |\u0394J| = 0.4969\nsweep   900   max |\u0394J| = 0.4952\nsweep   950   max |\u0394J| = 0.4935\nsweep  1000   max |\u0394J| = 0.4935\nValue iteration: converged after 1021 sweeps (max |\u0394J| = 0.0582), 12.57 s\n",
  "numbers": {
   "dt": [
    0.05
@@ -144,7 +144,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.144,
+    "s": 0.101,
     "frames": 335,
     "first": [
      -0.2159,

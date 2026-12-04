@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"09_plots_and_animations.ipynb[cell 5]\", line 1, in <module>\nAttributeError: 'Figure' object has no attribute 'spec'\n",
- "wall_s": 0.16,
+ "wall_s": 0.2,
  "stdout": "",
  "numbers": {
   "pendulum.traj.t": {

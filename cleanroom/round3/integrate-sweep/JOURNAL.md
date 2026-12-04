@@ -78,12 +78,17 @@ Started from e8b5b3b71 (stage C2's last commit).
   held, not integrated: a defect of the flattening, not required by the pick. Not fixed (the
   flattening is C1's; the fix: a sampled view of a continuous box flattens to flowing leaves
   integrated jointly with the view's substeps). Recorded as a finding.
-- Last pass (cases_last_a.txt now, cases_last_b.txt after racecar_mu_mpc): on the final code.
+- Last pass (cases_last_a.txt, cases_last_b.txt, one job each, 07:2x-07:52): on the final code.
+  racecar_mu_mpc on the final code: 698.9 s (today 119.6 s). compare_runs and final_table.py done.
+- Door loop (jaxnet getting_started, scratchpad door.py): on the prototype the loop's run holds one
+  sample; the controller's force reaches the net (5,000 N). Why the run stops at its start is not
+  traced (a second diagnostic run timed out).
+- jaxnet pytest integrated rerun on the final code (two workers), the first run kept as
+  integrated_first.*.
 
 ## Next
 
-- Last full pass of cases_final.txt (integrated) after pytest integrated ends; compare_runs;
-  final_table.py with causes for every moved row; BORROWED.md; report.
+- jaxnet pytest integrated (final code): read the count; BORROWED.md; report.
 
 ## Decisions taken during the run
 

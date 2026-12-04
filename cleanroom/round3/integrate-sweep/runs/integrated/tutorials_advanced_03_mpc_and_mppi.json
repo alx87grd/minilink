@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"03_mpc_and_mppi.ipynb[cell 19]\", line 3, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/planning/mpc_viz.py\", line 150, in plot_sampled_futures\n    raise NotImplementedError(\"plot_sampled_futures: graphics' pick (stage C3)\")\nNotImplementedError: plot_sampled_futures: graphics' pick (stage C3)\n",
- "wall_s": 367.92,
+ "wall_s": 256.23,
  "stdout": "J = 39.48, raw cost = 39.48, feasibility margin = 0\nModelPredictiveController, n=188\n  inputs: y (2), r (2)\n  outputs: u (1), z (94), x_ref (2), u_ref (1)\n  subsystems: solve, command, memory, delay\n",
  "numbers": {
   "x_up": [
@@ -12,30 +12,58 @@
   ],
   "loop.traj.t": {
    "shape": [
-    60001
+    181
    ],
-   "norm": 848.5387440182093
+   "norm": 46.669404681582705
+  },
+  "loop.traj.x": {
+   "shape": [
+    190,
+    181
+   ],
+   "norm": 408.6795491224168
   },
   "loop.traj.u": [],
   "traj.t": {
    "shape": [
-    60001
+    181
    ],
-   "norm": 848.5387440182093
+   "norm": 46.669404681582705
+  },
+  "traj.x": {
+   "shape": [
+    190,
+    181
+   ],
+   "norm": 408.6795491224168
   },
   "traj.u": [],
   "tracking_loop.traj.t": {
    "shape": [
-    60001
+    181
    ],
-   "norm": 848.5387440182093
+   "norm": 46.669404681582705
+  },
+  "tracking_loop.traj.x": {
+   "shape": [
+    190,
+    181
+   ],
+   "norm": 385.20382780644593
   },
   "tracking_loop.traj.u": [],
   "tracking_traj.t": {
    "shape": [
-    60001
+    181
    ],
-   "norm": 848.5387440182093
+   "norm": 46.669404681582705
+  },
+  "tracking_traj.x": {
+   "shape": [
+    190,
+    181
+   ],
+   "norm": 385.20382780644593
   },
   "tracking_traj.u": [],
   "mppi_loop.traj.t": {
@@ -73,41 +101,41 @@
    [
     [
      "line",
-     60001,
-     180003.0,
-     105872.83188656012
+     181,
+     543.0,
+     319.1835033847417
     ],
     [
      "line",
-     60001,
-     180003.0,
-     31395.208680782816
+     181,
+     543.0,
+     94.1876371863363
     ],
     [
      "line",
-     60001,
-     180003.0,
-     68511.99621352027
+     181,
+     543.0,
+     205.5412672127748
     ]
    ],
    [
     [
      "line",
-     60001,
-     180003.0,
-     74518.68758146661
+     181,
+     543.0,
+     225.11536545840352
     ],
     [
      "line",
-     60001,
-     180003.0,
-     31279.581624893777
+     181,
+     543.0,
+     93.8511958970971
     ],
     [
      "line",
-     60001,
-     180003.0,
-     68331.10216672203
+     181,
+     543.0,
+     205.02985049843534
     ]
    ],
    [
@@ -136,8 +164,8 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 248.951,
-    "frames": 182,
+    "s": 168.061,
+    "frames": 181,
     "first": [
      -0.6981,
      2.5074,
@@ -148,7 +176,7 @@
      -0.7523,
      3.1417,
      -1.1398,
-     2.7773
+     2.7772
     ]
    }
   ]

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 78.24,
+ "wall_s": 63.84,
  "stdout": "",
  "numbers": {
   "TF": [
@@ -184,7 +184,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.045,
+    "s": 0.047,
     "frames": 240,
     "first": [
      -10.0,
@@ -212,7 +212,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.056,
+    "s": 0.07,
     "frames": 240,
     "first": [
      -10.0,

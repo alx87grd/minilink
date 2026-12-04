@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 14.65,
+ "wall_s": 8.68,
  "stdout": "",
  "numbers": {
   "TF": [
@@ -118,7 +118,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "meshcat",
-    "s": 0.154,
+    "s": 0.08,
     "meshcat_commands": 1304,
     "shapes_sent": 650,
     "kilobytes": 846.2,

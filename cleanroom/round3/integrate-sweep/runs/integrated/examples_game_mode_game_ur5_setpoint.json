@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 13.06,
+ "wall_s": 12.66,
  "stdout": "Live session of TaskImpedance @ UR5Manipulator\n  frame    0.0333 s, 334 RK4 steps of 9.98e-05 s\n  drawn by None\n",
  "numbers": {
   "p0": [
@@ -163,7 +163,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.007,
+    "s": 0.006,
     "nodes": 4,
     "edges": 4,
     "source": "digraph \"TaskImpedance @ UR5Manipulator\" {\n\tgraph [label=\"TaskImpedance @ UR5Manipulator\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.r\" [label=r shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ir\">r</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>TaskImpedance</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UR5Manipulator</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR><TR><TD PORT=\"op\">p</TD></TR><TR><TD PORT=\"opdot\">pdot</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\"input.r\" -> controller:ir [label=\"\"]\n\tplant:oy -> controller:iy [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 12.41,
+ "wall_s": 13.19,
  "stdout": "upright: [ 2.21472346+0.j -2.21472346+0.j]\ndown:    [ 0.+2.21472346j -0.-2.21472346j]\ngain margin inf at inf rad/s, phase margin 33.7 deg at 3.9 rad/s\n",
  "numbers": {
   "x_up": [
@@ -637,7 +637,7 @@
     "verb": "animate_modal",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.03,
+    "s": 0.047,
     "clips": [
      {
       "frames": 68,
@@ -675,7 +675,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.035,
+    "s": 0.049,
     "frames": 151,
     "first": [
      -0.1998,
@@ -694,7 +694,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.046,
+    "s": 0.044,
     "frames": 240,
     "first": [
      -10.0,

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 1302.29,
+ "wall_s": 305.26,
  "stdout": "trajectory optimization: J = 0.0574, success False, 14 iterations, max |h| = 4.81e-05\n",
  "numbers": {
   "V_REF": [
@@ -449,7 +449,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.035,
+    "s": 0.046,
     "frames": 11,
     "first": [
      2.7196,
@@ -468,7 +468,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.008,
+    "s": 0.014,
     "nodes": 3,
     "edges": 3,
     "source": "digraph \"ModelPredictiveController % 0.1 @ UdeSRacecar\" {\n\tgraph [label=\"ModelPredictiveController % 0.1 @ UdeSRacecar\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>ModelPredictiveController % 0.1</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR><TR><TD PORT=\"oz\">z</TD></TR><TR><TD PORT=\"ox_ref\">x_ref</TD></TR><TR><TD PORT=\"ou_ref\">u_ref</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UdeSRacecar</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:oy -> controller:iy [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -477,7 +477,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 39.446,
+    "s": 24.26,
     "frames": 335,
     "first": [
      -3.6,
@@ -496,7 +496,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "meshcat",
-    "s": 38.778,
+    "s": 20.136,
     "meshcat_commands": 1879,
     "shapes_sent": 771,
     "kilobytes": 3933.9,
@@ -553,7 +553,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 232.072,
+    "s": 141.227,
     "frames": 335,
     "first": [
      -3.6,
@@ -581,7 +581,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.001,
+    "s": 0.0,
     "nodes": 8,
     "edges": 10,
     "source": "digraph \"ModelPredictiveController % 0.05 @ DiagramSystem\" {\n\tgraph [label=\"ModelPredictiveController % 0.05 @ DiagramSystem\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>ModelPredictiveController % 0.05</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR><TR><TD PORT=\"oz\">z</TD></TR><TR><TD PORT=\"ox_ref\">x_ref</TD></TR><TR><TD PORT=\"ou_ref\">u_ref</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsubgraph cluster_plant {\n\t\tlabel=\"plant: DiagramSystem\"\n\t\t\"plant/input.u\" [label=u shape=plaintext]\n\t\t\"plant/output.y\" [label=y shape=plaintext]\n\t\t\"plant/cmd\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">cmd</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou_0_\">u[0]</TD></TR><TR><TD PORT=\"ou_1_\">u[1]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/speed\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ir\">r</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>PID</B><BR/><FONT COLOR=\"grey40\">speed</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/car\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iP_cmd\">P_cmd</TD></TR><TR><TD PORT=\"idelta_cmd\">delta_cmd</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UdeSRacecarDyn</B><BR/><FONT COLOR=\"grey40\">car</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR><TR><TD PORT=\"ox\">x</TD></TR><TR><TD PORT=\"ospeed\">speed</TD></TR><TR><TD PORT=\"oslip\">slip</TD></TR><TR><TD PORT=\"ogrip\">grip</TD></TR><TR><TD PORT=\"oimu\">imu</TD></TR><TR><TD PORT=\"opower\">power</TD></TR><TR><TD PORT=\"oltr\">ltr</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/pose\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">pose</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy_0_3_\">y[0:3]</TD></TR><TR><TD PORT=\"oy_3_11_\">y[3:11]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/input.u\" -> \"plant/cmd\":iu [label=\"\"]\n\t\t\"plant/cmd\":ou_0_ -> \"plant/speed\":ir [label=\"\"]\n\t\t\"plant/car\":ospeed -> \"plant/speed\":iy [label=\"\"]\n\t\t\"plant/speed\":ou -> \"plant/car\":iP_cmd [label=\"\"]\n\t\t\"plant/cmd\":ou_1_ -> \"plant/car\":idelta_cmd [label=\"\"]\n\t\t\"plant/car\":oy -> \"plant/pose\":iy [label=\"\"]\n\t\t\"plant/pose\":oy_0_3_ -> \"plant/output.y\" [label=\"\"]\n\t}\n\t\"plant/output.y\" -> controller:iy [label=\"\"]\n\tcontroller:ou -> \"plant/input.u\" [label=\"\"]\n\t\"plant/output.y\" -> \"output.y\" [label=\"\"]\n}\n"
@@ -590,7 +590,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 515.4,
+    "s": 33.275,
     "frames": 590,
     "first": [
      -3.6,
@@ -609,7 +609,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "meshcat",
-    "s": 351.689,
+    "s": 33.361,
     "meshcat_commands": 1978,
     "shapes_sent": 693,
     "kilobytes": 2282.1,

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"05_differentiable.ipynb[cell 3]\", line 26, in <module>\n  File \"05_differentiable.ipynb[cell 3]\", line 17, in rollout_cost\nTypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 1 keyword-only argument) were given\n--------------------\nFor simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.\n",
- "wall_s": 0.53,
+ "wall_s": 0.45,
  "stdout": "",
  "numbers": {
   "x0": [

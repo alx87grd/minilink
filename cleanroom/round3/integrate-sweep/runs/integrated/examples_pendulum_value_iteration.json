@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 27.68,
- "stdout": "sweep     1   max |\u0394J| = 2227\nsweep    50   max |\u0394J| = 56.8\nsweep   100   max |\u0394J| = 22.38\nsweep   150   max |\u0394J| = 0.3956\nValue iteration: converged after 163 sweeps (max |\u0394J| = 0.0985), 2.16 s\n",
+ "wall_s": 27.9,
+ "stdout": "sweep     1   max |\u0394J| = 2227\nsweep    50   max |\u0394J| = 56.8\nsweep   100   max |\u0394J| = 22.38\nsweep   150   max |\u0394J| = 0.3956\nValue iteration: converged after 163 sweeps (max |\u0394J| = 0.0985), 2.08 s\n",
  "numbers": {
   "TORQUE": [
    5.0
@@ -139,7 +139,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.011,
     "nodes": 3,
     "edges": 3,
     "source": "digraph \"LookupPolicy @ Pendulum\" {\n\tgraph [label=\"LookupPolicy @ Pendulum\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>LookupPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Pendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -148,7 +148,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.1,
+    "s": 0.095,
     "frames": 305,
     "first": [
      -0.1994,

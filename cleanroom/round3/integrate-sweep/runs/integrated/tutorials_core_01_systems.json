@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"01_systems.ipynb[cell 25]\", line 4, in <module>\nAttributeError: 'Simulator' object has no attribute 'solver_mode'\n",
- "wall_s": 1.59,
+ "wall_s": 1.73,
  "stdout": "Pendulum, n=2\n  inputs: u (1)\n  outputs: y (2)\nTrajectory, N=10001, t=0\u20135, x (2, 10001), u (1, 10001)\n",
  "numbers": {
   "plant.traj.t": {
