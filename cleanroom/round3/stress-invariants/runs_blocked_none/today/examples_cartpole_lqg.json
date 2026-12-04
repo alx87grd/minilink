@@ -1,0 +1,191 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-stress-invariants/examples/cartpole_lqg.py",
+ "integrated": false,
+ "status": "failed",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 76, in main\n    namespace = runpy.run_path(str(path.resolve()), run_name=\"__main__\")\n  File \"<frozen runpy>\", line 294, in run_path\n  File \"<frozen runpy>\", line 98, in _run_module_code\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/examples/cartpole_lqg.py\", line 75, in <module>\n    gain = lqr(plant, Q, R, x_bar=x_up)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/control/design.py\", line 119, in lqr\n    K = lqr_gain(A, B, Q, R)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/control/design.py\", line 42, in lqr_gain\n    P = care(A, B, Q, R)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/analysis/riccati.py\", line 21, in care\n    P = solve_continuous_are(A, B, Q, R)\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_solvers.py\", line 466, in solve_continuous_are\n    return _solve_continuous_are(a, b, q, r, e, s, balanced)\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_lib/_util.py\", line 1138, in wrapper\n    return f(*arrays, *other_args, **kwargs)\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_solvers.py\", line 489, in _solve_continuous_are\n    J = block_diag(np.eye(2*m), np.zeros_like(r, dtype=r_or_c))\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_special_matrices.py\", line 448, in block_diag\n    out = xpx.at(out)[..., r:r+rr, c:c+cc].set(arrs[i])\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_extra/_lib/_at.py\", line 370, in set\n    return self._op(_AtOp.SET, None, None, y, copy=copy, xp=xp)\n           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_extra/_lib/_at.py\", line 299, in _op\n    (is_dask_array(idx) or is_jax_array(idx))\n                           ~~~~~~~~~~~~^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_compat/common/_helpers.py\", line 245, in is_jax_array\n    _issubclass_fast(cls, \"jax\", \"Array\")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_compat/common/_helpers.py\", line 68, in _issubclass_fast\n    parent_cls = getattr(mod, clsname)\nAttributeError: 'NoneType' object has no attribute 'Array'\n",
+ "wall_s": 0.89,
+ "stdout": "A =\n [[ 0.     0.     1.     0.   ]\n [ 0.     0.     0.     1.   ]\n [ 0.     0.981  0.     0.   ]\n [ 0.    21.582  0.     0.   ]]\nB =\n [[0. 0. 0. 0. 0. 0.]\n [0. 0. 0. 0. 0. 0.]\n [1. 1. 0. 0. 0. 0.]\n [2. 2. 0. 0. 0. 0.]]\ncontrollability matrix, rank 4 of 4:\n [[ 0.          1.          0.          1.962     ]\n [ 0.          2.          0.         43.16400001]\n [ 1.          0.          1.962       0.        ]\n [ 2.          0.         43.16400001  0.        ]]\nobservability matrix, rank 4 of 4:\n [[  1.           0.           0.           0.        ]\n [  0.           1.           0.           0.        ]\n [  0.           0.           1.           0.        ]\n [  0.           0.           0.           1.        ]\n [  0.           0.           1.           0.        ]\n [  0.           0.           0.           1.        ]\n [  0.           0.981        0.           0.        ]\n [  0.          21.582        0.           0.        ]\n [  0.           0.981        0.           0.        ]\n [  0.          21.58200001   0.           0.        ]\n [  0.           0.           0.           0.981     ]\n [  0.           0.           0.          21.582     ]\n [  0.           0.           0.           0.981     ]\n [  0.           0.           0.          21.58200001]\n [  0.          21.17194201   0.           0.        ]\n [  0.         465.78272413   0.           0.        ]]\n",
+ "numbers": {},
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [],
+  "calls": [
+   {
+    "verb": "animate_modal",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.061,
+    "clips": [
+     {
+      "frames": 51,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ]
+     },
+     {
+      "frames": 51,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ]
+     },
+     {
+      "frames": 39,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.3342,
+       1.5
+      ]
+     },
+     {
+      "frames": 39,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.3342,
+       1.5
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.meshes",
+  "minilink.planning",
+  "minilink.planning.problems",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

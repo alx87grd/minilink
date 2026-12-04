@@ -1,0 +1,158 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/state_space_control/numpy_linear_systems.ipynb",
+ "integrated": false,
+ "status": "failed",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"numpy_linear_systems.ipynb[cell 26]\", line 1, in <module>\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_solvers.py\", line 466, in solve_continuous_are\n    return _solve_continuous_are(a, b, q, r, e, s, balanced)\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_lib/_util.py\", line 1138, in wrapper\n    return f(*arrays, *other_args, **kwargs)\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_solvers.py\", line 489, in _solve_continuous_are\n    J = block_diag(np.eye(2*m), np.zeros_like(r, dtype=r_or_c))\n  File \"/usr/local/lib/python3.13/site-packages/scipy/linalg/_special_matrices.py\", line 448, in block_diag\n    out = xpx.at(out)[..., r:r+rr, c:c+cc].set(arrs[i])\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_extra/_lib/_at.py\", line 370, in set\n    return self._op(_AtOp.SET, None, None, y, copy=copy, xp=xp)\n           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_extra/_lib/_at.py\", line 299, in _op\n    (is_dask_array(idx) or is_jax_array(idx))\n                           ~~~~~~~~~~~~^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_compat/common/_helpers.py\", line 245, in is_jax_array\n    _issubclass_fast(cls, \"jax\", \"Array\")\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.13/site-packages/scipy/_external/array_api_compat/common/_helpers.py\", line 68, in _issubclass_fast\n    parent_cls = getattr(mod, clsname)\nAttributeError: 'NoneType' object has no attribute 'Array'\n",
+ "wall_s": 0.67,
+ "stdout": "Matrice A:\n[[ 0  1]\n [-4 -1]]\nMatrice B:\n[[0]\n [1]]\nMatrice C:\n[[1 0]]\nP\u00f4les en boucle ouverte (eig):\n[-0.5+1.93649167j -0.5-1.93649167j]\nLe syst\u00e8me est stable car la partie r\u00e9elle de tous les p\u00f4les est n\u00e9gative:\n[-0.5 -0.5]\nMatrice de contr\u00f4labilit\u00e9:\n[[ 0  1]\n [ 1 -1]]\nRang de Wc (rank): 2 -> Contr\u00f4lable\n\nMatrice d'observabilit\u00e9:\n[[1 0]\n [0 1]]\nRang de Wo (rank): 2 -> Observable\nP\u00f4les: [-0.5+1.93649167j -0.5-1.93649167j]\nZ\u00e9ros: []\nGain: 0.9999999999999996\nP\u00f4les de la tf : [-0.5+1.93649167j -0.5-1.93649167j]\nValeurs propres: [-0.5+1.93649167j -0.5-1.93649167j]\nP\u00f4les d\u00e9sir\u00e9s: [-3.  -3.5]\n\nGain de retour d'\u00e9tat K (place):\n[[6.5 5.5]]\n\nP\u00f4les r\u00e9els en boucle ferm\u00e9e (eig(A-BK)): [-3.5+0.j -3. +0.j]\nMatrice Q:\n[[1. 0.]\n [0. 1.]]\nMatrice R:\n[[0.1]]\n\n",
+ "numbers": {
+  "A": [
+   0.0,
+   1.0,
+   -4.0,
+   -1.0
+  ],
+  "B": [
+   0.0,
+   1.0
+  ],
+  "C": [
+   1.0,
+   0.0
+  ],
+  "D": [
+   0.0
+  ],
+  "n": [
+   2.0
+  ],
+  "poles_bo": [
+   "(-0.49999999999999994+1.9364916731037083j)",
+   "(-0.49999999999999994-1.9364916731037083j)"
+  ],
+  "Wc": [
+   0.0,
+   1.0,
+   1.0,
+   -1.0
+  ],
+  "rank_Wc": [
+   2.0
+  ],
+  "Wo": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "rank_Wo": [
+   2.0
+  ],
+  "zeros": [],
+  "poles": [
+   "(-0.4999999999999998+1.936491673103708j)",
+   "(-0.4999999999999998-1.936491673103708j)"
+  ],
+  "gain": [
+   0.9999999999999996
+  ],
+  "poles_desires": [
+   -3.0,
+   -3.5
+  ],
+  "K": [
+   6.499999999999986,
+   5.499999999999996
+  ],
+  "A_cl": [
+   0.0,
+   1.0,
+   -10.499999999999986,
+   -6.499999999999996
+  ],
+  "poles_cl": [
+   "(-2.999999999999998+0j)",
+   "(-3.4999999999999973+0j)"
+  ],
+  "Q": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "R": [
+   0.1
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.catalog",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.meshes",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

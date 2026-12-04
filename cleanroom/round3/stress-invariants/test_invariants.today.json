@@ -1,7 +1,7 @@
 {
  "1a every object of the requirements is a System": {
   "pass": true,
-  "objects": 75,
+  "objects": 76,
   "not_system": [],
   "not_built": {
    "plant KinematicManipulator": "TypeError: KinematicManipulator.__init__() missing 2 required positional arguments: 'dof' and 'task_dim'"
@@ -22,6 +22,10 @@
   "pid @ plant is a DynamicSystem": true,
   "pid @ plant is not a StepSystem": true,
   "tick law @ continuous plant refused": true
+ },
+ "1d a hand-built flow diagram refuses a tick law": {
+  "pass": true,
+  "f_of_the_mixed_diagram": "refused at add_subsystem"
  },
  "2a every plant's f and outputs: same bits, no argument or attribute moved": {
   "pass": true,

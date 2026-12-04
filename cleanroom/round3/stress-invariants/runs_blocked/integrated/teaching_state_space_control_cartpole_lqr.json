@@ -1,0 +1,686 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/state_space_control/cartpole_lqr.ipynb",
+ "integrated": true,
+ "status": "failed",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"cartpole_lqr.ipynb[cell 27]\", line 19, in <module>\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/planning/trajopt.py\", line 121, in solve\n    face = self.compile()\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/planning/trajopt.py\", line 115, in compile\n    return TrajectoryFace(self, self.backend if backend is None else backend)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/planning/trajopt.py\", line 157, in __init__\n    self.plant = compile_system(problem.sys, backend=backend)\n                 ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/compile.py\", line 37, in compile_system\n    require_x64()\n    ~~~~~~~~~~~^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/compile.py\", line 878, in require_x64\n    import jax\nModuleNotFoundError: No module named 'jax'\n",
+ "wall_s": 6.36,
+ "stdout": "A =\n [[ 0.     0.     1.     0.   ]\n [ 0.     0.     0.     1.   ]\n [ 0.     0.981  0.     0.   ]\n [ 0.    21.582  0.     0.   ]]\nB =\n [[0.]\n [0.]\n [1.]\n [2.]]\nopen-loop poles: [ 0.   +0.j  0.   +0.j  4.646+0.j -4.646+0.j]\nK = [[-1.    30.615 -2.245  6.723]]\nclosed-loop poles: [-5.564+0.j    -4.056+0.j    -0.791+0.494j -0.791-0.494j]\nx0                          J infinite   J finite\n[0.5  3.44 0.   0.  ]            8.421      8.421\n[-1.    2.54  0.    0.  ]       42.344     42.344\n[0.   4.14 0.   0.  ]          269.244    269.244\n=============================================================\nComparison, CartPole, horizon=10\n=============================================================\n         \u2502 nominal trajectory   \u2502 simulation\n         \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\ninfinite \u2502 -                    \u2502 8.421  reached  ok\nfinite   \u2502 -                    \u2502 8.421  reached  ok\n=============================================================\n",
+ "numbers": {
+  "X_BAR": [
+   0.0,
+   3.141592653589793,
+   0.0,
+   0.0
+  ],
+  "U_BAR": [
+   0.0
+  ],
+  "Q": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 10.14889156509222
+  },
+  "R": [
+   1.0
+  ],
+  "TF": [
+   10.0
+  ],
+  "A": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 21.650521590258087
+  },
+  "B": [
+   0.0,
+   0.0,
+   1.0,
+   2.0
+  ],
+  "K_inf": [
+   -0.9999999999999907,
+   30.614976774049463,
+   -2.2453475183227556,
+   6.723118096359039
+  ],
+  "loop.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "loop.traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.6002221056498
+  },
+  "loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.6002221056498
+  },
+  "traj.u": [],
+  "S_F": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 0.0
+  },
+  "loop_inf.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "loop_inf.traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.5981466488229
+  },
+  "loop_inf.traj.u": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 314.1749729295683
+  },
+  "traj_inf.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "traj_inf.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.5981466488229
+  },
+  "traj_inf.u": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 314.1749729295683
+  },
+  "loop_fin.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "loop_fin.traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.6002221056498
+  },
+  "loop_fin.traj.u": [],
+  "traj_fin.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "traj_fin.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 398.6002221056498
+  },
+  "traj_fin.u": [],
+  "J_inf": [
+   269.2442904578024
+  ],
+  "J_fin": [
+   269.24417560922006
+  ],
+  "X_START": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     -980.7685037671298
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31416.511367381587
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -498.8087414536532
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -300.0311182010694
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31419.06812855152
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     2547.1777222785013
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31443.260915539722
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     997.1849541896163
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     600.0806642217437
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31419.06812855152
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     -10384.170239043164
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31300.79578812984
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     6.713566845706225
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -1000.413120531218
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31419.06812855152
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     1001,
+     5005.0,
+     -816.2225286634459
+    ],
+    [
+     "line",
+     1001,
+     5005.0,
+     28232.37740005779
+    ],
+    [
+     "line",
+     1001,
+     5005.0,
+     -1869.0277359423008
+    ],
+    [
+     "line",
+     1001,
+     5005.0,
+     6206.930945706403
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     -979.6361551560221
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31416.49829330248
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -498.0820679847596
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -299.99229271253046
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     2544.561672761961
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31443.280436017754
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     995.5741501412432
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     599.979941783451
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     50005.0,
+     -10379.195732266673
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     31300.987975697564
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     8.407174470792171
+    ],
+    [
+     "line",
+     10001,
+     50005.0,
+     -999.9839800931235
+    ]
+   ],
+   [
+    [
+     "image",
+     10201,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     10201,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     2601,
+     132857.4815737608,
+     0.0
+    ],
+    [
+     "image",
+     2601,
+     132857.42128725862,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     35833.0024881726,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     35833.0024881726,
+     0.0
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.052,
+    "frames": 305,
+    "first": [
+     -10.0,
+     10.4345,
+     -0.6277,
+     2.5209
+    ],
+    "last": [
+     -10.0,
+     10.0,
+     -0.15,
+     3.9
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.compiler",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.graphics",
+  "integrated.graphics.animation",
+  "integrated.graphics.bridge",
+  "integrated.graphics.diagram",
+  "integrated.graphics.fields",
+  "integrated.graphics.figures",
+  "integrated.graphics.linear",
+  "integrated.graphics.phase_plane",
+  "integrated.graphics.renderers",
+  "integrated.graphics.renderers.flat",
+  "integrated.graphics.renderers.mpl",
+  "integrated.graphics.scene",
+  "integrated.graphics.shapes",
+  "integrated.graphics.signals",
+  "integrated.graphics.verbs",
+  "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
+  "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
+  "integrated.planning.value_iteration",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.siso",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.port_map",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.comparison",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

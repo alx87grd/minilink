@@ -3,7 +3,7 @@
  "integrated": false,
  "status": "ok",
  "error": "",
- "wall_s": 0.73,
+ "wall_s": 1.03,
  "stdout": "",
  "numbers": {
   "m": [
@@ -163,7 +163,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.01,
+    "s": 0.013,
     "nodes": 3,
     "edges": 2,
     "source": "digraph \"InputSignal >> NonlinearMassSpringDamper\" {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\tsource [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>InputSignal::source</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_u\" align=\"right\">u</TD>\n</TR>\n</TABLE>> shape=none]\n\tNonlinearMassSpringDamper [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>NonlinearMassSpringDamper::NonlinearMassSpringDamper</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\toutput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"in_y\"><FONT COLOR=\"#71717a\">y</FONT></TD></TR>\n</TABLE>> shape=none]\n\tsource:out_u:e -> NonlinearMassSpringDamper:in_u:w\n\tNonlinearMassSpringDamper:out_y:e -> output:in_y:w\n}\n"
@@ -181,7 +181,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.065,
+    "s": 0.106,
     "frames": 305,
     "first": [
      -2.0,

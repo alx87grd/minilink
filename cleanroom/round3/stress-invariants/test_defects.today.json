@@ -4,13 +4,13 @@
   "J": 12.197812205936113,
   "iterations": 100,
   "feasible": false,
-  "seconds": 4.41
+  "seconds": 10.31
  },
  "5.1.3 linearize(eps=) is central differences of eps [ruled out: today]": {
   "pass": false,
   "A_minus_fd(eps)": 0.00624945933286325,
   "A_minus_exact": 0.0,
-  "seconds": 1.02
+  "seconds": 0.95
  },
  "5.1.5 the default run on JAX equals the run on NumPy [ruled out: today]": {
   "pass": false,
@@ -19,7 +19,7 @@
    20001,
    20001
   ],
-  "seconds": 0.23
+  "seconds": 0.22
  },
  "5.1.7 lqr_trajectory on 41 knots within 0.05 of the converged gains [ruled out: today]": {
   "pass": false,
@@ -32,7 +32,7 @@
    -1.2233506705842392,
    1.1269680116409355
   ],
-  "seconds": 1.66
+  "seconds": 3.92
  },
  "5.1.8 MPPI refuses control_cost= [ruled out: today]": {
   "pass": false,
@@ -43,17 +43,19 @@
   "pass": true,
   "table_vs_loop_gap": 0.0,
   "cells": 225,
-  "seconds": 3.78
+  "seconds": 3.11
  },
  "5.1.11 minimal=True survives a 276-state model [ruled out: today; pick (b) not built]": {
   "pass": false,
   "crashed": "LinAlgError: SVD did not converge",
-  "seconds": 0.56
+  "seconds": 0.51
  },
  "core 3d discretize(loop, substeps=100) integrates the loop jointly [kept: both]": {
   "pass": true,
-  "gap_after_1s": 0.0,
-  "seconds": 0.82
+  "view.step": 0.0,
+  "view.compile().step": 0.0,
+  "view.compute_rollout": 0.0,
+  "seconds": 1.34
  },
  "sim 4 Simulator.last_debug kept [kept: both]": {
   "pass": true,
@@ -64,7 +66,7 @@
   "pass": true,
   "t_end": 0.9999999999999999,
   "samples": 31,
-  "seconds": 5.32
+  "seconds": 5.3
  },
  "round 3: RRT on a problem whose U is not a box [kept: today's behaviour]": {
   "pass": true,
@@ -83,6 +85,16 @@
    -10.0,
    -10.0
   ],
-  "seconds": 0.13
+  "seconds": 0.17
+ },
+ "planners 2 the finite-horizon law per stage, J(x, 0) and J(x, 0.9) [ruled out: round 1]": {
+  "pass": true,
+  "J(x, 0)": 0.46390418878008266,
+  "J(x, 0.9)": 0.275,
+  "due": [
+   0.463904,
+   0.275
+  ],
+  "seconds": 1.92
  }
 }

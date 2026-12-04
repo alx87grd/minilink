@@ -1,0 +1,446 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/classical_control/transfer_function_analysis.ipynb",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 2.95,
+ "stdout": "",
+ "numbers": {
+  "m": [
+   10.0
+  ],
+  "b": [
+   2.0
+  ],
+  "k": [
+   10.0
+  ],
+  "t": {
+   "shape": [
+    100
+   ],
+   "norm": 437.90318672067184
+  },
+  "y": {
+   "shape": [
+    100
+   ],
+   "norm": 8.912892755859378
+  },
+  "w": {
+   "shape": [
+    100
+   ],
+   "norm": 27.708261798209584
+  },
+  "mag": {
+   "shape": [
+    100
+   ],
+   "norm": 190.4931208126486
+  },
+  "phase": {
+   "shape": [
+    100
+   ],
+   "norm": 911.8655864756219
+  },
+  "kp": [
+   1.0
+  ],
+  "kd": [
+   1.0
+  ],
+  "ki": [
+   1.0
+  ],
+  "num_L": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "den_L": [
+   10.0,
+   2.0,
+   10.0,
+   0.0
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     100,
+     3499.999999999998,
+     9.921622975007763
+    ],
+    [
+     "line",
+     2,
+     -0.20000000000000012,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     100,
+     217.9143858909826,
+     -2761.5523878596705
+    ],
+    [
+     "line",
+     100,
+     217.9143858909826,
+     -9000.000000000002
+    ]
+   ],
+   [
+    [
+     "line",
+     100,
+     148.23694507826733,
+     -867.5666461937436
+    ],
+    [
+     "line",
+     100,
+     148.23694507826733,
+     -8942.800703090406
+    ],
+    [
+     "line",
+     100,
+     3782.812315576636,
+     86.41962771817055
+    ],
+    [
+     "line",
+     3,
+     -0.29999999999999993,
+     0.0
+    ],
+    [
+     "line",
+     2,
+     -1.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     276,
+     9532.702284995343,
+     27.470554264783345
+    ],
+    [
+     "line",
+     2,
+     -0.20000000000000012,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     1000,
+     2152.6617308028003,
+     99.73518912188474
+    ],
+    [
+     "line",
+     1000,
+     2152.6617308028003,
+     -90000.00000000003
+    ],
+    [
+     "line",
+     3,
+     -0.20000000000000012,
+     0.0
+    ],
+    [
+     "line",
+     2,
+     -1.0,
+     0.0
+    ],
+    [
+     "line",
+     166,
+     -92.21596850410542,
+     -163.1104792192982
+    ],
+    [
+     "line",
+     166,
+     -92.21596850410542,
+     163.1104792192982
+    ],
+    [
+     "line",
+     166,
+     -10468.144459073386,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     1000,
+     2152.6617308028003,
+     256.8578555356406
+    ],
+    [
+     "line",
+     1000,
+     2152.6617308028003,
+     -90000.00000000017
+    ]
+   ],
+   [
+    [
+     "line",
+     310,
+     11572.185628743113,
+     268.15075639955967
+    ],
+    [
+     "line",
+     3,
+     -0.2999999999999992,
+     0.0
+    ],
+    [
+     "line",
+     2,
+     -0.9999999999999971,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     500,
+     19999.999999999985,
+     49.82541838904231
+    ],
+    [
+     "line",
+     1,
+     3.206412825651301,
+     0.17283754141116453
+    ]
+   ],
+   [
+    [
+     "line",
+     2,
+     -0.20000000000000012,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     200,
+     432.87087101434304,
+     -5510.57769404728
+    ],
+    [
+     "line",
+     200,
+     432.87087101434304,
+     -18000.0
+    ]
+   ],
+   [
+    [
+     "line",
+     1068,
+     -491.60434718241476,
+     960.5262741597512
+    ],
+    [
+     "line",
+     1068,
+     -491.60434718241476,
+     -960.5262741597512
+    ],
+    [
+     "line",
+     1068,
+     -42792.60539082442,
+     493433.4061689564
+    ],
+    [
+     "line",
+     1068,
+     -63237.785914810745,
+     -493433.4061689564
+    ],
+    [
+     "line",
+     4,
+     -100.2,
+     0.0
+    ],
+    [
+     "line",
+     2,
+     -1.0000000000000102,
+     -1.1102230246251565e-16
+    ]
+   ],
+   [
+    [
+     "line",
+     200,
+     17789.57337147942,
+     -6298.098570804084
+    ],
+    [
+     "line",
+     200,
+     17789.57337147942,
+     -21714.54558972553
+    ]
+   ],
+   [
+    [
+     "line",
+     500,
+     21615.897297312535,
+     441.8059914417435
+    ],
+    [
+     "line",
+     1,
+     86.46358918925014,
+     0.9996899917503911
+    ]
+   ],
+   [
+    [
+     "line",
+     4,
+     -100.2,
+     0.0
+    ],
+    [
+     "line",
+     2,
+     -1.0000000000000102,
+     -1.1102230246251565e-16
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.04,
+    "nodes": 5,
+    "edges": 5,
+    "source": "digraph \"PID @ TransferFunction\" {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\tinput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"out_r\"><FONT COLOR=\"#71717a\">r</FONT></TD></TR>\n</TABLE>> shape=none]\n\tcontroller [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>PID::controller</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_e\" align=\"left\">e</TD>\n<TD PORT=\"out_u\" align=\"right\">u</TD>\n</TR>\n</TABLE>> shape=none]\n\tplant [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>TransferFunction::plant</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n</TABLE>> shape=none]\n\terror [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Error::error</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_plus\" align=\"left\">+</TD>\n<TD PORT=\"out_e\" align=\"right\">e</TD>\n</TR>\n<TR>\n<TD PORT=\"in_minus\" align=\"left\">-</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\toutput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"in_y\"><FONT COLOR=\"#71717a\">y</FONT></TD></TR>\n</TABLE>> shape=none]\n\terror:out_e:e -> controller:in_e:w\n\tcontroller:out_u:e -> plant:in_u:w\n\tinput:out_r:e -> error:in_plus:w\n\tplant:out_y:e -> error:in_minus:w\n\tplant:out_y:e -> output:in_y:w\n}\n"
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.frequency",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.structural",
+  "minilink.analysis.time_response",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.transfer_function",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.siso",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

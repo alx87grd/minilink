@@ -1,0 +1,286 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/mpc/racecar_lqr_to_mpc.ipynb",
+ "integrated": false,
+ "status": "failed",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/backends.py\", line 165, in require_jax_numpy\n    import jax.numpy as jnp\nModuleNotFoundError: No module named 'jax'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"racecar_lqr_to_mpc.ipynb[cell 16]\", line 1, in <module>\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/planning/trajectory_optimization/planner.py\", line 224, in solve\n    return self.solve_on(\n           ~~~~~~~~~~~~~^\n        problem,\n        ^^^^^^^^\n    ...<6 lines>...\n        record_history=record_history,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/planning/trajectory_optimization/planner.py\", line 257, in solve_on\n    dynamics = dynamics_function(problem, backend)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/planning/trajectory_optimization/transcription.py\", line 211, in dynamics_function\n    f = problem.sys.compile(backend=key).f\n        ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/facades/simulation.py\", line 35, in compile\n    return compile_system(self, backend=backend, verbose=verbose)\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/compile/compiler.py\", line 85, in compile\n    require_jax_numpy()\n    ~~~~~~~~~~~~~~~~~^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/backends.py\", line 167, in require_jax_numpy\n    raise ImportError(_JAX_REQUIRED) from e\nImportError: This code path requires JAX. Install with `pip install jax jaxlib`.\n",
+ "wall_s": 20.05,
+ "stdout": "",
+ "numbers": {
+  "V_REF": [
+   3.5
+  ],
+  "TF": [
+   10.0
+  ],
+  "MPC_DT": [
+   0.1
+  ],
+  "MPC_HORIZON": [
+   1.0
+  ],
+  "N_STEPS": [
+   10.0
+  ],
+  "path": {
+   "shape": [
+    73,
+    2
+   ],
+   "norm": 23.782632969383542
+  },
+  "start": [
+   3.0,
+   1.0
+  ],
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": [
+   2.9008496916091415,
+   0.9869916816614255,
+   1.7012492022815227
+  ],
+  "pad": [
+   1.5
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     101,
+     0.15000000000000058,
+     202.0
+    ],
+    [
+     "line",
+     101,
+     -221.9,
+     232.29999999999998
+    ],
+    [
+     "line",
+     200,
+     -4.187683071033838,
+     -1.6891550496728627
+    ],
+    [
+     "line",
+     200,
+     -6.4213380917802425,
+     -1.4077621298965823
+    ],
+    [
+     "line",
+     200,
+     -5.304510581407037,
+     -1.5484585897847296
+    ],
+    [
+     "line",
+     73,
+     8.106347733738417e-05,
+     -0.00014264296732768855
+    ]
+   ],
+   [
+    [
+     "line",
+     101,
+     0.15000000000000058,
+     202.0
+    ],
+    [
+     "line",
+     101,
+     -221.9,
+     232.29999999999998
+    ],
+    [
+     "line",
+     200,
+     -4.187683071033838,
+     -1.6891550496728627
+    ],
+    [
+     "line",
+     200,
+     -6.4213380917802425,
+     -1.4077621298965823
+    ],
+    [
+     "line",
+     200,
+     -5.304510581407037,
+     -1.5484585897847296
+    ],
+    [
+     "line",
+     73,
+     8.106347733738417e-05,
+     -0.00014264296732768855
+    ],
+    [
+     "image",
+     14400,
+     18259.762866294597,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     358.45152141161935,
+     0.0
+    ]
+   ]
+  ],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.siso",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.geometry",
+  "minilink.core.geometry.paths",
+  "minilink.core.geometry.shapes",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.spatial",
+  "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.grid",
+  "minilink.planning.spatial.plotting",
+  "minilink.planning.spatial.scene",
+  "minilink.planning.spatial.state_fields",
+  "minilink.planning.spatial.track",
+  "minilink.planning.spatial.workspace_fields",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.compiled",
+  "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

@@ -1,0 +1,8 @@
+# The scripts that ask for JAX by backend="jax", that keyword turned to "numpy" (numpy_copies/)
+cleanroom/round3/stress-invariants/numpy_copies/cartpole_lqg.py
+cleanroom/round3/stress-invariants/numpy_copies/game_cartpole.py
+cleanroom/round3/stress-invariants/numpy_copies/cartpole_swingup_trajopt.py
+cleanroom/round3/stress-invariants/numpy_copies/pendulum_mpc_autotuning.py
+cleanroom/round3/stress-invariants/numpy_copies/racecar_dynamic_mpc.py
+cleanroom/round3/stress-invariants/numpy_copies/cartpole_lqr.ipynb
+cleanroom/round3/stress-invariants/numpy_copies/racecar_lqr_to_mpc.ipynb

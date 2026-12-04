@@ -1,0 +1,276 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/reinforcement_learning/drone_ppo.ipynb",
+ "integrated": false,
+ "status": "failed",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/backends.py\", line 152, in require_jax\n    import jax\nModuleNotFoundError: No module named 'jax'\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"drone_ppo.ipynb[cell 12]\", line 1, in <module>\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/learning/reinforcement_learning/planner.py\", line 169, in __init__\n    jax = require_jax()\n  File \"/home/user/cleanroom-wt/r3-stress-invariants/minilink/core/backends.py\", line 154, in require_jax\n    raise ImportError(_JAX_REQUIRED) from e\nImportError: This code path requires JAX. Install with `pip install jax jaxlib`.\n",
+ "wall_s": 0.7,
+ "stdout": "",
+ "numbers": {
+  "plant.traj.t": {
+   "shape": [
+    2001
+   ],
+   "norm": 129.14785615719683
+  },
+  "plant.traj.x": {
+   "shape": [
+    6,
+    2001
+   ],
+   "norm": 353.3686471202425
+  },
+  "plant.traj.u": {
+   "shape": [
+    2,
+    2001
+   ],
+   "norm": 0.6326136261573879
+  },
+  "traj_open.t": {
+   "shape": [
+    2001
+   ],
+   "norm": 129.14785615719683
+  },
+  "traj_open.x": {
+   "shape": [
+    6,
+    2001
+   ],
+   "norm": 353.3686471202425
+  },
+  "traj_open.u": {
+   "shape": [
+    2,
+    2001
+   ],
+   "norm": 0.6326136261573879
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     2001,
+     5002.5,
+     -9564.494745221942
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     -5802.883273002628
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     -824.0996804547476
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     3720.4108551490654
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     -2476.8354661051603
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     -678.9705319545126
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     20.01
+    ],
+    [
+     "line",
+     2001,
+     5002.5,
+     -20.01
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.029,
+    "frames": 155,
+    "first": [
+     -10.0,
+     10.0,
+     -2.1495,
+     0.0
+    ],
+    "last": [
+     -10.0,
+     10.0,
+     -8.7855,
+     0.0
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.neural",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.neural",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.generalized_mechanical",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.aerial",
+  "minilink.dynamics.catalog.aerial.drone",
+  "minilink.dynamics.catalog.aerial.plane",
+  "minilink.dynamics.catalog.aerial.rocket",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.learning",
+  "minilink.learning.reinforcement_learning",
+  "minilink.learning.reinforcement_learning.algorithms",
+  "minilink.learning.reinforcement_learning.algorithms.actor_critic",
+  "minilink.learning.reinforcement_learning.algorithms.base",
+  "minilink.learning.reinforcement_learning.algorithms.ppo",
+  "minilink.learning.reinforcement_learning.algorithms.reinforce",
+  "minilink.learning.reinforcement_learning.algorithms.sac",
+  "minilink.learning.reinforcement_learning.collect",
+  "minilink.learning.reinforcement_learning.critics",
+  "minilink.learning.reinforcement_learning.planner",
+  "minilink.learning.reinforcement_learning.policy",
+  "minilink.learning.reinforcement_learning.tabular",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.first_order",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.input_coercion",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting",
+  "minilink.simulation.simulator",
+  "minilink.simulation.solver_warnings",
+  "minilink.simulation.solvers",
+  "minilink.simulation.solvers.euler_fixed",
+  "minilink.simulation.solvers.rk4_fixed",
+  "minilink.simulation.solvers.scipy_ivp",
+  "minilink.simulation.solvers.solver",
+  "minilink.simulation.time_grid"
+ ]
+}

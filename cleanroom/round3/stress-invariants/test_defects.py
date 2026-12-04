@@ -267,6 +267,32 @@ def rrt_on_a_problem_without_an_input_box():
         return False, {"built": f"{type(exc).__name__}: {exc}"[:150]}
 
 
+def finite_horizon_value_iteration():
+    """Planners 2: on a horizon of 1 s the value iteration keeps a law per stage (round 2 rejected the drop).
+
+    Round 2's case (``cleanroom/round2/planners/finite_horizon.py``): the double integrator, a
+    41 × 41 grid, 41 inputs, dt = 0.02. Today's staged law gives J(x, 0) = 0.463904 at x = (0.5, 0)
+    and J(x, 0.9) = 0.275000; round 1's prototype, which ignored the horizon, gave 0.580127.
+    """
+    from minilink import DoubleIntegrator, PlanningProblem, QuadraticCost
+    from minilink.planning import DynamicProgrammingPlanner
+
+    sys_ = DoubleIntegrator()
+    sys_.state.lower, sys_.state.upper = np.array([-2.0, -2.0]), np.array([2.0, 2.0])
+    sys_.inputs["u"].lower, sys_.inputs["u"].upper = np.array([-4.0]), np.array([4.0])
+    cost = QuadraticCost.from_system(sys_, Q=np.eye(2), R=np.eye(1), S=np.eye(2))
+    problem = PlanningProblem(sys_, x0=np.array([0.5, 0.0]), cost=cost, X=sys_.state.box, U=sys_.input_box,
+                              horizon=1.0)
+    with contextlib.redirect_stdout(io.StringIO()):
+        solution = DynamicProgrammingPlanner(problem, x_grid=(41, 41), u_grid=(41,), dt=0.02,
+                                             out_of_bound_cost=1e3).solve()
+    x = np.array([0.5, 0.0])
+    J0 = float(solution.cost_to_go(x, t=0.0))
+    J9 = float(solution.cost_to_go(x, t=0.9))
+    ok = abs(J0 - 0.463904) < 1e-5 and abs(J9 - 0.275000) < 1e-5
+    return ok, {"J(x, 0)": J0, "J(x, 0.9)": J9, "due": [0.463904, 0.275000]}
+
+
 def place_repeated_pole():
     """Control 12: Ackermann places a repeated pole with one input (GRO501's (−10, −10))."""
     from minilink import DoubleIntegrator, place
@@ -299,6 +325,8 @@ if __name__ == "__main__":
         ("round 3: RRT on a problem whose U is not a box [kept: today's behaviour]",
          rrt_on_a_problem_without_an_input_box),
         ("control 12 place() puts a repeated pole with one input [kept: both]", place_repeated_pole),
+        ("planners 2 the finite-horizon law per stage, J(x, 0) and J(x, 0.9) [ruled out: round 1]",
+         finite_horizon_value_iteration),
     ):
         check(name, fn)
     lib.save(__file__)
