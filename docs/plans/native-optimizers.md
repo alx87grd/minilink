@@ -262,7 +262,7 @@ The order and each row's "done when" are TODO §4's.
    **yes.**
 2. Which categories and native algorithms (§4.1, §4.2): **added with the first solver that
    needs them, minimalist.**
-3. The rung: a proof of concept in v0.3, the rest after v0.4.
+3. The rung: a proof of concept in v0.3, the rest after v0.4.1.
 4. The fixed-count keyword: **`n_iterations=K` on `Optimizer`**; rejected, an `iterate`
    verb and `solve(n_iterations=K)`.
 5. The discrete step analysis comes back with NS-5 (§4.7).

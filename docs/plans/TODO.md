@@ -16,49 +16,39 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 | Section | Release |
 | --- | --- |
-| [§1](#1-v04--the-clean-surface) | v0.4 — the clean surface: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, the root exports |
+| [§1](#1-v04--the-new-vocabulary-released-then-the-simplified-core) | v0.4: `0.4.0`, `dev` released once checked; `0.4.1`, the simplified core |
 | [§2](#2-v04--the-clean-up-lane) | v0.4 — the clean-up lane |
 | [§3](#3-standing-work--textbook-code-minimal-demos-consolidation-the-plotting-lane) | Standing work |
-| [§4](#4-features-on-the-core) | Features on the core, after v0.4, in the order the maintainer picks |
+| [§4](#4-features-on-the-core) | Features on the core, after v0.4.1, in the order the maintainer picks |
 | [§5](#5-v09-freeze-candidate-and-v10) | v0.9 freeze candidate and v1.0 |
 | [§6](#6-ideas) | Ideas: one line each, no row yet |
 
 ---
 
-## 1. v0.4 — the clean surface
+## 1. v0.4 — the new vocabulary released, then the simplified core
 
-**Next, in order** (as of 2026-12-02). One rule orders v0.4: what changes a public name or a
-behaviour lands first, so the demos, notebooks and tests are redrafted once, on the settled
-surface, and the student-facing numbers are re-pinned once, at the release. Additive work that
-breaks nothing goes last and may follow the tag.
+**The plan** (the maintainer, 2026-12-04). Two releases, in this order:
 
-The API is settled (PR #139), the car models are on one ladder (PR #141), the plots on one
-contract (PR #143), each shared number in one home (PR #147) and the scoring layer on its two
-layers (PR #148); their contracts are DESIGN's. Four
-rulings of the API settlement are built later, each in its row: the pendulum's point-mass
-default (§1.10), the root list (§1.13), the path-tracking laws on the plant (§2) and the
-mechanical names (S32, §2). What is left:
-
-5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
-   pass over which demos and features stay is under way: the sort of the demos is done (the kept set in `examples/`, the
-   notebooks in `tutorials/`, the other demos moved to the teaching repository or the workbench,
-   the holding folder `triage/` and the top-level `experimental/` gone), the
-   features are next; **no feature is deleted before
-   it**, and every removal candidate on this board waits for it. Then the kept demo set and the
-   tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
-   experimental tier K9, the car family's time constant).
-   The small rows of §1.1, §1.2, §1.7 and §1.11 are independent and run beside it; one that
-   renames a public name lands before the redraft.
-6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
-   the new names, the PR from `dev` to `main`, `0.4.0`.
+1. **`0.4.0`: `dev` released as it is, once everything is checked** (§1.10, "The 0.4.0
+   release"). The new vocabulary (PR #139 and the API settlement since `0.3.0`) is done, and
+   the teaching repository's `dev-alex` and jaxnet's `dev` already run on it. Nothing that
+   changes a public name or a number lands before the tag; the release adds only its checks and
+   its chores.
+2. **`0.4.1`: the simplified core.** The maintainer's pass over the features (§1.12), the core
+   cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
+   contract: every name the kept examples, the tutorials and the teaching notebooks use keeps
+   its name and behaviour, their outputs byte-identical; a name nothing kept uses may go,
+   listed in the CHANGELOG under "Removed". The rows that change a name or a number wait for
+   it: the root list (§1.13), the path-tracking laws taking the plant and the mechanical
+   names (S32, §2), the catalog's import layers (K8), the pendulum's point-mass default
+   (§1.10). The small rows of §1.1, §1.2, §1.7 and §1.11 run beside the pass. **No feature
+   is deleted before the pass**, and every removal candidate on this board waits for it.
 
 **How the work flows.**
 - **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
   the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
-- **Reaching `main`:** nothing merges to `main` until every notebook has moved to the new
-  names, and when it does is the maintainer's call. The course material on `main` runs on
-  `0.3.0` until then.
+- **Reaching `main`:** `dev` reaches `main` at each release (§1.10), on the maintainer's go.
 
 **The gates**:
 - **A restructure** agrees to `rtol 1e-6`, and a pure move or rename stays identical.
@@ -155,27 +145,33 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
 
 ### 1.10 Hardening and the release
 
-- [ ] **The release** (every notebook on the v0.4 names, the course notebooks included):
-  - the student-facing numbers re-pinned (notebook outputs, course figures, the pipeline figures
-    of `docs/pipeline_figures.py`; the regression baselines moved with each change, §1's gates),
-    after the maintainer checks the demos on `dev`;
+- [ ] **The 0.4.0 release**, `dev` as it is, once everything is checked:
+  - **the checks**, all on one `dev` commit: every CI job of `test.yml` green (the `pythons`
+    and `laptops` legs included); the nightly once (the slow tests, the demo sweep, the
+    notebook smoke with `--all`); the regression gates, "full local" (tests/README.md, Agent
+    table); the docs build; the maintainer's look at the demos and tutorials on `dev`; the
+    teaching repository's `dev` and jaxnet's `dev` green on that commit;
+  - **the chores**: the `0.4.0` entry of the CHANGELOG (breaking `old` → `new`, from the list
+    at `git show 47102b2a:docs/dev/ROADMAP.md`, §2; added; fixed); the version in
+    `pyproject.toml`; the README's images back to absolute URLs (relative while the README is
+    reworked, broken on PyPI; the maintainer, 2026-11-21);
+  - the PR from `dev` to `main`, the `0.4.0` tag, the PyPI publish;
+  - `alx87grd/jaxnet` moved with it: its `dev` (two markdown cells of
+    `demos/minirig_analysis.ipynb` still name `compute_forced`) reaches its `main`, pinned on
+    `0.4.0`;
+  - **the teaching repository's switch** (K6) **[maintainer]**: every notebook's install cell
+    and `requirements.txt` pinned on `0.4.0`, the documents that cite a notebook updated to its
+    topic path. Done when every link to a notebook resolves and the teaching repository's CI
+    passes on the pin.
+- [ ] **The 0.4.1 release**, the simplified core (§1's plan):
   - `Pendulum`'s default inertia `I = 0`, the textbook point mass (`ω = √(g/l)`, 3.13 rad/s for
-    `m = l = 1`; today `I = 1` gives 2.21), built with that re-pin and not before (the
-    maintainer's ruling 6b of 2026-11-10); the scalar inertia keeps the letter `I`;
-  - the README's images back to absolute URLs before the merge to `main`: they are relative
-    (`./docs/_static/...`) while the README is reworked, so a branch shows its own figures,
-    and PyPI shows a relative image broken (the maintainer, 2026-11-21; the README's table and
-    figures re-run with the pendulum's new default);
-  - `alx87grd/jaxnet` moved with it: its `dev` runs on minilink `dev` (two markdown cells of
-    `demos/minirig_analysis.ipynb` still name `compute_forced`), its `main` installs minilink
-    `main` on the v0.3 names, so jaxnet's `dev` reaches its `main`, pinned on `0.4.0`, in the
-    same step;
-  - the PR from `dev` to `main`;
-  - the `0.4.0` tag;
-  - **the teaching repository's switch** (K6) **[maintainer]**, once `dev` is merged into
-    `main` and `0.4.0` tagged: every notebook's install cell and `requirements.txt` pinned on
-    `0.4.0`, the documents that cite a notebook updated to its topic path. Done when every
-    link to a notebook resolves and the teaching repository's CI passes on the pin.
+    `m = l = 1`; today `I = 1` gives 2.21), with the re-pin and not before (the maintainer's
+    ruling 6b of 2026-11-10); the scalar inertia keeps the letter `I`;
+  - the student-facing numbers re-pinned once (notebook outputs, course figures, the pipeline
+    figures of `docs/pipeline_figures.py`, the README's table; the regression baselines moved
+    with each change, §1's gates);
+  - its CHANGELOG entry ("Removed": each name the cut drops; the pendulum's number);
+  - the same checks as `0.4.0`, the PR, the tag, the teaching repository and jaxnet re-pinned.
 
 ### 1.11 The core API proposals
 
@@ -534,7 +530,7 @@ wait for his pass over the demos and features (§1.12):
 ## 4. Features on the core
 
 Features built on the finished core, not intertwined with it. None carries a release: each
-lands after v0.4, when the maintainer picks it; the rows are independent and run in any order. A row that reads a core
+lands after v0.4.1, when the maintainer picks it; the rows are independent and run in any order. A row that reads a core
 pillar names it.
 
 - [ ] **The realtime runner on the pure blocks**: game mode and hardware in
