@@ -22,7 +22,7 @@ porting is writing the script) · **Needs feature** (a named library piece is mi
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 6 Missing | 15 |
+| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 4 Missing | 17 |
 | Example scripts and notebooks (`examples/`) | 198 | 54 | 103 Ready | 10 Needs feature | 31 |
 
 The examples by folder:
@@ -44,7 +44,7 @@ car (3), the planar drone (3), and 17 more across the other plants.
 ## 1. What is missing in minilink
 
 The pieces the pyro examples need and minilink lacks, by the number of examples each blocks.
-Each is a candidate for the maintainer's pick; none is scheduled unless its row says so.
+Each is scheduled in TODO §4, its row named here.
 
 | Missing piece | Pyro source | Blocks | Closest in minilink | What it takes |
 | --- | --- | ---: | --- | --- |
@@ -54,8 +54,7 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the 2 GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | **Scheduled**: S81 (TODO §4, ruled 2026-12-04): `Plane2D.plot_lift_curve()` |
 
-Missing and used by no example: `Holonomic3DMobileRobot` and `to_2D_arr` (drop candidates). Absent and
-blocking only dropped examples: adaptive control (five project scripts) and `RigidBody2D`.
+Every other missing piece is a non-goal (§4). Absent and blocking only dropped examples: adaptive control (five project scripts) and `RigidBody2D`.
 
 **Porting notes.** Seven pyro scripts load a saved plan that is not in the pyro repository
 (`double_pendulum_directcollocation_hires.npy`, `pendulum_rrt.npy`,
@@ -89,7 +88,7 @@ pyro's module order.
 | control/controller.py | ClosedLoopSystem | Done | closed_loop (`@`), feedback | minilink/core/closed_loop.py, minilink/core/operators.py | |
 | control/controller.py | DynamicController | Done | DynamicSystem | minilink/core/system.py | |
 | control/controller.py | DynamicClosedLoopSystem | Done | closed_loop with a DynamicSystem controller → DiagramSystem | minilink/core/closed_loop.py, minilink/core/diagram.py | the stacked plant + controller state is the diagram's state. Controller internals plot via `plot_trajectory(signals=("controller:x",))`. §1 lists this as Partial and gives no gap |
-| control/linear.py | to_2D_arr | **Missing** | — | — | an array helper (`np.atleast_2d`-like). 0 examples. drop candidate: an internal utility, not a library feature |
+| control/linear.py | to_2D_arr | Dropped | `np.atleast_2d` | — | an internal array helper, not a feature; 0 examples (§4) |
 | control/linear.py | ProportionnalSingleVariableController | Done | P(Kp, dim=k) | minilink/control/siso.py | |
 | control/linear.py | ProportionalController | Done | Gain(K) `@ plant` (MIMO `u = K(r − y)`); P for decoupled gains | minilink/blocks/routing.py, minilink/control/siso.py | |
 | control/linear.py | PIDController | Done | PID, PI, PD | minilink/control/siso.py | |
@@ -167,7 +166,7 @@ pyro's module order.
 | dynamic/vehicle_steering.py | KinematicBicyleModel | Done | KinematicBicycle | minilink/dynamics/catalog/vehicles/steering.py | |
 | dynamic/vehicle_steering.py | HolonomicMobileRobot | Done | HolonomicMobileRobot | minilink/dynamics/catalog/vehicles/steering.py | |
 | dynamic/vehicle_steering.py | HolonomicMobileRobotwithObstacles | Dropped | Scene + mount | minilink/planning/spatial/ | §5 `*withObstacles` |
-| dynamic/vehicle_steering.py | Holonomic3DMobileRobot | **Missing** | — | — | Fix: a ~40-line 3-state point robot next to HolonomicMobileRobot. It exists only in a project: `HolonomicMobileRobot3D`, workbench `log/2026/11-18_car_trajopt/vehicles/extras.py`. 0 examples. drop candidate: 0 examples, and a project copy exists |
+| dynamic/vehicle_steering.py | Holonomic3DMobileRobot | Dropped | `Integrator(dim=3)` | minilink/blocks/basic.py | `ẋ = u` in `(x, y, z)` is the integrator block; 0 examples; the one copy in use stays in its workbench project (§4) |
 | dynamic/vehicle_steering.py | Holonomic3DMobileRobotwithObstacles | Dropped | Scene + mount | minilink/planning/spatial/ | §5 `*withObstacles` |
 | dynamic/vehicle_steering.py | KinematicCarModel | Done | KinematicBicycle (car look) | minilink/dynamics/catalog/vehicles/steering.py | |
 | dynamic/vehicle_steering.py | KinematicCarModelwithObstacles | Dropped | Scene + mount | minilink/planning/spatial/ | §5 `*withObstacles` |
@@ -432,6 +431,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | The 3-D phase plot (`PhasePlot3`, `plot_phase_plane_trajectory_3d`) | **Drop** | `plot_phase_plane` on two axes; a script that wants the 3-D picture draws it itself |
 | The 3-D view of an RRT tree (`plot_tree_3d`) | **Drop** | the planar tree in `(x, y)`; a script that wants the heading axis draws it itself |
 | The trajectory post-filter (`TrajectoryFilter`, `RRT.low_pass_solution`) | **Drop** | trajectory optimization seeded from the plan |
+| `Holonomic3DMobileRobot`, `to_2D_arr` | **Drop** | `Integrator(dim=3)`; NumPy |
 | `*withObstacles` plant subclasses | **Drop** | `Scene` and `mount` (`minilink/planning/spatial/`) |
 | `DynamicProgramming2DRectBivariateSpline` | **Drop** | the grid DP's interpolations |
 | RNN / recurrent blocks | **Drop** | — |
