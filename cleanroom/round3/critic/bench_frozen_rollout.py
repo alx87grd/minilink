@@ -62,7 +62,9 @@ def main(n_steps=1000, rounds=7, repeats=5):
         for k in range(rounds):
             order = (frozen, parametric) if k % 2 == 0 else (parametric, frozen)
             for call in order:
-                (frozen_ms if call is frozen else parametric_ms).extend(timed(call, repeats))
+                (frozen_ms if call is frozen else parametric_ms).extend(
+                    timed(call, repeats)
+                )
         f, p = statistics.median(frozen_ms), statistics.median(parametric_ms)
         n_leaves = len(jax.tree_util.tree_leaves(tree))
         results[name] = {
@@ -70,12 +72,19 @@ def main(n_steps=1000, rounds=7, repeats=5):
             "frozen_ms_median": round(f, 3),
             "frozen_ms_range": [round(min(frozen_ms), 3), round(max(frozen_ms), 3)],
             "parametric_ms_median": round(p, 3),
-            "parametric_ms_range": [round(min(parametric_ms), 3), round(max(parametric_ms), 3)],
+            "parametric_ms_range": [
+                round(min(parametric_ms), 3),
+                round(max(parametric_ms), 3),
+            ],
             "parametric_over_frozen": round(p / f, 3),
             "max_state_gap": gap,
         }
         print(name, json.dumps(results[name]), flush=True)
-    json.dump(results, open(sys.argv[1] if len(sys.argv) > 1 else "/dev/stdout", "w"), indent=1)
+    json.dump(
+        results,
+        open(sys.argv[1] if len(sys.argv) > 1 else "/dev/stdout", "w"),
+        indent=1,
+    )
 
 
 if __name__ == "__main__":

@@ -16,8 +16,7 @@
   arm 0.98x, UdeSRacecarDyn 1.24x (DESIGN states 13 %, 23 %, 42 %).
 
 ## Next
-- Finish the few remaining checks (history of rulings), then write the revised proposal and the
-  findings list, and return them.
+- Return the revised proposal and the findings (the orchestrator saves report.md).
 
 ## Decisions taken during the run
 - The frozen form: F1's reason ("2 us on a call that costs tens") is refuted by the rollout bench;
