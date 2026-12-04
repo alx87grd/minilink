@@ -146,7 +146,6 @@ def objects_of_the_requirements():
     from minilink.blocks.step import UnitDelay
 
     objects = {f"plant {name}": plant for name, plant in lib.catalog_plants()}
-    from minilink.catalog import KinematicManipulator  # noqa: F401 - needs its dimensions
 
     plant = Pendulum()
     objects.update({
