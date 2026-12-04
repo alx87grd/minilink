@@ -7,9 +7,10 @@ reviews, and plans that do not touch code.
 and other Python that implements or exercises that code).
 
 This file is workflow: what to read, when to ask, and the local CI gate.
-User API: README.md. Contracts: docs/dev/DESIGN.md. Maturity: docs/dev/ROADMAP.md.
-The v0.4 plan, in reading order: ROADMAP §1 → ROADMAP §5.4 → TODO §1 →
-QUESTIONS (the open design questions) and TODO's "Rows waiting for the maintainer's go".
+User API: README.md. Contracts: docs/dev/DESIGN.md. Direction: docs/dev/ROADMAP.md.
+Which doc holds which fact: the table in docs/plans/README.md.
+The v0.4 plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
+questions) and TODO's **[ask]** rows.
 Pytest policy: tests/README.md. The examples tree: docs/plans/repository-structure.md §4.
 
 ## Branch roles
@@ -120,15 +121,15 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | docs/dev/RULES.md | Universal code and review ladder (humans and agents) |
 | README.md | User workflows, install (conda, Colab, pip), links |
 | docs/dev/DESIGN.md | Public contracts, package layout, evaluator behavior |
-| docs/dev/ROADMAP.md | **Plan of record**: releases and milestones, two-lane operating contract, TRL ledger, the course checklists, the path to v1.0 (rungs and waves), out-of-scope |
-| docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when the ruling lands in the doc it changes. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options, listed in TODO's "Rows waiting for the maintainer's go" |
+| docs/dev/ROADMAP.md | **Direction only**: the direction, the vision by chapter, the releases' goals, the courses served, maturity, out of scope; never a step, a status or a count |
+| docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when the ruling lands in the doc it changes. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options (TODO's header gives the grep that lists them) |
 | CHANGELOG.md | What a user must change between releases: one entry per release, written in the same change as the code it describes (breaking `old` → `new`, added, fixed) |
 | docs/dev/KNOWN_ISSUES.md | Defects a user can hit today, each reproduced, with a workaround and the row that fixes it: add one when you find a defect you do not fix, delete it when the fix lands |
 | AGENTS.md | Agent workflow, doc map, local CI gate |
 | CLAUDE.md | The `@AGENTS.md` import, nothing else |
 | .claude/settings.json | The project hooks: SessionStart warns when the branch is behind its upstream |
-| ROADMAP §5.4 and TODO §1 | v0.4, the clean surface: the v0.3 core's leftovers by workstream (§N in ROADMAP §5.4's table, the same N as TODO §1.N), the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
-| docs/plans/ | The workboard (TODO.md), the design writeups and the parity table; the index there says where each sits and holds the "one fact, one home" rule. A plan doc holds design detail only, never a rung or a restated status |
+| TODO §1 | v0.4, the clean surface: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
+| docs/plans/ | The workboard (TODO.md), the design writeups and the parity table; its index holds the table of which doc answers what ("one fact, one home"). A plan doc holds design detail only, never a status or the order of work |
 | docs/ | Sphinx autodoc of the teaching-lane API; the README figures are built by `docs/make_assets.py` (its docstring says how), the pipeline map (`docs/pipelines.md`, one figure, `docs/_static/pipeline_map.svg`) by `docs/pipeline_figures.py` |
 | tests/README.md | Marker policy, test philosophy, **entry points (human · agent · CI)**, the once-per-clone setup (hooks, notebook filter) |
 
@@ -141,14 +142,14 @@ Keep DESIGN.md call chains minimal.
 **Never without explicit ask:** revert, uncomment, rename, or "polish" the user's manual edits in demos, `examples/`, notebooks, or scratch files: tuning constants (`TF`, gains, step times), commented-out plot/animate calls, disabled sections, exploratory locals. Commit and review passes must not overwrite user-tuned script state. The course and topic notebooks live in their own repository, `alx87grd/teaching` (`~/code/teaching`): sorted by topic, one list per course in `courses/<course>.md`; a notebook on an active course's list is not renamed or moved during its term.
 
 **Ask first (maintainer-owned):** anything student-facing (`README.md`,
-`examples/`, notebooks, ROADMAP §1, §2 and §4, public names); **core
+`examples/`, notebooks, ROADMAP §1 to §4, the two lanes (DESIGN §2), public names); **core
 architecture and the API of the main tools** (`System` family, the core
 mathematical objects — `Trajectory`, sets, distributions, costs, fields,
 `PlanningProblem`, `PlanningSolution` — diagrams, compile, `Simulator`,
 planners, `Optimizer`, controllers); any feature or
 user-importable-name removal; delete/rename files; new dependencies; user
-scratch code (above); `CONSTITUTION.md` amendments; dropping a step from ROADMAP §5
-(a rung is done when its steps land or the maintainer drops them) and closing an
+scratch code (above); `CONSTITUTION.md` amendments; dropping a step from TODO
+(a release is done when its steps land or the maintainer drops them) and closing an
 open question in docs/dev/QUESTIONS.md (each open item there needs the maintainer).
 
 **Course notebooks are teaching designs, not roadmap items.** The roadmap creates library
@@ -158,9 +159,9 @@ does, and never report "notebook X should use feature Y" as a gap; a library gap
 notebook reveals is still a feature row.
 
 **Agent-managed (decide, then report):** plotting interfaces, external
-interfaces (`interfaces/`), docs housekeeping, the TRL ledger (ROADMAP §3),
+interfaces (`interfaces/`), docs housekeeping, the maturity table (ROADMAP §5),
 `TODO.md`, recording a ruling the maintainer took (below), removing a landed step
-from ROADMAP §5 and TODO (one fact, one home:
+from TODO (one fact, one home:
 [docs/plans/README.md](docs/plans/README.md)), plan-doc housekeeping, tests, `RULES.md` wording that does not
 change a public contract, and internal code structure that does not change a
 public contract. When you spot an opportunity outside your lane, ask — do not act.
@@ -243,7 +244,7 @@ are cherry-picked onto the branch, and conflicts resolved by the ruling that dec
 whose files overlap runs one agent after another. Never edit, and never commit, files an agent is
 still editing: its half-done work waits until it reports and its tests pass.
 
-**After a merge into `dev`:** the rows marked "in review" leave TODO and ROADMAP, the landed plan
+**After a merge into `dev`:** the rows marked "in review" leave TODO, the landed plan
 docs are deleted, and a docs sweep (with an independent double-check against the code) follows.
 
 **Notebooks:** skip review unless updating renamed imports or user asks; outputs and

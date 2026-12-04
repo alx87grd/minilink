@@ -51,8 +51,24 @@ Rules:
 
 ### Two lanes (teaching surface vs research lane)
 
-The lane contract is [ROADMAP.md §2](ROADMAP.md#2-two-lanes). The teaching surface is the
-root prelude plus the band facades, registered in `minilink/__init__.py` and the band
+Minilink serves two audiences with one codebase (CONSTITUTION §3); the boundary between them
+is a contract, not a documentation convention.
+
+| Lane | What it is | Rules |
+| --- | --- | --- |
+| **Teaching surface** | The names students meet: root prelude (`from minilink import …`) and the band facades (`minilink.catalog`, `.blocks`, `.control`, `.estimation`, `.analysis`, `.simulation`, `.planning`, `.learning`, `.optimization`, `.dynamics`, `.core`). Registered in one place, tested as a set. | *Soft rule:* nothing enters without a demo or notebook, a both-backends test where it defines dynamics, and a docstring. Names and semantics change only with a CHANGELOG entry. Student-facing examples and notebooks import **only** through it (CI-checked). |
+| **Research lane** | Everything else: the provisional bands (hybrid, MPC, realtime), the experimental tier (`minilink/experimental/`: C export with its demos). | No stability promise, no entry requirements, out of the release contract. The provisional bands ship in the wheel. The experimental tier is **out of the wheel**, **untested by default** (nightly smoke at most; `c_export`'s flagship smoke the one gate exception), off the docs site, never cited by a course. Deep imports always remain valid. |
+
+**Provisional teaching names:** the spatial names the planning facade exports (`Scene`,
+`mount`, `ReferenceTrack`, `car_outline`, `plot_track`, …) sit in the teaching lane under
+`planning.spatial`, checked like every band-facade name (a docstring, a teaching-lane home)
+but outside the registry, and provisional until they move to `core/geometry/`.
+
+**Wheel scope:** the published wheel is the `minilink` package without
+`minilink/experimental/`: the teaching surface, the provisional bands with no stability
+promise, and the provisional spatial names. `minilink/experimental/` is repo-only.
+
+The teaching surface is the root prelude plus the band facades, registered in `minilink/__init__.py` and the band
 `__init__` files, and checked as a set by `test_teaching_surface.py`. A name reaches the root
 when a lesson uses it: `StepPlanningProblem` (`minilink.planning`), `StepCost` and
 `SampledCost` (`minilink.core`) are on their bands only; `StepSystem` is
@@ -69,8 +85,8 @@ figures by name.
 ## 3. Package Map
 
 Component maturity is tracked only in [ROADMAP.md](ROADMAP.md); this section
-describes package ownership. Every package belongs to one of four bands; scheduling is in
-[ROADMAP.md](ROADMAP.md) §5 and the workboard [docs/plans/TODO.md](../plans/TODO.md).
+describes package ownership. Every package belongs to one of four bands; the open steps are
+the workboard's, [docs/plans/TODO.md](../plans/TODO.md).
 
 **Framework** — defines what a `System` is and how diagrams execute
 (NumPy-only; changes are design events):

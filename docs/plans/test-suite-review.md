@@ -6,8 +6,7 @@ look like. It was briefed with the code and the rules, not with an agent's concl
 told that the eleven convention files named in [surface-review.md](surface-review.md) are
 already counted there.  
 **What it is not:** a decision. No test was edited, added or removed.  
-**Where it sits:** an input of the test rebuild that follows the core cut (TODO §1.12,
-ROADMAP §5.4), beside [surface-review.md](surface-review.md),
+**Where it sits:** an input of the test rebuild that follows the core cut (TODO §1.12), beside [surface-review.md](surface-review.md),
 [internal-consolidation-review.md](internal-consolidation-review.md) and
 [api-user-eye-review.md](api-user-eye-review.md).
 

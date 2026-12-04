@@ -1,4 +1,4 @@
-"""The teaching surface is a contract (ROADMAP §2).
+"""The teaching surface is a contract (DESIGN §2, "Two lanes").
 
 One explicit list of the names students meet, tested as a set: every name
 resolves through its band facade, carries a docstring, and lives in a
@@ -18,7 +18,7 @@ import sys
 import types
 import unittest
 
-# band -> names.  Adding a name here is the "entry gate" of ROADMAP §2 (soft
+# band -> names.  Adding a name here is the "entry gate" of DESIGN §2 (soft
 # rule: a demo or notebook, a both-backends test where it defines dynamics,
 # and a docstring).  Removing one is a deprecation.
 TEACHING_SURFACE: dict[str, tuple[str, ...]] = {

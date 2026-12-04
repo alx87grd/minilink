@@ -6,7 +6,7 @@ source, and to say where the public API causes friction. It was briefed with the
 rules, not with an agent's conclusions.  
 **What it is not:** a decision. Nothing here has been applied; every change suggested below
 touches a public name or behaviour, so every one is the maintainer's.  
-**Where it sits:** an input of the v0.4 consolidation (TODO §1.12, ROADMAP §5.4), beside
+**Where it sits:** an input of the v0.4 consolidation (TODO §1.12), beside
 [surface-review.md](surface-review.md) (what to drop) and
 [internal-consolidation-review.md](internal-consolidation-review.md) (what to simplify inside).
 Several findings touch questions already open in [QUESTIONS.md](../dev/QUESTIONS.md); the

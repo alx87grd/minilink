@@ -201,7 +201,7 @@ concrete formatting, ordered by the cost of being wrong:
 - **3.2 The dependency law.** Does a library import a peer library or catalog content outside
   the exceptions DESIGN names? Law: DESIGN §3, 'Dependency law'.
 - **3.3 Two lanes.** Which lane does it join, and does it meet that lane's rules? Contract:
-  [ROADMAP.md §2](ROADMAP.md#2-two-lanes); philosophy: CONSTITUTION §3.
+  [DESIGN.md §2, "Two lanes"](DESIGN.md#two-lanes-teaching-surface-vs-research-lane); philosophy: CONSTITUTION §3.
 - **3.4 Clean renaming:** When renaming a component or module, update all call sites across the
   entire repository in the same change. Do not leave deprecated aliases behind.
 - **3.5 Decoupled rendering & headless dynamics:** Classes in `minilink.dynamics` must never import
@@ -588,7 +588,7 @@ concrete formatting, ordered by the cost of being wrong:
   proprietary licenses, or specialized GPU hardware. Keep the main teaching path short; a hard
   wall-clock cap is not the rule (trajopt and RL cells may take longer).
 - **6.8 Demo-gate maturity.** Does it meet the teaching surface's entry rule before it enters?
-  Contract: ROADMAP §2.
+  Contract: DESIGN §2, "Two lanes".
 - **6.9 Public-facing prose is foundational, not a bake-off.** README, the showcase,
   and the docs landing page stay positive about minilink and never name
   other tools. Framing: minilink bridges capabilities that usually live in separate tools.

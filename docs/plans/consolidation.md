@@ -6,7 +6,7 @@ recommendation per area of the repository (§6, §7), the candidates behind the 
 (§8), and the test layers of the clean slate that follows (§9). The sums, a suggested order
 and the open questions close it (§10 to §12). Its decision ids carry the `MS-` prefix
 (docs/plans/README.md). The row and its "done when": [TODO.md](TODO.md) §1.12; the size
-orientations: ROADMAP §5.4.
+orientations: §1 below.
 
 ## 1. The goal and the rulings
 
@@ -32,6 +32,34 @@ knows every demo and every test layer, and a CI that answers in minutes.
 - **The notebooks (2026-11-13):** the course and topic notebooks live in the teaching
   repository ([repository-structure.md](repository-structure.md)); their content and their
   teaching are the maintainer's, and no row here changes what one does.
+
+**How the consolidation is judged** (the maintainer, 2026-11-12). It is a consolidation, not a
+redraft at equal size: the code converged over v0.3 and v0.4 while what surrounds it grew (a
+test per rule, a doc section per ruling, a plan doc per run). Its success is measured in lines
+removed; the orientations below guide whoever does the work, they are not a budget and no check
+enforces them.
+
+| Part | Measured 2026-12-04 (tracked files) | Orientation after the consolidation |
+| --- | --- | --- |
+| Library (`minilink/`) | 82 685 lines, 284 files | 55 000 to 60 000 lines |
+| Tests | 46 787 lines, 103 files | 12 000 to 15 000 lines |
+| Benchmarks | 6 151 lines | 1 000 to 2 000 lines (the regression gate) |
+| Demos | 11 scripts and 4 games in `examples/` | 12 to 15 scripts |
+| Tutorial notebooks | 18 | 6 to 8 |
+| Governance and plan docs | 9 431 lines, the clean-room reports aside | 1 500 to 2 000 lines |
+
+- **The order:** the list of examples, each naming the core tools it shows (the maintainer's);
+  the core cut, one decision at a time, by what no example and no course notebook uses, with
+  the tests still in place; the tests rebuilt around the examples and each module's
+  mathematical contracts; the docs collapsed; the release.
+- **The tests are the net of the core cut:** rebuilt after it, not before. The ones that check
+  words and conventions rather than numbers can go first.
+- **"Reads like a textbook" is the bar of the core math objects** (the plants' equations, the
+  control laws, the planners' algorithms), not of the whole library: the machinery and the
+  drawing code are judged on robustness, and their size is not a concern.
+- **A rule is held by a test only when breaking it gives a wrong number or a broken example;**
+  the others live in RULES and in review. A pass that adds more scaffolding than it removes is
+  not a consolidation.
 
 **The constraint:** the course PDFs link course notebooks by path, on minilink's `main`
 (`Notes_OptiRL.pdf` 12, `Notes_SystemesAsservis.pdf` 4, checked 2026-10-30). The links move
@@ -96,7 +124,7 @@ files that import the module.
 
 ## 3. What the courses need
 
-| Course | Topics (the site, the notes' table of contents, ROADMAP §4) | What it pins in the library |
+| Course | Topics (the site, the notes' table of contents) | What it pins in the library |
 | --- | --- | --- |
 | **GRO860**, reinforcement learning and optimal control (fall) | cost and policy; dynamic programming on a grid; stochastic and minimax control; partial observation and estimation; Bellman equations, value iteration, policy evaluation; LQR and LQG; planning algorithms, receding horizon; Q-learning, SARSA, exploration; function approximation; policy gradient, actor-critic, PPO; Gymnasium and Stable-Baselines3 lab | `PlanningProblem`, the grid and `DynamicProgrammingPlanner`, `LookupPolicy`, the cost-to-go and control-law plots, `lqr`, `kalman`, `lqg`, the tabular learners and exploration rules, the linear approximators and features, REINFORCE, actor-critic, PPO, `NeuralPolicy`, `evaluate` and `compare`, MPC and MPPI, the Gymnasium interface, pendulum, cart-pole, double integrator, drone, quarter-car suspension, the grid world |
 | **GRO501**, classical control (the racecar APP) | modelling and block diagrams, linearization, transfer functions; poles, root locus, Bode, margins, step specifications; PID, lead; sensitivity functions; digital implementation; state space, controllability, LQR, pole placement, nested loops, observer and Kalman filter, reference scaling | the whole of `analysis/` except the region of attraction, `control/siso.py`, `state.py`, `design.py`, `estimation/`, `blocks/`, `core/discrete/`, the diagram operators, `KinematicBicycle`, `LongitudinalTorqueCar` |
@@ -512,7 +540,7 @@ The course and topic notebooks are in the teaching repository already
 ([repository-structure.md](repository-structure.md) §1).
 
 The library would land near 73 000 lines from these rows alone. The 55 000 to 60 000
-orientation of ROADMAP §5.4 is reached only by the cleaning pass of the large files
+orientation of §1 is reached only by the cleaning pass of the large files
 (`evaluator.py`, `problems.py`, `dp.py`, `arms.py`, `racecar_skin.py`, the renderers, the
 plotting files), which is the API review's work, not a move. For scale: the plotting contract
 rewrote every plot onto one description and left the library the same size (net +207 lines).

@@ -3,7 +3,7 @@
 ``pid.py`` and ``proportional.py`` beside it are its demos.
 
 Experimental tier: out of the wheel, off the docs site, nightly smoke at most, no stability
-promise (ROADMAP §2).
+promise (DESIGN §2, "Two lanes").
 """
 
 from minilink.experimental.c_export.transpiler import (

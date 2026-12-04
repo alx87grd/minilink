@@ -6,7 +6,7 @@ was briefed with the code and the rules, not with an agent's conclusions, and to
 repeat [surface-review.md](surface-review.md), which covers what to drop.  
 **What it is not:** a decision. Nothing here has been applied; every change to a public name
 or behaviour below is the maintainer's.  
-**Where it sits:** an input of the consolidation (TODO §1.12, ROADMAP §5.4), beside
+**Where it sits:** an input of the consolidation (TODO §1.12), beside
 [surface-review.md](surface-review.md) and [consolidation.md](consolidation.md).
 
 Read-only review of minilink at commit `a7a69b5c` (`dev-alex`). No library code or test was

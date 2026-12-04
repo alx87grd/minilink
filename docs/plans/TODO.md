@@ -3,11 +3,13 @@
 Every open step to v1.0, by release, in order. Each row carries a **bold plain title**, then its
 id in parentheses. The id is an anchor, not a vocabulary: prose leads with the title. Each step
 is sized at roughly one agent-hour to one agent-day and ends with a "done when" gate.
-**[ask]** marks maintainer-owned territory (AGENTS "Ask first"); unmarked rows are
-agent-managed. Landed rows leave this file; their history is git. The pieces live elsewhere:
-- **Why each v0.4 row exists:** [ROADMAP §5.4](../dev/ROADMAP.md#54-v04--the-clean-surface), its leftovers table, the same N as §1.N here.
-- **Its open design questions:** [QUESTIONS.md](../dev/QUESTIONS.md).
-- **Milestones:** [ROADMAP](../dev/ROADMAP.md#5-the-path-to-v10).
+**[ask]** (or **[maintainer]**) marks a row that waits for the maintainer's go, pick or
+review before an agent starts; the row holds its options. List them with
+`grep -n "\[ask\|\[maintainer\]" docs/plans/TODO.md`. Unmarked rows are agent-managed, and the
+internal choices an agent meets in one are taken as the maintainer would and logged in the
+run's record. Landed rows leave this file; their history is git. The pieces live elsewhere:
+- **Why each release exists, and what it is done when:** [ROADMAP §3](../dev/ROADMAP.md#3-releases).
+- **The open design questions:** [QUESTIONS.md](../dev/QUESTIONS.md).
 - **Pyro parity:** [pyro-port-remaining.md](pyro-port-remaining.md).
 - `scan: band#n` cites the 2026-09-22 improvement scan, which is in git history before
   2026-10-17.
@@ -21,56 +23,6 @@ agent-managed. Landed rows leave this file; their history is git. The pieces liv
 | [§5](#5-v09-freeze-candidate-and-v10) | v0.9 freeze candidate and v1.0 |
 | [§6](#6-later-ideas) | Later ideas |
 
-## Rows waiting for the maintainer's go
-
-Workboard rows marked **[ask]** or **[maintainer]**: each waits for the maintainer's go, pick
-or review before an agent starts. They are details, versions and demos, not design questions
-(those are [QUESTIONS.md](../dev/QUESTIONS.md)); each row holds its options. The core's leftover
-rows (§1.1 to §1.10) without the mark have the go: the internal choices an agent meets are taken
-as the maintainer would and logged in the run's record.
-
-| Step, in plain words | Id | Release | What the ask is |
-| --- | --- | --- | --- |
-| Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which features stay (the demos are sorted); nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
-| The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
-| The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
-| The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
-| One empty-cache rule for the `compute_*` facades | S65 | v0.4 | `plot_rollout()` with no rollout raises, because `compute_rollout(n_steps)` has no default length; rule it, or drop it (§1.2) |
-| The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
-| The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
-| A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `examples/pendulum_mpc_autotuning.py` keeps `pe` for the compiled loop; exempt single capitals (`J`, `Q`, `K`), or keep `pe` there (the tutorials and the showcase already write `J`) |
-| The RRT demo's run length | — | v0.4 | `motion_planning/holonomic_robot_rrt_vs_rrt_star.py` (in the teaching repository) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
-| The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
-| LQG as a planner | LQGPlanner | v0.5 | `LQGPlanner(problem)` beside `LQRPlanner` |
-| The rest of the field object | A1 | v0.5 | tabular RL's `Q` on a `GridField`, `CallableField`, `LinearApproximator` as a field |
-| Workspace geometry | A3 | v0.5 | the rest of the `core/geometry/` package; `planning.spatial` moved, then deleted |
-| SAC's actor step | S50 | v0.5 | the critic before the update (today) or after it |
-| Policy iteration on the grid | S51 | v0.5 | a mode or a sibling of `DynamicProgrammingPlanner` |
-| Approximate dynamic programming | C5 | v0.5 | design first; it touches the planner API |
-| The Gymnasium view on the step problem's equations | — | v0.5 | it moves the GRO860 Gymnasium notebooks' numbers once |
-| The general serial chain | C6 | v0.5 | one mechanism description (DH table or URDF) |
-| The pyro → minilink migration guide | C1 | v0.5 | its section in README |
-| Which pyro demos the courses need | C1 | v0.5 | your pick |
-| Catalog hygiene | S64 | v0.5 | the per-plant clean-ups and the parameter keys |
-| Traceable linear analysis | S73 | v0.5 (any time) | `poles`, `frequency_response`, `margins` through the array module, and the sensitivity peaks |
-| Native solvers beyond the proof of concept | — | v0.5 | their shape (native-optimizers.md) |
-| The examples tree; where the projects live | K5 | v0.9 | the target tree is agreed (repository-structure.md §4.1, 2026-11-26); no `advanced/`, the advanced examples to the teaching repository; the demo split is open (§4.4, §5) |
-| The teaching repository's switch to 0.4.0 | K6 | v0.9 (after the fall term) | pin every notebook on `0.4.0`, move the course notes' links |
-| The glyph rename | S30 | v0.9 | `SphereGlyph` / `BoxGlyph`, two public names |
-| The frozen surface | V3 | v0.9 | the names the v1.0 freeze covers |
-| The deprecation policy | V4 | v0.9 | how a name changes after v1.0 (the question is in QUESTIONS.md) |
-| The pinned Colab cell | V6 | v0.9 | a pinned release in every notebook |
-| A lighter git history | V11 | v0.9 | a force-push without notebook outputs (176 MB clone to under 25 MB) |
-| Course-neutral labs | V9 | v1.0 | yours: the teaching repository's labs and the instructors' page |
-| The public face | V10 | v1.0 | a teaching quickstart first in README; `CONTRIBUTING.md` and templates |
-| The Stable-Baselines3 notebooks | S49 | v1.0 | retire two, decide two |
-| The realtime band's review | — | v1.0 | frozen surface or provisional |
-| Behavior cloning | — | after v1.0 | the game mode and the fitting planner |
-| The convergence leftovers | — (§6) | before V3, after your pass | the racecar 3-D skin moved; `Sys2Gym` / `SB3Controller` to the experimental tier; `planning/search/` cut; three facade verbs |
-| A plant that owns its noise ports | — (§6) | later | the example, then the two noisy plants revisited |
-| Reward scaling by default | — (§6) | later | `reward_scale="auto"` the default or opt-in |
-| Simon's curve speed scaler | — (§6) | later | into the path-tracking project, or the cap `v ≤ √(a_y,max / κ)` |
-
 ---
 
 ## 1. v0.4 — the clean surface
@@ -82,7 +34,7 @@ breaks nothing goes last and may follow the tag.
 
 The API is settled (PR #139), the car models are on one ladder (PR #141), the plots on one
 contract (PR #143), each shared number in one home (PR #147) and the scoring layer on its two
-layers (PR #148); their contracts are DESIGN's, the release's status ROADMAP §5.4's. Four
+layers (PR #148); their contracts are DESIGN's. Four
 rulings of the API settlement are built later, each in its row: the pendulum's point-mass
 default (§1.10), the root list (§1.13), the path-tracking laws on the plant (§2) and the
 mechanical names (S32, §2). What is left:
@@ -90,7 +42,7 @@ mechanical names (S32, §2). What is left:
 5. **The maintainer's pass, then the surface redrafted on it** (§1.12). The maintainer's own
    pass over which demos and features stay is under way: the sort of the demos is done (the kept set in `examples/`, the
    notebooks in `tutorials/`, the other demos moved to the teaching repository or the workbench,
-   the holding folder `triage/` and the top-level `experimental/` gone; ROADMAP §5.4), the
+   the holding folder `triage/` and the top-level `experimental/` gone), the
    features are next; **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
@@ -104,8 +56,7 @@ mechanical names (S32, §2). What is left:
    else in a 0.4.x or with the RL and RRT faces in v0.5 (§4).
 
 **How the work flows.**
-- **Status:** [ROADMAP §5.4](../dev/ROADMAP.md#54-v04--the-clean-surface). v0.3 shipped as
-  `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
+- **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
   the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
 - **Reaching `main`:** nothing merges to `main` until every notebook has moved to the new
@@ -260,7 +211,7 @@ stay, the maintainer uses them in class.
 The inputs of the pass, none of them a decision, listed in [the plans index](README.md):
 [consolidation.md](consolidation.md) (one recommendation per area of the repository, the
 candidates behind the kept surface, the test layers' options), the four independent reviews of
-the surface, the internals, the API and the tests, and the clean-room review. The order and the size orientations are ROADMAP §5.4's.
+the surface, the internals, the API and the tests, and the clean-room review. The order and the size orientations are [consolidation.md](consolidation.md) §1's.
 
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
@@ -296,6 +247,16 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
   `QuadraticFeatures`, `RadialBasisFeatures`, `StaticSimulator`, the four `*_gain` verbs,
   `BoxInputSet`; `lqr_gain` without `lqr_gain_schedule`. Nothing changes before the pass. Done
   when the maintainer has reviewed the list and `test_teaching_surface.py` pins it.
+- [ ] **A single capital in a demo: a textbook symbol or a knob** **[ask]**:
+  `test_demo_knobs.py` counts a module-level `J` as a knob, so
+  `examples/pendulum_mpc_autotuning.py` keeps `pe` for the compiled loop. Options: exempt single
+  capitals (`J`, `Q`, `K`), or keep `pe` there (the tutorials and the showcase already write
+  `J`). Done when the test and the demo agree with the ruling.
+- [ ] **The RRT demo's run length** **[ask]**: `motion_planning/holonomic_robot_rrt_vs_rrt_star.py`
+  (teaching repository) computes `episode_length` from the longer plan to score both plans on
+  a problem with no horizon, and its table shows the RRT* plan, simulated, missing the goal its
+  nominal trajectory reaches. Options: give the demo's problem a horizon, or a named knob. Done
+  when the table scores both plans on one stated horizon.
 
 ---
 
@@ -320,7 +281,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
     (three moves, each measured against the regression gates: vehicle-models.md §2) and the
     UdeS Racecar on the 3-D car (§3 there).
   - **K8-1** the root prelude trimmed to the course set (the course plants, 16, no cap; all 51
-    catalog plants are on the root today; ledger line in ROADMAP §2).
+    catalog plants are on the root today; the lane rule in DESIGN §2).
   - **K8-2** `minilink.catalog` the one flat index of every supported plant, each passing the
     both-backends contract test, with a docs entry.
   - **K8-3** the unsupported plants moved to `minilink/experimental/catalog/` with their skins
@@ -365,14 +326,14 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   on each of the three cars with `@` in a test.
 
 **GMC714**: no new feature; the teaching surface covers every lab (ROADMAP
-§4.3). The labs move from pyro to minilink as the maintainer's teaching work, outside this
+§4). The labs move from pyro to minilink as the maintainer's teaching work, outside this
 workboard.
 
 - [ ] **GMC714's names pinned** (G3; ruled 2026-11-07: pinned once, at the very end of v0.4,
   after the maintainer's pass over the demos; the agent drafts the list from the GMC714 labs,
   every name they import or call, for the maintainer's review). Left, the gate: every tool
   a lab uses has one public teaching name, frozen for the term, each with a docstring, a demo
-  and the teaching-surface test (ROADMAP §2's soft rule). Done when `test_teaching_surface.py`
+  and the teaching-surface test (DESIGN §2's soft rule). Done when `test_teaching_surface.py`
   pins the list, each name has a demo or a tutorial cell, and no GMC714 lab needs a deep
   import.
 
@@ -413,7 +374,7 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
 ### Wave B — GRO501, the carry-over (0.2.0 shipped)
 
 Release contract:
-[ROADMAP §4.2](../dev/ROADMAP.md#42-v02--gro501-end-to-end).
+[ROADMAP §4](../dev/ROADMAP.md#4-courses-served).
 
 **Order:** P10's remaining steps (AC-5 and AC-6, in the plotting lane), then the P4
 follow-ups.
@@ -584,7 +545,7 @@ wait for his pass over the demos and features (§1.12):
   figures" warning.
 - [ ] **Contracts as tests** (S68) (RULES 6.12; scan: tests-ci#3, tests-ci#5, tests-ci#9,
   tests-ci#10, tests-ci#11, tests-ci#14, docs-gov#1, docs-gov#2, examples#8, control#11,
-  planning#10, dynamics#11): ROADMAP §5 step ids and TODO rows agree, and no plan doc numbers
+  planning#10, dynamics#11): the TODO rows and the plan docs agree, and no plan doc numbers
   its steps with a bare workboard-style id (scan: docs-gov#3); the CI regression flags agree
   across `test.yml`, `tests/run/_common.py` and the tests/README Agent table (scan:
   tests-ci#4); the subprocess demo-check tests behind a marker; wall-clock claims out of
@@ -786,7 +747,7 @@ each plan states.
 
 ## 5. v0.9 freeze candidate and v1.0
 
-ROADMAP §5.5 and §5.6: v1.0 means a colleague builds a course on minilink and trusts it for
+[ROADMAP §3](../dev/ROADMAP.md#3-releases): v1.0 means a colleague builds a course on minilink and trusts it for
 three years. The foundation rows are design conversations before code.
 
 **Order:** the foundations (S27, S44, S30, V3) before the trust contract; V11 once, between
@@ -829,7 +790,7 @@ terms; the v1.0 rows after two cohorts.
   covers, drawn from one rule (a choice): a name joins the freeze
   when it has its teaching demo, its test, and has gone through one release unchanged. `StepSystem`, `StepDiagramSystem`, `UnitDelay` (blocks facade), `ModelPredictiveController`
   (control facade) and the spatial names A3 moves to `core/geometry/` (provisional teaching
-  names, ROADMAP §2) join it or move behind a visibly provisional name. Done when the
+  names, DESIGN §2) join it or move behind a visibly provisional name. Done when the
   teaching-surface registry (`tests/unittest/test_teaching_surface.py`) marks each name
   frozen or provisional and the API site shows the mark. With it, the v0.9 name pass: the
   compiled-model classes renamed `Compiled…` (deferred by v0.3's names sweep).
@@ -839,7 +800,7 @@ terms; the v1.0 rows after two cohorts.
 - [ ] **Deprecation policy** (V4) **[ask]** (open: the shim below was not adopted; no alias meanwhile). The proposal was: from v1.0, a teaching-surface removal or rename
   ships one minor release as a `DeprecationWarning` shim (RULES "no deprecated aliases" is
   amended for v1.0 on). A snapshot of the export list is a test; changing it fails until the
-  snapshot and the CHANGELOG line move together. Done when RULES, ROADMAP §2 and the
+  snapshot and the CHANGELOG line move together. Done when RULES, DESIGN §2 and the
   snapshot test agree.
   The pending renames landed before the freeze (the vocabulary sweeps, 2026-11-04); the policy is for
   the names changed after v1.0, and is open (QUESTIONS).

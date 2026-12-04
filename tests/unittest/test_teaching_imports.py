@@ -1,4 +1,4 @@
-"""Student-facing code imports through the teaching surface (RULES 4.2, ROADMAP §2).
+"""Student-facing code imports through the teaching surface (RULES 4.2, DESIGN §2).
 
 Every ``from minilink... import`` in ``tutorials/`` and ``examples/`` must target the root prelude or a band facade — or be listed,
 per file, in ``teaching_import_allowlist.txt``. The allowlist only shrinks: it records the

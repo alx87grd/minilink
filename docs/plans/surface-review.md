@@ -7,8 +7,8 @@ games and the 18 tutorials are the core to keep; the experimental tier is assume
 for the workbench; the teaching repository is a second signal of real use.  
 **What it is not:** a decision. Every removal of a public name below is the maintainer's;
 nothing here has been applied.  
-**Where it sits:** an input of the maintainer's pass and of the core cut (TODO §1.12, ROADMAP
-§5.4), beside [consolidation.md](consolidation.md), the earlier inventory it cross-checks in
+**Where it sits:** an input of the maintainer's pass and of the core cut (TODO §1.12),
+beside [consolidation.md](consolidation.md), the earlier inventory it cross-checks in
 its last section.
 
 Read-only review of minilink at commit `12c176f5` (`dev-alex`, clean tree). No test suite was
@@ -102,7 +102,7 @@ For the catalog, "library only" means only the catalog's own export tables name 
 
 ### 3.2 Catalog plants that nothing runs
 
-All 50 catalog plants are on the root prelude. 29 have no user in the kept examples, the tutorials or the teaching repository. Set aside: the base classes of plants in use (`KinematicBicycle`, `DynamicBicycle`, `DrivetrainBicycle`, `SuspensionCar3D`) and the ones a course checklist of ROADMAP §4 names (`ThreeLinkManipulator`, `LongitudinalTorqueCar`). These remain:
+All 50 catalog plants are on the root prelude. 29 have no user in the kept examples, the tutorials or the teaching repository. Set aside: the base classes of plants in use (`KinematicBicycle`, `DynamicBicycle`, `DrivetrainBicycle`, `SuspensionCar3D`) and the ones a course lab needs (`ThreeLinkManipulator`, `LongitudinalTorqueCar`). These remain:
 
 | Plant | Where | Lines |
 | --- | --- | ---: |
@@ -131,7 +131,7 @@ All 50 catalog plants are on the root prelude. 29 have no user in the kept examp
   - `test_vocabulary.py` 1,091, `textbook_style.py` 506 and `test_textbook_style.py` 21;
   - `test_teaching_surface.py` 475, `test_repo_contract.py` 399, `test_public_imports.py` 267;
   - `test_last_answer.py` 175, `test_teaching_imports.py` 131, `test_demo_knobs.py` 98, `test_packaging.py` 58, `test_public_names.py` 13.
-- **Evidence.** Selected by their own module docstrings: a grep or an AST walk over names and files, no number computed. ROADMAP §5.4 already says these can go first; this list is 225 lines longer than its count. They were not audited test by test.
+- **Evidence.** Selected by their own module docstrings: a grep or an AST walk over names and files, no number computed. The consolidation plan already says these can go first; this list is 225 lines longer than its count. They were not audited test by test.
 - **Lost.** The automatic refusal of a retired word or a deep import. RULES and review hold them, which is the roadmap's own rule for which tests stay.
 - **Risk low, confidence medium-high. Internal.**
 
@@ -182,7 +182,7 @@ All 50 catalog plants are on the root prelude. 29 have no user in the kept examp
   - `LTISystem`, `LinearizedSystem`, `MechanicalSystem`, `StateObserver`, `TimeVaryingFeedback`, `TrajectoryFeedback`, `NeuralPolicy`, `Error`;
   - `discretize`, `luenberger_gain`, `nyquist`, `poles`, `modal_analysis` (the last three are reached as methods such as `sys.plot_nyquist()`, not as root functions).
 - **Lines.** None to speak of. The gain is the first screen a student reads: 163 names become 113. They become 75 if the root is the kept set only and the teaching repository imports the rest from its band (`from minilink.control import PurePursuit`).
-- **Risk low** (a band import still works), but every teaching file that uses a moved name changes in the same commit. **Public names: the maintainer's decision;** ROADMAP already plans it.
+- **Risk low** (a band import still works), but every teaching file that uses a moved name changes in the same commit. **Public names: the maintainer's decision;** TODO already plans it.
 
 ### 3.8 Features a course checklist names and nothing runs
 
@@ -190,7 +190,7 @@ All 50 catalog plants are on the root prelude. 29 have no user in the kept examp
 - **Three of the four learning algorithms.** `sac.py` (202 lines), `reinforce.py` (117), `actor_critic.py` (129). No kept run and no teaching file selects them: every call passes `method="ppo"`, and the one `SAC` in teaching is Stable-Baselines3's. None was entered by a kept run.
 - **Multiple shooting** (`multiple_shooting.py`, 165 lines): never imported by a kept run, no teaching use.
 - **The reviewer's view.** REINFORCE and actor-critic are 246 lines that read like chapters of the notes. The textbook rule argues for keeping them, and one tutorial cell each would exercise them. The tabular learners and SAC (803 lines, about 560 test lines) are where "leave the rest until a real use asks" applies most: the grid-world course notebook does dynamic programming, not tabular learning.
-- **Risk medium** (ROADMAP §4.1 lists them as GRO860 surface). **Confidence high on usage, low on the teaching plans.** Public names: the maintainer's decision.
+- **Risk medium** (the GRO860 course list uses them). **Confidence high on usage, low on the teaching plans.** Public names: the maintainer's decision.
 
 ### 3.9 One transcription path for NumPy and JAX
 
@@ -267,7 +267,7 @@ These are not usage findings, so sizes are given, not savings.
 
 **Not verified.**
 
-- The course notes and guides themselves. Only ROADMAP §4 and the teaching repository's `courses/*.md` were read, so a plant a course needs but no file uses yet may be on the list.
+- The course notes and guides themselves. Only the teaching repository's `courses/*.md` were read, so a plant a course needs but no file uses yet may be on the list.
 - The private workbench repository and `examples/triage/` were not weighed as users.
 - Teaching files were not executed, and Stable-Baselines3 was not installed.
 - Headless runs skip display paths. The Plotly animation builder and parts of the Meshcat and pygame renderers read as not run although tutorials and games call them. The games had no keyboard input.

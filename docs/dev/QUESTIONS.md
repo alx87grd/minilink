@@ -2,8 +2,8 @@
 
 The design questions that wait for the maintainer: the architecture, the API and its naming, the
 vision, and what affects performance. Details, versions, process, tests and demos are not here:
-they sit in their workboard rows, and the rows that wait for the maintainer's go are listed at
-the head of [TODO.md](../plans/TODO.md#rows-waiting-for-the-maintainers-go). Known defects are in
+they sit in their workboard rows, marked **[ask]** when they wait for the maintainer's go
+([TODO.md](../plans/TODO.md)'s header gives the grep that lists them). Known defects are in
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO or the plan
@@ -218,7 +218,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 ## The vision
 
 ### Where is the fair comparison stated?
-- **Context:** the maintainer's direction of 2026-11-09 (ROADMAP §5): one problem handed to
+- **Context:** the maintainer's direction of 2026-11-09 (ROADMAP §1): one problem handed to
   every planner and one judge for every answer is the toolbox's distinctive contribution, to be
   promoted in the vision. Today CONSTITUTION §1.1 names the three foundations and calls every
   approach "a tool on that path", without saying the approaches are compared on it; the README
