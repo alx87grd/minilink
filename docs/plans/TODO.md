@@ -571,11 +571,10 @@ pillar names it.
   test oracle at the ticks; the GRO501 game demos re-pinned once. Reads core §5. Done when every
   realtime demo runs the same blocks the judge scores and matches the scan at the ticks.
 
-- [ ] **Identification and generation** (C4) (its design states which fitting route it takes and
+- [ ] **Identification and experiment design** (C4) (its design states which fitting route it takes and
   flags it for the behavior-cloning decision): identification is V1's program export
   (`J.program(wrt=["plant.…"])` and the `Optimizer`) with a data-mismatch cost (`identification/fitting.py` on `rollout_batch`; physical params and NN
-  weights are one verb), its first data consumer; `trajectory_generation/` port (polynomial,
-  min-snap); SMC trajectory-following demo; trajectory post-filter; experiment-design
+  weights are one verb), its first data consumer; experiment-design
   helpers (the PRBS / chirp inputs live in `blocks/sources`).
   Also: the simulated `Trajectory` logs `dx` and `y`, so an equation-error fit has its data
   (scan: analysis#14).
@@ -866,7 +865,7 @@ terms; the v1.0 rows after two cohorts.
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
   catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
   one-line demo.
-- C4 (identification, trajectory generation) is a v0.5 row (§4), as V1's program export with
+- C4 (identification, experiment design) is a v0.5 row (§4), as V1's program export with
   a data cost; it moves here only if v0.5 does not land it.
 
 ### v0.9 — the reference site

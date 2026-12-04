@@ -45,12 +45,12 @@ the courses (their notes are the textbook the code mirrors) and the maintainer's
 | **Simulation and the sampled loop** | the continuous simulator, the step model, the sampled loop with `%` | the realtime runner on the pure blocks: game mode and hardware in the loop | recorded human demonstrations (the behavior-cloning pipeline) | GRO501 (digital implementation); the racecar and the robots |
 | **Analysis and classical control** | linearize, Bode, root locus, margins, sensitivities, PID family, lead | traceable linear analysis (gradients of margins and poles in the parameters) | Nichols, overlays | GRO501 |
 | **State-space control and estimation** | LQR (infinite, finite, along a trajectory), placement, observers, Kalman, LQG by role | LQG as a planner; the EKF, the time-varying and discrete Kalman filters; the estimation problem | online parameter estimators (recursive least squares, gradient laws) | GRO501; GRO860's LQR and LQG chapters; friction estimation on the off-road car |
-| **Nonlinear and robot control** | computed torque, sliding mode, task and joint impedance, kinematic laws with a null space, path-tracking laws | the plan's acceleration fed forward (the textbook tracking law); a task-space PID; the path-tracking laws closing on every car | adaptive control as a library law | GMC714 (arm control I and II, vehicle control) |
-| **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; a reachability cost | stochastic and minimax problems on the grid, belief states | GRO860 (the notes' parts I to IV) |
+| **Nonlinear and robot control** | computed torque, sliding mode, task and joint impedance, kinematic laws with a null space, path-tracking laws | the plan's acceleration fed forward (the textbook tracking law); the path-tracking laws closing on every car | adaptive control as a library law | GMC714 (arm control I and II, vehicle control) |
+| **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; the terminal set honoured (reachable sets) | stochastic and minimax problems on the grid, belief states | GRO860 (the notes' parts I to IV) |
 | **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration | iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) | GRO860 (the notes' trajectory optimization and MPC chapters); GMC714 (vehicle planning); the off-road supervisor |
 | **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`) | tree search (A*, rollout, MCTS); the CBF safety filter | GMC714 (kinematic planning); GRO860's tree-search chapter |
 | **Reinforcement learning and imitation** | tabular (Q-learning, SARSA, Monte Carlo), REINFORCE, actor-critic, PPO, SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling | behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis | GRO860 (parts V); the research on dimensionless policies and on the stability of diffusion policies |
-| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; trajectory generation and experiment design | — | GRO501 (models from logs); the off-road car's tires |
+| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) | — | GRO501 (models from logs); the off-road car's tires |
 | **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints | convergence as stability | every planner above |
 | **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide | — | every course; a colleague adopting minilink |
 
@@ -80,7 +80,7 @@ its `courses/`).
 | --- | --- | --- | --- | --- |
 | **GRO860**, optimal control and RL | fall | DP-Notes (`Notes_OptiRL.pdf`) | the teaching repository's `courses/gro860.md` | the course list runs top to bottom in Colab and conda (the teaching repository's CI); no name a course notebook imports changes during the term |
 | **GRO501**, classical control (the UdeS-Racecar APP) | — | Notes-Commande; the student guide | `courses/gro501.md` | the guide's exercises agree with the hand calculation; the Basic tier only (NumPy, SciPy, Matplotlib), no JAX on its path |
-| **GMC714**, robotics: modelling and control | winter | Notes-Robotique-UdeS | its labs, moving from pyro as the maintainer's teaching work | every lab's numerical part is on the teaching surface, its names stable for the term |
+| **GMC714**, robotics: modelling and control | winter | Notes-Robotique-UdeS | its labs, moving from pyro as the maintainer's teaching work ([pyro-port-remaining.md](../plans/pyro-port-remaining.md) §6) | every lab's numerical part is on the teaching surface, its names stable for the term |
 
 Three gates hold for every course, each enforced by a test: student-facing code imports only
 through the teaching surface (`test_teaching_imports.py`); the Basic tier runs simulation,
@@ -116,7 +116,6 @@ What each area does is DESIGN's; what is next is TODO's.
 | Geometry and spatial | provisional | 4 |
 | Analysis: region of attraction | research | 4 |
 | Interfaces (the Gymnasium bridge) | research | 4 |
-| Pyro parity | v0.5 | 3 |
 | Realtime simulation | provisional | 2 |
 | Identification | planned | 1 |
 | C export | research | 1 |
