@@ -11,12 +11,12 @@ Status legend: **Done** = equivalent landed · **Partial** = framework exists, g
 ## Summary
 
 Shrunk 2026-09-05 to the **open** rows; landed symbols are listed
-once in the name map at the end. Counts recounted from the tables below on 2026-10-24 (the Pacejka row on 2026-11-21).
+once in the name map at the end. Counts recounted from the tables below on 2026-12-04.
 
 | Bucket | Pyro | Done | Partial | TODO | Drop |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Library symbols | 105 | 86 | 10 | 3 | 6 |
-| Example scripts | 195 | 29 | 47 | 83 | 36 |
+| Example scripts | 195 | 31 | 45 | 83 | 36 |
 
 Parity is part of the **v0.5** milestone ([ROADMAP.md §5.5](../dev/ROADMAP.md#55-v05--features-on-the-core)).
 Release criterion carried over: every **in-scope** pyro library module has a minilink home or a documented drop; representative closed-loop demo per major plant family; README pyro → minilink migration guide (built from the name map below).
@@ -62,7 +62,7 @@ Release criterion carried over: every **in-scope** pyro library module has a min
 
 ## 3. Example scripts — full inventory
 
-The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 shrink are not listed), grouped by top-level folder; a script landed since is marked **Done** in place. The minilink scripts named in the notes moved on 2026-12-02 with the maintainer's pass over the demos ([consolidation.md](consolidation.md) §4): a path under `teaching:` is in the teaching repository, one under `workbench:` in the workbench log, and a path still under `triage/` names a script deleted since; the notes are re-audited after the pass.
+The open pyro scripts under `examples/` (of 195; the 28 Done at the 2026-09-05 shrink are not listed), grouped by top-level folder; a script landed since is marked **Done** in place. In the notes, a path under `teaching:` is in the teaching repository, one under `workbench:` in the workbench log, and a path under `triage/` names a script deleted since.
 
 ### 3.1 `courses/`
 

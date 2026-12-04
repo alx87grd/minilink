@@ -1,7 +1,7 @@
 # The consolidation: the inputs of the maintainer's pass over demos and features
 
-**What it is:** everything the maintainer's pass needs in one place: the draft of the demo
-set and the tutorials beside it (§4), what the kept surface runs of the library (§5), one
+**What it is:** everything the maintainer's pass needs in one place: the demos to add later
+(§4; the demo set itself is sorted), what the kept surface runs of the library (§5), one
 recommendation per area of the repository (§6, §7), the candidates behind the kept surface
 (§8), and the test layers of the clean slate that follows (§9). The sums, a suggested order
 and the open questions close it (§10 to §12). Its decision ids carry the `MS-` prefix
@@ -27,8 +27,8 @@ knows every demo and every test layer, and a CI that answers in minutes.
 - **MS-D1, tests (2026-11-07):** at the end of v0.4 the maintainer rebuilds a minimalist
   demo set himself; once the new demos are what he wants, the test infrastructure is rebuilt
   from scratch around the new library (§9).
-- **MS-D4, the demo set (2026-11-07):** the maintainer's, decided in that rebuild (§4 is the
-  draft he reviews).
+- **MS-D4, the demo set (2026-11-07):** the maintainer's; sorted on 2026-12-03 into the 11
+  scripts and 4 games of `examples/` ([repository-structure.md](repository-structure.md) §4).
 - **The notebooks (2026-11-13):** the course and topic notebooks live in the teaching
   repository ([repository-structure.md](repository-structure.md)); their content and their
   teaching are the maintainer's, and no row here changes what one does.
@@ -111,240 +111,27 @@ computed-torque and sliding-mode laws (0 % run) are GMC714 week 5; the tabular l
 and the linear approximators (0 %) are the centre of GRO860; the region of attraction (0 %)
 is the direction of the stability research.
 
-## 4. The demo set (MS-D4) and the tutorials: a draft for the maintainer's review
+## 4. Demos to add later
 
-A draft of 2026-11-12, written on the maintainer's go after he read the proposal; the list is
-his, and each row is open until he rules it.
+The demo set is sorted (2026-12-03): `examples/` holds 11 scripts and 4 games, `tutorials/` 18
+notebooks, and the rest went to the teaching repository, the workbench or deletion
+([repository-structure.md](repository-structure.md) §4). What stays here is the list of
+candidates for later and the rule that keeps the set small.
 
-### 4.1 The problem: a demo per plant and per tool
+### 4.1 Candidates (noted 2026-11-12, none drafted)
 
-The catalog holds many plants and the library many tools, so the demo folder tends to hold a
-script per pair. Pyro did, twice over: a folder by system (the pendulum with value iteration,
-with RRT, with MPC) and a folder by tool. Minilink's design removes the reason: any tool takes
-any `System`, and one `PlanningProblem` goes to every planner under one judge, so a script
-whose content is "tool X on plant Y" shows nothing a reader could not write in three lines.
+The maintainer's to pick:
 
-The 94 scripts of `triage/demos/` as counted on 2026-11-12 (85 since the maintainer's
-deletions of 2026-11-18 and 2026-11-20: the six `value_iteration/` scripts, the minimum-time one
-moved to `triage/example_minimal/dynamic_programming/`, and three `analysis/` scripts):
-
-- 31 use the pendulum, each with another tool: one row of the table, in 31 files;
-- six racecar scripts and six value-iteration scripts are variants of one another;
-- 29 walk one tool (10 analysis, 7 wiring, 6 step systems, 4 plotting, 2 optimizer), as the
-  18 tutorial notebooks already do, in the same order;
-- seven say in their title that they port a Pyro script.
-
-### 4.2 One home per need
-
-| A reader's need | Its one home | Not |
-| --- | --- | --- |
-| How do I use tool X? | the tutorial notebooks, on the pendulum | a demo per tool |
-| What does plant Y look like? | the plant's own module, run directly (RULES 5.18) | a demo per plant |
-| What can minilink do? | the demos below, each a story | a demo per pair |
-
-A row of the table is one script: one problem handed to every planner and compared in one
-table. A demo is neither filed by system nor by tool: the set is small enough for one flat
-folder, each script named by its plant and its task.
-
-### 4.3 The thirteen
-
-| # | Demo | The story | From |
-| --- | --- | --- | --- |
-| | **The library's thesis** | | |
-| 1 | Pendulum, every planner | one swing-up problem; value iteration, LQR, trajectory optimization, MPPI and RRT; one comparison table | **new**; replaces `vi_pendulum_lqr`, `vi_pendulum_swingup`, `mppi_pendulum`, `rrt_pendulum_swingup`, `evaluate_controller` |
-| 2 | Cart-pole LQG | a Kalman filter and LQR with noise on the ports, scored by Monte Carlo | merges `control/lqg_cartpole` and `compile/lqg_monte_carlo` |
-| 3 | The differentiable double loop | a neural inner loop, an MPC around it, a gradient through both | `compile/differentiable_double_loop` |
-| | **Flagship platforms** | | |
-| 4 | Cart-pole swing-up | a planned trajectory, then LQR along it | `control/trajectory_lqr_cartpole` |
-| 5 | Racecar MPC | model predictive control round a circuit | one of `mpc/mpc_car_minimal`, `udes_racecar/mpc_racecar_dynamic`, `mpc_racecar_kinematic` |
-| 6 | Racecar path tracking | pure pursuit, Stanley and line of sight on one car and circuit | `udes_racecar/path_tracking_racecar_compare` |
-| 7 | Two-link arm | task impedance at the end effector | `robotic/task_impedance_two_link` |
-| 8 | Rocket landing | reinforcement learning on a stochastic problem | `rl/rocket_landing_rl` |
-| 9 | Off-road car | the 3-D car over rolling hills, open loop | `dynamics/offroad_car_3d` |
-| | **The rest of the surface** | | |
-| 10 | Digital PID tuned by gradient | a law on its clock, the loop differentiated | `compile/digital_pid_tuning` |
-| 11 | RRT* among obstacles | a scene, a tree rewiring live | `rrt/rrt_star_live` |
-| 12 | Cart-pole game | the arrow keys, in real time, no hardware | `realtime/game_cartpole` |
-| 13 | The README's examples | runnable, in the README's order | `core/readme_examples` |
-
-Open in the list, each the maintainer's:
-
-- **Demo 1's size.** Five planners in one script is the best showing of "one problem, one
-  judge" and the hardest script to keep short. The bar proposed: about 80 lines and a
-  minute's run. Reinforcement learning stays out of it (training takes minutes) and keeps
-  demo 8; past the bar the script splits in two.
-- **Demo 5's model:** the kinematic racecar (shortest) or the dynamic one (the flagship).
-- **Demo 8's plant:** the rocket, or the drone or the cart-pole (its budget was an open row).
-- **Demo 9 runs outside the 3-D car's stated validity** (hills of 0.8 m; the model is good on
-  mostly flat ground, as `SuspensionCar3D`'s docstring says): a flat course with the formula preset is the alternative.
-- **The folder and the file names:** student-facing, not proposed here.
-- A tabular Q-learning demo beside value iteration and an MPC hyperparameter-tuning demo are
-  not in the thirteen; they return only as a story.
-
-### 4.4 Where the other scripts go
-
-| Today | Scripts | Goes to |
-| --- | --- | --- |
-| `analysis/` | 7 | the tutorials (analysis and control); none kept |
-| `core/`, `blocks/` | 8 | the tutorials (systems); `readme_examples` kept (13) |
-| `hybrid/` | 6 | the tutorial on discrete and sampled systems; none kept |
-| `graphical/`, `optimization/` | 6 | the tutorials; none kept |
-| `compile/` | 14 | 3 and 10 kept; `lqg_monte_carlo` into 2; the rest to the differentiable tutorial or the private repository |
-| `control/` | 9 | 4 kept; `lqg_cartpole` into 2; the rest to the tutorials, the two Pyro ports out |
-| `value_iteration/` | deleted (2026-11-18) | its minimum-time case moved to `triage/example_minimal/dynamic_programming/` |
-| `mpc/`, `udes_racecar/` | 11 | 5 and 6 kept; `mppi_pendulum` into 1; the rest out |
-| `trajopt/`, `rrt/` | 5 | 11 kept; `rrt_pendulum_swingup` into 1; the corridor scripts out |
-| `rl/` | 4 | 8 kept; the rest out |
-| `robotic/` | 6 | 7 kept; the five others out (four Pyro ports, the custom one-link arm to the tutorials) |
-| `dynamics/` | 4 | 9 kept; Lorenz and the three bodies run from their own modules |
-| `realtime/` | 4 | 12 kept; the gamepad games to the private repository or kept as extras |
-| `evaluation/` | 1 | into 1 |
-
-"Out" is the maintainer's private repository, after the snapshot tag and after his pass:
-nothing is deleted without a copy, and nothing before he rules it. Before a tool's walk-through leaves the demos, its tutorial section is
-checked to exist; the tutorials are reduced after the demos, not with them.
-
-### 4.5 The tutorials beside the demos
-
-The 18 tutorial notebooks (code lines counted 2026-11-18), and what the maintainer ruled on
-2026-11-12:
-
-| Layer | Notebooks | Code lines | What it is | Ruling |
-| --- | --- | --- | --- | --- |
-| `basics/` | 3 | 201 | story-led: a model, a loop, analysis, a plan | kept |
-| `advanced/` | 5 | 480 | one topic each | kept |
-| `core/` | 9 | 806 | the core objects listed method by method, written for the maintainer's API review; the ninth is the plots and animations | **kept until that review is done,** then they go: a stand-in for the documentation of the core classes, not teaching material |
-| the showcase | 1 | 176 | the landing page | **one showcase** |
-
-- **The one showcase** is `showcase_minilink.ipynb`. A first rewrite (2026-11-12) opened on
-  a 40-line hand-written pendulum class; the maintainer refused it the same day: a showcase
-  shows how little it takes to start, and writing a class cleanly is a tutorial's job. The
-  second rewrite mirrors the README, section for section, with code that runs: ten lines on
-  the catalog pendulum; diagrams as code, the loop then on a clock; a short model of one's
-  own; one `f` differentiated (Jacobians, LQR, a batch of rollouts); one problem for three
-  planners and an MPC; the one optimization boundary (a program, two optimizers); a law
-  learned by reinforcement and scored; the same lines on the UR5. 40 cells, 176 code
-  lines, about a minute. The pendulum family's 2-D look was redrawn for it (a dark rod, a
-  blue bob, a hub on a grey mount).
-- **`showcase_jax` and `showcase_from_rl_to_bode` are gone** (the maintainer,
-  2026-11-12). The first is covered by `advanced/05_differentiable`; what it showed that no
-  tutorial does (identification by gradient, the C export) is to be covered in the API
-  walk-through or not at all. The second was first kept as a demo script, then deleted too
-  (the maintainer, 2026-11-12): it was a quick test that a Bode plot can be drawn through a
-  neural law, tools plugged together to see whether they connect, not a story worth showing.
-- **The tutorials change the demo list of §4.3.** Three of the thirteen are tutorial
-  sections already: demo 1 is `advanced/02_optimal_control` (four planners, one comparison),
-  demo 3 the last section of `advanced/05_differentiable`, demo 10 is covered between
-  `advanced/03` and `advanced/05`. The split proposed: the tutorials carry what fits in a
-  notebook, the demos only what a notebook shows badly (long runs, 3-D scenes, real-time
-  games, the racecar on its circuit, the rocket), about nine scripts. Not yet ruled.
-- **Taught in the tutorials and used nowhere else** (a word match over the 94 demos, the
-  course and topic notebooks and the projects, 2026-11-12; to redo after the demo rebuild):
-  47 of the 218 library names the tutorials use, nearly all from `core/`. Fifteen are
-  internals of the problem shown as user tools (`goal_point`, `horizon_kind`, `cost_bound`,
-  `drawn_paths`, `realize`, ...). The candidates to leave the library, used by almost
-  nothing inside it either: the evaluation's `feasibility_rate`, `reachability_rate`,
-  `success_rate`, `rollout_cost`, `terminal_cost`, `cvar`; `Particles`, `MarginField`,
-  `SampledCost`, `angle_features`, `as_step_system`, the function
-  `value_iteration`. With one or two users in the repository: `region_of_attraction`
-  (one demo, a 400-line module), `TransferFunction`, `Lead`, `step_response`,
-  `find_equilibrium`, `discretize`, `QuadraticField`, `JointImpedance`, `IntegralImpedance`,
-  `LowPassFilter`.
-- **Found while writing the showcase:**
-  - `array_module`, the one line a hand-written `f` needs to run on both backends, has no
-    public import: two core notebooks and five demos reach `minilink.core.backends` through
-    the import allowlist;
-  - the comparison table of `advanced/02_optimal_control` reports value iteration as not
-    converged (3000 sweeps, the change still 20) and three of its four answers as missing
-    the goal on the judged run, on the catalog pendulum as on a hand-written one.
-
-### 4.6 The tutorials and the drafted demos (2026-11-12)
-
-What each layer is for, and the draft the maintainer reviews:
-
-- **Each layer for its reader.** `basics/` is for engineering students who design an LQR on
-  a pendulum and a cart-pole and simulate it: the cart-pole balance and its animation join
-  the pendulum's. `advanced/` is for research students, whose plants are larger: the MPC
-  notebook gains a car (the dynamic bicycle brought back onto its lane), the
-  reinforcement-learning one a planar drone learning to hover and a pointer to the UR5 demo.
-  `core/` is the maintainer's reading documentation of the core objects.
-- **`advanced/02_optimal_control` said the opposite of its table:** value iteration "ends in
-  the goal with the lowest cost" beside a table reporting it not converged, off the goal and
-  the most expensive. With a cost for leaving the state box it converges (1136 sweeps) and
-  is the cheapest answer, in the goal.
-- **The core notebooks are exact:** every quoted signature resolved against the code by a
-  script, which found 46 mismatches and 8 names that did not exist, none now. What the same
-  check found in the library is in QUESTIONS.md ("What the check of the core notebooks found
-  in the API") and KNOWN_ISSUES ("The compiled evaluators").
-- **The proposed demos are drafted** in `triage/example_minimal/`, its README the
-  list. The first draft was ten scripts, most of them existing demos copied and tidied;
-  the maintainer refused it the same day: a copy keeps a script's accidents (every option
-  of an API it was written to exercise, a figure too many, a diagram never shown), and a
-  quick test is not a story. The second draft is seven scripts, each redesigned as one
-  story that shows its diagram where the wiring is the point and ends on one plot and one
-  animation:
-  - `cartpole_swingup.py` and `cartpole_lqg.py`, kept, each cut to its story's figures;
-  - `racecar_mpc.py`, rewritten: a plan made on the kinematic bicycle drives the dynamic
-    racecar through an inner speed loop (a PI on the speed, the steering to the servo), the
-    cascade drawn. It replaces the dynamic-model MPC with its three spatial fields, which
-    is research material, and the comparison of path-tracking laws, which is too;
-  - `ur5_impedance.py`, the UR5 in 3-D, in place of the two-link arm;
-  - `drone_learns_to_fly.py` in place of the rocket landing, which does not learn its task
-    (below); at 600 000 steps, 40 s, the drone ends within 0.15 m of its hover and every
-    scored run stays within the limits;
-  - `rrt_star_obstacles.py`, kept;
-  - `offroad_car_game.py`: the 3-D car as the game demo, in place of its open-loop run and
-    of the cart-pole game (matplotlib and pygame together are not yet reliable enough for
-    a kept demo).
-
-  Each ran to its end, with its animation on matplotlib in place of MeshCat and the game
-  replaced by a short simulated run.
-
-Seen while drafting, and left as they are:
-
-- `udes_racecar/mpc_racecar_dynamic.py` does not do what its comments say: in its 5 s the
-  car covers 21.7 m of the 36.6 m circuit, not "a little more than one lap", and its centre
-  strays 0.81 m from the line, beyond the 0.6 m lane.
-- `rl/rocket_landing_rl.py` trains 4 million steps in about two minutes and does not learn
-  the landing: over 100 drawn starts, 54 % of the runs stay within the limits and the mean
-  cost is 7.9 × 10⁴ (this container, JAX 0.12).
-- In `racecar_mpc.py` the car laps on the outer half of its lane, not on the line: the cost
-  only keeps it inside the lane. A pull toward the line (the track's distance field) made
-  the plan stall, and a narrower lane too; neither is in the draft.
-- `Comparison.plot_simulated_trajectory` scores an infinite-horizon answer on a default 10 s, with a
-  warning, whatever the horizon of the problem it was compared on (`advanced/02`).
-
-### 4.7 Demos to add later (noted 2026-11-12, none drafted)
-
-The seven of §4.6 are the shortlist. Candidates for two or three more, the maintainer's to
-pick:
-
-- **Two MPCs on the car, each on the model that suits it** (the maintainer's idea),
-  prototyped the same day in `triage/example_minimal/`, both on the 18 m circuit
-  of `racecar_mpc.py`:
-  - `racecar_mppi.py`: the cascade of `racecar_mpc.py` with its planner replaced by MPPI
-    on the kinematic bicycle (2048 sequences per tick, 1 s ahead). It laps in 6.4 s, the
-    car's centre within 0.43 m of the line (0.50 m with the collocation planner), and
-    runs in 27 s.
-  - `racecar_fast_lap.py`: SQP on the dynamic model, asked for 5.5 m/s. The plan brakes
-    to 3.0 m/s into the corners and reaches 4.75 m/s on the straights: a lap in 4.8 s
-    against 6.4 s for the kinematic plan, the centre within 0.58 m of the line of a 0.6 m
-    lane (the plan is given a lane of 0.4 m as its margin).
-
-  The pair tells one story: the planner follows the model, sampling where the model is
-  cheap and the cost rough, gradients where the model is rich and the cost smooth. Open:
-  whether `racecar_mppi.py` replaces `racecar_mpc.py` (same cascade, and it tracks the
-  line better) or stands beside it.
 - **Identification of a car from a driving log, by gradient through the simulator:** the
   differentiable path has no demo on anything larger than a pendulum's gains; the numbers
   to find are the tire parts' (`params["tire"]`).
 - **A rocket landing that works:** the README's front row shows one, and
-  `rl/rocket_landing_rl.py` does not learn it (§4.6); by a larger training budget, or by
+  `rl/rocket_landing_rl.py` did not learn it; by a larger training budget, or by
   trajectory optimization with feedback.
 - **One controller on the kinematic, the dynamic and the 3-D car:** after the ruling on the
   3-D car's rear axle (QUESTIONS.md).
 
-### 4.8 The rule that keeps the set small
+### 4.2 The rule that keeps the set small
 
 - A new demo tells a story none of the others tells.
 - A new plant goes in the catalog, with its own hello-world.
@@ -416,7 +203,7 @@ kinds: **twins** (the same logic written twice), **reporting extras** (animation
 live plots built for old demos), **the large drawing code** (a second plot library, the 3-D
 renderer, the skins), **options nobody passes**, and **leftovers** of removed designs.
 
-## 6. The library by area (`minilink/`, 81 600 lines)
+## 6. The library by area (`minilink/`, 81 600 lines at the 2026-11-12 count)
 
 ### 6.1 Core and compile
 
@@ -509,11 +296,11 @@ question for each is trust and size, not use.
 
 ## 7. Outside the library
 
+The research projects, the old demo folders and the proposed demos are sorted (2026-12-03):
+to the workbench, the teaching repository, `examples/` or deletion.
+
 | Chunk | Size | Recommendation | Pri. | Conf. | Why |
 | --- | --- | --- | --- | --- | --- |
-| Research projects (`triage/projects/`: car trajectory optimization, MPC, path tracking) | 31 files, 7 900 lines of Python in 29 scripts | move to the research repo | 1 | H | More code than all demos together, read-only for agents, and it subclasses catalog classes, so it blocks renames. Pinned to a release in its own repository it stops constraining the library. |
-| The old demo folders (`triage/demos/`, 85 scripts) | 5 800 lines | the maintainer's pass: which stay, which are rewritten, which go, after a snapshot tag | 1 | H | The curated set would replace them. The good ideas are listed in §4.4 and §4.7; your own favourites go to the scratchpad first. |
-| The proposed demos (`triage/example_minimal/`, 16 scripts) | 1 360 lines | keep; becomes `triage/demos/` once you choose | 1 | M | Waits for your selection, and for the choice between the two racecar cascade demos. |
 | Showcase, basics, advanced tutorials | 9 notebooks | keep | 3 | H | Just brought up to date; one per audience. |
 | Core notebooks (`tutorials/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
 | Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
@@ -750,9 +537,9 @@ around them.
 Each step waits for the maintainer's choice of its rows.
 
 1. **Tag a snapshot**, so every later move is reversible.
-2. **The demo pass:** which demos stay (§4), and with them which features.
-3. **Moves that touch no kept code** (priority 1, high confidence): the projects, the
-   experimental package, the old demo folders the pass does not keep.
+2. **The feature pass:** the demos are sorted; which features stay with them.
+3. **Moves that touch no kept code** (priority 1, high confidence): done for the projects, the
+   top-level experimental folder and the old demos; left, the experimental package's rest.
 4. **The small reductions** (priority 1): the path-tracking laws, value iteration on JAX
    under a kept demo.
 5. **The internals that move no public name:** the leftovers (§8.5) and the small exact
@@ -773,10 +560,7 @@ Each step waits for the maintainer's choice of its rows.
 - **Modal analysis:** will a course animate vibration modes?
 - **Path-tracking laws:** all to the research repo, or pure pursuit stays as a teaching law?
 - **Gaussian policies:** deleted, or kept as the notes' stochastic-policy object?
-- **The 3-D car:** stays in the catalog as a marked prototype, or moves with the research?
 - **The reporting extras** (§8.2): which pictures will a course show (the search tree
   growing, the horizon over the car, the live trajectory-optimization plot)?
-- **The demo set** (§4.3, §4.6, §4.7): the open rows of the thirteen, the split between
-  tutorials and demos, and whether `racecar_mppi.py` replaces `racecar_mpc.py`.
 - **The test layers** (§9.2): the four open layers (MS-D2a to MS-D2d) and when each runs
   (MS-D2e).

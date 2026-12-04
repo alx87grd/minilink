@@ -4,7 +4,9 @@ Defects and surprising behaviour a user can hit in the code today, each reproduc
 names the symptom, a minimal reproduction, a workaround, and the workboard row that fixes it
 (or the design question it waits on, in [QUESTIONS.md](QUESTIONS.md)). The fix is planned work
 in [TODO.md](../plans/TODO.md); this list is the index, and an entry leaves it when its fix
-lands. Last checked against the code: 2026-11-18 (NumPy 2.5, JAX 0.12, a cloud machine); the planning entries, 2026-12-02.
+lands. Last checked against the code: 2026-12-04, every entry read in the code and the NumPy-only ones
+reproduced (a cloud machine without JAX or SciPy; the single-shooting entry not re-run); the
+full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 
 ## Composition and control
 

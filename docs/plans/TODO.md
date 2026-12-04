@@ -31,15 +31,14 @@ as the maintainer would and logged in the run's record.
 
 | Step, in plain words | Id | Release | What the ask is |
 | --- | --- | --- | --- |
-| Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which demos and features stay; nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the MPC-tuning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
+| Your pass over the demos and features, then the tests' clean slate | MS-D1 | v0.4 (next) | which features stay (the demos are sorted); nothing is deleted before it. Decided with it: the test layers, the tabular Q-learning demo, the cart-pole RL demo's budget, the supported plants, GMC714's pins (§1.12) |
 | The car models' review: the 3-D car, its presets and looks | K8-0 | v0.4 | the choices the agent took while building, listed in [vehicle-models.md](vehicle-models.md) §8: the presets' names and numbers, the suspension part, the locked axle, no downforce, the read-only projects' one-keyword edits (§2) |
 | The mechanical hierarchy and the car models' base | S32 | v0.4, with your pass, or later | your review: which class is the child of which, the cars' base, the mass matrix's one name, `C(q, v)` or `C(q, dq)`, `actuators=` a count (§2) |
 | The root list regenerated from the kept demos | — | v0.4 (end, with K8-1) | your review of the drafted list (§1.13) |
 | One empty-cache rule for the `compute_*` facades | S65 | v0.4 | `plot_rollout()` with no rollout raises, because `compute_rollout(n_steps)` has no default length; rule it, or drop it (§1.2) |
 | The demo sweep to the flatness rule | D1.3 | standing (§3) | your review of each diff, the showcase notebook first |
 | The planning demos on the solution verbs | D1.4 | standing (§3) | `solution.plot_*` and `problem.compare(...)` in the demos your pass keeps; the Simulator's kept answers |
-| A dead module | D2 | standing (§3), after your pass | remove `planning/spatial/overlays.py` (with A3) |
-| A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `digital_pid_tuning.py`, `native_mpc_tuning.py` and `pid_autotuning_native.py` keep `pe` for the compiled loop (`jax.grad(pe)(start)`); exempt single capitals (`J`, `Q`, `K`; ten other ceilings fall), or keep `pe` in those three (the tutorials and the showcase already write `J`) |
+| A single capital in a demo: a textbook symbol or a knob | — | v0.4 | `test_demo_knobs.py` counts a module-level `J` as a knob, so `examples/pendulum_mpc_autotuning.py` keeps `pe` for the compiled loop; exempt single capitals (`J`, `Q`, `K`), or keep `pe` there (the tutorials and the showcase already write `J`) |
 | The RRT demo's run length | — | v0.4 | `motion_planning/holonomic_robot_rrt_vs_rrt_star.py` (in the teaching repository) computes `episode_length` from the longer plan to score both plans on a problem with no horizon; give the demo's problem a horizon, or a named knob; its table shows the RRT* plan, simulated, missing the goal its nominal trajectory reaches |
 | The compile-time flatten default | — | standing (§3) | after one benchmark: off, on, or always |
 | LQG as a planner | LQGPlanner | v0.5 | `LQGPlanner(problem)` beside `LQRPlanner` |
@@ -232,7 +231,7 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
   - the README's images back to absolute URLs before the merge to `main`: they are relative
     (`./docs/_static/...`) while the README is reworked, so a branch shows its own figures,
     and PyPI shows a relative image broken (the maintainer, 2026-11-21; the README's table and
-    figures re-run with the pendulum's new default, readme-and-showcase-story.md);
+    figures re-run with the pendulum's new default);
   - `alx87grd/jaxnet` moved with it: its `dev` runs on minilink `dev` (two markdown cells of
     `demos/minirig_analysis.ipynb` still name `compute_forced`), its `main` installs minilink
     `main` on the v0.3 names, so jaxnet's `dev` reaches its `main`, pinned on `0.4.0`, in the
@@ -258,22 +257,21 @@ experimental moves of §2, the consolidation picks of §3, the cuts of §6) wait
 Ruled already: the value-iteration animations (`animate_cost_to_go`, `animate_control_law`)
 stay, the maintainer uses them in class.
 
-The inputs of the pass, none of them a decision: [consolidation.md](consolidation.md) (the
-draft demo set, one recommendation per area of the repository, the candidates behind the kept
-surface, the test layers' options). The order and the size orientations are ROADMAP §5.4's.
+The inputs of the pass, none of them a decision, listed in [the plans index](README.md):
+[consolidation.md](consolidation.md) (one recommendation per area of the repository, the
+candidates behind the kept surface, the test layers' options), the four independent reviews of
+the surface, the internals, the API and the tests, and the clean-room review. The order and the size orientations are ROADMAP §5.4's.
 
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
-  (MS-D1) **[maintainer]**: the maintainer sorts `examples/` (the demos and the projects) and
-  the top-level `experimental/` folder (sorted and gone), each item a minilink example of the minimal set, a
-  prototype for the private `workbench` repository, a notebook for `teaching`, or a deletion he
-  decides; the demo set (MS-D4) is his. The core is then cut one decision of his at a time, by
+  (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
+  to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
+  core is then cut one decision of his at a time, by
   what no kept example and no course notebook uses, with the tests still in place; once the
   demos are what he wants, the test infrastructure is rebuilt around the kept library (the
   layers' details, MS-D2a–e, decided then). Agents update the demo checks (the
   flagship list, the allowlists) after each of his changes. Decided with the kept set:
   - a demo of tabular Q-learning on the pendulum grid beside value iteration, converging toward
     the DP cost-to-go (GRO860's RL row) **[ask — student-facing]**;
-  - the MPC hyperparameter-tuning demo (§1.7);
   - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_swing_up_rl.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
@@ -321,7 +319,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
     QUESTIONS.md); and, after the maintainer's pass over the demos, the tire and slip switch
     (three moves, each measured against the regression gates: vehicle-models.md §2) and the
     UdeS Racecar on the 3-D car (§3 there).
-  - **K8-1** the root prelude trimmed to the course set (the course plants, 16, no cap; all 50
+  - **K8-1** the root prelude trimmed to the course set (the course plants, 16, no cap; all 51
     catalog plants are on the root today; ledger line in ROADMAP §2).
   - **K8-2** `minilink.catalog` the one flat index of every supported plant, each passing the
     both-backends contract test, with a docs entry.
@@ -329,7 +327,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
     and demos, their tests and docs entries removed, out of the
     wheel (ruled 2026-11-07, by rule after the maintainer's pass: a plant stays supported if a
     kept demo, a course notebook or the tutorial uses it, the rest move, the list put to him
-    for review; 24 of 50 are used today by their tests alone).
+    for review; 24 of 50 were used by their tests alone at the last count, before the demo sort).
   - **K8-4** twins merged and the helpers nothing kept uses removed, each the maintainer's
     pick at his pass (candidates: `graphical/animation/camera.py`, `ProblemEnv` /
     `to_gymnasium` in `interfaces/gymnasium.py`; the pygame renderer stays, the real-time
@@ -502,8 +500,6 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 **D2 — consolidation picks.** Nothing is removed without the maintainer's pick, and the picks
 wait for his pass over the demos and features (§1.12):
 
-- [ ] Dead module `planning/spatial/overlays.py` (retires with A3) **[ask — importable
-  names]**.
 - [ ] Where a plot function lives (the analysis and control modules, `graphical/`, planning's
   plotting modules, the RL planner): write the placement rule in DESIGN §7 first, then move
   `graphical/port_map.py` next to `control/` if agreed.
@@ -714,7 +710,7 @@ each plan states.
   - [ ] **Pyro parity** (C1) open rows — [pyro-port-remaining.md](pyro-port-remaining.md); then
     the pyro → minilink migration guide in README from the name map there. **[ask]** for the
     README. Re-audit the table against the code first (scan: docs-gov#11). Which pyro demos the
-    courses still need is the maintainer's pick (of pyro's 195 example scripts: 29 done, 47
+    courses still need is the maintainer's pick (of pyro's 195 example scripts: 31 done, 45
     partial, 83 to do, 36 dropped).
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
@@ -791,11 +787,6 @@ terms; the v1.0 rows after two cohorts.
   move when the folder does; the linter, which the repository does not configure and CI does
   not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
   or moved (the row below).
-- [x] **The teaching repository's folders and names** **in review**: applied on `dev-alex` in
-  both repositories, uncommitted ([teaching-reorganization.md](teaching-reorganization.md)):
-  sixteen chapter folders, every file named `<plant>[_<task>]_<method>[_<variant>]`, the
-  teaching `STYLE.md` for the layout, RULES §6 (6.10, 6.16, 6.17) amended for the code both
-  repositories share; every script at most three knobs.
 - [ ] **The teaching repository's switch** (K6) **[maintainer]**, after the fall term, once
   `dev` is merged into `main` and `0.4.0` tagged: every notebook's install cell and
   `requirements.txt` pinned on `0.4.0`, the citing documents updated (the GRO860 notes and

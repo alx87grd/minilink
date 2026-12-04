@@ -41,7 +41,7 @@ Separately, [consolidation.md](consolidation.md) section 8.5 already inventories
 
 **Read in depth (both sides of each claim):** the three transcriptions and `transcription.py`; `optimization/mathematical_program.py` and `optimization/optimizer.py`; the trajectory-optimization planner (lines 150 to 550); `core/compile/plan.py`, `compiler.py`, `evaluators/diagram.py`, `evaluators/discrete.py`; the four animation renderers' primitive code and `primitives.py`; `simulation/solvers/rk4_fixed.py` and `euler_fixed.py`; the chunked builders in `dp_jax.py` and `discretizer.py`; `planning/step_model.py` and `planning/evaluation.py`; the two bicycle files; `planning/plotting.py` and `planning/dynamic_programming/plotting.py`; `core/facades/simulation.py`; `planning/step_problems.py`.
 
-**Rules read:** CONSTITUTION, RULES, surface-review.md, consolidation.md section 8, plotting-simplification.md.
+**Rules read:** CONSTITUTION, RULES, surface-review.md, consolidation.md section 8, DESIGN §7 (the plotting contract).
 
 ## 3. Recommendations, ranked by payoff over risk
 

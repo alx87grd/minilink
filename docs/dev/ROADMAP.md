@@ -247,7 +247,7 @@ whose controller is scored by the one judge, `problem.evaluate` and `problem.com
 model, cost, sets, start law and disturbances for every approach. This is the contribution the
 toolbox can make that the specialised tools do not, and it ranks above new planners:
 - the `problem.compare` path is hardened first (its maturity is TRL 4 in §3, "Planning / evaluation");
-  the README and the showcase notebook show it on one problem ([readme-and-showcase-story.md](../plans/readme-and-showcase-story.md));
+  the README and the showcase notebook show it on one problem;
 - a comparison is fair when it also reports what each approach was given and what it spent:
   the model access (equations, gradients, samples only), the compute time, the samples or
   iterations, and the numbers a user tuned;
@@ -414,7 +414,7 @@ not a budget and not enforced by a check; measured on `dev` as the scoring layer
 | 4 | The seeded stochastic policy | nothing |
 | 5 | The sampled loop: a step diagram, two runners | nothing (the realtime runner on the pure blocks is v0.5) |
 | 6 | One score | nothing (the contract is DESIGN §4 and §6) |
-| 7 | The parametric program; the stochastic program its seed case | the friction-aware MPC example from a port (S76's rest); an MPC hyperparameter-tuning demo, decided with the kept demo set |
+| 7 | The parametric program; the stochastic program its seed case | the friction-aware MPC example from a port (S76's rest); the MPC tuning demo is kept, `examples/pendulum_mpc_autotuning.py` |
 | 8 | The native proof of concept | plans as policies' third change, the compiled faces (phase 7) |
 | 9 | Fields | nothing |
 | 10 | Hardening and the release | the release (phase 6), the pendulum's point-mass default built with its re-pin |

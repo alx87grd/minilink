@@ -8,8 +8,7 @@ term (§3, planned 2026-11-20, not set up).
 **Lane:** maintainer-owned (student-facing paths and public names; AGENTS.md "Ask first").  
 **Where it sits:** the decision "Where the course material and the projects live" (steps K5
 and K6 of [TODO.md](TODO.md), v0.9); the pinned Colab cell waits in step V6. The examples
-tree is decided with the maintainer's pass over the demos
-([consolidation.md](consolidation.md) §4).
+tree is agreed (§4.1) and the demos are sorted into it.
 
 ## 1. The repositories (ruled 2026-11-13)
 
@@ -25,8 +24,8 @@ Dependencies flow one way: the other three depend on `minilink`, never the rever
 research repository exists, the research projects can sit in the private one. Code is
 rewritten on the way up (private → research → `minilink`), not moved.
 
-**The teaching repository's layout** (ruled 2026-12-03,
-[teaching-reorganization.md](teaching-reorganization.md)): one layer of sixteen chapter folders,
+**The teaching repository's layout** (ruled 2026-12-03, applied; the teaching
+repository's `STYLE.md`): one layer of sixteen chapter folders,
 method chapters and domain chapters, listed in its README; its `STYLE.md` says where a file goes
 and how it is named; the code inside each file follows RULES §6, as minilink's demos do. Its own
 CI runs every notebook (`tests/run_notebooks.py`: one job per course on every push, every
@@ -164,7 +163,7 @@ imported the examples tree by path): on 2026-11-20 no teaching notebook imports 
 
 ### 4.1 The target tree (agreed 2026-11-26)
 
-The maintainer's demo pass (consolidation.md §4) leaves a small user-facing set. Public links
+The demo pass left a small user-facing set. Public links
 break at this phase anyway, so the tree is drawn on a clean slate, not around today's paths.
 
 ```
@@ -225,8 +224,8 @@ deeper example is a notebook in the teaching repository (§4.3).
   read in order, opened in Colab. `examples/` is for someone who knows it and wants a result:
   scripts, picked by topic, run locally. `benchmarks/` answers how fast or how accurate
   minilink is; no student opens it.
-- **Position is meaning in `examples/`.** The top level holds the showcase and nothing else;
-  the cap (at most ten scripts) is a one-line test, like the knob allowlist.
+- **Position is meaning in `examples/`.** The top level holds the showcase and nothing else,
+  eleven scripts; a cap on the count would be a one-line test, like the knob allowlist.
 - **`examples/` holds scripts only**, so the rule "no `.ipynb` beside `.py`" holds by
   construction.
 - **`game_mode/` apart** because a game is a different kind of script: interactive, it needs a
@@ -248,38 +247,23 @@ deeper example is a notebook in the teaching repository (§4.3).
 
 ### 4.3 What leaves
 
-**The triage (2026-11-26).** The sort starts from a holding folder: the minimal set, the
-demos, the tutorials and the projects moved under `triage/` with their names
-(`triage/example_minimal/`, `triage/demos/`, `triage/tutorial/`, `triage/projects/`), and
-the target folders sit beside it. Since 2026-12-02 `examples/` holds the kept set and
-`tutorials/` the 18 notebooks; the projects (spatial MPC, path tracking, car trajectory optimization) left for the
-teaching repository and workbench, and the old demos left the same day: to the teaching
-repository as scripts under their topic folder, to the workbench log, or deleted where a
-tutorial runs the same thing. `triage/` is empty and gone, and its last two candidates are ruled (2026-12-03): the MPC
-tuning kept as `examples/pendulum_mpc_autotuning.py`, the nested network-and-MPC loop turned
-into a test. The top-level `experimental/` is sorted and gone (2026-12-03). The checks (the demo runners, the flagship list,
-the import and knob allowlists) read `examples/` and `tutorials/` as they stand.
+The demos are sorted (2026-12-03): `examples/` holds the kept set and `tutorials/` the 18
+notebooks; the projects, the old demos and the top-level `experimental/` went to the teaching
+repository (by topic), to the workbench log, or were deleted where a tutorial runs the same
+thing; C export's demos sit beside it in `minilink/experimental/c_export/`. The checks (the
+demo runners, the flagship list, the import and knob allowlists) read `examples/` and
+`tutorials/`. Left:
 
-- `example_minimal/` and the old demos folded into `examples/` (done 2026-12-02). The scripts that are not
-  in the showcase
-  each went one of three ways: to the teaching repository as a notebook, under its topic
-  folder, when a course or a student uses it; to workbench, unsupported; or deleted. No
-  `demos/` folder remains.
-- `experimental/` sorted and gone (2026-12-03): C export's demos beside it in
-  `minilink/experimental/c_export/`; the engine, the symbolic mechanics, the boat comparison and
-  the MPPI demos to the workbench, the boat and UR5 laws to the teaching repository, the rest
-  deleted.
 - `benchmarks/public_names.py` moves beside the unit test that reads it: it is an inventory,
   not a benchmark.
 
-The move touches the CI workflows, `AGENTS.md`, `tests/README.md`, `benchmarks/README.md`,
-the demo-check manifest and allowlists, and the unit tests that import
-from `benchmarks`, all in one change; nothing in `minilink/` imports from these folders.
+The move touches the unit tests that import from `benchmarks` and `benchmarks/README.md`, in one
+change; nothing in `minilink/` imports from these folders.
 
 ### 4.4 Still open
 
-- Which of the scripts moved to the teaching repository become notebooks (TODO, "The teaching
-  repository's folders and names").
+- Which of the scripts moved to the teaching repository become notebooks (the maintainer's
+  call there).
 - Which 6–8 notebooks remain in `tutorials/`, and whether they stay grouped by layer
   (basics, core, advanced) or become one numbered sequence as drawn.
 
@@ -305,11 +289,9 @@ from `benchmarks`, all in one change; nothing in `minilink/` imports from these 
 
 ## 5. The asks
 
-1. **The split of the demo set** between the showcase, `game_mode/` and the teaching repository,
-   and the notebooks that remain in `tutorials/` (§4.4). The tree itself is agreed (§4.1);
-   `advanced/` is ruled out (2026-11-26).
-2. **`projects/`:** to workbench (consolidation.md §7), as §4.3 draws it.
-3. **The form of the pin** in the teaching repository: `pip install` at the release, with
+1. **The notebooks that remain in `tutorials/`** (§4.4). The tree is agreed (§4.1) and the
+   demos are sorted into it.
+2. **The form of the pin** in the teaching repository: `pip install` at the release, with
    `git clone -b <tag>` kept for a notebook that needs the examples tree (§3.6).
 
 When the maintainer rules, the ruling updates this doc and the steps go to
