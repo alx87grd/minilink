@@ -1,0 +1,52 @@
+today: library 49,086 (R); six areas 38,558; outside 10,528
+today in the wheel (experimental excluded): 48,653
+
+factor at 88 columns, core       1.184 - 1.118
+factor at 88 columns, simulation 1.024 - 1.024
+factor at 88 columns, trajopt    1.318 - 1.318
+factor at 88 columns, planners   1.000 - 1.000
+factor at 88 columns, control    1.000 - 1.000
+factor at 88 columns, graphics   1.499 - 1.499
+
+== hard
+  six areas, as written (round 2, E)            8,664 -   9,714
+  six areas, at 88 columns and styled (E)      10,912 -  12,559
+  outside: catalog plants and skins (A2, kept 4,393 M, trimmed E)    4,150 -  4,250
+  outside: spatial 245, estimation 110, Gym 90, C export 0 (A1, E)     445 -    445
+  outside: package __init__ files (held, R)                            411 -    411
+  outside, all                                  5,006 -   5,106
+  round-3 fixes (E)                               100
+  wiring layer kept as today (R, C1)                0 -   1,389
+  library, as written, wiring rewritten (A)    13,770 -  14,920
+  library, house form, wiring either way (A)   16,018 -  19,154
+  share of today (house form)                     33% -     39%
+
+== middle
+  six areas, as written (round 2, E)           14,285 -  14,845
+  six areas, at 88 columns and styled (E)      17,786 -  19,010
+  outside: catalog plants and skins (A2, kept 6,240 M, trimmed E)    5,800 -  6,000
+  outside: spatial 325, estimation 135 (M), Gym 100, C export 0 (A1)    560 -    560
+  outside: package __init__ files (held, R)                            411 -    411
+  outside, all                                  6,771 -   6,971
+  round-3 fixes (E)                               100
+  wiring layer kept as today (R, C1)                0 -   1,389
+  library, as written, wiring rewritten (A)    21,156 -  21,916
+  library, house form, wiring either way (A)   24,657 -  27,470
+  share of today (house form)                     50% -     56%
+  optional at the middle (E): {'tabular learning, on a yes': 250, 'SAC, if kept': 260}
+
+== light
+  six areas, as written (round 2, E)           29,950 -  30,950
+  six areas, at 88 columns and styled (E)      29,950 -  30,950
+  outside: catalog plants and skins (A2, all kept, trimmed E)        7,600 -  7,900
+  outside: spatial 840, estimation 190, Gym 151 (M), C export 433 (A1)  1,614 -  1,614
+  outside: package __init__ files (held, R)                            411 -    411
+  outside, all                                  9,625 -   9,925
+  round-3 fixes (E)                                 0
+  wiring layer kept as today (R, C1)                0 -       0
+  library, as written, wiring rewritten (A)    39,575 -  40,875
+  library, house form, wiring either way (A)   39,575 -  40,875
+  share of today (house form)                     81% -     83%
+
+round 2 restated by B1 (outside held at 10,528): hard 19,192-20,242; middle 24,813-25,373; light 40,478-41,478
+anchor: integrated package at 88, without activation and graphics: 4,896 (R) for 13,001 of today's (R/E): 38%

@@ -1,0 +1,12 @@
+# Integrated package (cleanroom/integrated/integrated at e57f6316a), check-1's counter, code lines.
+# 'at 88': a scratch copy after 'ruff format --line-length 88' (the library's width).
+area           as_written    at_88
+core                 1413     1922
+simulation            347      491
+judge.py              283      432
+activate.py           224      340
+planning             1342     1538
+optimization          136      231
+control               208      282
+graphics             1082     1708
+whole                5035     6944
