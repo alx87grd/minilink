@@ -1,0 +1,15 @@
+{
+ "rollout wall time [ms], one process": {
+  "pass": null,
+  "cold": 333.6,
+  "warm": 1.6,
+  "Kp = 7.0": 1.6,
+  "Kp = 7.0, again": 1.5,
+  "Kp = 7": 1.4,
+  "Kp = 7, again": 1.6,
+  "Kp = np.float64(7.0)": 1.6,
+  "Kp = np.float64(7.0), again": 1.4,
+  "Kp = np.array([7.0])": 1.4,
+  "Kp = np.array([7.0]), again": 1.4
+ }
+}

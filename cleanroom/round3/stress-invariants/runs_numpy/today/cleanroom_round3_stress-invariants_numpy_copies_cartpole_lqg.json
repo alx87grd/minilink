@@ -1,0 +1,442 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/numpy_copies/cartpole_lqg.py",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 172.32,
+ "stdout": "A =\n [[ 0.     0.     1.     0.   ]\n [ 0.     0.     0.     1.   ]\n [ 0.     0.981  0.     0.   ]\n [ 0.    21.582  0.     0.   ]]\nB =\n [[0. 0. 0. 0. 0. 0.]\n [0. 0. 0. 0. 0. 0.]\n [1. 1. 0. 0. 0. 0.]\n [2. 2. 0. 0. 0. 0.]]\ncontrollability matrix, rank 4 of 4:\n [[ 0.          1.          0.          1.962     ]\n [ 0.          2.          0.         43.16400001]\n [ 1.          0.          1.962       0.        ]\n [ 2.          0.         43.16400001  0.        ]]\nobservability matrix, rank 4 of 4:\n [[  1.           0.           0.           0.        ]\n [  0.           1.           0.           0.        ]\n [  0.           0.           1.           0.        ]\n [  0.           0.           0.           1.        ]\n [  0.           0.           1.           0.        ]\n [  0.           0.           0.           1.        ]\n [  0.           0.981        0.           0.        ]\n [  0.          21.582        0.           0.        ]\n [  0.           0.981        0.           0.        ]\n [  0.          21.58200001   0.           0.        ]\n [  0.           0.           0.           0.981     ]\n [  0.           0.           0.          21.582     ]\n [  0.           0.           0.           0.981     ]\n [  0.           0.           0.          21.58200001]\n [  0.          21.17194201   0.           0.        ]\n [  0.         465.78272413   0.           0.        ]]\nJ over 200 runs: objective 8.852, mean 8.852, std 0.6224, worst 10.32; feasible 100%, reached 100%\n",
+ "numbers": {
+  "TF": [
+   8.0
+  ],
+  "N_TRIALS": [
+   200.0
+  ],
+  "x_up": [
+   0.0,
+   3.141592653589793,
+   0.0,
+   0.0
+  ],
+  "A": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 21.650521590258087
+  },
+  "B": {
+   "shape": [
+    4,
+    6
+   ],
+   "norm": 3.1622776601683795
+  },
+  "ctrb": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 61.18791286718197
+  },
+  "ctrb_rank": [
+   4.0
+  ],
+  "obsv": {
+   "shape": [
+    16,
+    4
+   ],
+   "norm": 468.26784810299876
+  },
+  "obsv_rank": [
+   4.0
+  ],
+  "w": [
+   0.01
+  ],
+  "v": [
+   0.0001
+  ],
+  "B_w": [
+   0.0,
+   0.0,
+   1.0,
+   2.0
+  ],
+  "Q_n": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 0.05000000100000003
+  },
+  "R_n": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 0.0002
+  },
+  "Q": {
+   "shape": [
+    4,
+    4
+   ],
+   "norm": 10.14889156509222
+  },
+  "R": [
+   0.1
+  ],
+  "loop.traj.t": {
+   "shape": [
+    2401
+   ],
+   "norm": 226.34487943058144
+  },
+  "loop.traj.x": {
+   "shape": [
+    8,
+    2401
+   ],
+   "norm": 226.20851235079408
+  },
+  "loop.traj.u": {
+   "shape": [
+    4,
+    2401
+   ],
+   "norm": 153.93804002589974
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     2401,
+     9604.0,
+     -1448.2532283075318
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     7540.839958955336
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     119.82190328078104
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -60.429639956746186
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -1308.3737185916966
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     7495.84702555363
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     139.99858132446462
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -120.78185829656172
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     89.17221089522226
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -74.08432538338037
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -7.127296297599321
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -7.000529128735765
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -9.418031695005478
+    ],
+    [
+     "line",
+     2401,
+     9604.0,
+     -12.51766470683557
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "animate_modal",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.039,
+    "clips": [
+     {
+      "frames": 51,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ]
+     },
+     {
+      "frames": 51,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ]
+     },
+     {
+      "frames": 39,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.3342,
+       1.5
+      ]
+     },
+     {
+      "frames": 39,
+      "first": [
+       -10.0,
+       10.0,
+       -2.4,
+       1.5
+      ],
+      "last": [
+       -10.0,
+       10.0,
+       -2.3342,
+       1.5
+      ]
+     }
+    ]
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.017,
+    "nodes": 7,
+    "edges": 8,
+    "source": "digraph \"StateFeedback @ NoisyCartPole\" {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\tinput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"out_r\"><FONT COLOR=\"#71717a\">r</FONT></TD></TR>\n</TABLE>> shape=none]\n\tcontroller [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>StateFeedback::controller</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_x\" align=\"left\">x</TD>\n<TD PORT=\"out_u\" align=\"right\">u</TD>\n</TR>\n<TR>\n<TD PORT=\"in_r\" align=\"left\">r</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\tplant [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>NoisyCartPole::plant</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n<TR>\n<TD PORT=\"in_d\" align=\"left\">d</TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n\" align=\"left\">n</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\tobserver [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Kalman Filter::observer</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n<TR>\n<TD PORT=\"in_y\" align=\"left\">y</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\tdisturbance [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::disturbance</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\tnoise [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::noise</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\toutput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"in_y\"><FONT COLOR=\"#71717a\">y</FONT></TD></TR>\n</TABLE>> shape=none]\n\tobserver:out_x:e -> controller:in_x:w\n\tinput:out_r:e -> controller:in_r:w\n\tcontroller:out_u:e -> plant:in_u:w\n\tdisturbance:out_y:e -> plant:in_d:w\n\tnoise:out_y:e -> plant:in_n:w\n\tcontroller:out_u:e -> observer:in_u:w\n\tplant:out_y:e -> observer:in_y:w\n\tplant:out_y:e -> output:in_y:w\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.13,
+    "frames": 241,
+    "first": [
+     -10.0,
+     10.0,
+     -0.15,
+     3.8402
+    ],
+    "last": [
+     -10.0,
+     10.0,
+     -0.15,
+     3.9
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.input_coercion",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting",
+  "minilink.simulation.simulator",
+  "minilink.simulation.solver_warnings",
+  "minilink.simulation.solvers",
+  "minilink.simulation.solvers.euler_fixed",
+  "minilink.simulation.solvers.rk4_fixed",
+  "minilink.simulation.solvers.scipy_ivp",
+  "minilink.simulation.solvers.solver",
+  "minilink.simulation.time_grid"
+ ]
+}

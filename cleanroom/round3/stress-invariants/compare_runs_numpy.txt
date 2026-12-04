@@ -1,0 +1,13 @@
+today      cleanroom_round3_stress-invariants_numpy_copies_cartpole_lqg           ok  identical   15  within   4  differs   0  worst rel 2.79e-10 obsv
+today      cleanroom_round3_stress-invariants_numpy_copies_cartpole_lqr           ok  identical   24  within   8  differs   5  worst rel 2.35e-02 reference.u
+today      cleanroom_round3_stress-invariants_numpy_copies_cartpole_swingup_trajopt ok  identical    8  within   0  differs   4  worst rel 2.35e-02 plan.u
+today      cleanroom_round3_stress-invariants_numpy_copies_game_cartpole          ok  identical    5  within   1  differs   0  worst rel 9.28e-16 traj.x
+today      cleanroom_round3_stress-invariants_numpy_copies_pendulum_mpc_autotuning failed
+today      cleanroom_round3_stress-invariants_numpy_copies_racecar_dynamic_mpc    ok  identical   16  within   0  differs   4  worst rel 4.73e-02 closed_loop.traj.x
+today      cleanroom_round3_stress-invariants_numpy_copies_racecar_lqr_to_mpc     failed
+integrated cleanroom_round3_stress-invariants_numpy_copies_cartpole_lqg           ok  identical   15  within   4  differs   0  worst rel 2.79e-10 obsv
+integrated cleanroom_round3_stress-invariants_numpy_copies_cartpole_lqr           ok  identical   24  within   8  differs   5  worst rel 4.20e-01 replay.traj.x
+integrated cleanroom_round3_stress-invariants_numpy_copies_cartpole_swingup_trajopt ok  identical    8  within   0  differs   4  worst rel 5.02e-04 open_loop.traj.x
+integrated cleanroom_round3_stress-invariants_numpy_copies_game_cartpole          ok  identical    5  within   1  differs   0  worst rel 2.15e-15 traj.x
+integrated cleanroom_round3_stress-invariants_numpy_copies_pendulum_mpc_autotuning failed
+integrated cleanroom_round3_stress-invariants_numpy_copies_racecar_dynamic_mpc    ok  identical   16  within   0  differs   4  worst rel 1.12e-01 traj_plant.u

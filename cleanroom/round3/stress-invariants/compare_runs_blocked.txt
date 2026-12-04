@@ -1,0 +1,68 @@
+today      examples_cartpole_lqg                                                  failed
+today      examples_cartpole_swingup_trajopt                                      failed
+today      examples_drone_learns_to_fly_with_PPO                                  failed
+today      examples_game_mode_game_cartpole                                       failed
+today      examples_game_mode_game_offroad                                        ok  identical    5  within   0  differs   1  worst rel 3.37e+00 car.traj.x
+today      examples_game_mode_game_udes_racecar                                   ok  identical    3  within   0  differs   0  worst rel 0.00e+00 
+today      examples_game_mode_game_ur5_setpoint                                   ok  identical    5  within   0  differs   1  worst rel 0.00e+00 
+today      examples_pendulum_classical_control                                    ok  identical   11  within   5  differs   0  worst rel 1.12e+00 gm
+today      examples_pendulum_compare_planner                                      ok  identical    3  within   0  differs   0  worst rel 0.00e+00 
+today      examples_pendulum_mpc_autotuning                                       failed
+today      examples_pendulum_pid_autotuning                                       failed
+today      examples_pendulum_value_iteration                                      ok  identical    8  within   0  differs   0  worst rel 0.00e+00 
+today      examples_racecar_dynamic_mpc                                           failed
+today      examples_racecar_kinematic_mppi                                        failed
+today      examples_robot_arm_impedance                                           ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_classical_control_transfer_function_analysis                  ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_dynamic_programming_double_integrator_minimum_time_value_iteration ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_dynamic_programming_double_integrator_policy_evaluation       ok  identical   12  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_dynamic_programming_grid_world_value_iteration                ok  identical   21  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_dynamic_programming_pendulum_cost_to_go_approximation         ok  identical   11  within   4  differs   0  worst rel 2.43e-13 S
+today      teaching_dynamic_programming_pendulum_value_iteration                  ok  identical    6  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_dynamic_programming_pendulum_value_iteration_vs_lqr           ok  identical   20  within   2  differs   0  worst rel 1.00e-10 cl_lqr.traj.x
+today      teaching_dynamics_ode_simulation                                       ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_mpc_racecar_lqr_to_mpc                                        failed
+today      teaching_optimization_line_sgd                                         ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_reinforcement_learning_drone_ppo                              failed
+today      teaching_reinforcement_learning_gymnasium_interface                    failed
+today      teaching_reinforcement_learning_particle_gymnasium_environment         failed
+today      teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo failed
+today      teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo_sb3 failed
+today      teaching_state_space_control_cartpole_dynamic_controller               ok  identical    5  within   1  differs   0  worst rel 7.88e-07 cl_sys.traj.x
+today      teaching_state_space_control_cartpole_lqr                              failed
+today      teaching_state_space_control_cartpole_static_controller                ok  identical    6  within   0  differs   0  worst rel 0.00e+00 
+today      teaching_state_space_control_numpy_linear_systems                      ok  identical   36  within   0  differs   0  worst rel 0.00e+00 
+integrated examples_cartpole_lqg                                                  failed
+integrated examples_cartpole_swingup_trajopt                                      failed
+integrated examples_drone_learns_to_fly_with_PPO                                  failed
+integrated examples_game_mode_game_cartpole                                       failed
+integrated examples_game_mode_game_offroad                                        ok  identical    5  within   1  differs   0  worst rel 4.10e-17 car.traj.x
+integrated examples_game_mode_game_udes_racecar                                   ok  identical    3  within   0  differs   0  worst rel 0.00e+00 
+integrated examples_game_mode_game_ur5_setpoint                                   ok  identical    5  within   1  differs   0  worst rel 1.22e-14 traj.x
+integrated examples_pendulum_classical_control                                    ok  identical   15  within   1  differs   0  worst rel 4.04e-11 closed_loop.traj.x
+integrated examples_pendulum_compare_planner                                      ok  identical    3  within   0  differs   0  worst rel 0.00e+00 
+integrated examples_pendulum_mpc_autotuning                                       failed
+integrated examples_pendulum_pid_autotuning                                       failed
+integrated examples_pendulum_value_iteration                                      ok  identical    8  within   0  differs   0  worst rel 0.00e+00 
+integrated examples_racecar_dynamic_mpc                                           failed
+integrated examples_racecar_kinematic_mppi                                        failed
+integrated examples_robot_arm_impedance                                           ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_classical_control_transfer_function_analysis                  ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_dynamic_programming_double_integrator_minimum_time_value_iteration ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_dynamic_programming_double_integrator_policy_evaluation       ok  identical   12  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_dynamic_programming_grid_world_value_iteration                ok  identical   21  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_dynamic_programming_pendulum_cost_to_go_approximation         ok  identical   11  within   4  differs   0  worst rel 2.43e-13 S
+integrated teaching_dynamic_programming_pendulum_value_iteration                  ok  identical    6  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_dynamic_programming_pendulum_value_iteration_vs_lqr           ok  identical   20  within   2  differs   0  worst rel 1.00e-10 cl_lqr.traj.x
+integrated teaching_dynamics_ode_simulation                                       ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_mpc_racecar_lqr_to_mpc                                        failed
+integrated teaching_optimization_line_sgd                                         ok  identical   13  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_reinforcement_learning_drone_ppo                              failed
+integrated teaching_reinforcement_learning_gymnasium_interface                    failed
+integrated teaching_reinforcement_learning_particle_gymnasium_environment         failed
+integrated teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo failed
+integrated teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo_sb3 failed
+integrated teaching_state_space_control_cartpole_dynamic_controller               ok  identical    6  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_state_space_control_cartpole_lqr                              failed
+integrated teaching_state_space_control_cartpole_static_controller                ok  identical    6  within   0  differs   0  worst rel 0.00e+00 
+integrated teaching_state_space_control_numpy_linear_systems                      ok  identical   36  within   0  differs   0  worst rel 0.00e+00 

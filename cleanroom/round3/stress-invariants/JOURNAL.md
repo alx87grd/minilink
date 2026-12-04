@@ -25,8 +25,29 @@ Worktree: /home/user/cleanroom-wt/r3-stress-invariants (detached, on claude/clea
   (mostly API removed by pick or round-1 names); compile_forms shows the retraces too.
 - Today's shared-parameter tests (92): 68 fail on the prototype; classified in the report.
 
+- JAX-blocked sweep (blocked_finder: JAX absent; the brief's sys.modules["jax"] = None form trips
+  SciPy's array-API helpers, runs_blocked_none/ keeps that first attempt): 19 ok on both sides,
+  the same 19; the 15 others ask for JAX (12) or miss stable_baselines3/torch/an exercise (3).
+  compare_blocked.py: integrated JAX-absent numbers all identical or within 4e-11 of its JAX
+  runs; today's live off-road car differs (rel 3.4, the machine-calibrated step).
+- Final runs: invariants today 20/20, integrated 16/20 (1d, 2d, 3c, 4c'); defects today 7/13
+  (fails the 6 ruled-out), integrated 8/13 (5.1.11, core 3d compiled, last_debug, RRT non-box U,
+  finite-horizon cost_to_go(t) reads stage 0; the law itself is right, probe_finite_horizon_law.py).
+- time_retrace.py: prototype recompiles on each new Kp number type, 220-320 ms; today 0.
+
+- NumPy copies (numpy_copies/, sweep_numpy.*.log, compare_runs_numpy.txt): 5 of 7 run on both;
+  mpc_autotuning fails on both (today: adam refuses a constrained program; prototype: native
+  descent imports jax); racecar_lqr_to_mpc fails at MPPI today, times out (1,500 s) on the
+  prototype.
+- Report returned to the orchestrator (the harness saves it as report.md).
+
 ## Next
-- JAX-blocked sweep of the 34 examples and course notebooks, both sides (sweep_blocked.sh).
-- Final reruns of test_invariants and test_defects (1a lqr, 1d, compiled discretize); report.
+- Nothing: stage done.
 
 ## Decisions taken during the run
+- JAX blocked two ways: the brief's sys.modules["jax"] = None (blocked/, used for the invariant
+  tests) and an import-path blocker (blocked_finder/, used for the sweeps), because SciPy's
+  array-API helpers fail on the None entry.
+- A check whose ruled-out pick is today is due to fail on today; the tables mark each.
+- Round 2's scripts that stop on a name the pick removes were not adapted; their properties
+  are tested directly.
