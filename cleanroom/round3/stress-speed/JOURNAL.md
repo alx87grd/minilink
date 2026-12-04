@@ -28,6 +28,20 @@
   two adapted cases are rerun after the sweep with the function fixed (walls_adapted.tsv); the
   running script is not edited (bash reads it as it goes).
 
+- Causes traced (profiles/, one run a side on cores 2,3, beside the wall sweep):
+  - drone PPO: the judge's per-trial trajectories (problem.compare) compile one XLA rollout per
+    trial, 380 compiles, 108 s; the jit key holds id(rate), a closure made fresh at every run.
+  - pendulum_compare_planner: the integrated VI law (value_iteration.py:459, np.asarray in ctl)
+    does not trace, so compare runs every law on NumPy: 1,020 Python-loop rollouts, 107 s
+    against today's batched JAX 15 s (probe_compare_trace.py).
+  - cartpole_lqr: lqr_trajectory's 102 derivatives each compile the loop afresh and pay an XLA
+    compile (0.29 s each, 30 s) against today's 0.05 s each (4.7 s).
+  - UR5 game, faster: today's live calibration compiles an unrolled step, 48 s of XLA compile;
+    the prototype's scan 8 s.
+  - games: today's live loop sleeps out each frame even with no renderer; the prototype sleeps
+    only with a scene, so the headless walls are not comparable.
+- Hot benches started on cores 2,3 (run_hot.sh), JAX then JAX absent.
+
 ## Next
 - Hot-path micro benchmarks (bench_hot.py): warm (median of N in one process) and cold (first
   call, median over fresh processes), NumPy and JAX, JAX absent.

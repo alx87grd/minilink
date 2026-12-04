@@ -21,7 +21,7 @@ TSV=$SCRATCH/${TSV:-walls.tsv}  # one line per run, copied beside this script wh
 EXTRA=""; [ -n "$BLOCK" ] && EXTRA=$PWD/$D1/$BLOCK:
 export MINILINK_HEADLESS=1 MPLBACKEND=Agg SDL_VIDEODRIVER=dummy PYTHONPATH=$EXTRA$PWD
 one() {  # one <case> <side> <rep>
-  case=$1; side=$2; rep=$3; src=$case
+  local case=$1 side=$2 rep=$3 src=$1
   if [[ $case == adapted:* ]]; then case=${case#adapted:}; src=$case
     [ $side = integrated ] && src=$C3/adapted/$(basename $case); fi
   [[ $src == teaching/* ]] && src=$EXPORTS/$case
