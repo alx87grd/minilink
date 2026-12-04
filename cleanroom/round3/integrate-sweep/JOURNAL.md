@@ -83,12 +83,15 @@ Started from e8b5b3b71 (stage C2's last commit).
 - Door loop (jaxnet getting_started, scratchpad door.py): on the prototype the loop's run holds one
   sample; the controller's force reaches the net (5,000 N). Why the run stops at its start is not
   traced (a second diagnostic run timed out).
-- jaxnet pytest integrated rerun on the final code (two workers), the first run kept as
-  integrated_first.*.
+- jaxnet pytest integrated rerun on the final code (two workers, 956 s), the first run kept as
+  integrated_first.*: 137 of 146 pass. Failing: rollout keyword-only (4: test_flying,
+  minirig_design x3), port= gone (minirig_analysis x2), kind= (test_solvers), femnet_tow's drift
+  (the flattening defect), the door loop (not traced). trawl_analysis and trawl_game now pass.
+- BORROWED.md §8: what stays borrowed, the defects not fixed, the picks the sweep counts against.
 
 ## Next
 
-- jaxnet pytest integrated (final code): read the count; BORROWED.md; report.
+- Report, returned to the orchestrator.
 
 ## Decisions taken during the run
 

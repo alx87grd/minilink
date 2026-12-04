@@ -208,6 +208,11 @@ Each a defect the sweep found, fixed in the prototype (not a change of pick):
 - The judge's rows for a set with no bounding box.
 - A sampled loop's plant step comes from the integrated blocks' own time constants, not the loop's
   (a stateless block's default 1 ms made tutorial `basics/03` take 40,001 samples for 401).
+- `compute_rollout(u=)` takes a sequence as `(m, N)`, the layout of `traj.u`, as today; the
+  prototype read it as `(N, m)`, and under JAX the out-of-range row was clamped silently.
+- A sampled view of a leaf block reads the block's own attributes.
+- `reconstruct_internal_signals` and `record="all"` name a nested box's own outputs (`rig:y`).
+- `plot_pzmap` takes `minimal=` and `radius=`.
 
 ### 6.2 Still today's
 
@@ -262,3 +267,42 @@ Each a defect the sweep found, fixed in the prototype (not a change of pick):
   fallback (defect 11), the z-domain carried once (control 2), the sensitivity functions as four
   names on one computation (control 9): today's run, on C1's patched derivatives.
 
+
+## 8. After stage C3: what is still borrowed, and why
+
+In one list, for the agents after C3 (each row above gives the detail):
+
+| Still today's | Why | Section |
+| --- | --- | --- |
+| The wiring layer (1,689 code lines) | No round-1 prototype carries the surface round 2 restores; the largest debt of the list | §4 |
+| The port model, the mechanical base, the mathematical objects, `params.py`, the blocks, the catalog | Kept by the picks | §3 |
+| The planner base, the problems and step problems, the MPC block, RRT\*, RL, the analysis verbs, control's design verbs, estimation, interfaces | Kept by the picks, or a merge not built (the step problem, one Gaussian) | §5 |
+| The primitives and the skins (converted at draw time by `bridge.py`), the overlay classes, the pipelined window, the meshes, today's figure description for 15 plot modules, the Plotly paths, the live plot | Graphics: the skins are mapped (stage A2), not rewritten; the three-layer line description and the live plot are not built | §6.2 |
+
+**Defects found by the sweep and not fixed** (each a defect of the prototype, not a pick):
+- `discretize(diagram)` gives every block of the diagram the view's clock, and a clocked block that
+  does not tick is integrated alone over the period with its input held at the period's start. The
+  couplings inside the diagram are held, not integrated. jaxnet's `femnet_tow` (a boat, a cable and
+  a trawl, discretized at 0.1 s with 100 RK4 substeps) drifts 0.073 m/s off its steady tow in 1 s
+  (its test asks 1e-3) and its cable pull is off by up to 2.1e6 N. The fix: a sampled view of a
+  continuous box flattens to flowing leaves integrated jointly, with the view's substeps.
+- jaxnet `getting_started`'s door loop (a clocked net and a static law in a `SampledDiagramSystem`)
+  runs to one sample on the prototype; the cause is not traced.
+- The judge's trajectory holds the plant's input at the last sample instead of reading it at the
+  final state (workbench `evaluate`: 5.4 at one sample).
+
+**Picks the sweep counts against** (each with its alternative):
+- The held command not in the loop's state (C1): drawing a sampled MPC loop re-solves the MPC at
+  every frame. workbench `simulate` does not finish in 2,400 s (today 538 s); `racecar_mu_mpc`
+  699 s against 120 s; GRO501 `racecar_lqr_to_mpc` 305 s against 54 s (single runs, two jobs in
+  parallel). Alternatives: (a) record the clocked outputs in the trajectory and draw from them;
+  (b) keep the hold in the state, as today.
+- `Compiled.rollout` keyword-only (round 2 core): tutorials `core/06`, `advanced/05`, jaxnet
+  `test_flying` and `minirig_design` (4 tests) call it positionally. Alternative: keep the positional
+  form `rollout(x0, u, params, ...)`.
+- `SampledSystem(kind=)` goes (round 2 core 3a): tutorial `advanced/01`, jaxnet `test_solvers`.
+- `compute_trajectory(port=)` goes (the integrated simulator): jaxnet `minirig_analysis` (2 tests) steps
+  one named input. Alternative: keep `port=`.
+- `mpc % dt` as a view that hides the clocked diagram's own attributes: workbench
+  `dynamic_supervisor.ipynb` reads `driver.subsystems["mpc"].pv`. Alternative: a diagram on a clock
+  stays the diagram (today's `%` on a step diagram).
