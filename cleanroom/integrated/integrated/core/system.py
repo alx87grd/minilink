@@ -245,9 +245,7 @@ class System(SystemPlotting, SystemAnimation):
         traj = simulate(self, tf, u, port=port, t0=t0, n_samples=n_samples, dt=dt,
                         solver=solver, x0=x0, backend=backend, verbose=verbose, record=record)
         if show:
-            from minilink.graphical.signals import plot_time_signals
-
-            plot_time_signals(self, traj)
+            self.plot_trajectory(traj)
         self.traj = traj
         return traj
 
@@ -392,9 +390,7 @@ class StepSystem(StepPlotting, System):
         self.traj = clocked_run(self, tf, u, x0=x0, t0=t0, dt=dt, solver=solver,
                                 backend=backend, record=record)
         if show:
-            from minilink.graphical.signals import plot_time_signals
-
-            plot_time_signals(self, self.traj)
+            self.plot_trajectory(self.traj)
         return self.traj
 
     def linearize(self, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto",

@@ -172,16 +172,29 @@ def build_evaluator(sys, backend):
 
 
 def open_scene(sys, renderer, x, u, t, is_3d):
-    """The animator and its live scene, or ``(None, None)`` with no renderer."""
+    """The live view, drawn at each frame, or ``(None, None)`` with no renderer."""
     if renderer is None:
         return None, None
     # Lazy import: the graphics load on first use, not with the simulation
-    from minilink.graphical.animation.animator import Animator, make_renderer
+    from integrated.graphics.animation import live_view
 
-    animator = Animator(sys)
-    scene = make_renderer(renderer, animator)
-    animator.open_live_scene(scene, x, u, t, is_3d=is_3d)
-    return animator, scene
+    scene = LiveScene(sys, live_view(sys, x, u, t, renderer=renderer, title=sys.name))
+    return scene, scene
+
+
+class LiveScene:
+    """The live view under the two calls the session makes: a frame drawn, the view closed."""
+
+    def __init__(self, sys, view):
+        self.sys, self.view = sys, view
+
+    def update_live_frame(self, scene, x, u, t):
+        from integrated.graphics.scene import instant_of
+
+        return self.view.live(instant_of(self.sys, x, u, t))
+
+    def close_scene(self):
+        self.view.close()
 
 
 def print_session(sim, S, h):

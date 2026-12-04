@@ -1,0 +1,1 @@
+examples_pendulum_classical_control: today ok (5.82 s), integrated ok (3.2 s); printed 44 vs 42 numbers; today's compile used: []; 12 identical, 4 within 1e-06, 0 differ, 0 shape; only today 0, only integrated 0; worst gm (1.12); pictures: plots 22/24 of today's items (22 drawn); calls 5/5 matched (5 made)

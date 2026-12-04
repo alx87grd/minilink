@@ -91,6 +91,7 @@ def install():
     for (module, name), (integrated_module, integrated_name) in NAMES.items():
         swap(getattr(importlib.import_module(module), name),
              getattr(importlib.import_module(integrated_module), integrated_name))
+    install_graphics()
 
 
 def swap(today, replacement):
@@ -101,6 +102,38 @@ def swap(today, replacement):
         for attribute, value in list(vars(module).items()):
             if value is today:
                 setattr(module, attribute, replacement)
+
+
+# Stage C3: (today's owner module, class or None, name) -> the integrated verb in graphics/verbs.py
+GRAPHICS = {
+    ("minilink.core.facades.plotting", "SystemPlotting", "plot_trajectory"): "plot_trajectory",
+    ("minilink.core.facades.plotting", "SystemPlotting", "plot_diagram"): "plot_diagram",
+    ("minilink.core.facades.plotting", "DynamicPlotting", "plot_phase_plane"): "plot_phase_plane",
+    ("minilink.core.facades.plotting", "LinearPlotting", "plot_bode"): "plot_bode",
+    ("minilink.core.facades.plotting", "LinearPlotting", "plot_pzmap"): "plot_pzmap",
+    ("minilink.core.facades.plotting", "LinearPlotting", "plot_root_locus"): "plot_root_locus",
+    ("minilink.core.facades.plotting", "LinearPlotting", "plot_step_response"): "plot_step_response",
+    ("minilink.core.facades.animation", "SystemAnimation", "animate"): "animate",
+    ("minilink.core.facades.animation", "SystemAnimation", "render"): "render",
+    ("minilink.core.facades.animation", "DynamicAnimation", "animate_modal"): "animate_modal",
+    ("minilink.planning.dynamic_programming.plotting", None, "plot_cost_to_go"): "plot_grid_cost_to_go",
+    ("minilink.planning.dynamic_programming.plotting", None, "plot_control_law"): "plot_grid_control_law",
+}
+
+
+def install_graphics():
+    """The drawing verbs of the integrated graphics put where today's are; today's kept for the borrowed renderers."""
+    from integrated.graphics import verbs
+
+    for (module_name, owner_name, name), verb in GRAPHICS.items():
+        owner = importlib.import_module(module_name)
+        if owner_name is not None:
+            owner = getattr(owner, owner_name)
+        verbs.TODAY[verb] = getattr(owner, name)
+        method = getattr(verbs, verb)
+        setattr(owner, name, method)
+        if owner_name is None:
+            swap(verbs.TODAY[verb], method)
 
 
 class AliasFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
