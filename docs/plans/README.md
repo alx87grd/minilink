@@ -20,7 +20,7 @@ maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO or the plan d
 in the same change; the commit message carries its why. It then leaves QUESTIONS.md.
 
 Pyro parity rows stay in [pyro-port-remaining.md](pyro-port-remaining.md)
-(v0.5; open rows plus the name map). Landed contracts move into
+(v0.5; the missing pieces, the name map and the examples). Landed contracts move into
 [DESIGN.md](../dev/DESIGN.md) and the plan doc is deleted; one-line ideas go
 to a Later bullet in [TODO.md](TODO.md) first — open a plan doc only when the
 design needs a writeup.
@@ -49,7 +49,7 @@ workboard id: a plan's own steps (`NS-1`, `CBF-2`, `RS-3`). Workboard ids (`A5`,
 | [native-optimizers.md](native-optimizers.md) | Native solvers as pure laws, the solve as a rollout, traced solves, implicit differentiation, least squares, constraints, convergence as stability; the stochastic program (§7); steps NS-2's rest to NS-7 | v0.5 (TODO §4) |
 | [estimation-and-state-feedback.md](estimation-and-state-feedback.md) | State feedback and estimation as duals: `LQGPlanner` (§5), the later estimators and their slots (§3, §6) | v0.5; v0.9 |
 | [geometry-module.md](geometry-module.md) | Workspace geometry in `core/geometry/`: the track, the scene, `mount`, the spatial fields, a catalog of courses; `planning.spatial` retires | v0.5 (A3) |
-| [pyro-port-remaining.md](pyro-port-remaining.md) | Pyro parity: the open rows and the name map, the source of the migration guide | v0.5 (C1) |
+| [pyro-port-remaining.md](pyro-port-remaining.md) | Pyro parity, audited 2026-12-04: what minilink lacks (§1), every pyro library symbol with its minilink name (the migration guide's name map), every pyro example with its equivalent or what it needs | v0.5 (C1); the maintainer's pick of what to port |
 | [repository-structure.md](repository-structure.md) | The repositories around minilink (the teaching one, the private ones) and what is left of the move; how each follows minilink (`main` on a release, `dev` on minilink `dev`, the log pinned by commit) and how a fix reaches a course during a term; the target tree of `tutorials/`, `examples/` and `benchmarks/` (agreed 2026-11-26) and its open points | v0.9 (K5, K6); the examples tree with the demo pass |
 | [cbf-safety-filter.md](cbf-safety-filter.md) | Control barrier functions: SDF interpolation, DCBF with slacks, HOCBF, the safety-filter block; the barrier a `Field` | unscheduled (TODO §6) |
 | [rl-reward-scaling.md](rl-reward-scaling.md) | Automatic reward scaling for the RL planner (RS-1–RS-4) | unscheduled (TODO §6) |

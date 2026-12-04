@@ -707,11 +707,13 @@ each plan states.
   export to a numeric plant (`export.py`) carry over; its own frame model and DH chain
   (`model.py`) give way to the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
-  - [ ] **Pyro parity** (C1) open rows — [pyro-port-remaining.md](pyro-port-remaining.md); then
-    the pyro → minilink migration guide in README from the name map there. **[ask]** for the
-    README. Re-audit the table against the code first (scan: docs-gov#11). Which pyro demos the
-    courses still need is the maintainer's pick (of pyro's 195 example scripts: 31 done, 45
-    partial, 83 to do, 36 dropped).
+  - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
+    2026-12-04: of pyro's 123 library symbols, 100 done, 2 partial, 10 missing, 11 dropped; of
+    its 198 examples, 54 done, 101 ready (every piece exists, porting is writing the script),
+    12 blocked on a missing piece, 31 dropped. **[ask]** which missing pieces (its §1) and which
+    ready examples are ported; the polynomial trajectory generation is picked (S77). Then the
+    pyro → minilink migration guide in README from the doc's library table. **[ask]** for the
+    README.
   - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-04 (option A): one function
     in `planning/trajectory_generation.py`, `polynomial_trajectory(start, end, tf, *, order,
     minimize, waypoints=None, t_waypoints=None)`, every axis a row, returning a `Trajectory`

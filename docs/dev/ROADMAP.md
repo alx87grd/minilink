@@ -90,7 +90,7 @@ Step ids (`S32`, `P4`, `A3`, …) are the rows of
 | Identification | planned | 1 | No library module (the `identification/` stub deleted; its home `minilink.learning` when C4 lands); the teaching repository's `identification/pendulum_identification.py` fits plant parameters by `Optimizer` (L-BFGS) on the equation error. | The program export with a data cost (C4, v0.5). |
 | C export (`experimental/c_export/`) | research | 1 | JAX→C transpiler; its two demos beside it; flagship smoke in the JAX regression job. | Keep isolated; repo-only. |
 | External multibody leaf (MJX) | research | 0 | Not started. | Spike later. |
-| Pyro 2.0 overall | v0.5 (C1) | 3 | Catalog + core + search/DP/trajopt done; many demos unported. | Remaining rows in [pyro-port-remaining.md](../plans/pyro-port-remaining.md). |
+| Pyro 2.0 overall | v0.5 (C1) | 3 | 100 of pyro's 123 library symbols have an equivalent, 54 of its 198 examples; 101 more examples need only a script (audit 2026-12-04). | The maintainer's pick of what to port ([pyro-port-remaining.md](../plans/pyro-port-remaining.md) §1); S77 picked. |
 
 ## 4. Course objectives
 
