@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 18.1,
- "stdout": "PlanningSolution, family=riccati, success=yes\n  controller: TrajectoryFeedback (u = pi(x), feedback)\n  trajectory: none (a feedback law: the views simulate the controller)\n  cost_to_go: yes\n  record: LQR (horizon 4 s): closed loop stable, poles [-2.565+0.652j -2.565-0.652j], 0.991 s\nJ = 2.262, raw cost = 2.262, feasibility margin = inf\n============================================================\nComparison, InvertedPendulum, horizon=4\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR \u2502 -                    \u2502 2.262  reached  ok\nPD  \u2502 -                    \u2502 6.977  reached  ok\n============================================================\n",
+ "wall_s": 27.62,
+ "stdout": "PlanningSolution, family=riccati, success=yes\n  controller: TrajectoryFeedback (u = pi(x), feedback)\n  trajectory: none (a feedback law: the views simulate the controller)\n  cost_to_go: yes\n  record: LQR (horizon 4 s): closed loop stable, poles [-2.565+0.652j -2.565-0.652j], 1.552 s\nJ = 2.262, raw cost = 2.262, feasibility margin = inf\n============================================================\nComparison, InvertedPendulum, horizon=4\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR \u2502 -                    \u2502 2.262  reached  ok\nPD  \u2502 -                    \u2502 6.977  reached  ok\n============================================================\n",
  "numbers": {
   "x_up": [
    3.141592653589793,
@@ -204,7 +204,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.01,
+    "s": 0.025,
     "frames": 26,
     "first": [
      -0.2278,

@@ -56,13 +56,21 @@ Started from e8b5b3b71 (stage C2's last commit).
   (pendulum_classical_control, cartpole_lqg, robot_arm_impedance, the four games) are rerun at the end.
 - Supervisor simulate, integrated: timeout at 2,400 s (today 538 s). The simulation part is a few
   minutes; the drawing re-solves the MPC at each frame (py-spy above).
-- Final integrated sweep (cases_final.txt, JOBS=1) running; jaxnet pytest today (JOBS=1) running.
+- Final integrated sweep (cases_final.txt, JOBS=1): done 06:50. jaxnet pytest today: 146 passed,
+  1,703 s on one worker.
+- Fixed after it (pytest integrated running; its worker had imported the modules, no subprocess):
+  a sampled loop's plant step from the flowing blocks' time constants (basics/03 took 40,001
+  samples for 401); the Optimizer's functions bound from the lifted program (core/07 still failed);
+  a SampledSystem view of a leaf block reads the block's attributes (`driver.subsystems["mpc"].pv`
+  in workbench dynamic_supervisor.ipynb).
+- Rerun list cases_rerun_integrated.txt running (racecar_mu_mpc last, on the final code).
+- No more code edits: a last full pass of cases_final.txt on the final code (JOBS=2 once pytest
+  ends), then compare.
 
 ## Next
 
-- Wait for the final integrated sweep and jaxnet pytest today; rerun the seven early cases and
-  racecar_mu_mpc integrated; jaxnet pytest integrated; compare_runs (both modes); final_table.py
-  with causes for every moved row; BORROWED.md; report.
+- Last full pass of cases_final.txt (integrated) after pytest integrated ends; compare_runs;
+  final_table.py with causes for every moved row; BORROWED.md; report.
 
 ## Decisions taken during the run
 

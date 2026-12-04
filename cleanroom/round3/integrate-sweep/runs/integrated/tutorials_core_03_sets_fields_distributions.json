@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 0.1,
+ "wall_s": 0.15,
  "stdout": "BoxSet, dim=2, [-3.142, -4.   ] <= z <= [3.142, 4.   ]\nBallSet, dim=2, ||z - [3.142, 0.   ]|| <= 0.2\nGaussian, dim=2, mean=[0., 0.], std=[0.1, 0.5]\n",
  "numbers": {
   "z_out": [

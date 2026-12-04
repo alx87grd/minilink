@@ -72,7 +72,7 @@ class Optimizer:
         self.options = {} if options is None else dict(options)
         self.n_iterations = 100 if n_iterations is None else int(n_iterations)
         self.method_numbers = method_numbers
-        self.functions = functions_of(program)
+        self.functions = functions_of(self.program)
 
     def solve(self, *, params=None, z0=None, callback=None, verbose=False):
         """``z* = argmin J(z; p)`` from ``z0``; ``callback(z)`` after each iteration of an external solver."""

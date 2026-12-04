@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 0.68,
+ "wall_s": 1.14,
  "stdout": "",
  "numbers": {
   "plant.traj.t": {

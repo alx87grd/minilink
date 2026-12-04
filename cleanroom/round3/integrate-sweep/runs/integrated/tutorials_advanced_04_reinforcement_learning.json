@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 33.76,
- "stdout": "PPO: 120832 plant steps in 6.2 s, mean episode cost 3.48; trained on -g dt, scored on the problem's cost; solved in 6.24 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\nJ over 100 runs: objective 14.02, mean 14.02, std 12.96, worst 45.51; feasible 4%, reached 100%\nJ over 100 runs: objective 3.181, mean 3.181, std 2.003, worst 8.532; feasible 100%, reached 100%\ninfinite horizon, episodes of 10 s at dt=0.05; reward -g dt, scored on the problem's cost; a failure (leaving X or U, or a non-finite state) terminates and is charged 60.9; leaving the training zone truncates (value bootstrapped)\nJ over 100 runs: objective 4386, mean 4386, std 1.186e+04, worst 5.509e+04; feasible 100%, reached 100%\n",
+ "wall_s": 42.66,
+ "stdout": "PPO: 120832 plant steps in 7.1 s, mean episode cost 3.48; trained on -g dt, scored on the problem's cost; solved in 7.13 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\nJ over 100 runs: objective 14.02, mean 14.02, std 12.96, worst 45.51; feasible 4%, reached 100%\nJ over 100 runs: objective 3.181, mean 3.181, std 2.003, worst 8.532; feasible 100%, reached 100%\ninfinite horizon, episodes of 10 s at dt=0.05; reward -g dt, scored on the problem's cost; a failure (leaving X or U, or a non-finite state) terminates and is charged 60.9; leaving the training zone truncates (value bootstrapped)\nJ over 100 runs: objective 4386, mean 4386, std 1.186e+04, worst 5.509e+04; feasible 100%, reached 100%\n",
  "numbers": {
   "closed.traj.t": {
    "shape": [
@@ -160,7 +160,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.075,
+    "s": 0.068,
     "frames": 335,
     "first": [
      -10.0,

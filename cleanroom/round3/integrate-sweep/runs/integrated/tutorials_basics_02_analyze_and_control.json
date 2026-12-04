@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 8.0,
+ "wall_s": 12.41,
  "stdout": "upright: [ 2.21472346+0.j -2.21472346+0.j]\ndown:    [ 0.+2.21472346j -0.-2.21472346j]\ngain margin inf at inf rad/s, phase margin 33.7 deg at 3.9 rad/s\n",
  "numbers": {
   "x_up": [
@@ -637,7 +637,7 @@
     "verb": "animate_modal",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.024,
+    "s": 0.03,
     "clips": [
      {
       "frames": 68,
@@ -675,7 +675,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.03,
+    "s": 0.035,
     "frames": 151,
     "first": [
      -0.1998,
@@ -694,7 +694,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.032,
+    "s": 0.046,
     "frames": 240,
     "first": [
      -10.0,
@@ -713,7 +713,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.011,
     "nodes": 7,
     "edges": 7,
     "source": "digraph \"Signal blocks in parallel\" {\n\tgraph [label=\"Signal blocks in parallel\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\tsrc [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Step</B><BR/><FONT COLOR=\"grey40\">src</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tbias [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Source</B><BR/><FONT COLOR=\"grey40\">bias</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tgain [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Gain</B><BR/><FONT COLOR=\"grey40\">gain</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsat [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Saturation</B><BR/><FONT COLOR=\"grey40\">sat</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tlpf [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>LowPassFilter</B><BR/><FONT COLOR=\"grey40\">lpf</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsum [label=\"\u03a3\" shape=circle]\n\tmux [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iin0\">in0</TD></TR><TR><TD PORT=\"iin1\">in1</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Mux</B><BR/><FONT COLOR=\"grey40\">mux</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsrc:oy -> gain:iu [label=\"\"]\n\tsrc:oy -> sat:iu [label=\"\"]\n\tsrc:oy -> lpf:iu [label=\"\"]\n\tsrc:oy -> sum [label=\"+\"]\n\tbias:oy -> sum [label=\"\u2212\"]\n\tsrc:oy -> mux:iin0 [label=\"\"]\n\tbias:oy -> mux:iin1 [label=\"\"]\n}\n"

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 11.54,
+ "wall_s": 18.5,
  "stdout": "J over 100 runs: objective 4008, mean 4008, std 1.023e+04, worst 4.743e+04; feasible 100%, reached 100%\n",
  "numbers": {
   "plant.traj.t": {
@@ -285,7 +285,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.013,
+    "s": 0.017,
     "frames": 155,
     "first": [
      -10.0,
@@ -304,7 +304,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.007,
     "nodes": 3,
     "edges": 3,
     "source": "digraph \"Drone with PPO controller\" {\n\tgraph [label=\"Drone with PPO controller\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NeuralPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NormalizedDrone2D</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -313,7 +313,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.052,
+    "s": 0.069,
     "frames": 335,
     "first": [
      -10.0,

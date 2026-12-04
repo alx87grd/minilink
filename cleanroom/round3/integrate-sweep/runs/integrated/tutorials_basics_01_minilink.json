@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 2.02,
+ "wall_s": 3.57,
  "stdout": "",
  "numbers": {
   "msd.traj.t": {
@@ -274,7 +274,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.03,
+    "s": 0.039,
     "frames": 305,
     "first": [
      -0.07,
@@ -293,7 +293,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.005,
+    "s": 0.007,
     "nodes": 4,
     "edges": 4,
     "source": "digraph \"Impedance @ Pendulum\" {\n\tgraph [label=\"Impedance @ Pendulum\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ir\">r</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Impedance</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Pendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\treference [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Step</B><BR/><FONT COLOR=\"grey40\">reference</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\treference:oy -> controller:ir [label=\"\"]\n\tplant:oy -> controller:iy [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -302,7 +302,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.071,
+    "s": 0.099,
     "frames": 305,
     "first": [
      -0.2188,
@@ -321,14 +321,14 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "plotly",
-    "s": 0.018,
+    "s": 0.025,
     "error": "AttributeError(\"'NoneType' object has no attribute 'new_frame_seq'\")"
    },
    {
     "verb": "animate",
     "kind": "animation",
     "renderer": "meshcat",
-    "s": 0.026,
+    "s": 0.037,
     "meshcat_commands": 925,
     "shapes_sent": 309,
     "kilobytes": 419.6,

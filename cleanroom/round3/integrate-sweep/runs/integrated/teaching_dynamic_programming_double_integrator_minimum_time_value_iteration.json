@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 4.86,
- "stdout": "sweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nValue iteration: converged after 100 sweeps (max |\u0394J| = 0.000902), 0.20 s\nJ*(x0) = 2.13 s\nsweep     1   max |\u0394J| = 10\nValue iteration: converged after 25 sweeps (max |\u0394J| = 2.76), 0.08 s\nsweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nsweep   150   max |\u0394J| = 7.806e-11\nsweep   200   max |\u0394J| = 0\nsweep   250   max |\u0394J| = 0\nValue iteration: converged after 250 sweeps (max |\u0394J| = 0), 0.64 s\nsweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nValue iteration: converged after 100 sweeps (max |\u0394J| = 0.000902), 0.21 s\nJ*(x0) = 2.13 s    simulated arrival: 2.10 s\nmax |residual| in the interior:       0.0006\nmax |residual| on the feasible set:   0.0006\n",
+ "wall_s": 6.09,
+ "stdout": "sweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nValue iteration: converged after 100 sweeps (max |\u0394J| = 0.000902), 0.27 s\nJ*(x0) = 2.13 s\nsweep     1   max |\u0394J| = 10\nValue iteration: converged after 25 sweeps (max |\u0394J| = 2.76), 0.07 s\nsweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nsweep   150   max |\u0394J| = 7.806e-11\nsweep   200   max |\u0394J| = 0\nsweep   250   max |\u0394J| = 0\nValue iteration: converged after 250 sweeps (max |\u0394J| = 0), 0.73 s\nsweep     1   max |\u0394J| = 10\nsweep    50   max |\u0394J| = 0.05\nsweep   100   max |\u0394J| = 0.0009018\nValue iteration: converged after 100 sweeps (max |\u0394J| = 0.000902), 0.28 s\nJ*(x0) = 2.13 s    simulated arrival: 2.10 s\nmax |residual| in the interior:       0.0006\nmax |residual| on the feasible set:   0.0006\n",
  "numbers": {
   "EPS": [
    0.1

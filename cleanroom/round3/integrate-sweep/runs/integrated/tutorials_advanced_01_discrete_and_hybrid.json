@@ -2,9 +2,9 @@
  "case": "/home/user/cleanroom-wt/r3-integrate-sweep/tutorials/advanced/01_discrete_and_hybrid.ipynb",
  "integrated": true,
  "status": "failed",
- "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"01_discrete_and_hybrid.ipynb[cell 7]\", line 5, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/system.py\", line 288, in __getattr__\n    raise AttributeError(f\"{type(self).__name__!r} object has no attribute {name!r}\")\nAttributeError: 'SampledSystem' object has no attribute 'kind'\n",
- "wall_s": 0.0,
- "stdout": "[0. 1. 2. 3. 4. 5.] True\nLowPass >> LowPass (StepDiagramSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n  subsystems: LowPass, LowPass2\nLowPass >> LowPass % 0.01 (SampledSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"01_discrete_and_hybrid.ipynb[cell 7]\", line 5, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/sampled.py\", line 99, in __getattr__\n    return StepSystem.__getattr__(self, name)\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/system.py\", line 288, in __getattr__\n    raise AttributeError(f\"{type(self).__name__!r} object has no attribute {name!r}\")\nAttributeError: 'SampledSystem' object has no attribute 'kind'\n",
+ "wall_s": 0.01,
+ "stdout": "[0.   0.01 0.02 0.03 0.04 0.05] True\nLowPass >> LowPass (StepDiagramSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n  subsystems: LowPass, LowPass2\nLowPass >> LowPass % 0.01 (SampledSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n",
  "numbers": {
   "low_pass.traj.t": {
    "shape": [
@@ -50,7 +50,7 @@
    "shape": [
     6
    ],
-   "norm": 7.416198487095663
+   "norm": 0.07416198487095663
   },
   "clocked.traj.x": {
    "shape": [
@@ -70,7 +70,7 @@
    "shape": [
     6
    ],
-   "norm": 7.416198487095663
+   "norm": 0.07416198487095663
   },
   "on_clock.x": {
    "shape": [

@@ -93,9 +93,13 @@ class SampledSystem(StepSystem):
         return self.source.get_dynamic_geometry(x, u, t, self.params if params is None else params)
 
     def __getattr__(self, name):
-        # The source's camera hints and look (camera_scale, camera_follow_frame, skin, ...)
-        if name.startswith(("camera_", "scene_")) and "source" in vars(self):
-            return getattr(self.source, name)
+        # A view: what it does not define is read from its source, a block's own attributes (an
+        # MPC block's compiled face ``pv``) and any source's camera hints and look; a diagram's
+        # structure stays its own
+        source = vars(self).get("source")
+        if source is not None and not name.startswith("_"):
+            if name.startswith(("camera_", "scene_")) or not hasattr(source, "subsystems"):
+                return getattr(source, name)
         return StepSystem.__getattr__(self, name)
 
 

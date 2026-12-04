@@ -13,7 +13,7 @@ import warnings
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from integrated.core.system import automatic_step_of
+from integrated.core.system import DEFAULT_SMALLEST_TIME_CONSTANT, automatic_step_of
 from minilink.core.trajectory import Trajectory
 
 # Points an adaptive run reports on when no grid is given
@@ -89,7 +89,7 @@ def clocked_run(sys, tf, u=None, *, x0=None, t0=0.0, dt=None, solver=None, backe
     ev = sys.compile(backend="numpy")
     period = ev.sample_period or 1.0
     n_ticks = int(round((tf - t0) / period))
-    plant_dt = dt if dt is not None else automatic_step_of({**sys.solver_info, "sample_period": None})
+    plant_dt = dt if dt is not None else automatic_step_of(flowing_info(ev))
     substeps = max(1, int(np.ceil(period / plant_dt - 1e-9))) if ev.flows else 1
     x = np.asarray(sys.x0 if x0 is None else x0, float)
     u_k = ev.u_nominal if u is None else np.asarray(u, float)
@@ -139,6 +139,12 @@ def tick_run(sys, n_steps, u=None, *, x0=None, k0=0, backend="numpy"):
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def flowing_info(ev):
+    """The hints of the blocks integrated inside each period: ``τ_min`` over them, no hold period."""
+    taus = [leaf.sys.solver_info.get("smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT) for leaf in ev.flows]
+    return {"smallest_time_constant": min(taus, default=DEFAULT_SMALLEST_TIME_CONSTANT)}
 
 
 def solver_of(sys, solver):

@@ -166,7 +166,7 @@ Still today's, with the reason:
 
 ## 6. Graphics (stage C3)
 
-### 6.1 Replaced: `integrated/graphics/` (16 files, 1,062 code lines)
+### 6.1 Replaced: `integrated/graphics/` (16 files, 1,079 code lines)
 
 Round 1's `minigfx` (709 code lines) and its verbs (233), with round 2's amendments, joined to the
 spine. `activate.GRAPHICS` puts the verbs on today's facade classes, so `sys.plot_trajectory()`,
@@ -187,6 +187,27 @@ and the grid planner's `plot_cost_to_go` / `plot_control_law` (on the grid's nod
 | `bridge.py` | 40 | today's primitives → shapes (below, §6.2) |
 
 The live session (`integrated/simulation/realtime.py`, `LiveScene`) draws into the integrated view.
+
+The whole integrated package after stage C3 is 5,016 code lines in 42 files (check-1's counter,
+`cleanroom/round3/integrate-sweep/lines.txt`): core 1,410, simulation 334, judge 283, activation 224,
+planning 1,342, optimization 136, control 208, graphics 1,079.
+
+### 6.1.1 Changed in the spine and the planners' files by stage C3
+
+Each a defect the sweep found, fixed in the prototype (not a change of pick):
+- RK4 substeps under JAX are one traced step looped (`fori_loop`), in the compile's `integrate` and
+  in the sampled flow step: jaxnet's `femnet_tow` traced 400 copies of the net's rates and did not
+  finish in 900 s; it runs in 30.7 s (today 13.2 s).
+- `reconstruct_internal_signals` evaluates the diagram once a sample, not once a signal a sample.
+- A `SampledSystem` shows its source's drawing and camera hints; `tick_run`'s time is `k Δ` on a
+  clock.
+- A program without `params` has functions of `z` alone (today's documented contract, tutorial
+  `core/07`); the `Optimizer` lifts them to `(z, p)`.
+- The judge's trajectory records every block output, the last sample read at the final state
+  (workbench's supervisor reads `v_ref` from it).
+- The judge's rows for a set with no bounding box.
+- A sampled loop's plant step comes from the integrated blocks' own time constants, not the loop's
+  (a stateless block's default 1 ms made tutorial `basics/03` take 40,001 samples for 401).
 
 ### 6.2 Still today's
 

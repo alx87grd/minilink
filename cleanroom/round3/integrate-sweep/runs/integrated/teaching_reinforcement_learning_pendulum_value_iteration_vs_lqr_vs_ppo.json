@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 66.65,
- "stdout": "sweep     1   max |\u0394J| = 2000\nsweep    50   max |\u0394J| = 37.55\nsweep   100   max |\u0394J| = 1.223\nValue iteration: converged after 149 sweeps (max |\u0394J| = 0.0976), 0.98 s\nLQR (infinite horizon): closed loop stable, poles [-3.559+0.j -6.348+0.j], 0.822 s\nPPO: 401408 plant steps in 12.5 s, mean episode cost 901.75; trained on -g dt, scored on the problem's cost; solved in 12.6 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\n============================================================\nComparison, InvertedPendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  2210  reached  ok\nLQR \u2502 -                    \u2502 166.6  reached  violated\nPPO \u2502 -                    \u2502  1587  reached  ok\n============================================================\n===========================================================================\nComparison, InvertedPendulum, horizon=inf, criterion=expectation, 100 draws\n===========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]   \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  1247  957.2   2202  100/100  100/100\nLQR \u2502 -                    \u2502 83.56  72.31  280.8  100/100  7/100\nPPO \u2502 -                    \u2502 975.7  701.3   1732  100/100  100/100\n===========================================================================\n",
+ "wall_s": 100.36,
+ "stdout": "sweep     1   max |\u0394J| = 2000\nsweep    50   max |\u0394J| = 37.55\nsweep   100   max |\u0394J| = 1.223\nValue iteration: converged after 149 sweeps (max |\u0394J| = 0.0976), 1.69 s\nLQR (infinite horizon): closed loop stable, poles [-3.559+0.j -6.348+0.j], 1.279 s\nPPO: 401408 plant steps in 19.3 s, mean episode cost 901.75; trained on -g dt, scored on the problem's cost; solved in 19.5 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\n============================================================\nComparison, InvertedPendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  2210  reached  ok\nLQR \u2502 -                    \u2502 166.6  reached  violated\nPPO \u2502 -                    \u2502  1587  reached  ok\n============================================================\n===========================================================================\nComparison, InvertedPendulum, horizon=inf, criterion=expectation, 100 draws\n===========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]   \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  1247  957.2   2202  100/100  100/100\nLQR \u2502 -                    \u2502 83.56  72.31  280.8  100/100  7/100\nPPO \u2502 -                    \u2502 975.7  701.3   1732  100/100  100/100\n===========================================================================\n",
  "numbers": {
   "UPRIGHT": [
    0.0,
@@ -374,7 +374,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.008,
     "nodes": 3,
     "edges": 3,
     "source": "digraph \"Pendulum with VI\" {\n\tgraph [label=\"Pendulum with VI\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>LookupPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InvertedPendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -401,7 +401,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.052,
+    "s": 0.072,
     "frames": 201,
     "first": [
      -0.1139,
@@ -420,7 +420,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.033,
+    "s": 0.047,
     "frames": 201,
     "first": [
      -0.1,
@@ -439,7 +439,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.04,
+    "s": 0.071,
     "frames": 201,
     "first": [
      -0.05,

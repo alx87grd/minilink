@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 74, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/run_case.py\", line 357, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"03_mpc_and_mppi.ipynb[cell 19]\", line 3, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/planning/mpc_viz.py\", line 150, in plot_sampled_futures\n    raise NotImplementedError(\"plot_sampled_futures: graphics' pick (stage C3)\")\nNotImplementedError: plot_sampled_futures: graphics' pick (stage C3)\n",
- "wall_s": 49.27,
+ "wall_s": 367.92,
  "stdout": "J = 39.48, raw cost = 39.48, feasibility margin = 0\nModelPredictiveController, n=188\n  inputs: y (2), r (2)\n  outputs: u (1), z (94), x_ref (2), u_ref (1)\n  subsystems: solve, command, memory, delay\n",
  "numbers": {
   "x_up": [
@@ -136,7 +136,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.719,
+    "s": 248.951,
     "frames": 182,
     "first": [
      -0.6981,

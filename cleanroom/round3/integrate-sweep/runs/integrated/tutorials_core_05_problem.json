@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 0.01,
+ "wall_s": 0.02,
  "stdout": "PlanningProblem, Pendulum, horizon=5, rho=0, criterion=expectation\n  X: BoxSet, dim=2, [-inf, -inf] <= z <= [inf, inf]\n  X0: BoxSet, dim=2, [-0.2, -0.2] <= z <= [0.2, 0.2]\n  U: BoxInputSet, dim=1, [-inf] <= u <= [inf]\n  cost: QuadraticCost;   x_bar: [3.142, 0.   ];   u_bar: [0.];   Q: diag [1. , 0.1];   R: diag [0.01];   S: diag [0., 0.]\n  x0: Uniform, dim=2, [-0.2, -0.2] <= x <= [0.2, 0.2]\n  params: 1 laws (plant.m)\n",
  "numbers": {
   "UP": [
