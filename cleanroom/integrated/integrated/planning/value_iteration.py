@@ -495,9 +495,12 @@ def require_engine(method, backend):
 
 def jax_backup(grid, gamma, oob):
     """The backup on JAX: ``J(x⁺)`` read multilinearly on the node array (``map_coordinates``), no stored ``P``."""
-    import jax
-    import jax.numpy as jnp
     from jax.scipy.ndimage import map_coordinates
+
+    from minilink.core.backends import ensure_jax_x64
+
+    jax = ensure_jax_x64()
+    jnp = jax.numpy
 
     S, A = grid.G.shape
     lower = np.array([level[0] for level in grid.x_levels])

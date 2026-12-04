@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 20.46,
- "stdout": "sweep     1   max |\u0394J| = 2227\nsweep    50   max |\u0394J| = 56.8\nsweep   100   max |\u0394J| = 22.38\nsweep   150   max |\u0394J| = 0.3956\nValue iteration: converged after 163 sweeps (max |\u0394J| = 0.0985), 1.16 s\n",
+ "wall_s": 20.83,
+ "stdout": "sweep     1   max |\u0394J| = 2227\nsweep    50   max |\u0394J| = 56.8\nsweep   100   max |\u0394J| = 22.38\nsweep   150   max |\u0394J| = 0.3956\nValue iteration: converged after 163 sweeps (max |\u0394J| = 0.0985), 1.74 s\n",
  "numbers": {
   "TORQUE": [
    5.0

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 276.16,
+ "wall_s": 180.67,
  "stdout": "trajectory optimization: J = 0.0574, success False, 14 iterations, max |h| = 4.81e-05\n",
  "numbers": {
   "V_REF": [

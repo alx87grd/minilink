@@ -1,5 +1,8 @@
-import io, contextlib
+import contextlib
+import io
+
 import numpy as np
+
 src = open("examples/racecar_dynamic_mpc.py").read().split("mpc = ModelPredictiveController")[0]
 ns = {"__name__": "x"}
 with contextlib.redirect_stdout(io.StringIO()):

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 5.68,
+ "wall_s": 5.24,
  "stdout": "{'m': array([ 0., -0.]), 'l': array([ 0., -0.]), 'I': array([ 0., -0.]), 'gravity': array([ 0., -0.]), 'd': array([ 0., -0.])}\n{'Kp': array([1.]), 'Ki': array([0.]), 'Kd': array([1.]), 'tau': array([0.1]), 'u_min': array([-inf]), 'u_max': array([inf])}\nJ = 1.328, raw cost = 1.328, feasibility margin = inf\n{'Kd': Array([-0.02390617], dtype=float64), 'Ki': Array([-0.63224737], dtype=float64), 'Kp': Array([-0.25356544], dtype=float64), 'tau': Array([-0.08825689], dtype=float64), 'u_max': Array([0.], dtype=float64), 'u_min': Array([0.], dtype=float64)}\nOptimizationResult(J=0.147099, success=True, n_iterations=16)\n{'Kp': array([0.02336233]), 'Ki': array([12.23608604]), 'Kd': array([2.46715573]), 'tau': array([0.1]), 'u_min': array([-inf]), 'u_max': array([inf])}\nJ = 0.1471, raw cost = 0.1471, feasibility margin = inf\n",
  "numbers": {
   "TF": [

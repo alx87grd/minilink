@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 61, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 134, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"particle_gymnasium_sb3.ipynb[cell 7]\", line 8, in <module>\n  File \"particle_gymnasium_sb3.ipynb[cell 7]\", line 4, in f\nNotImplementedError: \u00e0 compl\u00e9ter\n",
- "wall_s": 1.17,
+ "wall_s": 0.24,
  "stdout": "pygame 2.6.1 (SDL 2.28.4, Python 3.13.18)\nHello from the pygame community. https://www.pygame.org/contribute.html\n",
  "numbers": {
   "m": [

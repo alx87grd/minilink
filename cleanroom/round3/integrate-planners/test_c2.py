@@ -30,7 +30,7 @@ def main():
         activate.install()
     out = {}
     for check in (finite_horizon_vi, vi_engines, mppi_alpha, rrt_record, trajopt_transcriptions, trajopt_face,
-                  lqr_trajectory_mean, finite_horizon_tail, pid_family, nested_box_input):
+                  lqr_trajectory_mean, lqr_trajectory_convergence, finite_horizon_tail, pid_family, nested_box_input):
         start = time.perf_counter()
         try:
             out[check.__name__] = check()
@@ -78,7 +78,12 @@ def finite_horizon_vi():
 
 def vi_engines():
     """Planners 1: the table, the per-node loop and the JAX engine give one J on the pendulum's 41 x 41 grid."""
-    from minilink import DynamicProgrammingPlanner, Pendulum, PlanningProblem, QuadraticCost
+    from minilink import (
+        DynamicProgrammingPlanner,
+        Pendulum,
+        PlanningProblem,
+        QuadraticCost,
+    )
 
     plant = Pendulum()
     plant.state.lower = np.array([-np.pi, -6.0])
@@ -138,9 +143,14 @@ def mppi_alpha():
 
 def rrt_record():
     """Defect 9, pick (b): the record reports the path's ∫ g dt beside its duration."""
-    from minilink import Pendulum, PlanningProblem, QuadraticCost
+    from minilink import (
+        KinodynamicExtender,
+        Pendulum,
+        PlanningProblem,
+        QuadraticCost,
+        RRTPlanner,
+    )
     from minilink.core.sets import BallSet
-    from minilink.planning.search import KinodynamicExtender, RRTPlanner
 
     plant = Pendulum()
     plant.state.lower = np.array([-2 * np.pi, -8.0])
@@ -167,6 +177,16 @@ def pendulum_problem(horizon=1.0):
     plant = Pendulum()
     return PlanningProblem(plant, cost=QuadraticCost.from_system(plant), x0=np.array([1.0, 0.0]),
                            horizon=horizon, U=plant.input_box)
+
+
+def swing_up_problem():
+    """The pendulum from rest to upright in 2 s, the goal a point: a plan whose input saturates."""
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+    from minilink.core.sets import SingletonSet
+
+    plant = Pendulum()
+    return PlanningProblem(plant, cost=QuadraticCost.from_system(plant), x0=np.zeros(2), horizon=2.0,
+                           U=plant.input_box, Xf=SingletonSet(np.array([np.pi, 0.0])))
 
 
 def trajopt_transcriptions():
@@ -209,16 +229,34 @@ def lqr_trajectory_mean():
     from minilink import lqr_trajectory
     from minilink.planning import TrajectoryOptimizationPlanner
 
-    problem = pendulum_problem(horizon=2.0)
-    problem.params["x0"] = np.array([0.0, 0.0])
-    from minilink.core.sets import SingletonSet
-
-    problem.Xf = SingletonSet(np.array([np.pi, 0.0]))
-    plan = TrajectoryOptimizationPlanner(problem, n_steps=40).solve().trajectory
+    problem = swing_up_problem()
+    solution = TrajectoryOptimizationPlanner(problem, n_steps=40, options={"maxiter": 500}).solve()
+    plan = solution.trajectory
     ctl = lqr_trajectory(problem.sys, plan, np.diag([10.0, 1.0]), np.eye(1))
     K = np.asarray(ctl.params["K"])
-    return {"plan_u_head": np.asarray(plan.u).ravel()[:5].tolist(), "K0": K[0].ravel().tolist(),
+    return {"plan_success": bool(solution.record.success), "plan_x_end": np.asarray(plan.x[:, -1]).tolist(),
+            "plan_u_head": np.asarray(plan.u).ravel()[:5].tolist(), "K0": K[0].ravel().tolist(),
             "K_mid": K[K.shape[0] // 2].ravel().tolist(), "K_end": K[-1].ravel().tolist()}
+
+
+def lqr_trajectory_convergence():
+    """Defect 7: the coarse sweep against the same sweep on the plan resampled 20 times finer (both rules converge to it)."""
+    from minilink import lqr_trajectory
+    from minilink.core.trajectory import Trajectory
+    from minilink.planning import TrajectoryOptimizationPlanner
+
+    problem = swing_up_problem()
+    plan = TrajectoryOptimizationPlanner(problem, n_steps=40, options={"maxiter": 500}).solve().trajectory
+    t_fine = np.linspace(plan.t[0], plan.t[-1], 20 * (plan.t.size - 1) + 1)
+    fine = Trajectory(t=t_fine, x=np.stack([np.interp(t_fine, plan.t, row) for row in plan.x]),
+                      u=np.stack([np.interp(t_fine, plan.t, row) for row in plan.u]))
+    Q, R = np.diag([10.0, 1.0]), np.eye(1)
+    K_coarse = np.asarray(lqr_trajectory(problem.sys, plan, Q, R).params["K"])
+    K_fine = np.asarray(lqr_trajectory(problem.sys, fine, Q, R).params["K"])[::20]
+    gap = np.abs(K_coarse - K_fine)
+    return {"K0_coarse": K_coarse[0].ravel().tolist(), "K0_fine": K_fine[0].ravel().tolist(),
+            "max|K_coarse - K_fine| over the knots": float(gap.max()),
+            "mean|K_coarse - K_fine| over the knots": float(gap.mean())}
 
 
 def finite_horizon_tail():
@@ -251,15 +289,17 @@ def pid_family():
     """Control 11: PI, PD and PID as three classes with their own equations; the closed loop from a tilted start, both port forms."""
     from minilink import PD, PI, PID, Pendulum
 
+    pendulum = Pendulum()
+    H = pendulum.transfer_function(x_bar=pendulum.find_equilibrium(x_guess=np.array([0.1, 0.0])))
     out = {}
     for name, law in (("PID", lambda ports: PID(20.0, 5.0, 3.0, 0.05, ports=ports, u_min=-8, u_max=8)),
                       ("PI", lambda ports: PI(20.0, 5.0, ports=ports, u_min=-8, u_max=8)),
                       ("PD", lambda ports: PD(20.0, 3.0, 0.05, ports=ports))):
         for ports in ("error", "reference"):
-            plant = Pendulum()
-            plant.x0 = np.array([0.8, 0.0])
-            loop = law(ports) @ plant
-            traj = loop.compute_trajectory(tf=3.0, dt=0.01, solver="rk4")
+            loop = law(ports) @ H
+            x0 = np.zeros(loop.n)
+            x0[-H.n:] = 0.8
+            traj = loop.compute_trajectory(tf=3.0, dt=0.01, solver="rk4", x0=x0)
             out[f"{name}/{ports}"] = {"x_end": np.asarray(traj.x[:, -1]).tolist(),
                                       "state_dim": int(loop.n), "params": sorted(loop.subsystems["controller"].params)
                                       if "controller" in getattr(loop, "subsystems", {}) else None}

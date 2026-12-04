@@ -34,8 +34,11 @@ class PI(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
 
-        Kp, Ki = params["Kp"], params["Ki"]
-        u_min, u_max = params["u_min"], params["u_max"]
+        Kp = params["Kp"]
+        Ki = params["Ki"]
+        u_min = params["u_min"]
+        u_max = params["u_max"]
+
         e = self.error(u)
         z = x
 
@@ -49,11 +52,16 @@ class PI(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
 
-        Kp, Ki = params["Kp"], params["Ki"]
+        Kp = params["Kp"]
+        Ki = params["Ki"]
+        u_min = params["u_min"]
+        u_max = params["u_max"]
+
         e = self.error(u)
         z = x
 
-        u_cmd = xp.clip(Kp * e + Ki * z, params["u_min"], params["u_max"])
+        # u = Kp e + Ki z, inside the actuator limits
+        u_cmd = xp.clip(Kp * e + Ki * z, u_min, u_max)
 
         return u_cmd
 
@@ -75,6 +83,7 @@ class PD(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
 
         tau = params["tau"]
+
         m = self.measured(u)
         m_f = x
 
@@ -87,12 +96,19 @@ class PD(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
 
-        Kp, Kd, tau = params["Kp"], params["Kd"], params["tau"]
-        e = self.error(u)
-        m_f = x
-        dm_f = (self.measured(u) - m_f) / tau
+        Kp = params["Kp"]
+        Kd = params["Kd"]
+        tau = params["tau"]
+        u_min = params["u_min"]
+        u_max = params["u_max"]
 
-        u_cmd = xp.clip(Kp * e - Kd * dm_f, params["u_min"], params["u_max"])
+        e = self.error(u)
+        m = self.measured(u)
+        m_f = x
+
+        # u = Kp e − Kd ṁ_f, ṁ_f = (m − m_f) / τ, inside the actuator limits
+        dm_f = (m - m_f) / tau
+        u_cmd = xp.clip(Kp * e - Kd * dm_f, u_min, u_max)
 
         return u_cmd
 
@@ -121,15 +137,23 @@ class PID(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
 
-        Kp, Ki, Kd, tau = params["Kp"], params["Ki"], params["Kd"], params["tau"]
+        Kp = params["Kp"]
+        Ki = params["Ki"]
+        Kd = params["Kd"]
+        tau = params["tau"]
+        u_min = params["u_min"]
+        u_max = params["u_max"]
+        n = self.dim
+
         e = self.error(u)
-        z = x[: self.dim]
-        m_f = x[self.dim:]
+        m = self.measured(u)
+        z = x[:n]
+        m_f = x[n:]
 
         # τ ṁ_f = m − m_f; ż = e, held while u is saturated and e drives it further
-        dm_f = (self.measured(u) - m_f) / tau
+        dm_f = (m - m_f) / tau
         u_free = Kp * e + Ki * z - Kd * dm_f
-        dz = xp.where(winding(xp, u_free, e, params["u_min"], params["u_max"]), 0.0, e)
+        dz = xp.where(winding(xp, u_free, e, u_min, u_max), 0.0, e)
 
         return xp.concatenate([dz, dm_f])
 
@@ -137,13 +161,22 @@ class PID(ErrorDriven, DynamicSystem):
         params = self.params if params is None else params
         xp = array_module(x, u)
 
-        Kp, Ki, Kd, tau = params["Kp"], params["Ki"], params["Kd"], params["tau"]
-        e = self.error(u)
-        z = x[: self.dim]
-        m_f = x[self.dim:]
-        dm_f = (self.measured(u) - m_f) / tau
+        Kp = params["Kp"]
+        Ki = params["Ki"]
+        Kd = params["Kd"]
+        tau = params["tau"]
+        u_min = params["u_min"]
+        u_max = params["u_max"]
+        n = self.dim
 
-        u_cmd = xp.clip(Kp * e + Ki * z - Kd * dm_f, params["u_min"], params["u_max"])
+        e = self.error(u)
+        m = self.measured(u)
+        z = x[:n]
+        m_f = x[n:]
+
+        # u = Kp e + Ki z − Kd ṁ_f, ṁ_f = (m − m_f) / τ, inside the actuator limits
+        dm_f = (m - m_f) / tau
+        u_cmd = xp.clip(Kp * e + Ki * z - Kd * dm_f, u_min, u_max)
 
         return u_cmd
 

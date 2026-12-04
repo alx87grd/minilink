@@ -28,9 +28,20 @@
 - Full sweep on cases_all.txt started 00:53 (the two MPPI callers adapted).
 - test_c2.py written (the amendments, today vs integrated); to run after the sweep.
 
+- Final sweep 01:2x (cases_all.txt): 31 of 31 run on the integrated prototype, as on dev-alex; the 3
+  environment failures (sb3, torch, an exercise stub) fail on both sides. comparison.txt/.tsv.
+- Each moved number traced to its cause (report): defect 1 (swing-up), 2 (open-loop score), 6 (VI
+  edges), 7 (Riccati hold), 8 (MPPI stream), 9 (RRT record); SLSQP's sensitivity (racecar MPC);
+  Adam's ε placement (MPC tuning); the r port gone from the one TrajectoryFeedback (cartpole_lqr).
+- Spine fixes in C2: one evaluation a tick (MPC solved 3x a tick), upstream-only evaluation for an
+  input, a record and each RK4 stage, nested boxes by path, outputs["x"] for old pages, the judge's
+  constraint rows. VI's JAX engine ran in float32 (2.3 off the table): fixed (1.3e-7).
+- test_c2.py both sides (test_c2_compare.txt), riccati_hold.py, swingup_record.py, first_solve.py,
+  sensitivity.py, adam_eps.py, mpc_tuning_program.py, shooting_numpy_today.py, count_solves.py.
+- BORROWED.md shrunk and rewritten for C2; lines.txt.
+
 ## Next
-- Compare the sweep against runs/today; fix or record failures; run test_c2.py both sides.
-- BORROWED.md: shrink (planners, trajopt, optimizer, control laws moved in), lines, report.
+- Report and handoff (returned to the orchestrator, not written as a file).
 
 ## Decisions taken during the run
 - MPC block: today's `predictive.py` stays borrowed. Round 2 confirmed its architecture (planners 6);
@@ -48,4 +59,10 @@
 - Control's analysis verbs stay today's (C1 put their derivatives on the one compile); the round-1
   one-channel prototype is not swapped in: unchanged scripts reach them through facades whose
   keywords the prototype lacks (minimal=, renderer=, plots), a larger port than this stage.
+- The integrated Adam keeps round 1's Algorithm-1 form (m̂ / (√v̂ + ε)); today's efficient form
+  (η_k m / (√v + ε)) reproduces today's MPC tuning bit for bit (adam_eps.py). The maintainer's call.
+- The trajopt equality rows follow today's order (defects state by state, then x_0): the order is
+  arbitrary and matching it isolates the other changes.
+- The drawing of a sampled MPC loop re-solves at each frame (the held command is not in the loop's
+  state): recorded for C3, not fixed (a graphics-path question).
 

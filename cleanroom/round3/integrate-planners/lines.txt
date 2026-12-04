@@ -1,0 +1,34 @@
+# Stage C2, check-1's counter (cleanroom/check-1/count.py), 2026-12-04
+## Integrated (stage C2's files)
+set                                              files  physical    code   strip
+value_iteration                                      1       634     452     452
+lqr_planner                                          1       101      64      64
+rrt                                                  1       255     176     176
+path_integral                                        1       314     228     228
+mpc_viz                                              1       150      90      90
+trajopt                                              1       511     349     349
+optimization                                         2       214     131     131
+control.laws                                         1       174     105     105
+control.feedback                                     1       153      79      79
+ALL_C2                                              12      2508    1674    1674
+
+## Integrated package, whole (C1 + C2)
+set                                              files  physical    code   strip
+core                                                 8      2101    1385    1385
+simulation                                           3       495     326     326
+judge                                                1       400     273     273
+activate                                             1       285     198     198
+ALL                                                 26      5796    3856    3856
+
+## Today's code the C2 files stand for
+set                                              files  physical    code   strip
+vi.today                                             5      2625    1480    1480
+lqr_planner.today                                    1       409     217     217
+rrt.today                                            2       786     477     477
+mppi.today                                           1       666     396     396
+mpc_viz.today                                        1       497     281     281
+trajopt.today                                        6      2832    1835    1835
+optimization.today                                  13      2695    1544    1544
+siso.today                                           1       448     248     248
+state.today                                          1       359     198     198
+design.today                                         1       430     225     225

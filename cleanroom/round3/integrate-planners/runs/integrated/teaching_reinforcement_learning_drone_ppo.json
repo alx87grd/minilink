@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 17.49,
+ "wall_s": 12.93,
  "stdout": "J over 100 runs: objective 4008, mean 4008, std 1.023e+04, worst 4.743e+04; feasible 100%, reached 100%\n",
  "numbers": {
   "plant.traj.t": {

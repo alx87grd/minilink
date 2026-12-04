@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "failed",
  "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 61, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 134, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"gymnasium_interface.ipynb[cell 2]\", line 5, in <module>\nModuleNotFoundError: No module named 'stable_baselines3'\n",
- "wall_s": 0.36,
+ "wall_s": 0.02,
  "stdout": "",
  "numbers": {},
  "todays_compile_used": [],

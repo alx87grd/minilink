@@ -89,6 +89,7 @@ the integrated one.
 | `core.assembly`, `core.closed_loop`, `core.operators` | `algebra_of` | A clocked operand beside a continuous plant makes the sampled loop, with no wrapper. |
 | `analysis.derivatives`, `analysis.linearization` | `jacobian` | Every derivative of the analysis verbs comes from the one compile's `jacobian`. |
 | `analysis.linearization` | `linearize` (and the `eps` default of the verbs in `EPS_DEFAULTS`) | A given `eps` means central differences; an omitted one gives the exact derivative where JAX traces (round 2, defect 3, pick (b)). |
+| `planning.search.extenders` | `KinodynamicExtender.rollout` | Today's extender's edge on the one compile's keyword `rollout` (stage C2). Only RRT\* (borrowed) reaches it: `RRTPlanner` and `KinodynamicExtender` are the integrated ones. |
 
 ## 3. Borrowed because the pick keeps today's code
 
@@ -186,3 +187,19 @@ Still today's, with the reason:
   is borrowed as is.
 - **The merge-rule amendment** (§4).
 - **One Gaussian policy** (round 2, rule 4) and **the step problem** (rule 5): stage C2's areas.
+
+**Not built in stage C2** (each a round-2 pick, each with no hard-set script that fails without it):
+- the planner base without its rebuild machinery (trajopt 7), and the host planner solving at `p`
+  as the same class on a copy of the problem (≈10 lines);
+- one `StepPlanningProblem` class with two constructors, the exit rule and failure charge as costs,
+  MPPI and RL reading it (rule 5, trajopt 6);
+- one Gaussian policy under the RL heads and `GaussianPolicy` (rule 4);
+- the RL cut (planners 5): a deletion of REINFORCE, actor-critic, UCB and unused options from today's
+  code, no rewrite to test;
+- RRT\* and the live-drawing callback on the integrated RRT (search);
+- `criterion=` at the middle point (trajopt 5a); the integrated planner has none;
+- the trajectory-optimization live plot as a callback (trajopt 9): `live_plot=True` is refused;
+- control's analysis verbs from the round-1 prototype (see §5), `poles`, `minimal=` with its crash
+  fallback (defect 11), the z-domain carried once (control 2), the sensitivity functions as four
+  names on one computation (control 9): today's run, on C1's patched derivatives.
+

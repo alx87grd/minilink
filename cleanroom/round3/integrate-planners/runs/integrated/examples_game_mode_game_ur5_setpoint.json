@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 10.35,
+ "wall_s": 8.51,
  "stdout": "Live session of TaskImpedance @ UR5Manipulator\n  frame    0.0333 s, 334 RK4 steps of 9.98e-05 s\n  drawn by None\n",
  "numbers": {
   "p0": [

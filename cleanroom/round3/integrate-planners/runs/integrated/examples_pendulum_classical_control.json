@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 3.9,
+ "wall_s": 3.73,
  "stdout": "Linearized InvertedPendulum (LinearizedSystem), n=2\n  inputs: u (1)\n  outputs: y (2)\n  A = [[ 0.     1.   ]\n       [-4.905  0.   ]]\n  B = [[0. ]\n       [0.5]]\n  C = [[1. 0.]\n       [0. 1.]]\n  D = [[0.]\n       [0.]]\n  x_bar = [3.1416 0.    ]\n  u_bar = [0.]\n  y_bar = [3.1416 0.    ]\n  dx_bar = [0. 0.]\nInvertedPendulum y[0] / u[0] (TransferFunction), n=2\n  inputs: u (1)\n  outputs: y (1)\n  G(s) = 0.5 / (s\u00b2 + 4.905)\nPID >> InvertedPendulum y[0] / u[0] (DiagramSystem), n=4\n  inputs: e (1)\n  outputs: y (1)\n  subsystems: PID, TransferFunction\n2 2\nEllipsoidSet, dim=2, (z - [3.142, 0.   ])\u1d40 P (z - [3.142, 0.   ]) <= 6.10852\n",
  "numbers": {
   "TF": [
