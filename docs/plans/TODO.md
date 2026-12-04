@@ -51,9 +51,6 @@ mechanical names (S32, §2). What is left:
    renames a public name lands before the redraft.
 6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
    the new names, the PR from `dev` to `main`, `0.4.0`.
-7. **The faces and the MPC protocol** (§1.8, plans as policies, change 3; ruled): additive (no
-   name breaks, the open-loop loops byte-identical), so it lands before the tag if it is ready,
-   else in a 0.4.x or with the RL and RRT faces (§4).
 
 **How the work flows.**
 - **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
@@ -148,17 +145,9 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
 Design: [native-optimizers.md](native-optimizers.md); the face and the MPC's contract are
 DESIGN §6. Better solvers are §4's; MPPI runs on the face (its rest is S72).
 
-**Plans as policies** (the design of what is left and the rulings that shape it:
-[plans-as-policies.md](plans-as-policies.md); the contracts of its first two changes: DESIGN
-§4 "Fields" and §6). Left, the third change:
+The faces of LQR and value iteration and the MPC reading the state are a feature of §4
+("Plans as policies").
 
-- [ ] **The faces and the MPC protocol** (`PP-7` to `PP-9`): done when the MPC and the
-  follower read the state for a feedback face (`pv.feedback`), the open-loop loops
-  byte-identical (`bicycle_mpc_dual_rate.py`, `test_mpc.py`, `test_v03_core.py`, the MPC parity
-  benchmark); `pv.solution(pv.solve(p)[0])` equals `planner.solve()` on the fields of the plan's
-  §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
-  two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
-  a tick); DESIGN §6 carries the contract and the plan doc is deleted.
 ### 1.9 Fields
 
 No open row: the contract is DESIGN §4, "Fields". The rest of the field object
@@ -569,6 +558,15 @@ pillar names it.
   `R_n = D_v V D_vᵀ` from `linearize_matrices(sys, wrt="d")` / `wrt="n"` and the blocks'
   `psd`. With RN-4. Design: [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §5.
 
+- [ ] **Plans as policies: the faces and the MPC protocol** (`PP-7` to `PP-9`; ruled,
+  design [plans-as-policies.md](plans-as-policies.md), the contracts of its first two changes
+  DESIGN §4 "Fields" and §6): additive, no name breaks. Done when the MPC and the
+  follower read the state for a feedback face (`pv.feedback`), the open-loop loops
+  byte-identical (`bicycle_mpc_dual_rate.py`, `test_mpc.py`, `test_v03_core.py`, the MPC parity
+  benchmark); `pv.solution(pv.solve(p)[0])` equals `planner.solve()` on the fields of the plan's
+  §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
+  two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
+  a tick); DESIGN §6 carries the contract and the plan doc is deleted.
 - [ ] **The rest of the field object** **[ask — core]** (A1): tabular RL's `Q` as a
   `GridField` over
   the joint levels of `(x, u)`, with `min_over_u()` the `J` field and `greedy()` the

@@ -4,7 +4,7 @@ Ruled 2026-11-06 (the maintainer's design session, then two independent reviews;
 open). The design of what is not in the code: the compiled faces of LQR and value iteration,
 and the MPC protocol that reads the state. Lane: core. It is additive: no public name breaks,
 and the open-loop loops stay byte-identical. The row and its "done when":
-[TODO.md](TODO.md) §1.8.
+[TODO.md](TODO.md) §4.
 
 **What exists.** The pure cores, `GridField` and the planners' cost-to-go as fields, the
 discounted LQR, value iteration's finite horizon and the law past the horizon for both
@@ -152,7 +152,7 @@ rest of the field object), and tabular RL's face reads them.
 
 ## 8. Steps and the agent's choices
 
-Local steps; the order of work and the "done when" are TODO §1.8's.
+Local steps; the order of work and the "done when" are TODO §4's.
 
 - `PP-7` The MPC and the follower read the state (`pv.feedback`, the `x0` binding, the
   follower's `y`); the dual-rate snippet and its test, before the faces.
