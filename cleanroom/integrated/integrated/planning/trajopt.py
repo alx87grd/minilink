@@ -366,17 +366,17 @@ class TrajectoryFace:
         h = self.knot_spacing
         t = P["t0"] + xp.asarray(self.offsets)
         rows = []
-        if self.predicts:
-            # x_0 = x0
-            rows.append(X[0] - xp.reshape(xp.asarray(P["x0"], dtype=float), (-1,)))
         if self.transcription == "direct_collocation":
             f = per_knot(lambda x, u, t_k: self.plant.f(x, u, t_k, P["plant"]), X, U, t)
-            # x_{k+1} − x_k − (h/2)(f_k + f_{k+1}) = 0
-            rows.append(xp.reshape(X[1:] - X[:-1] - 0.5 * h * (f[:-1] + f[1:]), (-1,)))
+            # x_{k+1} − x_k − (h/2)(f_k + f_{k+1}) = 0, one row of defects per state
+            rows.append(xp.reshape((X[1:] - X[:-1] - 0.5 * h * (f[:-1] + f[1:])).T, (-1,)))
         elif self.transcription == "multiple_shooting":
             # x_{k+1} − RK4(x_k, u_k, u_{k+1}) = 0
             stepped = per_interval(lambda x, u0, u1, t_k: self.rk4(x, u0, u1, t_k, P), X[:-1], U[:-1], U[1:], t[:-1])
-            rows.append(xp.reshape(X[1:] - stepped, (-1,)))
+            rows.append(xp.reshape((X[1:] - stepped).T, (-1,)))
+        if self.predicts:
+            # x_0 = x0
+            rows.append(X[0] - xp.reshape(xp.asarray(P["x0"], dtype=float), (-1,)))
         if isinstance(self.problem.Xf, SingletonSet):
             # x_N = x_f
             rows.append(X[-1] - xp.asarray(self.problem.Xf.point, dtype=float))

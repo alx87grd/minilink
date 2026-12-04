@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 35.17,
+ "wall_s": 59.61,
  "stdout": "A =\n [[ 0.     0.     1.     0.   ]\n [ 0.     0.     0.     1.   ]\n [ 0.     0.981  0.     0.   ]\n [ 0.    21.582  0.     0.   ]]\nB =\n [[0.]\n [0.]\n [1.]\n [2.]]\nopen-loop poles: [ 0.   +0.j  0.   +0.j  4.646+0.j -4.646+0.j]\nK = [[-1.    30.615 -2.245  6.723]]\nclosed-loop poles: [-5.564+0.j    -4.056+0.j    -0.791+0.494j -0.791-0.494j]\nx0                          J infinite   J finite\n[0.5  3.44 0.   0.  ]            8.421      8.421\n[-1.    2.54  0.    0.  ]       42.344     42.344\n[0.   4.14 0.   0.  ]          269.244    269.244\n=============================================================\nComparison, CartPole, horizon=10\n=============================================================\n         \u2502 nominal trajectory   \u2502 simulation\n         \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\ninfinite \u2502 -                    \u2502 8.421  reached  ok\nfinite   \u2502 -                    \u2502 8.421  reached  ok\n=============================================================\n",
  "numbers": {
   "X_BAR": [
@@ -58,7 +58,7 @@
     4,
     10001
    ],
-   "norm": 352.1280722876298
+   "norm": 344.9254819841266
   },
   "loop.traj.u": [],
   "traj.t": {
@@ -72,7 +72,7 @@
     4,
     10001
    ],
-   "norm": 352.1280722876298
+   "norm": 344.9254819841266
   },
   "traj.u": [],
   "S_F": {
@@ -133,15 +133,9 @@
     4,
     10001
    ],
-   "norm": 398.6002221001316
+   "norm": 398.60022210013153
   },
-  "loop_fin.traj.u": {
-   "shape": [
-    4,
-    10001
-   ],
-   "norm": 314.1749729295683
-  },
+  "loop_fin.traj.u": [],
   "traj_fin.t": {
    "shape": [
     10001
@@ -153,20 +147,14 @@
     4,
     10001
    ],
-   "norm": 398.6002221001316
+   "norm": 398.60022210013153
   },
-  "traj_fin.u": {
-   "shape": [
-    4,
-    10001
-   ],
-   "norm": 314.1749729295683
-  },
+  "traj_fin.u": [],
   "J_inf": [
    269.24429047520596
   ],
   "J_fin": [
-   269.2441756266246
+   269.2441756266243
   ],
   "X_START": [
    0.0,
@@ -185,14 +173,14 @@
     4,
     41
    ],
-   "norm": 22.449382322179073
+   "norm": 22.449382322173737
   },
   "reference.u": {
    "shape": [
     1,
     41
    ],
-   "norm": 33.56542514479171
+   "norm": 33.56542514473468
   },
   "X0_SWING": [
    0.5,
@@ -211,7 +199,7 @@
     4,
     10001
    ],
-   "norm": 662.186818173568
+   "norm": 662.1876253340102
   },
   "replay.traj.u": []
  },
@@ -219,6 +207,9 @@
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.compiler",
@@ -253,6 +244,7 @@
   "minilink.catalog",
   "minilink.control",
   "minilink.control.design",
+  "minilink.control.siso",
   "minilink.control.state",
   "minilink.core",
   "minilink.core.assembly",

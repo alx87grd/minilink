@@ -1,15 +1,91 @@
 {
  "case": "/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/adapted/racecar_kinematic_mppi.py",
  "integrated": true,
- "status": "failed",
- "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 63, in main\n    namespace = runpy.run_path(str(path.resolve()), run_name=\"__main__\")\n  File \"<frozen runpy>\", line 294, in run_path\n  File \"<frozen runpy>\", line 98, in _run_module_code\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/adapted/racecar_kinematic_mppi.py\", line 139, in <module>\n    traj = closed_loop.compute_trajectory(tf=TF, dt=0.01)\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/system.py\", line 392, in compute_trajectory\n    self.traj = clocked_run(self, tf, u, x0=x0, t0=t0, dt=dt, solver=solver,\n                ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                            backend=backend, record=record)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/simulation/simulator.py\", line 110, in clocked_run\n    recs[name].append(np.asarray(ev.named(name, current, np.asarray(z), u_k), float).reshape(-1))\n                                 ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/compile.py\", line 331, in named\n    raise KeyError(f\"{name!r}: no block {path!r}; the blocks are {list(self.by_name)}\")\nKeyError: \"'plant:u': no block 'plant'; the blocks are ['controller/solve', 'controller/command', 'controller/memory', 'plant/car', 'plant/ctl_speed', 'plant/commands', 'plant/pose']\"\n",
- "wall_s": 1.91,
+ "status": "ok",
+ "error": "",
+ "wall_s": 19.42,
  "stdout": "",
- "numbers": {},
+ "numbers": {
+  "V_CRUISE": [
+   3.0
+  ],
+  "TF": [
+   8.0
+  ],
+  "N_FUTURES": [
+   32.0
+  ],
+  "path": {
+   "shape": [
+    73,
+    2
+   ],
+   "norm": 23.782632969383542
+  },
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": [
+   2.9008496916091415,
+   0.9869916816614255,
+   1.7012492022815227
+  ],
+  "closed_loop.traj.t": {
+   "shape": [
+    801
+   ],
+   "norm": 130.76192106267024
+  },
+  "closed_loop.traj.x": {
+   "shape": [
+    31,
+    801
+   ],
+   "norm": 1839.299827246851
+  },
+  "closed_loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    801
+   ],
+   "norm": 130.76192106267024
+  },
+  "traj.x": {
+   "shape": [
+    31,
+    801
+   ],
+   "norm": 1839.299827246851
+  },
+  "traj.u": [],
+  "traj_plant.t": {
+   "shape": [
+    801
+   ],
+   "norm": 130.76192106267024
+  },
+  "traj_plant.x": {
+   "shape": [
+    10,
+    801
+   ],
+   "norm": 1815.1915059152398
+  },
+  "traj_plant.u": {
+   "shape": [
+    2,
+    801
+   ],
+   "norm": 84.75576673129943
+  }
+ },
  "todays_compile_used": [],
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.diagram",
@@ -114,19 +190,31 @@
   "minilink.estimation.observer",
   "minilink.graphical",
   "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
   "minilink.graphical.animation.drawables",
   "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
   "minilink.graphical.animation.visualization",
   "minilink.graphical.catalog",
   "minilink.graphical.catalog.racecar_skin",
   "minilink.graphical.catalog.shapes",
   "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
   "minilink.graphical.common",
   "minilink.graphical.common.animation_result",
   "minilink.graphical.common.environment",
   "minilink.graphical.common.labels",
   "minilink.graphical.common.matplotlib_style",
   "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
   "minilink.graphical.common.show",
   "minilink.graphical.control",
   "minilink.graphical.control.style",
@@ -135,9 +223,14 @@
   "minilink.graphical.diagrams.export",
   "minilink.graphical.diagrams.topology",
   "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
   "minilink.graphical.meshes",
   "minilink.graphical.phase_plane",
   "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
   "minilink.optimization",
   "minilink.optimization.evaluators",
   "minilink.optimization.evaluators.compiler",
@@ -171,6 +264,7 @@
   "minilink.planning.search.tree",
   "minilink.planning.spatial",
   "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.overlays",
   "minilink.planning.spatial.scene",
   "minilink.planning.spatial.state_fields",
   "minilink.planning.spatial.track",

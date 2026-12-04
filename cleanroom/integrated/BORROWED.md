@@ -48,6 +48,33 @@ Today's side, measured with the same counter:
 
 The integrated package is 2,017 code lines (1,871 without the activation).
 
+### Replaced by stage C2 (the planners, trajectory optimization, control)
+
+Swapped in by name (`activate.NAMES`): every loaded minilink module's binding of today's class or
+function is pointed at the integrated one, so a borrowed module that imports it (the root prelude,
+`minilink.planning`, the MPC block) gets the integrated one.
+
+| Today's name | Integrated module | Integrated code lines | Today's code lines it stands for |
+| --- | --- | ---: | ---: |
+| `DynamicProgrammingPlanner`, `StateSpaceGrid` | `planning/value_iteration.py` | 452 | 1,480 (`dp` 610, `dp_jax` 274, `discretizer` 413, `lookup_policy` 82, `progress` 101) |
+| `LQRPlanner` | `planning/lqr_planner.py` | 64 | 217 |
+| `RRTPlanner`, `KinodynamicExtender` | `planning/rrt.py` | 176 | 477 (`rrt` 364, `extenders` 113) |
+| `MPPIPlanner` | `planning/path_integral.py` | 228 | 396 |
+| `mpc.viz` (the MPC overlays; module alias) | `planning/mpc_viz.py` | 90 | 281 |
+| `TrajectoryOptimizationPlanner` with its compiled face and the three transcriptions | `planning/trajopt.py` | 349 | 1,835 (`planner`, `compiled`, `direct_collocation`, `multiple_shooting`, `shooting`, `transcription`) |
+| `Optimizer`, `MathematicalProgram`, `OptimizationResult` | `optimization/program.py` | 131 | 1,544 (`minilink/optimization/`) |
+| `PI`, `PD`, `PID` | `control/laws.py` | 105 | ≈200 of `siso.py`'s 248 (`P` and the helpers stay) |
+| `TrajectoryFeedback`, `TimeVaryingFeedback`, `lqr_finite_horizon`, `lqr_trajectory` | `control/feedback.py` | 79 | ≈180 of `state.py` 198 and `design.py` 225 |
+
+Stage C2's package is 1,674 code lines (the eleven files above with `__init__`s; check-1's
+counter, `cleanroom/round3/integrate-planners/lines.txt`) for about 6,600 of today's.
+
+Stage C2 also changed the spine: the compile reads a nested box's input, state and outputs by
+path (`Compiled.boxes`, `input_of`, `named`), reads a block's input from the outputs upstream of it
+only, and a sampled run evaluates each tick once (an MPC solves once a tick, as its docstring
+says; it solved three times). `outputs["x"]` of a page built with `expose_state=True` reads the
+state's signal. The judge's program carries its constraint rows (feasibility, reachability).
+
 The trap in the harness (`run_case.py`, `todays_compile_used`) wraps today's plan builders and
 evaluator classes. It records no use of them in any integrated run: every compile in those runs is
 the integrated one.
@@ -106,33 +133,35 @@ input are all read off the one compile. The interpreted reference path is gone (
 
 **Who:** a later pass after C3. The layer's size is the largest single debt of this list.
 
-## 5. Borrowed, for stage C2 (planners, trajectory optimization, control)
+## 5. Borrowed after stage C2 (planners, trajectory optimization, control)
 
-These run on the integrated core through the names below, or fail where they need today's
-evaluator surface:
+Still today's, with the reason:
 
-- `planning.*` except `evaluator`;
-- `optimization.*`;
-- `learning.*`;
-- `control.*`;
-- `estimation.*`;
-- `analysis.*` except the patched `jacobian` and `linearize`;
-- `interfaces.*`.
+| Module | Why it stays |
+| --- | --- |
+| `planning.planner` (`Planner`, `problem_with`, `open_loop_controller_of`, `planner_at`) | Every integrated planner subclasses it. Round 2 drops its rebuild machinery (`build_kwargs`, `rebuilt_on`, `given_numbers`, `laws_kept`; trajopt 7); no integrated planner calls it, but the base still carries it. |
+| `planning.problems`, `step_problems`, `step_model`, `environment` | The problem and the step problem: round 2 merges them into one class with two constructors (rule 5, trajopt 6). Not built: no hard-set script needs the merge, and it moves RL's and MPPI's episode meaning (a C3/D task, or the maintainer's). |
+| `planning.evaluation`, `results`, `initial_guess`, `policies`, `plotting`, `comparison` | The judge's record, `PlanningSolution`, the default guess, the policy views, the cost-to-go plots, `problem.compare`. Kept by the picks (records, views) or graphics' (plots). |
+| `planning.trajectory_optimization.mpc.predictive` (the MPC block) | Round 2 confirms its architecture (planners 6). It reads the integrated face (`pv.n_z`, `initial`, `solve`, `shift`, `command`, `prediction`, `predicts`, `m`, `n`). |
+| `planning.search.rrt_star`, `tree`, `edge`, `metric`, `steering`, `dubins`, `plotting`, `live_plot` | RRT* and the live drawing (kept by round 2, search) are not rebuilt; RRT* still subclasses today's `RRTPlanner` and uses today's extender. Dubins, the k-d tree, `metric.py`, `edge.py` go in round 2 and nothing in the hard set reaches them. |
+| `planning.dynamic_programming.approximation`, `plotting` | `approximation.py` goes in round 2 (planners 3); the plots are graphics'. |
+| `planning.trajectory_optimization.live_plot` | Round 2: one live plot passed as a callback (trajopt 9); graphics' (C3). The integrated planner refuses `live_plot=True`. |
+| `learning.*` (PPO, SAC, tabular) | No round-1 prototype (round 1 ran PPO on today's code). Round 2's cut (PPO with three options; REINFORCE, actor-critic and UCB deleted; tabular and SAC put to the maintainer) is a deletion, not a rewrite. The drone flagship and GRO860 `drone_ppo` run on it unchanged, numbers identical. |
+| `control.design` (`lqr`, `place` with Ackermann, `lqr_gain`, `place_gain`, `lqr_gain_schedule`, `lqg`, `kalman`) | The round-1 prototype's verbs are the same equations; round 2 keeps Ackermann (control 12) and the schedule's import (control 14). They run on C1's patched `linearize`/`jacobian` (the one compile). |
+| `control.siso.P`, `state.StateFeedback`, `OutputReference`, `impedance`, `robotic`, `modelbased`, `geometric`, `neural`, `stochastic` | `P` and `StateFeedback` are the prototype's laws already; the impedance pair and `IntegralImpedance` stay by round 2 (control 5, 6); path tracking stays (control 10); the neural and stochastic policies are one Gaussian (rule 4, not built). |
+| `analysis.*` (frequency, time response, structural, Lyapunov, modal, sensitivity, riccati) | Their derivatives already come from the one compile (C1's patches). Round 1's one-channel prototype is not swapped in: unchanged scripts reach these verbs through keywords and facades it lacks (`minimal=`, `renderer=`, `margins=`, `plot_*` returning `PlotResult`), and round 2 keeps `poles`, `minimal=` and the sensitivity functions. |
+| `estimation.*`, `interfaces.*` | Stage A1: drop-ins on today's core. |
 
-**Names kept only for borrowed importers:**
+**Names kept only for borrowed importers** (from C1, still needed):
 - in `core/linear.py`: `LTISystem` (= `StateSpaceSystem`), `DiscreteLTISystem`, `ConstantMatrices`,
   `LINEARIZATIONS`, `LINEAR_MODELS`, `design_point`, `point_component`, `require_arrays`;
 - in `core/compiler.py`: `compile`, `compile_auto`, `compile_diagram`, `build_on_auto`;
-- in `core/compile.py`: `Compiled.outputs`, `Compiled.compute_internal_signals_dict` (read by
-  `analysis.linearization.point_outputs`);
+- in `core/compile.py`: `Compiled.outputs`, `Compiled.compute_internal_signals_dict`;
 - in `judge.py`: `controller_of`, `steps_of`, `EPISODE_LENGTH`, `paths_of`, `require_undrawn`.
 
-**Known failures for C2:**
-- `planning.trajectory_optimization.mpc.viz` imports `plant_run_of`, `samples_per_period` and
-  `with_plant_steps` from the sampled diagram. This fails `pendulum_mpc_autotuning`,
-  `racecar_dynamic_mpc`, `racecar_kinematic_mppi` and GRO860 `racecar_toward_mpc`.
-- `planning.search.extenders` calls today's positional `rollout(x0, u_seq, t0, dt, params, …)`.
-  This fails `pendulum_compare_planner`.
+**A caller edited for a pick:** MPPI's `control_cost=` is refused (defect 8, pick (a): `alpha=`).
+`examples/racecar_kinematic_mppi.py` and GRO501 `racecar_toward_mpc` run as copies with
+`alpha=1.0` (`cleanroom/round3/integrate-planners/adapted/`).
 
 ## 6. Borrowed, for stage C3 (graphics)
 

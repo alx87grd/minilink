@@ -97,15 +97,17 @@ def clocked_run(sys, tf, u=None, *, x0=None, t0=0.0, dt=None, solver=None, backe
     P = ev.snapshot
 
     ts, xs, recs = [], [], {name: [] for name in names}
+    recorded = ev.nodes_for(names)
     for k in range(n_ticks):
-        x_next, path, _ = ev.tick(x, u_k, k, P, substeps, dense=True)
+        # The instant t_k evaluated once: each clocked output (an MPC's solve) computed once a tick
         values = ev.evaluate(x, u_k, t0 + k * period, P, k=k)
+        x_next, path, _ = ev.tick(x, u_k, k, P, substeps, dense=True, values=values)
         held = {node: value for node, value in values.items() if ev.by_name[node[0]].period}
         for j, z in enumerate(path[:-1]):
             t_j = t0 + period * (k + j / substeps)
             ts.append(t_j)
             xs.append(np.asarray(z, float))
-            current = ev.evaluate(np.asarray(z), u_k, t_j, P, held) if j else values
+            current = ev.evaluate(np.asarray(z), u_k, t_j, P, held, nodes=recorded) if j else values
             for name in names:
                 recs[name].append(np.asarray(ev.named(name, current, np.asarray(z), u_k), float).reshape(-1))
         x = np.asarray(x_next, float)

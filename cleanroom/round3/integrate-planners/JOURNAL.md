@@ -20,17 +20,32 @@
     TrajOpt's simulated J 41.22 -> 42.18 (round 1 predicted 42.20 for 0.05-0.002 s), RRT 51.88 -> 52;
     wall 168 s against 35 s (single runs; to profile).
 
+- (second attempt, 00:44 on) LQR planner, RRT, MPPI wired; trajopt.py written (three transcriptions,
+  the face, defect 1's maxiter 500) and wired; the judge's program on the integrated optimizer;
+  control: PI/PD/PID (laws.py), one TrajectoryFeedback and lqr_finite_horizon/lqr_trajectory with the
+  interval-mean Riccati (feedback.py). Spine fixes: outputs["x"] of an expose_state page reads the
+  state's signal; the compile reads a nested box's input, state and outputs by path.
+- Full sweep on cases_all.txt started 00:53 (the two MPPI callers adapted).
+- test_c2.py written (the amendments, today vs integrated); to run after the sweep.
+
 ## Next
-- (resumed 00:44, second attempt) The first attempt's value iteration, LQR planner, RRT, MPPI and
-  optimizer files were saved uncommitted; VI was wired (NAMES swap in activate.py) and the 8 DP cases
-  ran. Their differences are defect 6's intended edge fixes (min-time residual on the feasible set
-  0.4728 -> 0.0006; J* edge cells), printed J values identical.
-- Wire LQR planner, RRT, MPPI (done 00:55) and run their cases (cases_planners.txt; the two MPPI
-  callers adapted: control_cost= -> alpha=, pick (a) of defect 8).
-- Then: trajectory optimization (planner with the compiled face, round 2 trajopt 1), the optimizer;
-  control; full sweep; BORROWED.md; report.
+- Compare the sweep against runs/today; fix or record failures; run test_c2.py both sides.
+- BORROWED.md: shrink (planners, trajopt, optimizer, control laws moved in), lines, report.
 
 ## Decisions taken during the run
 - MPC block: today's `predictive.py` stays borrowed. Round 2 confirmed its architecture (planners 6);
   the round-1 prototype's block is the same three blocks but drops the JAX-traceable guard that
   pendulum_mpc_autotuning (2026-12-03) needs. Only its overlays are replaced.
+- Value iteration's default tol is today's 0.1 (the first attempt's choice, kept: the courses'
+  printed J* are identical).
+- MPPI: pick (a) of defect 8 (alpha=, control_cost= refused). Both callers (racecar_kinematic_mppi,
+  GRO501 racecar_toward_mpc) run as adapted copies under adapted/; the originals fail by design.
+- Trajopt default guess: today's default_initial_trajectory (borrowed): round 1's straight line is
+  not a round-2 pick, and keeping today's isolates the other changes.
+- The PID family keeps today's derivative-on-measurement (no kick in the reference form) and its
+  solver hint (the automatic step reads the fastest pole); e_int_min/e_int_max and y_filt0 dropped
+  (round 2's recommendation, control 11).
+- Control's analysis verbs stay today's (C1 put their derivatives on the one compile); the round-1
+  one-channel prototype is not swapped in: unchanged scripts reach them through facades whose
+  keywords the prototype lacks (minimal=, renderer=, plots), a larger port than this stage.
+

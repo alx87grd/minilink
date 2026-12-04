@@ -1,0 +1,8 @@
+adapted:teaching/optimal_control/racecar_toward_mpc.ipynb
+examples/pendulum_mpc_autotuning.py
+examples/pendulum_pid_autotuning.py
+examples/racecar_dynamic_mpc.py
+adapted:examples/racecar_kinematic_mppi.py
+examples/pendulum_compare_planner.py
+examples/cartpole_swingup_trajopt.py
+teaching/optimal_control/cartpole_lqr.ipynb

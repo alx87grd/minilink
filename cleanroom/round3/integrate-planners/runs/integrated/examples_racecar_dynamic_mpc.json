@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 78.41,
+ "wall_s": 24.86,
  "stdout": "",
  "numbers": {
   "V_TARGET": [
@@ -60,7 +60,7 @@
     153,
     4001
    ],
-   "norm": 20859.454954623347
+   "norm": 22880.611731815898
   },
   "closed_loop.traj.u": [],
   "traj.t": {
@@ -74,7 +74,7 @@
     153,
     4001
    ],
-   "norm": 20859.454954623347
+   "norm": 22880.611731815898
   },
   "traj.u": [],
   "traj_plant.t": {
@@ -88,20 +88,23 @@
     9,
     4001
    ],
-   "norm": 5118.94406818281
+   "norm": 5536.080107075124
   },
   "traj_plant.u": {
    "shape": [
     2,
     4001
    ],
-   "norm": 2093.2979635122874
+   "norm": 2491.5910315844562
   }
  },
  "todays_compile_used": [],
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.diagram",
@@ -137,6 +140,7 @@
   "minilink.catalog",
   "minilink.control",
   "minilink.control.design",
+  "minilink.control.siso",
   "minilink.control.state",
   "minilink.core",
   "minilink.core.assembly",

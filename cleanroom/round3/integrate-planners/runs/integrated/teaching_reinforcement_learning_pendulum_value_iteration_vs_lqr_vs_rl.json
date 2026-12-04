@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 65.8,
- "stdout": "sweep     1   max |\u0394J| = 2000\nsweep    50   max |\u0394J| = 37.55\nsweep   100   max |\u0394J| = 1.223\nValue iteration: converged after 149 sweeps (max |\u0394J| = 0.0976), 1.05 s\nK = [[10.741,  2.559]], closed-loop poles -3.56+0j, -6.35+0j; solved in 0.00229 s; U ignored\nPPO: 401408 plant steps in 11.5 s, mean episode cost 901.75; trained on -g dt, scored on the problem's cost; solved in 11.6 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\n============================================================\nComparison, InvertedPendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  2210  reached  ok\nLQR \u2502 -                    \u2502 166.6  reached  violated\nPPO \u2502 -                    \u2502  1587  reached  ok\n============================================================\n===========================================================================\nComparison, InvertedPendulum, horizon=inf, criterion=expectation, 100 draws\n===========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]   \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  1247  957.2   2202  100/100  100/100\nLQR \u2502 -                    \u2502 83.56  72.31  280.8  100/100  7/100\nPPO \u2502 -                    \u2502 975.7  701.3   1732  100/100  100/100\n===========================================================================\n",
+ "wall_s": 81.49,
+ "stdout": "sweep     1   max |\u0394J| = 2000\nsweep    50   max |\u0394J| = 37.55\nsweep   100   max |\u0394J| = 1.223\nValue iteration: converged after 149 sweeps (max |\u0394J| = 0.0976), 1.27 s\nLQR (infinite horizon): closed loop stable, poles [-3.559+0.j -6.348+0.j], 1.295 s\nPPO: 401408 plant steps in 15.5 s, mean episode cost 901.75; trained on -g dt, scored on the problem's cost; solved in 15.6 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\n============================================================\nComparison, InvertedPendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  2210  reached  ok\nLQR \u2502 -                    \u2502 166.6  reached  violated\nPPO \u2502 -                    \u2502  1587  reached  ok\n============================================================\n===========================================================================\nComparison, InvertedPendulum, horizon=inf, criterion=expectation, 100 draws\n===========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]   \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  1247  957.2   2202  100/100  100/100\nLQR \u2502 -                    \u2502 83.56  72.31  280.8  100/100  7/100\nPPO \u2502 -                    \u2502 975.7  701.3   1732  100/100  100/100\n===========================================================================\n",
  "numbers": {
   "UPRIGHT": [
    0.0,
@@ -105,7 +105,7 @@
     2,
     201
    ],
-   "norm": 22.360004440794803
+   "norm": 22.36000444079612
   },
   "cl_lqr.traj.u": {
    "shape": [
@@ -125,7 +125,7 @@
     2,
     201
    ],
-   "norm": 22.360004440794803
+   "norm": 22.36000444079612
   },
   "traj_lqr.u": {
    "shape": [
@@ -167,6 +167,9 @@
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.compiler",
@@ -176,7 +179,13 @@
   "integrated.core.sampled",
   "integrated.core.system",
   "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
   "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
   "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
@@ -197,6 +206,7 @@
   "minilink.control",
   "minilink.control.design",
   "minilink.control.neural",
+  "minilink.control.siso",
   "minilink.control.state",
   "minilink.core",
   "minilink.core.assembly",
@@ -309,8 +319,10 @@
   "minilink.learning.reinforcement_learning.tabular",
   "minilink.optimization",
   "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
   "minilink.optimization.evaluators.program_evaluator",
   "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
   "minilink.optimization.optimizers",
   "minilink.optimization.optimizers.first_order",
   "minilink.optimization.optimizers.optimizer_backend",
@@ -326,6 +338,7 @@
   "minilink.planning.environment",
   "minilink.planning.evaluation",
   "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
   "minilink.planning.planner",
   "minilink.planning.plotting",
   "minilink.planning.policies",
@@ -334,8 +347,15 @@
   "minilink.planning.search",
   "minilink.planning.search.edge",
   "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
   "minilink.planning.step_model",
   "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
   "minilink.simulation",
   "minilink.simulation.realtime",
   "minilink.simulation.realtime.io",

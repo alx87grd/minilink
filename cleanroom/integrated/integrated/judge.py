@@ -147,9 +147,17 @@ class ProblemEvaluator:
         def J(z, p=None):
             return self(unpack(z))
 
+        # g(z) ≥ 0: each run's feasibility margin for a bounded X or U, its reachability margin for Xf
+        rows = constraint_rows(self.problem)
+
+        def g(z, p=None):
+            report = self.evaluate(unpack(z))
+            xp = array_module(report.J)
+            return xp.concatenate([xp.reshape(getattr(report, row), (-1,)) for row in rows])
+
         lower, upper = box_of(bounds, wrt, base)
-        return MathematicalProgram(n_z=z0.size, J=J, lower=lower, upper=upper, backend=self.backend, z0=z0,
-                                   unpack=unpack)
+        return MathematicalProgram(n_z=z0.size, J=J, g=g if rows else None, lower=lower, upper=upper,
+                                   backend=self.backend, z0=z0, unpack=unpack)
 
     ###########################################################################
     # Internal machinery
@@ -379,3 +387,14 @@ def box_of(bounds, wrt, base):
         lower.append(np.full(size, -np.inf if lo is None else lo))
         upper.append(np.full(size, np.inf if hi is None else hi))
     return np.concatenate(lower), np.concatenate(upper)
+
+
+def constraint_rows(problem):
+    """The program's rows: the feasibility margin for a bounded ``X`` or ``U``, the reachability margin for ``Xf``."""
+    rows = []
+    boxes = [problem.X.bounding_box(), problem.U.bounding_box()]
+    if any(np.any(np.isfinite(box.lower)) or np.any(np.isfinite(box.upper)) for box in boxes):
+        rows.append("feasibility_margin")
+    if problem.Xf is not None:
+        rows.append("reachability_margin")
+    return rows

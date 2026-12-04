@@ -110,10 +110,57 @@ class Compiled:
     def input_of(self, path, x, u=None, t=0.0, params=None):
         """The stacked input of the block at ``path``, a leaf or a nested box."""
         x, u, t, P = self.boundary(x, u, t, params)
-        values = self.evaluate(x, u, t, P)
         if path in self.boxes:
+            body, inner, _ = self.boxes[path]
+            values = self.evaluate(x, u, t, P, nodes=self.upstream(inner(port) for port in body.inputs))
             return self.box_input(path, values, x, u)
-        return self.leaf_input(self.by_name[path], values, x, u)
+        leaf = self.by_name[path]
+        values = self.evaluate(x, u, t, P, nodes=self.upstream(leaf.sources.values()))
+        return self.leaf_input(leaf, values, x, u)
+
+    @property
+    def flow_nodes(self):
+        """The outputs the flowing leaves' inputs read: all a step of the flow evaluates."""
+        if not hasattr(self, "_flow_nodes"):
+            self._flow_nodes = self.upstream(src for leaf in self.flows for src in leaf.sources.values())
+        return self._flow_nodes
+
+    def nodes_for(self, names):
+        """The outputs the named signals read (``"path:port"``): what recording them evaluates."""
+        sources = []
+        for name in names:
+            path, _, port = name.rpartition(":")
+            if path in self.boxes:
+                body, inner, _ = self.boxes[path]
+                if port in body.outputs:
+                    sources.append(output_source(body, tuple(path.split("/")), port, self.boxes[path][2].start,
+                                                 inner))
+                else:
+                    sources.extend(inner(p) for p in body.inputs)
+                continue
+            leaf = self.by_name.get(path)
+            if leaf is None:
+                continue
+            if port in leaf.sys.outputs:
+                sources.append(("out", (path, port)))
+            else:
+                sources.extend(leaf.sources.values())
+        return self.upstream(sources)
+
+    def upstream(self, sources):
+        """The outputs the given sources read, and every output those read: what an input needs, nothing more."""
+        needed, stack = set(), [ref for kind, ref in sources if kind == "out"]
+        while stack:
+            node = stack.pop()
+            if node in needed:
+                continue
+            needed.add(node)
+            leaf = self.by_name[node[0]]
+            for port_id in dependencies_of(leaf.sys, node[1]):
+                kind, ref = leaf.sources[port_id]
+                if kind == "out":
+                    stack.append(ref)
+        return needed
 
     def outputs(self, x, u=None, t=0.0, params=None):
         """Every output port of the system, by id."""
@@ -293,11 +340,13 @@ class Compiled:
         P = self.snapshot if params is None else spread_checked(params, self.aliases)
         return x, u, t, P
 
-    def evaluate(self, x, u, t, P, held=None, k=None):
-        """Every leaf output in the plan's order; a held clocked output read, not recomputed."""
+    def evaluate(self, x, u, t, P, held=None, k=None, nodes=None):
+        """Every leaf output in the plan's order (or only ``nodes``); a held clocked output read, not recomputed."""
         xp = array_module(x, u)
         values = {}
         for node in self.order:
+            if nodes is not None and node not in nodes:
+                continue
             if held is not None and node in held:
                 values[node] = held[node]
                 continue
@@ -372,7 +421,7 @@ class Compiled:
         xp = array_module(x, u)
 
         def F(z, tau):
-            values = self.evaluate(z, u, tau, P)
+            values = self.evaluate(z, u, tau, P, nodes=None if names else self.flow_nodes)
             rates = [leaf.sys.f(z[leaf.x], self.leaf_input(leaf, values, z, u), tau, leaf.params_in(P))
                      for leaf in self.flows]
             dz = self.stacked(rates, self.flows, xp)
@@ -383,7 +432,7 @@ class Compiled:
 
     def flow_substep(self, z, u, t, dt, P, held, g, names, xp):
         def F(state, tau):
-            current = self.evaluate(state, u, tau, P, held)
+            current = self.evaluate(state, u, tau, P, held, nodes=None if names else self.flow_nodes)
             rates = [leaf.sys.f(state[leaf.x], self.leaf_input(leaf, current, state, u), tau, leaf.params_in(P))
                      for leaf in self.flows]
             rate_c = g(tau, *(self.named(n, current, state, u) for n in names)) if g is not None else 0.0
@@ -391,14 +440,14 @@ class Compiled:
 
         return integrate(F, z, t, dt, "rk4", 1)
 
-    def tick(self, x, u, k, P, substeps, g=None, names=(), dense=False):
+    def tick(self, x, u, k, P, substeps, g=None, names=(), dense=False, values=None):
         """One period ``Δ``: the clocked outputs held, the flow integrated, the clocked states stepped."""
         xp = array_module(x, u)
         period = self.sample_period or 1.0
         t_k = k * period
 
         # The instant t_k: every output on the state, the clocked ones held for the period
-        values = self.evaluate(x, u, t_k, P, k=k)
+        values = self.evaluate(x, u, t_k, P, k=k) if values is None else values
         held = {node: value for node, value in values.items() if self.by_name[node[0]].period}
 
         # The flow over [t_k, t_k + Δ] under the held commands, with ċ = g beside it
@@ -411,7 +460,7 @@ class Compiled:
                 path.append(z)
         elif self.flows:
             def F(state, tau):
-                current = self.evaluate(state, u, tau, P, held)
+                current = self.evaluate(state, u, tau, P, held, nodes=None if names else self.flow_nodes)
                 rates = [leaf.sys.f(state[leaf.x], self.leaf_input(leaf, current, state, u), tau, leaf.params_in(P))
                          for leaf in self.flows]
                 rate_c = g(tau, *(self.named(n, current, state, u) for n in names)) if g is not None else 0.0

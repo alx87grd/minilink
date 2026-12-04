@@ -1,9 +1,9 @@
 {
  "case": "/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/adapted/racecar_toward_mpc.ipynb",
  "integrated": true,
- "status": "failed",
- "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 61, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 134, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"racecar_toward_mpc.ipynb[cell 25]\", line 2, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/core/facades/animation.py\", line 81, in animate\n    return Animator(self).animate_simulation(\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        traj,\n        ^^^^^\n    ...<6 lines>...\n        overlays=overlays,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 110, in animate_simulation\n    frames = self.build_frames(\n        traj,\n    ...<3 lines>...\n        overlays=overlays,\n    )\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 245, in build_frames\n    self.resolve_frame(\n    ~~~~~~~~~~~~~~~~~~^\n        x,\n        ^^\n    ...<4 lines>...\n        overlays=overlays,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 268, in resolve_frame\n    frames = ensure_world_frame(self.sys.tf(x, u, t))\n                                ~~~~~~~~~~~^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/core/wiring.py\", line 460, in tf\n    local_u = self.get_local_input(x, u, t, sys_id, params=params)\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/diagram.py\", line 70, in get_local_input\n    return self.compiled().input_of(sys_id, x, u, t, self.live(params))\n           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/compile.py\", line 112, in input_of\n    return self.leaf_input(self.by_name[path], values, x, u)\n                           ~~~~~~~~~~~~^^^^^^\nKeyError: 'controller'\n",
- "wall_s": 22.56,
+ "status": "ok",
+ "error": "",
+ "wall_s": 276.16,
  "stdout": "trajectory optimization: J = 0.0574, success False, 14 iterations, max |h| = 4.81e-05\n",
  "numbers": {
   "V_REF": [
@@ -54,7 +54,7 @@
     59,
     1001
    ],
-   "norm": 1116.3214181856847
+   "norm": 1116.3214181856845
   },
   "diagram.traj.u": [],
   "result.t": {
@@ -68,14 +68,167 @@
     59,
     1001
    ],
-   "norm": 1116.3214181856847
+   "norm": 1116.3214181856845
   },
-  "result.u": []
+  "result.u": [],
+  "N_SAMPLES": [
+   1024.0
+  ],
+  "TEMPERATURE": [
+   0.05
+  ],
+  "NOISE_STD": [
+   0.5,
+   0.3
+  ],
+  "loop_mppi.traj.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "loop_mppi.traj.x": {
+   "shape": [
+    24,
+    1001
+   ],
+   "norm": 474.4136872506286
+  },
+  "loop_mppi.traj.u": [],
+  "result_mppi.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "result_mppi.x": {
+   "shape": [
+    24,
+    1001
+   ],
+   "norm": 474.4136872506286
+  },
+  "result_mppi.u": [],
+  "lap_slsqp.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "lap_slsqp.x": {
+   "shape": [
+    3,
+    1001
+   ],
+   "norm": 290.7854082528257
+  },
+  "lap_slsqp.u": {
+   "shape": [
+    2,
+    1001
+   ],
+   "norm": 110.84017590542292
+  },
+  "lap_mppi.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "lap_mppi.x": {
+   "shape": [
+    3,
+    1001
+   ],
+   "norm": 277.07142413299897
+  },
+  "lap_mppi.u": {
+   "shape": [
+    2,
+    1001
+   ],
+   "norm": 108.31325242320072
+  },
+  "MU": [
+   0.4
+  ],
+  "V_REF_DYN": [
+   2.0
+  ],
+  "TF_DYN": [
+   20.0
+  ],
+  "MPC_DT_DYN": [
+   0.05
+  ],
+  "MPC_HORIZON_DYN": [
+   1.8
+  ],
+  "KP": [
+   40.0
+  ],
+  "KI": [
+   20.0
+  ],
+  "KD": [
+   5.0
+  ],
+  "TAU": [
+   0.05
+  ],
+  "P_CRUISE": [
+   10.0
+  ],
+  "hybrid.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "hybrid.traj.x": {
+   "shape": [
+    119,
+    10001
+   ],
+   "norm": 114497.18338287149
+  },
+  "hybrid.traj.u": [],
+  "result_dyn.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "result_dyn.x": {
+   "shape": [
+    119,
+    10001
+   ],
+   "norm": 114497.18338287149
+  },
+  "result_dyn.u": [],
+  "car_run.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "car_run.x": {
+   "shape": [
+    11,
+    10001
+   ],
+   "norm": 114453.27763318992
+  },
+  "car_run.u": []
  },
  "todays_compile_used": [],
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.diagram",
@@ -197,6 +350,7 @@
   "minilink.graphical.catalog.racecar_skin",
   "minilink.graphical.catalog.shapes",
   "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
   "minilink.graphical.common",
   "minilink.graphical.common.animation_result",
   "minilink.graphical.common.environment",

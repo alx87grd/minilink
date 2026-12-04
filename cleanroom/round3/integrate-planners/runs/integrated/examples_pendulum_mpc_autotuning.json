@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 21.81,
- "stdout": "Q before tuning\n[[1. 0.]\n [0. 1.]]\nR before tuning\n[[1.]]\nJ = 1.812, raw cost = 1.812, feasibility margin = 4.48\nOptimizationResult, success=yes\n  J*: 0.735892\n  z*: [ 0.80057  -0.250598 -0.250598  0.174143  0.007544]\n  message: CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH\n  solve_time_s: 14.3175\nQ after tuning\n[[ 0.80057025 -0.25059825]\n [-0.25059825  0.17414328]]\nR after tuning\n[[0.00754407]]\nJ = 0.7359, raw cost = 0.7359, feasibility margin = 0\n",
+ "wall_s": 15.8,
+ "stdout": "Q before tuning\n[[1. 0.]\n [0. 1.]]\nR before tuning\n[[1.]]\nJ = 1.812, raw cost = 1.812, feasibility margin = 4.48\nOptimizationResult(J=0.743434, success=True, n_iterations=20)\nQ after tuning\n[[2.6869142  1.09669121]\n [1.09669121 0.18566214]]\nR after tuning\n[[0.02334852]]\nJ = 0.7434, raw cost = 0.7434, feasibility margin = 0\n",
  "numbers": {
   "TF": [
    3.0
@@ -43,7 +43,7 @@
     26,
     31
    ],
-   "norm": 43.87295867204558
+   "norm": 48.08302242754076
   },
   "after.u": []
  },
@@ -51,6 +51,9 @@
  "modules": [
   "integrated",
   "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
   "integrated.core",
   "integrated.core.compile",
   "integrated.core.diagram",
@@ -85,6 +88,7 @@
   "minilink.catalog",
   "minilink.control",
   "minilink.control.design",
+  "minilink.control.siso",
   "minilink.control.state",
   "minilink.core",
   "minilink.core.assembly",
@@ -179,13 +183,11 @@
   "minilink.optimization",
   "minilink.optimization.evaluators",
   "minilink.optimization.evaluators.compiler",
-  "minilink.optimization.evaluators.jax_evaluator",
   "minilink.optimization.evaluators.program_evaluator",
   "minilink.optimization.mathematical_program",
   "minilink.optimization.optimizer",
   "minilink.optimization.optimizers",
   "minilink.optimization.optimizers.optimizer_backend",
-  "minilink.optimization.optimizers.scipy_minimize",
   "minilink.planning",
   "minilink.planning.dynamic_programming",
   "minilink.planning.dynamic_programming.discretizer",
