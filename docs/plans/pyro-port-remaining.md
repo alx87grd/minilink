@@ -52,7 +52,6 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `PlanningProblem(..., Xf=...)`; the grid's out-of-bounds cost | **Scheduled**: S79 (TODO §4, ruled 2026-12-04): dynamic programming honours `problem.Xf` as `J_N = 0` on the set, `+∞` off it; no new cost |
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the 2 GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
-| A 3-D view of an RRT tree | `plot_tree_3d` | 2 Ready scripts (told without it) | the planar tree plot | a 3-D branch in the search plot |
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | a few lines in the script |
 
 Missing and used by no example: `TrajectoryFilter` (a Butterworth post-filter), `Holonomic3DMobileRobot`,
@@ -432,6 +431,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | `RigidBody2D` standalone plant | **Drop** | `GeneralizedMechanicalSystem` or a catalog plant |
 | `StochasticSystemWrapper` | **Drop** | noise ports (`NoiseSource`, `WhiteNoise`) |
 | The 3-D phase plot (`PhasePlot3`, `plot_phase_plane_trajectory_3d`) | **Drop** | `plot_phase_plane` on two axes; a script that wants the 3-D picture draws it itself |
+| The 3-D view of an RRT tree (`plot_tree_3d`) | **Drop** | the planar tree in `(x, y)`; a script that wants the heading axis draws it itself |
 | `*withObstacles` plant subclasses | **Drop** | `Scene` and `mount` (`minilink/planning/spatial/`) |
 | `DynamicProgramming2DRectBivariateSpline` | **Drop** | the grid DP's interpolations |
 | RNN / recurrent blocks | **Drop** | — |
