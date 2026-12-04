@@ -207,33 +207,35 @@ def plot_grid_cost_to_go(grid, J, *, jmax=None, x_axis=0, y_axis=1, anchor=None,
                                show=show)
 
 
-def plot_grid_control_law(grid, pi, *, u_axis=0, x_axis=0, y_axis=1, anchor=None, trajectory=None, title=None,
-                          figsize=None, renderer="matplotlib", show=True, ax=None, **options):
+def plot_grid_control_law(grid, pi, *, u_axis=0, x_axis=0, y_axis=1, anchor=None, trajectory=None, cmap="bwr",
+                          title=None, figsize=None, renderer="matplotlib", show=True, ax=None, **options):
     """One input of the greedy law on a slice of the grid, its colour scale the input's bounds."""
     if renderer != "matplotlib" or not np.isscalar(x_axis) or not np.isscalar(u_axis) or options:
         return borrowed("plot_grid_control_law", renderer)(
-            grid, pi, u_axis=u_axis, x_axis=x_axis, y_axis=y_axis, anchor=anchor, trajectory=trajectory,
+            grid, pi, u_axis=u_axis, x_axis=x_axis, y_axis=y_axis, anchor=anchor, trajectory=trajectory, cmap=cmap,
             title=title, figsize=figsize, renderer=renderer, show=show, ax=ax, **options)
-    u = np.asarray(grid.actions)[np.asarray(pi), u_axis]
+    # The input of each node's action, its colour scale the input's bounds
+    if hasattr(grid, "input_from_policy"):
+        u = grid.input_from_policy(pi)[:, u_axis]
+        lower, upper = grid.u_lb[u_axis], grid.u_ub[u_axis]
+    else:
+        actions = np.asarray(grid.actions)
+        u = actions[np.asarray(pi), u_axis]
+        lower, upper = actions[:, u_axis].min(), actions[:, u_axis].max()
     x_levels, y_levels, Z = grid_slice(grid, u, x_axis, y_axis, anchor)
-    lower, upper = np.min(grid.actions[:, u_axis]), np.max(grid.actions[:, u_axis])
-    return fields.draw_heatmap(x_levels, y_levels, Z, vmin=lower, vmax=upper, cmap="bwr", colorbar="u",
+    return fields.draw_heatmap(x_levels, y_levels, Z, vmin=lower, vmax=upper, cmap=cmap, colorbar="u",
                                runs=runs_of(trajectory, x_axis, y_axis), labels=grid_labels(grid, x_axis, y_axis),
-                               ax=ax, figsize=figsize, title=title or "Control law", show=show)
+                               ax=ax, figsize=figsize, title=f"Control law u[{u_axis}]" if title is None else title,
+                               show=show)
 
 
 def grid_slice(grid, values, x_axis, y_axis, anchor):
-    """A node table on the plane of two state axes, the others at the node nearest ``anchor``."""
-    table = np.asarray(values, float).reshape(tuple(len(level) for level in grid.x_levels))
-    index = [slice(None)] * table.ndim
-    for axis, levels in enumerate(grid.x_levels):
-        if axis in (x_axis, y_axis):
-            continue
-        at = 0.0 if anchor is None else np.asarray(anchor, float)[axis]
-        index[axis] = int(np.argmin(np.abs(np.asarray(levels) - at)))
-    Z = table[tuple(index)]
-    if x_axis > y_axis:
-        Z = Z.T
+    """A node table on the plane of two state axes, the others at ``anchor``: the grid's own slice."""
+    table = grid.grid_from_array(values)
+    if anchor is None:
+        Z = grid.slice_2d(table, x_axis, y_axis)
+    else:
+        Z = grid.slice_2d(table, x_axis, y_axis, anchor=anchor)
     return grid.x_levels[x_axis], grid.x_levels[y_axis], Z
 
 
@@ -336,12 +338,16 @@ def axis_label(sys, i):
 
 
 def axis_range(sys, traj, i):
+    """The state's bounds on axis ``i`` when finite; else the run's span padded by 5 %; else ±10."""
     lo, hi = float(sys.state.lower[i]), float(sys.state.upper[i])
-    if np.isfinite(lo) and np.isfinite(hi):
+    if np.isfinite(lo) and np.isfinite(hi) and lo < hi:
         return lo, hi
-    values = np.asarray(traj.x[i]) if traj is not None else np.array([-1.0, 1.0])
-    pad = 0.1 * max(np.ptp(values), 1.0)
-    return float(values.min() - pad), float(values.max() + pad)
+    if traj is None:
+        return -10.0, 10.0
+    values = np.asarray(traj.x[i], float)
+    lo, hi = float(values.min()), float(values.max())
+    pad = 0.05 * (hi - lo) if hi > lo else max(1.0, 0.1 * abs(lo))
+    return lo - pad, hi + pad
 
 
 def require_constant_camera(camera):

@@ -2,13 +2,13 @@
 
 Run from the worktree root after both sweeps:
 
-    python cleanroom/round3/integrate-sweep/compare_runs.py [rtol]
+    python cleanroom/round3/integrate-sweep/compare_runs.py [rtol] [integrated|graphics]
 
 For every case run on both sides: the two statuses, then every number both runs left, as
 ``identical`` (byte for byte), ``within`` (largest gap ≤ rtol · max|today| + 1e-9) or
 ``DIFFERS``, and the numbers only one side left; then the pictures: how many of today's plot
 items (data lines, images, vector fields, rel 1e-6) the integrated run draws, and each drawing call
-(animation frames and extents, Meshcat frames and final positions, diagram nodes and edges) by
+(animation frames and extents, Meshcat clip frames, diagram nodes and edges) by
 order. Writes ``comparison.tsv`` (one row per number), ``cases.tsv`` (one row per case) and
 ``comparison.txt`` (one line per case).
 """
@@ -22,6 +22,10 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 RTOL = float(sys.argv[1]) if __name__ == "__main__" and len(sys.argv) > 1 else 1e-6
+# The side compared with today's: "integrated" (the whole prototype) or "graphics" (today's library
+# with the integrated graphics only); the outputs carry its name
+OTHER = sys.argv[2] if __name__ == "__main__" and len(sys.argv) > 2 else "integrated"
+TAG = "" if OTHER == "integrated" else f"_{OTHER}"
 ATOL = 1e-9
 
 
@@ -29,7 +33,7 @@ def main():
     rows, lines, cases = [], [], []
     for today_json in sorted((HERE / "runs" / "today").glob("*.json")):
         name = today_json.stem
-        other_json = HERE / "runs" / "integrated" / f"{name}.json"
+        other_json = HERE / "runs" / OTHER / f"{name}.json"
         if not other_json.exists():
             continue
         a, b = json.loads(today_json.read_text()), json.loads(other_json.read_text())
@@ -63,11 +67,11 @@ def main():
         if b["status"] != "ok":
             lines.append("    " + b["error"].strip().splitlines()[-1][:300])
     header = ["case", "number", "verdict", "max_abs", "max_rel", "shape_today", "shape_integrated"]
-    (HERE / "comparison.tsv").write_text("\n".join("\t".join(r) for r in [header] + rows) + "\n")
+    (HERE / f"comparison{TAG}.tsv").write_text("\n".join("\t".join(r) for r in [header] + rows) + "\n")
     head = ["case", "today", "integrated", "today_s", "integrated_s", "identical", "within", "differ",
             "only_today", "only_integrated", "printed", "pictures", "borrowed_drawing", "todays_compile_used"]
-    (HERE / "cases.tsv").write_text("\n".join("\t".join(r) for r in [head] + cases) + "\n")
-    (HERE / "comparison.txt").write_text("\n".join(lines) + "\n")
+    (HERE / f"cases{TAG}.tsv").write_text("\n".join("\t".join(r) for r in [head] + cases) + "\n")
+    (HERE / f"comparison{TAG}.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 
@@ -103,7 +107,7 @@ def same_item(a, b, rtol=1e-6):
 
 
 def same_call(x, y):
-    """Same verb; same frames and extents (1e-3) or Meshcat frames and final positions; same graph size."""
+    """Same verb; same frames and extents (1e-3), or the same Meshcat clip frames; same graph size."""
     if x["verb"] != y["verb"] or ("error" in x) != ("error" in y):
         return False
     if "clips" in x or "clips" in y:
@@ -117,9 +121,9 @@ def same_call(x, y):
             x.get(e) is not None and y.get(e) is not None and np.allclose(x[e], y[e], atol=1e-3)
             for e in ("first", "last"))
     if "clip_frames" in x or "clip_frames" in y:
-        fa, fb = x.get("final_positions", []), y.get("final_positions", [])
-        common = sum(any(np.allclose(p, q, atol=1e-3) for q in fb) for p in fa)
-        return x.get("clip_frames") == y.get("clip_frames") and common == len(fa)
+        # Today keys each shape's node, the integrated clip each frame's: the final positions are of
+        # different nodes, so the clip is matched on its frames (its size is reported beside)
+        return x.get("clip_frames") == y.get("clip_frames")
     return "meshcat_commands" in x and "meshcat_commands" in y
 
 

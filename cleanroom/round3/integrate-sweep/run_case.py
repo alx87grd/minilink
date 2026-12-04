@@ -39,6 +39,7 @@ LIVE_TF = 2.0
 def main():
     path, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
     integrated = "--integrated" in sys.argv
+    graphics_only = "--graphics-only" in sys.argv
     out.parent.mkdir(parents=True, exist_ok=True)
 
     if integrated:
@@ -47,6 +48,14 @@ def main():
 
         activate.install()
         trap_todays_compile()
+    if graphics_only:
+        # Today's library with the integrated graphics only: the run's numbers are today's, so a
+        # picture that differs is graphics' doing
+        sys.path.insert(0, str(ROOT / "cleanroom" / "integrated"))
+        import integrated.activate as activate
+
+        activate.install_graphics()
+        integrated = "graphics-only"
     headless_live_sessions()
     record_pictures()
 
@@ -224,7 +233,7 @@ def fingerprint_of(result, kind, start):
         lines = [ln.strip() for ln in source.splitlines() if ln.startswith("\t")]
         nodes = [ln for ln in lines if "[" in ln and "->" not in ln
                  and not ln.startswith(("node", "edge", "graph", "subgraph", "label"))]
-        return {"nodes": len(nodes), "edges": sum("->" in ln for ln in lines)}
+        return {"nodes": len(nodes), "edges": sum("->" in ln for ln in lines), "source": source[:6000]}
     renderer = getattr(result, "renderer", "")
     if renderer == "meshcat" or len(MESHCAT_LOG) > start:
         clip = getattr(result, "clip", None)

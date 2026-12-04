@@ -65,6 +65,13 @@ def draw_step(t, y, *, info=None, ax=None, title=None, figsize=None, show=True):
     ax.plot(t, y)
     if info is not None and np.isfinite(info.get("final_value", np.nan)):
         ax.axhline(info["final_value"], color="0.5", linestyle="--")
+    if info is not None and np.isfinite(info.get("peak", np.nan)):
+        # The peak, and the rise time, settling time and overshoot under the response
+        ax.plot([info["peak_time"]], [info["peak"]], "o", fillstyle="none", markersize=8, color="C0")
+        note = "\n".join(f"{name} = {info[key]:.3g} {unit}" for name, key, unit in
+                         (("Rise time", "rise_time", "s"), ("Settling time", "settling_time", "s"),
+                          ("Overshoot", "overshoot", "%")) if np.isfinite(info.get(key, np.nan)))
+        ax.text(0.55, 0.04, note, transform=ax.transAxes)
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("y")
 

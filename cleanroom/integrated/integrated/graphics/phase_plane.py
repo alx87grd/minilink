@@ -13,10 +13,12 @@ def draw_phase_plane(X, Y, U, V, *, runs=(), labels=("", ""), streamplot=False, 
     if streamplot:
         ax.streamplot(X, Y, U, V, color="0.6", density=1.2)
     else:
-        ax.quiver(X, Y, U, V, color="0.5")
+        ax.quiver(X, Y, U, V, color="#1f77b4")
     for x, y in runs:
-        ax.plot(x, y, color="tab:blue")
-        ax.plot(x[0], y[0], "o", color="tab:blue")
+        # The run's path, its start and its end
+        ax.plot(x, y, color="black", linewidth=2.0, label="trajectory")
+        ax.plot(x[:1], y[:1], "o", color="green", label="start")
+        ax.plot(x[-1:], y[-1:], "*", color="red", markersize=12, label="end")
 
     ax.set_xlabel(labels[0])
     ax.set_ylabel(labels[1])

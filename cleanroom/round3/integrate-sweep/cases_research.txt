@@ -3,7 +3,6 @@ workbench/prototypes/dynamic_supervisor/simulate_friction.py
 workbench/prototypes/dynamic_supervisor/evaluate.py
 workbench/prototypes/dynamic_supervisor/tune.py
 workbench/prototypes/dynamic_supervisor/dynamic_supervisor.ipynb
-workbench/prototypes/friction/friction_estimation.py
 workbench/prototypes/friction/racecar_friction_estimation.py
 workbench/prototypes/friction/racecar_mu_mpc.py
 workbench/prototypes/friction/friction_estimation.ipynb

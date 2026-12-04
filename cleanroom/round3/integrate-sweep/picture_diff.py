@@ -1,6 +1,6 @@
 """One case's plot figures side by side: each figure's items, and today's items the integrated run lacks.
 
-    python cleanroom/round3/integrate-sweep/picture_diff.py <case stem>
+    python cleanroom/round3/integrate-sweep/picture_diff.py <case stem> [integrated|graphics]
 """
 
 import json
@@ -14,7 +14,8 @@ HERE = Path(__file__).resolve().parent
 
 def main(name):
     a = json.loads((HERE / "runs" / "today" / f"{name}.json").read_text())["graphics"]
-    b = json.loads((HERE / "runs" / "integrated" / f"{name}.json").read_text())["graphics"]
+    other = sys.argv[2] if len(sys.argv) > 2 else "integrated"
+    b = json.loads((HERE / "runs" / other / f"{name}.json").read_text())["graphics"]
     print("figures today", [len(p) for p in a["plots"]], "integrated", [len(p) for p in b["plots"]])
     pool = [tuple(i) for p in b["plots"] for i in p]
     for k, plot in enumerate(a["plots"]):

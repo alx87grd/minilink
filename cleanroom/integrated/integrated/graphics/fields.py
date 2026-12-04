@@ -21,7 +21,10 @@ def draw_heatmap(x_levels, y_levels, Z, *, vmin=None, vmax=None, cmap="viridis",
                              shading="auto")
         fig.colorbar(mesh, ax=ax, label=colorbar)
         for x, y in runs:
-            ax.plot(x, y, color="white", linewidth=1.5)
+            # The run's path, its start and its end
+            ax.plot(x, y, color="black", linewidth=2.0, label="trajectory")
+            ax.plot(x[:1], y[:1], "o", color="green", label="start")
+            ax.plot(x[-1:], y[-1:], "*", color="red", markersize=12, label="end")
 
     ax.set_xlabel(labels[0])
     ax.set_ylabel(labels[1])
