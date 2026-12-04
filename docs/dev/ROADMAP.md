@@ -67,11 +67,11 @@ is TODO's. *Now* is one phrase.
 | **After v0.4.1** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
 | **v0.9** | **Freeze candidate**: every question that could still break a public name decided; the trust contract (deprecation policy, pinned export list, CHANGELOG, pinned installs); the docs site renders the tutorials | the maintainer judges the API mature | TODO §5 |
 | **v1.0** | **A stable API**: frozen under the deprecation policy, each tool checked against textbook worked examples, green on Windows, macOS and Linux | the maintainer judges it stable | TODO §5 |
-| **1.x** | Additive features, from §2 | — | TODO §4, §6 |
+| **1.x** | Additive features, from §2 | — | TODO §5, §6 |
 
 ## 4. Maturity
 
-Readiness on an internal scale, for planning and review: 1 the code works, 2 the maintainer
+Readiness on an internal scale, for planning and review: 0 no code yet, 1 the code works, 2 the maintainer
 checked it, 3 its architecture is approved, 4 its integration proposed, 5 its integration
 approved, 6 its tests pass, 7 its names and details approved, 8 a demo released, 9 complete.
 What each area does is DESIGN's; what is next is TODO's.
@@ -99,7 +99,7 @@ What each area does is DESIGN's; what is next is TODO's.
 | Analysis: region of attraction | research | 4 |
 | Interfaces (the Gymnasium bridge) | research | 4 |
 | Realtime simulation | provisional | 2 |
-| Identification | planned | 1 |
+| Identification | planned | 0 |
 | C export | research | 1 |
 | External multibody leaf (MJX) | research | 0 |
 

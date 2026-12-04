@@ -9,7 +9,7 @@ each answer with a running prototype, and only then compares it with the current
 audited the code they were given ("is this used?", "can this be merged while every feature
 stays?"). None asked whether a transcription, a solver backend or a renderer is needed at all.
 This run starts from the requirements instead.  
-**Where it sits:** an input of the consolidation and the core cut (TODO §1.12, ROADMAP §5.4).
+**Where it sits:** an input of the consolidation and the core cut (TODO §1.12, ROADMAP §3).
 Nothing in the library changes during the run.  
 **Status:** run on 2026-12-03; the reports are in [cleanroom/](cleanroom/README.md), the
 prototypes on the branch `claude/cleanroom-run`. No decision taken yet.
@@ -25,7 +25,7 @@ The strict scope, to be widened later if a middle ground is wanted. The hard req
 The 18 notebooks in `tutorials/` are not a hard requirement: they are traced, and what they use
 beyond the hard set is reported, but a tutorial is rewritten to fit the library, not the
 reverse. Everything else (the rest of the teaching repository, workbench, `experimental/`) is not a requirement either. A drop that breaks one of them is reported with the
-file it breaks, never avoided. The roadmap's planned features (ROADMAP §4, v0.5 onward) are
+file it breaks, never avoided. The roadmap's planned features (ROADMAP §2, the Planned column) are
 "do not design them out, do not build them".
 
 ### Judgement, not a usage count
@@ -41,7 +41,7 @@ doing and where it is going:
   each course builds on, which comparisons it actually teaches), and a glance at the rest of the teaching repository
   for the topics it is growing into;
 - **the research:** what `alx87grd/workbench` builds on minilink;
-- **the direction:** ROADMAP §1 (the releases), §4 and the path to v1.0, and the planned
+- **the direction:** ROADMAP §3 (the releases and the path to v1.0), §2, and the planned
   features in TODO §4 onward.
 
 Each necessity judgement in a report says, in a sentence or two, what the feature is for in

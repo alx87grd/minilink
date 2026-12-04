@@ -80,7 +80,7 @@ Each source answers a different question; a verdict names the sources it rests o
 | The courses | teaching `courses/*.md` and their notebooks, all of teaching's topic folders | what students run, and the topics teaching is growing into |
 | The research | workbench (`prototypes/`, `courses/`; `log/` only counted), jaxnet | what minilink is used for beyond the course, and what that use leans on |
 | minilink's own use | `examples/`, `tutorials/`, `tests/`, `benchmarks/` | the hard requirements, the soft ones, and what a test protects |
-| The direction | ROADMAP §1, §4 and the path to v1.0, TODO §4 onward | planned work a design must not block |
+| The direction | ROADMAP §3 (the releases and the path to v1.0), §2, TODO §4 onward | planned work a design must not block |
 | Round 1 | `cleanroom/<area>/` (design, prototype, report), the checks, the synthesis | the proposal itself, its measured lines, and a prototype to test the old case on |
 | The test | a script on the prototype, run headless | whether the new design handles the case the history names |
 

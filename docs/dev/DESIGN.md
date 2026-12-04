@@ -65,7 +65,7 @@ is a contract, not a documentation convention.
 **Provisional teaching names:** the spatial names the planning facade exports (`Scene`,
 `mount`, `ReferenceTrack`, `car_outline`, `plot_track`, …) sit in the teaching lane under
 `planning.spatial`, checked like every band-facade name (a docstring, a teaching-lane home)
-but outside the registry, and provisional until they move to `core/geometry/`.
+but outside the registry, and provisional.
 
 **Wheel scope:** the published wheel is the `minilink` package without
 `minilink/experimental/`: the teaching surface, the provisional bands with no stability

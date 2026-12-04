@@ -108,7 +108,7 @@ concrete formatting, ordered by the cost of being wrong:
   `renderer=` is the drawing library, on every drawing verb (`plot_renderer=` on `game` and the
   realtime simulator).
   `integrator=` is not used: it names the 1/s block. The flag names of 4.7 follow the same rule.
-  Four words, one meaning each (the maintainer's ruling 17b): `cost` is the cost object
+  Four words, one meaning each: `cost` is the cost object
   (`problem.cost`, `cost=`, the parameter tree's `"cost"` key); `J` is a scalar, one run's cost
   or a program's at `z` (`J*` at the optimum: a record's `.J`, a solve's `status["J"]`, the
   running signal `"J"` and its rate `"dJ"`); `objective` is the criterion minimized over draws;
