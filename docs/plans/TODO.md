@@ -703,6 +703,12 @@ each plan states.
     zero cost and a target set gives the backward reachable set (pyro's `Reachability` cost,
     with no new name). The details are decided when it is built. Done when the pendulum
     reachability demo (pyro's `pendulum_reachability.py`) runs on it.
+  - [ ] **The constant-speed kinematic car** (S80), ruled 2026-12-04: a catalog plant beside
+    `KinematicBicycle`, state `[x, y, θ]`, the steering its one input, the speed a parameter
+    (from the workbench copy, `log/2026/11-18_car_trajopt/vehicles/extras.py`). The GMC714
+    lateral-control lab writes its law on a single-input plant. Done when the two GMC714
+    lateral scripts (workbench `courses/gmc714/constant_speed_car_with_global_lateral_controller_*`)
+    run on it.
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
     Also: one constructor contract for the robotic laws (scan: control#6).
