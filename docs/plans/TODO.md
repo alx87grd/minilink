@@ -712,6 +712,22 @@ each plan states.
     README. Re-audit the table against the code first (scan: docs-gov#11). Which pyro demos the
     courses still need is the maintainer's pick (of pyro's 195 example scripts: 31 done, 45
     partial, 83 to do, 36 dropped).
+  - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-04 (option A): one function
+    in `planning/trajectory_generation.py`, `polynomial_trajectory(start, end, tf, *, order,
+    minimize, waypoints=None, t_waypoints=None)`, every axis a row, returning a `Trajectory`
+    whose signals are the derivatives up to the highest asked (position to snap); the
+    polynomial `p` minimizes `pᵀ Q p` (the integral of the squared `minimize`-th derivative)
+    subject to the boundary and waypoint-continuity conditions `A p = b`, solved as one KKT
+    linear system. It ports pyro's `SingleAxisPolynomialTrajectoryGenerator` and
+    `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`)
+    as one function; the flat map (output to `x`, `u`) stays in the caller, written by hand. Not
+    a planner, not a method on the catalog plants. With it, on the maintainer's request, a
+    differential-flatness notebook in the teaching repository (`trajectory_optimization/`):
+    min-snap on the drone's position, its angle and thrusts from the flat map, the thrusts
+    checked by an open-loop run and an LQR-tracked one. Done when the function passes its unit
+    tests on both backends (a rest-to-rest min-jerk quintic against its closed form, a waypoint
+    case continuous to the minimized order) and the notebook runs in the teaching repository's
+    CI.
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
     Also: one constructor contract for the robotic laws (scan: control#6).

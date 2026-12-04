@@ -474,6 +474,9 @@ a core pillar names it.
 - **C6** General serial chain: one mechanism description (DH or URDF) feeding RNEA / ABA, the
   GMC714 arm topic's modelling rung, useful to the course but not required by its labs; design
   first. **[ask — core]**
+- **S77** Polynomial trajectory generation (min-snap through waypoints), one function returning
+  a `Trajectory`, ported from pyro, with a differential-flatness notebook in the teaching
+  repository.
 - The former wave G rows: **C1** pyro parity and the pyro → minilink migration guide,
   **C2**'s robotic PID wrappers, **C3** the blocks (`Ramp` / `Chirp` / `Delay` / `Switch`),
   **S64** catalog hygiene.
