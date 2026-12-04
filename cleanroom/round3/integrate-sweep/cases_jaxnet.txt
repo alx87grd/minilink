@@ -1,0 +1,6 @@
+jaxnet_case:femnet_static
+jaxnet_case:femnet_dynamic
+jaxnet_case:femnet_tow
+jaxnet_case:minirig
+jaxnet_case:trawl
+jaxnet_case:trawl_game

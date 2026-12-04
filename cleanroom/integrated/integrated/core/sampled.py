@@ -42,6 +42,9 @@ class SampledSystem(StepSystem):
         self.inputs = source.inputs
         self.outputs = source.outputs
         self.solver_info = {"sample_period": self.sample_period}
+        # The camera hints are the source's (read through __getattr__) unless set on the view
+        for name in [key for key in vars(self) if key.startswith("camera_")]:
+            del self.__dict__[name]
 
     @property
     def params(self):
@@ -77,6 +80,23 @@ class SampledSystem(StepSystem):
 
     def time_of(self, k):
         return k if isinstance(self.source, StepSystem) else k * self.sample_period
+
+    # Display: the source's drawing and its camera hints
+
+    def get_kinematic_geometry(self):
+        return self.source.get_kinematic_geometry()
+
+    def tf(self, x, u, t=0, params=None):
+        return self.source.tf(x, u, t, self.params if params is None else params)
+
+    def get_dynamic_geometry(self, x, u, t=0, params=None):
+        return self.source.get_dynamic_geometry(x, u, t, self.params if params is None else params)
+
+    def __getattr__(self, name):
+        # The source's camera hints and look (camera_scale, camera_follow_frame, skin, ...)
+        if name.startswith(("camera_", "scene_")) and "source" in vars(self):
+            return getattr(self.source, name)
+        return StepSystem.__getattr__(self, name)
 
 
 def discretize(sys, dt, *, solver="rk4", substeps=1):

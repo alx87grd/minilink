@@ -1,0 +1,416 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/examples/cartpole_swingup_trajopt.py",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 26.12,
+ "stdout": "",
+ "numbers": {
+  "TF": [
+   4.0
+  ],
+  "x_start": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "x_goal": [
+   0.0,
+   3.141592653589793,
+   0.0,
+   0.0
+  ],
+  "plan.t": {
+   "shape": [
+    41
+   ],
+   "norm": 14.879516121164695
+  },
+  "plan.x": {
+   "shape": [
+    4,
+    41
+   ],
+   "norm": 22.449382322173737
+  },
+  "plan.u": {
+   "shape": [
+    1,
+    41
+   ],
+   "norm": 33.56542514473468
+  },
+  "open_loop.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 461.91485622352525
+  },
+  "open_loop.traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 475.67763914232756
+  },
+  "open_loop.traj.u": [],
+  "closed_loop.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 461.91485622352525
+  },
+  "closed_loop.traj.x": {
+   "shape": [
+    4,
+    10001
+   ],
+   "norm": 344.9254819841266
+  },
+  "closed_loop.traj.u": []
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     41,
+     82.0,
+     -3.4483167707735705
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     97.77605839617895
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     4.440892098500626e-16
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     31.41592653589793
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     4.952509526958601
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     40004.0,
+     3106.3094087639133
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     998.9501884198529
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     -1041.4949281423014
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     1598.26976925516
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     -470.3292573356923
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     40004.0,
+     3600.4001611424055
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     27784.91953650052
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     -521.6877974949482
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     3551.341274515139
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     18.958378343678874
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.006,
+    "nodes": 3,
+    "edges": 2,
+    "source": "digraph \"TrajectorySource >> CartPole\" {\n\tgraph [label=\"TrajectorySource >> CartPole\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tTrajectorySource [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>TrajectorySource</B><BR/><FONT COLOR=\"grey40\">TrajectorySource</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tCartPole [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>CartPole</B><BR/><FONT COLOR=\"grey40\">CartPole</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tTrajectorySource:oy -> CartPole:iu [label=\"\"]\n\tCartPole:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.034,
+    "frames": 240,
+    "first": [
+     -10.0,
+     10.0,
+     -2.2654,
+     1.5
+    ],
+    "last": [
+     -10.0,
+     10.0,
+     -0.15,
+     1.5
+    ]
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 3,
+    "edges": 3,
+    "source": "digraph \"TrajectoryFeedback @ CartPole\" {\n\tgraph [label=\"TrajectoryFeedback @ CartPole\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>TrajectoryFeedback</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>CartPole</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.043,
+    "frames": 240,
+    "first": [
+     -10.0,
+     10.0,
+     -2.2654,
+     1.5
+    ],
+    "last": [
+     -10.0,
+     10.0,
+     -0.15,
+     3.9
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.graphics",
+  "integrated.graphics.animation",
+  "integrated.graphics.bridge",
+  "integrated.graphics.diagram",
+  "integrated.graphics.fields",
+  "integrated.graphics.figures",
+  "integrated.graphics.linear",
+  "integrated.graphics.phase_plane",
+  "integrated.graphics.renderers",
+  "integrated.graphics.renderers.flat",
+  "integrated.graphics.renderers.mpl",
+  "integrated.graphics.scene",
+  "integrated.graphics.shapes",
+  "integrated.graphics.signals",
+  "integrated.graphics.verbs",
+  "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
+  "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
+  "integrated.planning.value_iteration",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.siso",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

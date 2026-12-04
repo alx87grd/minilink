@@ -1,0 +1,403 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/examples/racecar_dynamic_mpc.py",
+ "integrated": "graphics-only",
+ "status": "ok",
+ "error": "",
+ "wall_s": 23.8,
+ "stdout": "",
+ "numbers": {
+  "V_TARGET": [
+   5.5
+  ],
+  "TF": [
+   8.0
+  ],
+  "path": {
+   "shape": [
+    73,
+    2
+   ],
+   "norm": 23.782632969383542
+  },
+  "r_r": [
+   0.05
+  ],
+  "delta_max": [
+   0.52
+  ],
+  "P_max": [
+   80.0
+  ],
+  "p_cruise": [
+   15.0
+  ],
+  "x_target": {
+   "shape": [
+    9
+   ],
+   "norm": 111.15417221139295
+  },
+  "v_0": [
+   0.0
+  ],
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": {
+   "shape": [
+    9
+   ],
+   "norm": 15.404003712062693
+  },
+  "closed_loop.traj.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "closed_loop.traj.x": {
+   "shape": [
+    153,
+    4001
+   ],
+   "norm": 21924.039528953832
+  },
+  "closed_loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "traj.x": {
+   "shape": [
+    153,
+    4001
+   ],
+   "norm": 21924.039528953832
+  },
+  "traj.u": [],
+  "traj_plant.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "traj_plant.x": {
+   "shape": [
+    9,
+    4001
+   ],
+   "norm": 5332.968996324043
+  },
+  "traj_plant.u": {
+   "shape": [
+    2,
+    4001
+   ],
+   "norm": 2293.263280796835
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     4001,
+     16004.0,
+     -494.86020456313395
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     1085.9905370412043
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     27850.002706542127
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     14255.521236015735
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     -1178.2905231818281
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     5506.870382573221
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     296282.03653060395
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     673.1309116385605
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     134996.83534511214
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     135790.88240245482
+    ],
+    [
+     "line",
+     4001,
+     16004.0,
+     675.1392776123954
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.007,
+    "nodes": 10,
+    "edges": 11
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "meshcat",
+    "s": 0.3,
+    "meshcat_commands": 3283,
+    "shapes_sent": 1522,
+    "kilobytes": 8272.2,
+    "clip_frames": 237,
+    "final_positions": [
+     [
+      -0.2816,
+      -2.2581,
+      0.05
+     ],
+     [
+      -0.2669,
+      -2.357,
+      0.0
+     ],
+     [
+      -0.2669,
+      -2.357,
+      0.05
+     ],
+     [
+      -0.2522,
+      -2.4559,
+      0.05
+     ],
+     [
+      -0.1297,
+      -2.3366,
+      0.216
+     ],
+     [
+      -0.0592,
+      -2.3262,
+      0.18
+     ],
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0548,
+      -2.2082,
+      0.05
+     ],
+     [
+      0.0841,
+      -2.406,
+      0.05
+     ]
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.graphics",
+  "integrated.graphics.animation",
+  "integrated.graphics.bridge",
+  "integrated.graphics.diagram",
+  "integrated.graphics.fields",
+  "integrated.graphics.figures",
+  "integrated.graphics.linear",
+  "integrated.graphics.phase_plane",
+  "integrated.graphics.renderers",
+  "integrated.graphics.renderers.meshcat",
+  "integrated.graphics.scene",
+  "integrated.graphics.shapes",
+  "integrated.graphics.signals",
+  "integrated.graphics.verbs",
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.geometry",
+  "minilink.core.geometry.paths",
+  "minilink.core.geometry.shapes",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.jax_evaluator",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.optimization.optimizers.scipy_minimize",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.spatial",
+  "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.overlays",
+  "minilink.planning.spatial.scene",
+  "minilink.planning.spatial.state_fields",
+  "minilink.planning.spatial.track",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.compiled",
+  "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/workbench/prototypes/friction/racecar_friction_estimation.py",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 14.78,
+ "stdout": "",
+ "numbers": {
+  "diagram.traj.t": {
+   "shape": [
+    61
+   ],
+   "norm": 9.055998625834219
+  },
+  "diagram.traj.x": {
+   "shape": [
+    19,
+    61
+   ],
+   "norm": 0.060826700420787215
+  },
+  "diagram.traj.u": {
+   "shape": [
+    2,
+    61
+   ],
+   "norm": 0.0
+  },
+  "dt_sensor": [
+   0.005
+  ],
+  "sigma": [
+   0.005
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.008,
+    "nodes": 7,
+    "edges": 14,
+    "source": "digraph DiagramSystem {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\tinput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"out__p__cmd\"><FONT COLOR=\"#71717a\">P_cmd</FONT></TD></TR>\n<TR><TD PORT=\"out_delta__cmd\"><FONT COLOR=\"#71717a\">delta_cmd</FONT></TD></TR>\n</TABLE>> shape=none]\n\tcar [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>UdeSRacecarDyn::car</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in__p__cmd\" align=\"left\">P_cmd</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta__cmd\" align=\"left\">delta_cmd</TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_speed\" align=\"right\">speed</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_grip\" align=\"right\">grip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_power\" align=\"right\">power</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_ltr\" align=\"right\">ltr</TD>\n</TR>\n</TABLE>> shape=none]\n\tsensors [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Sensors::sensors</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_x\" align=\"left\">x</TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wheels\" align=\"right\">wheels</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__imu\" align=\"left\">n_imu</TD>\n<TD PORT=\"out_velocity\" align=\"right\">velocity</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__wheels\" align=\"left\">n_wheels</TD>\n<TD PORT=\"out_delta\" align=\"right\">delta</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__velocity\" align=\"left\">n_velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__delta\" align=\"left\">n_delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\tsubgraph cluster_friction {\n\t\tcolor=\"#71717a\" fillcolor=\"#f4f4f5\" fontname=Helvetica fontsize=12 label=<<B>Friction Pipeline::friction</B>> labeljust=l margin=12 penwidth=1.2 style=filled\n\t\tfriction__slips [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Slip Estimator::slips</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD PORT=\"in_wheels\" align=\"left\">wheels</TD>\n<TD PORT=\"out_kinematics\" align=\"right\">kinematics</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__forces [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Force Observer::forces</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wrench\" align=\"right\">wrench</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD PORT=\"out_forces\" align=\"right\">forces</TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__estimator [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Friction Estimator::estimator</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_forces\" align=\"left\">forces</TD>\n<TD PORT=\"out_mu\" align=\"right\">mu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_slip\" align=\"left\">slip</TD>\n<TD PORT=\"out_ratio\" align=\"right\">ratio</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_gate\" align=\"right\">gate</TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__budget [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Grip Budget::budget</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_mu\" align=\"left\">mu</TD>\n<TD PORT=\"out_mu__hat\" align=\"right\">mu_hat</TD>\n</TR>\n</TABLE>> shape=none]\n\t}\n\tinput:out__p__cmd:e -> car:in__p__cmd:w\n\tinput:out_delta__cmd:e -> car:in_delta__cmd:w\n\tcar:out_y:e -> sensors:in_x:w\n\tcar:out_imu:e -> sensors:in_imu:w\n\tsensors:out_imu:e -> friction__slips:in_imu:w\n\tsensors:out_imu:e -> friction__forces:in_imu:w\n\tsensors:out_wheels:e -> friction__slips:in_wheels:w\n\tsensors:out_velocity:e -> friction__slips:in_velocity:w\n\tsensors:out_velocity:e -> friction__forces:in_velocity:w\n\tsensors:out_delta:e -> friction__slips:in_delta:w\n\tsensors:out_delta:e -> friction__forces:in_delta:w\n\tfriction__forces:out_forces:e -> friction__estimator:in_forces:w\n\tfriction__slips:out_slip:e -> friction__estimator:in_slip:w\n\tfriction__estimator:out_mu:e -> friction__budget:in_mu:w\n}\n"
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 11,
+    "edges": 18,
+    "source": "digraph DiagramSystem {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\tinput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"out__p__cmd\"><FONT COLOR=\"#71717a\">P_cmd</FONT></TD></TR>\n<TR><TD PORT=\"out_delta__cmd\"><FONT COLOR=\"#71717a\">delta_cmd</FONT></TD></TR>\n</TABLE>> shape=none]\n\tcar [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>UdeSRacecarDyn::car</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in__p__cmd\" align=\"left\">P_cmd</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta__cmd\" align=\"left\">delta_cmd</TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_speed\" align=\"right\">speed</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_grip\" align=\"right\">grip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_power\" align=\"right\">power</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_ltr\" align=\"right\">ltr</TD>\n</TR>\n</TABLE>> shape=none]\n\tsensors [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Sensors::sensors</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_x\" align=\"left\">x</TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wheels\" align=\"right\">wheels</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__imu\" align=\"left\">n_imu</TD>\n<TD PORT=\"out_velocity\" align=\"right\">velocity</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__wheels\" align=\"left\">n_wheels</TD>\n<TD PORT=\"out_delta\" align=\"right\">delta</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__velocity\" align=\"left\">n_velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__delta\" align=\"left\">n_delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\tn_imu [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::n_imu</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\tn_wheels [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::n_wheels</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\tn_velocity [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::n_velocity</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\tn_delta [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>WhiteNoise::n_delta</B></TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\tsubgraph cluster_friction {\n\t\tcolor=\"#71717a\" fillcolor=\"#f4f4f5\" fontname=Helvetica fontsize=12 label=<<B>Friction Pipeline::friction</B>> labeljust=l margin=12 penwidth=1.2 style=filled\n\t\tfriction__slips [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Slip Estimator::slips</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD PORT=\"in_wheels\" align=\"left\">wheels</TD>\n<TD PORT=\"out_kinematics\" align=\"right\">kinematics</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__forces [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Force Observer::forces</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wrench\" align=\"right\">wrench</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD PORT=\"out_forces\" align=\"right\">forces</TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__estimator [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Friction Estimator::estimator</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_forces\" align=\"left\">forces</TD>\n<TD PORT=\"out_mu\" align=\"right\">mu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_slip\" align=\"left\">slip</TD>\n<TD PORT=\"out_ratio\" align=\"right\">ratio</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_gate\" align=\"right\">gate</TD>\n</TR>\n</TABLE>> shape=none]\n\t\tfriction__budget [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Grip Budget::budget</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_mu\" align=\"left\">mu</TD>\n<TD PORT=\"out_mu__hat\" align=\"right\">mu_hat</TD>\n</TR>\n</TABLE>> shape=none]\n\t}\n\tinput:out__p__cmd:e -> car:in__p__cmd:w\n\tinput:out_delta__cmd:e -> car:in_delta__cmd:w\n\tcar:out_y:e -> sensors:in_x:w\n\tcar:out_imu:e -> sensors:in_imu:w\n\tn_imu:out_y:e -> sensors:in_n__imu:w\n\tn_wheels:out_y:e -> sensors:in_n__wheels:w\n\tn_velocity:out_y:e -> sensors:in_n__velocity:w\n\tn_delta:out_y:e -> sensors:in_n__delta:w\n\tsensors:out_imu:e -> friction__slips:in_imu:w\n\tsensors:out_imu:e -> friction__forces:in_imu:w\n\tsensors:out_wheels:e -> friction__slips:in_wheels:w\n\tsensors:out_velocity:e -> friction__slips:in_velocity:w\n\tsensors:out_velocity:e -> friction__forces:in_velocity:w\n\tsensors:out_delta:e -> friction__slips:in_delta:w\n\tsensors:out_delta:e -> friction__forces:in_delta:w\n\tfriction__forces:out_forces:e -> friction__estimator:in_forces:w\n\tfriction__slips:out_slip:e -> friction__estimator:in_slip:w\n\tfriction__estimator:out_mu:e -> friction__budget:in_mu:w\n}\n"
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.meshes",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

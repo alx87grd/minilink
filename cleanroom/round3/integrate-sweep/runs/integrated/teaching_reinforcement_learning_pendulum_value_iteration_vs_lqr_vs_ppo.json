@@ -1,0 +1,663 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/reinforcement_learning/pendulum_value_iteration_vs_lqr_vs_ppo.ipynb",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 66.65,
+ "stdout": "sweep     1   max |\u0394J| = 2000\nsweep    50   max |\u0394J| = 37.55\nsweep   100   max |\u0394J| = 1.223\nValue iteration: converged after 149 sweeps (max |\u0394J| = 0.0976), 0.98 s\nLQR (infinite horizon): closed loop stable, poles [-3.559+0.j -6.348+0.j], 0.822 s\nPPO: 401408 plant steps in 12.5 s, mean episode cost 901.75; trained on -g dt, scored on the problem's cost; solved in 12.6 s; trained at gamma=0.97 per period, scored at gamma=1 (the problem's)\n============================================================\nComparison, InvertedPendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  2210  reached  ok\nLQR \u2502 -                    \u2502 166.6  reached  violated\nPPO \u2502 -                    \u2502  1587  reached  ok\n============================================================\n===========================================================================\nComparison, InvertedPendulum, horizon=inf, criterion=expectation, 100 draws\n===========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]   \u03c3(J)  max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nVI  \u2502 -                    \u2502  1247  957.2   2202  100/100  100/100\nLQR \u2502 -                    \u2502 83.56  72.31  280.8  100/100  7/100\nPPO \u2502 -                    \u2502 975.7  701.3   1732  100/100  100/100\n===========================================================================\n",
+ "numbers": {
+  "UPRIGHT": [
+   0.0,
+   0.0
+  ],
+  "X0": [
+   -3.141592653589793,
+   0.0
+  ],
+  "TORQUE": [
+   2.0
+  ],
+  "DT": [
+   0.05
+  ],
+  "TF": [
+   10.0
+  ],
+  "TOL": [
+   0.1
+  ],
+  "INF": [
+   2000.0
+  ],
+  "Q": [
+   20.0,
+   0.0,
+   0.0,
+   2.0
+  ],
+  "R": [
+   2.0
+  ],
+  "cl.traj.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "cl.traj.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 38.105502136550804
+  },
+  "cl.traj.u": [],
+  "traj.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "traj.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 38.105502136550804
+  },
+  "traj.u": [],
+  "cl_vi.traj.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "cl_vi.traj.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 25.58634349433954
+  },
+  "cl_vi.traj.u": [],
+  "traj_vi.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "traj_vi.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 25.58634349433954
+  },
+  "traj_vi.u": [],
+  "cl_lqr.traj.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "cl_lqr.traj.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 22.36000444079612
+  },
+  "cl_lqr.traj.u": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 0.0
+  },
+  "traj_lqr.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "traj_lqr.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 22.36000444079612
+  },
+  "traj_lqr.u": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 0.0
+  },
+  "cl_ppo.traj.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "cl_ppo.traj.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 38.105502136550804
+  },
+  "cl_ppo.traj.u": [],
+  "traj_ppo.t": {
+   "shape": [
+    201
+   ],
+   "norm": 81.95578076011479
+  },
+  "traj_ppo.x": {
+   "shape": [
+    2,
+    201
+   ],
+   "norm": 38.105502136550804
+  },
+  "traj_ppo.u": []
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "image",
+     2601,
+     3492814.4852348687,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     256000.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     10201,
+     -1015.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     196,
+     39538688.0,
+     -262045.34207524004
+    ]
+   ],
+   [
+    [
+     "image",
+     10201,
+     -1015.0,
+     0.0
+    ],
+    [
+     "image",
+     10201,
+     9.094947017729282e-13,
+     0.0
+    ],
+    [
+     "image",
+     10201,
+     -21.378006706385804,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     2601,
+     3492814.4852348687,
+     0.0
+    ],
+    [
+     "image",
+     2601,
+     2366511.1316922233,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     256000.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     256000.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     -87.42344768974212
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     62.83181950078359
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     17.857072621722754
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     -17.669739536896692
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     62.83185307179586
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     28.99137153933953
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     -206.14841214430845
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     64.50282228127591
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     104.01486738965636
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     6449.5323778837
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     59706.39647374386
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     4811.614414757039
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     35474.14025088992
+    ]
+   ],
+   [
+    [
+     "line",
+     201,
+     1005.0,
+     14619.202276241605
+    ],
+    [
+     "line",
+     201,
+     1005.0,
+     113788.28177130377
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.006,
+    "nodes": 3,
+    "edges": 3,
+    "source": "digraph \"Pendulum with VI\" {\n\tgraph [label=\"Pendulum with VI\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>LookupPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InvertedPendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 4,
+    "edges": 4,
+    "source": "digraph \"Pendulum with LQR\" {\n\tgraph [label=\"Pendulum with LQR\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.r\" [label=r shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR><TR><TD PORT=\"ir\">r</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>StateFeedback</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InvertedPendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\t\"input.r\" -> controller:ir [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 3,
+    "edges": 3,
+    "source": "digraph \"Pendulum with PPO\" {\n\tgraph [label=\"Pendulum with PPO\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NeuralPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InvertedPendulum</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.052,
+    "frames": 201,
+    "first": [
+     -0.1139,
+     0.05,
+     -0.55,
+     0.05
+    ],
+    "last": [
+     -0.05,
+     0.05,
+     -0.035,
+     0.55
+    ]
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.033,
+    "frames": 201,
+    "first": [
+     -0.1,
+     0.1,
+     -0.55,
+     0.1
+    ],
+    "last": [
+     -0.05,
+     0.05,
+     -0.035,
+     0.55
+    ]
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.04,
+    "frames": 201,
+    "first": [
+     -0.05,
+     0.1139,
+     -0.55,
+     0.05
+    ],
+    "last": [
+     -0.0916,
+     0.035,
+     -0.035,
+     0.5481
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.compiler",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.graphics",
+  "integrated.graphics.animation",
+  "integrated.graphics.bridge",
+  "integrated.graphics.diagram",
+  "integrated.graphics.fields",
+  "integrated.graphics.figures",
+  "integrated.graphics.linear",
+  "integrated.graphics.phase_plane",
+  "integrated.graphics.renderers",
+  "integrated.graphics.renderers.flat",
+  "integrated.graphics.renderers.mpl",
+  "integrated.graphics.scene",
+  "integrated.graphics.shapes",
+  "integrated.graphics.signals",
+  "integrated.graphics.verbs",
+  "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
+  "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
+  "integrated.planning.value_iteration",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.neural",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.neural",
+  "minilink.control.siso",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.port_map",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.learning",
+  "minilink.learning.reinforcement_learning",
+  "minilink.learning.reinforcement_learning.algorithms",
+  "minilink.learning.reinforcement_learning.algorithms.actor_critic",
+  "minilink.learning.reinforcement_learning.algorithms.base",
+  "minilink.learning.reinforcement_learning.algorithms.ppo",
+  "minilink.learning.reinforcement_learning.algorithms.reinforce",
+  "minilink.learning.reinforcement_learning.algorithms.sac",
+  "minilink.learning.reinforcement_learning.collect",
+  "minilink.learning.reinforcement_learning.critics",
+  "minilink.learning.reinforcement_learning.planner",
+  "minilink.learning.reinforcement_learning.policy",
+  "minilink.learning.reinforcement_learning.tabular",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.first_order",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.comparison",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.path_integral",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

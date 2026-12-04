@@ -1,0 +1,236 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/jaxnet_cases/trawl_game.py",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 24.14,
+ "stdout": "",
+ "numbers": {
+  "SIM_DT": [
+   0.0005
+  ],
+  "FRAME_DT": [
+   0.1
+  ],
+  "RATE": [
+   2.0
+  ],
+  "game.traj.t": {
+   "shape": [
+    21
+   ],
+   "norm": 5.35723809439155
+  },
+  "game.traj.x": {
+   "shape": [
+    1248,
+    21
+   ],
+   "norm": 4302.440976580564
+  },
+  "game.traj.u": {
+   "shape": [
+    2,
+    21
+   ],
+   "norm": 116.83321445547922
+  },
+  "traj.t": {
+   "shape": [
+    21
+   ],
+   "norm": 5.35723809439155
+  },
+  "traj.x": {
+   "shape": [
+    1248,
+    21
+   ],
+   "norm": 4302.440976580564
+  },
+  "traj.u": {
+   "shape": [
+    2,
+    21
+   ],
+   "norm": 116.83321445547922
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     21,
+     21.000000000000004,
+     525.0
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     105.0
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     23.090006367958512
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     -0.00435025383050315
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     0.0001715774993917361
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     27.950477017693565
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     -0.016141013643181986
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     0.0005938264022292413
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     22.89959446707471
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     4.79519817057645
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     252.20040553914558
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     0.2057148494652684
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     0.4081927676750547
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     5.1312680008633285
+    ],
+    [
+     "line",
+     21,
+     21.000000000000004,
+     5.1312680008633285
+    ]
+   ]
+  ],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.catalog",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.generalized_mechanical",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

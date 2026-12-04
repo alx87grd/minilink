@@ -1,0 +1,310 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/teaching/dynamic_programming/double_integrator_policy_evaluation.ipynb",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 6.3,
+ "stdout": "J_pi(x0) = 7.79 s\nJ*(x0)   = 1.32 s\nJ_pi(x0) = 7.79 s\nx0              J_pi(x0)   arrival   time outside the zone\n[0.5 0. ]           7.79      6.60      6.58\n[1.5 0. ]          12.27     11.25     11.23\n[-1.  1.]          12.03     10.10     10.08\n[ 0.  -1.5]        13.70     12.90     12.88\n",
+ "numbers": {
+  "EPS": [
+   0.1
+  ],
+  "INF": [
+   20.0
+  ],
+  "DT": [
+   0.05
+  ],
+  "X0": [
+   0.5,
+   0.0
+  ],
+  "J_star": {
+   "shape": [
+    40401
+   ],
+   "norm": 1749.0091299427422
+  },
+  "loop.traj.t": {
+   "shape": [
+    301
+   ],
+   "norm": 150.3749480465413
+  },
+  "loop.traj.x": {
+   "shape": [
+    2,
+    301
+   ],
+   "norm": 11.941299947689652
+  },
+  "loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    301
+   ],
+   "norm": 150.3749480465413
+  },
+  "traj.x": {
+   "shape": [
+    2,
+    301
+   ],
+   "norm": 11.941299947689652
+  },
+  "traj.u": [],
+  "J_run": [
+   12.875
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "image",
+     10201,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     40401,
+     548567.6355318947,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     2560.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     256,
+     2703.1411397211673,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     40401,
+     548567.6355318947,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     2560.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     40401,
+     222259.51103432273,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     2560.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     40401,
+     169485.38019095975,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     640.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     301,
+     2257.5,
+     10.028647293794432
+    ],
+    [
+     "line",
+     301,
+     2257.5,
+     -10.274988208314786
+    ],
+    [
+     "line",
+     301,
+     2257.5,
+     0.12317045726017684
+    ]
+   ],
+   [
+    [
+     "line",
+     301,
+     10.028647293794432,
+     -10.274988208314786
+    ],
+    [
+     "line",
+     1,
+     0.5,
+     0.0
+    ],
+    [
+     "line",
+     1,
+     -0.014047222840969096,
+     0.005956248504599577
+    ],
+    [
+     "image",
+     40401,
+     -96.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ]
+  ],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.equations",
+  "minilink.dynamics.catalog.equations.integrators",
+  "minilink.dynamics.catalog.equations.oscillators",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.port_map",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.input_coercion",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting",
+  "minilink.simulation.simulator",
+  "minilink.simulation.solver_warnings",
+  "minilink.simulation.solvers",
+  "minilink.simulation.solvers.euler_fixed",
+  "minilink.simulation.solvers.rk4_fixed",
+  "minilink.simulation.solvers.scipy_ivp",
+  "minilink.simulation.solvers.solver",
+  "minilink.simulation.time_grid"
+ ]
+}

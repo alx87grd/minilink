@@ -1,0 +1,836 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/workbench/prototypes/friction/racecar_mu_mpc.py",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 119.62,
+ "stdout": "MPC @ t=0.00s  success=True  n_iterations=14  J=4.62272  solve=0.349s\nMPC @ t=0.10s  success=True  n_iterations=10  J=7.01735  solve=0.176s\nMPC @ t=0.20s  success=True  n_iterations=10  J=10.4494  solve=0.226s\nMPC @ t=0.30s  success=True  n_iterations=11  J=15.1284  solve=0.602s\nMPC @ t=0.40s  success=True  n_iterations=10  J=21.1123  solve=0.364s\nMPC @ t=0.50s  success=True  n_iterations=9  J=27.171  solve=0.285s\nMPC @ t=0.60s  success=True  n_iterations=9  J=33.0541  solve=0.291s\nMPC @ t=0.70s  success=True  n_iterations=11  J=39.3337  solve=0.422s\nMPC @ t=0.80s  success=True  n_iterations=13  J=48.0559  solve=0.864s\nMPC @ t=0.90s  success=True  n_iterations=13  J=60.8739  solve=0.351s\nMPC @ t=1.00s  success=True  n_iterations=15  J=83.4499  solve=0.544s\nMPC @ t=1.10s  success=True  n_iterations=15  J=131.67  solve=0.417s\nMPC @ t=1.20s  success=True  n_iterations=16  J=222.175  solve=0.472s\nMPC @ t=1.30s  success=True  n_iterations=16  J=350.611  solve=0.262s\nMPC @ t=1.40s  success=True  n_iterations=17  J=505.031  solve=0.308s\nMPC @ t=1.50s  success=True  n_iterations=16  J=672.404  solve=0.367s\nMPC @ t=1.60s  success=True  n_iterations=18  J=840.475  solve=0.336s\nMPC @ t=1.70s  success=True  n_iterations=17  J=996.571  solve=0.240s\nMPC @ t=1.80s  success=True  n_iterations=18  J=1132.45  solve=0.254s\nMPC @ t=1.90s  success=True  n_iterations=18  J=1242.21  solve=0.274s\nMPC @ t=2.00s  success=True  n_iterations=18  J=1320.65  solve=0.249s\nMPC @ t=2.10s  success=True  n_iterations=18  J=1366.05  solve=0.284s\nMPC @ t=2.20s  success=True  n_iterations=19  J=1378.96  solve=0.829s\nMPC @ t=2.30s  success=True  n_iterations=18  J=1361.67  solve=0.463s\nMPC @ t=2.40s  success=True  n_iterations=18  J=1318.2  solve=0.315s\nMPC @ t=2.50s  success=True  n_iterations=18  J=1252.64  solve=0.317s\nMPC @ t=2.60s  success=True  n_iterations=17  J=1169.6  solve=0.929s\nMPC @ t=2.70s  success=True  n_iterations=17  J=1072.79  solve=0.355s\nMPC @ t=2.80s  success=True  n_iterations=17  J=966.234  solve=0.605s\nMPC @ t=2.90s  success=True  n_iterations=15  J=854.771  solve=0.218s\nMPC @ t=3.00s  success=True  n_iterations=14  J=743.164  solve=0.209s\nMPC @ t=3.10s  success=True  n_iterations=13  J=636.63  solve=0.199s\nMPC @ t=3.20s  success=True  n_iterations=12  J=538.949  solve=0.174s\nMPC @ t=3.30s  success=True  n_iterations=8  J=451.832  solve=0.120s\nMPC @ t=3.40s  success=True  n_iterations=8  J=377.052  solve=0.131s\nMPC @ t=3.50s  success=True  n_iterations=9  J=314.106  solve=0.148s\nMPC @ t=3.60s  success=True  n_iterations=4  J=262.477  solve=0.061s\nMPC @ t=3.70s  success=True  n_iterations=5  J=221.931  solve=0.186s\nMPC @ t=3.80s  success=True  n_iterations=3  J=191.59  solve=0.065s\nMPC @ t=3.90s  success=True  n_iterations=4  J=170.171  solve=0.077s\nMPC @ t=4.00s  success=True  n_iterations=8  J=156.152  solve=0.130s\nMPC @ t=4.10s  success=True  n_iterations=3  J=148.179  solve=0.048s\nMPC @ t=4.20s  success=True  n_iterations=8  J=144.341  solve=0.128s\nMPC @ t=4.30s  success=True  n_iterations=8  J=143.097  solve=0.133s\nMPC @ t=4.40s  success=True  n_iterations=8  J=142.967  solve=0.143s\nMPC @ t=4.50s  success=True  n_iterations=10  J=143.954  solve=0.278s\nMPC @ t=4.60s  success=True  n_iterations=7  J=145.329  solve=0.214s\nMPC @ t=4.70s  success=True  n_iterations=9  J=147.149  solve=0.258s\nMPC @ t=4.80s  success=True  n_iterations=9  J=149.372  solve=0.194s\nMPC @ t=4.90s  success=True  n_iterations=9  J=151.882  solve=0.174s\nMPC @ t=5.00s  success=True  n_iterations=9  J=154.22  solve=0.149s\nMPC @ t=5.10s  success=True  n_iterations=9  J=156.379  solve=0.146s\nMPC @ t=5.20s  success=True  n_iterations=9  J=158.202  solve=0.244s\nMPC @ t=5.30s  success=True  n_iterations=8  J=159.754  solve=0.258s\nMPC @ t=5.40s  success=True  n_iterations=6  J=160.983  solve=0.245s\nMPC @ t=5.50s  success=True  n_iterations=6  J=161.77  solve=0.155s\nMPC @ t=5.60s  success=True  n_iterations=6  J=162.017  solve=0.426s\nMPC @ t=5.70s  success=True  n_iterations=7  J=161.84  solve=0.224s\nMPC @ t=5.80s  success=True  n_iterations=7  J=160.934  solve=0.235s\nMPC @ t=5.90s  success=True  n_iterations=7  J=159.266  solve=0.271s\nMPC @ t=6.00s  success=True  n_iterations=7  J=157.461  solve=0.188s\nMPC @ t=6.10s  success=True  n_iterations=3  J=156.257  solve=0.058s\nMPC @ t=6.20s  success=True  n_iterations=7  J=156.228  solve=0.146s\nMPC @ t=6.30s  success=True  n_iterations=6  J=156.52  solve=0.120s\nMPC @ t=6.40s  success=True  n_iterations=10  J=157.296  solve=0.210s\nMPC @ t=6.50s  success=True  n_iterations=5  J=158.935  solve=0.130s\nMPC @ t=6.60s  success=True  n_iterations=9  J=161.064  solve=0.206s\nMPC @ t=6.70s  success=True  n_iterations=10  J=163.594  solve=0.251s\nMPC @ t=6.80s  success=True  n_iterations=9  J=165.809  solve=0.124s\nMPC @ t=6.90s  success=True  n_iterations=8  J=167.722  solve=0.141s\nMPC @ t=7.00s  success=True  n_iterations=5  J=169.416  solve=0.076s\nMPC @ t=7.10s  success=True  n_iterations=9  J=170.736  solve=0.122s\nMPC @ t=7.20s  success=True  n_iterations=8  J=171.786  solve=0.122s\nMPC @ t=7.30s  success=True  n_iterations=9  J=172.458  solve=0.120s\nMPC @ t=7.40s  success=True  n_iterations=8  J=172.479  solve=0.101s\nMPC @ t=7.50s  success=True  n_iterations=7  J=171.679  solve=0.096s\nMPC @ t=7.60s  success=True  n_iterations=7  J=169.907  solve=0.302s\nMPC @ t=7.70s  success=True  n_iterations=7  J=167.952  solve=0.295s\nMPC @ t=7.80s  success=True  n_iterations=2  J=166.567  solve=0.031s\nMPC @ t=7.90s  success=True  n_iterations=8  J=165.703  solve=0.165s\nMPC @ t=8.00s  success=True  n_iterations=9  J=165.491  solve=0.181s\nMPC @ t=8.10s  success=True  n_iterations=9  J=165.693  solve=0.182s\nMPC @ t=8.20s  success=True  n_iterations=8  J=166.744  solve=0.192s\nMPC @ t=8.30s  success=True  n_iterations=7  J=168.048  solve=0.303s\nMPC @ t=8.40s  success=True  n_iterations=8  J=169.999  solve=0.306s\nMPC @ t=8.50s  success=True  n_iterations=8  J=172.295  solve=0.190s\nMPC @ t=8.60s  success=True  n_iterations=8  J=174.982  solve=0.152s\nMPC @ t=8.70s  success=True  n_iterations=8  J=177.569  solve=0.097s\nMPC @ t=8.80s  success=True  n_iterations=8  J=180.31  solve=0.122s\nMPC @ t=8.90s  success=True  n_iterations=10  J=183.007  solve=0.136s\nMPC @ t=9.00s  success=True  n_iterations=8  J=185.409  solve=0.107s\nMPC @ t=9.10s  success=True  n_iterations=9  J=187.296  solve=0.165s\nMPC @ t=9.20s  success=True  n_iterations=8  J=188.736  solve=0.229s\nMPC @ t=9.30s  success=True  n_iterations=9  J=189.835  solve=0.151s\nMPC @ t=9.40s  success=True  n_iterations=8  J=190.583  solve=0.201s\nMPC @ t=9.50s  success=True  n_iterations=6  J=190.947  solve=0.122s\nMPC @ t=9.60s  success=True  n_iterations=7  J=190.912  solve=0.140s\nMPC @ t=9.70s  success=True  n_iterations=7  J=190.503  solve=0.132s\nMPC @ t=9.80s  success=True  n_iterations=7  J=189.853  solve=0.214s\nMPC @ t=9.90s  success=True  n_iterations=7  J=188.83  solve=0.159s\nMPC @ t=10.00s  success=True  n_iterations=7  J=187.815  solve=0.146s\nMPC @ t=10.10s  success=True  n_iterations=8  J=186.634  solve=0.139s\nMPC @ t=10.20s  success=True  n_iterations=7  J=185.424  solve=0.124s\nMPC @ t=10.30s  success=True  n_iterations=2  J=184.367  solve=0.030s\nMPC @ t=10.40s  success=True  n_iterations=8  J=183.154  solve=0.132s\nMPC @ t=10.50s  success=True  n_iterations=7  J=182.149  solve=0.118s\nMPC @ t=10.60s  success=True  n_iterations=7  J=181.261  solve=0.142s\nMPC @ t=10.70s  success=True  n_iterations=7  J=180.482  solve=0.170s\nMPC @ t=10.80s  success=True  n_iterations=7  J=179.809  solve=0.140s\nMPC @ t=10.90s  success=True  n_iterations=8  J=179.213  solve=0.159s\nMPC @ t=11.00s  success=True  n_iterations=7  J=178.691  solve=0.140s\nMPC @ t=11.10s  success=True  n_iterations=6  J=178.233  solve=0.101s\nMPC @ t=11.20s  success=True  n_iterations=2  J=177.881  solve=0.042s\nMPC @ t=11.30s  success=True  n_iterations=8  J=177.57  solve=0.144s\nMPC @ t=11.40s  success=True  n_iterations=7  J=177.422  solve=0.132s\nMPC @ t=11.50s  success=True  n_iterations=8  J=177.469  solve=0.105s\nMPC @ t=11.60s  success=True  n_iterations=7  J=177.684  solve=0.212s\nMPC @ t=11.70s  success=True  n_iterations=7  J=178.152  solve=0.208s\nMPC @ t=11.80s  success=True  n_iterations=7  J=178.867  solve=0.242s\nMPC @ t=11.90s  success=True  n_iterations=4  J=179.961  solve=0.269s\nMPC @ t=12.00s  success=True  n_iterations=9  J=181.125  solve=0.331s\nMPC @ t=12.10s  success=True  n_iterations=8  J=182.431  solve=0.163s\nMPC @ t=12.20s  success=True  n_iterations=7  J=183.833  solve=0.124s\nMPC @ t=12.30s  success=True  n_iterations=5  J=185.242  solve=0.106s\nMPC @ t=12.40s  success=True  n_iterations=8  J=186.512  solve=0.586s\nMPC @ t=12.50s  success=True  n_iterations=6  J=187.432  solve=0.172s\nMPC @ t=12.60s  success=True  n_iterations=5  J=188.176  solve=0.103s\nMPC @ t=12.70s  success=True  n_iterations=5  J=188.675  solve=0.083s\nMPC @ t=12.80s  success=True  n_iterations=8  J=189.016  solve=0.136s\nMPC @ t=12.90s  success=True  n_iterations=6  J=188.867  solve=0.114s\nMPC @ t=13.00s  success=True  n_iterations=8  J=188.455  solve=0.194s\nMPC @ t=13.10s  success=True  n_iterations=8  J=188.099  solve=0.199s\nMPC @ t=13.20s  success=True  n_iterations=8  J=187.482  solve=0.237s\nMPC @ t=13.30s  success=True  n_iterations=7  J=186.775  solve=0.295s\nMPC @ t=13.40s  success=True  n_iterations=7  J=185.981  solve=0.179s\nMPC @ t=13.50s  success=True  n_iterations=5  J=185.054  solve=0.152s\nMPC @ t=13.60s  success=True  n_iterations=6  J=184.283  solve=0.322s\nMPC @ t=13.70s  success=True  n_iterations=7  J=183.482  solve=0.206s\nMPC @ t=13.80s  success=True  n_iterations=7  J=182.703  solve=0.150s\nMPC @ t=13.90s  success=True  n_iterations=8  J=181.98  solve=0.133s\nMPC @ t=14.00s  success=True  n_iterations=6  J=181.32  solve=0.118s\nMPC @ t=14.10s  success=True  n_iterations=7  J=180.725  solve=0.140s\nMPC @ t=14.20s  success=True  n_iterations=8  J=180.182  solve=0.171s\nMPC @ t=14.30s  success=True  n_iterations=8  J=179.697  solve=0.144s\nMPC @ t=14.40s  success=True  n_iterations=7  J=179.248  solve=0.149s\nMPC @ t=14.50s  success=True  n_iterations=8  J=178.829  solve=0.146s\nMPC @ t=14.60s  success=True  n_iterations=7  J=178.438  solve=0.116s\nMPC @ t=14.70s  success=True  n_iterations=7  J=178.064  solve=0.129s\nMPC @ t=14.80s  success=True  n_iterations=7  J=177.703  solve=0.125s\nMPC @ t=14.90s  success=True  n_iterations=7  J=177.354  solve=0.121s\nMPC @ t=15.00s  success=True  n_iterations=7  J=177.01  solve=0.119s\nMPC @ t=15.10s  success=True  n_iterations=8  J=176.676  solve=0.267s\nMPC @ t=15.20s  success=True  n_iterations=6  J=176.349  solve=0.316s\nMPC @ t=15.30s  success=True  n_iterations=7  J=176.028  solve=0.332s\nMPC @ t=15.40s  success=True  n_iterations=7  J=175.714  solve=0.462s\nMPC @ t=15.50s  success=True  n_iterations=7  J=175.41  solve=0.383s\nMPC @ t=15.60s  success=True  n_iterations=7  J=175.114  solve=0.446s\nMPC @ t=15.70s  success=True  n_iterations=7  J=174.822  solve=0.350s\nMPC @ t=15.80s  success=True  n_iterations=7  J=174.543  solve=0.464s\nMPC @ t=15.90s  success=True  n_iterations=7  J=174.276  solve=0.570s\nMPC @ t=16.00s  success=True  n_iterations=6  J=173.997  solve=0.204s\nMPC @ t=16.10s  success=True  n_iterations=6  J=173.735  solve=0.349s\nMPC @ t=16.20s  success=True  n_iterations=7  J=173.51  solve=0.446s\nMPC @ t=16.30s  success=True  n_iterations=8  J=173.318  solve=0.502s\nMPC @ t=16.40s  success=True  n_iterations=7  J=173.243  solve=0.387s\nMPC @ t=16.50s  success=True  n_iterations=8  J=173.362  solve=0.747s\nMPC @ t=16.60s  success=True  n_iterations=7  J=173.63  solve=0.445s\nMPC @ t=16.70s  success=True  n_iterations=7  J=174.119  solve=0.440s\nMPC @ t=16.80s  success=True  n_iterations=4  J=175.003  solve=0.252s\nMPC @ t=16.90s  success=True  n_iterations=7  J=176.08  solve=0.597s\nMPC @ t=17.00s  success=True  n_iterations=5  J=177.359  solve=0.431s\nMPC @ t=17.10s  success=True  n_iterations=9  J=178.992  solve=0.610s\nMPC @ t=17.20s  success=True  n_iterations=9  J=180.75  solve=0.728s\nMPC @ t=17.30s  success=True  n_iterations=8  J=182.519  solve=0.166s\nMPC @ t=17.40s  success=True  n_iterations=8  J=184.23  solve=0.150s\nMPC @ t=17.50s  success=True  n_iterations=8  J=185.81  solve=0.677s\nMPC @ t=17.60s  success=True  n_iterations=6  J=187.083  solve=0.502s\nMPC @ t=17.70s  success=True  n_iterations=5  J=188.123  solve=0.523s\nMPC @ t=17.80s  success=True  n_iterations=4  J=188.902  solve=0.365s\nMPC @ t=17.90s  success=True  n_iterations=9  J=189.16  solve=0.461s\nMPC @ t=18.00s  success=True  n_iterations=5  J=189.363  solve=0.467s\nMPC @ t=18.10s  success=True  n_iterations=9  J=189.304  solve=0.280s\nMPC @ t=18.20s  success=True  n_iterations=7  J=188.913  solve=0.428s\nMPC @ t=18.30s  success=True  n_iterations=7  J=188.353  solve=0.809s\nMPC @ t=18.40s  success=True  n_iterations=8  J=187.694  solve=0.541s\nMPC @ t=18.50s  success=True  n_iterations=8  J=186.884  solve=0.293s\nMPC @ t=18.60s  success=True  n_iterations=1  J=186.205  solve=0.028s\nMPC @ t=18.70s  success=True  n_iterations=8  J=184.998  solve=0.336s\nMPC @ t=18.80s  success=True  n_iterations=2  J=184.168  solve=0.064s\nMPC @ t=18.90s  success=True  n_iterations=8  J=183.172  solve=0.532s\nMPC @ t=19.00s  success=True  n_iterations=7  J=182.341  solve=0.731s\nMPC @ t=19.10s  success=True  n_iterations=7  J=181.583  solve=0.656s\nMPC @ t=19.20s  success=True  n_iterations=7  J=180.916  solve=1.223s\nMPC @ t=19.30s  success=True  n_iterations=7  J=180.294  solve=2.024s\nMPC @ t=19.40s  success=True  n_iterations=7  J=179.726  solve=1.958s\nMPC @ t=19.50s  success=True  n_iterations=7  J=179.22  solve=0.508s\nMPC @ t=19.60s  success=True  n_iterations=6  J=178.767  solve=0.249s\nMPC @ t=19.70s  success=True  n_iterations=6  J=178.371  solve=0.353s\nMPC @ t=19.80s  success=True  n_iterations=8  J=178.085  solve=0.613s\nMPC @ t=19.90s  success=True  n_iterations=8  J=177.928  solve=0.478s\nMPC @ t=20.00s  success=True  n_iterations=7  J=177.888  solve=0.516s\nMPC @ t=20.10s  success=True  n_iterations=4  J=178.138  solve=0.210s\nMPC @ t=20.20s  success=True  n_iterations=7  J=178.607  solve=0.541s\nMPC @ t=20.30s  success=True  n_iterations=9  J=179.394  solve=0.506s\nMPC @ t=20.40s  success=True  n_iterations=7  J=180.327  solve=0.442s\nMPC @ t=20.50s  success=True  n_iterations=7  J=181.496  solve=0.236s\nMPC @ t=20.60s  success=True  n_iterations=4  J=183  solve=0.440s\nMPC @ t=20.70s  success=True  n_iterations=4  J=184.582  solve=0.090s\nMPC @ t=20.80s  success=True  n_iterations=9  J=186.115  solve=0.653s\nMPC @ t=20.90s  success=True  n_iterations=4  J=187.489  solve=0.554s\nMPC @ t=21.00s  success=True  n_iterations=9  J=188.635  solve=2.118s\nMPC @ t=21.10s  success=True  n_iterations=4  J=189.569  solve=0.663s\nMPC @ t=21.20s  success=True  n_iterations=8  J=190.004  solve=2.047s\nMPC @ t=21.30s  success=True  n_iterations=6  J=190.275  solve=0.267s\nMPC @ t=21.40s  success=True  n_iterations=4  J=190.555  solve=0.243s\nMPC @ t=21.50s  success=True  n_iterations=7  J=190.948  solve=0.372s\nMPC @ t=21.60s  success=True  n_iterations=7  J=191.673  solve=0.656s\nMPC @ t=21.70s  success=True  n_iterations=9  J=192.456  solve=0.753s\nMPC @ t=21.80s  success=True  n_iterations=9  J=193.182  solve=0.778s\nMPC @ t=21.90s  success=True  n_iterations=8  J=193.74  solve=0.534s\nMPC @ t=22.00s  success=True  n_iterations=9  J=194.073  solve=0.699s\nMPC @ t=22.10s  success=True  n_iterations=9  J=194.149  solve=0.435s\nMPC @ t=22.20s  success=True  n_iterations=5  J=193.913  solve=0.412s\nMPC @ t=22.30s  success=True  n_iterations=8  J=193.273  solve=0.739s\nMPC @ t=22.40s  success=True  n_iterations=7  J=192.372  solve=4.119s\nMPC @ t=22.50s  success=True  n_iterations=8  J=191.273  solve=0.835s\nMPC @ t=22.60s  success=True  n_iterations=8  J=189.883  solve=0.427s\nMPC @ t=22.70s  success=True  n_iterations=2  J=188.106  solve=0.099s\nMPC @ t=22.80s  success=True  n_iterations=8  J=185.777  solve=0.523s\nMPC @ t=22.90s  success=True  n_iterations=2  J=183.742  solve=0.164s\nMPC @ t=23.00s  success=True  n_iterations=8  J=182.022  solve=0.414s\nMPC @ t=23.10s  success=True  n_iterations=8  J=180.849  solve=0.367s\nMPC @ t=23.20s  success=True  n_iterations=10  J=180.32  solve=0.875s\nMPC @ t=23.30s  success=True  n_iterations=8  J=180.32  solve=0.268s\nMPC @ t=23.40s  success=True  n_iterations=8  J=180.764  solve=0.743s\nMPC @ t=23.50s  success=True  n_iterations=8  J=181.776  solve=0.154s\nMPC @ t=23.60s  success=True  n_iterations=9  J=183.336  solve=0.417s\nMPC @ t=23.70s  success=True  n_iterations=9  J=185.108  solve=0.242s\nMPC @ t=23.80s  success=True  n_iterations=9  J=186.838  solve=0.288s\nMPC @ t=23.90s  success=True  n_iterations=9  J=188.179  solve=0.333s\nMPC @ t=24.00s  success=True  n_iterations=8  J=189.241  solve=0.687s\nMPC @ t=24.10s  success=True  n_iterations=9  J=190.086  solve=0.716s\nMPC @ t=24.20s  success=True  n_iterations=5  J=190.614  solve=0.993s\nMPC @ t=24.30s  success=True  n_iterations=5  J=190.608  solve=2.506s\nMPC @ t=24.40s  success=True  n_iterations=8  J=190.096  solve=0.626s\nMPC @ t=24.50s  success=True  n_iterations=8  J=188.958  solve=0.394s\nMPC @ t=24.60s  success=True  n_iterations=8  J=187.127  solve=0.743s\nMPC @ t=24.70s  success=True  n_iterations=7  J=184.894  solve=0.712s\nMPC @ t=24.80s  success=True  n_iterations=5  J=182.675  solve=0.376s\nMPC @ t=24.90s  success=True  n_iterations=6  J=181.08  solve=0.435s\n",
+ "numbers": {
+  "TRUE_FRICTION": [
+   0.3
+  ],
+  "PRIOR_FRICTION": [
+   1.2
+  ],
+  "width": [
+   8.0
+  ],
+  "cone_radius": [
+   0.1
+  ],
+  "cone_margin": [
+   0.15
+  ],
+  "path": {
+   "shape": [
+    146,
+    2
+   ],
+   "norm": 67.26744418848743
+  },
+  "v_target": [
+   5.0
+  ],
+  "p_cruise": [
+   4.0
+  ],
+  "x_cruise": {
+   "shape": [
+    9
+   ],
+   "norm": 100.20479030465559
+  },
+  "first": [
+   102.0
+  ],
+  "step": [
+   0.2504152705363474,
+   0.0
+  ],
+  "heading": [
+   0.0001
+  ],
+  "start": [
+   0.1218704709774321,
+   -3.85000000075
+  ],
+  "x0": {
+   "shape": [
+    9
+   ],
+   "norm": 100.27879812017828
+  },
+  "dt_mpc": [
+   0.1
+  ],
+  "m_hat": [
+   5.0
+  ],
+  "I_hat": [
+   0.06
+  ],
+  "closed_loop.traj.t": {
+   "shape": [
+    12501
+   ],
+   "norm": 1613.8398851806828
+  },
+  "closed_loop.traj.x": {
+   "shape": [
+    161,
+    12501
+   ],
+   "norm": 21025.69400879362
+  },
+  "closed_loop.traj.u": [],
+  "result.t": {
+   "shape": [
+    12501
+   ],
+   "norm": 1613.8398851806828
+  },
+  "result.x": {
+   "shape": [
+    161,
+    12501
+   ],
+   "norm": 21025.69400879362
+  },
+  "result.u": [],
+  "car_side.t": {
+   "shape": [
+    12501
+   ],
+   "norm": 1613.8398851806828
+  },
+  "car_side.x": {
+   "shape": [
+    17,
+    12501
+   ],
+   "norm": 5873.334402979971
+  },
+  "car_side.u": {
+   "shape": [
+    2,
+    12501
+   ],
+   "norm": 482.69681665613047
+  },
+  "car_run.t": {
+   "shape": [
+    12501
+   ],
+   "norm": 1613.8398851806828
+  },
+  "car_run.x": {
+   "shape": [
+    9,
+    12501
+   ],
+   "norm": 5702.536741982474
+  },
+  "car_run.u": []
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     12501,
+     156262.5,
+     4197.106166106549
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     4312.344766936412
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     4197.106166106549
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     29829.485643531643
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     29493.713331919615
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     -428.74620668024
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     650.6253996616473
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     404.6326026146806
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     33.94837874040953
+    ]
+   ],
+   [
+    [
+     "line",
+     12501,
+     156262.5,
+     16451.21839233888
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     5943.077847588533
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     66322.51502513689
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     30299.901555891425
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     -380.0133441245599
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     4658.663103044569
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     607328.4352716957
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     904.802784746158
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     53870.73619442392
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     650.6253996616473
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     404.6326026146806
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     33.94837874040953
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     151785.80088654044
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     -4844.86291900178
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     280.2975591008809
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     4197.106166106549
+    ],
+    [
+     "line",
+     12501,
+     156262.5,
+     4312.344766936412
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.01,
+    "nodes": 10,
+    "edges": 19,
+    "source": "digraph \"ModelPredictiveController % 0.1 @ DiagramSystem\" {\n\tnode [fontname=Helvetica fontsize=11]\n\tedge [arrowsize=0.7]\n\tfontname=Helvetica nodesep=0.4 rankdir=LR ranksep=0.7\n\toutput [label=<<TABLE BORDER=\"0\" CELLBORDER=\"0\" CELLSPACING=\"0\" CELLPADDING=\"3\">\n<TR><TD PORT=\"in_y\"><FONT COLOR=\"#71717a\">y</FONT></TD></TR>\n</TABLE>> shape=none]\n\tsubgraph cluster_controller {\n\t\tcolor=\"#71717a\" fillcolor=\"#f4f4f5\" fontname=Helvetica fontsize=12 label=<<B>ModelPredictiveController % 0.1::controller</B>> labeljust=l margin=12 penwidth=1.2 style=filled\n\t\tcontroller__solve [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Step: PlanSolver % 0.1::solve</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_y\" align=\"left\">y</TD>\n<TD PORT=\"out_z\" align=\"right\">z</TD>\n</TR>\n<TR>\n<TD PORT=\"in_mu__hat\" align=\"left\">mu_hat</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_z__prev\" align=\"left\">z_prev</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tcontroller__command [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Step: PlanCommand % 0.1::command</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_z\" align=\"left\">z</TD>\n<TD PORT=\"out_u\" align=\"right\">u</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_x__ref\" align=\"right\">x_ref</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_u__ref\" align=\"right\">u_ref</TD>\n</TR>\n</TABLE>> shape=none]\n\t\tcontroller__memory [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Step: PlanMemory % 0.1::memory</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n</TABLE>> shape=none]\n\t}\n\tsubgraph cluster_plant {\n\t\tcolor=\"#71717a\" fillcolor=\"#f4f4f5\" fontname=Helvetica fontsize=12 label=<<B>DiagramSystem::plant</B>> labeljust=l margin=12 penwidth=1.2 style=filled\n\t\tplant__car [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>UdeSRacecarDyn::car</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_u\" align=\"left\">u</TD>\n<TD PORT=\"out_y\" align=\"right\">y</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_x\" align=\"right\">x</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_speed\" align=\"right\">speed</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_grip\" align=\"right\">grip</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_power\" align=\"right\">power</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_ltr\" align=\"right\">ltr</TD>\n</TR>\n</TABLE>> shape=none]\n\t\tplant__sensors [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Sensors::sensors</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_x\" align=\"left\">x</TD>\n<TD PORT=\"out_imu\" align=\"right\">imu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wheels\" align=\"right\">wheels</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__imu\" align=\"left\">n_imu</TD>\n<TD PORT=\"out_velocity\" align=\"right\">velocity</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__wheels\" align=\"left\">n_wheels</TD>\n<TD PORT=\"out_delta\" align=\"right\">delta</TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__velocity\" align=\"left\">n_velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_n__delta\" align=\"left\">n_delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\tsubgraph cluster_plant__friction {\n\t\t\tcolor=\"#71717a\" fillcolor=\"#f4f4f5\" fontname=Helvetica fontsize=12 label=<<B>Friction Pipeline::friction</B>> labeljust=l margin=12 penwidth=1.2 style=filled\n\t\t\tplant__friction__slips [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Slip Estimator::slips</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_slip\" align=\"right\">slip</TD>\n</TR>\n<TR>\n<TD PORT=\"in_wheels\" align=\"left\">wheels</TD>\n<TD PORT=\"out_kinematics\" align=\"right\">kinematics</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD> </TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\t\tplant__friction__forces [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Force Observer::forces</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_imu\" align=\"left\">imu</TD>\n<TD PORT=\"out_wrench\" align=\"right\">wrench</TD>\n</TR>\n<TR>\n<TD PORT=\"in_velocity\" align=\"left\">velocity</TD>\n<TD PORT=\"out_forces\" align=\"right\">forces</TD>\n</TR>\n<TR>\n<TD PORT=\"in_delta\" align=\"left\">delta</TD>\n<TD> </TD>\n</TR>\n</TABLE>> shape=none]\n\t\t\tplant__friction__estimator [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Friction Estimator::estimator</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_forces\" align=\"left\">forces</TD>\n<TD PORT=\"out_mu\" align=\"right\">mu</TD>\n</TR>\n<TR>\n<TD PORT=\"in_slip\" align=\"left\">slip</TD>\n<TD PORT=\"out_ratio\" align=\"right\">ratio</TD>\n</TR>\n<TR>\n<TD> </TD>\n<TD PORT=\"out_gate\" align=\"right\">gate</TD>\n</TR>\n</TABLE>> shape=none]\n\t\t\tplant__friction__budget [label=<<TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\" CELLPADDING=\"4\">\n<TR>\n<TD align=\"left\" COLSPAN=\"2\" BGCOLOR=\"#e5e7eb\"><B>Grip Budget::budget</B></TD>\n</TR>\n<TR>\n<TD PORT=\"in_mu\" align=\"left\">mu</TD>\n<TD PORT=\"out_mu__hat\" align=\"right\">mu_hat</TD>\n</TR>\n</TABLE>> shape=none]\n\t\t}\n\t}\n\tplant__car:out_y:e -> controller__solve:in_y:w\n\tplant__friction__budget:out_mu__hat:e -> controller__solve:in_mu__hat:w\n\tcontroller__command:out_u:e -> plant__car:in_u:w\n\tplant__car:out_y:e -> output:in_y:w\n\tcontroller__memory:out_y:e -> controller__solve:in_z__prev:w\n\tcontroller__solve:out_z:e -> controller__command:in_z:w\n\tcontroller__solve:out_z:e -> controller__memory:in_u:w\n\tplant__car:out_y:e -> plant__sensors:in_x:w\n\tplant__car:out_imu:e -> plant__sensors:in_imu:w\n\tplant__sensors:out_imu:e -> plant__friction__slips:in_imu:w\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "meshcat",
+    "s": 0.398,
+    "meshcat_commands": 3208,
+    "shapes_sent": 1599,
+    "kilobytes": 7259.5,
+    "clip_frames": 250,
+    "final_positions": [
+     [
+      -2.996,
+      3.5409,
+      0.0871
+     ],
+     [
+      -2.996,
+      3.5409,
+      0.1029
+     ],
+     [
+      -2.9911,
+      3.6058,
+      0.095
+     ],
+     [
+      -2.9884,
+      3.5401,
+      0.0722
+     ],
+     [
+      -2.9884,
+      3.5401,
+      0.1178
+     ],
+     [
+      -2.9822,
+      3.6702,
+      0.0871
+     ],
+     [
+      -2.9822,
+      3.6702,
+      0.1029
+     ],
+     [
+      -2.9745,
+      3.6693,
+      0.0722
+     ],
+     [
+      -2.9745,
+      3.6693,
+      0.1178
+     ],
+     [
+      -2.9738,
+      3.5385,
+      0.0596
+     ],
+     [
+      -2.9738,
+      3.5385,
+      0.1304
+     ],
+     [
+      -2.9599,
+      3.6678,
+      0.0596
+     ],
+     [
+      -2.9599,
+      3.6678,
+      0.1304
+     ],
+     [
+      -2.958,
+      3.6022,
+      0.054
+     ],
+     [
+      -2.958,
+      3.6022,
+      0.136
+     ],
+     [
+      -2.9538,
+      3.5364,
+      0.0506
+     ],
+     [
+      -2.9538,
+      3.5364,
+      0.1394
+     ],
+     [
+      -2.9399,
+      3.6656,
+      0.0506
+     ],
+     [
+      -2.9399,
+      3.6656,
+      0.1394
+     ],
+     [
+      -2.9304,
+      3.5339,
+      0.0461
+     ],
+     [
+      -2.9304,
+      3.5339,
+      0.1439
+     ],
+     [
+      -2.9166,
+      3.6631,
+      0.0461
+     ],
+     [
+      -2.9166,
+      3.6631,
+      0.1439
+     ],
+     [
+      -2.9061,
+      3.5313,
+      0.0465
+     ],
+     [
+      -2.9061,
+      3.5313,
+      0.1435
+     ],
+     [
+      -2.8922,
+      3.6605,
+      0.0465
+     ],
+     [
+      -2.8922,
+      3.6605,
+      0.1435
+     ],
+     [
+      -2.8652,
+      3.4877,
+      0.05
+     ],
+     [
+      -2.8645,
+      3.4916,
+      0.05
+     ],
+     [
+      -2.8481,
+      3.4928,
+      0.066
+     ],
+     [
+      -2.8432,
+      3.6905,
+      0.05
+     ],
+     [
+      -2.8425,
+      3.6944,
+      0.05
+     ],
+     [
+      -2.8281,
+      3.6837,
+      0.066
+     ],
+     [
+      -2.8254,
+      3.4743,
+      0.0822
+     ],
+     [
+      -2.8251,
+      3.4745,
+      0.084
+     ],
+     [
+      -2.8201,
+      3.5311,
+      0.15
+     ],
+     [
+      -2.8201,
+      3.5311,
+      0.1655
+     ],
+     [
+      -2.8201,
+      3.5311,
+      0.177
+     ],
+     [
+      -2.8201,
+      3.5311,
+      0.1845
+     ],
+     [
+      -2.8013,
+      3.699,
+      0.0822
+     ],
+     [
+      -2.801,
+      3.6988,
+      0.084
+     ],
+     [
+      -2.7455,
+      3.5794,
+      0.18
+     ],
+     [
+      -2.7388,
+      3.5787,
+      0.18
+     ],
+     [
+      -2.7246,
+      3.5772,
+      0.18
+     ],
+     [
+      -2.7144,
+      3.5761,
+      0.156
+     ],
+     [
+      -2.6998,
+      3.5081,
+      0.161
+     ],
+     [
+      -2.6857,
+      3.6394,
+      0.161
+     ],
+     [
+      -2.6848,
+      3.5729,
+      0.06
+     ],
+     [
+      -2.6537,
+      3.5695,
+      0.216
+     ],
+     [
+      -2.6202,
+      3.5659,
+      0.154
+     ],
+     [
+      -2.5636,
+      3.4464,
+      0.084
+     ],
+     [
+      -2.5634,
+      3.4462,
+      0.0822
+     ],
+     [
+      -2.5396,
+      3.6707,
+      0.084
+     ],
+     [
+      -2.5393,
+      3.6709,
+      0.0822
+     ],
+     [
+      -2.5265,
+      3.4553,
+      0.05
+     ],
+     [
+      -2.5158,
+      3.5547,
+      0.0015
+     ],
+     [
+      -2.5158,
+      3.5547,
+      0.1
+     ],
+     [
+      -2.5158,
+      3.5547,
+      0.138
+     ],
+     [
+      -2.5158,
+      3.5547,
+      0.184
+     ],
+     [
+      -2.5051,
+      3.6542,
+      0.05
+     ],
+     [
+      -2.4775,
+      3.5084,
+      0.064
+     ],
+     [
+      -2.4686,
+      3.5919,
+      0.064
+     ],
+     [
+      -2.4684,
+      3.5275,
+      0.196
+     ],
+     [
+      -2.4661,
+      3.5494,
+      0.19
+     ],
+     [
+      -2.4661,
+      3.5494,
+      0.202
+     ],
+     [
+      -2.4637,
+      3.5713,
+      0.196
+     ],
+     [
+      -2.4577,
+      3.5525,
+      0.155
+     ],
+     [
+      -2.4502,
+      3.5477,
+      0.052
+     ],
+     [
+      -2.4284,
+      3.479,
+      0.161
+     ],
+     [
+      -2.4143,
+      3.6102,
+      0.161
+     ],
+     [
+      2.6848,
+      -3.5729,
+      -0.06
+     ]
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.geometry",
+  "minilink.core.geometry.paths",
+  "minilink.core.geometry.shapes",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.jax_evaluator",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.optimization.optimizers.scipy_minimize",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.spatial",
+  "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.overlays",
+  "minilink.planning.spatial.scene",
+  "minilink.planning.spatial.state_fields",
+  "minilink.planning.spatial.track",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.compiled",
+  "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

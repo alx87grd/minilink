@@ -1,0 +1,314 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/tutorials/advanced/01_discrete_and_hybrid.ipynb",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 3.97,
+ "stdout": "[0.   0.01 0.02 0.03 0.04 0.05] True\nLowPass >> LowPass (StepDiagramSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n  subsystems: LowPass, LowPass2\nLowPass >> LowPass % 0.01 (SampledDiagramSystem), n=2\n  inputs: u (1)\n  outputs: y (1)\n  subsystems: LowPass, LowPass2\nP % 0.1 @ SingleMass (SampledDiagramSystem), n=4\n  outputs: y (1)\n  subsystems: controller, plant, filter, reference\ndt = 0.01 s   max |z| = 0.9983\ndt = 0.10 s   max |z| = 0.9828\ndt = 0.20 s   max |z| = 1.0000\ndt = 0.40 s   max |z| = 4.1483\nLinearized PID % 0.4 @ Pendulum (LinearizedStepSystem), n=4\n  inputs: r (1)\n  outputs: y (2)\n  per tick\n  A = [[  1.       0.      -0.4      0.    ]\n       [  0.      -3.       4.       0.    ]\n       [  0.1873   1.4981  -1.6145   0.3497]\n       [  0.8742   6.9939 -12.2061   0.6326]]\n  B = [[ 0.4   ]\n       [-4.    ]\n       [ 2.2471]\n       [10.4908]]\n  C = [[0. 0. 1. 0.]\n       [0. 0. 0. 1.]]\n  D = [[0.]\n       [0.]]\n  x_bar = [0. 0. 0. 0.]\n  u_bar = [0.]\n  y_bar = [0. 0.]\n  x_next_bar = [0. 0. 0. 0.]\n",
+ "numbers": {
+  "low_pass.traj.t": {
+   "shape": [
+    6
+   ],
+   "norm": 7.416198487095663
+  },
+  "low_pass.traj.x": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 1.671041225583618
+  },
+  "low_pass.traj.u": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 2.449489742783178
+  },
+  "ticks.t": {
+   "shape": [
+    6
+   ],
+   "norm": 7.416198487095663
+  },
+  "ticks.x": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 1.671041225583618
+  },
+  "ticks.u": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 2.449489742783178
+  },
+  "clocked.traj.t": {
+   "shape": [
+    6
+   ],
+   "norm": 0.07416198487095663
+  },
+  "clocked.traj.x": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 1.671041225583618
+  },
+  "clocked.traj.u": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 2.449489742783178
+  },
+  "on_clock.t": {
+   "shape": [
+    6
+   ],
+   "norm": 0.07416198487095663
+  },
+  "on_clock.x": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 1.671041225583618
+  },
+  "on_clock.u": {
+   "shape": [
+    1,
+    6
+   ],
+   "norm": 2.449489742783178
+  },
+  "loop.traj.t": {
+   "shape": [
+    301
+   ],
+   "norm": 30.074989609308265
+  },
+  "loop.traj.x": {
+   "shape": [
+    4,
+    301
+   ],
+   "norm": 22.84485467065993
+  },
+  "loop.traj.u": [],
+  "dense.t": {
+   "shape": [
+    1501
+   ],
+   "norm": 67.1155794134268
+  },
+  "dense.x": {
+   "shape": [
+    4,
+    1501
+   ],
+   "norm": 50.97063411513973
+  },
+  "dense.u": [],
+  "tick_run.t": {
+   "shape": [
+    301
+   ],
+   "norm": 30.074989609308265
+  },
+  "tick_run.x": {
+   "shape": [
+    4,
+    301
+   ],
+   "norm": 22.84485467065993
+  },
+  "tick_run.u": [],
+  "substeps_per_tick": [
+   5.0
+  ],
+  "dt": [
+   0.4
+  ],
+  "radius": [
+   4.148348153246613
+  ]
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     1501,
+     2251.5,
+     433.7134090810219
+    ],
+    [
+     "line",
+     1501,
+     2251.5,
+     80.83140399918341
+    ],
+    [
+     "line",
+     1501,
+     2251.5,
+     22.767362007211702
+    ],
+    [
+     "line",
+     1501,
+     2251.5,
+     991.17493914889
+    ]
+   ],
+   [
+    [
+     "line",
+     361,
+     0.9999999999999929,
+     0.0
+    ],
+    [
+     "line",
+     4,
+     -2.981883091487253,
+     0.0
+    ],
+    [
+     "line",
+     3,
+     -0.3666663575886091,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     200,
+     1839.8914672407013,
+     -1751.601280634794
+    ],
+    [
+     "line",
+     200,
+     1839.8914672407013,
+     -14976.092567709535
+    ]
+   ]
+  ],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.frequency",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.filters",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.transfer_function",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.siso",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.mass_spring_damper",
+  "minilink.dynamics.catalog.mass_spring_damper.linear",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

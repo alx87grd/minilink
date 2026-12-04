@@ -125,11 +125,13 @@ def clocked_run(sys, tf, u=None, *, x0=None, t0=0.0, dt=None, solver=None, backe
 
 
 def tick_run(sys, n_steps, u=None, *, x0=None, k0=0, backend="numpy"):
-    """A tick law over ``n_steps`` ticks: ``x_{k+1} = step(x_k, u_k, k)``, ``t`` the tick count."""
+    """A tick law over ``n_steps`` ticks: ``x_{k+1} = step(x_k, u_k, k)``; ``t = k``, or ``k Δ`` seconds on a clock."""
     ev = sys.compile(backend=backend)
     x0 = np.asarray(sys.x0 if x0 is None else x0, float)
     xs, _, _ = ev.rollout(x0, u, n_steps=n_steps)
-    t = k0 + np.arange(n_steps + 1, dtype=float)
+    k = k0 + np.arange(n_steps + 1, dtype=float)
+    period = getattr(sys, "sample_period", None)
+    t = k if period is None else k * period
     u_samples = np.repeat(np.asarray(ev.u_nominal if u is None else u, float).reshape(-1, 1), t.size, axis=1)
     return Trajectory(t=t, x=np.asarray(xs).T, u=u_samples)
 

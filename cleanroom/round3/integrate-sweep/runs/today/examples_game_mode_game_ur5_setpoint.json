@@ -1,0 +1,268 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/examples/game_mode/game_ur5_setpoint.py",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 42.4,
+ "stdout": "\n============================================================\n===               Real-Time Simulation                    ===\n============================================================\nsystem: 'TaskImpedance @ UR5Manipulator'\nn=12, m=3\nx0: [-0.387975 -1.185002  1.0188    1.420224] ... (12 values)\nt0: 0\ntf: 2\nframe_dt: 0.0333333  (~30.0 Hz)\nsim_dt: 0.00333333 (auto)  (10 substeps/frame)\nsync: 'locked'\nbackend: 'jax'\nrenderer: None\n------------------------------------------------------------\ntiming:\n  - compile: 0.671 s\n  - warm-up: 39.213 s\n------------------------------------------------------------\nRunning live session...\n\rt=0.03s  compute=2.0ms / budget=33.3ms  ok                              \rt=0.07s  compute=2.3ms / budget=33.3ms  ok                              \rt=0.10s  compute=2.4ms / budget=33.3ms  ok                              \rt=0.13s  compute=2.3ms / budget=33.3ms  ok                              \rt=0.17s  compute=3.3ms / budget=33.3ms  ok                              \rt=0.20s  compute=3.2ms / budget=33.3ms  ok                              \rt=0.23s  compute=3.5ms / budget=33.3ms  ok                              \rt=0.27s  compute=3.6ms / budget=33.3ms  ok                              \rt=0.30s  compute=3.3ms / budget=33.3ms  ok                              \rt=0.33s  compute=3.4ms / budget=33.3ms  ok                              \rt=0.37s  compute=3.9ms / budget=33.3ms  ok                              \rt=0.40s  compute=4.1ms / budget=33.3ms  ok                              \rt=0.43s  compute=3.8ms / budget=33.3ms  ok                              \rt=0.47s  compute=3.7ms / budget=33.3ms  ok                              \rt=0.50s  compute=3.3ms / budget=33.3ms  ok                              \rt=0.53s  compute=3.2ms / budget=33.3ms  ok                              \rt=0.57s  compute=11.4ms / budget=33.3ms  ok                             \rt=0.60s  compute=3.2ms / budget=33.3ms  ok                              \rt=0.63s  compute=3.3ms / budget=33.3ms  ok                              \rt=0.67s  compute=3.3ms / budget=33.3ms  ok                              \rt=0.70s  compute=3.1ms / budget=33.3ms  ok                              \rt=0.73s  compute=3.1ms / budget=33.3ms  ok                              \rt=0.77s  compute=3.5ms / budget=33.3ms  ok                              \rt=0.80s  compute=4.3ms / budget=33.3ms  ok                              \rt=0.83s  compute=4.3ms / budget=33.3ms  ok                              \rt=0.87s  compute=4.0ms / budget=33.3ms  ok                              \rt=0.90s  compute=4.0ms / budget=33.3ms  ok                              \rt=0.93s  compute=3.9ms / budget=33.3ms  ok                              \rt=0.97s  compute=3.9ms / budget=33.3ms  ok                              \rt=1.00s  compute=3.7ms / budget=33.3ms  ok                              \rt=1.03s  compute=3.9ms / budget=33.3ms  ok                              \rt=1.07s  compute=3.5ms / budget=33.3ms  ok                              \rt=1.10s  compute=6.7ms / budget=33.3ms  ok                              \rt=1.13s  compute=6.8ms / budget=33.3ms  ok                              \rt=1.17s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.20s  compute=3.5ms / budget=33.3ms  ok                              \rt=1.23s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.27s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.30s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.33s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.37s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.40s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.43s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.47s  compute=8.3ms / budget=33.3ms  ok                              \rt=1.50s  compute=3.5ms / budget=33.3ms  ok                              \rt=1.53s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.57s  compute=6.7ms / budget=33.3ms  ok                              \rt=1.60s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.63s  compute=3.5ms / budget=33.3ms  ok                              \rt=1.67s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.70s  compute=5.1ms / budget=33.3ms  ok                              \rt=1.73s  compute=4.0ms / budget=33.3ms  ok                              \rt=1.77s  compute=3.1ms / budget=33.3ms  ok                              \rt=1.80s  compute=3.3ms / budget=33.3ms  ok                              \rt=1.83s  compute=3.1ms / budget=33.3ms  ok                              \rt=1.87s  compute=3.2ms / budget=33.3ms  ok                              \rt=1.90s  compute=3.1ms / budget=33.3ms  ok                              \rt=1.93s  compute=2.9ms / budget=33.3ms  ok                              \rt=1.97s  compute=2.9ms / budget=33.3ms  ok                              \rt=2.00s  compute=3.0ms / budget=33.3ms  ok                              \nCompleted in 1.978 seconds\n------------------------------------------------------------\nn_frames: 60\nn_overruns: 0\nt_final: 2\nx_final: [-0.387975 -1.185002  1.0188    1.420224] ... (12 values)\n============================================================\n",
+ "numbers": {
+  "p0": [
+   -0.5,
+   -0.0,
+   0.5
+  ],
+  "q_guess": {
+   "shape": [
+    6
+   ],
+   "norm": 2.097617696340303
+  },
+  "q0": {
+   "shape": [
+    6
+   ],
+   "norm": 2.1600284740525413
+  },
+  "traj.t": {
+   "shape": [
+    61
+   ],
+   "norm": 9.055998625834219
+  },
+  "traj.x": {
+   "shape": [
+    12,
+    61
+   ],
+   "norm": 16.870361689418495
+  },
+  "traj.u": {
+   "shape": [
+    3,
+    61
+   ],
+   "norm": 5.522680508593631
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -23.666458650727765
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -72.28514910504828
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     62.14678556930294
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     86.63367452623262
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     14.432420126921158
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -2.8149206285752236e-15
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -3.9038862284330995e-13
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -9.441203469992258e-13
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     2.1692427915341305e-12
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -2.226839294275218e-13
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     2.1691613698162922e-13
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     3.847610082987683e-15
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -9.004211394519322e-14
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -1759.8632020644388
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -889.2339293153324
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     84.26353649643836
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     -19.43894197690079
+    ],
+    [
+     "line",
+     61,
+     61.000000000000036,
+     6.887224134974585e-29
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.009,
+    "nodes": 4,
+    "edges": 4
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.impedance",
+  "minilink.control.robotic",
+  "minilink.control.siso",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.manipulator",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.manipulators",
+  "minilink.dynamics.catalog.manipulators.arms",
+  "minilink.dynamics.catalog.manipulators.ur5",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting"
+ ]
+}

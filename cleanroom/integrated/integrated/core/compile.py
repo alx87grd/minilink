@@ -700,23 +700,34 @@ class UndeclaredFeedthrough(ValueError):
 
 
 def integrate(F, x, t, h, solver, substeps):
-    """``(x(t + h), ∫ ċ)``: ``substeps`` steps of RK4 or Euler on ``(ẋ, ċ) = F(x, t)``."""
+    """``(x(t + h), ∫ ċ)``: ``substeps`` steps of RK4 or Euler on ``(ẋ, ċ) = F(x, t)``.
+
+    Under JAX the steps are one traced step looped (``fori_loop``), not ``substeps`` copies of it.
+    """
     dt = h / substeps
-    c = 0.0
-    for j in range(substeps):
+
+    def step(j, carry):
+        x, c = carry
         tj = t + j * dt
         if solver == "euler":
             dx, dc = F(x, tj)
-            x, c = x + dt * dx, c + dt * dc
-            continue
+            return x + dt * dx, c + dt * dc
         # x_{j+1} = x_j + Δt/6 (k₁ + 2k₂ + 2k₃ + k₄), the cost beside it
         k1, c1 = F(x, tj)
         k2, c2 = F(x + 0.5 * dt * k1, tj + 0.5 * dt)
         k3, c3 = F(x + 0.5 * dt * k2, tj + 0.5 * dt)
         k4, c4 = F(x + dt * k3, tj + dt)
-        x = x + dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-        c = c + dt / 6.0 * (c1 + 2.0 * c2 + 2.0 * c3 + c4)
-    return x, c
+        return x + dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4), c + dt / 6.0 * (c1 + 2.0 * c2 + 2.0 * c3 + c4)
+
+    if substeps > 1 and type(x).__module__.startswith("jax"):
+        import jax
+        import jax.numpy as jnp
+
+        return jax.lax.fori_loop(0, substeps, step, (x, jnp.zeros((), dtype=x.dtype)))
+    carry = (x, 0.0)
+    for j in range(substeps):
+        carry = step(j, carry)
+    return carry
 
 
 def merge(z, stepped, steps, leaves, xp):

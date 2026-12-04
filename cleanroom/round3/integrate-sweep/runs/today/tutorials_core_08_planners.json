@@ -1,0 +1,447 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/tutorials/core/08_planners.ipynb",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 12.4,
+ "stdout": "PlanningSolution, family=trajectory optimization, success=yes\n  controller: TrajectorySource (u = pi(t), open loop)\n  trajectory: nominal, 21 samples over 5 s\n  cost_to_go: no\n  record: J* = 38.5936, feasible to 1e-06 (max defect 1.9e-09); solver ok: Optimization terminated successfully, 17 iterations, 0.106 s\nPlanningSolution, family=value iteration, success=yes\n  controller: LookupPolicy (u = pi(x), feedback)\n  trajectory: none (a feedback law: the views simulate the controller)\n  cost_to_go: yes\n  record: converged in 373 sweeps (delta=0.0994); solved in 1.48 s\n============================================================\nComparison, Pendulum, horizon=None\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502      J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR \u2502 -                    \u2502 0.3896  reached  ok\nVI  \u2502 -                    \u2502 0.4674  reached  ok\n============================================================\nJ = 4.091, raw cost = 4.091, feasibility margin = 0\n",
+ "numbers": {
+  "UP": [
+   3.141592653589793,
+   0.0
+  ],
+  "vi_loop.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 461.91485622352525
+  },
+  "vi_loop.traj.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 254.05515764445101
+  },
+  "vi_loop.traj.u": [],
+  "vi_traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 461.91485622352525
+  },
+  "vi_traj.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 254.05515764445101
+  },
+  "vi_traj.u": [],
+  "x_tilt": [
+   2.641592653589793,
+   0.0
+  ],
+  "z0": {
+   "shape": [
+    12
+   ],
+   "norm": 0.0
+  },
+  "z": {
+   "shape": [
+    12
+   ],
+   "norm": 11.540615098748708
+  },
+  "u_now": [
+   4.779206884342591
+  ],
+  "x_pred": [
+   2.6417834423739563,
+   0.003829454217510292
+  ],
+  "z_warm": {
+   "shape": [
+    12
+   ],
+   "norm": 10.506951560094716
+  },
+  "z_next": {
+   "shape": [
+    12
+   ],
+   "norm": 10.3579735463927
+  }
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     21,
+     52.5,
+     31.793283565066446
+    ],
+    [
+     "line",
+     21,
+     52.5,
+     12.566370614359172
+    ],
+    [
+     "line",
+     21,
+     52.5,
+     33.26824142579517
+    ]
+   ],
+   [
+    [
+     "image",
+     10201,
+     25249.999999999993,
+     0.0
+    ],
+    [
+     "image",
+     10201,
+     13217.599999999995,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     2601,
+     668358.6881909561,
+     0.0
+    ],
+    [
+     "image",
+     2601,
+     705461.5595483115,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     182071.1356523119,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     182071.1356523119,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     6561,
+     0.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     84134.38178489072,
+     0.0
+    ]
+   ],
+   [
+    [
+     "image",
+     6561,
+     -32805.0,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     0.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     40004.0,
+     20005.821371502254
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     3869.3360378226625
+    ],
+    [
+     "line",
+     10001,
+     40004.0,
+     25439.027542815402
+    ]
+   ],
+   [
+    [
+     "line",
+     41,
+     82.0,
+     102.62610067208315
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     92.71972381173849
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     77.2321852853972
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     64.05263551633429
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     53.07593412874591
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     43.92587677742116
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     35.683979705155
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     27.720442643538178
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     19.545511821791322
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     9.055640340646374
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     4.60846723617155
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     78.0
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     117.9054164374428
+    ],
+    [
+     "line",
+     41,
+     82.0,
+     4.423560694696219
+    ]
+   ]
+  ],
+  "calls": []
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linearization",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.grid_animations",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.colormaps",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.port_map",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.jax_evaluator",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.first_order",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.optimization.optimizers.scipy_minimize",
+  "minilink.planning",
+  "minilink.planning.comparison",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.compiled",
+  "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.shooting",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.input_coercion",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting",
+  "minilink.simulation.simulator",
+  "minilink.simulation.solver_warnings",
+  "minilink.simulation.solvers",
+  "minilink.simulation.solvers.euler_fixed",
+  "minilink.simulation.solvers.rk4_fixed",
+  "minilink.simulation.solvers.scipy_ivp",
+  "minilink.simulation.solvers.solver",
+  "minilink.simulation.time_grid"
+ ]
+}

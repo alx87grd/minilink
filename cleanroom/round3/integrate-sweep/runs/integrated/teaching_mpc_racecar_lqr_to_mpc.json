@@ -1,0 +1,881 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/round3/integrate-sweep/adapted/racecar_lqr_to_mpc.ipynb",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 176.22,
+ "stdout": "trajectory optimization: J = 0.0574, success False, 14 iterations, max |h| = 4.81e-05\n",
+ "numbers": {
+  "V_REF": [
+   3.5
+  ],
+  "TF": [
+   10.0
+  ],
+  "MPC_DT": [
+   0.1
+  ],
+  "MPC_HORIZON": [
+   1.0
+  ],
+  "N_STEPS": [
+   10.0
+  ],
+  "path": {
+   "shape": [
+    73,
+    2
+   ],
+   "norm": 23.782632969383542
+  },
+  "start": [
+   3.0,
+   1.0
+  ],
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": [
+   2.9008496916091415,
+   0.9869916816614255,
+   1.7012492022815227
+  ],
+  "pad": [
+   1.5
+  ],
+  "diagram.traj.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "diagram.traj.x": {
+   "shape": [
+    59,
+    1001
+   ],
+   "norm": 1116.3214181856845
+  },
+  "diagram.traj.u": [],
+  "result.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "result.x": {
+   "shape": [
+    59,
+    1001
+   ],
+   "norm": 1116.3214181856845
+  },
+  "result.u": [],
+  "N_SAMPLES": [
+   1024.0
+  ],
+  "TEMPERATURE": [
+   0.05
+  ],
+  "NOISE_STD": [
+   0.5,
+   0.3
+  ],
+  "loop_mppi.traj.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "loop_mppi.traj.x": {
+   "shape": [
+    24,
+    1001
+   ],
+   "norm": 474.4136872506286
+  },
+  "loop_mppi.traj.u": [],
+  "result_mppi.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "result_mppi.x": {
+   "shape": [
+    24,
+    1001
+   ],
+   "norm": 474.4136872506286
+  },
+  "result_mppi.u": [],
+  "lap_slsqp.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "lap_slsqp.x": {
+   "shape": [
+    3,
+    1001
+   ],
+   "norm": 290.7854082528257
+  },
+  "lap_slsqp.u": {
+   "shape": [
+    2,
+    1001
+   ],
+   "norm": 110.84017590542292
+  },
+  "lap_mppi.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "lap_mppi.x": {
+   "shape": [
+    3,
+    1001
+   ],
+   "norm": 277.07142413299897
+  },
+  "lap_mppi.u": {
+   "shape": [
+    2,
+    1001
+   ],
+   "norm": 108.31325242320072
+  },
+  "MU": [
+   0.4
+  ],
+  "V_REF_DYN": [
+   2.0
+  ],
+  "TF_DYN": [
+   20.0
+  ],
+  "MPC_DT_DYN": [
+   0.05
+  ],
+  "MPC_HORIZON_DYN": [
+   1.8
+  ],
+  "KP": [
+   40.0
+  ],
+  "KI": [
+   20.0
+  ],
+  "KD": [
+   5.0
+  ],
+  "TAU": [
+   0.05
+  ],
+  "P_CRUISE": [
+   10.0
+  ],
+  "hybrid.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "hybrid.traj.x": {
+   "shape": [
+    119,
+    10001
+   ],
+   "norm": 114497.18338287149
+  },
+  "hybrid.traj.u": [],
+  "result_dyn.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "result_dyn.x": {
+   "shape": [
+    119,
+    10001
+   ],
+   "norm": 114497.18338287149
+  },
+  "result_dyn.u": [],
+  "car_run.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 1154.7871405588132
+  },
+  "car_run.x": {
+   "shape": [
+    11,
+    10001
+   ],
+   "norm": 114453.27763318992
+  },
+  "car_run.u": []
+ },
+ "todays_compile_used": [],
+ "graphics": {
+  "plots": [
+   [
+    [
+     "line",
+     101,
+     0.15000000000000058,
+     202.0
+    ],
+    [
+     "line",
+     101,
+     -221.9,
+     232.29999999999998
+    ],
+    [
+     "line",
+     200,
+     -4.187683071033838,
+     -1.6891550496728627
+    ],
+    [
+     "line",
+     200,
+     -6.4213380917802425,
+     -1.4077621298965823
+    ],
+    [
+     "line",
+     200,
+     -5.304510581407037,
+     -1.5484585897847296
+    ],
+    [
+     "line",
+     73,
+     8.106347733738417e-05,
+     -0.00014264296732768855
+    ]
+   ],
+   [
+    [
+     "line",
+     101,
+     0.15000000000000058,
+     202.0
+    ],
+    [
+     "line",
+     101,
+     -221.9,
+     232.29999999999998
+    ],
+    [
+     "line",
+     200,
+     -4.187683071033838,
+     -1.6891550496728627
+    ],
+    [
+     "line",
+     200,
+     -6.4213380917802425,
+     -1.4077621298965823
+    ],
+    [
+     "line",
+     200,
+     -5.304510581407037,
+     -1.5484585897847296
+    ],
+    [
+     "line",
+     73,
+     8.106347733738417e-05,
+     -0.00014264296732768855
+    ],
+    [
+     "image",
+     14400,
+     18259.762866294597,
+     0.0
+    ],
+    [
+     "image",
+     256,
+     358.45152141161935,
+     0.0
+    ]
+   ],
+   [
+    [
+     "line",
+     11,
+     5.500000000000001,
+     17.857684435023803
+    ],
+    [
+     "line",
+     11,
+     5.500000000000001,
+     20.787406759498523
+    ],
+    [
+     "line",
+     11,
+     5.500000000000001,
+     29.291638002118656
+    ],
+    [
+     "line",
+     11,
+     5.500000000000001,
+     38.375194923518606
+    ],
+    [
+     "line",
+     11,
+     5.500000000000001,
+     1.2369734759766273
+    ]
+   ],
+   [
+    [
+     "line",
+     1001,
+     5005.0,
+     3502.7898752609326
+    ],
+    [
+     "line",
+     1001,
+     5005.0,
+     118.01086341190131
+    ]
+   ],
+   [
+    [
+     "line",
+     1001,
+     5005.0,
+     3380.1883185497227
+    ],
+    [
+     "line",
+     1001,
+     5005.0,
+     111.73372848774355
+    ]
+   ],
+   [
+    [
+     "line",
+     101,
+     0.15000000000000058,
+     202.0
+    ],
+    [
+     "line",
+     101,
+     -221.9,
+     232.29999999999998
+    ],
+    [
+     "line",
+     200,
+     -4.187683071033838,
+     -1.6891550496728627
+    ],
+    [
+     "line",
+     200,
+     -6.4213380917802425,
+     -1.4077621298965823
+    ],
+    [
+     "line",
+     200,
+     -5.304510581407037,
+     -1.5484585897847296
+    ],
+    [
+     "line",
+     73,
+     8.106347733738417e-05,
+     -0.00014264296732768855
+    ],
+    [
+     "line",
+     1001,
+     -73.99508622361398,
+     -0.058026612248681886
+    ],
+    [
+     "line",
+     1001,
+     -93.14052793163486,
+     50.02108674668449
+    ]
+   ],
+   [
+    [
+     "line",
+     10001,
+     100010.0,
+     4496.042940551628
+    ],
+    [
+     "line",
+     10001,
+     100010.0,
+     3771.026923836568
+    ],
+    [
+     "line",
+     10001,
+     100010.0,
+     9185.198043179922
+    ]
+   ]
+  ],
+  "calls": [
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 0.017,
+    "frames": 11,
+    "first": [
+     2.7196,
+     3.0732,
+     0.6986,
+     1.3008
+    ],
+    "last": [
+     -0.3247,
+     0.2815,
+     2.1301,
+     2.5133
+    ]
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.006,
+    "nodes": 3,
+    "edges": 3,
+    "source": "digraph \"ModelPredictiveController % 0.1 @ UdeSRacecar\" {\n\tgraph [label=\"ModelPredictiveController % 0.1 @ UdeSRacecar\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>ModelPredictiveController % 0.1</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR><TR><TD PORT=\"oz\">z</TD></TR><TR><TD PORT=\"ox_ref\">x_ref</TD></TR><TR><TD PORT=\"ou_ref\">u_ref</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UdeSRacecar</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:oy -> controller:iy [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 7.088,
+    "frames": 335,
+    "first": [
+     -3.6,
+     3.6,
+     -2.6,
+     2.6
+    ],
+    "last": [
+     -3.6,
+     3.6,
+     -2.6,
+     2.6
+    ]
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "meshcat",
+    "s": 7.067,
+    "meshcat_commands": 1879,
+    "shapes_sent": 771,
+    "kilobytes": 3933.9,
+    "clip_frames": 335,
+    "final_positions": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      2.9717,
+      -0.2547,
+      0.05
+     ],
+     [
+      2.9869,
+      0.0849,
+      0.05
+     ],
+     [
+      3.0716,
+      -0.2592,
+      0.0
+     ],
+     [
+      3.0716,
+      -0.2592,
+      0.05
+     ],
+     [
+      3.0778,
+      -0.1206,
+      0.216
+     ],
+     [
+      3.081,
+      -0.0494,
+      0.18
+     ],
+     [
+      3.1715,
+      -0.2636,
+      0.05
+     ],
+     [
+      3.1867,
+      0.076,
+      0.05
+     ]
+    ]
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 50.186,
+    "frames": 335,
+    "first": [
+     -3.6,
+     3.6,
+     -2.6,
+     2.6
+    ],
+    "last": [
+     -3.6,
+     3.6032,
+     -2.6,
+     2.6
+    ]
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 6,
+    "edges": 7,
+    "source": "digraph DiagramSystem {\n\tgraph [label=DiagramSystem rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.u\" [label=u shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcmd [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">cmd</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou_0_\">u[0]</TD></TR><TR><TD PORT=\"ou_1_\">u[1]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tspeed [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ir\">r</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>PID</B><BR/><FONT COLOR=\"grey40\">speed</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tcar [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iP_cmd\">P_cmd</TD></TR><TR><TD PORT=\"idelta_cmd\">delta_cmd</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UdeSRacecarDyn</B><BR/><FONT COLOR=\"grey40\">car</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR><TR><TD PORT=\"ox\">x</TD></TR><TR><TD PORT=\"ospeed\">speed</TD></TR><TR><TD PORT=\"oslip\">slip</TD></TR><TR><TD PORT=\"ogrip\">grip</TD></TR><TR><TD PORT=\"oimu\">imu</TD></TR><TR><TD PORT=\"opower\">power</TD></TR><TR><TD PORT=\"oltr\">ltr</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tpose [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">pose</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy_0_3_\">y[0:3]</TD></TR><TR><TD PORT=\"oy_3_11_\">y[3:11]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\"input.u\" -> cmd:iu [label=\"\"]\n\tcmd:ou_0_ -> speed:ir [label=\"\"]\n\tcar:ospeed -> speed:iy [label=\"\"]\n\tspeed:ou -> car:iP_cmd [label=\"\"]\n\tcmd:ou_1_ -> car:idelta_cmd [label=\"\"]\n\tcar:oy -> pose:iy [label=\"\"]\n\tpose:oy_0_3_ -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "plot_diagram",
+    "kind": "diagram",
+    "renderer": "matplotlib",
+    "s": 0.0,
+    "nodes": 8,
+    "edges": 10,
+    "source": "digraph \"ModelPredictiveController % 0.05 @ DiagramSystem\" {\n\tgraph [label=\"ModelPredictiveController % 0.05 @ DiagramSystem\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>ModelPredictiveController % 0.05</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR><TR><TD PORT=\"oz\">z</TD></TR><TR><TD PORT=\"ox_ref\">x_ref</TD></TR><TR><TD PORT=\"ou_ref\">u_ref</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsubgraph cluster_plant {\n\t\tlabel=\"plant: DiagramSystem\"\n\t\t\"plant/input.u\" [label=u shape=plaintext]\n\t\t\"plant/output.y\" [label=y shape=plaintext]\n\t\t\"plant/cmd\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">cmd</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou_0_\">u[0]</TD></TR><TR><TD PORT=\"ou_1_\">u[1]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/speed\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ir\">r</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>PID</B><BR/><FONT COLOR=\"grey40\">speed</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/car\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iP_cmd\">P_cmd</TD></TR><TR><TD PORT=\"idelta_cmd\">delta_cmd</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>UdeSRacecarDyn</B><BR/><FONT COLOR=\"grey40\">car</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR><TR><TD PORT=\"ox\">x</TD></TR><TR><TD PORT=\"ospeed\">speed</TD></TR><TR><TD PORT=\"oslip\">slip</TD></TR><TR><TD PORT=\"ogrip\">grip</TD></TR><TR><TD PORT=\"oimu\">imu</TD></TR><TR><TD PORT=\"opower\">power</TD></TR><TR><TD PORT=\"oltr\">ltr</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/pose\" [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Demux</B><BR/><FONT COLOR=\"grey40\">pose</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy_0_3_\">y[0:3]</TD></TR><TR><TD PORT=\"oy_3_11_\">y[3:11]</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\t\t\"plant/input.u\" -> \"plant/cmd\":iu [label=\"\"]\n\t\t\"plant/cmd\":ou_0_ -> \"plant/speed\":ir [label=\"\"]\n\t\t\"plant/car\":ospeed -> \"plant/speed\":iy [label=\"\"]\n\t\t\"plant/speed\":ou -> \"plant/car\":iP_cmd [label=\"\"]\n\t\t\"plant/cmd\":ou_1_ -> \"plant/car\":idelta_cmd [label=\"\"]\n\t\t\"plant/car\":oy -> \"plant/pose\":iy [label=\"\"]\n\t\t\"plant/pose\":oy_0_3_ -> \"plant/output.y\" [label=\"\"]\n\t}\n\t\"plant/output.y\" -> controller:iy [label=\"\"]\n\tcontroller:ou -> \"plant/input.u\" [label=\"\"]\n\t\"plant/output.y\" -> \"output.y\" [label=\"\"]\n}\n"
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "matplotlib",
+    "s": 29.677,
+    "frames": 590,
+    "first": [
+     -3.6,
+     3.6,
+     -2.6,
+     2.65
+    ],
+    "last": [
+     -4.5784,
+     3.6,
+     -2.6,
+     2.65
+    ]
+   },
+   {
+    "verb": "animate",
+    "kind": "animation",
+    "renderer": "meshcat",
+    "s": 29.515,
+    "meshcat_commands": 1978,
+    "shapes_sent": 693,
+    "kilobytes": 2282.1,
+    "clip_frames": 590,
+    "final_positions": [
+     [
+      -4.5263,
+      0.5928,
+      0.05
+     ],
+     [
+      -4.4746,
+      0.9288,
+      0.05
+     ],
+     [
+      -4.4274,
+      0.5776,
+      0.0
+     ],
+     [
+      -4.4274,
+      0.5776,
+      0.05
+     ],
+     [
+      -4.4064,
+      0.7147,
+      0.216
+     ],
+     [
+      -4.3955,
+      0.7852,
+      0.18
+     ],
+     [
+      -4.3286,
+      0.5624,
+      0.05
+     ],
+     [
+      -4.2769,
+      0.8985,
+      0.05
+     ],
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ "borrowed_drawing": {},
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.control",
+  "integrated.control.feedback",
+  "integrated.control.laws",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.graphics",
+  "integrated.graphics.animation",
+  "integrated.graphics.bridge",
+  "integrated.graphics.diagram",
+  "integrated.graphics.fields",
+  "integrated.graphics.figures",
+  "integrated.graphics.linear",
+  "integrated.graphics.phase_plane",
+  "integrated.graphics.renderers",
+  "integrated.graphics.renderers.flat",
+  "integrated.graphics.renderers.meshcat",
+  "integrated.graphics.renderers.mpl",
+  "integrated.graphics.scene",
+  "integrated.graphics.shapes",
+  "integrated.graphics.signals",
+  "integrated.graphics.verbs",
+  "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
+  "integrated.planning",
+  "integrated.planning.lqr_planner",
+  "integrated.planning.mpc_viz",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
+  "integrated.planning.value_iteration",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.siso",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.geometry",
+  "minilink.core.geometry.paths",
+  "minilink.core.geometry.shapes",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.colormaps",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
+  "minilink.planning.spatial",
+  "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.grid",
+  "minilink.planning.spatial.overlays",
+  "minilink.planning.spatial.plotting",
+  "minilink.planning.spatial.scene",
+  "minilink.planning.spatial.state_fields",
+  "minilink.planning.spatial.track",
+  "minilink.planning.spatial.workspace_fields",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.path_integral",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

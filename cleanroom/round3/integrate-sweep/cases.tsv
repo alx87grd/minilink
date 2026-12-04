@@ -1,65 +1,65 @@
 case	today	integrated	today_s	integrated_s	identical	within	differ	only_today	only_integrated	printed	pictures	borrowed_drawing	todays_compile_used
-examples_cartpole_lqg	ok	ok	7.29	7.94	18	1	0	0	0	131 numbers identical	plots 14/14 of today's items (14 drawn); calls 3/3 matched (3 made)		
-examples_cartpole_swingup_trajopt	ok	ok	12.58	26.77	8	0	4	0	0	0 numbers identical	plots 2/15 of today's items (15 drawn); calls 3/4 matched (4 made) [animate: 240f [-10.0, 10.0, -0.15, 3.8445] vs 240f [-10.0, 10.0, -0.15, 1.5]]		
-examples_drone_learns_to_fly_with_PPO	ok	ok	46.86	77.66	5	0	0	0	0	51 numbers, 2 differ, largest relative gap 8.06e-16	plots 614/614 of today's items (614 drawn); calls 3/3 matched (3 made)		
-examples_game_mode_game_cartpole	ok	ok	2.97	0.64	4	1	1	0	0	0 numbers identical	plots 3/5 of today's items (5 drawn)		
-examples_game_mode_game_offroad	ok	ok	10.15	2.73	4	1	1	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
-examples_game_mode_game_udes_racecar	ok	ok	5.04	1.08	2	1	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
-examples_game_mode_game_ur5_setpoint	ok	ok	42.4	7.9	4	2	0	0	0	207 vs 5 numbers	plots 18/18 of today's items (18 drawn); calls 1/1 matched (1 made)		
-examples_pendulum_classical_control	ok	ok	6.92	3.16	12	4	0	0	0	44 vs 42 numbers	plots 24/24 of today's items (24 drawn); calls 5/5 matched (5 made)		
-examples_pendulum_compare_planner	ok	ok	34.23	51.51	3	0	0	0	0	47 numbers, 18 differ, largest relative gap 1	plots 4/1521 of today's items (1521 drawn)		
-examples_pendulum_mpc_autotuning	ok	ok	16.73	17.21	4	0	0	0	6	22 vs 18 numbers	plots 0/6 of today's items (6 drawn); calls 0/1 matched (1 made) [animate: 31f [-0.0898, 0.1102, -1.0999, 0.07] vs 31f [-0.0759, 0.124, -1.0997, 0.07]]		
-examples_pendulum_pid_autotuning	ok	ok	5.22	4.62	5	0	0	0	3	42 vs 36 numbers	plots 0/0 of today's items (0 drawn); calls 1/2 matched (2 made) [animate: 168f [-0.2131, 0.9994, -0.5372, 0.1999] vs 168f [-0.07, 0.9992, -0.537, 0.07]]		
-examples_pendulum_value_iteration	ok	ok	35.97	19.0	8	0	0	0	0	11 numbers, 11 differ, largest relative gap 1.09e+03	plots 8/13 of today's items (13 drawn); calls 2/2 matched (2 made)		
-examples_racecar_dynamic_mpc	ok	ok	21.43	27.54	13	3	4	0	0	0 numbers identical	plots 0/11 of today's items (11 drawn); calls 1/2 matched (2 made) [plot_diagram: 5n/6e vs 3n/3e]		
-examples_racecar_kinematic_mppi	ok	ok	27.95	21.22	8	3	4	0	0	0 numbers identical	plots 0/11 of today's items (11 drawn); calls 1/2 matched (2 made) [plot_diagram: 8n/11e vs 8n/10e]		
-examples_robot_arm_impedance	ok	ok	20.52	20.1	13	0	0	0	0	0 numbers identical	plots 6/6 of today's items (6 drawn); calls 2/2 matched (2 made)		
-jaxnet_femnet_dynamic	ok	ok	10.65	12.88	13	2	2	0	0	0 numbers identical	plots 0/2 of today's items (2 drawn); calls 0/1 matched (1 made) [animate: 2f 1310cmd 857.5kB vs 0f 8cmd 0.5kB]		
-jaxnet_femnet_static	ok	ok	9.27	10.11	2	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn); calls 1/1 matched (1 made)		
-jaxnet_minirig	ok	ok	4.68	16.59	8	1	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 1/2 matched (2 made) [plot_diagram: 12n/25e vs 13n/25e]		
-jaxnet_trawl	ok	ok	20.17	21.98	5	0	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 1/2 matched (2 made) [plot_diagram: 39n/111e vs 41n/111e]		
-jaxnet_trawl_game	ok	ok	24.14	32.15	7	2	0	0	0	0 numbers identical	plots 15/15 of today's items (15 drawn)		
-teaching_classical_control_transfer_function_analysis	ok	ok	4.08	0.74	13	0	0	0	0	0 numbers identical	plots 40/40 of today's items (40 drawn); calls 1/1 matched (1 made)		
-teaching_dynamic_programming_double_integrator_minimum_time_value_iteration	ok	ok	9.05	5.11	12	0	1	0	0	22 vs 45 numbers	plots 14/23 of today's items (23 drawn)		
-teaching_dynamic_programming_double_integrator_policy_evaluation	ok	ok	6.3	6.8	11	0	1	0	0	28 numbers identical	plots 16/19 of today's items (19 drawn)		
-teaching_dynamic_programming_grid_world_value_iteration	ok	ok	15.71	8.69	21	0	0	0	0	46 vs 154 numbers	plots 8/11 of today's items (11 drawn)		
-teaching_dynamic_programming_pendulum_cost_to_go_approximation	ok	ok	57.34	40.73	12	0	3	0	0	0 numbers identical	plots 6/9 of today's items (9 drawn)		
-teaching_dynamic_programming_pendulum_value_iteration	ok	ok	69.73	27.33	6	0	0	0	0	3 vs 45 numbers	plots 10/14 of today's items (14 drawn); calls 2/2 matched (2 made)		
-teaching_dynamic_programming_pendulum_value_iteration_vs_lqr	ok	ok	69.41	29.36	22	0	0	0	0	11 vs 52 numbers	plots 25/26 of today's items (26 drawn); calls 2/2 matched (2 made)		
-teaching_dynamics_ode_simulation	ok	ok	0.56	0.66	13	0	0	0	0	0 numbers identical	plots 14/14 of today's items (14 drawn); calls 3/3 matched (3 made)		
-teaching_mpc_racecar_lqr_to_mpc	ok	ok	53.69	167.22	30	15	5	0	0	46 vs 3 numbers	plots 29/34 of today's items (34 drawn); calls 6/9 matched (9 made) [plot_diagram: 5n/6e vs 3n/3e | animate: 335f [-3.6, 3.6, -2.6, 2.6] vs 335f [-3.6, 3.6032, -2.6, 2.6] | plot_diagram: 8n/11e vs 8n/10e]		
+examples_cartpole_lqg	ok	ok	7.29	8.14	18	1	0	0	0	131 numbers identical	plots 14/14 of today's items (14 drawn); calls 3/3 matched (3 made)		
+examples_cartpole_swingup_trajopt	ok	ok	12.58	26.12	8	0	4	0	0	0 numbers identical	plots 2/15 of today's items (15 drawn); calls 3/4 matched (4 made) [animate: 240f [-10.0, 10.0, -0.15, 3.8445] vs 240f [-10.0, 10.0, -0.15, 1.5]]		
+examples_drone_learns_to_fly_with_PPO	ok	ok	46.86	82.92	5	0	0	0	0	51 numbers, 2 differ, largest relative gap 8.06e-16	plots 614/614 of today's items (614 drawn); calls 3/3 matched (3 made)		
+examples_game_mode_game_cartpole	ok	ok	2.97	0.84	4	1	1	0	0	0 numbers identical	plots 3/5 of today's items (5 drawn)		
+examples_game_mode_game_offroad	ok	ok	10.15	2.97	4	1	1	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
+examples_game_mode_game_udes_racecar	ok	ok	5.04	1.19	2	1	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
+examples_game_mode_game_ur5_setpoint	ok	ok	42.4	9.74	4	2	0	0	0	207 vs 5 numbers	plots 18/18 of today's items (18 drawn); calls 1/1 matched (1 made)		
+examples_pendulum_classical_control	ok	ok	6.92	3.28	12	4	0	0	0	44 vs 42 numbers	plots 24/24 of today's items (24 drawn); calls 5/5 matched (5 made)		
+examples_pendulum_compare_planner	ok	ok	34.23	51.49	3	0	0	0	0	47 numbers, 18 differ, largest relative gap 1	plots 4/1521 of today's items (1521 drawn)		
+examples_pendulum_mpc_autotuning	ok	ok	16.73	16.6	4	0	0	0	6	22 vs 18 numbers	plots 0/6 of today's items (6 drawn); calls 0/1 matched (1 made) [animate: 31f [-0.0898, 0.1102, -1.0999, 0.07] vs 31f [-0.0759, 0.124, -1.0997, 0.07]]		
+examples_pendulum_pid_autotuning	ok	ok	5.22	5.21	5	0	0	0	3	42 vs 36 numbers	plots 0/0 of today's items (0 drawn); calls 1/2 matched (2 made) [animate: 168f [-0.2131, 0.9994, -0.5372, 0.1999] vs 168f [-0.07, 0.9992, -0.537, 0.07]]		
+examples_pendulum_value_iteration	ok	ok	35.97	19.36	8	0	0	0	0	11 numbers, 11 differ, largest relative gap 1.09e+03	plots 8/13 of today's items (13 drawn); calls 2/2 matched (2 made)		
+examples_racecar_dynamic_mpc	ok	ok	21.43	24.02	13	3	4	0	0	0 numbers identical	plots 0/11 of today's items (11 drawn); calls 1/2 matched (2 made) [plot_diagram: 5n/6e vs 3n/3e]		
+examples_racecar_kinematic_mppi	ok	ok	27.95	21.36	8	3	4	0	0	0 numbers identical	plots 0/11 of today's items (11 drawn); calls 1/2 matched (2 made) [plot_diagram: 8n/11e vs 8n/10e]		
+examples_robot_arm_impedance	ok	ok	20.52	19.49	13	0	0	0	0	0 numbers identical	plots 6/6 of today's items (6 drawn); calls 2/2 matched (2 made)		
+jaxnet_femnet_dynamic	ok	ok	10.65	6.99	13	2	2	0	0	0 numbers identical	plots 0/2 of today's items (2 drawn); calls 0/1 matched (1 made) [animate: 2f 1310cmd 857.5kB vs 0f 8cmd 0.5kB]		
+jaxnet_femnet_static	ok	ok	9.27	7.98	2	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn); calls 1/1 matched (1 made)		
+jaxnet_minirig	ok	ok	4.68	4.75	8	1	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 1/2 matched (2 made) [plot_diagram: 12n/25e vs 13n/25e]		
+jaxnet_trawl	ok	ok	20.17	23.66	5	0	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 1/2 matched (2 made) [plot_diagram: 39n/111e vs 41n/111e]		
+jaxnet_trawl_game	ok	ok	24.14	27.95	7	2	0	0	0	0 numbers identical	plots 15/15 of today's items (15 drawn)		
+teaching_classical_control_transfer_function_analysis	ok	ok	4.08	0.72	13	0	0	0	0	0 numbers identical	plots 40/40 of today's items (40 drawn); calls 1/1 matched (1 made)		
+teaching_dynamic_programming_double_integrator_minimum_time_value_iteration	ok	ok	9.05	4.86	12	0	1	0	0	22 vs 45 numbers	plots 14/23 of today's items (23 drawn)		
+teaching_dynamic_programming_double_integrator_policy_evaluation	ok	ok	6.3	6.54	11	0	1	0	0	28 numbers identical	plots 16/19 of today's items (19 drawn)		
+teaching_dynamic_programming_grid_world_value_iteration	ok	ok	15.71	8.74	21	0	0	0	0	46 vs 154 numbers	plots 8/11 of today's items (11 drawn)		
+teaching_dynamic_programming_pendulum_cost_to_go_approximation	ok	ok	57.34	44.66	12	0	3	0	0	0 numbers identical	plots 6/9 of today's items (9 drawn)		
+teaching_dynamic_programming_pendulum_value_iteration	ok	ok	69.73	27.92	6	0	0	0	0	3 vs 45 numbers	plots 10/14 of today's items (14 drawn); calls 2/2 matched (2 made)		
+teaching_dynamic_programming_pendulum_value_iteration_vs_lqr	ok	ok	69.41	30.72	22	0	0	0	0	11 vs 52 numbers	plots 25/26 of today's items (26 drawn); calls 2/2 matched (2 made)		
+teaching_dynamics_ode_simulation	ok	ok	0.56	0.65	13	0	0	0	0	0 numbers identical	plots 14/14 of today's items (14 drawn); calls 3/3 matched (3 made)		
+teaching_mpc_racecar_lqr_to_mpc	ok	ok	53.69	176.22	30	15	5	0	0	46 vs 3 numbers	plots 29/34 of today's items (34 drawn); calls 6/9 matched (9 made) [plot_diagram: 5n/6e vs 3n/3e | animate: 335f [-3.6, 3.6, -2.6, 2.6] vs 335f [-3.6, 3.6032, -2.6, 2.6] | plot_diagram: 8n/11e vs 8n/10e]		
 teaching_optimization_line_sgd	ok	ok	0.02	0.02	13	0	0	0	0	0 numbers identical	plots 4/4 of today's items (4 drawn)		
-teaching_reinforcement_learning_drone_ppo	ok	ok	12.01	12.44	13	0	0	0	0	7 numbers identical	plots 30/30 of today's items (30 drawn); calls 3/3 matched (3 made)		
+teaching_reinforcement_learning_drone_ppo	ok	ok	12.01	11.54	13	0	0	0	0	7 numbers identical	plots 30/30 of today's items (30 drawn); calls 3/3 matched (3 made)		
 teaching_reinforcement_learning_gymnasium_interface	failed	failed	0.02	0.02	0	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
-teaching_reinforcement_learning_particle_gymnasium_environment	failed	failed	0.16	0.09	10	0	0	0	0	6 numbers identical	plots 0/0 of today's items (0 drawn)		
-teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo	ok	ok	64.66	67.51	33	0	0	0	0	49 vs 45 numbers	plots 27/30 of today's items (30 drawn); calls 6/6 matched (6 made)		
-teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo_sb3	failed	failed	31.89	18.02	10	0	0	0	0	20 vs 14 numbers	plots 1/2 of today's items (2 drawn)		
-teaching_state_space_control_cartpole_dynamic_controller	ok	ok	2.42	1.27	5	1	0	0	0	40 numbers, 2 differ, largest relative gap 7.67e-05	plots 8/13 of today's items (13 drawn); calls 2/2 matched (2 made)		
-teaching_state_space_control_cartpole_lqr	ok	ok	18.53	29.69	27	3	7	0	0	62 numbers identical	plots 50/79 of today's items (67 drawn); calls 2/2 matched (2 made)		
-teaching_state_space_control_cartpole_static_controller	ok	ok	0.64	0.51	6	0	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 3/3 matched (3 made)		
-teaching_state_space_control_numpy_linear_systems	ok	ok	1.39	0.14	46	0	0	0	0	167 numbers identical	plots 2/2 of today's items (2 drawn)		
+teaching_reinforcement_learning_particle_gymnasium_environment	failed	failed	0.16	0.08	10	0	0	0	0	6 numbers identical	plots 0/0 of today's items (0 drawn)		
+teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo	ok	ok	64.66	66.65	33	0	0	0	0	49 vs 45 numbers	plots 27/30 of today's items (30 drawn); calls 6/6 matched (6 made)		
+teaching_reinforcement_learning_pendulum_value_iteration_vs_lqr_vs_ppo_sb3	failed	failed	31.89	17.63	10	0	0	0	0	20 vs 14 numbers	plots 1/2 of today's items (2 drawn)		
+teaching_state_space_control_cartpole_dynamic_controller	ok	ok	2.42	1.38	5	1	0	0	0	40 numbers, 2 differ, largest relative gap 7.67e-05	plots 8/13 of today's items (13 drawn); calls 2/2 matched (2 made)		
+teaching_state_space_control_cartpole_lqr	ok	ok	18.53	32.38	27	3	7	0	0	62 numbers identical	plots 50/79 of today's items (67 drawn); calls 2/2 matched (2 made)		
+teaching_state_space_control_cartpole_static_controller	ok	ok	0.64	0.57	6	0	0	0	0	0 numbers identical	plots 7/7 of today's items (7 drawn); calls 3/3 matched (3 made)		
+teaching_state_space_control_numpy_linear_systems	ok	ok	1.39	0.12	46	0	0	0	0	167 numbers identical	plots 2/2 of today's items (2 drawn)		
 tutorials_advanced_01_discrete_and_hybrid	ok	failed	3.97	0.0	10	0	2	12	0	71 vs 14 numbers	plots 0/9 of today's items (0 drawn)		
-tutorials_advanced_02_optimal_control	ok	failed	35.12	19.62	1	0	0	0	0	10 numbers, 3 differ, largest relative gap 0.786	plots 13/31 of today's items (25 drawn)		
-tutorials_advanced_03_mpc_and_mppi	ok	failed	53.38	54.4	5	0	10	13	0	19 vs 10 numbers	plots 0/122 of today's items (9 drawn); calls 0/2 matched (1 made) [animate: 181f [-0.7523, 3.1417, -1.1398, 2.7772] vs 182f [-0.7523, 3.1417, -1.1398, 2.7773]]		
-tutorials_advanced_04_reinforcement_learning	ok	ok	30.6	32.38	13	0	0	0	0	30 numbers, 2 differ, largest relative gap 0.189	plots 13/13 of today's items (13 drawn); calls 1/1 matched (1 made)		
-tutorials_advanced_05_differentiable	ok	failed	20.49	0.32	3	0	0	7	0	14 vs 0 numbers	plots 0/9 of today's items (0 drawn)		
-tutorials_basics_01_minilink	ok	ok	3.06	2.38	15	0	0	0	0	0 numbers identical	plots 26/26 of today's items (26 drawn); calls 4/5 matched (5 made) [animate: error vs error]	plot_trajectory (plotly) ×1; animate (plotly) ×1	
-tutorials_basics_02_analyze_and_control	ok	ok	9.22	8.81	42	2	0	0	0	10 numbers identical	plots 62/62 of today's items (62 drawn); calls 4/4 matched (4 made)		
-tutorials_basics_03_plan_and_sample	ok	ok	5.93	17.21	1	0	6	0	0	15 vs 11 numbers	plots 12/22 of today's items (22 drawn); calls 1/1 matched (1 made)		
-tutorials_core_01_systems	ok	failed	4.15	1.08	19	0	0	44	0	24 vs 10 numbers	plots 7/27 of today's items (7 drawn); calls 0/3 matched (0 made)		
-tutorials_core_02_parameters	ok	ok	1.93	1.2	5	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
+tutorials_advanced_02_optimal_control	ok	failed	35.12	22.48	1	0	0	0	0	10 numbers, 3 differ, largest relative gap 0.741	plots 13/31 of today's items (25 drawn)		
+tutorials_advanced_03_mpc_and_mppi	ok	failed	53.38	49.27	5	0	10	13	0	19 vs 10 numbers	plots 0/122 of today's items (9 drawn); calls 0/2 matched (1 made) [animate: 181f [-0.7523, 3.1417, -1.1398, 2.7772] vs 182f [-0.7523, 3.1417, -1.1398, 2.7773]]		
+tutorials_advanced_04_reinforcement_learning	ok	ok	30.6	33.76	13	0	0	0	0	30 numbers, 2 differ, largest relative gap 0.17	plots 13/13 of today's items (13 drawn); calls 1/1 matched (1 made)		
+tutorials_advanced_05_differentiable	ok	failed	20.49	0.43	3	0	0	7	0	14 vs 0 numbers	plots 0/9 of today's items (0 drawn)		
+tutorials_basics_01_minilink	ok	ok	3.06	2.02	15	0	0	0	0	0 numbers identical	plots 26/26 of today's items (26 drawn); calls 4/5 matched (5 made) [animate: error vs error]	plot_trajectory (plotly) ×1; animate (plotly) ×1	
+tutorials_basics_02_analyze_and_control	ok	ok	9.22	8.0	42	2	0	0	0	10 numbers identical	plots 62/62 of today's items (62 drawn); calls 4/4 matched (4 made)		
+tutorials_basics_03_plan_and_sample	ok	ok	5.93	18.1	1	0	6	0	0	15 vs 11 numbers	plots 12/22 of today's items (22 drawn); calls 1/1 matched (1 made)		
+tutorials_core_01_systems	ok	failed	4.15	1.03	19	0	0	44	0	24 vs 10 numbers	plots 7/27 of today's items (7 drawn); calls 0/3 matched (0 made)		
+tutorials_core_02_parameters	ok	ok	1.93	1.17	5	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
 tutorials_core_03_sets_fields_distributions	ok	ok	0.27	0.1	8	0	0	0	0	14 numbers identical	plots 0/0 of today's items (0 drawn)		
-tutorials_core_04_costs	ok	ok	0.99	0.63	17	0	0	0	0	0 numbers identical	plots 2/2 of today's items (2 drawn)		
+tutorials_core_04_costs	ok	ok	0.99	0.68	17	0	0	0	0	0 numbers identical	plots 2/2 of today's items (2 drawn)		
 tutorials_core_05_problem	ok	ok	0.21	0.01	8	0	0	0	0	25 numbers identical	plots 0/0 of today's items (0 drawn)		
-tutorials_core_06_compile_and_evaluate	ok	failed	7.31	41.06	5	0	1	3	6	32 numbers, 13 differ, largest relative gap 0.153	plots 5/5 of today's items (5 drawn)		
-tutorials_core_07_program	ok	failed	4.29	2.83	0	0	0	7	0	12 vs 25 numbers	plots 5/7 of today's items (5 drawn)		
-tutorials_core_08_planners	ok	ok	12.4	9.52	9	2	3	0	3	15 vs 13 numbers	plots 21/32 of today's items (32 drawn)		
-tutorials_core_09_plots_and_animations	ok	failed	10.07	0.11	5	0	1	6	0	0 numbers identical	plots 3/22 of today's items (3 drawn); calls 0/5 matched (0 made)		
-tutorials_showcase_minilink	ok	failed	577.82	2.14	10	0	0	48	0	35 vs 0 numbers	plots 14/280 of today's items (14 drawn); calls 3/14 matched (3 made)		
-workbench_prototypes_dynamic_supervisor_dynamic_supervisor	failed	failed	386.1	8.25	18	0	7	40	1	136 vs 45 numbers	plots 8/119 of today's items (8 drawn); calls 0/8 matched (2 made) [plot_diagram: 5n/8e vs 15n/18e | plot_diagram: 5n/9e vs 2n/4e]		
-workbench_prototypes_dynamic_supervisor_evaluate	ok	failed	5.32	6.02	0	0	0	8	0	9 numbers identical	plots 0/13 of today's items (0 drawn); calls 0/2 matched (1 made) [plot_diagram: 5n/8e vs 15n/18e]		
-workbench_prototypes_dynamic_supervisor_simulate_friction	ok	failed	42.5	0.66	0	0	0	15	0	6 vs 0 numbers	plots 0/18 of today's items (0 drawn); calls 0/2 matched (0 made)		
-workbench_prototypes_dynamic_supervisor_tune	failed	failed	4.48	0.67	0	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
-workbench_prototypes_friction_friction_estimation	ok	ok	20.66	56.12	12	0	0	0	0	0 numbers identical	plots 15/15 of today's items (15 drawn); calls 0/1 matched (1 made) [plot_diagram: 7n/14e vs 14n/20e]		
-workbench_prototypes_friction_racecar_friction_estimation	ok	ok	14.78	3.22	3	1	1	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn); calls 0/2 matched (2 made) [plot_diagram: 7n/14e vs 14n/20e | plot_diagram: 11n/18e vs 18n/24e]		
-workbench_prototypes_friction_racecar_mu_mpc	ok	ok	119.62	1336.45	20	4	5	0	0	1000 vs 1143 numbers	plots 0/26 of today's items (26 drawn); calls 1/2 matched (2 made) [plot_diagram: 10n/19e vs 17n/25e]		
+tutorials_core_06_compile_and_evaluate	ok	failed	7.31	39.93	5	0	1	3	6	32 numbers, 13 differ, largest relative gap 0.153	plots 5/5 of today's items (5 drawn)		
+tutorials_core_07_program	ok	failed	4.29	3.2	0	0	0	7	0	12 vs 29 numbers	plots 5/7 of today's items (5 drawn)		
+tutorials_core_08_planners	ok	ok	12.4	9.64	9	2	3	0	3	15 vs 13 numbers	plots 21/32 of today's items (32 drawn)		
+tutorials_core_09_plots_and_animations	ok	failed	10.07	0.12	5	0	1	6	0	0 numbers identical	plots 3/22 of today's items (3 drawn); calls 0/5 matched (0 made)		
+tutorials_showcase_minilink	ok	failed	577.82	2.31	10	0	0	48	0	35 vs 0 numbers	plots 14/280 of today's items (14 drawn); calls 3/14 matched (3 made)		
+workbench_prototypes_dynamic_supervisor_dynamic_supervisor	failed	failed	386.1	8.01	18	0	7	40	1	136 vs 45 numbers	plots 8/119 of today's items (8 drawn); calls 0/8 matched (2 made) [plot_diagram: 5n/8e vs 15n/18e | plot_diagram: 5n/9e vs 2n/4e]		
+workbench_prototypes_dynamic_supervisor_evaluate	ok	failed	5.32	6.29	0	0	0	8	0	9 numbers identical	plots 0/13 of today's items (0 drawn); calls 0/2 matched (1 made) [plot_diagram: 5n/8e vs 15n/18e]		
+workbench_prototypes_dynamic_supervisor_simulate_friction	ok	failed	42.5	0.57	0	0	0	15	0	6 vs 0 numbers	plots 0/18 of today's items (0 drawn); calls 0/2 matched (0 made)		
+workbench_prototypes_dynamic_supervisor_tune	failed	failed	4.48	0.6	0	0	0	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn)		
+workbench_prototypes_friction_friction_estimation	ok	ok	20.66	36.57	12	0	0	0	0	0 numbers identical	plots 15/15 of today's items (15 drawn); calls 0/1 matched (1 made) [plot_diagram: 7n/14e vs 14n/20e]		
+workbench_prototypes_friction_racecar_friction_estimation	ok	ok	14.78	3.04	3	1	1	0	0	0 numbers identical	plots 0/0 of today's items (0 drawn); calls 0/2 matched (2 made) [plot_diagram: 7n/14e vs 14n/20e | plot_diagram: 11n/18e vs 18n/24e]		
+workbench_prototypes_friction_racecar_mu_mpc	ok	ok	119.62	1363.65	20	4	5	0	0	1000 vs 1143 numbers	plots 0/26 of today's items (26 drawn); calls 1/2 matched (2 made) [plot_diagram: 10n/19e vs 17n/25e]		
