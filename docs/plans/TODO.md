@@ -697,6 +697,12 @@ each plan states.
     the reference carries `q̈_d`. The details (the port, the default, the three teaching
     pendulum scripts that feed `[q_d; q̇_d]`) are decided when it is built. Unblocks 7 pyro
     examples ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
+  - [ ] **Dynamic programming honours the terminal set** (S79): `DynamicProgrammingPlanner`
+    ignores `problem.Xf`, the terminal constraint `x(tf) ∈ Xf`. Direction ruled 2026-12-04: the
+    planner reads it as the terminal cost `J_N(x) = 0` on `Xf`, `+∞` off it, so a problem with a
+    zero cost and a target set gives the backward reachable set (pyro's `Reachability` cost,
+    with no new name). The details are decided when it is built. Done when the pendulum
+    reachability demo (pyro's `pendulum_reachability.py`) runs on it.
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
     Also: one constructor contract for the robotic laws (scan: control#6).
