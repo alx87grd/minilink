@@ -1,0 +1,223 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/teaching/dynamic_programming/grid_world_dynamic_programming.ipynb",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 7.3,
+ "stdout": "Admissible states: 10\nActions: ['o', '^', 'v', '<', '>']\n--- k = 3 (initialization) ---\n oo   oo   oo   oo\n oo   oo   oo   oo\n oo  ###  ###    0\n\n--- k = 2  ---\n oo   oo   oo   oo\n oo   oo   oo    1\n oo  ###  ###    0\n\n--- k = 1  ---\n oo   oo   oo    2\n oo   oo    6    1\n oo  ###  ###    0\n\n--- k = 0  ---\n oo   oo    3    2\n oo   11    6    1\n oo  ###  ###    0\n\n N   J*(1,1)   pi*(2,2)\n 1        oo       None\n 2        oo       None\n 3        oo          >\n 4        oo          >\n 5        13          ^\n 6        13          ^\n 7         7          ^\n 8         7          ^\n 9         7          ^\n10         7          ^\n11         7          ^\n12         7          ^\nOptimal cost-to-go J*:\n  5    4    3    2\n  6    9    6    1\n  7  ###  ###    0\n\nOptimal policy pi*:\n  >    >    >    v\n  ^    ^    >    v\n  ^  ###  ###    o\nS = 10 states, M = 5 actions\n\nhorizon N = 3\n  all policies      M^(S*N) = 5^30 ~ 1e21\n  naive tree        S*M^N   ~ 1e3\n  dynamic prog.     N*S*M   = 150\n\nhorizon N = 15\n  all policies      M^(S*N) = 5^150 ~ 1e105\n  naive tree        S*M^N   ~ 1e11\n  dynamic prog.     N*S*M   = 750\n\nhorizon N = 30\n  all policies      M^(S*N) = 5^300 ~ 1e210\n  naive tree        S*M^N   ~ 1e22\n  dynamic prog.     N*S*M   = 1500\n\nsweep     1   max |\u0394J| = 783\nsweep    50   max |\u0394J| = 30.82\nsweep   100   max |\u0394J| = 1.911\nsweep   150   max |\u0394J| = 0.6042\nsweep   200   max |\u0394J| = 0.6013\nsweep   250   max |\u0394J| = 0.5978\nsweep   300   max |\u0394J| = 0.5945\nsweep   350   max |\u0394J| = 0.5911\nsweep   400   max |\u0394J| = 0.5879\nsweep   450   max |\u0394J| = 0.5811\nsweep   500   max |\u0394J| = 0.5556\nsweep   550   max |\u0394J| = 0.5314\nsweep   600   max |\u0394J| = 0.5025\nsweep   650   max |\u0394J| = 0.4935\nsweep   700   max |\u0394J| = 0.4935\nsweep   750   max |\u0394J| = 0.4935\nsweep   800   max |\u0394J| = 0.4935\nsweep   850   max |\u0394J| = 0.4935\nValue iteration: converged after 890 sweeps (max |\u0394J| = 0.0964), 1.41 s\nnodes: 10201   actions: 21\nJ*(hanging) = 90.6\nJ*(upright) = 0.0\nthis solve: S = 10,201 nodes, M = 21 actions, K = 890 sweeps\n  backups K*S*M = 190,656,690\n  successor table x_next (S, M, n) = 3.4 MB\n\nsame M and K on other meshes:\n  pendulum 201^2   S =       40,401   x_next =    0.01 GB   K*S*M = 755,094,690\n  4-D plant 51^4   S =    6,765,201   x_next =    4.55 GB   K*S*M = 126,441,606,690\n  4-D plant 101^4  S =  104,060,401   x_next =   69.93 GB   K*S*M = 1,944,888,894,690\n",
+ "numbers": {
+  "N": [
+   30.0
+  ],
+  "k": [
+   0.0
+  ],
+  "field": {
+   "shape": [
+    3,
+    4
+   ],
+   "norm": NaN
+  },
+  "i": [
+   2.0
+  ],
+  "j": [
+   2.0
+  ],
+  "v": [
+   2.0
+  ],
+  "dx": [
+   0.0
+  ],
+  "dy": [
+   -0.3
+  ],
+  "S": [
+   10201.0
+  ],
+  "M": [
+   21.0
+  ],
+  "UPRIGHT": [
+   -3.141592653589793,
+   0.0
+  ],
+  "INF": [
+   500.0
+  ],
+  "diagram.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "diagram.traj.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 264.33487147943333
+  },
+  "diagram.traj.u": [],
+  "trajectory.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "trajectory.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 264.33487147943333
+  },
+  "trajectory.u": [],
+  "K": [
+   890.0
+  ],
+  "s": [
+   104060401.0
+  ],
+  "n": [
+   4.0
+  ]
+ },
+ "todays_compile_used": [],
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.judge",
+  "integrated.planning",
+  "integrated.planning.value_iteration",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.port_map",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

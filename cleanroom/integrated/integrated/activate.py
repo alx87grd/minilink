@@ -21,6 +21,15 @@ import sys
 
 import numpy as np
 
+# (today's module, name) -> (integrated module, name): a public name replaced inside a module that
+# stays borrowed, wherever a loaded minilink module binds it
+NAMES = {
+    ("minilink.planning.dynamic_programming.dp", "DynamicProgrammingPlanner"):
+        ("integrated.planning.value_iteration", "DynamicProgrammingPlanner"),
+    ("minilink.planning.dynamic_programming.discretizer", "StateSpaceGrid"):
+        ("integrated.planning.value_iteration", "StateSpaceGrid"),
+}
+
 # Today's module -> the integrated module that replaces it
 ALIASES = {
     "minilink.core.system": "integrated.core.system",
@@ -58,6 +67,19 @@ def install():
         for part in path:
             owner = getattr(owner, part)
         setattr(owner, name, replacement())
+    for (module, name), (integrated_module, integrated_name) in NAMES.items():
+        swap(getattr(importlib.import_module(module), name),
+             getattr(importlib.import_module(integrated_module), integrated_name))
+
+
+def swap(today, replacement):
+    """Every loaded minilink module's binding of ``today`` (by identity) now names ``replacement``."""
+    for module_name, module in list(sys.modules.items()):
+        if module is None or not module_name.startswith("minilink"):
+            continue
+        for attribute, value in list(vars(module).items()):
+            if value is today:
+                setattr(module, attribute, replacement)
 
 
 class AliasFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
