@@ -18,6 +18,12 @@ capability is missing) · **Missing** · **Dropped** (a recorded non-goal, §4).
 porting is writing the script) · **Needs feature** (a named library piece is missing) ·
 **Dropped** (a recorded non-goal).
 
+**Porting an example is teaching work, not a minilink task** (the maintainer, 2026-12-04).
+minilink's part of the parity is the library (§1, §2): every missing piece is scheduled in TODO
+§4 or a non-goal (§4). The Ready examples are stories the teaching repository already tells,
+most on another plant; pyro is their archive. What is left of the course material to move off
+pyro is the leftover teaching refresh (§6).
+
 ## Summary
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
@@ -196,7 +202,9 @@ pyro's module order.
 
 ## 3. The examples, script by script
 
-Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path order.
+Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path order. "Ready" says
+the library is not in the way; whether a script is ported is the teaching repository's choice
+(§6), not a minilink step.
 
 ### 3.1 `courses/`
 
@@ -452,3 +460,34 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | `minilink/planning/search/` | Dubins steering (`DubinsSteering`, `shortest_path`) | beyond pyro's RRT |
 | `minilink/blocks/neural.py`, `minilink/learning/` | `MLP`, the native RL planners | pyro's RL is SB3 only |
 | `minilink/planning/trajectory_optimization/mpc/` | MPC on the planner's compiled face | no pyro MPC |
+
+## 6. Leftover teaching refresh (not a minilink task)
+
+The GMC714 material that still runs on pyro, matched against the teaching repository
+(`dev-alex`, 2026-12-04): the Colab exercises the robotics notes link (`origin/dev`; the Colabs
+are in Google Drive, matched by title) and the course scripts. It is the maintainer's teaching
+work, outside minilink's workboard; minilink's only dependency in it is the constant-speed car
+(S80) and the plane's lift curve (S81).
+
+| GMC714 material | In the teaching repository | Left |
+| --- | --- | --- |
+| Colab: NumPy tutorial | `python/numpy_basics` | — |
+| Colab: null space of a redundant robot | `robotics/five_link_task_kinematic_nullspace` | — |
+| Colab: planar robot under impedance control | `robotics/two_link_task_impedance` | — |
+| Colab: robot under computed torque | `nonlinear_control/two_link_computed_torque` | — |
+| Colab: collocation, cart-pole | `trajectory_optimization/cartpole_collocation` | — |
+| Colab: introduction to trajectory optimization | `trajectory_optimization/cartpole_single_shooting` | — |
+| Colab: manipulator position control | `robotics/two_link_task_kinematic` | — |
+| Colab: low-speed planar boat model | `vehicles/boat_parking_cascade` | the model alone, open loop |
+| Colab: robot under sliding mode | `nonlinear_control/pendulum_sliding_mode` | on an arm |
+| Colab: collocation, pendulum | — | the notebook |
+| Colab: manipulator with PIDs | — | the notebook (`IntegralImpedance`; pyro `twolinkrobot_joint_pid_controller.py`) |
+| Colab: interactive manipulator equation | — | the notebook (pyro `udes_gmc714/manipulator_dynamic_terms.py`) |
+| Colab: test your control law for a manipulator | — | the student template (pyro `corom_impedance_control/custom_drilling_controller*.py`) |
+| Colab: RRT and trajectory optimization | — | the notebook (pyro `undercartpole_with_rrt_and_direct_colocation.py`, `acrobot_with_trajectory_optimization.py`) |
+| Colab: dynamic bicycle model | — | the notebook (pyro `car_dynamic/`: open loop, under- and oversteer) |
+| Colab: planar plane model | — | the notebook (pyro `plane/`; the lift curve is S81) |
+| Colab: adaptive control, simple pendulum | — | the notebook, its law written in it (adaptive control is not a library feature, §4) |
+| Colab: computation speed | workbench `courses/gro211/numpy_speed_exercise_solution.ipynb` | in the teaching repository |
+| Lateral car lab (workbench `courses/gmc714/`, 2 scripts on pyro) | — | the two scripts, on the constant-speed car (S80) |
+| Lab problem (pyro `courses/udes_gro640/prob/`: DH template, laser robot under kinematic control, drilling robot under force control, 3-D trajectory and inverse kinematics) | — | the problem, if GMC714 still uses it |
