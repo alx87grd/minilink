@@ -233,6 +233,9 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     (`./docs/_static/...`) while the README is reworked, so a branch shows its own figures,
     and PyPI shows a relative image broken (the maintainer, 2026-11-21; the README's table and
     figures re-run with the pendulum's new default, readme-and-showcase-story.md);
+  - `alx87grd/jaxnet` ported: it installs minilink `main` and still calls names the v0.4 API
+    removed (`compile_backend=`, `refresh()`, `compute_forced`, `traj.t2u`), so it breaks the day
+    `dev` reaches `main`; its pin moves to the `0.3.0` tag first, then to `0.4.0` once ported;
   - the PR from `dev` to `main`;
   - the `0.4.0` tag.
 
@@ -824,8 +827,8 @@ terms; the v1.0 rows after two cohorts.
   snapshot test agree.
   The pending renames landed before the freeze (the vocabulary sweeps, 2026-11-04); the policy is for
   the names changed after v1.0, and is open (QUESTIONS).
-- [ ] **`CHANGELOG.md`** (V5): user-facing, one entry per release from v0.9 (back-filled for
-  0.1.0 / 0.1.1 from ROADMAP §2's breaking changes); `pyproject.toml` `Changelog` URL points
+- [ ] **`CHANGELOG.md`** (V5): the file exists, one entry per release, written with the change
+  it describes; no back-fill before `0.4.0`. Left: `pyproject.toml`'s `Changelog` URL points
   there. Done when `publish.yml` refuses a tag without its CHANGELOG heading.
 - [ ] **The pinned Colab cell** (V6) **[ask — student-facing]**: conda from `environment.yml`
   is the recommended install and README leads with it; `pip install minilink` is the light

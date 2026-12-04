@@ -122,6 +122,7 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | docs/dev/DESIGN.md | Public contracts, package layout, evaluator behavior |
 | docs/dev/ROADMAP.md | **Plan of record**: releases and milestones, two-lane operating contract, TRL ledger, the course checklists, the path to v1.0 (rungs and waves), out-of-scope |
 | docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when the ruling lands in the doc it changes. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options, listed in TODO's "Rows waiting for the maintainer's go" |
+| CHANGELOG.md | What a user must change between releases: one entry per release, written in the same change as the code it describes (breaking `old` → `new`, added, fixed) |
 | docs/dev/KNOWN_ISSUES.md | Defects a user can hit today, each reproduced, with a workaround and the row that fixes it: add one when you find a defect you do not fix, delete it when the fix lands |
 | AGENTS.md | Agent workflow, doc map, local CI gate |
 | CLAUDE.md | The `@AGENTS.md` import, nothing else |
