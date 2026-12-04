@@ -146,22 +146,63 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
 
 ### 1.10 Hardening and the release
 
-- [ ] **The 0.4.0 release**, `dev` as it is, once everything is checked:
-  - **the checks**, all on one `dev` commit: every CI job of `test.yml` green (the `pythons`
-    and `laptops` legs included); the nightly once (the slow tests, the demo sweep, the
-    notebook smoke with `--all`); the regression gates, "full local" (tests/README.md, Agent
-    table); the docs build; the maintainer's look at the demos and tutorials on `dev`; the
-    teaching repository's `dev` and jaxnet's `dev` green on that commit;
-  - **the chore left**: the CHANGELOG's `0.4.0` entry read over by the maintainer (written; the
-    version comes from the `0.4.0` tag);
-  - the PR from `dev` to `main`, the `0.4.0` tag, the PyPI publish;
-  - `alx87grd/jaxnet` moved with it: its `dev` (two markdown cells of
-    `demos/minirig_analysis.ipynb` still name `compute_forced`) reaches its `main`, pinned on
-    `0.4.0`;
-  - **the teaching repository's switch** (K6) **[maintainer]**: every notebook's install cell
-    and `requirements.txt` pinned on `0.4.0`, the documents that cite a notebook updated to its
-    topic path. Done when every link to a notebook resolves and the teaching repository's CI
-    passes on the pin.
+- [ ] **The 0.4.0 release**, `dev` as it is. Status on 2026-12-04, and what is left, in order
+  (an agent picking this up starts at step 1 and checks the remotes first, AGENTS "Before you
+  start"):
+  - **Where it stands.** Three pull requests from `dev` to `main` are open and none is merged:
+    minilink [#150](https://github.com/alx87grd/minilink/pull/150), teaching
+    [#1](https://github.com/alx87grd/teaching/pull/1), and the workbench's own. No `0.4.0` tag
+    exists.
+  - **Checked, all green, on minilink `dev` `2a72bd66`** (or its parents, the same library
+    code; the commit after it changes this file only): every job of `test.yml` on the pull request (the `pythons` and `laptops` legs
+    included); the nightly (the whole suite with Ipopt and Stable-Baselines3, every example
+    script, every notebook with `--all`); the regression gates with CI's flags; the docs build;
+    a local `pytest -n 4`. The teaching repository on that minilink: its CI on `dev`
+    `a7f3b5a` and its nightly with the long notebooks. Three independent reviews of the changes
+    since `dev` `6c4f1bd7` (code, docs and release, teaching and workbench): their small
+    findings are fixed on `dev`, the rest are the **[ask]** rows below. Not checked: jaxnet's
+    `dev` on this commit, and the regression gates' "full local" row (the CI flags ran).
+  - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
+    it.
+  - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
+    CHANGELOG's `0.4.0` entry read over.
+  - **Step 3, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is done.
+  - **Step 4, the tag and the publish [maintainer].** The version comes from the tag
+    (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
+    tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
+    merge: `git tag 0.4.0 && git push origin 0.4.0`. Done when `pip install minilink==0.4.0`
+    in a fresh environment runs the README's first block.
+  - **Step 5, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
+    `python tests/set_minilink.py 0.4.0` (every notebook's install cell and
+    `requirements.txt`), the documents that cite a notebook updated to its topic path; its CI
+    green on the pin, then teaching #1 merged. Done when every link to a notebook resolves and
+    the teaching repository's CI passes on the pin.
+  - **Step 6, jaxnet:** its `dev` (two markdown cells of `demos/minirig_analysis.ipynb` still
+    name `compute_forced`) checked on `0.4.0`, pinned on it, and moved to its `main`.
+  - **Step 7, the branches:** `dev-alex` brought up to `dev` in minilink and teaching (it is
+    behind, with nothing of its own); the merged agent branches deleted from the maintainer's
+    machine (a cloud session cannot delete a remote branch): in minilink
+    `claude/minilink-api-tensions-ebqcd9`, `claude/nice-lovelace-3kd8py`,
+    `claude/inspiring-mayer-ks1ito` and `claude/intelligent-dijkstra-ypsvy8`; in teaching
+    `claude/inspiring-mayer-ks1ito` and `claude/intelligent-dijkstra-ypsvy8`.
+    `claude/cleanroom-run` stays: it is the
+    preparation of `0.4.1`.
+  - **The CHANGELOG's shape [ask]:** the `0.4.0` entry lists the changes in the order they were
+    made (about 590 lines), so a reader meets names that no longer exist; a list at its head
+    gives what stands at the release. Options: (a) leave it; (b) add a short table of the
+    headline renames from `0.3.0` to `0.4.0` above the list (recommended, before the tag);
+    (c) rewrite the entry by area, each name checked against the code.
+  - **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
+    spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
+    invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
+    benchmark's numbers move), or the comment corrected.
+  - **Orphan pages [ask]:** `docs/presentation.html` and `docs/_static/showcase/ancf_tire.html`
+    (4.7 MB) and `fishing_net_placeholder.html` are linked from nowhere but each other, and the
+    docs site publishes the two showcase pages. Delete the three, or keep them.
+  - **Smaller findings of the review, not fixed:** `Boat2D`'s own `__main__` drives sway at
+    5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py` run
+    their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
+    diagram's label (`graphical/diagrams/dot.py`).
 - [ ] **The 0.4.1 release**, the simplified core (§1's plan):
   - `Pendulum`'s default inertia `I = 0`, the textbook point mass (`ω = √(g/l)`, 3.13 rad/s for
     `m = l = 1`; today `I = 1` gives 2.21), with the re-pin and not before (the maintainer's
