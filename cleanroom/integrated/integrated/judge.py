@@ -55,8 +55,9 @@ class ProblemEvaluator:
             plant_dt = automatic_step_of({**problem.sys.solver_info, "sample_period": None})
             substeps = max(1, int(np.ceil(dt / plant_dt - 1e-9))) if substeps is None else int(substeps)
         else:
-            dt = getattr(controller, "dt", None) if dt is None else dt
-            dt = automatic_step_of(self.loop.solver_info) if dt is None else dt
+            # The caller's step, else the solution's own capped by the automatic step (round 2, defect 2 (a))
+            automatic, own = automatic_step_of(self.loop.solver_info), getattr(controller, "dt", None)
+            dt = dt if dt is not None else automatic if own is None else min(float(own), automatic)
             substeps = 1 if substeps is None else int(substeps)
         self.n_steps = int(np.ceil(self.horizon / dt - 1e-9))
         self.dt = dt if self.sampled else self.horizon / self.n_steps
@@ -269,13 +270,34 @@ def loop_of(problem, controller):
     other source drives its plant port under the problem's block id.
     """
     from minilink.core.closed_loop import closed_loop
-    from minilink.planning.problems import source_id
 
     controller = controller_of(controller)
     if hasattr(controller, "subsystems") and "plant" in controller.subsystems:
         return controller
     sources = dict(getattr(problem, "disturbances", {}) or {})
+    if int(controller.m) == 0:
+        return with_sources(open_loop_of(controller, problem.sys), sources)
     loop = closed_loop(controller, problem.sys, disturbance=sources.pop("d", False), noise=sources.pop("n", False))
+    return with_sources(loop, sources)
+
+
+def open_loop_of(source, plant):
+    """A source driving the plant's command (an open-loop plan): the loop ``{"controller", "plant"}``."""
+    from integrated.core.diagram import DiagramSystem
+    from minilink.core.roles import command_port
+
+    loop = DiagramSystem()
+    loop.add_subsystem(source, "controller")
+    loop.add_subsystem(plant, "plant")
+    loop.connect("controller", next(iter(source.outputs)), "plant", command_port(plant))
+    loop.name = f"{source.name} >> {plant.name}"
+    return loop
+
+
+def with_sources(loop, sources):
+    """Each other problem source drives its plant port under the problem's block id."""
+    from minilink.planning.problems import source_id
+
     for port, block in sources.items():
         sys_id = source_id(port)
         loop.add_subsystem(block, sys_id)

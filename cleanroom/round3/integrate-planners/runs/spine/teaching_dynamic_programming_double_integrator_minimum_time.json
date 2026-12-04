@@ -1,0 +1,188 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/teaching/dynamic_programming/double_integrator_minimum_time.ipynb",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 8.36,
+ "stdout": "  0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  62.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  64.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  66.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  68.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  70.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  72.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  74.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  76.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  78.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  80.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  82.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  84.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  86.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  88.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  90.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  92.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  94.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  96.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  98.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost: 100.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost.. completed in 0.08 sec  (40,401 nodes)  \n\rComputing backward DP:   2.0%      1s  ETA ~33s                         \rComputing backward DP:   4.0%      1s  ETA ~17s                         \rComputing backward DP:   6.0%      1s  ETA ~12s                         \rComputing backward DP:   8.0%      1s  ETA ~9s                          \rComputing backward DP:  10.0%      1s  ETA ~7s                          \rComputing backward DP:  12.0%      1s  ETA ~6s                          \rComputing backward DP:  14.0%      1s  ETA ~5s                          \rComputing backward DP:  16.0%      1s  ETA ~5s                          \rComputing backward DP:  18.0%      1s  ETA ~4s                          \rComputing backward DP:  20.0%      1s  ETA ~4s                          \rComputing backward DP:  22.0%      1s  ETA ~4s                          \rComputing backward DP:  24.0%      1s  ETA ~3s                          \rComputing backward DP:  26.0%      1s  ETA ~3s                          \rComputing backward DP:  28.0%      1s  ETA ~3s                          \rComputing backward DP:  30.0%      1s  ETA ~3s                          \rComputing backward DP:  32.0%      1s  ETA ~3s                          \rComputing backward DP:  34.0%      1s  ETA ~2s                          \rComputing backward DP:  36.0%      1s  ETA ~2s                          \rComputing backward DP:  38.0%      1s  ETA ~2s                          \rComputing backward DP:  40.0%      1s  ETA ~2s                          \rComputing backward DP:  42.0%      1s  ETA ~2s                          \rComputing backward DP:  44.0%      1s  ETA ~2s                          \rComputing backward DP:  46.0%      1s  ETA ~2s                          \rComputing backward DP:  48.0%      1s  ETA ~2s                          \rComputing backward DP:  50.0%      2s  ETA ~2s                          \rComputing backward DP:  52.0%      2s  ETA ~1s                          \rComputing backward DP:  54.0%      2s  ETA ~1s                          \rComputing backward DP:  56.0%      2s  ETA ~1s                          \rComputing backward DP:  58.0%      2s  ETA ~1s                          \rComputing backward DP:  60.0%      2s  ETA ~1s                          \rComputing backward DP:  62.0%      2s  ETA ~1s                          \rComputing backward DP:  64.0%      2s  ETA ~1s                          \rComputing backward DP:  66.0%      2s  ETA ~1s                          \rComputing backward DP:  68.0%      2s  ETA ~1s                          \rComputing backward DP:  70.0%      2s  ETA ~1s                          \rComputing backward DP:  72.0%      2s  ETA ~1s                          \rComputing backward DP:  74.0%      2s  ETA ~1s                          \rComputing backward DP:  76.0%      2s  ETA ~1s                          \rComputing backward DP:  78.0%      2s  ETA ~1s                          \rComputing backward DP:  80.0%      2s  ETA ~1s                          \rComputing backward DP:  82.0%      2s  ETA ~0s                          \rComputing backward DP:  84.0%      2s  ETA ~0s                          \rComputing backward DP:  86.0%      2s  ETA ~0s                          \rComputing backward DP:  88.0%      2s  ETA ~0s                          \rComputing backward DP:  90.0%      2s  ETA ~0s                          \rComputing backward DP:  92.0%      2s  ETA ~0s                          \rComputing backward DP:  94.0%      2s  ETA ~0s                          \rComputing backward DP:  96.0%      2s  ETA ~0s                          \rComputing backward DP:  98.0%      2s  ETA ~0s                          \rComputing backward DP: 100.0%      2s  ETA ~0s                          \rComputing backward DP.. completed in 2.34 sec  (250 sweeps, delta=0.000)\n\nComputing backward DP iterations until dJ<0.00:\n---------------------------------------------------------\nComputing g(x,u,t) look-up table.. 121,203 pairs\n\rComputing g(x,u,t) look-up table:   2.0%      0s  ETA ~1s               \rComputing g(x,u,t) look-up table:   4.0%      0s  ETA ~1s               \rComputing g(x,u,t) look-up table:   6.0%      0s  ETA ~1s               \rComputing g(x,u,t) look-up table:   8.0%      0s  ETA ~1s               \rComputing g(x,u,t) look-up table:  10.0%      0s  ETA ~1s               \rComputing g(x,u,t) look-up table:  12.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  14.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  16.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  18.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  20.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  22.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  24.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  26.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  28.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  30.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  32.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  34.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  36.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  38.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  40.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  42.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  44.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  46.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  48.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  50.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  52.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  54.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  56.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  58.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  60.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  62.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  64.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  66.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  68.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  70.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  72.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  74.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  76.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  78.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  80.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  82.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  84.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  86.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  88.0%      0s  ETA ~0s               \rComputing g(x,u,t) look-up table:  90.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table:  92.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table:  94.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table:  96.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table:  98.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table: 100.0%      1s  ETA ~0s               \rComputing g(x,u,t) look-up table.. completed in 0.56 sec  (121,203 pairs)\nComputing h(x,t) terminal cost.. 40,401 nodes\n\rComputing h(x,t) terminal cost:   2.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:   4.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:   6.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:   8.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  10.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  12.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  14.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  16.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  18.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  20.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  22.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  24.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  26.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  28.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  30.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  32.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  34.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  36.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  38.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  40.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  42.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  44.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  46.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  48.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  50.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  52.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  54.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  56.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  58.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  60.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  62.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  64.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  66.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  68.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  70.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  72.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  74.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  76.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  78.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  80.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  82.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  84.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  86.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  88.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  90.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  92.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  94.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  96.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost:  98.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost: 100.0%      0s  ETA ~0s                 \rComputing h(x,t) terminal cost.. completed in 0.07 sec  (40,401 nodes)  \n   1 t:  -0.05 Elapsed:   0.64 max:  10.00 dmax:  10.00 dmin:   0.00\n   2 t:  -0.10 Elapsed:   0.64 max:  10.05 dmax:  10.00 dmin:   0.00\n   3 t:  -0.15 Elapsed:   0.65 max:  10.10 dmax:  10.00 dmin:   0.00\n   4 t:  -0.20 Elapsed:   0.66 max:  10.15 dmax:  10.00 dmin:   0.00\n   5 t:  -0.25 Elapsed:   0.66 max:  10.19 dmax:   9.98 dmin:   0.00\n   6 t:  -0.30 Elapsed:   0.67 max:  10.21 dmax:   9.93 dmin:   0.00\n   7 t:  -0.35 Elapsed:   0.68 max:  10.25 dmax:   9.70 dmin:   0.00\n   8 t:  -0.40 Elapsed:   0.68 max:  10.28 dmax:   9.39 dmin:   0.00\n   9 t:  -0.45 Elapsed:   0.69 max:  10.30 dmax:   9.01 dmin:   0.00\n  10 t:  -0.50 Elapsed:   0.70 max:  10.33 dmax:   8.75 dmin:   0.00\n  11 t:  -0.55 Elapsed:   0.70 max:  10.35 dmax:   8.74 dmin:   0.00\n  12 t:  -0.60 Elapsed:   0.71 max:  10.37 dmax:   8.38 dmin:   0.00\n  13 t:  -0.65 Elapsed:   0.72 max:  10.40 dmax:   7.82 dmin:   0.00\n  14 t:  -0.70 Elapsed:   0.73 max:  10.41 dmax:   7.50 dmin:   0.00\n  15 t:  -0.75 Elapsed:   0.73 max:  10.43 dmax:   6.75 dmin:   0.00\n  16 t:  -0.80 Elapsed:   0.74 max:  10.45 dmax:   6.13 dmin:   0.00\n  17 t:  -0.85 Elapsed:   0.75 max:  10.46 dmax:   5.56 dmin:   0.00\n  18 t:  -0.90 Elapsed:   0.75 max:  10.48 dmax:   5.34 dmin:   0.00\n  19 t:  -0.95 Elapsed:   0.76 max:  10.49 dmax:   5.26 dmin:   0.00\n  20 t:  -1.00 Elapsed:   0.77 max:  10.49 dmax:   5.02 dmin:   0.00\n  21 t:  -1.05 Elapsed:   0.77 max:  10.50 dmax:   4.56 dmin:   0.00\n  22 t:  -1.10 Elapsed:   0.78 max:  10.50 dmax:   4.22 dmin:   0.00\n  23 t:  -1.15 Elapsed:   0.79 max:  10.51 dmax:   3.79 dmin:   0.00\n  24 t:  -1.20 Elapsed:   0.79 max:  10.52 dmax:   3.23 dmin:   0.00\n  25 t:  -1.25 Elapsed:   0.80 max:  10.52 dmax:   2.76 dmin:   0.00\n  26 t:  -1.30 Elapsed:   0.81 max:  10.53 dmax:   2.63 dmin:   0.00\n  27 t:  -1.35 Elapsed:   0.81 max:  10.53 dmax:   2.57 dmin:   0.00\n  28 t:  -1.40 Elapsed:   0.82 max:  10.53 dmax:   2.44 dmin:   0.00\n  29 t:  -1.45 Elapsed:   0.83 max:  10.53 dmax:   2.19 dmin:   0.00\n  30 t:  -1.50 Elapsed:   0.83 max:  10.53 dmax:   1.93 dmin:   0.00\n  31 t:  -1.55 Elapsed:   0.84 max:  10.53 dmax:   1.70 dmin:   0.00\n  32 t:  -1.60 Elapsed:   0.85 max:  10.53 dmax:   1.34 dmin:   0.00\n  33 t:  -1.65 Elapsed:   0.85 max:  10.53 dmax:   0.95 dmin:   0.00\n  34 t:  -1.70 Elapsed:   0.86 max:  10.53 dmax:   0.91 dmin:   0.00\n  35 t:  -1.75 Elapsed:   0.87 max:  10.53 dmax:   0.89 dmin:   0.00\n  36 t:  -1.80 Elapsed:   0.87 max:  10.53 dmax:   0.82 dmin:   0.00\n  37 t:  -1.85 Elapsed:   0.88 max:  10.53 dmax:   0.68 dmin:   0.00\n  38 t:  -1.90 Elapsed:   0.89 max:  10.53 dmax:   0.54 dmin:   0.00\n  39 t:  -1.95 Elapsed:   0.89 max:  10.53 dmax:   0.41 dmin:   0.00\n  40 t:  -2.00 Elapsed:   0.90 max:  10.53 dmax:   0.28 dmin:   0.00\n  41 t:  -2.05 Elapsed:   0.91 max:  10.53 dmax:   0.17 dmin:   0.00\n  42 t:  -2.10 Elapsed:   0.91 max:  10.53 dmax:   0.09 dmin:   0.00\n  43 t:  -2.15 Elapsed:   0.92 max:  10.53 dmax:   0.06 dmin:   0.00\n  44 t:  -2.20 Elapsed:   0.93 max:  10.53 dmax:   0.05 dmin:   0.00\n  45 t:  -2.25 Elapsed:   0.93 max:  10.53 dmax:   0.05 dmin:   0.00\n  46 t:  -2.30 Elapsed:   0.94 max:  10.53 dmax:   0.05 dmin:   0.00\n  47 t:  -2.35 Elapsed:   0.95 max:  10.53 dmax:   0.05 dmin:   0.00\n  48 t:  -2.40 Elapsed:   0.95 max:  10.53 dmax:   0.05 dmin:   0.00\n  49 t:  -2.45 Elapsed:   0.96 max:  10.53 dmax:   0.05 dmin:   0.00\n  50 t:  -2.50 Elapsed:   0.97 max:  10.53 dmax:   0.05 dmin:   0.00\n  51 t:  -2.55 Elapsed:   0.97 max:  10.53 dmax:   0.05 dmin:   0.00\n  52 t:  -2.60 Elapsed:   0.98 max:  10.53 dmax:   0.05 dmin:   0.00\n  53 t:  -2.65 Elapsed:   0.99 max:  10.53 dmax:   0.05 dmin:   0.00\n  54 t:  -2.70 Elapsed:   0.99 max:  10.53 dmax:   0.05 dmin:   0.00\n  55 t:  -2.75 Elapsed:   1.00 max:  10.53 dmax:   0.05 dmin:   0.00\n  56 t:  -2.80 Elapsed:   1.01 max:  10.53 dmax:   0.05 dmin:   0.00\n  57 t:  -2.85 Elapsed:   1.01 max:  10.53 dmax:   0.05 dmin:   0.00\n  58 t:  -2.90 Elapsed:   1.02 max:  10.53 dmax:   0.05 dmin:   0.00\n  59 t:  -2.95 Elapsed:   1.03 max:  10.53 dmax:   0.05 dmin:   0.00\n  60 t:  -3.00 Elapsed:   1.03 max:  10.53 dmax:   0.05 dmin:   0.00\n  61 t:  -3.05 Elapsed:   1.04 max:  10.53 dmax:   0.05 dmin:   0.00\n  62 t:  -3.10 Elapsed:   1.05 max:  10.53 dmax:   0.05 dmin:   0.00\n  63 t:  -3.15 Elapsed:   1.05 max:  10.53 dmax:   0.05 dmin:   0.00\n  64 t:  -3.20 Elapsed:   1.06 max:  10.53 dmax:   0.05 dmin:   0.00\n  65 t:  -3.25 Elapsed:   1.07 max:  10.53 dmax:   0.05 dmin:   0.00\n  66 t:  -3.30 Elapsed:   1.07 max:  10.53 dmax:   0.05 dmin:   0.00\n  67 t:  -3.35 Elapsed:   1.08 max:  10.53 dmax:   0.05 dmin:   0.00\n  68 t:  -3.40 Elapsed:   1.08 max:  10.53 dmax:   0.05 dmin:   0.00\n  69 t:  -3.45 Elapsed:   1.09 max:  10.53 dmax:   0.05 dmin:   0.00\n  70 t:  -3.50 Elapsed:   1.10 max:  10.53 dmax:   0.05 dmin:   0.00\n  71 t:  -3.55 Elapsed:   1.10 max:  10.53 dmax:   0.05 dmin:   0.00\n  72 t:  -3.60 Elapsed:   1.11 max:  10.53 dmax:   0.05 dmin:   0.00\n  73 t:  -3.65 Elapsed:   1.12 max:  10.53 dmax:   0.05 dmin:   0.00\n  74 t:  -3.70 Elapsed:   1.12 max:  10.53 dmax:   0.05 dmin:   0.00\n  75 t:  -3.75 Elapsed:   1.13 max:  10.53 dmax:   0.05 dmin:   0.00\n  76 t:  -3.80 Elapsed:   1.14 max:  10.53 dmax:   0.05 dmin:   0.00\n  77 t:  -3.85 Elapsed:   1.14 max:  10.53 dmax:   0.05 dmin:   0.00\n  78 t:  -3.90 Elapsed:   1.15 max:  10.53 dmax:   0.05 dmin:   0.00\n  79 t:  -3.95 Elapsed:   1.16 max:  10.53 dmax:   0.05 dmin:   0.00\n  80 t:  -4.00 Elapsed:   1.16 max:  10.53 dmax:   0.05 dmin:   0.00\n  81 t:  -4.05 Elapsed:   1.17 max:  10.53 dmax:   0.05 dmin:   0.00\n  82 t:  -4.10 Elapsed:   1.18 max:  10.53 dmax:   0.05 dmin:   0.00\n  83 t:  -4.15 Elapsed:   1.18 max:  10.53 dmax:   0.05 dmin:   0.00\n  84 t:  -4.20 Elapsed:   1.19 max:  10.53 dmax:   0.05 dmin:   0.00\n  85 t:  -4.25 Elapsed:   1.20 max:  10.53 dmax:   0.05 dmin:   0.00\n  86 t:  -4.30 Elapsed:   1.20 max:  10.53 dmax:   0.05 dmin:   0.00\n  87 t:  -4.35 Elapsed:   1.21 max:  10.53 dmax:   0.05 dmin:   0.00\n  88 t:  -4.40 Elapsed:   1.22 max:  10.53 dmax:   0.05 dmin:   0.00\n  89 t:  -4.45 Elapsed:   1.22 max:  10.53 dmax:   0.05 dmin:   0.00\n  90 t:  -4.50 Elapsed:   1.23 max:  10.53 dmax:   0.04 dmin:   0.00\n  91 t:  -4.55 Elapsed:   1.24 max:  10.53 dmax:   0.04 dmin:   0.00\n  92 t:  -4.60 Elapsed:   1.24 max:  10.53 dmax:   0.03 dmin:   0.00\n  93 t:  -4.65 Elapsed:   1.25 max:  10.53 dmax:   0.03 dmin:   0.00\n  94 t:  -4.70 Elapsed:   1.26 max:  10.53 dmax:   0.02 dmin:   0.00\n  95 t:  -4.75 Elapsed:   1.26 max:  10.53 dmax:   0.01 dmin:   0.00\n  96 t:  -4.80 Elapsed:   1.27 max:  10.53 dmax:   0.01 dmin:   0.00\n  97 t:  -4.85 Elapsed:   1.28 max:  10.53 dmax:   0.00 dmin:   0.00\n  98 t:  -4.90 Elapsed:   1.28 max:  10.53 dmax:   0.00 dmin:   0.00\n  99 t:  -4.95 Elapsed:   1.29 max:  10.53 dmax:   0.00 dmin:   0.00\n 100 t:  -5.00 Elapsed:   1.30 max:  10.53 dmax:   0.00 dmin:   0.00\n\nBellman equation solved!\nJ*(x0) = 2.13 s    simulated arrival: 2.10 s\nmax |residual| in the interior:       0.0006\nmax |residual| on the feasible set:   0.4728\n",
+ "numbers": {
+  "EPS": [
+   0.1
+  ],
+  "INF": [
+   10.0
+  ],
+  "DT": [
+   0.05
+  ],
+  "X0": [
+   1.2,
+   0.0
+  ],
+  "n_sweeps": [
+   250.0
+  ],
+  "loop.traj.t": {
+   "shape": [
+    121
+   ],
+   "norm": 38.18442090696152
+  },
+  "loop.traj.x": {
+   "shape": [
+    2,
+    121
+   ],
+   "norm": 6.51864677148649
+  },
+  "loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    121
+   ],
+   "norm": 38.18442090696152
+  },
+  "traj.x": {
+   "shape": [
+    2,
+    121
+   ],
+   "norm": 6.51864677148649
+  },
+  "traj.u": [],
+  "t_arrival": [
+   2.1
+  ],
+  "residual": {
+   "shape": [
+    40401
+   ],
+   "norm": 7.5222499778875695
+  }
+ },
+ "todays_compile_used": [],
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.judge",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.equations",
+  "minilink.dynamics.catalog.equations.integrators",
+  "minilink.dynamics.catalog.equations.oscillators",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

@@ -1,0 +1,289 @@
+{
+ "case": "/home/user/cleanroom-wt/r3-integrate-planners/examples/racecar_dynamic_mpc.py",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 50.92,
+ "stdout": "",
+ "numbers": {
+  "V_TARGET": [
+   5.5
+  ],
+  "TF": [
+   8.0
+  ],
+  "path": {
+   "shape": [
+    73,
+    2
+   ],
+   "norm": 23.782632969383542
+  },
+  "r_r": [
+   0.05
+  ],
+  "delta_max": [
+   0.52
+  ],
+  "P_max": [
+   80.0
+  ],
+  "p_cruise": [
+   15.0
+  ],
+  "x_target": {
+   "shape": [
+    9
+   ],
+   "norm": 111.15417221139295
+  },
+  "v_0": [
+   0.0
+  ],
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": {
+   "shape": [
+    9
+   ],
+   "norm": 15.404003712062693
+  },
+  "closed_loop.traj.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "closed_loop.traj.x": {
+   "shape": [
+    153,
+    4001
+   ],
+   "norm": 21924.039528953832
+  },
+  "closed_loop.traj.u": [],
+  "traj.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "traj.x": {
+   "shape": [
+    153,
+    4001
+   ],
+   "norm": 21924.039528953832
+  },
+  "traj.u": [],
+  "traj_plant.t": {
+   "shape": [
+    4001
+   ],
+   "norm": 292.17346902140173
+  },
+  "traj_plant.x": {
+   "shape": [
+    9,
+    4001
+   ],
+   "norm": 5332.968996324043
+  },
+  "traj_plant.u": {
+   "shape": [
+    2,
+    4001
+   ],
+   "norm": 2293.2653795262713
+  }
+ },
+ "todays_compile_used": [],
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.judge",
+  "integrated.planning",
+  "integrated.planning.mpc_viz",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.blocks.step",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.geometry",
+  "minilink.core.geometry.paths",
+  "minilink.core.geometry.shapes",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.vehicles",
+  "minilink.dynamics.catalog.vehicles.car_presets_3d",
+  "minilink.dynamics.catalog.vehicles.drivetrain_bicycle",
+  "minilink.dynamics.catalog.vehicles.dynamic_bicycle",
+  "minilink.dynamics.catalog.vehicles.mountain_car",
+  "minilink.dynamics.catalog.vehicles.propulsion",
+  "minilink.dynamics.catalog.vehicles.racecar",
+  "minilink.dynamics.catalog.vehicles.steering",
+  "minilink.dynamics.catalog.vehicles.suspension",
+  "minilink.dynamics.catalog.vehicles.suspension_car",
+  "minilink.dynamics.catalog.vehicles.terrain",
+  "minilink.dynamics.catalog.vehicles.tires",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
+  "minilink.graphical.animation.drawables",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
+  "minilink.graphical.animation.visualization",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.racecar_skin",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.catalog.skins",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.meshes",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.optimization",
+  "minilink.optimization.evaluators",
+  "minilink.optimization.evaluators.compiler",
+  "minilink.optimization.evaluators.jax_evaluator",
+  "minilink.optimization.evaluators.program_evaluator",
+  "minilink.optimization.mathematical_program",
+  "minilink.optimization.optimizer",
+  "minilink.optimization.optimizers",
+  "minilink.optimization.optimizers.optimizer_backend",
+  "minilink.optimization.optimizers.scipy_minimize",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.initial_guess",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.search",
+  "minilink.planning.search.edge",
+  "minilink.planning.search.extenders",
+  "minilink.planning.spatial",
+  "minilink.planning.spatial.collision",
+  "minilink.planning.spatial.overlays",
+  "minilink.planning.spatial.scene",
+  "minilink.planning.spatial.state_fields",
+  "minilink.planning.spatial.track",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.planning.trajectory_optimization",
+  "minilink.planning.trajectory_optimization.compiled",
+  "minilink.planning.trajectory_optimization.direct_collocation",
+  "minilink.planning.trajectory_optimization.mpc",
+  "minilink.planning.trajectory_optimization.mpc.predictive",
+  "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.planner",
+  "minilink.planning.trajectory_optimization.transcription",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

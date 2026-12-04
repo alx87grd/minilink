@@ -1,0 +1,2 @@
+examples_pendulum_compare_planner: today ok (34.92 s), integrated ok (168.44 s); printed 47 numbers, 11 differ, largest relative gap 1; today's compile used: []; 3 identical, 0 within 1e-06, 0 differ, 0 shape; only today 0, only integrated 0; worst  (0)
+examples_racecar_dynamic_mpc: today ok (24.03 s), integrated ok (50.92 s); printed 0 numbers identical; today's compile used: []; 16 identical, 3 within 1e-06, 1 differ, 0 shape; only today 0, only integrated 0; worst traj_plant.u (0.00195)

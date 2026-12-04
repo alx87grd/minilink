@@ -1,0 +1,199 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/teaching/dynamic_programming/grid_world_dynamic_programming.ipynb",
+ "integrated": false,
+ "status": "ok",
+ "error": "",
+ "wall_s": 16.31,
+ "stdout": "x: 595.27 dmax:   0.50 dmin:   0.00\n 609 t: -30.45 Elapsed:   6.62 max: 595.27 dmax:   0.49 dmin:   0.00\n 610 t: -30.50 Elapsed:   6.63 max: 595.27 dmax:   0.49 dmin:   0.00\n 611 t: -30.55 Elapsed:   6.63 max: 595.27 dmax:   0.49 dmin:   0.00\n 612 t: -30.60 Elapsed:   6.64 max: 595.27 dmax:   0.49 dmin:   0.00\n 613 t: -30.65 Elapsed:   6.65 max: 595.27 dmax:   0.49 dmin:   0.00\n 614 t: -30.70 Elapsed:   6.66 max: 595.27 dmax:   0.49 dmin:   0.00\n 615 t: -30.75 Elapsed:   6.67 max: 595.27 dmax:   0.49 dmin:   0.00\n 616 t: -30.80 Elapsed:   6.68 max: 595.27 dmax:   0.49 dmin:   0.00\n 617 t: -30.85 Elapsed:   6.69 max: 595.27 dmax:   0.49 dmin:   0.00\n 618 t: -30.90 Elapsed:   6.70 max: 595.27 dmax:   0.49 dmin:   0.00\n 619 t: -30.95 Elapsed:   6.71 max: 595.27 dmax:   0.49 dmin:   0.00\n 620 t: -31.00 Elapsed:   6.71 max: 595.27 dmax:   0.49 dmin:   0.00\n 621 t: -31.05 Elapsed:   6.72 max: 595.27 dmax:   0.49 dmin:   0.00\n 622 t: -31.10 Elapsed:   6.73 max: 595.27 dmax:   0.49 dmin:   0.00\n 623 t: -31.15 Elapsed:   6.75 max: 595.27 dmax:   0.49 dmin:   0.00\n 624 t: -31.20 Elapsed:   6.76 max: 595.27 dmax:   0.49 dmin:   0.00\n 625 t: -31.25 Elapsed:   6.77 max: 595.27 dmax:   0.49 dmin:   0.00\n 626 t: -31.30 Elapsed:   6.78 max: 595.27 dmax:   0.49 dmin:   0.00\n 627 t: -31.35 Elapsed:   6.79 max: 595.27 dmax:   0.49 dmin:   0.00\n 628 t: -31.40 Elapsed:   6.80 max: 595.27 dmax:   0.49 dmin:   0.00\n 629 t: -31.45 Elapsed:   6.81 max: 595.27 dmax:   0.49 dmin:   0.00\n 630 t: -31.50 Elapsed:   6.82 max: 595.27 dmax:   0.49 dmin:   0.00\n 631 t: -31.55 Elapsed:   6.82 max: 595.27 dmax:   0.49 dmin:   0.00\n 632 t: -31.60 Elapsed:   6.83 max: 595.27 dmax:   0.49 dmin:   0.00\n 633 t: -31.65 Elapsed:   6.84 max: 595.27 dmax:   0.49 dmin:   0.00\n 634 t: -31.70 Elapsed:   6.85 max: 595.27 dmax:   0.49 dmin:   0.00\n 635 t: -31.75 Elapsed:   6.86 max: 595.27 dmax:   0.49 dmin:   0.00\n 636 t: -31.80 Elapsed:   6.87 max: 595.27 dmax:   0.49 dmin:   0.00\n 637 t: -31.85 Elapsed:   6.88 max: 595.27 dmax:   0.49 dmin:   0.00\n 638 t: -31.90 Elapsed:   6.89 max: 595.27 dmax:   0.49 dmin:   0.00\n 639 t: -31.95 Elapsed:   6.90 max: 595.27 dmax:   0.49 dmin:   0.00\n 640 t: -32.00 Elapsed:   6.91 max: 595.27 dmax:   0.49 dmin:   0.00\n 641 t: -32.05 Elapsed:   6.92 max: 595.27 dmax:   0.49 dmin:   0.00\n 642 t: -32.10 Elapsed:   6.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 643 t: -32.15 Elapsed:   6.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 644 t: -32.20 Elapsed:   6.94 max: 595.27 dmax:   0.49 dmin:   0.00\n 645 t: -32.25 Elapsed:   6.95 max: 595.27 dmax:   0.49 dmin:   0.00\n 646 t: -32.30 Elapsed:   6.96 max: 595.27 dmax:   0.49 dmin:   0.00\n 647 t: -32.35 Elapsed:   6.97 max: 595.27 dmax:   0.49 dmin:   0.00\n 648 t: -32.40 Elapsed:   6.98 max: 595.27 dmax:   0.49 dmin:   0.00\n 649 t: -32.45 Elapsed:   6.99 max: 595.27 dmax:   0.49 dmin:   0.00\n 650 t: -32.50 Elapsed:   7.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 651 t: -32.55 Elapsed:   7.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 652 t: -32.60 Elapsed:   7.01 max: 595.27 dmax:   0.49 dmin:   0.00\n 653 t: -32.65 Elapsed:   7.02 max: 595.27 dmax:   0.49 dmin:   0.00\n 654 t: -32.70 Elapsed:   7.03 max: 595.27 dmax:   0.49 dmin:   0.00\n 655 t: -32.75 Elapsed:   7.04 max: 595.27 dmax:   0.49 dmin:   0.00\n 656 t: -32.80 Elapsed:   7.05 max: 595.27 dmax:   0.49 dmin:   0.00\n 657 t: -32.85 Elapsed:   7.06 max: 595.27 dmax:   0.49 dmin:   0.00\n 658 t: -32.90 Elapsed:   7.07 max: 595.27 dmax:   0.49 dmin:   0.00\n 659 t: -32.95 Elapsed:   7.07 max: 595.27 dmax:   0.49 dmin:   0.00\n 660 t: -33.00 Elapsed:   7.08 max: 595.27 dmax:   0.49 dmin:   0.00\n 661 t: -33.05 Elapsed:   7.09 max: 595.27 dmax:   0.49 dmin:   0.00\n 662 t: -33.10 Elapsed:   7.10 max: 595.27 dmax:   0.49 dmin:   0.00\n 663 t: -33.15 Elapsed:   7.11 max: 595.27 dmax:   0.49 dmin:   0.00\n 664 t: -33.20 Elapsed:   7.12 max: 595.27 dmax:   0.49 dmin:   0.00\n 665 t: -33.25 Elapsed:   7.13 max: 595.27 dmax:   0.49 dmin:   0.00\n 666 t: -33.30 Elapsed:   7.13 max: 595.27 dmax:   0.49 dmin:   0.00\n 667 t: -33.35 Elapsed:   7.14 max: 595.27 dmax:   0.49 dmin:   0.00\n 668 t: -33.40 Elapsed:   7.15 max: 595.27 dmax:   0.49 dmin:   0.00\n 669 t: -33.45 Elapsed:   7.16 max: 595.27 dmax:   0.49 dmin:   0.00\n 670 t: -33.50 Elapsed:   7.17 max: 595.27 dmax:   0.49 dmin:   0.00\n 671 t: -33.55 Elapsed:   7.18 max: 595.27 dmax:   0.49 dmin:   0.00\n 672 t: -33.60 Elapsed:   7.19 max: 595.27 dmax:   0.49 dmin:   0.00\n 673 t: -33.65 Elapsed:   7.19 max: 595.27 dmax:   0.49 dmin:   0.00\n 674 t: -33.70 Elapsed:   7.20 max: 595.27 dmax:   0.49 dmin:   0.00\n 675 t: -33.75 Elapsed:   7.21 max: 595.27 dmax:   0.49 dmin:   0.00\n 676 t: -33.80 Elapsed:   7.22 max: 595.27 dmax:   0.49 dmin:   0.00\n 677 t: -33.85 Elapsed:   7.23 max: 595.27 dmax:   0.49 dmin:   0.00\n 678 t: -33.90 Elapsed:   7.24 max: 595.27 dmax:   0.49 dmin:   0.00\n 679 t: -33.95 Elapsed:   7.25 max: 595.27 dmax:   0.49 dmin:   0.00\n 680 t: -34.00 Elapsed:   7.25 max: 595.27 dmax:   0.49 dmin:   0.00\n 681 t: -34.05 Elapsed:   7.26 max: 595.27 dmax:   0.49 dmin:   0.00\n 682 t: -34.10 Elapsed:   7.27 max: 595.27 dmax:   0.49 dmin:   0.00\n 683 t: -34.15 Elapsed:   7.28 max: 595.27 dmax:   0.49 dmin:   0.00\n 684 t: -34.20 Elapsed:   7.29 max: 595.27 dmax:   0.49 dmin:   0.00\n 685 t: -34.25 Elapsed:   7.30 max: 595.27 dmax:   0.49 dmin:   0.00\n 686 t: -34.30 Elapsed:   7.31 max: 595.27 dmax:   0.49 dmin:   0.00\n 687 t: -34.35 Elapsed:   7.31 max: 595.27 dmax:   0.49 dmin:   0.00\n 688 t: -34.40 Elapsed:   7.32 max: 595.27 dmax:   0.49 dmin:   0.00\n 689 t: -34.45 Elapsed:   7.33 max: 595.27 dmax:   0.49 dmin:   0.00\n 690 t: -34.50 Elapsed:   7.34 max: 595.27 dmax:   0.49 dmin:   0.00\n 691 t: -34.55 Elapsed:   7.35 max: 595.27 dmax:   0.49 dmin:   0.00\n 692 t: -34.60 Elapsed:   7.36 max: 595.27 dmax:   0.49 dmin:   0.00\n 693 t: -34.65 Elapsed:   7.37 max: 595.27 dmax:   0.49 dmin:   0.00\n 694 t: -34.70 Elapsed:   7.38 max: 595.27 dmax:   0.49 dmin:   0.00\n 695 t: -34.75 Elapsed:   7.38 max: 595.27 dmax:   0.49 dmin:   0.00\n 696 t: -34.80 Elapsed:   7.39 max: 595.27 dmax:   0.49 dmin:   0.00\n 697 t: -34.85 Elapsed:   7.40 max: 595.27 dmax:   0.49 dmin:   0.00\n 698 t: -34.90 Elapsed:   7.41 max: 595.27 dmax:   0.49 dmin:   0.00\n 699 t: -34.95 Elapsed:   7.42 max: 595.27 dmax:   0.49 dmin:   0.00\n 700 t: -35.00 Elapsed:   7.43 max: 595.27 dmax:   0.49 dmin:   0.00\n 701 t: -35.05 Elapsed:   7.44 max: 595.27 dmax:   0.49 dmin:   0.00\n 702 t: -35.10 Elapsed:   7.44 max: 595.27 dmax:   0.49 dmin:   0.00\n 703 t: -35.15 Elapsed:   7.45 max: 595.27 dmax:   0.49 dmin:   0.00\n 704 t: -35.20 Elapsed:   7.46 max: 595.27 dmax:   0.49 dmin:   0.00\n 705 t: -35.25 Elapsed:   7.47 max: 595.27 dmax:   0.49 dmin:   0.00\n 706 t: -35.30 Elapsed:   7.48 max: 595.27 dmax:   0.49 dmin:   0.00\n 707 t: -35.35 Elapsed:   7.49 max: 595.27 dmax:   0.49 dmin:   0.00\n 708 t: -35.40 Elapsed:   7.50 max: 595.27 dmax:   0.49 dmin:   0.00\n 709 t: -35.45 Elapsed:   7.50 max: 595.27 dmax:   0.49 dmin:   0.00\n 710 t: -35.50 Elapsed:   7.51 max: 595.27 dmax:   0.49 dmin:   0.00\n 711 t: -35.55 Elapsed:   7.52 max: 595.27 dmax:   0.49 dmin:   0.00\n 712 t: -35.60 Elapsed:   7.53 max: 595.27 dmax:   0.49 dmin:   0.00\n 713 t: -35.65 Elapsed:   7.54 max: 595.27 dmax:   0.49 dmin:   0.00\n 714 t: -35.70 Elapsed:   7.55 max: 595.27 dmax:   0.49 dmin:   0.00\n 715 t: -35.75 Elapsed:   7.56 max: 595.27 dmax:   0.49 dmin:   0.00\n 716 t: -35.80 Elapsed:   7.56 max: 595.27 dmax:   0.49 dmin:   0.00\n 717 t: -35.85 Elapsed:   7.57 max: 595.27 dmax:   0.49 dmin:   0.00\n 718 t: -35.90 Elapsed:   7.58 max: 595.27 dmax:   0.49 dmin:   0.00\n 719 t: -35.95 Elapsed:   7.59 max: 595.27 dmax:   0.49 dmin:   0.00\n 720 t: -36.00 Elapsed:   7.60 max: 595.27 dmax:   0.49 dmin:   0.00\n 721 t: -36.05 Elapsed:   7.61 max: 595.27 dmax:   0.49 dmin:   0.00\n 722 t: -36.10 Elapsed:   7.62 max: 595.27 dmax:   0.49 dmin:   0.00\n 723 t: -36.15 Elapsed:   7.63 max: 595.27 dmax:   0.49 dmin:   0.00\n 724 t: -36.20 Elapsed:   7.64 max: 595.27 dmax:   0.49 dmin:   0.00\n 725 t: -36.25 Elapsed:   7.64 max: 595.27 dmax:   0.49 dmin:   0.00\n 726 t: -36.30 Elapsed:   7.65 max: 595.27 dmax:   0.49 dmin:   0.00\n 727 t: -36.35 Elapsed:   7.66 max: 595.27 dmax:   0.49 dmin:   0.00\n 728 t: -36.40 Elapsed:   7.67 max: 595.27 dmax:   0.49 dmin:   0.00\n 729 t: -36.45 Elapsed:   7.68 max: 595.27 dmax:   0.49 dmin:   0.00\n 730 t: -36.50 Elapsed:   7.69 max: 595.27 dmax:   0.49 dmin:   0.00\n 731 t: -36.55 Elapsed:   7.70 max: 595.27 dmax:   0.49 dmin:   0.00\n 732 t: -36.60 Elapsed:   7.70 max: 595.27 dmax:   0.49 dmin:   0.00\n 733 t: -36.65 Elapsed:   7.71 max: 595.27 dmax:   0.49 dmin:   0.00\n 734 t: -36.70 Elapsed:   7.72 max: 595.27 dmax:   0.49 dmin:   0.00\n 735 t: -36.75 Elapsed:   7.73 max: 595.27 dmax:   0.49 dmin:   0.00\n 736 t: -36.80 Elapsed:   7.74 max: 595.27 dmax:   0.49 dmin:   0.00\n 737 t: -36.85 Elapsed:   7.75 max: 595.27 dmax:   0.49 dmin:   0.00\n 738 t: -36.90 Elapsed:   7.76 max: 595.27 dmax:   0.49 dmin:   0.00\n 739 t: -36.95 Elapsed:   7.77 max: 595.27 dmax:   0.49 dmin:   0.00\n 740 t: -37.00 Elapsed:   7.77 max: 595.27 dmax:   0.49 dmin:   0.00\n 741 t: -37.05 Elapsed:   7.78 max: 595.27 dmax:   0.49 dmin:   0.00\n 742 t: -37.10 Elapsed:   7.79 max: 595.27 dmax:   0.49 dmin:   0.00\n 743 t: -37.15 Elapsed:   7.80 max: 595.27 dmax:   0.49 dmin:   0.00\n 744 t: -37.20 Elapsed:   7.81 max: 595.27 dmax:   0.49 dmin:   0.00\n 745 t: -37.25 Elapsed:   7.82 max: 595.27 dmax:   0.49 dmin:   0.00\n 746 t: -37.30 Elapsed:   7.83 max: 595.27 dmax:   0.49 dmin:   0.00\n 747 t: -37.35 Elapsed:   7.84 max: 595.27 dmax:   0.49 dmin:   0.00\n 748 t: -37.40 Elapsed:   7.85 max: 595.27 dmax:   0.49 dmin:   0.00\n 749 t: -37.45 Elapsed:   7.85 max: 595.27 dmax:   0.49 dmin:   0.00\n 750 t: -37.50 Elapsed:   7.86 max: 595.27 dmax:   0.49 dmin:   0.00\n 751 t: -37.55 Elapsed:   7.87 max: 595.27 dmax:   0.49 dmin:   0.00\n 752 t: -37.60 Elapsed:   7.88 max: 595.27 dmax:   0.49 dmin:   0.00\n 753 t: -37.65 Elapsed:   7.89 max: 595.27 dmax:   0.49 dmin:   0.00\n 754 t: -37.70 Elapsed:   7.90 max: 595.27 dmax:   0.49 dmin:   0.00\n 755 t: -37.75 Elapsed:   7.91 max: 595.27 dmax:   0.49 dmin:   0.00\n 756 t: -37.80 Elapsed:   7.92 max: 595.27 dmax:   0.49 dmin:   0.00\n 757 t: -37.85 Elapsed:   7.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 758 t: -37.90 Elapsed:   7.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 759 t: -37.95 Elapsed:   7.94 max: 595.27 dmax:   0.49 dmin:   0.00\n 760 t: -38.00 Elapsed:   7.95 max: 595.27 dmax:   0.49 dmin:   0.00\n 761 t: -38.05 Elapsed:   7.96 max: 595.27 dmax:   0.49 dmin:   0.00\n 762 t: -38.10 Elapsed:   7.97 max: 595.27 dmax:   0.49 dmin:   0.00\n 763 t: -38.15 Elapsed:   7.98 max: 595.27 dmax:   0.49 dmin:   0.00\n 764 t: -38.20 Elapsed:   7.99 max: 595.27 dmax:   0.49 dmin:   0.00\n 765 t: -38.25 Elapsed:   8.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 766 t: -38.30 Elapsed:   8.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 767 t: -38.35 Elapsed:   8.01 max: 595.27 dmax:   0.49 dmin:   0.00\n 768 t: -38.40 Elapsed:   8.02 max: 595.27 dmax:   0.49 dmin:   0.00\n 769 t: -38.45 Elapsed:   8.03 max: 595.27 dmax:   0.49 dmin:   0.00\n 770 t: -38.50 Elapsed:   8.04 max: 595.27 dmax:   0.49 dmin:   0.00\n 771 t: -38.55 Elapsed:   8.05 max: 595.27 dmax:   0.49 dmin:   0.00\n 772 t: -38.60 Elapsed:   8.06 max: 595.27 dmax:   0.49 dmin:   0.00\n 773 t: -38.65 Elapsed:   8.06 max: 595.27 dmax:   0.49 dmin:   0.00\n 774 t: -38.70 Elapsed:   8.07 max: 595.27 dmax:   0.49 dmin:   0.00\n 775 t: -38.75 Elapsed:   8.08 max: 595.27 dmax:   0.49 dmin:   0.00\n 776 t: -38.80 Elapsed:   8.09 max: 595.27 dmax:   0.49 dmin:   0.00\n 777 t: -38.85 Elapsed:   8.10 max: 595.27 dmax:   0.49 dmin:   0.00\n 778 t: -38.90 Elapsed:   8.11 max: 595.27 dmax:   0.49 dmin:   0.00\n 779 t: -38.95 Elapsed:   8.12 max: 595.27 dmax:   0.49 dmin:   0.00\n 780 t: -39.00 Elapsed:   8.13 max: 595.27 dmax:   0.49 dmin:   0.00\n 781 t: -39.05 Elapsed:   8.13 max: 595.27 dmax:   0.49 dmin:   0.00\n 782 t: -39.10 Elapsed:   8.14 max: 595.27 dmax:   0.49 dmin:   0.00\n 783 t: -39.15 Elapsed:   8.15 max: 595.27 dmax:   0.49 dmin:   0.00\n 784 t: -39.20 Elapsed:   8.16 max: 595.27 dmax:   0.49 dmin:   0.00\n 785 t: -39.25 Elapsed:   8.17 max: 595.27 dmax:   0.49 dmin:   0.00\n 786 t: -39.30 Elapsed:   8.18 max: 595.27 dmax:   0.49 dmin:   0.00\n 787 t: -39.35 Elapsed:   8.19 max: 595.27 dmax:   0.49 dmin:   0.00\n 788 t: -39.40 Elapsed:   8.20 max: 595.27 dmax:   0.49 dmin:   0.00\n 789 t: -39.45 Elapsed:   8.20 max: 595.27 dmax:   0.49 dmin:   0.00\n 790 t: -39.50 Elapsed:   8.21 max: 595.27 dmax:   0.49 dmin:   0.00\n 791 t: -39.55 Elapsed:   8.22 max: 595.27 dmax:   0.49 dmin:   0.00\n 792 t: -39.60 Elapsed:   8.23 max: 595.27 dmax:   0.49 dmin:   0.00\n 793 t: -39.65 Elapsed:   8.24 max: 595.27 dmax:   0.49 dmin:   0.00\n 794 t: -39.70 Elapsed:   8.25 max: 595.27 dmax:   0.49 dmin:   0.00\n 795 t: -39.75 Elapsed:   8.26 max: 595.27 dmax:   0.49 dmin:   0.00\n 796 t: -39.80 Elapsed:   8.26 max: 595.27 dmax:   0.49 dmin:   0.00\n 797 t: -39.85 Elapsed:   8.27 max: 595.27 dmax:   0.49 dmin:   0.00\n 798 t: -39.90 Elapsed:   8.28 max: 595.27 dmax:   0.49 dmin:   0.00\n 799 t: -39.95 Elapsed:   8.29 max: 595.27 dmax:   0.49 dmin:   0.00\n 800 t: -40.00 Elapsed:   8.30 max: 595.27 dmax:   0.49 dmin:   0.00\n 801 t: -40.05 Elapsed:   8.31 max: 595.27 dmax:   0.49 dmin:   0.00\n 802 t: -40.10 Elapsed:   8.32 max: 595.27 dmax:   0.49 dmin:   0.00\n 803 t: -40.15 Elapsed:   8.33 max: 595.27 dmax:   0.49 dmin:   0.00\n 804 t: -40.20 Elapsed:   8.34 max: 595.27 dmax:   0.49 dmin:   0.00\n 805 t: -40.25 Elapsed:   8.34 max: 595.27 dmax:   0.49 dmin:   0.00\n 806 t: -40.30 Elapsed:   8.35 max: 595.27 dmax:   0.49 dmin:   0.00\n 807 t: -40.35 Elapsed:   8.36 max: 595.27 dmax:   0.49 dmin:   0.00\n 808 t: -40.40 Elapsed:   8.37 max: 595.27 dmax:   0.49 dmin:   0.00\n 809 t: -40.45 Elapsed:   8.38 max: 595.27 dmax:   0.49 dmin:   0.00\n 810 t: -40.50 Elapsed:   8.39 max: 595.27 dmax:   0.49 dmin:   0.00\n 811 t: -40.55 Elapsed:   8.40 max: 595.27 dmax:   0.49 dmin:   0.00\n 812 t: -40.60 Elapsed:   8.41 max: 595.27 dmax:   0.49 dmin:   0.00\n 813 t: -40.65 Elapsed:   8.41 max: 595.27 dmax:   0.49 dmin:   0.00\n 814 t: -40.70 Elapsed:   8.42 max: 595.27 dmax:   0.49 dmin:   0.00\n 815 t: -40.75 Elapsed:   8.43 max: 595.27 dmax:   0.49 dmin:   0.00\n 816 t: -40.80 Elapsed:   8.44 max: 595.27 dmax:   0.49 dmin:   0.00\n 817 t: -40.85 Elapsed:   8.45 max: 595.27 dmax:   0.49 dmin:   0.00\n 818 t: -40.90 Elapsed:   8.46 max: 595.27 dmax:   0.49 dmin:   0.00\n 819 t: -40.95 Elapsed:   8.47 max: 595.27 dmax:   0.49 dmin:   0.00\n 820 t: -41.00 Elapsed:   8.48 max: 595.27 dmax:   0.49 dmin:   0.00\n 821 t: -41.05 Elapsed:   8.48 max: 595.27 dmax:   0.49 dmin:   0.00\n 822 t: -41.10 Elapsed:   8.49 max: 595.27 dmax:   0.49 dmin:   0.00\n 823 t: -41.15 Elapsed:   8.50 max: 595.27 dmax:   0.49 dmin:   0.00\n 824 t: -41.20 Elapsed:   8.51 max: 595.27 dmax:   0.49 dmin:   0.00\n 825 t: -41.25 Elapsed:   8.52 max: 595.27 dmax:   0.49 dmin:   0.00\n 826 t: -41.30 Elapsed:   8.53 max: 595.27 dmax:   0.49 dmin:   0.00\n 827 t: -41.35 Elapsed:   8.54 max: 595.27 dmax:   0.49 dmin:   0.00\n 828 t: -41.40 Elapsed:   8.55 max: 595.27 dmax:   0.49 dmin:   0.00\n 829 t: -41.45 Elapsed:   8.56 max: 595.27 dmax:   0.49 dmin:   0.00\n 830 t: -41.50 Elapsed:   8.56 max: 595.27 dmax:   0.49 dmin:   0.00\n 831 t: -41.55 Elapsed:   8.57 max: 595.27 dmax:   0.49 dmin:   0.00\n 832 t: -41.60 Elapsed:   8.58 max: 595.27 dmax:   0.49 dmin:   0.00\n 833 t: -41.65 Elapsed:   8.59 max: 595.27 dmax:   0.49 dmin:   0.00\n 834 t: -41.70 Elapsed:   8.60 max: 595.27 dmax:   0.49 dmin:   0.00\n 835 t: -41.75 Elapsed:   8.61 max: 595.27 dmax:   0.49 dmin:   0.00\n 836 t: -41.80 Elapsed:   8.62 max: 595.27 dmax:   0.49 dmin:   0.00\n 837 t: -41.85 Elapsed:   8.63 max: 595.27 dmax:   0.49 dmin:   0.00\n 838 t: -41.90 Elapsed:   8.64 max: 595.27 dmax:   0.49 dmin:   0.00\n 839 t: -41.95 Elapsed:   8.64 max: 595.27 dmax:   0.49 dmin:   0.00\n 840 t: -42.00 Elapsed:   8.65 max: 595.27 dmax:   0.49 dmin:   0.00\n 841 t: -42.05 Elapsed:   8.66 max: 595.27 dmax:   0.49 dmin:   0.00\n 842 t: -42.10 Elapsed:   8.67 max: 595.27 dmax:   0.49 dmin:   0.00\n 843 t: -42.15 Elapsed:   8.68 max: 595.27 dmax:   0.49 dmin:   0.00\n 844 t: -42.20 Elapsed:   8.69 max: 595.27 dmax:   0.49 dmin:   0.00\n 845 t: -42.25 Elapsed:   8.70 max: 595.27 dmax:   0.49 dmin:   0.00\n 846 t: -42.30 Elapsed:   8.71 max: 595.27 dmax:   0.49 dmin:   0.00\n 847 t: -42.35 Elapsed:   8.72 max: 595.27 dmax:   0.49 dmin:   0.00\n 848 t: -42.40 Elapsed:   8.72 max: 595.27 dmax:   0.49 dmin:   0.00\n 849 t: -42.45 Elapsed:   8.73 max: 595.27 dmax:   0.49 dmin:   0.00\n 850 t: -42.50 Elapsed:   8.74 max: 595.27 dmax:   0.49 dmin:   0.00\n 851 t: -42.55 Elapsed:   8.75 max: 595.27 dmax:   0.49 dmin:   0.00\n 852 t: -42.60 Elapsed:   8.76 max: 595.27 dmax:   0.49 dmin:   0.00\n 853 t: -42.65 Elapsed:   8.77 max: 595.27 dmax:   0.49 dmin:   0.00\n 854 t: -42.70 Elapsed:   8.78 max: 595.27 dmax:   0.49 dmin:   0.00\n 855 t: -42.75 Elapsed:   8.79 max: 595.27 dmax:   0.49 dmin:   0.00\n 856 t: -42.80 Elapsed:   8.79 max: 595.27 dmax:   0.49 dmin:   0.00\n 857 t: -42.85 Elapsed:   8.80 max: 595.27 dmax:   0.49 dmin:   0.00\n 858 t: -42.90 Elapsed:   8.81 max: 595.27 dmax:   0.49 dmin:   0.00\n 859 t: -42.95 Elapsed:   8.82 max: 595.27 dmax:   0.49 dmin:   0.00\n 860 t: -43.00 Elapsed:   8.83 max: 595.27 dmax:   0.49 dmin:   0.00\n 861 t: -43.05 Elapsed:   8.84 max: 595.27 dmax:   0.49 dmin:   0.00\n 862 t: -43.10 Elapsed:   8.85 max: 595.27 dmax:   0.49 dmin:   0.00\n 863 t: -43.15 Elapsed:   8.86 max: 595.27 dmax:   0.49 dmin:   0.00\n 864 t: -43.20 Elapsed:   8.86 max: 595.27 dmax:   0.49 dmin:   0.00\n 865 t: -43.25 Elapsed:   8.87 max: 595.27 dmax:   0.49 dmin:   0.00\n 866 t: -43.30 Elapsed:   8.88 max: 595.27 dmax:   0.49 dmin:   0.00\n 867 t: -43.35 Elapsed:   8.89 max: 595.27 dmax:   0.49 dmin:   0.00\n 868 t: -43.40 Elapsed:   8.90 max: 595.27 dmax:   0.49 dmin:   0.00\n 869 t: -43.45 Elapsed:   8.91 max: 595.27 dmax:   0.49 dmin:   0.00\n 870 t: -43.50 Elapsed:   8.92 max: 595.27 dmax:   0.49 dmin:   0.00\n 871 t: -43.55 Elapsed:   8.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 872 t: -43.60 Elapsed:   8.93 max: 595.27 dmax:   0.49 dmin:   0.00\n 873 t: -43.65 Elapsed:   8.94 max: 595.27 dmax:   0.49 dmin:   0.00\n 874 t: -43.70 Elapsed:   8.95 max: 595.27 dmax:   0.49 dmin:   0.00\n 875 t: -43.75 Elapsed:   8.96 max: 595.27 dmax:   0.49 dmin:   0.00\n 876 t: -43.80 Elapsed:   8.97 max: 595.27 dmax:   0.49 dmin:   0.00\n 877 t: -43.85 Elapsed:   8.98 max: 595.27 dmax:   0.49 dmin:   0.00\n 878 t: -43.90 Elapsed:   8.99 max: 595.27 dmax:   0.49 dmin:   0.00\n 879 t: -43.95 Elapsed:   9.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 880 t: -44.00 Elapsed:   9.00 max: 595.27 dmax:   0.49 dmin:   0.00\n 881 t: -44.05 Elapsed:   9.01 max: 595.27 dmax:   0.49 dmin:   0.00\n 882 t: -44.10 Elapsed:   9.02 max: 595.27 dmax:   0.46 dmin:   0.00\n 883 t: -44.15 Elapsed:   9.03 max: 595.27 dmax:   0.43 dmin:   0.00\n 884 t: -44.20 Elapsed:   9.04 max: 595.27 dmax:   0.37 dmin:   0.00\n 885 t: -44.25 Elapsed:   9.05 max: 595.27 dmax:   0.33 dmin:   0.00\n 886 t: -44.30 Elapsed:   9.06 max: 595.27 dmax:   0.27 dmin:   0.00\n 887 t: -44.35 Elapsed:   9.06 max: 595.27 dmax:   0.23 dmin:   0.00\n 888 t: -44.40 Elapsed:   9.07 max: 595.27 dmax:   0.17 dmin:   0.00\n 889 t: -44.45 Elapsed:   9.08 max: 595.27 dmax:   0.14 dmin:   0.00\n 890 t: -44.50 Elapsed:   9.09 max: 595.27 dmax:   0.10 dmin:   0.00\n\nBellman equation solved!\nnodes: 10201   actions: 21\nJ*(hanging) = 90.6\nJ*(upright) = 0.0\nthis solve: S = 10,201 nodes, M = 21 actions, K = 890 sweeps\n  backups K*S*M = 190,656,690\n  successor table x_next (S, M, n) = 3.4 MB\n\nsame M and K on other meshes:\n  pendulum 201^2   S =       40,401   x_next =    0.01 GB   K*S*M = 755,094,690\n  4-D plant 51^4   S =    6,765,201   x_next =    4.55 GB   K*S*M = 126,441,606,690\n  4-D plant 101^4  S =  104,060,401   x_next =   69.93 GB   K*S*M = 1,944,888,894,690\n",
+ "numbers": {
+  "N": [
+   30.0
+  ],
+  "k": [
+   0.0
+  ],
+  "field": {
+   "shape": [
+    3,
+    4
+   ],
+   "norm": NaN
+  },
+  "i": [
+   2.0
+  ],
+  "j": [
+   2.0
+  ],
+  "v": [
+   2.0
+  ],
+  "dx": [
+   0.0
+  ],
+  "dy": [
+   -0.3
+  ],
+  "S": [
+   10201.0
+  ],
+  "M": [
+   21.0
+  ],
+  "UPRIGHT": [
+   -3.141592653589793,
+   0.0
+  ],
+  "INF": [
+   500.0
+  ],
+  "diagram.traj.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "diagram.traj.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 264.33487147943333
+  },
+  "diagram.traj.u": [],
+  "trajectory.t": {
+   "shape": [
+    10001
+   ],
+   "norm": 577.3935702794065
+  },
+  "trajectory.x": {
+   "shape": [
+    2,
+    10001
+   ],
+   "norm": 264.33487147943333
+  },
+  "trajectory.u": [],
+  "K": [
+   890.0
+  ],
+  "s": [
+   104060401.0
+  ],
+  "n": [
+   4.0
+  ]
+ },
+ "modules": [
+  "minilink",
+  "minilink.blocks",
+  "minilink.blocks.routing",
+  "minilink.blocks.sources",
+  "minilink.catalog",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.compiler",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.static",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.analysis",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.reporting",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.mechanical",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.pendulum",
+  "minilink.dynamics.catalog.pendulum.cartpole",
+  "minilink.dynamics.catalog.pendulum.double_pendulum",
+  "minilink.dynamics.catalog.pendulum.pendulum",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.show",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.input_coercion",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator",
+  "minilink.simulation.sim_reporting",
+  "minilink.simulation.simulator",
+  "minilink.simulation.solver_warnings",
+  "minilink.simulation.solvers",
+  "minilink.simulation.solvers.euler_fixed",
+  "minilink.simulation.solvers.rk4_fixed",
+  "minilink.simulation.solvers.scipy_ivp",
+  "minilink.simulation.solvers.solver",
+  "minilink.simulation.time_grid"
+ ]
+}

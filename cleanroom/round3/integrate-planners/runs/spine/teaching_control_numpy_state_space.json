@@ -1,0 +1,329 @@
+{
+ "case": "/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/teaching/control/numpy_state_space.ipynb",
+ "integrated": true,
+ "status": "ok",
+ "error": "",
+ "wall_s": 0.39,
+ "stdout": "Matrice A:\n[[ 0  1]\n [-4 -1]]\nMatrice B:\n[[0]\n [1]]\nMatrice C:\n[[1 0]]\nP\u00f4les en boucle ouverte (eig):\n[-0.5+1.93649167j -0.5-1.93649167j]\nLe syst\u00e8me est stable car la partie r\u00e9elle de tous les p\u00f4les est n\u00e9gative:\n[-0.5 -0.5]\nMatrice de contr\u00f4labilit\u00e9:\n[[ 0  1]\n [ 1 -1]]\nRang de Wc (rank): 2 -> Contr\u00f4lable\n\nMatrice d'observabilit\u00e9:\n[[1 0]\n [0 1]]\nRang de Wo (rank): 2 -> Observable\nP\u00f4les: [-0.5+1.93649167j -0.5-1.93649167j]\nZ\u00e9ros: []\nGain: 0.9999999999999996\nP\u00f4les de la tf : [-0.5+1.93649167j -0.5-1.93649167j]\nValeurs propres: [-0.5+1.93649167j -0.5-1.93649167j]\nP\u00f4les d\u00e9sir\u00e9s: [-3.  -3.5]\n\nGain de retour d'\u00e9tat K (place):\n[[6.5 5.5]]\n\nP\u00f4les r\u00e9els en boucle ferm\u00e9e (eig(A-BK)): [-3.5+0.j -3. +0.j]\nMatrice Q:\n[[1. 0.]\n [0. 1.]]\nMatrice R:\n[[0.1]]\n\nSolution de Riccati S :\n[[1.45242818 0.10990195]\n [0.10990195 0.26329105]]\n\nGain LQR K_lqr:\n[[1.09901951 2.63291054]]\n\nP\u00f4les LQR en boucle ferm\u00e9e (eig(A-BK)):\n[-1.81645527+1.34145807j -1.81645527-1.34145807j]\nCovariance Qn (processus):\n[[0.1 0. ]\n [0.  0.1]]\nCovariance Rn (mesure):\n[[0.1]]\n\nCovariance d'erreur Pe:\n[[ 0.05764775 -0.03338368]\n [-0.03338368  0.17796238]]\n\nGain de Kalman L:\n[[ 0.57647752]\n [-0.33383683]]\n\nP\u00f4les de l'estimateur (eig(A-LC)):\n[-0.78823876+1.90297671j -0.78823876-1.90297671j]\nSyst\u00e8me (python-control):\n<StateSpace>: sys[0]\nInputs (1): ['u[0]']\nOutputs (1): ['y[0]']\nStates (2): ['x[0]', 'x[1]']\n\nA = [[ 0.  1.]\n     [-4. -1.]]\n\nB = [[0.]\n     [1.]]\n\nC = [[1. 0.]]\n\nD = [[0.]]\n\nP\u00f4les (eig): [-0.5+1.93649167j -0.5-1.93649167j]\n\nMatrice de contr\u00f4labilit\u00e9 (ctrb):\n[[ 0.  1.]\n [ 1. -1.]]\nRang (rank): 2\n\nMatrice d'observabilit\u00e9 (obsv):\n[[1. 0.]\n [0. 1.]]\nRang (rank): 2\n\nGain K (place):\n[[6.5 5.5]]\n\nGain K (lqr):\n[[1.09901951 2.63291054]]\n\nGain L (kalman):\n[[ 0.57647752]\n [-0.33383683]]\nMatrice A:\n[[ 0.  1.]\n [-4. -1.]]\nMatrice B:\n[[0.]\n [1.]]\nMatrice C:\n[[1. 0.]]\nP\u00f4les (pzmap): [-0.5+1.93649167j -0.5-1.93649167j]\nZ\u00e9ros: []\nGain: 1.0\n\nMatrice de contr\u00f4labilit\u00e9:\n[[ 0.  1.]\n [ 1. -1.]]\nRang de Wc: 2 -> Contr\u00f4lable\n\nMatrice d'observabilit\u00e9:\n[[1. 0.]\n [0. 1.]]\nRang de Wo: 2 -> Observable\nSingleMass y[0] / u[0] num: 1.0 den: [1. 1. 4.]\nGain K (place_gain):\n[[6.5 5.5]]\n\nP\u00f4les en boucle ferm\u00e9e (eig(A-BK)):\n[-3. +0.j -3.5+0.j]\n\nGain du contr\u00f4leur (place):\n[[6.5 5.5]]\nGain LQR K:\n[[1.09901951 2.63291054]]\n\nP\u00f4les LQR en boucle ferm\u00e9e (eig(A-BK)):\n[-1.81645527+1.34145807j -1.81645527-1.34145807j]\nGain de Kalman L (kalman_gain):\n[[ 0.57647752]\n [-0.33383683]]\nKalman Filter (StateObserver), n=2\n  inputs: u (1), y (1)\n  outputs: x (2)\n  L = [[ 0.5765]\n       [-0.3338]]\n  poles of A \u2212 L C: -0.788+1.9j, -0.788-1.9j\n",
+ "numbers": {
+  "A": [
+   0.0,
+   1.0,
+   -4.0,
+   -1.0
+  ],
+  "B": [
+   0.0,
+   1.0
+  ],
+  "C": [
+   1.0,
+   0.0
+  ],
+  "D": [
+   0.0
+  ],
+  "n": [
+   2.0
+  ],
+  "poles_bo": [
+   "(-0.49999999999999994+1.9364916731037083j)",
+   "(-0.49999999999999994-1.9364916731037083j)"
+  ],
+  "Wc": [
+   0.0,
+   1.0,
+   1.0,
+   -1.0
+  ],
+  "rank_Wc": [
+   2.0
+  ],
+  "Wo": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "rank_Wo": [
+   2.0
+  ],
+  "zeros": [],
+  "poles": [
+   "(-0.49999999999999994+1.9364916731037083j)",
+   "(-0.49999999999999994-1.9364916731037083j)"
+  ],
+  "gain": [
+   1.0
+  ],
+  "poles_desires": [
+   -3.0,
+   -3.5
+  ],
+  "K": [
+   6.499999999999986,
+   5.499999999999996
+  ],
+  "A_cl": [
+   0.0,
+   1.0,
+   -10.499999999999986,
+   -6.499999999999996
+  ],
+  "poles_cl": [
+   "(-2.999999999999998+0j)",
+   "(-3.4999999999999973+0j)"
+  ],
+  "Q": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "R": [
+   0.1
+  ],
+  "S": [
+   1.4524281759539956,
+   0.10990195135927834,
+   0.10990195135927834,
+   0.26329105448917356
+  ],
+  "R_inv": [
+   10.0
+  ],
+  "K_lqr": [
+   1.0990195135927834,
+   2.6329105448917356
+  ],
+  "A_lqr": [
+   0.0,
+   1.0,
+   -5.099019513592784,
+   -3.6329105448917356
+  ],
+  "poles_lqr": [
+   "(-1.8164552724458678+1.3414580712032678j)",
+   "(-1.8164552724458678-1.3414580712032678j)"
+  ],
+  "Qn": [
+   0.1,
+   0.0,
+   0.0,
+   0.1
+  ],
+  "Rn": [
+   0.1
+  ],
+  "Pe": [
+   0.05764775210064267,
+   -0.03338368338871418,
+   -0.03338368338871418,
+   0.1779623819718672
+  ],
+  "Rn_inv": [
+   10.0
+  ],
+  "L_kalman": [
+   0.5764775210064267,
+   -0.3338368338871418
+  ],
+  "A_est": [
+   -0.5764775210064267,
+   1.0,
+   -3.666163166112858,
+   -1.0
+  ],
+  "poles_est": [
+   "(-0.7882387605032133+1.9029767059950167j)",
+   "(-0.7882387605032133-1.9029767059950167j)"
+  ],
+  "poles_sys": [
+   "(-0.49999999999999994+1.9364916731037083j)",
+   "(-0.49999999999999994-1.9364916731037083j)"
+  ],
+  "Wc_ct": [
+   0.0,
+   1.0,
+   1.0,
+   -1.0
+  ],
+  "Wo_ct": [
+   1.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  "K_place_ct": [
+   6.499999999999986,
+   5.499999999999996
+  ],
+  "K_lqr_ct": [
+   1.0990195135927834,
+   2.6329105448917356
+  ],
+  "S_lqr_ct": [
+   1.4524281759539956,
+   0.10990195135927834,
+   0.10990195135927834,
+   0.26329105448917356
+  ],
+  "E_lqr_ct": [
+   "(-1.8164552724458678+1.3414580712032678j)",
+   "(-1.8164552724458678-1.3414580712032678j)"
+  ],
+  "L_kalman_ct": [
+   0.5764775210064267,
+   -0.3338368338871418
+  ],
+  "Pe_kalman_ct": [
+   0.05764775210064267,
+   -0.03338368338871418,
+   -0.03338368338871418,
+   0.1779623819718672
+  ],
+  "E_kalman_ct": [
+   "(-0.7882387605032133+1.9029767059950167j)",
+   "(-0.7882387605032133-1.9029767059950167j)"
+  ],
+  "rank_c": [
+   2.0
+  ],
+  "rank_o": [
+   2.0
+  ],
+  "K_place": [
+   6.5,
+   5.5
+  ],
+  "A_place": [
+   0.0,
+   1.0,
+   -10.5,
+   -6.5
+  ],
+  "poles_place": [
+   "(-3+0j)",
+   "(-3.5+0j)"
+  ]
+ },
+ "todays_compile_used": [],
+ "modules": [
+  "integrated",
+  "integrated.activate",
+  "integrated.core",
+  "integrated.core.compile",
+  "integrated.core.diagram",
+  "integrated.core.discrete",
+  "integrated.core.linear",
+  "integrated.core.sampled",
+  "integrated.core.system",
+  "integrated.judge",
+  "integrated.simulation",
+  "integrated.simulation.realtime",
+  "minilink",
+  "minilink.analysis",
+  "minilink.analysis.derivatives",
+  "minilink.analysis.frequency",
+  "minilink.analysis.linear",
+  "minilink.analysis.linearization",
+  "minilink.analysis.modal",
+  "minilink.analysis.riccati",
+  "minilink.analysis.structural",
+  "minilink.blocks",
+  "minilink.blocks.sources",
+  "minilink.blocks.transfer_function",
+  "minilink.catalog",
+  "minilink.control",
+  "minilink.control.design",
+  "minilink.control.state",
+  "minilink.core",
+  "minilink.core.assembly",
+  "minilink.core.backends",
+  "minilink.core.closed_loop",
+  "minilink.core.compile",
+  "minilink.core.compile.evaluators",
+  "minilink.core.compile.evaluators.base",
+  "minilink.core.compile.evaluators.compiled",
+  "minilink.core.compile.evaluators.diagram",
+  "minilink.core.compile.evaluators.discrete",
+  "minilink.core.compile.evaluators.dynamic",
+  "minilink.core.compile.evaluators.jacobian",
+  "minilink.core.compile.evaluators.stepping",
+  "minilink.core.compile.plan",
+  "minilink.core.costs",
+  "minilink.core.diagram",
+  "minilink.core.discrete",
+  "minilink.core.discrete.sampled_diagram",
+  "minilink.core.discrete.sampled_system",
+  "minilink.core.discrete.step_diagram",
+  "minilink.core.discrete.step_system",
+  "minilink.core.distributions",
+  "minilink.core.exports",
+  "minilink.core.facades",
+  "minilink.core.facades.animation",
+  "minilink.core.facades.plotting",
+  "minilink.core.facades.simulation",
+  "minilink.core.fields",
+  "minilink.core.inspect",
+  "minilink.core.kinematics",
+  "minilink.core.operators",
+  "minilink.core.options",
+  "minilink.core.params",
+  "minilink.core.roles",
+  "minilink.core.sets",
+  "minilink.core.shaping",
+  "minilink.core.signals",
+  "minilink.core.system",
+  "minilink.core.topology",
+  "minilink.core.trajectory",
+  "minilink.core.wiring",
+  "minilink.dynamics",
+  "minilink.dynamics.abstraction",
+  "minilink.dynamics.abstraction.state_space",
+  "minilink.dynamics.catalog",
+  "minilink.dynamics.catalog.mass_spring_damper",
+  "minilink.dynamics.catalog.mass_spring_damper.linear",
+  "minilink.estimation",
+  "minilink.estimation.design",
+  "minilink.estimation.observer",
+  "minilink.graphical",
+  "minilink.graphical.animation",
+  "minilink.graphical.animation.primitives",
+  "minilink.graphical.catalog",
+  "minilink.graphical.catalog.shapes",
+  "minilink.graphical.common",
+  "minilink.graphical.common.animation_result",
+  "minilink.graphical.common.environment",
+  "minilink.graphical.common.labels",
+  "minilink.graphical.common.matplotlib_style",
+  "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.show",
+  "minilink.graphical.control",
+  "minilink.graphical.control.style",
+  "minilink.graphical.figure",
+  "minilink.graphical.figure_renderers",
+  "minilink.graphical.figure_renderers.matplotlib",
+  "minilink.graphical.phase_plane",
+  "minilink.graphical.phase_plane.phase_plane",
+  "minilink.planning",
+  "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.lqr",
+  "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.evaluation",
+  "minilink.planning.evaluator",
+  "minilink.planning.planner",
+  "minilink.planning.plotting",
+  "minilink.planning.policies",
+  "minilink.planning.problems",
+  "minilink.planning.results",
+  "minilink.planning.step_model",
+  "minilink.planning.step_problems",
+  "minilink.simulation",
+  "minilink.simulation.realtime",
+  "minilink.simulation.realtime.io",
+  "minilink.simulation.realtime.live_plot",
+  "minilink.simulation.realtime.pygame_input",
+  "minilink.simulation.realtime.simulator"
+ ]
+}

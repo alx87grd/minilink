@@ -19,6 +19,8 @@ import importlib.abc
 import importlib.util
 import sys
 
+import numpy as np
+
 # Today's module -> the integrated module that replaces it
 ALIASES = {
     "minilink.core.system": "integrated.core.system",
@@ -33,6 +35,8 @@ ALIASES = {
     "minilink.simulation.simulator": "integrated.simulation.simulator",
     "minilink.simulation.realtime.simulator": "integrated.simulation.realtime",
     "minilink.planning.evaluator": "integrated.judge",
+    # Stage C2: the planners, trajectory optimization and control
+    "minilink.planning.trajectory_optimization.mpc.viz": "integrated.planning.mpc_viz",
 }
 
 ###############################################################################
@@ -49,7 +53,11 @@ def install():
         raise RuntimeError(f"install() must run before minilink is imported; already loaded: {loaded}")
     sys.meta_path.insert(0, AliasFinder())
     for module, name, replacement in PATCHES:
-        setattr(importlib.import_module(module), name, replacement())
+        owner = importlib.import_module(module)
+        *path, name = name.split(".")
+        for part in path:
+            owner = getattr(owner, part)
+        setattr(owner, name, replacement())
 
 
 class AliasFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
@@ -206,7 +214,20 @@ def loop_algebra():
     return algebra_of
 
 
-# (borrowed module, function, the integrated replacement's factory)
+def edge_rollout_by_keywords():
+    """The search extender's edge: one fixed-time rollout on the one compile's keyword ``rollout``."""
+    from minilink.planning.search.edge import Edge
+
+    def rollout(self, evaluator, from_state, u, params=None):
+        inputs = np.tile(u, (self.n_steps, 1))
+        states, _, _ = evaluator.rollout(from_state, inputs, n_steps=self.n_steps, dt=self.dt, params=params)
+        times = np.arange(self.n_steps + 1) * self.dt
+        return Edge(states=np.asarray(states, dtype=float), inputs=inputs, times=times, cost=self.horizon)
+
+    return rollout
+
+
+# (borrowed module, function or Class.method, the integrated replacement's factory)
 PATCHES = [
     ("minilink.core.closed_loop", "on_the_loop_clock", plant_on_no_clock),
     ("minilink.core.closed_loop", "check_measurement", measurement_from_the_state),
@@ -217,4 +238,5 @@ PATCHES = [
     ("minilink.analysis.derivatives", "jacobian", jacobian_on_the_compile),
     ("minilink.analysis.linearization", "jacobian", jacobian_on_the_compile),
     ("minilink.analysis.linearization", "linearize", linearize_with_given_eps),
+    ("minilink.planning.search.extenders", "KinodynamicExtender.rollout", edge_rollout_by_keywords),
 ]
