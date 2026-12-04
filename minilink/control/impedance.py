@@ -89,7 +89,8 @@ class Impedance(System):
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
         n = self.dim
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
 
         e, de = tracking_errors(u, n, ref_dim)
 
@@ -172,7 +173,8 @@ class IntegralImpedance(DynamicSystem):
         xp = array_module(x)
 
         n = self.dim
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
         Ki = xp.asarray(params["Ki"])
@@ -193,7 +195,8 @@ class IntegralImpedance(DynamicSystem):
         xp = array_module(x)
 
         n = self.dim
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
         Ki = xp.asarray(params["Ki"])

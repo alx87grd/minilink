@@ -312,6 +312,32 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
         np.testing.assert_allclose(renamed.ctl(renamed.x0, u), plain.ctl(plain.x0, u))
         np.testing.assert_allclose(renamed.ctl(renamed.x0, u), [4.0])
 
+    def test_an_impedance_law_with_a_renamed_reference_computes_the_same_law(self):
+        from minilink import (
+            Impedance,
+            IntegralImpedance,
+            JointImpedance,
+            TaskImpedance,
+            TwoLinkManipulator,
+        )
+
+        arm = TwoLinkManipulator()
+        rng = np.random.default_rng(0)
+        for build in (
+            lambda: Impedance(10.0, 1.0),
+            lambda: IntegralImpedance(10.0, 1.0, 2.0),
+            lambda: JointImpedance(arm),
+            lambda: TaskImpedance(arm),
+        ):
+            plain = build()
+            renamed = build().rename_ports(r="q_ref")
+            self.assertEqual(list(renamed.inputs)[0], "q_ref")
+            u = rng.normal(size=plain.m)
+            x = rng.normal(size=plain.n)
+            np.testing.assert_allclose(renamed.ctl(x, u), plain.ctl(x, u))
+            if plain.n:
+                np.testing.assert_allclose(renamed.f(x, u), plain.f(x, u))
+
     def test_rename_ports_refuses_a_silent_mistake(self):
         with self.assertRaisesRegex(ValueError, "has no port 'z'"):
             Integrator().rename_ports(z="u")

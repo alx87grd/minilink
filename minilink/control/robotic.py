@@ -83,7 +83,8 @@ class JointImpedance(System):
         xp = array_module(u)
 
         n = self.dof
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
 
@@ -98,7 +99,8 @@ class JointImpedance(System):
         """τ = Kp e + Kd ė + g(q)."""
         params = self.params if params is None else params
         n = self.dof
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
         q = u[ref_dim : ref_dim + n]
         tau = self.ctl(x, u, t, params)
         return tau + gravity_feedforward(self.plant, self.gravity, q, params["model"])
@@ -194,7 +196,8 @@ class TaskImpedance(System):
         model = params["model"]
         task_dim = self.task_dim
         dof = self.dof
-        ref_dim = self.inputs["r"].dim
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
 
@@ -229,7 +232,9 @@ class TaskImpedance(System):
         """τ = J(q)ᵀ (Kp e_p + Kd e_v) + g(q)."""
         params = self.params if params is None else params
         tau = self.ctl(x, u, t, params)
-        q = u[self.inputs["r"].dim : self.inputs["r"].dim + self.dof]
+        # The reference is the first input port, under any name
+        ref_dim = next(iter(self.inputs.values())).dim
+        q = u[ref_dim : ref_dim + self.dof]
         return tau + gravity_feedforward(self.plant, self.gravity, q, params["model"])
 
     def tf(self, x, u, t=0, params=None):
