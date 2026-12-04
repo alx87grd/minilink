@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/control/test_drone_analysis.py", line 31, in <module>
+    import prototype  # noqa: E402
+    ^^^^^^^^^^^^^^^^
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/control/prototype/__init__.py", line 3, in <module>
+    from .analysis import (
+    ...<11 lines>...
+    )
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/control/prototype/analysis.py", line 9, in <module>
+    from .linearization import command_model, linearize, point_of
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/control/prototype/linearization.py", line 8, in <module>
+    from minilink.dynamics.abstraction.state_space import (
+    ...<3 lines>...
+    )
+ImportError: cannot import name 'OperatingPoint' from 'integrated.core.linear' (/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/linear.py)
+exit 1 (8 s)

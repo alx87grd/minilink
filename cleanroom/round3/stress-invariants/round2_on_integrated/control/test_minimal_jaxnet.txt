@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/control/test_minimal_jaxnet.py", line 40, in <module>
+    exec(src, namespace)
+    ~~~~^^^^^^^^^^^^^^^^
+  File "<string>", line 2, in <module>
+  File "cleanroom/round2/control/test_minimal_jaxnet.py", line 27, in <lambda>
+    DiagramSystem.compute_trajectory = lambda self, tf=None, *a, **k: compute_trajectory(self, 0.5, *a, **k)
+                                                                      ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/system.py", line 245, in compute_trajectory
+    traj = simulate(self, tf, u, port=port, t0=t0, n_samples=n_samples, dt=dt,
+                    solver=solver, x0=x0, backend=backend, verbose=verbose, record=record)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/simulation/simulator.py", line 79, in simulate
+    raise TypeError("port= is gone: pass the whole input u, the other ports at their nominal values")
+TypeError: port= is gone: pass the whole input u, the other ports at their nominal values
+exit 1 (36 s)

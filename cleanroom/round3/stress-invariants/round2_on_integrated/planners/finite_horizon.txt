@@ -1,0 +1,21 @@
+Cost-to-go at t = 0 and t = 0.9 s (three states): today finite, LQR finite, prototype solve(), extension
+  x [0.5 0. ]: t=0  today 0.463904  LQR 0.431238  proto solve() 0.580127  ext 0.463904 | t=0.9  today 0.463904  LQR 0.274917  ext 0.275000
+  x [0.  0.5]: t=0  today 0.455025  LQR 0.367645  proto solve() 0.603626  ext 0.455025 | t=0.9  today 0.455025  LQR 0.252341  ext 0.261796
+  x [-0.4  0.3]: t=0  today 0.260456  LQR 0.207544  proto solve() 0.318043  ext 0.260456 | t=0.9  today 0.260456  LQR 0.242797  ext 0.248350
+prototype solve(): 167 sweeps (to tol, the horizon ignored)
+stage tables: max |J_today - J_ext| on feasible nodes 0.000e+00; pi equal on 100.0000% of them
+stage-0 J: receding solve_steps(N) equals ext J_0: True
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/planners/finite_horizon.py", line 126, in <module>
+    u_today = today.controller.action(x, t=t)
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/system.py", line 288, in __getattr__
+    raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
+AttributeError: 'StagedLookupPolicy' object has no attribute 'action'
+exit 1 (4 s)

@@ -1,0 +1,627 @@
+{
+ "grad plant Acrobot": {
+  "pass": true,
+  "leaves": 10,
+  "worst_error_over_tolerance": 0.0001795239671991529,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant BicycleDynRate": {
+  "pass": true,
+  "leaves": 18,
+  "worst_error_over_tolerance": 9.596362567867082e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Boat2D": {
+  "pass": true,
+  "leaves": 14,
+  "worst_error_over_tolerance": 1.0472678529182328e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Boat2DWithCurrent": {
+  "pass": true,
+  "leaves": 16,
+  "worst_error_over_tolerance": 3.5178405842893785e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant BouncingSpheres": {
+  "pass": true,
+  "leaves": 27,
+  "worst_error_over_tolerance": 1.709486387695824e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant CartPole": {
+  "pass": true,
+  "leaves": 4,
+  "worst_error_over_tolerance": 7.011224384346198e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant ConstantSpeedHelicopterTunnel": {
+  "pass": true,
+  "leaves": 2,
+  "worst_error_over_tolerance": 7.096008169811526e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant DoubleIntegrator": {
+  "pass": true,
+  "leaves": 0,
+  "worst_error_over_tolerance": 0.0,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant DoublePendulum": {
+  "pass": true,
+  "leaves": 10,
+  "worst_error_over_tolerance": 3.5779581542467526e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant DrivetrainBicycle": {
+  "pass": true,
+  "leaves": 34,
+  "worst_error_over_tolerance": 0.00045488015719366966,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Drone2D": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 2.241890803913218e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Drone2DWithSideThruster": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 0.00012239299622888961,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant DynamicBicycle": {
+  "pass": true,
+  "leaves": 16,
+  "worst_error_over_tolerance": 6.447870977518015e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant FiveLinkManipulator": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 1.7013010912050405e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant FloatingSingleMass": {
+  "pass": true,
+  "leaves": 3,
+  "worst_error_over_tolerance": 2.471212178783933e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant FloatingThreeMass": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 5.6809985071517545e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant FloatingTwoMass": {
+  "pass": true,
+  "leaves": 6,
+  "worst_error_over_tolerance": 4.693013029893503e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant FormulaCar3D": {
+  "pass": true,
+  "leaves": 56,
+  "worst_error_over_tolerance": 0.06370032479288551,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant HolonomicMobileRobot": {
+  "pass": true,
+  "leaves": 0,
+  "worst_error_over_tolerance": 0.0,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant InvertedPendulum": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 3.909485496609871e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant KinematicBicycle": {
+  "pass": true,
+  "leaves": 2,
+  "worst_error_over_tolerance": 6.057819262718627e-07,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant LongitudinalSlipCar": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 9.394588243949724e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant LongitudinalTorqueCar": {
+  "pass": true,
+  "leaves": 11,
+  "worst_error_over_tolerance": 0.0094998394000175,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Lorenz": {
+  "pass": true,
+  "leaves": 3,
+  "worst_error_over_tolerance": 1.3661720269915561e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant MountainCar": {
+  "pass": true,
+  "leaves": 4,
+  "worst_error_over_tolerance": 4.062667762711408e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant NoisyCartPole": {
+  "pass": true,
+  "leaves": 4,
+  "worst_error_over_tolerance": 7.997760319797731e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant NoisyPendulum": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 1.4266014112603676e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant OffRoadCar3D": {
+  "pass": true,
+  "leaves": 56,
+  "worst_error_over_tolerance": 0.02783118262802892,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant OneLinkManipulator": {
+  "pass": true,
+  "leaves": 6,
+  "worst_error_over_tolerance": 6.7542454714994665e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Pendulum": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 1.4687075812961544e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Plane2D": {
+  "pass": true,
+  "leaves": 14,
+  "worst_error_over_tolerance": 1.9228120488687386e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Plane3D": {
+  "pass": true,
+  "leaves": 20,
+  "worst_error_over_tolerance": 6.63747130690405e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant QuarterCar": {
+  "pass": true,
+  "leaves": 22,
+  "worst_error_over_tolerance": 7.4286891269888875e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant Rocket": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 7.582621017584204e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant RotatingCartPole": {
+  "pass": true,
+  "leaves": 8,
+  "worst_error_over_tolerance": 1.7349936119256205e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant SingleMass": {
+  "pass": true,
+  "leaves": 3,
+  "worst_error_over_tolerance": 1.53117892402647e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant SpeedControlledDrone2D": {
+  "pass": true,
+  "leaves": 0,
+  "worst_error_over_tolerance": 0.0,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant SuspensionCar3D": {
+  "pass": true,
+  "leaves": 56,
+  "worst_error_over_tolerance": 0.017684485427204688,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant ThreeBody": {
+  "pass": true,
+  "leaves": 6,
+  "worst_error_over_tolerance": 2.5355306401716753e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant ThreeLinkManipulator": {
+  "pass": true,
+  "leaves": 20,
+  "worst_error_over_tolerance": 0.0002791034839987668,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant ThreeMass": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 1.5558170813274087e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant TripleIntegrator": {
+  "pass": true,
+  "leaves": 0,
+  "worst_error_over_tolerance": 0.0,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant TwoIndependentPendulums": {
+  "pass": true,
+  "leaves": 5,
+  "worst_error_over_tolerance": 7.128469522910427e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant TwoLinkManipulator": {
+  "pass": true,
+  "leaves": 11,
+  "worst_error_over_tolerance": 0.04301745627710227,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant TwoMass": {
+  "pass": true,
+  "leaves": 6,
+  "worst_error_over_tolerance": 1.1316014991108952e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant UR5Manipulator": {
+  "pass": true,
+  "leaves": 55,
+  "worst_error_over_tolerance": 0.0515637375262192,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant UdeSRacecar": {
+  "pass": true,
+  "leaves": 3,
+  "worst_error_over_tolerance": 7.284931733760692e-07,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant UdeSRacecarDyn": {
+  "pass": true,
+  "leaves": 34,
+  "worst_error_over_tolerance": 0.025000016823069238,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant UnderactuatedRotatingCartPole": {
+  "pass": true,
+  "leaves": 8,
+  "worst_error_over_tolerance": 1.055493426434006e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad plant VanDerPol": {
+  "pass": true,
+  "leaves": 1,
+  "worst_error_over_tolerance": 9.885161995890204e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad block Saturation": {
+  "pass": true,
+  "leaves": 2,
+  "worst_error_over_tolerance": 0.0,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad block Gain": {
+  "pass": true,
+  "leaves": 2,
+  "worst_error_over_tolerance": 1.0382921145519795e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad block Sine": {
+  "pass": true,
+  "leaves": 4,
+  "worst_error_over_tolerance": 1.4520398085236104e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad block TransferFunction": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 4.99431079550833e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad block MLP": {
+  "pass": true,
+  "leaves": 61,
+  "worst_error_over_tolerance": 2.3952072448642044e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad law PID": {
+  "pass": true,
+  "leaves": 4,
+  "worst_error_over_tolerance": 2.0562731935222647e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad law StateFeedback": {
+  "pass": true,
+  "leaves": 3,
+  "worst_error_over_tolerance": 1.2271021657540886e-07,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad loop PID @ Pendulum": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 2.4714146350037402e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad loop lqr @ CartPole": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 3.9724164551839204e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad loop lqg @ CartPole": {
+  "pass": true,
+  "leaves": 66,
+  "worst_error_over_tolerance": 6.690257259080988e-05,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad loop TF feedback": {
+  "pass": true,
+  "leaves": 9,
+  "worst_error_over_tolerance": 1.9696998432734467e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "grad series LTI >> LTI": {
+  "pass": true,
+  "leaves": 18,
+  "worst_error_over_tolerance": 7.411563112411007e-06,
+  "failures": [],
+  "n_failures": 0,
+  "read_from_self": [],
+  "n_read_from_self": 0
+ },
+ "rollout: jax.grad of w\u00b7x(2 s) for PID @ Pendulum against central differences": {
+  "pass": true,
+  "worst_error_over_tolerance": 4.995406108967224e-05,
+  "leaves": [
+   [
+    "plant/m",
+    0,
+    0.20529957683525604,
+    0.2052995768664356
+   ],
+   [
+    "plant/l",
+    0,
+    0.04721615049364726,
+    0.04721615044500637
+   ],
+   [
+    "plant/I",
+    0,
+    -0.1580834263416088,
+    -0.15808342627710026
+   ],
+   [
+    "plant/gravity",
+    0,
+    0.03704210022190265,
+    0.03704210022303209
+   ],
+   [
+    "plant/d",
+    0,
+    -0.3633983540268848,
+    -0.3633983540141105
+   ],
+   [
+    "controller/Kp",
+    0,
+    0.04094372529001165,
+    0.040943725285735866
+   ],
+   [
+    "controller/Ki",
+    0,
+    0.046649224277433496,
+    0.046649224266781524
+   ],
+   [
+    "controller/Kd",
+    0,
+    -0.2488200010176156,
+    -0.24882000100590052
+   ],
+   [
+    "controller/tau",
+    0,
+    0.8128696599329251,
+    0.8128696593834305
+   ]
+  ]
+ },
+ "totals": {
+  "pass": null,
+  "systems": 62,
+  "leaves": 832,
+  "failed_leaves": 0,
+  "read_from_self": 0
+ }
+}

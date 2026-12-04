@@ -1,0 +1,2 @@
+numpy build   6.16 s  solve    2.40 s  sweeps 1136  J(x0) 44.0075610171  sum J 2.992241e+06
+exit 0 (10 s)

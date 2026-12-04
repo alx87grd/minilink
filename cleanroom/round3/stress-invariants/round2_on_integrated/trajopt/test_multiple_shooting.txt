@@ -1,0 +1,9 @@
+cart-pole swing-up, multiple shooting, 40 knots, JAX, SLSQP maxiter 500
+      side              J  success iterations  wall [s]
+     today    19.55732818     True         50      9.04
+ prototype    19.55734444     True         74     12.51
+relative J difference: 8.313877469325882e-07
+open-loop replay x(T)     today: [-0.0231  8.9274  0.0393  0.9989]
+open-loop replay x(T) prototype: [-0.0227  8.9372  0.0406  1.0273]
+override: 36 physical lines (the class above), no other change to the prototype
+exit 0 (24 s)

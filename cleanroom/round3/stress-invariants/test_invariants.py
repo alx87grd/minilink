@@ -163,7 +163,7 @@ def objects_of_the_requirements():
         "block UnitDelay": UnitDelay(),
         "law PID": PID(Kp=5.0, Ki=1.0, Kd=1.0),
         "law StateFeedback": StateFeedback(np.array([[1.0, 2.0]])),
-        "law lqr(Pendulum)": plant.lqr(np.eye(2), np.eye(1)) if hasattr(plant, "lqr") else None,
+        "law lqr(Pendulum)": minilink.lqr(plant, np.eye(2), np.eye(1)),
         "diagram pid @ plant": PID(Kp=5.0) @ Pendulum(),
         "diagram a >> b": lti(2, 1, 1) >> lti(3, 1, 1),
         "diagram a + b": lti(2, 1, 1) + lti(3, 1, 1),
@@ -222,6 +222,23 @@ def every_object_a_system():
     except (TypeError, ValueError):
         closed["tick law @ continuous plant refused"] = True
     lib.record("1c the step algebra closed beside the continuous one", all(closed.values()), **closed)
+
+    # A flow diagram built by hand refuses a tick law: the two algebras meet only through a clock
+    from minilink import Integrator
+
+    diagram = DiagramSystem()
+    diagram.add_subsystem(Integrator(), "plant")
+    try:
+        diagram.add_subsystem(UnitDelay(), "delay")
+        refused = False
+        try:
+            x = np.ones(diagram.n)
+            rate = np.asarray(diagram.f(x, np.zeros(diagram.m), 0.0)).tolist()
+        except Exception as exc:  # noqa: BLE001
+            rate = f"{type(exc).__name__}: {exc}"[:120]
+    except (TypeError, ValueError):
+        refused, rate = True, "refused at add_subsystem"
+    lib.record("1d a hand-built flow diagram refuses a tick law", refused, f_of_the_mixed_diagram=rate)
 
 
 ###############################################################################

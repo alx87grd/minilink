@@ -1,0 +1,22 @@
+{
+ "Pendulum, jax: one f call [us]": {
+  "pass": null,
+  "params_none": 13.8,
+  "tree": 48.8
+ },
+ "Pendulum, numpy: one f call [us]": {
+  "pass": null,
+  "params_none": 14.4,
+  "tree": 13.9
+ },
+ "PID @ Pendulum, jax: one f call [us]": {
+  "pass": null,
+  "params_none": 14.0,
+  "tree": 92.6
+ },
+ "PID @ Pendulum, numpy: one f call [us]": {
+  "pass": null,
+  "params_none": 50.4,
+  "tree": 50.6
+ }
+}

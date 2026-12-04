@@ -1,0 +1,9 @@
+live tree: one dict at both paths: True
+compiled tree (deep copy): one dict at both paths: False
+edit at plant.spring.k = 2 on a deep copy: ẍ = -3.000 (both blocks at k = 2: −4)
+edit after a tree_map copy:             ẍ = -3.000 (the law kept k = 1: −3)
+jax.grad on the plain tree: at plant -1.000, at controller -1.000 (the total is −2)
+family over k by vmap of an edit at the plant: x(1) = [ 0.33918599 -0.16055654], exact [np.float64(0.5403023058681398), np.float64(-0.4161468365471424)]
+once/spread: jax.grad at plant -2.000, at controller -2.000 (aliases {('plant', 'spring'): ('controller', 'spring')})
+once/spread: edit at the plant: ẍ = -4.000 (−4)
+exit 0 (2 s)

@@ -1,0 +1,28 @@
+/home/user/cleanroom-wt/r3-stress-invariants/minilink/dynamics/catalog/vehicles/tires.py:308: RuntimeWarning: invalid value encountered in divide
+  phi = guarded_norm(xp.stack([Fx, Fy]), axis=0) / (mu * Fz)
+scipy        energy drift 7.88e-05  momentum 1.07e-01  test passes: False  wall 0.1 s
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/rules-sim/test_presets.py", line 42, in <module>
+    run(solver)
+    ~~~^^^^^^^^
+  File "cleanroom/round2/rules-sim/test_presets.py", line 25, in run
+    traj = car.compute_trajectory(tf=2.0, u=np.zeros(2), solver=solver, verbose=False)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/system.py", line 245, in compute_trajectory
+    traj = simulate(self, tf, u, port=port, t0=t0, n_samples=n_samples, dt=dt,
+                    solver=solver, x0=x0, backend=backend, verbose=verbose, record=record)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/simulation/simulator.py", line 82, in simulate
+    sim = Simulator(sys, tf, x0=x0, t0=t0, n_samples=n_samples, dt=dt, solver=solver, backend=backend,
+                    verbose=verbose)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/simulation/simulator.py", line 43, in __init__
+    self.solver = solver_of(sys, solver)
+                  ~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/simulation/simulator.py", line 167, in solver_of
+    raise ValueError(f"solver={solver!r}: pass one of {sorted(ADAPTIVE) + list(FIXED_STEP)}")
+ValueError: solver='scipy_stiff': pass one of ['scipy', 'rk4', 'euler']
+exit 1 (1 s)

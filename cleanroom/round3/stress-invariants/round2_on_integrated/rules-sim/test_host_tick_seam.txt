@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/rules-sim/test_host_tick_seam.py", line 34, in <module>
+    ev = loop.compile(backend="numpy")
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/diagram.py", line 118, in compile
+    return compile_system(self, backend=backend)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/compile.py", line 41, in compile_system
+    compiled = Compiled(sys, leaves, order, top_inputs, top_outputs, backend)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/integrated/integrated/core/compile.py", line 70, in __init__
+    raise NotImplementedError("multi-rate loops: one clock period per loop in the integrated spine")
+NotImplementedError: multi-rate loops: one clock period per loop in the integrated spine
+exit 1 (1 s)

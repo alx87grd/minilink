@@ -1,0 +1,71 @@
+{
+ "1a vmap of every plant's f over 16 states against a NumPy loop (relative)": {
+  "pass": true,
+  "worst": 5.535967413327619e-15,
+  "at": "OffRoadCar3D",
+  "errors": {}
+ },
+ "1b vmap of PID @ Pendulum's rollout (100 RK4 steps) over 8 starts and over 8 gains, against a loop": {
+  "pass": true,
+  "over_starts": 0.0,
+  "over_gains": 0.0
+ },
+ "2 a spring held by the law and the cart: edit, gradient, family, split": {
+  "pass": true,
+  "k paths in the compiled tree": [
+   "controller/spring/k"
+  ],
+  "edit at one path: x_ddot (due -4)": -4.0,
+  "edit at every path: x_ddot (due -4)": -4.0,
+  "grad at each path the tree names (each due -2)": [
+   -2.0
+  ],
+  "family x(1) gap to cos(sqrt(2k))": 3.885336496978198e-12,
+  "split tree refused": "ValueError"
+ },
+ "2b the part split by a JAX transform: refused, never read at one path silently": {
+  "pass": false,
+  "vmap over the cart's path only: x_ddot": [
+   -2.0,
+   -2.0,
+   -2.0
+  ],
+  "grad of a plain two-dict tree (law, cart)": [
+   -2.0,
+   0.0
+  ]
+ },
+ "3a compiled f: traces for 11 calls of mixed number types (1 is the floor)": {
+  "pass": false,
+  "total": 4,
+  "refused": [],
+  "per_call": {
+   "x list, u list, t 0.0": 1,
+   "x float64 array, t int 0": 0,
+   "x float32 array, t np.float64": 0,
+   "x int list [1, 0]": 0,
+   "t jnp.float64": 0,
+   "leaf edit Python float": 1,
+   "leaf edit int": 1,
+   "leaf edit np.float64": 0,
+   "leaf edit np.float32": 1,
+   "leaf edit jnp.float64": 0,
+   "snapshot again": 0
+  }
+ },
+ "3b compiled rollout: Pendulum.f traces over 9 runs of mixed number types (RK4: 4 traces a compile is the floor)": {
+  "pass": null,
+  "total": 16,
+  "per_run": {
+   "first run": 4,
+   "dt np.float64": 0,
+   "dt 0.02": 0,
+   "x0 list": 0,
+   "x0 float32": 0,
+   "tree as given": 0,
+   "Kp Python float": 4,
+   "Kp int": 4,
+   "Kp np.float64": 4
+  }
+ }
+}

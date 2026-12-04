@@ -1,0 +1,2 @@
+proto build   49.87 s  solve    6.68 s  sweeps 126  peak RSS  1.48 GB  J(1.2, 0) 2.595874670  feasible nodes 33721
+exit 0 (58 s)

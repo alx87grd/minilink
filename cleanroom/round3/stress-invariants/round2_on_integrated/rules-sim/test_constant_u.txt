@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/rules-sim/test_constant_u.py", line 41, in <module>
+    proto, t_proto = timed(Prototype, build(), tf, u)
+                     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "cleanroom/round2/rules-sim/test_constant_u.py", line 32, in timed
+    traj = make(sys, tf=tf, solver="scipy").solve(u=u)
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/simulation/prototype/simulator.py", line 102, in solve
+    p = ev.call_params() if params is None else params
+        ^^^^^^^^^^^^^^
+AttributeError: 'Compiled' object has no attribute 'call_params'
+exit 1 (1 s)

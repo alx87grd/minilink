@@ -1,0 +1,88 @@
+{
+ "5.1.1 swing-up feasible at the default maxiter [ruled out: today]": {
+  "pass": false,
+  "J": 12.197812205936113,
+  "iterations": 100,
+  "feasible": false,
+  "seconds": 4.41
+ },
+ "5.1.3 linearize(eps=) is central differences of eps [ruled out: today]": {
+  "pass": false,
+  "A_minus_fd(eps)": 0.00624945933286325,
+  "A_minus_exact": 0.0,
+  "seconds": 1.02
+ },
+ "5.1.5 the default run on JAX equals the run on NumPy [ruled out: today]": {
+  "pass": false,
+  "final_state_gap": 0.00053452771578133,
+  "samples": [
+   20001,
+   20001
+  ],
+  "seconds": 0.23
+ },
+ "5.1.7 lqr_trajectory on 41 knots within 0.05 of the converged gains [ruled out: today]": {
+  "pass": false,
+  "max_gain_gap_to_converged": 0.6908278167926216,
+  "K0": [
+   -1.0279064255418566,
+   1.0686595874063762
+  ],
+  "K0_ref": [
+   -1.2233506705842392,
+   1.1269680116409355
+  ],
+  "seconds": 1.66
+ },
+ "5.1.8 MPPI refuses control_cost= [ruled out: today]": {
+  "pass": false,
+  "control_cost_refused": false,
+  "seconds": 0.0
+ },
+ "5.1.10 the loop engine equals the table engine [kept: both]": {
+  "pass": true,
+  "table_vs_loop_gap": 0.0,
+  "cells": 225,
+  "seconds": 3.78
+ },
+ "5.1.11 minimal=True survives a 276-state model [ruled out: today; pick (b) not built]": {
+  "pass": false,
+  "crashed": "LinAlgError: SVD did not converge",
+  "seconds": 0.56
+ },
+ "core 3d discretize(loop, substeps=100) integrates the loop jointly [kept: both]": {
+  "pass": true,
+  "gap_after_1s": 0.0,
+  "seconds": 0.82
+ },
+ "sim 4 Simulator.last_debug kept [kept: both]": {
+  "pass": true,
+  "last_debug": "{'solver': 'scipy', 'mode': 'nominal', 'method': 'RK45', 'success': True, 'status': 0, 'message': 'The solver successful",
+  "seconds": 0.0
+ },
+ "sim 10 the live session's headless keywords [kept: both]": {
+  "pass": true,
+  "t_end": 0.9999999999999999,
+  "samples": 31,
+  "seconds": 5.32
+ },
+ "round 3: RRT on a problem whose U is not a box [kept: today's behaviour]": {
+  "pass": true,
+  "built": true,
+  "seconds": 0.01
+ },
+ "control 12 place() puts a repeated pole with one input [kept: both]": {
+  "pass": true,
+  "K": [
+   [
+    100.0,
+    20.0
+   ]
+  ],
+  "poles": [
+   -10.0,
+   -10.0
+  ],
+  "seconds": 0.13
+ }
+}

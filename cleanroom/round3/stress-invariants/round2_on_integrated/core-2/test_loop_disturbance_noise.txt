@@ -1,0 +1,5 @@
+1. today: blocks ['controller', 'disturbance_sum', 'error', 'noise_sum', 'plant'] inputs ['r', 'd', 'n']
+   d -> y is PS and n -> y is -T: worst relative error 1.9e-15
+2. prototype, PID: KeyError: 'y'
+2. prototype, lqr: KeyError: 'd'
+exit 0 (3 s)

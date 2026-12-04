@@ -1,0 +1,4 @@
+today's J (core evaluator, rollout_with_cost) : 5.485214380010874
+core B, cost on the caller's side            : 5.485214380010873   |diff| 1.78e-15, relative 3.24e-16
+signal passes for the cost alone: 2000 on 500 RK4 steps (one extra pass per stage beside f's own)
+exit 0 (3 s)

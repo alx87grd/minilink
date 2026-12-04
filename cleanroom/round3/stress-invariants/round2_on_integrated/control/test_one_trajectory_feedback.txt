@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/user/cleanroom-wt/r3-stress-invariants/cleanroom/round3/stress-invariants/activate_run.py", line 20, in <module>
+    runpy.run_path(script, run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "cleanroom/round2/control/test_one_trajectory_feedback.py", line 35, in <module>
+    u=np.repeat(np.atleast_1d(tv.params["u_bar"])[:, None], n_t, axis=1),
+                              ~~~~~~~~~^^^^^^^^^
+KeyError: 'u_bar'
+exit 1 (3 s)
