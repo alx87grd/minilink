@@ -19,7 +19,7 @@ public-name inventory in `test_public_names.py`).
 | [`scenarios/`](scenarios/) | Frozen scenario configs: double pendulum, showcase pendulum, cart-pole trajopt, the trajectory-optimization and MPC parity suites (`e4`, `f_mpc`) |
 | `simulation.py`, `f_evaluators.py`, `optimization.py`, `trajopt.py`, `dynamic_programming.py` | The measuring helpers the suites call, by what they measure |
 | `baseline.py`, `common.py`, `host_profiles.py` | The baseline files and their comparison, shared plumbing, the host speed context |
-| [`systems/`](systems/) | Synthetic fixture systems (pendulum twins, many spheres, dense networks) |
+| [`systems/`](systems/) | Synthetic fixture systems (pendulum twins, dense networks) |
 | [`baselines/*.json`](baselines/) | The committed goldens, one file per suite |
 | [`host_profiles/*.json`](host_profiles/) | Recorded timings per machine (context only, not a gate) |
 | [`public_names.py`](public_names.py) | Not part of the gate: the public-name inventory, every facade name and the files using it; `--untested` lists the names no test uses (held empty by `tests/unittest/test_public_names.py`) |

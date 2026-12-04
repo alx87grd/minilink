@@ -69,7 +69,9 @@
   },
   "tutorials/core/09_plots_and_animations.ipynb": {
     "requires": [
-      "graphviz"
+      "graphviz",
+      "plotly",
+      "meshcat"
     ]
   }
 }

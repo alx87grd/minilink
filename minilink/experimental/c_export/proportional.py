@@ -20,7 +20,7 @@ print("--- end C ---\n")
 evaluator = controller.compile(backend="jax")
 c_eval = load_exported_c(c_code, func_name, n_out=1)
 
-# r=0, y=1 → u = 4 (0 - 1) = -4
+# r = 0, y = 1 → u = Kp (r − y) = −Kp
 x = np.zeros(0, dtype=np.float32)
 u_in = np.array([0.0, 1.0], dtype=np.float32)
 u_py = np.asarray(evaluator.outputs(x, u_in, 0.0)["u"], dtype=np.float32).ravel()
