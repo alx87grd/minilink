@@ -127,8 +127,8 @@ class ProblemEvaluator:
 
     def program(self, wrt, bounds=None, *, params=None):
         """``min_z J(z)``, the leaves named by ``wrt`` (dotted paths) read from ``z``, the others at ``params``."""
-        # Lazy import: the optimization area is borrowed
-        from minilink.optimization.mathematical_program import MathematicalProgram
+        # Lazy import: the optimizer loads on the first program
+        from integrated.optimization.program import MathematicalProgram
 
         wrt = paths_of(wrt)
         base = self.defaults if params is None else params
@@ -144,17 +144,12 @@ class ProblemEvaluator:
                 start += size
             return tree
 
-        def J(z):
+        def J(z, p=None):
             return self(unpack(z))
 
-        grad_J = None
-        if self.backend == "jax":
-            import jax
-
-            grad_J = jax.grad(J)
         lower, upper = box_of(bounds, wrt, base)
-        return MathematicalProgram(n_z=z0.size, J=J, lower=lower, upper=upper, grad_J=grad_J,
-                                   backend=self.backend, metadata={"wrt": wrt, "rows": []}, z0=z0, unpack=unpack)
+        return MathematicalProgram(n_z=z0.size, J=J, lower=lower, upper=upper, backend=self.backend, z0=z0,
+                                   unpack=unpack)
 
     ###########################################################################
     # Internal machinery

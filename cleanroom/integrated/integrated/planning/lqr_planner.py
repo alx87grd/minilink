@@ -11,13 +11,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from minilink.control.design import (
-    care,
-    design_model,
-    lqr,
-    lqr_finite_horizon,
-    lqr_gain_schedule,
-)
+from integrated.control.feedback import lqr_finite_horizon
+from minilink.control.design import care, design_model, lqr, lqr_gain_schedule
 from minilink.core.fields import QuadraticField
 from minilink.planning.planner import Planner
 from minilink.planning.results import PlanningSolution

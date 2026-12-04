@@ -37,6 +37,18 @@ NAMES = {
         ("integrated.planning.path_integral", "MPPIPlanner"),
     ("minilink.planning.trajectory_optimization.planner", "TrajectoryOptimizationPlanner"):
         ("integrated.planning.trajopt", "TrajectoryOptimizationPlanner"),
+    ("minilink.optimization.optimizer", "Optimizer"): ("integrated.optimization.program", "Optimizer"),
+    ("minilink.optimization.mathematical_program", "MathematicalProgram"):
+        ("integrated.optimization.program", "MathematicalProgram"),
+    ("minilink.optimization.mathematical_program", "OptimizationResult"):
+        ("integrated.optimization.program", "OptimizationResult"),
+    ("minilink.control.siso", "PI"): ("integrated.control.laws", "PI"),
+    ("minilink.control.siso", "PD"): ("integrated.control.laws", "PD"),
+    ("minilink.control.siso", "PID"): ("integrated.control.laws", "PID"),
+    ("minilink.control.state", "TrajectoryFeedback"): ("integrated.control.feedback", "TrajectoryFeedback"),
+    ("minilink.control.state", "TimeVaryingFeedback"): ("integrated.control.feedback", "TrajectoryFeedback"),
+    ("minilink.control.design", "lqr_finite_horizon"): ("integrated.control.feedback", "lqr_finite_horizon"),
+    ("minilink.control.design", "lqr_trajectory"): ("integrated.control.feedback", "lqr_trajectory"),
 }
 
 # Today's module -> the integrated module that replaces it

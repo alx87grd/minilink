@@ -2,9 +2,9 @@
  "case": "/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/adapted/racecar_toward_mpc.ipynb",
  "integrated": true,
  "status": "failed",
- "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 61, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 134, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"racecar_toward_mpc.ipynb[cell 8]\", line 1, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/dynamics/catalog/vehicles/racecar.py\", line 63, in __init__\n    super().__init__()\n    ~~~~~~~~~~~~~~~~^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/dynamics/catalog/vehicles/steering.py\", line 46, in __init__\n    self.outputs[\"x\"].labels = list(self.state.labels)\n    ~~~~~~~~~~~~^^^^^\nKeyError: 'x'\n",
- "wall_s": 3.56,
- "stdout": "",
+ "error": "Traceback (most recent call last):\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 61, in main\n    run_notebook(path.resolve(), namespace)\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/round3/integrate-planners/run_case.py\", line 134, in run_notebook\n    exec(code, namespace)\n    ~~~~^^^^^^^^^^^^^^^^^\n  File \"racecar_toward_mpc.ipynb[cell 25]\", line 2, in <module>\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/core/facades/animation.py\", line 81, in animate\n    return Animator(self).animate_simulation(\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^\n        traj,\n        ^^^^^\n    ...<6 lines>...\n        overlays=overlays,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 110, in animate_simulation\n    frames = self.build_frames(\n        traj,\n    ...<3 lines>...\n        overlays=overlays,\n    )\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 245, in build_frames\n    self.resolve_frame(\n    ~~~~~~~~~~~~~~~~~~^\n        x,\n        ^^\n    ...<4 lines>...\n        overlays=overlays,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/graphical/animation/animator.py\", line 268, in resolve_frame\n    frames = ensure_world_frame(self.sys.tf(x, u, t))\n                                ~~~~~~~~~~~^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/minilink/core/wiring.py\", line 460, in tf\n    local_u = self.get_local_input(x, u, t, sys_id, params=params)\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/diagram.py\", line 70, in get_local_input\n    return self.compiled().input_of(sys_id, x, u, t, self.live(params))\n           ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/cleanroom-wt/r3-integrate-planners/cleanroom/integrated/integrated/core/compile.py\", line 112, in input_of\n    return self.leaf_input(self.by_name[path], values, x, u)\n                           ~~~~~~~~~~~~^^^^^^\nKeyError: 'controller'\n",
+ "wall_s": 22.56,
+ "stdout": "trajectory optimization: J = 0.0574, success False, 14 iterations, max |h| = 4.81e-05\n",
  "numbers": {
   "V_REF": [
    3.5
@@ -27,7 +27,50 @@
     2
    ],
    "norm": 23.782632969383542
-  }
+  },
+  "start": [
+   3.0,
+   1.0
+  ],
+  "heading": [
+   1.7012492022815227
+  ],
+  "x0": [
+   2.9008496916091415,
+   0.9869916816614255,
+   1.7012492022815227
+  ],
+  "pad": [
+   1.5
+  ],
+  "diagram.traj.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "diagram.traj.x": {
+   "shape": [
+    59,
+    1001
+   ],
+   "norm": 1116.3214181856847
+  },
+  "diagram.traj.u": [],
+  "result.t": {
+   "shape": [
+    1001
+   ],
+   "norm": 182.71111077326415
+  },
+  "result.x": {
+   "shape": [
+    59,
+    1001
+   ],
+   "norm": 1116.3214181856847
+  },
+  "result.u": []
  },
  "todays_compile_used": [],
  "modules": [
@@ -41,14 +84,18 @@
   "integrated.core.sampled",
   "integrated.core.system",
   "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
   "integrated.planning",
   "integrated.planning.lqr_planner",
   "integrated.planning.mpc_viz",
   "integrated.planning.path_integral",
   "integrated.planning.rrt",
+  "integrated.planning.trajopt",
   "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
+  "integrated.simulation.simulator",
   "minilink",
   "minilink.analysis",
   "minilink.analysis.derivatives",
@@ -133,8 +180,18 @@
   "minilink.estimation.observer",
   "minilink.graphical",
   "minilink.graphical.animation",
+  "minilink.graphical.animation.animator",
+  "minilink.graphical.animation.camera",
   "minilink.graphical.animation.drawables",
   "minilink.graphical.animation.primitives",
+  "minilink.graphical.animation.renderers",
+  "minilink.graphical.animation.renderers.matplotlib_frames",
+  "minilink.graphical.animation.renderers.matplotlib_renderer",
+  "minilink.graphical.animation.renderers.meshcat_renderer",
+  "minilink.graphical.animation.renderers.plotly_renderer",
+  "minilink.graphical.animation.renderers.pygame_renderer",
+  "minilink.graphical.animation.renderers.renderer",
+  "minilink.graphical.animation.renderers.timing",
   "minilink.graphical.animation.visualization",
   "minilink.graphical.catalog",
   "minilink.graphical.catalog.racecar_skin",
@@ -146,15 +203,23 @@
   "minilink.graphical.common.labels",
   "minilink.graphical.common.matplotlib_style",
   "minilink.graphical.common.plot_result",
+  "minilink.graphical.common.plotly_style",
   "minilink.graphical.common.show",
   "minilink.graphical.control",
   "minilink.graphical.control.style",
+  "minilink.graphical.diagrams",
+  "minilink.graphical.diagrams.dot",
+  "minilink.graphical.diagrams.export",
+  "minilink.graphical.diagrams.topology",
   "minilink.graphical.figure",
   "minilink.graphical.figure_renderers",
   "minilink.graphical.figure_renderers.matplotlib",
   "minilink.graphical.meshes",
   "minilink.graphical.phase_plane",
   "minilink.graphical.phase_plane.phase_plane",
+  "minilink.graphical.signals",
+  "minilink.graphical.signals.signal_colors",
+  "minilink.graphical.signals.time_signals",
   "minilink.optimization",
   "minilink.optimization.evaluators",
   "minilink.optimization.evaluators.compiler",
@@ -189,6 +254,7 @@
   "minilink.planning.spatial",
   "minilink.planning.spatial.collision",
   "minilink.planning.spatial.grid",
+  "minilink.planning.spatial.overlays",
   "minilink.planning.spatial.plotting",
   "minilink.planning.spatial.scene",
   "minilink.planning.spatial.state_fields",

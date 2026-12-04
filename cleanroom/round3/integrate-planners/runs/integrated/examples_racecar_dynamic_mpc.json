@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 50.92,
+ "wall_s": 78.41,
  "stdout": "",
  "numbers": {
   "V_TARGET": [
@@ -60,7 +60,7 @@
     153,
     4001
    ],
-   "norm": 21924.039528953832
+   "norm": 20859.454954623347
   },
   "closed_loop.traj.u": [],
   "traj.t": {
@@ -74,7 +74,7 @@
     153,
     4001
    ],
-   "norm": 21924.039528953832
+   "norm": 20859.454954623347
   },
   "traj.u": [],
   "traj_plant.t": {
@@ -88,14 +88,14 @@
     9,
     4001
    ],
-   "norm": 5332.968996324043
+   "norm": 5118.94406818281
   },
   "traj_plant.u": {
    "shape": [
     2,
     4001
    ],
-   "norm": 2293.2653795262713
+   "norm": 2093.2979635122874
   }
  },
  "todays_compile_used": [],
@@ -110,8 +110,15 @@
   "integrated.core.sampled",
   "integrated.core.system",
   "integrated.judge",
+  "integrated.optimization",
+  "integrated.optimization.program",
   "integrated.planning",
+  "integrated.planning.lqr_planner",
   "integrated.planning.mpc_viz",
+  "integrated.planning.path_integral",
+  "integrated.planning.rrt",
+  "integrated.planning.trajopt",
+  "integrated.planning.value_iteration",
   "integrated.simulation",
   "integrated.simulation.realtime",
   "integrated.simulation.simulator",
@@ -241,17 +248,20 @@
   "minilink.optimization",
   "minilink.optimization.evaluators",
   "minilink.optimization.evaluators.compiler",
-  "minilink.optimization.evaluators.jax_evaluator",
   "minilink.optimization.evaluators.program_evaluator",
   "minilink.optimization.mathematical_program",
   "minilink.optimization.optimizer",
   "minilink.optimization.optimizers",
   "minilink.optimization.optimizers.optimizer_backend",
-  "minilink.optimization.optimizers.scipy_minimize",
   "minilink.planning",
   "minilink.planning.dynamic_programming",
+  "minilink.planning.dynamic_programming.discretizer",
+  "minilink.planning.dynamic_programming.dp",
+  "minilink.planning.dynamic_programming.lookup_policy",
   "minilink.planning.dynamic_programming.lqr",
   "minilink.planning.dynamic_programming.plotting",
+  "minilink.planning.dynamic_programming.progress",
+  "minilink.planning.environment",
   "minilink.planning.evaluation",
   "minilink.planning.evaluator",
   "minilink.planning.initial_guess",
@@ -263,6 +273,9 @@
   "minilink.planning.search",
   "minilink.planning.search.edge",
   "minilink.planning.search.extenders",
+  "minilink.planning.search.metric",
+  "minilink.planning.search.rrt",
+  "minilink.planning.search.tree",
   "minilink.planning.spatial",
   "minilink.planning.spatial.collision",
   "minilink.planning.spatial.overlays",
@@ -272,11 +285,10 @@
   "minilink.planning.step_model",
   "minilink.planning.step_problems",
   "minilink.planning.trajectory_optimization",
-  "minilink.planning.trajectory_optimization.compiled",
-  "minilink.planning.trajectory_optimization.direct_collocation",
   "minilink.planning.trajectory_optimization.mpc",
   "minilink.planning.trajectory_optimization.mpc.predictive",
   "minilink.planning.trajectory_optimization.mpc.viz",
+  "minilink.planning.trajectory_optimization.path_integral",
   "minilink.planning.trajectory_optimization.planner",
   "minilink.planning.trajectory_optimization.transcription",
   "minilink.simulation",

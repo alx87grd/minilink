@@ -38,7 +38,9 @@ def compile_system(sys, backend="numpy"):
     leaves, top_inputs, top_outputs = plan_of(sys)
     order = ordered(leaves)
     check_feedthrough(leaves)
-    return Compiled(sys, leaves, order, top_inputs, top_outputs, backend)
+    compiled = Compiled(sys, leaves, order, top_inputs, top_outputs, backend)
+    compiled.boxes = boxes_of(sys)
+    return compiled
 
 
 class Compiled:
@@ -106,9 +108,11 @@ class Compiled:
         return self.named(name, values, x, u)
 
     def input_of(self, path, x, u=None, t=0.0, params=None):
-        """The stacked input of the block at ``path``."""
+        """The stacked input of the block at ``path``, a leaf or a nested box."""
         x, u, t, P = self.boundary(x, u, t, params)
         values = self.evaluate(x, u, t, P)
+        if path in self.boxes:
+            return self.box_input(path, values, x, u)
         return self.leaf_input(self.by_name[path], values, x, u)
 
     def outputs(self, x, u=None, t=0.0, params=None):
@@ -324,9 +328,28 @@ class Compiled:
             return u[self.input_slices[ref]]
         return ref
 
+    def box_input(self, path, values, x, u):
+        """A nested box's boundary inputs, stacked in port order: what its inner wires read from outside."""
+        xp = array_module(x, u)
+        body, inner, _ = self.boxes[path]
+        parts = []
+        for port_id, port in body.inputs.items():
+            value = self.read(inner(port_id), values, x, u)
+            parts.append(xp.reshape(xp.asarray(port.nominal_value if value is None else value), (-1,)))
+        return xp.concatenate(parts) if parts else xp.zeros(0)
+
     def named(self, name, values, x, u):
         path, _, port = name.rpartition(":")
         leaf = self.by_name.get(path)
+        if leaf is None and path in self.boxes:
+            body, _, states = self.boxes[path]
+            if port == "x":
+                return x[states]
+            if port in body.outputs:
+                return self.read(output_source(body, tuple(path.split("/")), port, states.start,
+                                               self.boxes[path][1]), values, x, u)
+            whole = self.box_input(path, values, x, u)
+            return whole if port == "u" else whole[body.get_input_port_slice(port)]
         if leaf is None:
             raise KeyError(f"{name!r}: no block {path!r}; the blocks are {list(self.by_name)}")
         if port in leaf.sys.outputs:
@@ -497,6 +520,28 @@ def walk(box, prefix, offset, clock, outer, leaves):
         leaf.x = slice(start, start + body.n)
         leaf.sources = {port: input_source(box, prefix, sys_id, port, offset, outer) for port in body.inputs}
         leaves.append(leaf)
+
+
+def boxes_of(sys):
+    """Every nested box under ``sys`` by path: ``(box, the source of each boundary input, its state slice)``."""
+    boxes = {}
+    if not is_box(sys) and not (is_clocked(sys) and is_box(sys.source)):
+        return boxes
+    top = sys.source if is_clocked(sys) else sys
+
+    def visit(box, prefix, offset, outer):
+        for sys_id, sub in box.subsystems.items():
+            body = sub.source if is_clocked(sub) else sub
+            if not is_box(body):
+                continue
+            keys = prefix + (sys_id,)
+            start = offset + box.state_index[sys_id][0]
+            inner = boundary_of(box, prefix, sys_id, offset, outer)
+            boxes["/".join(keys)] = (body, inner, slice(start, start + body.n))
+            visit(body, keys, start, inner)
+
+    visit(top, (), 0, lambda port: ("u", port))
+    return boxes
 
 
 def boundary_of(box, prefix, sys_id, offset, outer):
