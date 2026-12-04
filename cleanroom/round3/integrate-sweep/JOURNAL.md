@@ -40,6 +40,15 @@ Started from e8b5b3b71 (stage C2's last commit).
   shows its source's drawing and camera hints; tick_run's time in seconds on a clock (05:20). RK4
   substeps as one fori_loop under JAX (04:46): femnet_tow and trawl after it.
 - Session 2 (05:23): resumed from the WIP commit 68012b9ea.
+- femnet_tow: the sampled flow step (sampled.py flow_step) unrolled 100 RK4 substeps in the JAX
+  trace (py-spy: tracing Net.f inside flow_step); looped with fori_loop: 30.7 s against 13.2 s.
+- Today's friction_estimation.ipynb rerun: ok, 31.6 s.
+- Supervisor simulate (py-spy, 600 s window, runs/... sup_spy): 73 % of the window is animate ->
+  instant_of -> input_of -> the MPC's SLSQP solve (two solves a frame: tf and geometry each ask
+  the local inputs). C2's finding 1, on the drawing side.
+- Live view (measure_live_view.py, two runs a side, one other job running): pygame cart-pole
+  0.81-1.01 ms today, 1.51-1.55 ms integrated; Meshcat racecar 2.28-3.03 ms today, 0.68-0.93 ms
+  integrated, 98 against 11 commands and 20.03 against 2.13 kB a frame.
 
 ## Next
 
