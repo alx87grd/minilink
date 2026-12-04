@@ -9,7 +9,7 @@
 - pairs/NN_name/A.py, B.py written; the key in sealed/key.json, not opened.
 
 ## Next
-- Score every pair (scores.md), commit and push the scores, then open sealed/key.json and reveal.
+- Scores committed in scores.json (before the key was opened). Next: reveal.py joins the key and the scores; then read the round reports on readability and write the report.
 
 ## Decisions taken during the run
 - The integrated prototype has no catalog plant and no mechanical page (both borrowed from today).
