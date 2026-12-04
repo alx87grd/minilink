@@ -245,6 +245,6 @@ Three objects hold it together: the model (`System`), the task (`PlanningProblem
 - [Showcase notebook](https://github.com/alx87grd/minilink/blob/main/tutorials/showcase_minilink.ipynb): this page with its plots and animations.
 - [Tutorials](https://github.com/alx87grd/minilink/tree/main/tutorials): `basics/`, `core/`, `advanced/`.
 - [Teaching notebooks](https://github.com/alx87grd/teaching): control, dynamic programming, LQR, MPC, reinforcement learning.
-- [Pitch deck](https://alx87grd.github.io/minilink/presentation.html) · [API reference](https://alx87grd.github.io/minilink/) · [Pipelines](https://github.com/alx87grd/minilink/blob/main/docs/pipelines.md)
+- [API reference](https://alx87grd.github.io/minilink/) · [Pipelines](https://github.com/alx87grd/minilink/blob/main/docs/pipelines.md)
 
 Minilink is the successor of [pyro](https://github.com/SherbyRobotics/pyro).
