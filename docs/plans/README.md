@@ -18,9 +18,9 @@ doc it shapes) in the same change; the commit message carries its why. It then l
 QUESTIONS.md.
 
 Pyro parity rows stay in [pyro-port-remaining.md](pyro-port-remaining.md)
-(v0.5; the missing pieces, the name map and the examples). Landed contracts move into
+(the missing pieces, the name map and the examples). Landed contracts move into
 [DESIGN.md](../dev/DESIGN.md) and the plan doc is deleted; one-line ideas go
-to a Later bullet in [TODO.md](TODO.md) first — open a plan doc only when the
+to a bullet of [TODO.md](TODO.md) §6, "Ideas", first — open a plan doc only when the
 design needs a writeup.
 
 Step ids (`A3`, `P4`, `S60`, …) are global and assigned in [TODO.md](TODO.md) only. A plan doc numbers

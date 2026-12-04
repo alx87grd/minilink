@@ -36,25 +36,24 @@ lands in one release, with its CHANGELOG entry.
 
 ## 2. The vision, by chapter
 
-The toolbox chapters on the spine, each with what it holds and the features planned. *Next*
-is planned for v0.5; *Later* is optional, any release after v0.4, each picked when it has a
-user. *Now* is one
-phrase; the steps are TODO's.
+The toolbox chapters on the spine, each with what it holds and the features planned. A planned
+feature carries no release: each lands after v0.4, when the maintainer picks it, and its step
+is TODO's. *Now* is one phrase.
 
-| Chapter | Now | Next | Later |
-| --- | --- | --- | --- |
-| **Modelling and the catalog** | `System`, diagrams, the mechanical family, about fifty plants on both backends, the car ladder to the 3-D car | the catalog trimmed to the supported plants; the classic first plants (DC motor, tank, ball and beam, quadrotor); one mechanism description (DH or URDF) feeding the dynamics, the kinematics and the drawing | external engines as leaves (MJX; jaxnet's finite-element net is one, outside) |
-| **Simulation and the sampled loop** | the continuous simulator, the step model, the sampled loop with `%` | the realtime runner on the pure blocks: game mode and hardware in the loop | recorded human demonstrations (the behavior-cloning pipeline) |
-| **Analysis and classical control** | linearize, Bode, root locus, margins, sensitivities, PID family, lead | traceable linear analysis (gradients of margins and poles in the parameters) | Nichols, overlays |
-| **State-space control and estimation** | LQR (infinite, finite, along a trajectory), placement, observers, Kalman, LQG by role | LQG as a planner; the EKF, the time-varying and discrete Kalman filters; the estimation problem | online parameter estimators (recursive least squares, gradient laws); H∞ synthesis |
-| **Nonlinear and robot control** | computed torque, sliding mode, task and joint impedance, kinematic laws with a null space, path-tracking laws | the plan's acceleration fed forward (the textbook tracking law); the path-tracking laws closing on every car | adaptive control as a library law |
-| **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; the terminal set honoured (reachable sets) | stochastic and minimax problems on the grid, belief states |
-| **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration | iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
-| **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`) | tree search (A*, rollout, MCTS); the CBF safety filter |
-| **Reinforcement learning and imitation** | tabular (Q-learning, SARSA, Monte Carlo), REINFORCE, actor-critic, PPO, SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling | behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
-| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) | — |
-| **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints | convergence as stability |
-| **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide | — |
+| Chapter | Now | Planned |
+| --- | --- | --- |
+| **Modelling and the catalog** | `System`, diagrams, the mechanical family, about fifty plants on both backends, the car ladder to the 3-D car | the catalog trimmed to the supported plants; the classic first plants (DC motor, tank, ball and beam, quadrotor); one mechanism description (DH or URDF) feeding the dynamics, the kinematics and the drawing; external engines as leaves (MJX; jaxnet's finite-element net is one, outside) |
+| **Simulation and the sampled loop** | the continuous simulator, the step model, the sampled loop with `%` | the realtime runner on the pure blocks: game mode and hardware in the loop; recorded human demonstrations (the behavior-cloning pipeline) |
+| **Analysis and classical control** | linearize, Bode, root locus, margins, sensitivities, PID family, lead | traceable linear analysis (gradients of margins and poles in the parameters); Nichols, overlays |
+| **State-space control and estimation** | LQR (infinite, finite, along a trajectory), placement, observers, Kalman, LQG by role | LQG as a planner; the EKF, the time-varying and discrete Kalman filters; the estimation problem; online parameter estimators (recursive least squares, gradient laws); H∞ synthesis |
+| **Nonlinear and robot control** | computed torque, sliding mode, task and joint impedance, kinematic laws with a null space, path-tracking laws | the plan's acceleration fed forward (the textbook tracking law); the path-tracking laws closing on every car; adaptive control as a library law |
+| **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; the terminal set honoured (reachable sets); stochastic and minimax problems on the grid, belief states |
+| **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration; iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
+| **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`); tree search (A*, rollout, MCTS); the CBF safety filter |
+| **Reinforcement learning and imitation** | tabular (Q-learning, SARSA, Monte Carlo), REINFORCE, actor-critic, PPO, SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling; behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
+| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) |
+| **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints; convergence as stability |
+| **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide |
 
 ## 3. Releases
 
@@ -64,10 +63,10 @@ phrase; the steps are TODO's.
 | **v0.2** | Classical control: frequency analysis, PID, the sampled loop | shipped, `0.2.0` | — |
 | **v0.3** | The complete core: one architecture from the plant to the evaluation and the optimizer, stochastic problems and the sampled loop | shipped, `0.3.0` | — |
 | **v0.4** | **The clean surface**: one vocabulary and one shape per kind of object; the consolidation, measured in lines removed ([consolidation.md](../plans/consolidation.md) §1); the demos and tests on the settled names. Breaking names land here, once | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.4.0` tagged | TODO §1, §2 |
-| **v0.5** | **Features on the core**, each reading the core and never changing it: the library side of the pyro parity, identification, LQG as a planner, workspace geometry, the RL follow-ups, native solvers, the serial chain | each row landed or dropped | TODO §4 |
+| **After v0.4** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
 | **v0.9** | **Freeze candidate**: every question that could still break a public name decided; the trust contract (deprecation policy, pinned export list, CHANGELOG, pinned installs); the docs site renders the tutorials | the maintainer judges the API mature | TODO §5 |
 | **v1.0** | **A stable API**: frozen under the deprecation policy, each tool checked against textbook worked examples, green on Windows, macOS and Linux | the maintainer judges it stable | TODO §5 |
-| **1.x** | Additive features from the *Later* column of §2 | — | TODO §5, §6 |
+| **1.x** | Additive features, from §2 | — | TODO §4, §6 |
 
 ## 4. Maturity
 

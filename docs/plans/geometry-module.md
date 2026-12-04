@@ -2,7 +2,7 @@
 
 **What it is:** the design of the workspace geometry that is not yet in `core/geometry/`: the track, the scene, the probes and `mount`, the spatial fields, the grid, a catalog of courses; `planning.spatial` retires. Design agreed 2026-09-21.  
 **Lane:** core (`minilink.core.geometry`), then a teaching catalog of courses.  
-**Where it sits:** v0.5, step A3 of [TODO.md](TODO.md) §4, a feature on the core.
+**Where it sits:** step A3 of [TODO.md](TODO.md) §4, a feature on the core.
 
 **What exists.** The shapes (`core/geometry/shapes.py`: `Shape`, `Sphere`, `Box`, `Union`, `Inflated`) and the paths (`core/geometry/paths.py`: `ReferencePath`, `PolylinePath`, `from_waypoints`, `circuit_waypoints`, `is_closed`), the path-tracking laws reading a path, and the `Field` the spatial fields subclass (DESIGN §4).
 

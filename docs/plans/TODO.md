@@ -19,9 +19,9 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 | [§1](#1-v04--the-clean-surface) | v0.4 — the clean surface: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, the root exports |
 | [§2](#2-v04--the-clean-up-lane) | v0.4 — the clean-up lane |
 | [§3](#3-standing-work--textbook-code-minimal-demos-consolidation-the-plotting-lane) | Standing work |
-| [§4](#4-v05--features-on-the-core) | v0.5 — features on the core |
+| [§4](#4-features-on-the-core) | Features on the core, after v0.4, in the order the maintainer picks |
 | [§5](#5-v09-freeze-candidate-and-v10) | v0.9 freeze candidate and v1.0 |
-| [§6](#6-later-ideas) | Later ideas |
+| [§6](#6-ideas) | Ideas: one line each, no row yet |
 
 ---
 
@@ -53,7 +53,7 @@ mechanical names (S32, §2). What is left:
    the new names, the PR from `dev` to `main`, `0.4.0`.
 7. **The faces and the MPC protocol** (§1.8, plans as policies, change 3; ruled): additive (no
    name breaks, the open-loop loops byte-identical), so it lands before the tag if it is ready,
-   else in a 0.4.x or with the RL and RRT faces in v0.5 (§4).
+   else in a 0.4.x or with the RL and RRT faces (§4).
 
 **How the work flows.**
 - **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
@@ -102,7 +102,7 @@ mechanical names (S32, §2). What is left:
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step, V1 step 8):
   - the robust-tuning and identification demos run on the export;
-  - the metric objective and the margin-floor example wait for S73, a v0.5 row.
+  - the metric objective and the margin-floor example wait for S73, a §4 row.
 
 ### 1.2 The step algebra first-class
 
@@ -126,14 +126,13 @@ heads on it).
 
 ### 1.5 The sampled loop: a step diagram, two runners
 
-No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure blocks is v0.5
-(§4).
+No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure blocks is a §4 row.
 
 ### 1.6 One score
 
 No open row: the contract is DESIGN §4 (the tree of several runs) and §6 (the judge as pure
 functions of one tree, the problem's verbs, the program's read-back, scoring as a second
-step). What the work left out on purpose is in §6, "Later ideas".
+step). What the work left out on purpose is in §6, "Ideas".
 
 ### 1.7 The parametric program; the stochastic program its seed case
 
@@ -147,7 +146,7 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
 ### 1.8 The native proof of concept: the planner's pure face and an MPC on it
 
 Design: [native-optimizers.md](native-optimizers.md); the face and the MPC's contract are
-DESIGN §6. Better solvers are v0.5 (§4); MPPI runs on the face (its rest is S72).
+DESIGN §6. Better solvers are §4's; MPPI runs on the face (its rest is S72).
 
 **Plans as policies** (the design of what is left and the rulings that shape it:
 [plans-as-policies.md](plans-as-policies.md); the contracts of its first two changes: DESIGN
@@ -555,10 +554,10 @@ wait for his pass over the demos and features (§1.12):
 
 ---
 
-## 4. v0.5 — features on the core
+## 4. Features on the core
 
-v0.5 adds features built on the finished core, not
-intertwined with it; the rows are independent and run in any order. A row that reads a core
+Features built on the finished core, not intertwined with it. None carries a release: each
+lands after v0.4, when the maintainer picks it; the rows are independent and run in any order. A row that reads a core
 pillar names it.
 
 - [ ] **The realtime runner on the pure blocks**: game mode and hardware in
@@ -751,7 +750,7 @@ each plan states.
   NS-3 implicit differentiation, NS-4 least squares, NS-6 the augmented Lagrangian, NS-7 the
   stochastic category); long term, convergence analysed as stability (NS-5's lesson on
   `optimizer.as_step_system()`) — [native-optimizers.md](native-optimizers.md) (its shape a
-  choice; v0.5).
+  choice; §4).
 
 ---
 
@@ -859,8 +858,8 @@ each plan states.
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
   catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
   one-line demo.
-- C4 (identification, experiment design) is a v0.5 row (§4), as V1's program export with
-  a data cost; it moves here only if v0.5 does not land it.
+- C4 (identification, experiment design) is a §4 row, as V1's program export with
+  a data cost.
 
 ### v0.9 — the reference site
 
@@ -916,11 +915,11 @@ each plan states.
 
 ---
 
-## 6. Later ideas
+## 6. Ideas
 
 One line each; open a plan doc only when a design needs a writeup.
 
-- **H∞ synthesis** (optional, any release after v0.4; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.
+- **H∞ synthesis** (optional; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.
 - **Left out of the scoring layer on purpose** (2026-12-01), each with no first user yet:
   - a planner over parameters, `Planner(problem, controller, wrt=).solve()` returning the
     tuned controller as a `PlanningSolution`, so it enters `problem.compare`: a later feature

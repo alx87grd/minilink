@@ -1,6 +1,6 @@
 # State feedback and state estimation as one pattern: what comes next
 
-Decided 2026-10-13. The design of what is not in the code: `LQGPlanner` (v0.5; §5) and the
+Decided 2026-10-13. The design of what is not in the code: `LQGPlanner` (§5) and the
 estimation follow-ups of v0.9, each in its slot (the time-varying and trajectory filters, the
 extended Kalman filter, the sampled filters, and Layer 3, the estimation problem and its
 tools; §3, §5, §6). The rows are [TODO.md](TODO.md)'s (§4 for `LQGPlanner`; the estimation
@@ -74,7 +74,7 @@ Layer 3  problems and solutions     PlanningProblem (stochastic by its parts)   
                                       record (RiccatiRecord: K, P, poles)        record (L, P, poles; or the P(t) schedule)
                                       trajectory (an open-loop plan), evaluation (J)    trajectory (x̂ along the data), evaluation (error statistics)
                                       cost_to_go J(x), a Field                          covariance P(t), the dual of J
-                                    LQRPlanner, LQGPlanner (v0.5)                      KalmanEstimator, ExtendedKalmanEstimator, ParticleEstimator, MovingHorizonEstimator
+                                    LQRPlanner, LQGPlanner (planned)                    KalmanEstimator, ExtendedKalmanEstimator, ParticleEstimator, MovingHorizonEstimator
 
 The loop  ctl @ plant       lqg(…) @ plant       a hand-built box: add_subsystem(observer, "observer"), add_subsystem(gain, "gain"),
                                                  connect x and u, expose("r", "y", "u"), then box @ plant       closed_loop(ctl, plant, observer=obs)  (AC-4)

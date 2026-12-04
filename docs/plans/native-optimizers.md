@@ -2,7 +2,7 @@
 
 Written 2026-10-25 from the maintainer's vision (§1), with the agent's read (§3–§4); its asks
 answered (§6). Lane: research. The design of the native solvers beyond what the code holds: a
-v0.5 row, [TODO.md](TODO.md) §4 ("Native solvers beyond the proof of concept").
+row of [TODO.md](TODO.md) §4 ("Native solvers beyond the proof of concept").
 
 **Choices of 2026-10-27** (the architecture of record since 2026-10-28):
 - the two-layer split of §3: a pure kernel run by `Optimizer`, a step-system view for the
@@ -262,7 +262,7 @@ The order and each row's "done when" are TODO §4's.
    **yes.**
 2. Which categories and native algorithms (§4.1, §4.2): **added with the first solver that
    needs them, minimalist.**
-3. The rung: a proof of concept in v0.3, the rest in v0.5.
+3. The rung: a proof of concept in v0.3, the rest after v0.4.
 4. The fixed-count keyword: **`n_iterations=K` on `Optimizer`**; rejected, an `iterate`
    verb and `solve(n_iterations=K)`.
 5. The discrete step analysis comes back with NS-5 (§4.7).

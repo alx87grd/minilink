@@ -69,9 +69,9 @@ planner on the two axes:
 | LQR, finite | feedback | varying | `K(t)`, `K∞`, `x̄`, `ū`, `t0` | `ū − K(t − t0)(x − x̄)`; `K∞` past `tf` | §4 |
 | Value iteration, infinite | feedback | stationary | `J`, the command table `u` | the lookup of `u` at `x` | §3 |
 | Value iteration, finite | feedback | varying | the stacks `J_k`, `u_k`, `t0` | the lookup of `u_k`, `k` the stage of `t` | §3 |
-| Tabular RL | feedback | stationary | the `Q` table | the greedy action of `Q` at `x` | v0.5 |
-| Neural RL | feedback | stationary | the weights | the network at `x` | v0.5 |
-| RRT, RRT* (never traced) | open loop | varying | path resampled, `t0` | `u(t)` | v0.5 |
+| Tabular RL | feedback | stationary | the `Q` table | the greedy action of `Q` at `x` | planned |
+| Neural RL | feedback | stationary | the weights | the network at `x` | planned |
+| RRT, RRT* (never traced) | open loop | varying | path resampled, `t0` | `u(t)` | planned |
 
 **The test of the contract.** Each built row closes in `ModelPredictiveController(planner) % dt`
 and in the dual-rate loop, the command reading the state bound to `x0` (§5). Every MPC tick is
@@ -147,7 +147,7 @@ workflow, outside the comparison.
 
 A table over the grid's states × actions is a table on a joint grid: `Q` is a `GridField` over
 the joint levels of `(x, u)`, with `min_over_u()` (the `J` field) and `greedy()` (the
-`LookupPolicy`) its two reductions (`PP-D11`). They land with tabular RL in v0.5 (TODO §4, the
+`LookupPolicy`) its two reductions (`PP-D11`). They land with tabular RL (TODO §4, the
 rest of the field object), and tabular RL's face reads them.
 
 ## 8. Steps and the agent's choices
@@ -185,7 +185,7 @@ The rulings that shape the faces (the others are DESIGN's contracts, §4 "Fields
 - `PP-D3` **The policy stays in `z`** (as the command table, §3).
 - `PP-D7` **The MPC reads the state** (§5); replanning at a slow rate is the dual-rate loop.
 - `PP-D11` **A `Q` table is a `GridField` over `(x, u)`;** its reductions land with tabular RL
-  in v0.5 (§7).
+  later (§7).
 - `PP-D14` **Past its horizon, a feedback plan applies its stationary law at its final point:**
   LQR, `K∞` at the final operating point (`x̄`; `x_d(tf)`, `u_d(tf)` for tracking), carried in
   `z`; value iteration, stage 0, the full-horizon law; open-loop plans hold their last input.

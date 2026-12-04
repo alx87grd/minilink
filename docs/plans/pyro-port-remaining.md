@@ -3,7 +3,7 @@
 The parity audit of [SherbyRobotics/pyro](https://github.com/SherbyRobotics/pyro), minilink's
 predecessor: every public symbol of its library and every example it ships, each with its
 minilink equivalent or what is missing. It is the input of the maintainer's pick of what is
-still worth porting (C1, v0.5) and the source of the pyro → minilink migration guide (the
+still worth porting (C1) and the source of the pyro → minilink migration guide (the
 library table, §2, is the name map).
 
 **Audited 2026-12-04**, every row redone from the code: pyro at `dev-alex` (`2f41962`, its
