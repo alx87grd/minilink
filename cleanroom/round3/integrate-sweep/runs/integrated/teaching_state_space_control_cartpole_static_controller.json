@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 0.57,
+ "wall_s": 0.81,
  "stdout": "",
  "numbers": {
   "sys.traj.t": {
@@ -104,7 +104,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.015,
+    "s": 0.019,
     "frames": 240,
     "first": [
      -10.0,
@@ -123,7 +123,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.008,
     "nodes": 4,
     "edges": 4,
     "source": "digraph \"Custom Cart-pole Controller @ CartPole\" {\n\tgraph [label=\"Custom Cart-pole Controller @ CartPole\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.r\" [label=r shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR><TR><TD PORT=\"ir\">r</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Custom Cart-pole Controller</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>CartPole</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:oy -> controller:iy [label=\"\"]\n\t\"input.r\" -> controller:ir [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -132,7 +132,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.05,
+    "s": 0.068,
     "frames": 305,
     "first": [
      -10.0,

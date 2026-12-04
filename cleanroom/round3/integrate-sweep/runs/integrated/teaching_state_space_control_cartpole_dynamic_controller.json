@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 1.38,
+ "wall_s": 2.04,
  "stdout": "[[ 0.          0.          1.          0.        ]\n [ 0.          0.          0.          1.        ]\n [ 0.          0.98092479  0.          0.        ]\n [ 0.         21.58142449  0.          0.        ]]\n[[0.]\n [0.]\n [1.]\n [2.]]\n[[1. 0. 0. 0.]\n [0. 1. 0. 0.]\n [0. 0. 1. 0.]\n [0. 0. 0. 1.]]\n[[0.]\n [0.]\n [0.]\n [0.]]\n",
  "numbers": {
   "x_bar": [
@@ -134,7 +134,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.005,
+    "s": 0.015,
     "nodes": 4,
     "edges": 4,
     "source": "digraph DiagramSystem {\n\tgraph [label=DiagramSystem rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iy\">y</TD></TR><TR><TD PORT=\"ir\">r</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Custom Cart-pole Controller</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR><TR><TD PORT=\"oz\">z</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR><TR><TD PORT=\"id\">d</TD></TR><TR><TD PORT=\"in\">n</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NoisyCartPole</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tprocess_noise [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>WhiteNoise</B><BR/><FONT COLOR=\"grey40\">process_noise</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tmeasurement_noise [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>WhiteNoise</B><BR/><FONT COLOR=\"grey40\">measurement_noise</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:oy -> controller:iy [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tprocess_noise:oy -> plant:id [label=\"\"]\n\tmeasurement_noise:oy -> plant:in [label=\"\"]\n}\n"
@@ -143,7 +143,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.183,
+    "s": 0.265,
     "frames": 335,
     "first": [
      -10.0,

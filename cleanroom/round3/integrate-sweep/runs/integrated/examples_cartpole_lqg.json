@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 8.14,
+ "wall_s": 12.93,
  "stdout": "A =\n [[ 0.     0.     1.     0.   ]\n [ 0.     0.     0.     1.   ]\n [ 0.     0.981  0.     0.   ]\n [ 0.    21.582  0.     0.   ]]\nB =\n [[0. 0. 0. 0. 0. 0.]\n [0. 0. 0. 0. 0. 0.]\n [1. 1. 0. 0. 0. 0.]\n [2. 2. 0. 0. 0. 0.]]\ncontrollability matrix, rank 4 of 4:\n [[ 0.     1.     0.     1.962]\n [ 0.     2.     0.    43.164]\n [ 1.     0.     1.962  0.   ]\n [ 2.     0.    43.164  0.   ]]\nobservability matrix, rank 4 of 4:\n [[  1.         0.         0.         0.      ]\n [  0.         1.         0.         0.      ]\n [  0.         0.         1.         0.      ]\n [  0.         0.         0.         1.      ]\n [  0.         0.         1.         0.      ]\n [  0.         0.         0.         1.      ]\n [  0.         0.981      0.         0.      ]\n [  0.        21.582      0.         0.      ]\n [  0.         0.981      0.         0.      ]\n [  0.        21.582      0.         0.      ]\n [  0.         0.         0.         0.981   ]\n [  0.         0.         0.        21.582   ]\n [  0.         0.         0.         0.981   ]\n [  0.         0.         0.        21.582   ]\n [  0.        21.171942   0.         0.      ]\n [  0.       465.782724   0.         0.      ]]\nJ over 200 runs: objective 8.852, mean 8.852, std 0.6224, worst 10.32; feasible 100%, reached 100%\n",
  "numbers": {
   "TF": [
@@ -204,7 +204,7 @@
     "verb": "animate_modal",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.11,
+    "s": 0.105,
     "clips": [
      {
       "frames": 51,
@@ -272,7 +272,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.009,
+    "s": 0.017,
     "nodes": 7,
     "edges": 8,
     "source": "digraph \"StateFeedback @ NoisyCartPole\" {\n\tgraph [label=\"StateFeedback @ NoisyCartPole\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.r\" [label=r shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR><TR><TD PORT=\"ir\">r</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>StateFeedback</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR><TR><TD PORT=\"id\">d</TD></TR><TR><TD PORT=\"in\">n</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NoisyCartPole</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tobserver [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR><TR><TD PORT=\"iy\">y</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>Kalman Filter</B><BR/><FONT COLOR=\"grey40\">observer</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ox\">x</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tdisturbance [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>WhiteNoise</B><BR/><FONT COLOR=\"grey40\">disturbance</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tnoise [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>WhiteNoise</B><BR/><FONT COLOR=\"grey40\">noise</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tobserver:ox -> controller:ix [label=\"\"]\n\t\"input.r\" -> controller:ir [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tdisturbance:oy -> plant:id [label=\"\"]\n\tnoise:oy -> plant:in [label=\"\"]\n\tcontroller:ou -> observer:iu [label=\"\"]\n\tplant:oy -> observer:iy [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -281,7 +281,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.133,
+    "s": 0.198,
     "frames": 241,
     "first": [
      -10.0,

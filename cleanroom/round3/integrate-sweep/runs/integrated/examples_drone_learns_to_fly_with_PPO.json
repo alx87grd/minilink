@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 82.92,
+ "wall_s": 128.03,
  "stdout": "\nMonte Carlo: the hover cost J over random starts x0 ~ N(0, \u03a3)\n\n==========================================================================\nComparison, NormalizedDrone, horizon=inf, criterion=expectation, 100 draws\n==========================================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502  E[J]  \u03c3(J)      max J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nPPO \u2502 -                    \u2502 436.4  2657  2.663e+04  100/100  100/100\n==========================================================================\n\nThe network's local gain at hover, K = \u2202u/\u2202x (rows: rotors, columns: states)\n\n[[ -1.05760001  -1.9830518    9.38728138  -1.53676328  -1.85824651\n    2.41613555]\n [  2.10378578  -2.35526753 -11.69284384   1.96951898  -2.48115957\n   -3.80555533]]\n\nThe closed loop's poles at hover, eig(A + B K): stable when every real part < 0\n\n[-58.00599417+0.j          -6.89798678+0.j\n  -0.9642369 +1.63872602j  -0.9642369 -1.63872602j\n  -1.54446871+0.j          -1.29177884+0.j        ]\n\nBode: a gust d on the left rotor's command, seen in the height z(j\u03c9) / d(j\u03c9)\n\nRegion of attraction, {x : V(x) <= c}: states proven to return to hover\n\nEllipsoidSet, dim=6, (z - [-2.538e-02,  1.620e-01,  6.291e-24, -9.290e-32,  7.024e-32,  6.690e-45])\u1d40 P (z - [-2.538e-02,  1.620e-01,  6.291e-24, -9.290e-32,  7.024e-32,  6.690e-45]) <= 0.00852809\n\nThe Monte Carlo cost J and its gradient \u2202J/\u2202m with respect to the drone's mass\n\n436.44099624195695\n1127.8647387708916\n",
  "numbers": {
   "TRAINING_TIMESTEPS": [
@@ -3735,7 +3735,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.005,
+    "s": 0.012,
     "nodes": 3,
     "edges": 3,
     "source": "digraph \"NeuralPolicy @ NormalizedDrone\" {\n\tgraph [label=\"NeuralPolicy @ NormalizedDrone\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ix\">x</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NeuralPolicy</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NormalizedDrone</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant:ox -> controller:ix [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -3744,7 +3744,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.052,
+    "s": 0.096,
     "frames": 335,
     "first": [
      -10.0,

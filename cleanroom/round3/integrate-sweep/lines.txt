@@ -1,0 +1,12 @@
+set                                              files  physical    code   strip
+graphics                                            16      1634    1079    1079
+core                                                 8      2145    1410    1410
+simulation                                           3       510     334     334
+judge                                                1       417     283     283
+activate                                             1       318     224     224
+planning                                             7      1951    1342    1342
+optimization                                         2       224     136     136
+control                                              3       361     208     208
+whole                                               42      7567    5016    5016
+today_graphical                                     52     13868    9106    9106
+today_facades_plot                                   2       877     581     581

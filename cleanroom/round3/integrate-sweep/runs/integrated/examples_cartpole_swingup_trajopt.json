@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 26.12,
+ "wall_s": 78.24,
  "stdout": "",
  "numbers": {
   "TF": [
@@ -175,7 +175,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.006,
+    "s": 0.013,
     "nodes": 3,
     "edges": 2,
     "source": "digraph \"TrajectorySource >> CartPole\" {\n\tgraph [label=\"TrajectorySource >> CartPole\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tTrajectorySource [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>TrajectorySource</B><BR/><FONT COLOR=\"grey40\">TrajectorySource</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tCartPole [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>CartPole</B><BR/><FONT COLOR=\"grey40\">CartPole</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tTrajectorySource:oy -> CartPole:iu [label=\"\"]\n\tCartPole:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -184,7 +184,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.034,
+    "s": 0.045,
     "frames": 240,
     "first": [
      -10.0,
@@ -212,7 +212,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.043,
+    "s": 0.056,
     "frames": 240,
     "first": [
      -10.0,

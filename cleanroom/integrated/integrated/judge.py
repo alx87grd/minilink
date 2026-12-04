@@ -116,13 +116,21 @@ class ProblemEvaluator:
         return self.report(self.defaults if params is None else params, trajectories)
 
     def trajectory(self, params=None):
-        """One run of the loop: its state, its free inputs, the plant's input and the running cost."""
+        """One run of the loop: its state, its free inputs, every block output, the plant's input and the running cost."""
         params = self.defaults if params is None else params
-        xs, us, running, u_plant = self.run(params)
+        ev = self.evaluator
+        names = tuple(f"{name}:{port}" for name, leaf in ev.by_name.items() for port in leaf.sys.outputs)
+        xs, us, running, u_plant, recs = self.run(params, record=names)
         t = params["t0"] + self.dt * np.arange(self.n_steps + 1)
+
+        # The outputs at the last sample, read at the final state as at every step's start
+        x_N, _, t_N, P = ev.boundary(xs[-1], us[-1], t[-1], self.loop_params(params))
+        values = ev.evaluate(x_N, us[-1], t_N, P, k=self.n_steps)
+        signals = {name: np.concatenate([np.asarray(recs[name]), np.asarray(ev.named(name, values, x_N, us[-1]))[None]]).T
+                   for name in names}
         return Trajectory(t=t, x=np.asarray(xs).T, u=np.asarray(us).T,
-                          signals={"plant:u": np.asarray(u_plant).T,
-                                   "running_cost": np.asarray(running).reshape(1, -1)},
+                          signals=signals | {"plant:u": np.asarray(u_plant).T,
+                                             "running_cost": np.asarray(running).reshape(1, -1)},
                           roles={"plant": {"x": (self.plant_slice.start, self.plant_slice.stop), "u": "plant:u"}})
 
     def program(self, wrt, bounds=None, *, params=None):
@@ -194,11 +202,13 @@ class ProblemEvaluator:
         return score_run(self.problem, plant_run, horizon=self.horizon, params=params,
                          failure_cost=self.failure_cost, cost_bound=self.cost_bound, running_cost=running)
 
-    def run(self, params):
-        """The loop's states ``(N + 1, n)``, free inputs ``(N + 1, m)``, running cost ``(N + 1,)`` and the plant's input ``(N + 1, m_p)``."""
+    def run(self, params, record=()):
+        """The loop's states ``(N + 1, n)``, free inputs ``(N + 1, m)``, running cost ``(N + 1,)`` and the plant's input ``(N + 1, m_p)``.
+
+        With ``record``, the signals it names at each step's start ``(N, dim)`` as well.
+        """
         xp = array_module(*leaves_of(params))
-        loop_params = {sys_id: integer_seed(self.loop.subsystems[sys_id], params[sys_id])
-                       for sys_id in self.subsystem_ids if sys_id in params}
+        loop_params = self.loop_params(params)
         x0 = self.loop_start(params, xp)
         held = [xp.reshape(xp.asarray(params[port], dtype=float), (-1,)) for port in self.free_inputs]
         u = xp.concatenate(held) if held else xp.zeros(0)
@@ -216,11 +226,17 @@ class ProblemEvaluator:
 
         xs, recs, running = self.evaluator.rollout(
             x0, U, n_steps=self.n_steps, dt=self.dt, t0=t0, params=loop_params, solver=self.solver,
-            substeps=self.substeps, record=("plant:u",), rate=(rate, ("plant:x", "plant:u")))
+            substeps=self.substeps, record=("plant:u", *record), rate=(rate, ("plant:x", "plant:u")))
         u_plant = recs["plant:u"]
         u_plant = xp.concatenate([u_plant, u_plant[-1:]])
         us = xp.broadcast_to(u, (self.n_steps + 1, u.size))
+        if record:
+            return xs, us, running, u_plant, recs
         return xs, us, running, u_plant
+
+    def loop_params(self, params):
+        return {sys_id: integer_seed(self.loop.subsystems[sys_id], params[sys_id])
+                for sys_id in self.subsystem_ids if sys_id in params}
 
     def loop_start(self, params, xp):
         pieces = []

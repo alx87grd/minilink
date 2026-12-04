@@ -22,7 +22,7 @@ class MathematicalProgram:
     min_z J(z; p)  s.t.  h(z; p) = 0,  g(z; p) ≥ 0,  lower ≤ z ≤ upper.
 
     A frozen record of pure functions of ``(z, p)``; ``params`` is the ``p`` they read by
-    default. ``unpack(z)`` reads a ``z`` back as the caller's own object (a parameter tree, a
+    default. A program without ``params`` has functions of ``z`` alone. ``unpack(z)`` reads a ``z`` back as the caller's own object (a parameter tree, a
     plan); ``z0`` is the caller's start.
     """
 
@@ -66,7 +66,7 @@ class Optimizer:
 
     def __init__(self, program, z0=None, *, method="auto", options=None, n_iterations=None,
                  **method_numbers):
-        self.program = program
+        self.program = program if program.params is not None else of_z_and_p(program)
         self.z0 = program.z0 if z0 is None else z0
         self.method = method_of(program, method)
         self.options = {} if options is None else dict(options)
@@ -98,6 +98,16 @@ class Optimizer:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def of_z_and_p(program):
+    """The program with ``J``, ``h``, ``g`` of ``(z, p)``: a program without ``params`` writes them of ``z`` alone."""
+    from dataclasses import replace
+
+    def lifted(fn):
+        return None if fn is None else (lambda z, p=None: fn(z))
+
+    return replace(program, J=lifted(program.J), h=lifted(program.h), g=lifted(program.g))
 
 
 def method_of(program, method):

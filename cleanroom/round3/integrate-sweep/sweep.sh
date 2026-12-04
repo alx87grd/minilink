@@ -6,7 +6,7 @@
 # (teaching origin/dev-alex e5dbe80, workbench origin/dev-alex f6d494a, jaxnet dev 9ca39b3);
 # "jaxnet_case:<demo>" runs jaxnet's demo as its test does (jaxnet_cases/<demo>.py, the test's tf);
 # "adapted:<case>" runs the copy under adapted/ (a call edited for a pick), saved under the case's name.
-LIST=$1; MODE=$2; TIMEOUT=${3:-900}
+LIST=$1; MODE=$2; TIMEOUT=${3:-900}  # JOBS (default 2) runs in parallel
 HERE=cleanroom/round3/integrate-sweep
 EXPORTS=${EXPORTS:-/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep}
 export MINILINK_HEADLESS=1 MPLBACKEND=Agg SDL_VIDEODRIVER=dummy PYTHONPATH=$PWD:$EXPORTS/jaxnet
@@ -25,4 +25,4 @@ run() {
 }
 export -f run; export HERE EXPORTS MODE FLAG TIMEOUT
 mkdir -p $HERE/runs/$MODE
-grep -v '^#' $HERE/$LIST | xargs -P 2 -I{} bash -c 'run {}'
+grep -v '^#' $HERE/$LIST | xargs -P ${JOBS:-2} -I{} bash -c 'run {}'

@@ -49,12 +49,20 @@ Started from e8b5b3b71 (stage C2's last commit).
 - Live view (measure_live_view.py, two runs a side, one other job running): pygame cart-pole
   0.81-1.01 ms today, 1.51-1.55 ms integrated; Meshcat racecar 2.28-3.03 ms today, 0.68-0.93 ms
   integrated, 98 against 11 commands and 20.03 against 2.13 kB a frame.
+- Fixed in the prototype (06:00): a program without params has functions of z alone (today's
+  contract, tutorial core/07; Optimizer lifts them to (z, p)); the judge's trajectory records every
+  block output, the last sample read at the final state (workbench evaluate: ok, 11.7 s against
+  5.3 s). Both edits landed while the final sweep had started: the cases run before 06:00
+  (pendulum_classical_control, cartpole_lqg, robot_arm_impedance, the four games) are rerun at the end.
+- Supervisor simulate, integrated: timeout at 2,400 s (today 538 s). The simulation part is a few
+  minutes; the drawing re-solves the MPC at each frame (py-spy above).
+- Final integrated sweep (cases_final.txt, JOBS=1) running; jaxnet pytest today (JOBS=1) running.
 
 ## Next
 
-- After the core rerun: rerun today's friction_estimation.ipynb (its run was overwritten by the .py
-  of the same stem, which is a module and was dropped from the list); profile the research slowdowns
-  (trawl small tf, cProfile); jaxnet pytest both sides; live view measure; final tables; report.
+- Wait for the final integrated sweep and jaxnet pytest today; rerun the seven early cases and
+  racecar_mu_mpc integrated; jaxnet pytest integrated; compare_runs (both modes); final_table.py
+  with causes for every moved row; BORROWED.md; report.
 
 ## Decisions taken during the run
 

@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 0.65,
+ "wall_s": 1.0,
  "stdout": "",
  "numbers": {
   "m": [
@@ -163,7 +163,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.075,
+    "s": 0.013,
     "nodes": 3,
     "edges": 2,
     "source": "digraph \"InputSignal >> NonlinearMassSpringDamper\" {\n\tgraph [label=\"InputSignal >> NonlinearMassSpringDamper\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"output.y\" [label=y shape=plaintext]\n\tsource [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD> </TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InputSignal</B><BR/><FONT COLOR=\"grey40\">source</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tNonlinearMassSpringDamper [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>NonlinearMassSpringDamper</B><BR/><FONT COLOR=\"grey40\">NonlinearMassSpringDamper</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tsource:ou -> NonlinearMassSpringDamper:iu [label=\"\"]\n\tNonlinearMassSpringDamper:oy -> \"output.y\" [label=\"\"]\n}\n"
@@ -181,7 +181,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.065,
+    "s": 0.121,
     "frames": 305,
     "first": [
      -2.0,

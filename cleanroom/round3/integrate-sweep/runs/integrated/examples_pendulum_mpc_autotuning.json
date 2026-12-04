@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 16.6,
+ "wall_s": 29.87,
  "stdout": "Q before tuning\n[[1. 0.]\n [0. 1.]]\nR before tuning\n[[1.]]\nJ = 1.812, raw cost = 1.812, feasibility margin = 4.48\nOptimizationResult(J=0.743434, success=True, n_iterations=20)\nQ after tuning\n[[2.6869142  1.09669121]\n [1.09669121 0.18566214]]\nR after tuning\n[[0.02334852]]\nJ = 0.7434, raw cost = 0.7434, feasibility margin = 0\n",
  "numbers": {
   "TF": [
@@ -96,7 +96,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.009,
+    "s": 0.014,
     "frames": 31,
     "first": [
      -0.07,
