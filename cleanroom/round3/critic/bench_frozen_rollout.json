@@ -1,0 +1,47 @@
+{
+ "PID @ Pendulum": {
+  "leaves": 13,
+  "frozen_ms_median": 1.886,
+  "frozen_ms_range": [
+   1.803,
+   2.471
+  ],
+  "parametric_ms_median": 2.239,
+  "parametric_ms_range": [
+   2.086,
+   2.557
+  ],
+  "parametric_over_frozen": 1.187,
+  "max_state_gap": 0.0
+ },
+ "ThreeLinkManipulator": {
+  "leaves": 20,
+  "frozen_ms_median": 7.054,
+  "frozen_ms_range": [
+   5.468,
+   12.521
+  ],
+  "parametric_ms_median": 6.909,
+  "parametric_ms_range": [
+   6.135,
+   7.666
+  ],
+  "parametric_over_frozen": 0.979,
+  "max_state_gap": 2.220446049250313e-16
+ },
+ "UdeSRacecarDyn": {
+  "leaves": 34,
+  "frozen_ms_median": 4.927,
+  "frozen_ms_range": [
+   4.699,
+   8.033
+  ],
+  "parametric_ms_median": 6.116,
+  "parametric_ms_range": [
+   5.345,
+   11.16
+  ],
+  "parametric_over_frozen": 1.241,
+  "max_state_gap": 0.0
+ }
+}

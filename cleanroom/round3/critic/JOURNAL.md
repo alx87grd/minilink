@@ -11,8 +11,17 @@
   claude/intelligent-dijkstra-ypsvy8; pyro's GMC714 scripts; the GMC714 homework PDFs on the
   website; the GRO501 staff notebooks; jaxnet and workbench greps; D1, D2, E, C3 tables.
 
+- bench_frozen_rollout.py: today's frozen form against the parametric form on a 1000-step JAX
+  rollout, 7 alternated rounds of 5 warm calls, cores 2-3, one process: PID loop 1.19x, three-link
+  arm 0.98x, UdeSRacecarDyn 1.24x (DESIGN states 13 %, 23 %, 42 %).
+
 ## Next
 - Finish the few remaining checks (history of rulings), then write the revised proposal and the
   findings list, and return them.
 
 ## Decisions taken during the run
+- The frozen form: F1's reason ("2 us on a call that costs tens") is refuted by the rollout bench;
+  the revised pick is (b), keep, until its own line count is known.
+- Parameters 4(ii): (c) is unbuilt and contradicts DESIGN's documented read-back idiom and jaxnet's
+  tests/test_params.py; the revised pick is (b), the descriptors, with (c) kept as the option.
+- `expose_state`: removed with its callers in one sweep, no warning period (the no-shim ruling).
