@@ -730,6 +730,12 @@ each plan states.
     tests on both backends (a rest-to-rest min-jerk quintic against its closed form, a waypoint
     case continuous to the minimized order) and the notebook runs in the teaching repository's
     CI.
+  - [ ] **The plan's acceleration in model-based tracking** (S78): `ComputedTorque` and
+    `SlidingMode` tracking a plan set `q̈_d = 0`, where the textbook law (the robotics notes,
+    arm control II) feeds it forward, `q̈ = q̈_d + K_p e + K_d ė`. Direction ruled 2026-12-04:
+    the reference carries `q̈_d`. The details (the port, the default, the three teaching
+    pendulum scripts that feed `[q_d; q̇_d]`) are decided when it is built. Unblocks 7 pyro
+    examples ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
     Also: one constructor contract for the robotic laws (scan: control#6).

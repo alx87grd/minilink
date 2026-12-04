@@ -474,6 +474,8 @@ a core pillar names it.
 - **C6** General serial chain: one mechanism description (DH or URDF) feeding RNEA / ABA, the
   GMC714 arm topic's modelling rung, useful to the course but not required by its labs; design
   first. **[ask — core]**
+- **S78** The plan's acceleration fed forward in computed torque and sliding mode, as the
+  textbook writes them.
 - **S77** Polynomial trajectory generation (min-snap through waypoints), one function returning
   a `Trajectory`, ported from pyro, with a differential-flatness notebook in the teaching
   repository.
