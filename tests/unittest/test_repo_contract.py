@@ -73,7 +73,7 @@ HEADING = re.compile(r"^#{1,6}\s+(.*)$", re.MULTILINE)
 REPO_URL = re.compile(r"https://github\.com/alx87grd/minilink/(?:blob|tree)/main/(.*)")
 
 # 5.8 — the classes the rule names.  simulation/realtime/ is provisional
-# research lane (ROADMAP §5, level 2) and is out of scope until its review.
+# research lane (ROADMAP §4, level 2) and is out of scope until its review.
 NAMED_CLASS_MODULES = (
     "minilink/core/system.py",
     "minilink/core/facades/simulation.py",

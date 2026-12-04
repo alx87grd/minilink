@@ -325,8 +325,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   `state_dim=9`) and close with `@` on no catalog car. Done when every path-tracking law closes
   on each of the three cars with `@` in a test.
 
-**GMC714**: no new feature; the teaching surface covers every lab (ROADMAP
-§4). The labs move from pyro to minilink as the maintainer's teaching work, outside this
+**GMC714**: no new feature; the teaching surface covers every lab. The labs move from pyro to minilink as the maintainer's teaching work, outside this
 workboard.
 
 - [ ] **GMC714's names pinned** (G3; ruled 2026-11-07: pinned once, at the very end of v0.4,
@@ -373,8 +372,6 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
 
 ### Wave B — GRO501, the carry-over (0.2.0 shipped)
 
-Release contract:
-[ROADMAP §4](../dev/ROADMAP.md#4-courses-served).
 
 **Order:** P10's remaining steps (AC-5 and AC-6, in the plotting lane), then the P4
 follow-ups.
@@ -761,8 +758,7 @@ each plan states.
 
 ## 5. v0.9 freeze candidate and v1.0
 
-[ROADMAP §3](../dev/ROADMAP.md#3-releases): v1.0 means a colleague builds a course on minilink and trusts it for
-three years. The foundation rows are design conversations before code.
+[ROADMAP §3](../dev/ROADMAP.md#3-releases): v1.0 is a stable API, frozen under the deprecation policy. The foundation rows are design conversations before code.
 
 **Order:** the foundations (S27, S44, S30, V3) before the trust contract; V11 once, between
 terms; the v1.0 rows after two cohorts.
@@ -926,6 +922,7 @@ terms; the v1.0 rows after two cohorts.
 
 One line each; open a plan doc only when a design needs a writeup.
 
+- **H∞ synthesis** (optional, any release after v0.4; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.
 - **Left out of the scoring layer on purpose** (2026-12-01), each with no first user yet:
   - a planner over parameters, `Planner(problem, controller, wrt=).solve()` returning the
     tuned controller as a `PlanningSolution`, so it enters `problem.compare`: a later feature

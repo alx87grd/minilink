@@ -4,7 +4,7 @@ Each fact has one home; every other document links to it and never restates it.
 
 | Doc | Answers | Holds | Never holds |
 | --- | --- | --- | --- |
-| [ROADMAP.md](../dev/ROADMAP.md) | Where is minilink going, and why? | the direction, the vision by chapter, the releases' goals, the courses served, maturity, out of scope | a step, a status, a count |
+| [ROADMAP.md](../dev/ROADMAP.md) | Where is minilink going, and why? | the direction, the features by chapter, the releases' goals, maturity, out of scope | a step, a status, a count, course material |
 | [TODO.md](TODO.md) | What is the next step, and when is it done? | every open step, by release, with its "done when"; **[ask]** on a row that waits for the maintainer | a design writeup, a landed step |
 | [QUESTIONS.md](../dev/QUESTIONS.md) | Which design decision waits for the maintainer? | the open questions on architecture, API and naming, vision, performance | a detail (that is an **[ask]** in its TODO row), a ruling taken |
 | **This folder** (other docs) | How will one future step be built? | the design of a step that needs a writeup | a status, the order of work |

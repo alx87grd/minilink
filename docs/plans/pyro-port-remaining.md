@@ -443,7 +443,7 @@ the library is not in the way; whether a script is ported is the teaching reposi
 | `*withObstacles` plant subclasses | **Drop** | `Scene` and `mount` (`minilink/planning/spatial/`) |
 | `DynamicProgramming2DRectBivariateSpline` | **Drop** | the grid DP's interpolations |
 | RNN / recurrent blocks | **Drop** | — |
-| Hybrid events (guards and resets, event-driven switching) | **Drop** | out of scope (ROADMAP §6) |
+| Hybrid events (guards and resets, event-driven switching) | **Drop** | out of scope (ROADMAP §5) |
 | Pyro's `sys2game` framework | **Drop** | `RealtimeSimulator`, `PygameInput`, `System.game()` (`minilink/simulation/realtime/`) |
 | Stable-Baselines3 inside the library | **Drop** | `minilink/interfaces/gymnasium.py`; training outside, or the native `ReinforcementLearningPlanner` |
 | Research projects (asimov, ugv, wcrt, adaptive controllers) | **Drop** | out of library scope |

@@ -121,7 +121,7 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | docs/dev/RULES.md | Universal code and review ladder (humans and agents) |
 | README.md | User workflows, install (conda, Colab, pip), links |
 | docs/dev/DESIGN.md | Public contracts, package layout, evaluator behavior |
-| docs/dev/ROADMAP.md | **Direction only**: the direction, the vision by chapter, the releases' goals, the courses served, maturity, out of scope; never a step, a status or a count |
+| docs/dev/ROADMAP.md | **Direction only**: the direction, the features by chapter, the releases' goals, maturity, out of scope; never a step, a status, a count or course material |
 | docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when the ruling lands in the doc it changes. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options (TODO's header gives the grep that lists them) |
 | CHANGELOG.md | What a user must change between releases: one entry per release, written in the same change as the code it describes (breaking `old` → `new`, added, fixed) |
 | docs/dev/KNOWN_ISSUES.md | Defects a user can hit today, each reproduced, with a workaround and the row that fixes it: add one when you find a defect you do not fix, delete it when the fix lands |
@@ -142,7 +142,7 @@ Keep DESIGN.md call chains minimal.
 **Never without explicit ask:** revert, uncomment, rename, or "polish" the user's manual edits in demos, `examples/`, notebooks, or scratch files: tuning constants (`TF`, gains, step times), commented-out plot/animate calls, disabled sections, exploratory locals. Commit and review passes must not overwrite user-tuned script state. The course and topic notebooks live in their own repository, `alx87grd/teaching` (`~/code/teaching`): sorted by topic, one list per course in `courses/<course>.md`; a notebook on an active course's list is not renamed or moved during its term.
 
 **Ask first (maintainer-owned):** anything student-facing (`README.md`,
-`examples/`, notebooks, ROADMAP §1 to §4, the two lanes (DESIGN §2), public names); **core
+`examples/`, notebooks, ROADMAP §1 to §3, the two lanes (DESIGN §2), public names); **core
 architecture and the API of the main tools** (`System` family, the core
 mathematical objects — `Trajectory`, sets, distributions, costs, fields,
 `PlanningProblem`, `PlanningSolution` — diagrams, compile, `Simulator`,
@@ -159,7 +159,7 @@ does, and never report "notebook X should use feature Y" as a gap; a library gap
 notebook reveals is still a feature row.
 
 **Agent-managed (decide, then report):** plotting interfaces, external
-interfaces (`interfaces/`), docs housekeeping, the maturity table (ROADMAP §5),
+interfaces (`interfaces/`), docs housekeeping, the maturity table (ROADMAP §4),
 `TODO.md`, recording a ruling the maintainer took (below), removing a landed step
 from TODO (one fact, one home:
 [docs/plans/README.md](docs/plans/README.md)), plan-doc housekeeping, tests, `RULES.md` wording that does not

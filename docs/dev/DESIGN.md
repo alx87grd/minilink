@@ -16,6 +16,9 @@ JAX evaluators enable 64-bit floats on construction; `MINILINK_JAX_X64=0`
 opts out for GPU/RL workloads. Tools built on JAX evaluators (trajopt,
 `Optimizer`, DP) never require the caller to call `configure_jax` first.
 
+**The Basic tier.** With NumPy, SciPy and Matplotlib only, simulation, plots, linearization,
+LQR and value iteration run (`test_teaching_surface.py`, `TestBasicTier`).
+
 ## 2. Interface Layers
 
 | Layer | Use | Examples |
