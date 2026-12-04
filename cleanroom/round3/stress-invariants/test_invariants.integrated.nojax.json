@@ -1,0 +1,119 @@
+{
+ "1a every object of the requirements is a System": {
+  "pass": true,
+  "objects": 74,
+  "not_system": [],
+  "not_built": {
+   "plant KinematicManipulator": "TypeError: KinematicManipulator.__init__() missing 2 required positional arguments: 'dof' and 'task_dim'",
+   "law lqg(CartPole)": "AttributeError: 'NoneType' object has no attribute 'Array'"
+  }
+ },
+ "1b one System class under every object": {
+  "pass": true,
+  "modules": [
+   "integrated.core.system"
+  ]
+ },
+ "1c the step algebra closed beside the continuous one": {
+  "pass": true,
+  "pid % dt is a StepSystem": true,
+  "(pid % dt) @ plant is a StepSystem": true,
+  "delay >> delay is a StepSystem": true,
+  "(g % dt) >> (g % dt) is a StepSystem": true,
+  "pid @ plant is a DynamicSystem": true,
+  "pid @ plant is not a StepSystem": true,
+  "tick law @ continuous plant refused": true
+ },
+ "2a every plant's f and outputs: same bits, no argument or attribute moved": {
+  "pass": true,
+  "impure": [],
+  "attributes_moved": [],
+  "errors": {}
+ },
+ "2b blocks and math objects: same bits, no argument or attribute moved": {
+  "pass": true,
+  "Saturation.h": true,
+  "Gain.h": true,
+  "Sum.h": true,
+  "PID.f": true,
+  "PID.h": true,
+  "TransferFunction.f": true,
+  "WhiteNoise.h": true,
+  "Sine.h": true,
+  "BoxSet.margin": true,
+  "QuadraticCost.g": true,
+  "QuadraticCost.h": true
+ },
+ "2d a cached compile gives a fresh compile's answer after a params rebind": {
+  "pass": false,
+  "before_rebind": -2.0,
+  "cached": "ValueError: the part at plant/spring is the one at controller/spring: edit it once, at controller/spring",
+  "fresh": -4.0
+ },
+ "2e a cached compile gives a fresh compile's answer after two blocks are made to share": {
+  "pass": true,
+  "cached": -4.0,
+  "fresh": -4.0
+ },
+ "3a continuous operators, composite f against the hand equation (numpy, 50 points)": {
+  "pass": true,
+  "a >> b": 0.0,
+  "a + b": 0.0,
+  "feedback(a)": 0.0,
+  "a @ b": 0.0,
+  "law @ Pendulum": 0.0,
+  "law @ (sat >> Pendulum), plant box nested": 0.0,
+  "closed_loop(disturbance=True), the Sum insertion": 0.0,
+  "source >> (gain @ (sat >> plant)) inside an outer diagram, two levels": 0.0
+ },
+ "3b sampled loop against the hand loop (numpy)": {
+  "pass": true,
+  "(law % 0.1) @ plant, 100 ticks, S=3": 0.0
+ },
+ "3c multi-rate loop against the hand loop": {
+  "pass": false,
+  "multi-rate (0.06 s source, 0.02 s law), 60 ticks": "NotImplementedError: multi-rate loops: one clock period per loop in the integrated spine"
+ },
+ "4a every plant's f is a rate: f(x, u, t, params), no step or tick": {
+  "pass": true,
+  "offenders": []
+ },
+ "4b a clock from outside leaves the block's f untouched": {
+  "pass": true,
+  "law unchanged": true,
+  "plant unchanged": true,
+  "plant.f bits unchanged": true,
+  "plant class unchanged": true,
+  "the loop is a StepSystem, the plant is not": true
+ },
+ "4c the composite's f is the rate its step integrates: (\u03c6_h \u2212 x)/h \u2212 F": {
+  "pass": true,
+  "euler": {
+   "h=0.01": 2.6645352591003757e-15,
+   "h=0.001": 4.4075854077618715e-14,
+   "h=0.0001": 4.000133557724439e-13
+  },
+  "rk4": {
+   "h=0.01": 0.02119019988029469,
+   "h=0.001": 0.0021209054146934525,
+   "h=0.0001": 0.00021210889085165885
+  },
+  "rk4_ratio_per_decade": 9.99111027464534
+ },
+ "4c' Compiled.step on a continuous system returns the state x\u207a": {
+  "pass": false,
+  "returned_a_tuple_for": [
+   "euler",
+   "rk4"
+  ]
+ },
+ "4d the closed loop's run is the ODE's: scipy (its default tolerances) against RK4 at 1 ms, final state": {
+  "pass": true,
+  "gap": 0.00011243894646006947
+ },
+ "4e a composite of continuous blocks is a continuous System": {
+  "pass": true,
+  "cls": "DiagramSystem",
+  "kind": "continuous"
+ }
+}
