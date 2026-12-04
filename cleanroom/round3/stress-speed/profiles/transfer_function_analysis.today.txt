@@ -1,0 +1,76 @@
+         8972802 function calls (8711281 primitive calls) in 13.682 seconds
+
+   Ordered by: cumulative time
+   List reduced from 8641 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        7    0.000    0.000    5.281    0.754 minilink/analysis/linearization.py:695(siso_matrices)
+        7    0.000    0.000    5.280    0.754 minilink/analysis/linearization.py:30(linearize_matrices)
+       28    0.000    0.000    5.278    0.189 minilink/analysis/derivatives.py:15(jacobian)
+       28    0.000    0.000    5.276    0.188 minilink/analysis/derivatives.py:121(jacobian_with_fd_fallback)
+ 1955jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+       28    0.000    0.000    4.406    0.157 minilink/core/compile/evaluators/jacobian.py:35(jacobian)
+       28    0.001    0.000    4.405    0.157 minilink/core/compile/evaluators/jacobian.py:308(call)
+       28    0.001    0.000    4.404    0.157 minilink/core/compile/evaluators/jacobian.py:269(jac)
+       28    0.001    0.000    4.345    0.155 jax/_src/api.py:745(jacfun)
+7099jax/_src/core.py:631(bind)
+1333jax/_src/pjit.py:266(cache_miss)
+7142jax/_src/core.py:680(bind_with_trace)
+       28    0.001    0.000    3.882    0.139 jax/_src/api.py:1203(vmap_f)
+    94jax/_src/linear_util.py:210(call_wrapped)
+       28    0.001    0.000    3.871    0.138 jax/_src/interpreters/batching.py:326(_batch_outer)
+       28    0.001    0.000    3.868    0.138 jax/_src/interpreters/batching.py:336(_batch_inner)
+       28    0.000    0.000    3.811    0.136 jax/_src/interpreters/batching.py:119(flatten_fun_for_vmap)
+       28    0.001    0.000    3.810    0.136 jax/_src/api.py:1469(_jvp)
+    52jax/_src/interpreters/ad.py:51(jvp)
+     1333    0.009    0.000    3.803    0.003 jax/_src/pjit.py:136(_run_python_pjit)
+       28    0.000    0.000    3.802    0.136 jax/_src/api_util.py:210(f_wrapped)
+1375jax/_src/interpreters/ad.py:552(process_primitive)
+     2714    0.013    0.000    3.562    0.001 jax/_src/core.py:1256(process_primitive)
+2121jax/_src/interpreters/batching.py:254(process_primitive)
+      160    0.003    0.000    3.353    0.021 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+  794jax/_src/profiler.py:571(wrapper)
+        8    0.000    0.000    3.118    0.390 minilink/core/compile/evaluators/diagram.py:303(probe)
+     39matplotlib/text.py:416(_get_layout)
+      160    0.002    0.000    2.876    0.018 jax/_src/interpreters/pxla.py:1207(compile)
+      160    0.010    0.000    2.874    0.018 jax/_src/interpreters/pxla.py:1696(from_hlo)
+
+
+         8972802 function calls (8711281 primitive calls) in 13.682 seconds
+
+   Ordered by: internal time
+   List reduced from 8641 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      160    2.677    0.017    2.677    0.017 jax/_src/compiler.py:341(backend_compile_and_load)
+     27matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+     5029    0.218    0.000    0.231    0.000 jax/_src/flattree.py:233(map)
+113799copy.py:119(deepcopy)
+     39matplotlib/text.py:416(_get_layout)
+  7088/30    0.164    0.000    0.011    0.000 /usr/lib/python3/dist-packages/pyparsing/core.py:962(_parseCache)
+     9758    0.155    0.000    0.274    0.000 inspect.py:902(cleandoc)
+      886    0.151    0.000    0.151    0.000 {built-in method marshal.loads}
+586136/579622    0.150    0.000    0.207    0.000 {built-in method builtins.isinstance}
+     2150    0.118    0.000    1.869    0.001 jax/_src/dispatch.py:82(apply_primitive)
+806816/792459    0.109    0.000    0.125    0.000 {built-in method builtins.len}
+   412169    0.105    0.000    0.114    0.000 {method 'get' of 'dict' objects}
+   196988    0.103    0.000    0.103    0.000 {built-in method builtins.id}
+231922/230578    0.088    0.000    0.153    0.000 {built-in method builtins.getattr}
+  3108/45    0.078    0.000    2.620    0.058 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+    45620    0.074    0.000    0.086    0.000 matplotlib/_api/__init__.py:188(check_in_list)
+     8398    0.062    0.000    0.062    0.000 {method 'findall' of 're.Pattern' objects}
+7099jax/_src/core.py:631(bind)
+     8293    0.062    0.000    0.244    0.000 matplotlib/artist.py:1254(_update_props)
+   118825    0.061    0.000    0.148    0.000 matplotlib/__init__.py:789(__getitem__)
+       44    0.061    0.001    0.227    0.005 matplotlib/font_manager.py:1628(_findfont_cached)
+  1157/14    0.059    0.000    2.672    0.191 {built-in method builtins.exec}
+    15827    0.058    0.000    0.058    0.000 {method 'sub' of 're.Pattern' objects}
+     1993    0.056    0.000    0.379    0.000 matplotlib/lines.py:323(__init__)
+    17421    0.055    0.000    0.145    0.000 scipy/_lib/_docscrape.py:67(read_to_condition)
+   124252    0.054    0.000    0.089    0.000 matplotlib/__init__.py:723(_get)
+      532    0.053    0.000    1.655    0.003 jax/_src/pjit.py:1221(_pjit_call_impl)
+    13256    0.051    0.000    0.110    0.000 scipy/_lib/_docscrape.py:168(_is_at_section)
+      261    0.046    0.000    0.110    0.000 matplotlib/artist.py:1516(get_aliases)
+62998/62973    0.044    0.000    0.053    0.000 {method 'join' of 'str' objects}
+
+

@@ -42,6 +42,18 @@
     only with a scene, so the headless walls are not comparable.
 - Hot benches started on cores 2,3 (run_hot.sh), JAX then JAX absent.
 
+- Wall sweep done: 31 cases x 3 repetitions, cores 0,1 (walls_raw.tsv as run). The two adapted
+  cases were rerun with the fixed function on cores 2,3 (walls_adapted.tsv); walls.tsv is the raw
+  sweep with those two cases taken from the rerun. The sweep's final copy did not happen; the TSV
+  was copied by hand from the scratchpad.
+- import_time.py, 9 fresh processes a side on cores 2,3: every public name 0.787 s today against
+  0.755 s with the activation; a script's first line 0.675 / 0.758 s; JAX absent 0.812 / 0.779 s.
+  Within noise. -X importtime: the replaced modules' own time is 0.016-0.020 s of 0.75-0.81 s.
+- Profiles of numpy_linear_systems and transfer_function_analysis: today's linear verbs take
+  their matrices through a JAX jacobian (28 calls, 1.2-5.3 s) and import scipy.signal (1.2 s);
+  the prototype's linear class reads its matrices.
+- JAX-absent walls started (19 cases, split over the two core pairs, 3 repetitions).
+
 ## Next
 - Hot-path micro benchmarks (bench_hot.py): warm (median of N in one process) and cold (first
   call, median over fresh processes), NumPy and JAX, JAX absent.

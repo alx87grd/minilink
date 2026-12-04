@@ -1,0 +1,9 @@
+examples/robot_arm_impedance.py
+examples/game_mode/game_udes_racecar.py
+examples/pendulum_compare_planner.py
+teaching/dynamics/ode_simulation.ipynb
+teaching/state_space_control/cartpole_static_controller.ipynb
+teaching/classical_control/transfer_function_analysis.ipynb
+teaching/dynamic_programming/pendulum_value_iteration.ipynb
+teaching/dynamic_programming/pendulum_value_iteration_vs_lqr.ipynb
+teaching/dynamic_programming/double_integrator_policy_evaluation.ipynb

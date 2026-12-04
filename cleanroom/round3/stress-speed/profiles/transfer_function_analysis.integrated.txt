@@ -1,0 +1,76 @@
+         4851331 function calls (4699392 primitive calls) in 8.478 seconds
+
+   Ordered by: cumulative time
+   List reduced from 4385 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     20matplotlib/text.py:416(_get_layout)
+      160    0.023    0.000    2.078    0.013 matplotlib/axis.py:1335(_update_ticks)
+   274/14    0.004    0.000    2.049    0.146 {built-in method builtins.exec}
+   273/10    0.002    0.000    1.787    0.179 <frozen importlib._bootstrap>:1358(_find_and_load)
+    269/9    0.002    0.000    1.786    0.198 <frozen importlib._bootstrap>:1306(_find_and_load_unlocked)
+    254/9    0.001    0.000    1.781    0.198 <frozen importlib._bootstrap>:911(_load_unlocked)
+    244/9    0.001    0.000    1.780    0.198 <frozen importlib._bootstrap_external>:1021(exec_module)
+   760/18    0.001    0.000    1.778    0.099 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+   235/63    0.001    0.000    1.612    0.026 {built-in method builtins.__import__}
+        1    0.000    0.000    1.518    1.518 transfer_function_analysis.ipynb[cell 3]:1(<module>)
+  431/201    0.001    0.000    1.384    0.007 <frozen importlib._bootstrap>:1407(_handle_fromlist)
+      647    0.003    0.000    1.360    0.002 matplotlib/axis.py:1733(_get_tick)
+        1    0.001    0.001    1.130    1.130 matplotlib/pyplot.py:1(<module>)
+      647    0.049    0.000    1.096    0.002 matplotlib/axis.py:69(__init__)
+       69    0.002    0.000    1.043    0.015 matplotlib/axis.py:1818(get_minor_ticks)
+ 1002/902    0.040    0.000    1.005    0.001 {built-in method builtins.__build_class__}
+      431    0.005    0.000    0.866    0.002 matplotlib/axis.py:395(__init__)
+      123    0.005    0.000    0.752    0.006 matplotlib/artist.py:152(_update_set_signature_and_docstring)
+      122    0.009    0.000    0.745    0.006 matplotlib/artist.py:119(__init_subclass__)
+        1    0.000    0.000    0.695    0.695 matplotlib/figure.py:1(<module>)
+      162    0.001    0.000    0.666    0.004 matplotlib/axis.py:1792(get_major_ticks)
+        1    0.000    0.000    0.658    0.658 matplotlib/projections/__init__.py:1(<module>)
+     5029    0.017    0.000    0.642    0.000 matplotlib/markers.py:220(__init__)
+   231/75    0.001    0.000    0.605    0.008 /usr/lib/python3/dist-packages/pyparsing/core.py:4989(parseImpl)
+      137    0.001    0.000    0.601    0.004 matplotlib/artist.py:1915(kwdoc)
+     5029    0.025    0.000    0.599    0.000 matplotlib/markers.py:298(_set_marker)
+       21    0.001    0.000    0.592    0.028 matplotlib/axes/_base.py:633(__init__)
+      563    0.007    0.000    0.585    0.001 matplotlib/axis.py:1754(_copy_tick_props)
+       21    0.000    0.000    0.561    0.027 matplotlib/figure.py:651(add_subplot)
+     1705    0.017    0.000    0.548    0.000 matplotlib/lines.py:1385(update_from)
+
+
+         4851331 function calls (4699392 primitive calls) in 8.478 seconds
+
+   Ordered by: internal time
+   List reduced from 4385 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     29matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+     8849    0.210    0.000    0.373    0.000 inspect.py:902(cleandoc)
+      244    0.189    0.001    0.288    0.001 <frozen importlib._bootstrap_external>:779(_compile_bytecode)
+84120copy.py:119(deepcopy)
+  7088/30    0.156    0.000    0.028    0.001 /usr/lib/python3/dist-packages/pyparsing/core.py:962(_parseCache)
+     20matplotlib/text.py:416(_get_layout)
+      244    0.099    0.000    0.099    0.000 {built-in method marshal.loads}
+   288261    0.099    0.000    0.108    0.000 {method 'get' of 'dict' objects}
+   122926    0.092    0.000    0.137    0.000 matplotlib/__init__.py:723(_get)
+   136827    0.089    0.000    0.089    0.000 {built-in method builtins.id}
+   117499    0.084    0.000    0.219    0.000 matplotlib/__init__.py:789(__getitem__)
+157910/157777    0.082    0.000    0.132    0.000 {built-in method builtins.getattr}
+   287681    0.082    0.000    0.146    0.000 {built-in method builtins.isinstance}
+       11    0.082    0.007    0.083    0.008 matplotlib/backends/backend_agg.py:65(__init__)
+      261    0.077    0.000    0.199    0.001 matplotlib/artist.py:1516(get_aliases)
+127852matplotlib/artist.py:324(stale)
+     8362    0.065    0.000    0.240    0.000 matplotlib/artist.py:1254(_update_props)
+     4466    0.061    0.000    0.116    0.000 matplotlib/artist.py:193(__init__)
+291225/289234    0.061    0.000    0.061    0.000 {built-in method builtins.len}
+    59395    0.060    0.000    0.150    0.000 matplotlib/__init__.py:1347(_val_or_rc)
+     2030    0.059    0.000    0.462    0.000 matplotlib/lines.py:323(__init__)
+      169    0.056    0.000    0.061    0.000 matplotlib/backends/backend_agg.py:304(_prepare_font)
+       41    0.052    0.001    0.257    0.006 matplotlib/font_manager.py:1628(_findfont_cached)
+        6    0.051    0.008    0.051    0.008 {built-in method scipy.linalg._internal_matfuncs.matrix_exponential}
+     2559    0.050    0.000    0.386    0.000 matplotlib/font_manager.py:1462(findfont)
+    13021    0.050    0.000    0.063    0.000 matplotlib/transforms.py:1829(__init__)
+      647    0.049    0.000    1.096    0.002 matplotlib/axis.py:69(__init__)
+     6281    0.048    0.000    0.057    0.000 matplotlib/cbook.py:1864(normalize_kwargs)
+5115copy.py:218(_deepcopy_dict)
+    12285    0.046    0.000    0.046    0.000 {method 'search' of 're.Pattern' objects}
+
+

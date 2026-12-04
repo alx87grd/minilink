@@ -1,0 +1,76 @@
+         1503137 function calls (1483530 primitive calls) in 1.491 seconds
+
+   Ordered by: cumulative time
+   List reduced from 4344 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     26matplotlib/text.py:47(_get_text_metrics_with_cache)
+   345/28    0.005    0.000    1.019    0.036 {built-in method builtins.exec}
+   345/20    0.005    0.000    0.974    0.049 <frozen importlib._bootstrap>:1358(_find_and_load)
+   332/10    0.002    0.000    0.974    0.097 <frozen importlib._bootstrap>:1306(_find_and_load_unlocked)
+   863/22    0.001    0.000    0.969    0.044 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+   315/11    0.001    0.000    0.968    0.088 <frozen importlib._bootstrap>:911(_load_unlocked)
+   305/11    0.001    0.000    0.967    0.088 <frozen importlib._bootstrap_external>:1021(exec_module)
+   212/64    0.001    0.000    0.857    0.013 {built-in method builtins.__import__}
+        1    0.000    0.000    0.747    0.747 numpy_linear_systems.ipynb[cell 1]:1(<module>)
+  334/141    0.001    0.000    0.698    0.005 <frozen importlib._bootstrap>:1407(_handle_fromlist)
+1240/1140    0.018    0.000    0.522    0.000 {built-in method builtins.__build_class__}
+        1    0.000    0.000    0.498    0.498 matplotlib/pyplot.py:1(<module>)
+      123    0.004    0.000    0.397    0.003 matplotlib/artist.py:152(_update_set_signature_and_docstring)
+      122    0.001    0.000    0.383    0.003 matplotlib/artist.py:119(__init_subclass__)
+      137    0.001    0.000    0.300    0.002 matplotlib/artist.py:1915(kwdoc)
+        1    0.000    0.000    0.263    0.263 matplotlib/figure.py:1(<module>)
+      137    0.006    0.000    0.257    0.002 matplotlib/artist.py:1676(pprint_setters)
+        1    0.000    0.000    0.248    0.248 matplotlib/projections/__init__.py:1(<module>)
+        1    0.000    0.000    0.243    0.243 matplotlib/__init__.py:1(<module>)
+     5341    0.017    0.000    0.212    0.000 matplotlib/artist.py:1544(get_valid_values)
+        1    0.000    0.000    0.197    0.197 matplotlib/image.py:1(<module>)
+        1    0.000    0.000    0.181    0.181 matplotlib/backend_bases.py:1(<module>)
+     8849    0.100    0.000    0.167    0.000 inspect.py:902(cleandoc)
+        2    0.000    0.000    0.158    0.079 matplotlib/text.py:114(_text_metrics)
+      3matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+     8861    0.006    0.000    0.154    0.000 inspect.py:883(getdoc)
+        1    0.000    0.000    0.150    0.150 matplotlib/axes/__init__.py:1(<module>)
+        1    0.000    0.000    0.146    0.146 numpy_linear_systems.ipynb[cell 35]:1(<module>)
+        1    0.000    0.000    0.146    0.146 control/__init__.py:1(<module>)
+        1    0.000    0.000    0.125    0.125 matplotlib/text.py:1(<module>)
+
+
+         1503137 function calls (1483530 primitive calls) in 1.491 seconds
+
+   Ordered by: internal time
+   List reduced from 4344 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      3matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+     8849    0.100    0.000    0.167    0.000 inspect.py:902(cleandoc)
+       14    0.094    0.007    0.094    0.007 scipy/linalg/_basic.py:375(_solve_triangular)
+      305    0.081    0.000    0.081    0.000 {built-in method marshal.loads}
+        1    0.070    0.070    0.073    0.073 matplotlib/cbook.py:1(<module>)
+      624    0.033    0.000    0.033    0.000 {built-in method builtins.dir}
+      261    0.031    0.000    0.103    0.000 matplotlib/artist.py:1516(get_aliases)
+217710/216438    0.026    0.000    0.026    0.000 {built-in method builtins.len}
+92943/92880    0.024    0.000    0.034    0.000 {built-in method builtins.getattr}
+      261    0.022    0.000    0.060    0.000 matplotlib/artist.py:1594(get_setters)
+    12275    0.021    0.000    0.021    0.000 {method 'search' of 're.Pattern' objects}
+   109101    0.018    0.000    0.018    0.000 {method 'lstrip' of 'str' objects}
+1240/1140    0.018    0.000    0.522    0.000 {built-in method builtins.__build_class__}
+     5341    0.017    0.000    0.212    0.000 matplotlib/artist.py:1544(get_valid_values)
+   101224    0.016    0.000    0.025    0.000 {built-in method builtins.isinstance}
+  573re/_parser.py:511(_parse)
+   120769    0.015    0.000    0.015    0.000 {method 'startswith' of 'str' objects}
+     7870    0.014    0.000    0.024    0.000 inspect.py:2775(__init__)
+    77285    0.010    0.000    0.010    0.000 {built-in method builtins.min}
+    24953    0.009    0.000    0.009    0.000 {method 'get' of 'dict' objects}
+    15153    0.009    0.000    0.009    0.000 {method 'split' of 'str' objects}
+19189/19180    0.009    0.000    0.011    0.000 {method 'join' of 'str' objects}
+       10    0.008    0.001    0.037    0.004 matplotlib/font_manager.py:1628(_findfont_cached)
+      736    0.008    0.000    0.023    0.000 inspect.py:2403(_signature_from_function)
+     8105    0.008    0.000    0.068    0.000 re/__init__.py:330(_compile)
+    48101    0.008    0.000    0.008    0.000 {method 'append' of 'list' objects}
+      305    0.007    0.000    0.089    0.000 <frozen importlib._bootstrap_external>:779(_compile_bytecode)
+        1    0.007    0.007    0.014    0.014 fontTools/agl.py:5069(_builddicts)
+     1037    0.007    0.000    0.009    0.000 inspect.py:3063(__init__)
+     7636    0.007    0.000    0.009    0.000 matplotlib/__init__.py:723(_get)
+
+

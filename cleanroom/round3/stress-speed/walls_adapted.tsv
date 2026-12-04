@@ -1,0 +1,12 @@
+examples_racecar_kinematic_mppi	today	1	35.32	36.57	ok	0
+examples_racecar_kinematic_mppi	integrated	1	23.29	25.14	ok	0
+teaching_mpc_racecar_lqr_to_mpc	today	1	79.83	81.46	ok	0
+teaching_mpc_racecar_lqr_to_mpc	integrated	1	326.97	328.93	ok	0
+examples_racecar_kinematic_mppi	integrated	2	23.29	25.37	ok	0
+examples_racecar_kinematic_mppi	today	2	35.99	37.22	ok	0
+teaching_mpc_racecar_lqr_to_mpc	integrated	2	341.14	343.29	ok	0
+teaching_mpc_racecar_lqr_to_mpc	today	2	83.66	85.51	ok	0
+examples_racecar_kinematic_mppi	today	3	36.43	37.65	ok	0
+examples_racecar_kinematic_mppi	integrated	3	23.78	25.71	ok	0
+teaching_mpc_racecar_lqr_to_mpc	today	3	81.27	82.88	ok	0
+teaching_mpc_racecar_lqr_to_mpc	integrated	3	343.96	346.21	ok	0

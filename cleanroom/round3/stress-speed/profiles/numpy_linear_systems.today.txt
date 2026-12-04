@@ -1,0 +1,76 @@
+         4316837 function calls (4235911 primitive calls) in 3.972 seconds
+
+   Ordered by: cumulative time
+   List reduced from 7797 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     26matplotlib/text.py:47(_get_text_metrics_with_cache)
+  1129/28    0.057    0.000    3.433    0.123 {built-in method builtins.exec}
+  1505/28    0.006    0.000    2.435    0.087 <frozen importlib._bootstrap>:1358(_find_and_load)
+   998/20    0.010    0.000    2.434    0.122 <frozen importlib._bootstrap>:1306(_find_and_load_unlocked)
+   970/25    0.018    0.000    2.429    0.097 <frozen importlib._bootstrap>:911(_load_unlocked)
+   857/25    0.002    0.000    2.418    0.097 <frozen importlib._bootstrap_external>:1021(exec_module)
+  3001/44    0.006    0.000    2.415    0.055 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+        1    0.000    0.000    2.144    2.144 numpy_linear_systems.ipynb[cell 1]:1(<module>)
+  952/303    0.002    0.000    1.536    0.005 {built-in method builtins.__import__}
+ 1346/757    0.007    0.000    1.468    0.002 <frozen importlib._bootstrap>:1407(_handle_fromlist)
+        1    0.000    0.000    1.238    1.238 scipy/signal/__init__.py:1(<module>)
+        1    0.001    0.001    1.236    1.236 scipy/signal/_support_alternative_backends.py:1(<module>)
+        7    0.000    0.000    1.184    0.169 minilink/analysis/linearization.py:30(linearize_matrices)
+       28    0.000    0.000    1.182    0.042 minilink/analysis/derivatives.py:15(jacobian)
+       28    0.000    0.000    1.181    0.042 minilink/analysis/derivatives.py:121(jacobian_with_fd_fallback)
+        1    0.000    0.000    1.097    1.097 scipy/signal/_signal_api.py:1(<module>)
+  705jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+        1    0.000    0.000    0.959    0.959 numpy_linear_systems.ipynb[cell 52]:1(<module>)
+        3    0.000    0.000    0.955    0.318 minilink/analysis/frequency.py:201(pzmap)
+        3    0.000    0.000    0.951    0.317 minilink/analysis/linearization.py:695(siso_matrices)
+      274    0.001    0.000    0.880    0.003 jax/_src/pjit.py:266(cache_miss)
+      274    0.002    0.000    0.831    0.003 jax/_src/pjit.py:136(_run_python_pjit)
+       28    0.000    0.000    0.824    0.029 minilink/core/compile/evaluators/jacobian.py:35(jacobian)
+       28    0.000    0.000    0.818    0.029 minilink/core/compile/evaluators/jacobian.py:308(call)
+       28    0.001    0.000    0.818    0.029 minilink/core/compile/evaluators/jacobian.py:269(jac)
+  978jax/_src/core.py:631(bind)
+       28    0.001    0.000    0.770    0.028 jax/_src/api.py:745(jacfun)
+       34    0.001    0.000    0.738    0.022 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+      789    0.001    0.000    0.721    0.001 scipy/_lib/_docscrape.py:579(__init__)
+      504    0.003    0.000    0.707    0.001 jax/_src/core.py:1256(process_primitive)
+
+
+         4316837 function calls (4235911 primitive calls) in 3.972 seconds
+
+   Ordered by: internal time
+   List reduced from 7797 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       34    0.511    0.015    0.511    0.015 jax/_src/compiler.py:341(backend_compile_and_load)
+      857    0.138    0.000    0.138    0.000 {built-in method marshal.loads}
+     9758    0.133    0.000    0.244    0.000 inspect.py:902(cleandoc)
+      3matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+       14    0.091    0.006    0.091    0.006 scipy/linalg/_basic.py:375(_solve_triangular)
+685900/678940    0.085    0.000    0.089    0.000 {built-in method builtins.len}
+      857    0.075    0.000    0.214    0.000 <frozen importlib._bootstrap_external>:779(_compile_bytecode)
+  1129/28    0.057    0.000    3.433    0.123 {built-in method builtins.exec}
+    15129    0.056    0.000    0.057    0.000 {method 'sub' of 're.Pattern' objects}
+     8398    0.051    0.000    0.051    0.000 {method 'findall' of 're.Pattern' objects}
+    13256    0.049    0.000    0.105    0.000 scipy/_lib/_docscrape.py:168(_is_at_section)
+    17421    0.048    0.000    0.133    0.000 scipy/_lib/_docscrape.py:67(read_to_condition)
+32563copy.py:119(deepcopy)
+   240231    0.039    0.000    0.039    0.000 {method 'lstrip' of 'str' objects}
+209540/208660    0.038    0.000    0.047    0.000 {built-in method builtins.isinstance}
+      261    0.037    0.000    0.092    0.000 matplotlib/artist.py:1516(get_aliases)
+   270939    0.035    0.000    0.035    0.000 {method 'startswith' of 'str' objects}
+2310/2205    0.034    0.000    0.539    0.000 {built-in method builtins.__build_class__}
+143761/143168    0.030    0.000    0.061    0.000 {built-in method builtins.getattr}
+   203636    0.029    0.000    0.029    0.000 {method 'strip' of 'str' objects}
+61439/61430    0.028    0.000    0.034    0.000 {method 'join' of 'str' objects}
+   113299    0.027    0.000    0.039    0.000 scipy/_lib/_docscrape.py:64(eof)
+   121472    0.027    0.000    0.027    0.000 {method 'append' of 'list' objects}
+     8396    0.027    0.000    0.150    0.000 textwrap.py:419(dedent)
+      261    0.027    0.000    0.069    0.000 matplotlib/artist.py:1594(get_setters)
+    33972    0.026    0.000    0.026    0.000 {method 'split' of 'str' objects}
+ 1216re/_parser.py:511(_parse)
+    97/84    0.025    0.000    0.077    0.001 {built-in method _imp.exec_dynamic}
+      657    0.024    0.000    0.024    0.000 {built-in method builtins.dir}
+   109102    0.024    0.000    0.024    0.000 {method 'get' of 'dict' objects}
+
+
