@@ -22,23 +22,23 @@ porting is writing the script) · **Needs feature** (a named library piece is mi
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 10 Missing | 11 |
-| Example scripts and notebooks (`examples/`) | 198 | 54 | 101 Ready | 12 Needs feature | 31 |
+| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 8 Missing | 13 |
+| Example scripts and notebooks (`examples/`) | 198 | 54 | 103 Ready | 10 Needs feature | 31 |
 
 The examples by folder:
 
 | Folder | Items | Done | Ready | Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `courses/` | 30 | 12 | 18 | 0 | 0 |
-| `demos_by_system/` | 108 | 25 | 70 | 9 | 4 |
+| `demos_by_system/` | 108 | 25 | 72 | 7 | 4 |
 | `demos_by_tool/` | 34 | 13 | 13 | 3 | 5 |
 | `projects/` | 23 | 1 | 0 | 0 | 22 |
 | notebooks (`courses/udes_gro640/labo/`) | 3 | 3 | 0 | 0 | 0 |
 
-The 101 Ready scripts by family: dynamic programming (10, `demos_by_tool/dynamicprogramming/`),
+The 103 Ready scripts by family: dynamic programming (10, `demos_by_tool/dynamicprogramming/`),
 the double pendulum (9), the rotating cart-pole (8), the mass-spring-dampers (8), the GRO501
 course scripts (7), the GRO640 course scripts (7), the steered car (7), the integrator equations
-(6), the arms (13: one, two, three and five links), the CoRoM impedance course (3), the dynamic
+(6), the arms (15: one, two, three and five links), the CoRoM impedance course (3), the dynamic
 car (3), the planar drone (3), and 17 more across the other plants.
 
 ## 1. What is missing in minilink
@@ -50,7 +50,6 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | --- | --- | ---: | --- | --- |
 | The desired acceleration `q̈_d` fed forward when a model-based law tracks a plan | `ComputedTorqueController(sys, traj)`, `SlidingModeController(sys, traj)` (`pyro/control/nonlinear.py`; `q̈_d` from `traj.dx`) | 7 scripts (10 pyro examples use the tracking mode) | `ComputedTorque` and `SlidingMode` with `tracking_ref=True` take `r = [q_d; q̇_d]` and set `q̈_d = 0` (`minilink/control/modelbased.py`) | **Scheduled**: S78 (TODO §4): the textbook law `q̈ = q̈_d + K_p e + K_d ė`, the reference carrying `q̈_d` |
 | Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
-| A task-space PID (the end effector with an integral) | `EndEffectorPID` (`pyro/control/robotcontrollers.py`) | 2 scripts (3 pyro examples) | `TaskImpedance` (PD); `IntegralImpedance` (joint space) | an integral state on the task-space law |
 | A 3-D phase-space trajectory plot | `PhasePlot3`, `plot_phase_plane_trajectory_3d` (`pyro/analysis/phaseanalysis.py`) | 2 Ready scripts (told without it) | `plot_phase_plane` (two axes) | a `z_axis=` in `graphical/phase_plane/` |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `TimeCost`; DP's out-of-bound cost; a `CostFunction` subclass | a terminal indicator cost on a target set |
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script (built by hand) | `KinematicBicycle` and a constant `Source` | a catalog plant (a project copy is in `workbench:log/2026/11-18_car_trajopt/vehicles/extras.py`) |
@@ -58,7 +57,7 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | a few lines in the script |
 
 Missing and used by no example: `TrajectoryFilter` (a Butterworth post-filter), `Holonomic3DMobileRobot`,
-`to_2D_arr` and `old_EndEffectorPID` (drop candidates: a helper and a superseded law). Absent and
+`to_2D_arr` (drop candidates). Absent and
 blocking only dropped examples: adaptive control (five project scripts) and `RigidBody2D`.
 
 **Porting notes.** Seven pyro scripts load a saved plan that is not in the pyro repository
@@ -109,9 +108,9 @@ pyro's module order.
 | control/robotcontrollers.py | EndEffectorKinematicController | Done | TaskKinematic | minilink/control/robotic.py | dq = J⁺ Kp (p_d − p) |
 | control/robotcontrollers.py | EndEffectorKinematicControllerWithNullSpaceTask | Done | TaskKinematicNullspace | minilink/control/robotic.py | |
 | control/robotcontrollers.py | JointPID | Done | IntegralImpedance | minilink/control/impedance.py | u = Kp e + Ki∫e + Kd ė on [q; dq]. A root export |
-| control/robotcontrollers.py | EndEffectorPID | **Missing** | — | — | TaskImpedance has no integral term. Fix: a task-space integral law, a DynamicSystem with state ∫(p_d − p) and τ = Jᵀ(Kp e + Ki∫e − Kd ṗ), ~60 lines in control/robotic.py on the IntegralImpedance pattern. 3 examples |
+| control/robotcontrollers.py | EndEffectorPID | Dropped | `TaskImpedance(arm, gravity_comp=True)` | minilink/control/robotic.py | The integral is taught per joint (`IntegralImpedance`); in task space, gravity compensation removes the final error (§4) |
 | control/robotcontrollers.py | old_JointPID | Done | IntegralImpedance | minilink/control/impedance.py | a legacy duplicate of JointPID; 0 examples |
-| control/robotcontrollers.py | old_EndEffectorPID | **Missing** | — | — | same gap as EndEffectorPID; 0 examples. drop candidate: a legacy duplicate of EndEffectorPID |
+| control/robotcontrollers.py | old_EndEffectorPID | Dropped | — | — | a legacy duplicate of EndEffectorPID; 0 examples (§4) |
 | dynamic/boat.py | Boat2D | Done | Boat2D | minilink/dynamics/catalog/marine/boat.py | |
 | dynamic/boat.py | Boat2DwithCurrent | Done | Boat2DWithCurrent | minilink/dynamics/catalog/marine/boat.py | |
 | dynamic/cartpole.py | RotatingCartPole | Done | RotatingCartPole | minilink/dynamics/catalog/pendulum/cartpole.py | |
@@ -330,7 +329,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | `demos_by_system/robot_arm_1dof/onelinkrobot_joint_impedance_controller.py` | One-link arm held at 0.5 rad by a joint PD | Ready | `OneLinkManipulator` + `JointImpedance`. `teaching:robotics/one_link_arm_custom_class.py` uses a custom arm and `TaskImpedance` |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_computed_torque_controller.py` | Two-link arm regulated by computed torque | Done | `teaching:nonlinear_control/two_link_computed_torque.py` |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_effector_impedance_controller.py` | Two-link arm: end-effector PD (impedance) | Done | `teaching:robotics/two_link_task_impedance.py` |
-| `demos_by_system/robot_arm_2dof/twolinkrobot_effector_pid_controller.py` | Two-link arm: end-effector PID with integral states | Needs feature | Task-space PID (pyro `EndEffectorPID`). Closest: `TaskImpedance` (no integral); `IntegralImpedance` integrates in joint space only |
+| `demos_by_system/robot_arm_2dof/twolinkrobot_effector_pid_controller.py` | Two-link arm: end-effector PID with integral states | Ready | `TaskImpedance(arm, gravity_comp=True)` in place of the integral (§4) |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_joint_impedance_controller.py` | Two-link arm: joint PD; linearized Bode | Done | `teaching:robotics/two_link_joint_impedance.py` (no Bode; `plot_bode` exists) |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_joint_pid_controller.py` | Two-link arm: joint PID; integral states plotted | Ready | `TwoLinkManipulator` + `IntegralImpedance(dim=2)` on `[q; dq]` |
 | `demos_by_system/robot_arm_2dof/twolinkrobot_kinematic_controller.py` | Velocity-controlled two-link arm: effector kinematic controller | Done | `teaching:robotics/two_link_task_kinematic.py` (same goal and start) |
@@ -340,7 +339,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | `demos_by_system/robot_arm_2dof/twolinkrobot_with_obstacles_path_planning.py` | Velocity-driven two-link arm: joint-space RRT around workspace obstacles (link-segment collision) | Ready | `KinematicManipulator.from_manipulator(TwoLinkManipulator())` + `Scene(Box obstacles)` + `mount([("link0", ...), ("link1", ...)])` + `RRTPlanner`. Links must be modeled as `Sphere` chains: collision bodies are spheres only (`collision_spheres`) |
 | `demos_by_system/robot_arm_3dof/threelinkrobot_computed_torque_controller.py` | Spatial three-link arm regulated by computed torque; 3-D animation | Ready | `ThreeLinkManipulator` (spatial, task_dim 3) + `ComputedTorque` + `animate(is_3d=True)` |
 | `demos_by_system/robot_arm_3dof/threelinkrobot_effector_impedance_controller.py` | Spatial three-link arm: end-effector PD | Ready | `ThreeLinkManipulator` + `TaskImpedance` |
-| `demos_by_system/robot_arm_3dof/threelinkrobot_effector_pid_controller.py` | Spatial three-link arm: end-effector PID; effector path plotted | Needs feature | Task-space PID (pyro `EndEffectorPID`). Closest: `TaskImpedance` |
+| `demos_by_system/robot_arm_3dof/threelinkrobot_effector_pid_controller.py` | Spatial three-link arm: end-effector PID; effector path plotted | Ready | `TaskImpedance(arm, gravity_comp=True)` in place of the integral (§4) |
 | `demos_by_system/robot_arm_3dof/threelinkrobot_joint_impedance_controller.py` | Spatial three-link arm: joint PD | Ready | `ThreeLinkManipulator` + `JointImpedance` |
 | `demos_by_system/robot_arm_3dof/threelinkrobot_kinematic_controller.py` | Velocity-driven spatial three-link arm: effector kinematic controller | Ready | `KinematicManipulator.from_manipulator(ThreeLinkManipulator())` + `TaskKinematic` |
 | `demos_by_system/robot_arm_5dof/fivelinkrobot_kinematic_controller.py` | Velocity-driven five-link arm: effector kinematic controller | Ready | `KinematicManipulator.from_manipulator(FiveLinkManipulator())` + `TaskKinematic`. The teaching script uses the nullspace variant (next row) |
@@ -440,6 +439,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | Pyro's `sys2game` framework | **Drop** | `RealtimeSimulator`, `PygameInput`, `System.game()` (`minilink/simulation/realtime/`) |
 | Stable-Baselines3 inside the library | **Drop** | `minilink/interfaces/gymnasium.py`; training outside, or the native `ReinforcementLearningPlanner` |
 | Research projects (asimov, ugv, wcrt, adaptive controllers) | **Drop** | out of library scope |
+| The task-space PID (`EndEffectorPID`, `old_EndEffectorPID`) | **Drop** | `TaskImpedance(arm, gravity_comp=True)`; the integral per joint is `IntegralImpedance` |
 
 ## 5. Minilink only
 
