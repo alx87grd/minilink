@@ -16,7 +16,6 @@ by path (no interpreted reference, no flattening). Under it, what round 2 keeps:
 - gate 1: the shape check, the feedthrough probe and the ``super().__init__()`` guard.
 """
 
-import copy
 import math
 
 import numpy as np
@@ -80,7 +79,7 @@ class Compiled:
     @property
     def params(self):
         """The tree the functions read, each shared part at its first path only: edit it, pass it back."""
-        return copy.deepcopy(once(self.snapshot)[0])
+        return once(snapshot_of_tree(self.snapshot))[0]
 
     # The functions
 
@@ -104,8 +103,28 @@ class Compiled:
         values = self.evaluate(x, u, t, P)
         return self.named(name, values, x, u)
 
+    def input_of(self, path, x, u=None, t=0.0, params=None):
+        """The stacked input of the block at ``path``."""
+        x, u, t, P = self.boundary(x, u, t, params)
+        values = self.evaluate(x, u, t, P)
+        return self.leaf_input(self.by_name[path], values, x, u)
+
+    def outputs(self, x, u=None, t=0.0, params=None):
+        """Every output port of the system, by id."""
+        x, u, t, P = self.boundary(x, u, t, params)
+        values = self.evaluate(x, u, t, P)
+        return {id: self.read(source, values, x, u) for id, source in self.output_sources.items()}
+
+    def compute_internal_signals_dict(self, x, u=None, t=0.0, params=None):
+        """Every block output inside, ``"path:port" → value``."""
+        x, u, t, P = self.boundary(x, u, t, params)
+        values = self.evaluate(x, u, t, P)
+        return {f"{name}:{port}": value for (name, port), value in values.items()}
+
     def signal_names(self):
-        return [f"{leaf.name}:{port}" for leaf in self.leaves for port in leaf.sys.outputs]
+        outputs = [f"{leaf.name}:{port}" for leaf in self.leaves for port in leaf.sys.outputs]
+        states = [f"{leaf.name}:x" for leaf in self.leaves if leaf.sys.n and "x" not in leaf.sys.outputs]
+        return outputs + states
 
     def step(self, x, u=None, k=0, params=None, *, dt=None, solver="rk4", substeps=1):
         """``X_{k+1}``: one tick of a step or sampled system, or one ``dt`` of a continuous one."""
@@ -177,30 +196,42 @@ class Compiled:
         cs = xp.concatenate([c0[None], cs])
         return xs, recs, cs
 
-    def jacobian(self, of="f", wrt="x", x=None, u=None, *, t=0.0, params=None, method="auto", eps=None):
-        """``∂F/∂wrt`` (or ``∂H``, or one output's) at a point: forward mode under JAX, central differences when asked (``eps``) or without JAX."""
+    def jacobian(self, of="f", wrt="x", x=None, u=None, t=0.0, params=None, *, eps=1e-6):
+        """``∂of/∂wrt`` at a point: forward mode on JAX, central differences of step ``eps`` on NumPy.
+
+        ``of`` is ``"f"``, ``"step"``, an output port or a signal ``"block:port"``; ``wrt`` is
+        ``"x"``, ``"u"``, an input port, ``"t"`` or ``"params"`` (a tree of float leaves).
+        """
         x = self.x0 if x is None else np.asarray(x, float)
         u = self.u_nominal if u is None else np.asarray(u, float)
-        if of == "f":
-            function = self.f
-        elif of in ("h", "y") and of not in self.output_dims or of == "h":
-            function = self.h
-        else:
-            def function(x_, u_, t_, p_):
+        P = self.snapshot if params is None else params
+
+        def function(x_, u_, t_, p_):
+            if of == "f":
+                return self.f(x_, u_, t_, p_)
+            if of == "step":
+                return self.step(x_, u_, t_, p_)
+            if of in self.output_sources:
                 return self.output(of, x_, u_, t_, p_)
-        P = self.params if params is None else params
+            return self.signal(of, x_, u_, t_, p_)
 
         if wrt == "params":
-            g, z = (lambda p: function(x, u, t, p)), P
+            pruned = once(P)[0]
+            numbers, rest = float_part(pruned)
+            g, z = (lambda q: function(x, u, t, joined(q, rest))), numbers
         elif wrt == "x":
             g, z = (lambda z: function(z, u, t, P)), x
-        else:
+        elif wrt == "t":
+            g, z = (lambda z: function(x, u, z, P)), np.asarray(float(t))
+        elif wrt == "u" or wrt in self.input_slices:
             part = slice(0, self.m) if wrt == "u" else self.input_slices[wrt]
             g, z = (lambda z: function(x, spliced(u, part, z), t, P)), u[part]
+        else:
+            raise NotImplementedError(f"wrt={wrt!r}: a wire's perturbation is not in the integrated compile")
 
-        if eps is not None or method == "fd":
-            return central_difference(g, z, 1e-6 if eps is None else eps)
-        return derivative(g, z, method)
+        if self.backend == "jax":
+            return derivative(g, z, "jax")
+        return central_difference(g, z, eps)
 
     ###########################################################################
     # Internal machinery
@@ -610,8 +641,28 @@ def live_tree(sys):
 
 
 def snapshot_of(sys):
-    """A deep copy of the live numbers: one copy of a part two blocks hold, at both paths."""
-    return copy.deepcopy(sys.params)
+    """A copy of the live numbers: the dicts and arrays copied, one copy of a part two blocks hold, at both paths."""
+    memo = {}
+
+    def walk_(node):
+        if id(node) in memo:
+            return memo[id(node)]
+        if isinstance(node, dict):
+            copied = memo[id(node)] = {}
+            copied.update({key: walk_(value) for key, value in node.items()})
+            return copied
+        if isinstance(node, np.ndarray):
+            return node.copy()
+        return node
+
+    return walk_(sys.params)
+
+
+def snapshot_of_tree(tree):
+    class Holder:
+        params = tree
+
+    return snapshot_of(Holder)
 
 
 def once(tree):
@@ -729,11 +780,28 @@ def derivative(g, z, method):
     return central_difference(g, z, 1e-6)
 
 
+def float_part(tree):
+    """``(numbers, rest)``: the float leaves (``None`` elsewhere) and the other leaves (``None`` at the floats)."""
+    if isinstance(tree, dict):
+        pairs = {key: float_part(value) for key, value in tree.items()}
+        return {k: v[0] for k, v in pairs.items()}, {k: v[1] for k, v in pairs.items()}
+    is_float = np.asarray(tree).dtype.kind == "f" if not isinstance(tree, (str, type(None))) else False
+    return (tree, None) if is_float else (None, tree)
+
+
+def joined(numbers, rest):
+    if isinstance(numbers, dict):
+        return {key: joined(numbers[key], rest[key]) for key in numbers}
+    return rest if numbers is None else numbers
+
+
 def central_difference(g, z, eps):
     """``(g(z + ε eᵢ) − g(z − ε eᵢ)) / 2ε``, column by column."""
     if isinstance(z, dict):
         return {key: central_difference(lambda leaf, key=key: g({**z, key: leaf}), value, eps)
                 for key, value in z.items()}
+    if z is None:
+        return None
     z = np.asarray(z, float)
     columns = []
     for i in range(z.size):
@@ -741,7 +809,8 @@ def central_difference(g, z, eps):
         e[i] = eps
         dz = e.reshape(z.shape)
         columns.append((np.asarray(g(z + dz)) - np.asarray(g(z - dz))) / (2.0 * eps))
-    return np.stack(columns, axis=-1)
+    J = np.stack(columns, axis=-1) if columns else np.zeros((np.size(g(z)), 0))
+    return J.reshape(np.shape(g(z)) + z.shape) if z.ndim != 1 else J
 
 
 def slices_of(ports):

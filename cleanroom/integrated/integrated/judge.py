@@ -160,9 +160,9 @@ class ProblemEvaluator:
             rows = [self.score(params)]
         elif self.backend == "jax":
             import jax
+            import jax.numpy as jnp
 
-            axes = map_leaves(lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None, params, self.defaults)
-            batched = jax.vmap(self.score, in_axes=(axes,))(params)
+            batched = jax.vmap(lambda i: self.score(member(params, self.defaults, i, jnp)))(jnp.arange(runs))
             rows = [{key: value[i] for key, value in batched.items()} for i in range(runs)]
         else:
             rows = [self.score(member(params, self.defaults, i)) for i in range(runs)]
@@ -198,7 +198,8 @@ class ProblemEvaluator:
         def rate(tau, x_plant, u_plant):
             if cost is None:
                 return 0.0 * tau
-            c_dot = xp.exp(-rho * (tau - t0)) * cost.g(x_plant, u_plant, tau, cost_params)
+            xp_ = array_module(tau, x_plant, u_plant)
+            c_dot = xp_.exp(-rho * (tau - t0)) * cost.g(x_plant, u_plant, tau, cost_params)
             return c_dot
 
         xs, recs, running = self.evaluator.rollout(
@@ -305,8 +306,10 @@ def run_axis_of(params, reference):
     return sizes.pop() if sizes else None
 
 
-def member(params, reference, i):
-    return map_leaves(lambda leaf, own: leaf[i] if np.ndim(leaf) == np.ndim(own) + 1 else leaf, params, reference)
+def member(params, reference, i, xp=np):
+    """The tree of run ``i``: each leaf with a run axis indexed, the others shared."""
+    return map_leaves(lambda leaf, own: xp.asarray(leaf)[i] if np.ndim(leaf) == np.ndim(own) + 1 else leaf,
+                      params, reference)
 
 
 def box_of(bounds, wrt, base):

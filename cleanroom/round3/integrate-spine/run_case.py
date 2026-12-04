@@ -43,6 +43,7 @@ def main():
         import integrated.activate as activate
 
         activate.install()
+        trap_todays_compile()
     headless_live_sessions()
 
     np.random.seed(0)
@@ -78,12 +79,47 @@ def main():
         "wall_s": round(wall, 2),
         "stdout": stdout.getvalue()[-20000:],
         "numbers": {k: summary(v) for k, v in numbers.items()},
+        "todays_compile_used": sorted(TODAYS_COMPILE_USED),
         "modules": sorted(m for m in sys.modules if m.startswith(("minilink", "integrated"))),
     }
     out.with_suffix(".json").write_text(json.dumps(record, indent=1, default=str))
     print(f"{path}: {status} in {wall:.1f} s, {len(numbers)} numbers")
     if error:
         print(error[-1500:])
+
+
+TODAYS_COMPILE_USED = set()
+
+
+def trap_todays_compile():
+    """Record each use of today's compile (its plan builders, its evaluator classes) in an integrated run."""
+    import importlib
+
+    for module_name in ("minilink.core.compile.plan", "minilink.core.compile.evaluators.base",
+                        "minilink.core.compile.evaluators.dynamic", "minilink.core.compile.evaluators.diagram",
+                        "minilink.core.compile.evaluators.discrete"):
+        try:
+            module = importlib.import_module(module_name)
+        except Exception:  # noqa: BLE001 - a module that does not import is not used either
+            TODAYS_COMPILE_USED.add(f"{module_name} (does not import)")
+            continue
+        for name, value in list(vars(module).items()):
+            if getattr(value, "__module__", None) != module_name:
+                continue
+            if isinstance(value, type) and ("Evaluator" in name or "Plan" in name):
+                original = value.__init__
+
+                def init(self, *args, __original=original, __name=f"{module_name}.{name}", **kwargs):
+                    TODAYS_COMPILE_USED.add(__name)
+                    __original(self, *args, **kwargs)
+
+                value.__init__ = init
+            elif callable(value) and name.startswith("build_"):
+                def wrapped(*args, __original=value, __name=f"{module_name}.{name}", **kwargs):
+                    TODAYS_COMPILE_USED.add(__name)
+                    return __original(*args, **kwargs)
+
+                setattr(module, name, wrapped)
 
 
 def run_notebook(path, namespace):

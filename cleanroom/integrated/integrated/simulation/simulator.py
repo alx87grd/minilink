@@ -64,6 +64,7 @@ class Simulator:
         else:
             x, signals = integrate_fixed_step(ev, u_samples, t, x0, params, self.solver, record)
 
+        signals = with_state_signals(self.sys, x, signals)
         traj = Trajectory(t=t, x=x, u=u_samples, signals=signals, roles=roles_of(self.sys, signals))
         if self.verbose:
             print(f"Simulation of {self.sys.name}: {self.solver}, [{t[0]}, {t[-1]}] s, {t.size} samples, "
@@ -116,6 +117,7 @@ def clocked_run(sys, tf, u=None, *, x0=None, t0=0.0, dt=None, solver=None, backe
 
     t = np.asarray(ts)
     signals = {name: np.stack(values, axis=1) for name, values in recs.items()}
+    signals = with_state_signals(sys, np.stack(xs, axis=1), signals)
     u_samples = np.repeat(np.asarray(u_k, float).reshape(-1, 1), t.size, axis=1)
     return Trajectory(t=t, x=np.stack(xs, axis=1), u=u_samples, signals=signals, roles=roles_of(sys, signals))
 
@@ -278,6 +280,17 @@ def recorded_names(sys, record):
     if record == "all":
         return tuple(sys.compile().signal_names())
     return tuple(record)
+
+
+def with_state_signals(sys, x, signals):
+    """Each block's state as the signal ``"path:x"``: the state is always readable as ``x``."""
+    if not hasattr(sys, "subsystems"):
+        return signals
+    from integrated.core.diagram import subsystem_layouts
+
+    states = {f"{path}:x": x[slice(*layout["x"])] for path, layout in subsystem_layouts(sys).items()
+              if layout["x"][1] > layout["x"][0]}
+    return {**states, **signals}
 
 
 def roles_of(sys, signals):

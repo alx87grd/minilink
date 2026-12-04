@@ -67,7 +67,18 @@ class Wired(WiredDiagramMixin):
 
     def get_local_input(self, x, u, t, sys_id, dependencies="all", params=None):
         """One block's stacked input at ``(x, u, t)``."""
-        return self.compiled().signal(f"{sys_id}:u", x, u, t, self.live(params))
+        return self.compiled().input_of(sys_id, x, u, t, self.live(params))
+
+    def source_port_of(self, source_sys_id, source_port_id):
+        """The port a wire reads; a block's state is always readable as ``x``."""
+        sub = self.subsystems.get(source_sys_id)
+        if source_port_id == "x" and sub is not None and "x" not in sub.outputs and sub.n:
+            return sub.state
+        return WiredDiagramMixin.source_port_of(self, source_sys_id, source_port_id)
+
+    def check_algebraic_loops(self):
+        """A loop of feedthrough outputs is refused by the compile's ordering."""
+        self.compiled()
 
     def port_samples(self, traj, name, params=None):
         """One signal at every sample of ``traj``, ``(dim, N)``."""

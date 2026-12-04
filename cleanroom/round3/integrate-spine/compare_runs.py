@@ -11,6 +11,7 @@ largest magnitude of today's array) or ``DIFFERS``, and the numbers only one sid
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -43,7 +44,9 @@ def main():
             rows.append([name, key, "only today", "", "", str(np.shape(na[key])), ""])
         for key in only_other:
             rows.append([name, key, "only integrated", "", "", "", str(np.shape(nb[key]))])
+        printed = printed_numbers(a["stdout"], b["stdout"])
         lines.append(f"{name}: today {a['status']} ({a['wall_s']} s), integrated {b['status']} ({b['wall_s']} s); "
+                     f"printed {printed}; today's compile used: {b.get('todays_compile_used', '?')}; "
                      f"{counts['identical']} identical, {counts['within']} within {RTOL:g}, "
                      f"{counts['DIFFERS']} differ, {counts['SHAPE']} shape; only today {len(only_today)}, "
                      f"only integrated {len(only_other)}; worst {worst[1]} ({worst[0]:.3g})")
@@ -53,6 +56,22 @@ def main():
     (HERE / "comparison.tsv").write_text("\n".join("\t".join(r) for r in [header] + rows) + "\n")
     (HERE / "comparison.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
+
+
+NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
+
+
+def printed_numbers(out_a, out_b):
+    """The numbers both runs printed, in order: their count and the largest relative gap."""
+    xa = [float(v) for v in NUMBER.findall(out_a)]
+    xb = [float(v) for v in NUMBER.findall(out_b)]
+    if len(xa) != len(xb):
+        return f"{len(xa)} vs {len(xb)} numbers"
+    if xa == xb:
+        return f"{len(xa)} numbers identical"
+    a, b = np.asarray(xa), np.asarray(xb)
+    rel = np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-300))
+    return f"{len(xa)} numbers, {int(np.sum(a != b))} differ, largest relative gap {rel:.3g}"
 
 
 def load(path):

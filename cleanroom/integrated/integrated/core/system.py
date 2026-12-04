@@ -200,23 +200,23 @@ class System(SystemPlotting, SystemAnimation):
     def get_dynamic_geometry(self, x, u, t=0, params=None):
         return {}
 
-    # Composition
+    # Composition: the operators are today's, borrowed (BORROWED.md)
 
     def __add__(self, other):
         # A real cycle: a diagram is a System, and the operators build diagrams
-        from integrated.core.diagram import side_by_side
+        from minilink.core.operators import add_systems
 
-        return side_by_side(self, other)
+        return add_systems(self, other)
 
     def __rshift__(self, other):
         # A real cycle: a diagram is a System, and the operators build diagrams
-        from integrated.core.diagram import series
+        from minilink.core.operators import series
 
         return series(self, other)
 
     def __matmul__(self, other):
         # A real cycle: a diagram is a System, and the operators build diagrams
-        from integrated.core.diagram import closed_loop
+        from minilink.core.closed_loop import closed_loop
 
         return closed_loop(self, other)
 
@@ -252,12 +252,21 @@ class System(SystemPlotting, SystemAnimation):
         return traj
 
     def compute_cost(self, cost, *, of=None, traj=None):
-        traj = self.traj if traj is None else traj
-        run = traj if of is None else traj.of(of)
-        return float(cost.compute(run)) if hasattr(cost, "compute") else float(cost(run))
+        """``J = ∫ g dt + h(x(t_N), t_N)`` of a run of this system, or of one block (``of``) as it ran inside."""
+        from minilink.core.facades.simulation import scored_trajectory
 
-    def jacobian(self, of="f", wrt="x", x_bar=None, u_bar=None, *, t=0.0, method="auto", eps=None):
-        return self.compile().jacobian(of, wrt, x_bar, u_bar, t=t, method=method, eps=eps)
+        scored = scored_trajectory(self, of, traj)
+        _, running = cost.integrate(scored)
+
+        # J = ∫ g dt + h(x(t_N), t_N)
+        J = float(running[-1]) + float(cost.h(scored.x[:, -1], float(scored.t[-1])))
+
+        return J
+
+    def jacobian(self, of="f", wrt="x", x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=1e-6):
+        from minilink.analysis.derivatives import jacobian
+
+        return jacobian(self, of, wrt, x_bar, u_bar, t, params, method=method, eps=eps)
 
     # Display
 
@@ -309,10 +318,11 @@ class DynamicSystem(DynamicPlotting, DynamicAnimation, System):
 
     # Verbs: the continuous analysis section
 
-    def linearize(self, x_bar=None, u_bar=None, *, eps=None, method="auto"):
-        from integrated.core.linear import linearize
+    def linearize(self, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto",
+                  eps=None):
+        from minilink.analysis.linearization import linearize
 
-        return linearize(self, x_bar, u_bar, eps=eps, method=method)
+        return linearize(self, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps)
 
     def discretize(self, dt, *, solver="rk4", substeps=1):
         from integrated.core.sampled import discretize
@@ -320,12 +330,30 @@ class DynamicSystem(DynamicPlotting, DynamicAnimation, System):
         return discretize(self, dt, solver=solver, substeps=substeps)
 
     def find_equilibrium(self, x_guess=None, u_guess=None, **options):
-        from minilink.analysis.equilibrium import find_equilibrium
+        from minilink.analysis.equilibria import find_equilibrium
 
         return find_equilibrium(self, x_guess, u_guess, **options)
 
-    def transfer_function(self, x_bar=None, u_bar=None, *, input=0, output=0):
-        return self.linearize(x_bar, u_bar).transfer_function(input=input, output=output)
+    def game(self, *, frame_dt=1 / 30.0, sim_dt=None, renderer="pygame", is_3d=False, input=None, output=None,
+             joystick_axes=None, camera_axes=((3, -1.0), (4, -1.0)), plot=False, plot_renderer=None,
+             backend=None, tf=None, x0=None, t0=0.0, verbose=False):
+        """A live session: the keys or a joystick drive the plant, drawn each frame."""
+        from minilink.simulation.realtime import PygameInput, RealtimeSimulator
+
+        if input is None and renderer is not None:
+            input = PygameInput(joystick_axes=joystick_axes, camera_axes=camera_axes)
+        session = RealtimeSimulator(self, frame_dt=frame_dt, sim_dt=sim_dt, renderer=renderer, is_3d=is_3d,
+                                    input=input, output=output, camera_axes=camera_axes, plot=plot,
+                                    plot_renderer=plot_renderer, backend=backend, tf=tf, verbose=verbose)
+        self.traj = session.run(x0=x0, t0=t0)
+        return self.traj
+
+    def transfer_function(self, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None,
+                          method="auto", eps=None, minimal=None):
+        from minilink.analysis.frequency import transfer_function
+
+        return transfer_function(self, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method,
+                                 eps=1e-6 if eps is None else eps, minimal=minimal)
 
 
 class StepSystem(StepPlotting, System):
@@ -369,10 +397,11 @@ class StepSystem(StepPlotting, System):
             plot_time_signals(self, self.traj)
         return self.traj
 
-    def linearize(self, x_bar=None, u_bar=None, *, eps=None, method="auto"):
-        from integrated.core.linear import linearize
+    def linearize(self, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto",
+                  eps=None):
+        from minilink.analysis.linearization import linearize
 
-        return linearize(self, x_bar, u_bar, eps=eps, method=method)
+        return linearize(self, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps)
 
 
 def automatic_step_of(solver_info):

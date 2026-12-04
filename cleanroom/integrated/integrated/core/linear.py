@@ -6,7 +6,8 @@ Round 2's pick (core 6 (b)): one ``StateSpaceSystem`` base reading its matrices 
 
     ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū),    y = h(x̄, ū) + C (x − x̄) + D (u − ū),
 
-with ``deviation_model()``. The step pair is the same with no period. ``LTISystem``,
+with ``deviation_model()``. The step pair is the same with no period. The verb ``linearize``
+is today's (``minilink.analysis.linearization``, borrowed), its derivatives the one compile's. ``LTISystem``,
 ``DiscreteLTISystem`` and ``ConstantMatrices`` are kept as names only, for the borrowed
 analysis and control modules that import them (BORROWED.md).
 """
@@ -14,7 +15,6 @@ analysis and control modules that import them (BORROWED.md).
 import numpy as np
 
 from integrated.core.system import DynamicSystem, StepSystem, fastest_time_constant
-from minilink.core.backends import array_module
 
 ###############################################################################
 # Public API
@@ -234,48 +234,6 @@ class LinearizedStepSystem(DiscreteStateSpaceSystem):
         return DiscreteStateSpaceSystem(self.A(), self.B(), self.C(), self.D(), name=f"{self.name} (deviations)")
 
 
-def linearize(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto", eps=None):
-    """The model of ``sys`` about ``(x̄, ū)``: ``A = ∂f/∂x``, ``B = ∂f/∂u``, ``C = ∂h/∂x``, ``D = ∂h/∂u`` there.
-
-    ``eps`` given means central differences of that step; else forward mode under JAX,
-    central differences without it (round 2, the ``eps`` defect, pick (b)). ``of`` picks the
-    output port (``y`` by default), ``wrt`` the input columns (a port, or ``[(port, i), …]``).
-    """
-    compiled = sys.compile()
-    x_bar = np.asarray(sys.state.nominal_value if x_bar is None else x_bar, float).reshape(-1)
-    x_bar = np.asarray(sys.x0, float) if x_bar.size != sys.n else x_bar
-    u_bar = np.asarray(compiled.u_nominal if u_bar is None else u_bar, float).reshape(-1)
-    output = of if of is not None else ("y" if "y" in sys.outputs else None)
-    columns = input_columns(sys, wrt)
-    is_step = compiled.kind != "continuous"
-
-    # A = ∂F/∂x, B = ∂F/∂u at (x̄, ū), F the flow f or the step
-    def F(x, u):
-        return compiled.step(x, u, 0, params) if is_step else compiled.f(x, u, t, params)
-
-    def Hy(x, u):
-        if output is None:
-            return x
-        return compiled.output(output, x, u, t, params)
-
-    A = jac(lambda z: F(z, u_bar), x_bar, method, eps)
-    B = jac(lambda z: F(x_bar, splice(u_bar, columns, z)), u_bar[columns], method, eps)
-    C = jac(lambda z: Hy(z, u_bar), x_bar, method, eps)
-    D = jac(lambda z: Hy(x_bar, splice(u_bar, columns, z)), u_bar[columns], method, eps)
-    A, B, C, D = (np.atleast_2d(np.asarray(M, float)).reshape(rows, cols) for M, rows, cols in
-                  ((A, sys.n, sys.n), (B, sys.n, len(columns)), (C, -1, sys.n), (D, -1, len(columns))))
-
-    # The point: F(x̄, ū) (the drift, or the next state), ȳ = h(x̄, ū)
-    point = dict(x_bar=x_bar, u_bar=u_bar[columns], y_bar=np.asarray(Hy(x_bar, u_bar), float).reshape(-1))
-    name = f"Linearized {sys.name}"
-    if is_step:
-        model = LinearizedStepSystem(A, B, C, D, x_next_bar=np.asarray(F(x_bar, u_bar), float), name=name, **point)
-    else:
-        model = LinearizedSystem(A, B, C, D, dx_bar=np.asarray(F(x_bar, u_bar), float), name=name, **point)
-    copy_labels(model, sys, columns, output)
-    return model
-
-
 def design_point(model):
     """``(x̄, ū, ȳ)`` of a linearization, the origin of a linear model."""
     if isinstance(model, LINEARIZATIONS):
@@ -324,62 +282,9 @@ def completed(A, B, C, D):
     return A, B, C, D
 
 
-def input_columns(sys, wrt):
-    """The input columns a model keeps: all, one port's, or ``[(port, i), …]``."""
-    if wrt is None:
-        return np.arange(sys.m)
-    if isinstance(wrt, str):
-        part = sys.get_input_port_slice(wrt)
-        return np.arange(part.start, part.stop)
-    columns = []
-    for item in wrt if isinstance(wrt, (list, tuple)) and not isinstance(wrt[0], str) or isinstance(wrt, list) else [wrt]:
-        port, i = item if isinstance(item, tuple) else (item, None)
-        if isinstance(port, str):
-            part = sys.get_input_port_slice(port)
-            columns += list(range(part.start, part.stop)) if i is None else [part.start + i]
-        else:
-            columns.append(int(port))
-    return np.asarray(columns, dtype=int)
-
-
-def splice(u, columns, z):
-    xp = array_module(u, z)
-    if xp is np:
-        out = np.array(u, dtype=float)
-        out[columns] = z
-        return out
-    return xp.asarray(u).at[columns].set(z)
-
-
-def jac(g, z, method, eps):
-    # A real cycle: the compile holds the derivative rule
-    from integrated.core.compile import central_difference, derivative
-
-    if np.size(z) == 0:
-        return np.zeros((np.size(g(z)), 0))
-    if eps is not None or method == "fd":
-        return central_difference(g, z, 1e-6 if eps is None else eps)
-    return derivative(g, z, method)
-
-
 def set_input_nominal(model, u_bar):
     if "u" in model.inputs:
         model.inputs["u"].nominal_value = u_bar
-
-
-def copy_labels(model, sys, columns, output):
-    """The system's labels and units on the model: its state, the kept inputs, the output."""
-    model.state.labels = list(sys.state.labels)
-    model.state.units = list(sys.state.units)
-    labels, units = sys.get_all_input_labels_and_units()
-    if "u" in model.inputs and len(labels) >= len(columns):
-        model.inputs["u"].labels = [labels[i] for i in columns]
-        model.inputs["u"].units = [units[i] for i in columns]
-    if output is not None and "y" in model.outputs and output in sys.outputs:
-        if len(sys.outputs[output].labels) == model.outputs["y"].dim:
-            model.outputs["y"].labels = list(sys.outputs[output].labels)
-            model.outputs["y"].units = list(sys.outputs[output].units)
-    model.x0 = np.asarray(sys.x0, float).copy() if np.size(sys.x0) == model.n else model.x0
 
 
 def matrices_text(sys):

@@ -29,10 +29,9 @@ ALIASES = {
     "minilink.core.discrete.sampled_diagram": "integrated.core.discrete",
     "minilink.core.compile.compiler": "integrated.core.compiler",
     "minilink.dynamics.abstraction.state_space": "integrated.core.linear",
-    "minilink.analysis.linearization": "integrated.core.linear",
     "minilink.analysis.discretization": "integrated.core.discrete",
     "minilink.simulation.simulator": "integrated.simulation.simulator",
-    "minilink.simulation.realtime": "integrated.simulation.realtime",
+    "minilink.simulation.realtime.simulator": "integrated.simulation.realtime",
     "minilink.planning.evaluator": "integrated.judge",
 }
 
@@ -82,7 +81,121 @@ def plant_on_no_clock():
     return on_the_loop_clock
 
 
+def jacobian_on_the_compile():
+    """Every derivative of the analysis verbs from the one compile's ``jacobian``."""
+    from integrated.core.compile import compile_system
+    from minilink.analysis.derivatives import operating_point
+
+    def jacobian(sys, of, wrt, x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=1e-6):
+        x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)
+        backend = "numpy" if method == "fd" else "jax"
+        try:
+            compiled = compile_system(sys, backend=backend)
+            return compiled.jacobian(of, wrt, x_bar, u_bar, t, params, eps=eps)
+        except Exception:
+            if method != "auto":
+                raise
+            return compile_system(sys, backend="numpy").jacobian(of, wrt, x_bar, u_bar, t, params, eps=eps)
+
+    return jacobian
+
+
+def linearize_with_given_eps():
+    """``linearize``: a given ``eps`` means central differences of that step (round 2, the ``eps`` defect, pick (b))."""
+    from minilink.analysis import linearization
+
+    today = linearization.linearize
+
+    def linearize(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto",
+                  eps=None):
+        if eps is not None and method == "auto":
+            method = "fd"
+        return today(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method,
+                     eps=1e-6 if eps is None else eps)
+
+    linearization.design_model.__kwdefaults__["eps"] = None
+    return linearize
+
+
+def measurement_from_the_state():
+    """A controller that reads ``x`` closes on the plant's state, whatever its output ports."""
+
+    def check_measurement(controller, plant, measurement, controller_id, plant_id):
+        dim = controller.inputs[measurement].dim
+        if measurement == "x" and "x" not in plant.outputs:
+            served = plant.n
+        elif measurement in plant.outputs:
+            served = plant.outputs[measurement].dim
+        else:
+            raise ValueError(f"Cannot wire closed-loop feedback: plant {plant.name!r} ({plant_id}) has no "
+                             f"{measurement!r} output port; declare it, or wire the loop with DiagramSystem.connect")
+        if served != dim:
+            raise ValueError(f"Cannot wire closed-loop feedback: {controller_id} declares measurement "
+                             f"{measurement!r} dim {dim}, but {plant_id} serves {served}")
+
+    return check_measurement
+
+
+def feedthrough_through_states():
+    """The boundary inputs that reach an output by feedthrough; a state (``x``) breaks the path."""
+
+    def feedthrough_inputs(diagram, sys_id, port_id):
+        reached, visited, stack = set(), set(), [(sys_id, port_id)]
+        while stack:
+            node = stack.pop()
+            if node in visited:
+                continue
+            visited.add(node)
+            source_id, source_port = node
+            sub = diagram.subsystems[source_id]
+            if source_port not in sub.outputs:
+                continue
+            deps = sub.outputs[source_port].dependencies
+            for in_port in sub.inputs if deps == "all" else deps:
+                source = diagram.connections[source_id].get(in_port)
+                if source is None:
+                    continue
+                if source[0] == "input":
+                    reached.add(source[1])
+                else:
+                    stack.append(source)
+        return tuple(input_id for input_id in diagram.inputs if input_id in reached)
+
+    return feedthrough_inputs
+
+
+def loop_algebra():
+    """The diagram class operands compose into: a clocked operand makes the sampled loop, the plant integrated in its ticks."""
+    from integrated.core.diagram import (
+        DiagramSystem,
+        SampledDiagramSystem,
+        StepDiagramSystem,
+    )
+    from minilink.core.assembly import kind_of
+
+    def algebra_of(*operands):
+        kinds = {kind_of(op) for op in operands}
+        if "clocked" in kinds:
+            return SampledDiagramSystem
+        if "tick" in kinds and "continuous" in kinds:
+            raise TypeError("a continuous system with states and a tick law do not compose: put the law on a "
+                            "clock, (law % dt) @ plant")
+        if "tick" in kinds:
+            return StepDiagramSystem
+        return DiagramSystem
+
+    return algebra_of
+
+
 # (borrowed module, function, the integrated replacement's factory)
 PATCHES = [
     ("minilink.core.closed_loop", "on_the_loop_clock", plant_on_no_clock),
+    ("minilink.core.closed_loop", "check_measurement", measurement_from_the_state),
+    ("minilink.core.wiring", "feedthrough_inputs", feedthrough_through_states),
+    ("minilink.core.assembly", "algebra_of", loop_algebra),
+    ("minilink.core.closed_loop", "algebra_of", loop_algebra),
+    ("minilink.core.operators", "algebra_of", loop_algebra),
+    ("minilink.analysis.derivatives", "jacobian", jacobian_on_the_compile),
+    ("minilink.analysis.linearization", "jacobian", jacobian_on_the_compile),
+    ("minilink.analysis.linearization", "linearize", linearize_with_given_eps),
 ]

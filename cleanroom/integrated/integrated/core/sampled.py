@@ -49,7 +49,7 @@ class SampledSystem(StepSystem):
 
     @params.setter
     def params(self, value):
-        if value is not self.source.params and "source" in vars(self):
+        if "source" in vars(self) and value is not self.source.params:
             self.source.params = value
 
     @property
