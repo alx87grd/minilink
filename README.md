@@ -10,10 +10,10 @@
 
 <table>
   <tr>
-<td width="25%" align="center" valign="bottom"><img src="./docs/_static/cartpole_swingup.gif" alt="Cart-pole swing-up, trajectory optimization" width="100%"/></td>
-<td width="25%" align="center" valign="bottom"><img src="./docs/_static/ur5_meshcat.gif" alt="UR5 arm, task-space impedance control" width="100%"/></td>
-<td width="25%" align="center" valign="bottom"><img src="./docs/_static/racecar_mpc.gif" alt="Racecar, model predictive control" width="100%"/></td>
-<td width="25%" align="center" valign="bottom"><img src="./docs/_static/rocket_landing.gif" alt="Rocket landing, reinforcement learning" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/cartpole_swingup.gif" alt="Cart-pole swing-up, trajectory optimization" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/ur5_meshcat.gif" alt="UR5 arm, task-space impedance control" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/racecar_mpc.gif" alt="Racecar, model predictive control" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/rocket_landing.gif" alt="Rocket landing, reinforcement learning" width="100%"/></td>
   </tr>
   <tr>
 <td width="25%" align="center" valign="top">Cart-pole swing-up, trajectory optimization</td>
@@ -78,7 +78,7 @@ diagram = pid @ SimplePendulum()
 diagram.plot_diagram()
 ```
 
-![closed-loop diagram](./docs/_static/diagram_closed_loop.png)
+![closed-loop diagram](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/diagram_closed_loop.png)
 
 ## 2. Simulation, design and analysis from the same code
 
@@ -109,7 +109,7 @@ plot_region_of_attraction(balance, region)
 
 Each tool either works directly on the nonlinear `f` or linearizes it around a nominal point.
 
-![Frequency response, root locus, simulation and Lyapunov region of attraction](./docs/_static/tool_analysis.png)
+![Frequency response, root locus, simulation and Lyapunov region of attraction](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/tool_analysis.png)
 
 ## 3. A unified planning pipeline, from MPC to RL
 
@@ -173,7 +173,7 @@ comparison = uncertain.compare(VI=vi, RRT=rrt, TrajOpt=opt, MPC=mpc, n_trials=20
 comparison.plot_simulated_trajectory()
 ```
 
-![Trajectory optimization, reinforcement learning and the Monte Carlo evaluation](./docs/_static/tool_planning.png)
+![Trajectory optimization, reinforcement learning and the Monte Carlo evaluation](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/tool_planning.png)
 
 ## 4. Optimization with respect to any parameter
 
@@ -232,7 +232,7 @@ Each call compiles the batch first; for repeated batches, hold the compiled form
 
 Three objects hold it together: the model (`System`), the task (`PlanningProblem`) and the solver (`MathematicalProgram` and `Optimizer`).
 
-![The Minilink Backbone](./docs/_static/pipeline_map.png)
+![The Minilink Backbone](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/pipeline_map.png)
 
 ## What Minilink is not
 

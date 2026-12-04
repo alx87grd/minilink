@@ -152,10 +152,8 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     notebook smoke with `--all`); the regression gates, "full local" (tests/README.md, Agent
     table); the docs build; the maintainer's look at the demos and tutorials on `dev`; the
     teaching repository's `dev` and jaxnet's `dev` green on that commit;
-  - **the chores**: the `0.4.0` entry of the CHANGELOG (breaking `old` → `new`, from the list
-    at `git show 47102b2a:docs/dev/ROADMAP.md`, §2; added; fixed); the version in
-    `pyproject.toml`; the README's images back to absolute URLs (relative while the README is
-    reworked, broken on PyPI; the maintainer, 2026-11-21);
+  - **the chore left**: the CHANGELOG's `0.4.0` entry read over by the maintainer (written; the
+    version comes from the `0.4.0` tag);
   - the PR from `dev` to `main`, the `0.4.0` tag, the PyPI publish;
   - `alx87grd/jaxnet` moved with it: its `dev` (two markdown cells of
     `demos/minirig_analysis.ipynb` still name `compute_forced`) reaches its `main`, pinned on
