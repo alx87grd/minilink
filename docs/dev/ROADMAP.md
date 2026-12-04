@@ -4,8 +4,10 @@ Where minilink is going and why. It holds the direction only: the open steps are
 [TODO.md](../plans/TODO.md), the open design questions [QUESTIONS.md](QUESTIONS.md), the
 contracts as they are [DESIGN.md](DESIGN.md), what changed for users
 [CHANGELOG.md](../../CHANGELOG.md), and the history git. This document links to those homes
-and never restates them: no step list, no status, no count. It plans library features only;
-course material lives in the teaching repository and follows the releases. It changes when the
+and never restates them: no step list, no status, no count. It plans library features only.
+The course notes are a source: they show what minilink lacks and set its style, its math and
+its notation. Course logistics (terms, cohorts, course lists, lab moves, pinned installs) live
+in the teaching repository, never here. It changes when the
 direction or a release's goal changes.
 
 ## 1. Direction

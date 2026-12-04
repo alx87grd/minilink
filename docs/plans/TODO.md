@@ -370,7 +370,7 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
   grid's and the animations' today), with the clipping it implies (scan: planning#3,
   examples#5); the operators' named forms exported together (scan: core#9).
 
-### Wave B — GRO501, the carry-over (0.2.0 shipped)
+### Wave B — automation by convention
 
 
 **Order:** P10's remaining steps (AC-5 and AC-6, in the plotting lane), then the P4
@@ -551,8 +551,7 @@ wait for his pass over the demos and features (§1.12):
   over every control law, the catalog with perturbed `params`, and the `params.sets`
   scoring parity.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
-  requests into `main`, on demand and nightly; confirm one green run of it before the GRO501
-  cohort installs.
+  requests into `main`, on demand and nightly; confirm one green run of it.
 
 ---
 
@@ -760,8 +759,7 @@ each plan states.
 
 [ROADMAP §3](../dev/ROADMAP.md#3-releases): v1.0 is a stable API, frozen under the deprecation policy. The foundation rows are design conversations before code.
 
-**Order:** the foundations (S27, S44, S30, V3) before the trust contract; V11 once, between
-terms; the v1.0 rows after two cohorts.
+**Order:** the foundations (S27, S44, S30, V3) before the trust contract; V11 once; the v1.0 rows last.
 
 ### v0.9 — what could still break a name
 
@@ -831,7 +829,7 @@ terms; the v1.0 rows after two cohorts.
   the wiring-time checks and P10's refusals raise them. Done when the wiring and compile
   paths of `core/` raise only the family.
 - [ ] **Rewrite the history without notebook outputs** (V11) **[ask — force-push]**, after
-  the v0.3 tag, between terms. A fresh clone is 176 MB for 19 MB of
+  the v0.3 tag. A fresh clone is 176 MB for 19 MB of
   files: 169 MB of the history is `.ipynb` outputs committed before the `nbstripout` hook
   worked, mostly five notebooks deleted by May (`examples/notebooks/demo*.ipynb`,
   `animation_colab.ipynb`). `main` carries it all, so deleting branches or `archive/*` tags
@@ -843,7 +841,7 @@ terms; the v1.0 rows after two cohorts.
   purges them; clones shrink regardless. Done when `git clone` of the repo is under 25 MB and
   CI is green on the rewritten `dev`.
 
-### v0.9 — the syllabus holes
+### v0.9 — estimation and the first plants
 
 - [ ] **Estimation follow-ups** after P4, each in the slot
   [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §6 names: the
@@ -871,7 +869,7 @@ terms; the v1.0 rows after two cohorts.
   `docs/make_assets.py`); a concept page (System, composition, tools as verbs). Done when
   the Sphinx `-W` build on `docs.yml` publishes all three.
 
-### v1.0 — a colleague can build a course on it
+### v1.0 — a stable API
 
 - [ ] **Textbook-validation suite** (V8): `tests/unittest/test_textbook_examples.py`, worked
   examples from Dorf & Bishop, Ogata, Franklin–Powell asserted numerically (margins, step
@@ -946,8 +944,8 @@ One line each; open a plan doc only when a design needs a writeup.
   whose paths to one number disagree. `pickle` keeps a tree whole meanwhile.
 - **[ask]** From the 2026-10-20 convergence analysis, not ruled; each is a removal or a move,
   so each waits for the maintainer's pass over the demos and features (§1.12): the
-  racecar 3-D skin, `meshes.py` and `assets/` to the racecar plant folder (between terms; a
-  GRO501 notebook imports it by path); `Sys2Gym` / `SB3Controller` to the experimental tier
+  racecar 3-D skin, `meshes.py` and `assets/` to the racecar plant folder (a
+  teaching notebook imports it by path); `Sys2Gym` / `SB3Controller` to the experimental tier
   when the SB3 notebooks retire (S49); `planning/search/`'s `dubins.py`, `steering.py`,
   `live_plot.py` and `plotting.py` cut to what the two RRT demos use; the facade verbs no
   pillar needs (`get_diagram`, `plot_input_output_map`, `render`) decided before V3.

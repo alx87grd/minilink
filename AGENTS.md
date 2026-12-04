@@ -152,11 +152,13 @@ scratch code (above); `CONSTITUTION.md` amendments; dropping a step from TODO
 (a release is done when its steps land or the maintainer drops them) and closing an
 open question in docs/dev/QUESTIONS.md (each open item there needs the maintainer).
 
-**Course notebooks are teaching designs, not roadmap items.** The roadmap creates library
-features; whether a course notebook uses one, and how it teaches, is the maintainer's
-pedagogical call. Never add a ROADMAP or TODO row that changes what a course notebook
-does, and never report "notebook X should use feature Y" as a gap; a library gap a
-notebook reveals is still a feature row.
+**Course material is a source; course logistics are not minilink's.** Study the course notes
+(DP-Notes, Notes-Robotique-UdeS, Notes-Commande) for what minilink lacks and for its style,
+math and notation: a library gap they reveal is a feature row. Course logistics (terms,
+cohorts, course lists, lab moves, pinned installs, which notebook a course uses) live in the
+teaching repository and never in ROADMAP or TODO. Whether a course notebook uses a feature,
+and how it teaches, is the maintainer's pedagogical call: never add a row that changes what
+a course notebook does, and never report "notebook X should use feature Y" as a gap.
 
 **Agent-managed (decide, then report):** plotting interfaces, external
 interfaces (`interfaces/`), docs housekeeping, the maturity table (ROADMAP §4),
