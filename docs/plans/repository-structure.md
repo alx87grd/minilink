@@ -6,8 +6,8 @@ repositories the other material lives in (ruled 2026-11-13; what is left of the 
 each of them follows minilink: its branches, its pin, and how a fix reaches a course during a
 term (§3, planned 2026-11-20, not set up).  
 **Lane:** maintainer-owned (student-facing paths and public names; AGENTS.md "Ask first").  
-**Where it sits:** the decision "Where the course material and the projects live" (steps K5
-and K6 of [TODO.md](TODO.md), v0.9); the pinned Colab cell waits in step V6. The examples
+**Where it sits:** the decision "Where the course material and the projects live" (step K5
+of [TODO.md](TODO.md), and the teaching repository's switch, K6, in the v0.4 release); the pinned Colab cell waits in step V6. The examples
 tree is agreed (§4.1) and the demos are sorted into it.
 
 ## 1. The repositories (ruled 2026-11-13)

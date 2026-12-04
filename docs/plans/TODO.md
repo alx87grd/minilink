@@ -46,7 +46,7 @@ mechanical names (S32, §2). What is left:
    features are next; **no feature is deleted before
    it**, and every removal candidate on this board waits for it. Then the kept demo set and the
    tests' clean slate; beside them the clean-up lane (§2: the catalog clean-up K8, the
-   experimental tier K9, the car family's time constant), and last GMC714's names pinned (G3).
+   experimental tier K9, the car family's time constant).
    The small rows of §1.1, §1.2, §1.7 and §1.11 are independent and run beside it; one that
    renames a public name lands before the redraft.
 6. **The release** (§1.10): the student-facing numbers re-pinned once, the course notebooks on
@@ -159,11 +159,6 @@ DESIGN §6. Better solvers are §4's; MPPI runs on the face (its rest is S72).
   §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
   a tick); DESIGN §6 carries the contract and the plan doc is deleted.
-- **Later, the maintainer's own pass:** the GRO860 notebooks' wording on `solve_steps`
-  (`grid_world_dynamic_programming.ipynb`, `double_integrator_minimum_time.ipynb` §4) when the
-  course is next taught: the time-varying finite-horizon law is `solve()` on `horizon = N dt`;
-  their cells and plots are unchanged (`PP-D17`).
-
 ### 1.9 Fields
 
 No open row: the contract is DESIGN §4, "Fields". The rest of the field object
@@ -187,7 +182,11 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     `main` on the v0.3 names, so jaxnet's `dev` reaches its `main`, pinned on `0.4.0`, in the
     same step;
   - the PR from `dev` to `main`;
-  - the `0.4.0` tag.
+  - the `0.4.0` tag;
+  - **the teaching repository's switch** (K6) **[maintainer]**, once `dev` is merged into
+    `main` and `0.4.0` tagged: every notebook's install cell and `requirements.txt` pinned on
+    `0.4.0`, the documents that cite a notebook updated to its topic path. Done when every
+    link to a notebook resolves and the teaching repository's CI passes on the pin.
 
 ### 1.11 The core API proposals
 
@@ -232,7 +231,7 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
     apart. Options: a larger budget, another reward or exploration setting, or the demo shown as
     one seed's result. Also seen: `evaluate` reports every seed feasible and reached at
     `J ≈ 1756` (seed 5), to check against its `X` (`|θ| ≤ 20`);
-  - the supported plants (K8-3) and GMC714's pinned names (G3), both in §2, drawn after it.
+  - the supported plants (K8-3), in §2, drawn after it.
 
   Done when the kept demo set and the new suite replace the old ones.
 
@@ -323,17 +322,6 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   on every catalog car. Today they default to the UdeS racecar (`wheelbase=0.34`,
   `state_dim=9`) and close with `@` on no catalog car. Done when every path-tracking law closes
   on each of the three cars with `@` in a test.
-
-**GMC714**: no new feature; the teaching surface covers every lab. The labs move from pyro to minilink as the maintainer's teaching work, outside this
-workboard.
-
-- [ ] **GMC714's names pinned** (G3; ruled 2026-11-07: pinned once, at the very end of v0.4,
-  after the maintainer's pass over the demos; the agent drafts the list from the GMC714 labs,
-  every name they import or call, for the maintainer's review). Left, the gate: every tool
-  a lab uses has one public teaching name, frozen for the term, each with a docstring, a demo
-  and the teaching-surface test (DESIGN §2's soft rule). Done when `test_teaching_surface.py`
-  pins the list, each name has a demo or a tutorial cell, and no GMC714 lab needs a deep
-  import.
 
 - [ ] **The mechanical hierarchy and the car models' base, reviewed** **[maintainer]**
   (with the maintainer's pass over the demos, §1.12, or later), then **one mechanical
@@ -779,11 +767,6 @@ each plan states.
   move when the folder does; the linter, which the repository does not configure and CI does
   not run (most of what it reports is in notebook cells, the maintainer's). No file is renamed
   or moved (the row below).
-- [ ] **The teaching repository's switch** (K6) **[maintainer]**, after the fall term, once
-  `dev` is merged into `main` and `0.4.0` tagged: every notebook's install cell and
-  `requirements.txt` pinned on `0.4.0`, the citing documents updated (the GRO860 notes and
-  webpage links, GRO501's `\colab{}`) to the topic paths. Done when every course link resolves
-  and the teaching repository's CI passes on the pin.
 - [ ] **S27** Diffrax as an optional JAX solver backend, beside the step model's integrators,
   only if a benchmark asks for it, an optional extra (`solver="diffrax"`), never required (a choice)
   (`core/compile/evaluators/stepping.py`).
@@ -872,24 +855,13 @@ each plan states.
 
 - [ ] **Textbook-validation suite** (V8): `tests/unittest/test_textbook_examples.py`, worked
   examples from Dorf & Bishop, Ogata, Franklin–Powell asserted numerically (margins, step
-  specifications, root locus, LQR and Kalman gains), each citing its example number; GRO501
-  gate 3 is the seed. Done when the README links it as the correctness evidence.
-- [ ] **Course-neutral labs** (V9) **[maintainer]**: the teaching repository's topic folders grow from 5
-  to 10–15 labs (objectives, prerequisites, time, starter and solution), classical control
-  and robotics first; a "For instructors" page (pin a version, Colab, adapt a lab, report a
-  bug).
+  specifications, root locus, LQR and Kalman gains), each citing its example number. Done when the README links it as the correctness evidence.
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,
   lanes, wave and step ids leave README; `CONTRIBUTING.md`, issue
   templates, a code of conduct (the governance docs live under `docs/dev/`).
 - [ ] **V2** Zenodo archive and a citable DOI (`CITATION.cff`), now (the maintainer links
   the repository on Zenodo once; each release then gets a DOI); the JOSS entry and the RULES 6.9
   carve-out for its state-of-the-field section, decided after v1.0.
-- [ ] **The Stable-Baselines3 teaching notebooks** (S49) **[ask]**, at the end of the term.
-  Four, in the teaching repository's `reinforcement_learning/`: retire `drone_ppo_sb3.ipynb` and
-  `pendulum_value_iteration_vs_lqr_vs_ppo_sb3.ipynb` (delete them, their entries in its
-  `tests/notebooks.json` and `courses/gro860.md`) once the course notes
-  point only at the native twins; decide `particle_gymnasium_environment.ipynb` and
-  `gymnasium_interface.ipynb` then.
 - [ ] **Realtime architectural review** **[ask — core]**: `RealtimeSimulator` and the pygame
   I/O (`simulation/realtime/simulator.py`, `io.py`, each marked `TODO: User Architectural
   Review`) reviewed before the freeze; the band joins the V3 surface or stays provisional.
@@ -945,7 +917,7 @@ One line each; open a plan doc only when a design needs a writeup.
   so each waits for the maintainer's pass over the demos and features (§1.12): the
   racecar 3-D skin, `meshes.py` and `assets/` to the racecar plant folder (a
   teaching notebook imports it by path); `Sys2Gym` / `SB3Controller` to the experimental tier
-  when the SB3 notebooks retire (S49); `planning/search/`'s `dubins.py`, `steering.py`,
+  when the teaching repository retires its SB3 notebooks; `planning/search/`'s `dubins.py`, `steering.py`,
   `live_plot.py` and `plotting.py` cut to what the two RRT demos use; the facade verbs no
   pillar needs (`get_diagram`, `plot_input_output_map`, `render`) decided before V3.
 - **The demo set's balance**, for the maintainer's pass over `examples/`: five of the

@@ -165,7 +165,7 @@ The maintainer's to pick:
 - A new plant goes in the catalog, with its own hello-world.
 - A new tool gets a tutorial section, and a line in demo 1 when it is a planner.
 
-Decided with the set (TODO §1.12): the supported plants (K8-3) and GMC714's pinned names (G3).
+Decided with the set (TODO §1.12): the supported plants (K8-3).
 
 ## 5. What the library carries, measured
 
