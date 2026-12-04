@@ -392,8 +392,9 @@ def box_of(bounds, wrt, base):
 def constraint_rows(problem):
     """The program's rows: the feasibility margin for a bounded ``X`` or ``U``, the reachability margin for ``Xf``."""
     rows = []
+    # A set with no bounding box (a corridor, a field's level set) bounds the run too
     boxes = [problem.X.bounding_box(), problem.U.bounding_box()]
-    if any(np.any(np.isfinite(box.lower)) or np.any(np.isfinite(box.upper)) for box in boxes):
+    if any(box is None or np.any(np.isfinite(box.lower)) or np.any(np.isfinite(box.upper)) for box in boxes):
         rows.append("feasibility_margin")
     if problem.Xf is not None:
         rows.append("reachability_margin")

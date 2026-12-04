@@ -26,12 +26,22 @@ Started from e8b5b3b71 (stage C2's last commit).
   (each demo as its test runs it), measure_live_view.py (not run yet).
 - Exports in the scratchpad r3sweep/: teaching origin/dev-alex e5dbe80, workbench origin/dev-alex
   f6d494a, jaxnet dev 9ca39b3.
-- Today's core sweep started (34 cases).
+- Today's core sweep (34), integrated core sweep (34), graphics-only core sweep (34): done.
+  Graphics-only: every data item today draws is drawn again except the DP sweep animations' opening
+  frame (5 cases), one surface colour range, nested diagrams (boundary nodes, a look pick), Meshcat
+  clips larger (no page reuse). Fixed on the way: grid plots on today's grid, phase-plane window and
+  run look, step-response peak and note.
+- Today's soft sweep (18 tutorials, 8 workbench, 6 jaxnet demos) and the integrated one: done.
+  Integrated: femnet_tow and supervisor simulate time out at 1800 s (today 13 s and 538 s);
+  racecar_mu_mpc 1336 s (today 120 s); trawl 258 s (today 20 s). The judge's rows for a set with
+  no bounding box fixed (tune.py).
+- Integrated core rerun after the graphics fixes: running.
 
 ## Next
 
-- Integrated core sweep; fix or record each failure; tutorials and research lists both sides;
-  jaxnet pytest both sides; live view measure; BORROWED.md; report.
+- After the core rerun: rerun today's friction_estimation.ipynb (its run was overwritten by the .py
+  of the same stem, which is a module and was dropped from the list); profile the research slowdowns
+  (trawl small tf, cProfile); jaxnet pytest both sides; live view measure; final tables; report.
 
 ## Decisions taken during the run
 
