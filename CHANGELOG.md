@@ -17,7 +17,24 @@ One vocabulary and one shape per kind of object across the tools. Every rename l
 alias: the old name raises. The examples tree is sorted (the kept set in `examples/`, the
 notebooks in `tutorials/`); the course and topic notebooks live in the teaching repository.
 
-**Breaking**, by date of the change:
+**Breaking**, in the order the changes were made: where a name changed more than once, the last
+line holds. The names an earlier line introduces and a later one removes, with what stands at
+the release:
+
+- the functions `evaluate(problem, controller, …)` and `compare(problem, …)` → the problem's
+  verbs, `problem.evaluate(controller, dt=None, *, n_trials=, key=, trajectories=)` and
+  `problem.compare(…, dt=)`; `solve(evaluate=True)` and `solution.evaluation` are gone, and a
+  `PlanningSolution` holds `(problem, controller, record, trajectory, cost_to_go, dt, params)`;
+- `Source.show_signal` and `plot_signal` → `source.compute_trajectory(tf=…)`, then
+  `source.plot_trajectory`;
+- `LyapunovCertificate` → `region_of_attraction` returns the region, an `EllipsoidSet`;
+- `Margins`, `StepInfo`, `StructuralResult` and `StructuralProperties` → `margins` returns the
+  tuple `(gm, pm, w_pc, w_gc)`, `step_info` a dict, `controllability` and `observability` the
+  tuple `(matrix, rank)`;
+- `DynamicProgrammingResult`, `ValueTables`, `planner.tables`, `record.tables` and
+  `greedy_tables` → the arrays `solution.record.J` and `solution.record.pi`;
+- a learner's `record.cost` and `record.episode_cost` → `record.mean_episode_cost`.
+
 
 - 2026-11-04:
   the vocabulary of RULES 2.7: `x_start` → `x0`, `t_start` → `t0`, a problem's `tf` →
@@ -116,7 +133,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `atol=1e-7`) with the Jacobian on both backends; `PurePursuit`, `LineOfSight` and
     `HeadingController` are named by their class.
   - *Gone from the examples:* the topic notebooks `topics/reinforcement_learning/drone_ppo` and
-    `pendulum_value_iteration_vs_lqr_vs_rl` (GRO860's own copies stay).
+    `pendulum_value_iteration_vs_lqr_vs_rl`.
 - 2026-11-08, the naming:
   - *Counts.* `n_steps` counts transitions, the textbook `N`; a count of time samples is
     `n_samples`: `compute_trajectory(n_steps=)` and `Simulator(n_steps=)`, the LQR gain
@@ -205,8 +222,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     internal `score_run(horizon=)`, `planner_evidence(episode_length=)`, `steps_of(horizon,
     dt)` with it).
   - *Exported.* `DiscreteLTISystem`, the pure difference equation (a step linearization's
-    deviation model), is on `minilink.dynamics` beside `LTISystem` (its `period=` then went,
-    ruling Q1 below).
+    deviation model), is on `minilink.dynamics` beside `LTISystem` (its `period=` then went).
   - *One signature order, the model's `(x, u, t; p)`.* `RolloutEnvironment.step(x, t, u, key,
     params)` → `step(x, u, t, key, params=None)`; `LookupPolicy.action(x, params=None, *,
     t=0.0)` and `NeuralPolicy.action(x, params=None)` → `action(x, t=0.0, params=None)`
@@ -238,7 +254,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `MLP(input_dim, output_dim, *, hidden=, …)`; `Sys2Gym(sys, cost, *, dt=, …)`;
     `NativeSampledSystem(state_dim=0, *, sample_period=, input_dim=, expose_state=)`, the
     port shortcuts of a `System` but the output, declared in seconds (`output_dim=` then
-    added, ruling Q6 below). The reverse:
+    added). The reverse:
     `evaluate(problem, controller, dt=None, *, …)` takes `dt` by position, as
     `problem.compile(controller, dt)` does.
   - *Removed: no caller, or against a rule.* `validate=` on `feedback`, `closed_loop` and
@@ -306,7 +322,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `LTISystem` in the deviations whose `f` ignored the `x_bar` it stored, so
     `lqr(lin, Q, R) @ lin` settled the upright pendulum at 6.27 rad); its `params` hold
     `A, B, C, D` and the point (`x_bar`, `u_bar`, `y_bar`, the drift `dx_bar = f(x̄, ū)`),
-    read as `lin.x_bar`; its nominal state is `x̄`, its `x0` the plant's; `lin.deviation_model`
+    read as `lin.x_bar`; its nominal state is `x̄`, its `x0` the plant's; `lin.deviation_model()`
     is the pure `LTISystem` with Δ labels (they read `Delta θ`). A step or sampled system gives
     `LinearizedStepSystem` (`x_next_bar = F(x̄, ū)`), its deviation model a `DiscreteLTISystem`.
     `LTISystem(A, B, C, D)` and `DiscreteLTISystem` are pure: `x_bar=`, `u_bar=`, `y_bar=` and
@@ -321,8 +337,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `Step(initial_value=None, final_value=None, step_time=1.0)` →
     `Step(final_value=1.0, initial_value=0.0, step_time=1.0, *, port="y")`, so `Step` is the
     unit step at `t = 1 s` (it was zero) and `Step(1.0)` steps up (it stepped down); a scalar
-    level takes the other level's size. The positional callers were flipped; a bare `Step`'s
-    numbers move once (no test asserted them).
+    level takes the other level's size. A bare `Step`'s numbers move once.
   - *A plant's signals*: positions, then their rates; a rate
     `d<position>` unless the textbook names it; bare units, the plot adds the brackets; default
     labels counted from 1. `QuarterCar` and `ConstantSpeedHelicopterTunnel` were rates first,
@@ -360,7 +375,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `poles(sys, x_bar)` on `minilink.analysis` and the root (the linear model's eigenvalues, in
     `z` on a step system); `print(lqr(…))` shows `K`, read-only as `ctrl.K`;
     `sys.plot_nyquist(…)` beside the other one-channel plots; `step_sys.linearize(…)` as on
-    a continuous system (`step_sys.transfer_function(…)` with it, then refused by ruling Q4);
+    a continuous system (`step_sys.transfer_function(…)` with it, then refused);
     `diagram.add_subsystem(sys)` without an id (the operators' default, returned); `StepPlanningProblem.replace`; a scalar
     `u` on a one-input `compute_rollout`; a sampled `u` off the run's grid refused naming
     `n_samples=` and `dt=`; `verbose=False` on the LQR, RRT, RRT* and MPPI planners' `solve`
@@ -382,7 +397,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `result = planner.plot_cost_to_go; result.axes`). `jmax=None` is now the failure cost on
     a grid planner, as its default was; `jmax=np.inf` gives Matplotlib's own scale (it was
     `jmax=None`). Keywords outside the set (`cmap=`, `vmin=`, `overlay_labels=`) are the grid's
-    and the controller's own plots'. The tutorial's call table follows.
+    and the controller's own plots'.
   - *A grid planner's tables, one name.* `DynamicProgrammingResult` → `ValueTables` (it holds
     `J` and `pi`), read as `solution.record.tables`; `planner.result` → `planner.tables` on
     value iteration and on the tabular learner, one meaning on both, the latest solution's
@@ -392,7 +407,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `record.path_cost`; the tabular and the neural learners' `record.cost` →
     `record.episode_cost` (the mean episode cost at the end of training). The objective at
     the solution kept `cost`: the `Optimizer`'s result, trajectory optimization's and MPPI's
-    records (ruling 17b, below, then renames it `J` and `episode_cost` `mean_episode_cost`).
+    records (then renamed `J`, and `episode_cost` `mean_episode_cost`).
   - *An evaluation's two costs.* `Evaluation.cost` → `raw_cost`: the run's discounted integral
     and terminal cost, before the failure charge; `J`, the score every statistic reads, is
     unchanged (the raw cost plus the failure cost of a failed or missed run). Its one-run
@@ -410,7 +425,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     periods per collection, the data of one update; `n_steps` keeps one meaning, a horizon's
     transitions), read back as `planner.n_rollouts` and `planner.n_steps_per_update`;
     `policy=` → `actor=`, the block it trains, read back as `planner.actor` (the handed-out
-    copy stays `solution.controller`; the `…Policy` classes keep their names, an open question).
+    copy stays `solution.controller`; the `…Policy` classes keep their names).
     `planner.learn(n)` → `planner.solve(n_timesteps=n)`: each solve continues the training where
     the last one stopped, as `learn` did, and hands out its copy of the law;
     `planner.predict(x)` is gone: the law is `solution.controller` (or
@@ -430,7 +445,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `h`. The step problem's `rollout` signal `"cost"` → `"J"`, its values unchanged.
   - *Cost-to-come.* RRT/RRT*'s `node.cost` → `node.cost_to_come`, a live step's and an RRT*
     snapshot's `best_cost` → `best_cost_to_come`, `planner.best_goal_cost` →
-    `planner.best_path_cost` (then read on the record, ruling Q7 below); `Edge.cost`, the
+    `planner.best_path_cost`; `Edge.cost`, the
     edge's own cost, keeps its name. MPPI's internal `path_cost(...)` → `rollout_cost(...)`.
   - *The learners' records.* `episode_cost` → `mean_episode_cost`, on the tabular and the
     neural learner. `Evaluation.raw_cost` and tabular learning's `greedy_tables` are kept.
@@ -438,7 +453,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `TabularLearningPlanner.learn(n)` → `solve(n_episodes=n)`, which continues the learning
     from the table as it stands, as the RL planner's `solve` does, and hands out the greedy law.
     The learners' `record.history` entries write each episode's (tabular) or iteration's (RL)
-    cost as `"J"` (was `"cost"`): a scalar is `J` (ruling 17b).
+    cost as `"J"` (was `"cost"`): a scalar is `J`.
   - *The design verbs*: `trajectory_lqr` → `lqr_trajectory`, beside
     `lqr`, `lqr_finite_horizon` and `lqr_gain_schedule`; their length `tf=` → `horizon=` (`tf` is
     an absolute end time). `StateObserver(A, B, C, L, D, x_bar=, u_bar=, y_bar=)` →
@@ -459,7 +474,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `program.metadata["z0"]` → `program.z0`, the `Optimizer`'s default;
     `RRTPlanner(max_nodes=)` (and RRT*'s) → `max_iterations=`, the cap it always was.
     `LowPassFilter(cutoff_hz=)` and `Sine(omega=)` keep their units, the docstrings say why.
-  - *A run's grid ends at `tf`* (ruling 22): a `dt` that does not divide the run shortened
+  - *A run's grid ends at `tf`*: a `dt` that does not divide the run shortened
     nothing and overshot (`[0, 0.3, 0.6, 0.9, 1.2]` for `tf = 1`); its last step is now shorter
     and lands on `tf` (`[…, 0.9, 1.0]`), the fixed-step solvers (`rk4`, `euler`) taking it as
     it is. Numbers move only on such grids, and only at their last sample (a run on the
@@ -470,7 +485,7 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `solve(evaluate=True)` and `evaluate(problem, solution.controller, dt=…)` on the plan's own
     `dt` reproduce the plan (the swing-up's RRT plan, which reached its goal while its replay
     missed it at `dt = 0.05` and `0.01`); the block handed out is unchanged. Every planner is
-    scored over the problem's horizon (ruling 23b): a plan shorter than it holds its last input
+    scored over the problem's horizon: a plan shorter than it holds its last input
     after it ends, and an infinite horizon runs the evaluator's default 10 s, as value
     iteration's and the LQR's evidence (RRT's ran its path's own length there); the record's
     "goal reached" stays the search's.
@@ -563,11 +578,30 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `J.live_plot(wrt)` → `live_plot(J, program)` of `minilink.planning`; `planner.params` is a
     copy on every problem.
 
-- `Boat2D`'s input box is the thrusters' force, `[-10000, 10000]` N surge and `[-1000, 1000]` N
-  sway (it was `±5`).
+- 2026-12-03: `Boat2D`'s input box is the thrusters' force, `[-10000, 10000]` N surge and
+  `[-1000, 1000]` N sway (it was `±5`).
 
-**Added:** `BouncingSpheres` (`minilink.catalog`, contact), the planner's compiled face and the
-MPC on it (DESIGN §6), the scoring layer on its two layers (DESIGN §6), `CHANGELOG.md`.
+Also gone, with what to write instead:
+
+- the three car classes that were one plant in another look: `KinematicCar` →
+  `KinematicBicycle()` with `car.params["a"] = 2.0`, `car.params["b"] = 3.0` and
+  `car.skin = car_skin_3d` (of `minilink.graphical.catalog`); `DynamicBicycleCar3D` →
+  `DynamicBicycle()` with `car.skin = car_skin_3d`; `UdeSRacecarDyn3D` →
+  `UdeSRacecarDyn(wheel_angles=True)`;
+- a planner's `solution_trajectory()` → `solution.trajectory`, and `open_loop_policy(traj)` →
+  `solution.controller` (an open-loop planner's is the plan as a source block);
+- a set's and a distribution's `with_params(p)` → the verbs take the numbers,
+  `margin(z, t, params=p)`, `contains(z, t, params=p)`, `sample(key, n, params=p)`;
+- a static block's `compute(u)` (`Gain`, `Sum`, `Mux`, `Saturation`, `MLP`) → its output map,
+  `block.h(x, u, t, params)`;
+- `DynamicProgrammingPlanner.animate_cost2go` → `animate_cost_to_go`;
+- `Trajectory.nearest_index(t)` → `np.abs(traj.t - t).argmin()`;
+- `PlanningProblem.move_start(x0)` → `problem.replace(x0=x0)`.
+
+**Added:** the car ladder's upper rungs, `DrivetrainBicycle`, `SuspensionCar3D`, `FormulaCar3D`
+and `OffRoadCar3D`; the path-tracking law `Stanley`; `BouncingSpheres` (contact); the
+planner's compiled face and the MPC on it (DESIGN §6); the scoring layer on its two layers
+(DESIGN §6); `CHANGELOG.md`.
 
 **Removed from the repository-only experimental tier** (no stability promise, not in the
 wheel): the symbolic mechanics and the JAX engines (`experimental/symbolic/`,
