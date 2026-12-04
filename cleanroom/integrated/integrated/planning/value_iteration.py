@@ -598,40 +598,22 @@ def report_sweep(k, delta, verbose, history, record_history, J, pi):
 
 
 def plot_table(grid, values, x_axis, y_axis, vmin, vmax, is_3d, title, cmap, show):
-    import matplotlib.pyplot as plt
+    """A node table on two axes, drawn by the graphics' heat map (a surface when ``is_3d``)."""
+    # Lazy import: the graphics load on first use, not with the planner
+    from integrated.graphics import fields
 
     Z = grid.slice_2d(grid.grid_from_array(values), x_axis, y_axis)
-    X, Y = np.meshgrid(grid.x_levels[x_axis], grid.x_levels[y_axis], indexing="ij")
-    fig = plt.figure()
-    if is_3d:
-        ax = fig.add_subplot(projection="3d")
-        ax.plot_surface(
-            X, Y, np.clip(Z, vmin, vmax) if vmax is not None else Z, cmap=cmap
-        )
-    else:
-        ax = fig.add_subplot()
-        mesh = ax.pcolormesh(X, Y, Z, vmin=vmin, vmax=vmax, cmap=cmap, shading="auto")
-        fig.colorbar(mesh, ax=ax)
-    ax.set_title(title)
-    # Lazy import: the graphics load on first use, not with the planner
-    from minilink.graphical.common.plot_result import PlotResult
-
-    return PlotResult("matplotlib", figure=fig, axes=ax)
+    if is_3d and vmax is not None:
+        Z = np.clip(Z, vmin, vmax)
+    return fields.draw_heatmap(grid.x_levels[x_axis], grid.x_levels[y_axis], Z, vmin=vmin, vmax=vmax,
+                               cmap=cmap, is_3d=is_3d, title=title, show=show)
 
 
 def animate_tables(grid, frames, title, show, interval):
-    import matplotlib.pyplot as plt
-    from matplotlib.animation import FuncAnimation
+    """The sweeps of a node table replayed, one colour scale for all."""
+    # Lazy import: the graphics load on first use, not with the planner
+    from integrated.graphics import fields
 
-    X, Y = np.meshgrid(grid.x_levels[0], grid.x_levels[1], indexing="ij")
-    fig, ax = plt.subplots()
-    mesh = ax.pcolormesh(
-        X, Y, grid.slice_2d(grid.grid_from_array(frames[0])), shading="auto"
-    )
-    ax.set_title(title)
-
-    def draw(i):
-        mesh.set_array(grid.slice_2d(grid.grid_from_array(frames[i])).ravel())
-        return (mesh,)
-
-    return FuncAnimation(fig, draw, frames=len(frames), interval=interval)
+    Zs = [grid.slice_2d(grid.grid_from_array(values)) for values in frames]
+    return fields.animate_grid(grid.x_levels[0], grid.x_levels[1], Zs, titles=[title] * len(Zs),
+                               interval=interval, show=show)

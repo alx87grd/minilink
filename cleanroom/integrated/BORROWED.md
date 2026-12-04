@@ -164,18 +164,56 @@ Still today's, with the reason:
 `examples/racecar_kinematic_mppi.py` and GRO501 `racecar_toward_mpc` run as copies with
 `alpha=1.0` (`cleanroom/round3/integrate-planners/adapted/`).
 
-## 6. Borrowed, for stage C3 (graphics)
+## 6. Graphics (stage C3)
 
-- `core.facades.plotting` and `core.facades.animation`: 581 code lines. They are kept as mixins on
-  `System`, `DynamicSystem` and `StepSystem` until graphics' pick replaces them. The `game` verb is
-  the integrated one.
-- `core.facades.simulation`: 419 code lines. Only `scored_trajectory` (read by
-  `compute_cost` and by plotting) is used.
-- `core.inspect` (the text display): 189 code lines.
-- `graphical.*`.
-- `simulation.realtime.pygame_input`, `io` and `live_plot`: today's pilot protocol, `open(sys)`,
-  `poll(t, x)` and `close()`, is the one the integrated live session reads. Its live plot is not
-  ported (`plot=True` is refused).
+### 6.1 Replaced: `integrated/graphics/` (16 files, 1,062 code lines)
+
+Round 1's `minigfx` (709 code lines) and its verbs (233), with round 2's amendments, joined to the
+spine. `activate.GRAPHICS` puts the verbs on today's facade classes, so `sys.plot_trajectory()`,
+`sys.animate()`, `sys.render()`, `sys.plot_diagram()`, `sys.plot_phase_plane()`,
+`sys.animate_modal()`, `sys.plot_bode()`, `plot_pzmap`, `plot_root_locus`, `plot_step_response`
+and the grid planner's `plot_cost_to_go` / `plot_control_law` (on the grid's nodes) draw with it.
+
+| Module | Code lines | What it is |
+| --- | ---: | --- |
+| `figures.py` | 84 | the one record (`Figure`: `.figure`, `.axes`, `.animation`, `.show()`, `.save()`), `display`, `save` |
+| `shapes.py` | 140 | the seven shapes; helpers `arrow` (today's barbs), `torque_arc` (with its chevron), `rod` (a `Cylinder` along −y, its axis drawn flat), `ground_line`, `spring_between`, `extruded`, `point_pose`; the names `Arrow`, `Rod`, `ExtrudedPolygon` |
+| `scene.py` | 81 | instants, frames at ~30 fps, the camera (hints, auto-fit, follow with its offset, a constant `camera=`) |
+| `animation.py` | 32 | `animate`, `render` (a one-sample `animate`), `live_view` |
+| `renderers/` (mpl, meshcat, pygame, flat) | 230 | one `View` per library; Meshcat one pose per frame, live frames on the pipelined window |
+| `signals.py`, `phase_plane.py`, `fields.py`, `linear.py` | 150 | one function per picture, matplotlib directly |
+| `diagram.py` | 73 | Graphviz: a port table per block, junction signs, a nested diagram as a cluster, a leaf as one block |
+| `verbs.py` | 232 | the verbs above |
+| `bridge.py` | 40 | today's primitives → shapes (below, §6.2) |
+
+The live session (`integrated/simulation/realtime.py`, `LiveScene`) draws into the integrated view.
+
+### 6.2 Still today's
+
+| Module | Code lines | Why |
+| --- | ---: | --- |
+| `graphical.animation.primitives` and the catalog skins | in 3,796 (animation core) + 1,800 | The plants and skins still return today's primitives; `bridge.py` converts them at draw time. Stage A2 mapped all 775 drawing objects onto the shapes; the rewrite is not done. |
+| `graphical.animation.drawables` (`Overlay`, `SceneHistory`) | in 3,796 | `integrated/planning/mpc_viz.py` still builds today's overlay (round 2 graphics 7: overlays return plain lines; not rewritten). |
+| `meshcat_renderer.PipelinedWindow`, `pipelined`, `flush_commands` | ≈ 80 | Round 2 keeps the pipelined window (graphics 4); imported by the integrated Meshcat view's `live`. |
+| `graphical.meshes` (STL, COLLADA) | 328 | read by today's `TriangleMesh`, which the bridge converts. |
+| `graphical.signals.time_signals` naming helpers, `signal_colors` | in 629 | `verbs.channels` resolves today's signal names (`"block:port"`, nested paths, `(block, port)` pairs) with them; the drawing is the integrated one. |
+| `graphical.figure`, `figure_renderers` (matplotlib, Plotly) | 825 | Every plot outside §6.1 (`plot_cost`, `plot_control_law` of a controller, the input-output map, Nyquist, region of attraction, a solution's cost-to-go off the grid's nodes, the learning curve, the gain schedule, the trees, a trajectory optimization's plots) still builds today's figure description. Round 1 draws these with matplotlib directly; their 15 modules are not rewritten. |
+| `renderer="plotly"` and `renderer=None` on the line plots, `animate(renderer="plotly")` | — | Today's path, counted per call (`verbs.BORROWED_CALLS`, the sweep's `borrowed_drawing` column). Round 2's pick (b), a three-layer line description, is not built. |
+| `graphical.diagrams` (`get_diagram`, `_repr_svg_`) | 550 | a notebook's inline diagram of a bare `System` value; `plot_diagram` is the integrated one. |
+| `simulation.realtime.live_plot`, `graphical.signals` live handles | 163 + in 629 | The live plot is not ported: `plot=True` is refused by the integrated session. |
+| `core.facades.plotting`, `core.facades.animation` | 581 | the facade classes stay as the owners of the verbs; their bodies are the integrated ones for the verbs in §6.1. |
+| `core.facades.simulation` | 419 | only `scored_trajectory` is used. |
+| `core.inspect` | 189 | the text display. |
+| `simulation.realtime.pygame_input`, `io` | — | the pilot protocol, `open(sys)`, `poll(t, x)`, `close()`. |
+
+### 6.3 Not built
+
+- The layered matplotlib frames (round 1 and 2 keep them for the notebook player's speed; the
+  integrated player is a plain `FuncAnimation`).
+- Meshcat's flipbook page reuse, its follow camera and orbit, thick lines as strips, the Colab
+  iframe.
+- The Plotly live plot and the matplotlib live plot.
+- The DP sweep animations' colour scale from the failure cost (`cost_scale_limit`).
 
 ## 7. Round-2 picks not built in the spine
 

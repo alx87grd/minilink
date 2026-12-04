@@ -18,12 +18,31 @@ Started from e8b5b3b71 (stage C2's last commit).
 
 ## Done
 
-- (nothing yet)
+- Graphics package `cleanroom/integrated/integrated/graphics/` (16 files, 1,062 code lines, check-1's
+  counter): minigfx + amendments; verbs on the facades (`activate.GRAPHICS`); the live session draws
+  into the integrated view (`simulation/realtime.py` `LiveScene`).
+- Harness: run_case.py (picture fingerprints), compare_runs.py (plots matched, calls matched,
+  cases.tsv), picture_diff.py, sweep.sh with teaching/workbench/jaxnet prefixes, jaxnet_cases/
+  (each demo as its test runs it), measure_live_view.py (not run yet).
+- Exports in the scratchpad r3sweep/: teaching origin/dev-alex e5dbe80, workbench origin/dev-alex
+  f6d494a, jaxnet dev 9ca39b3.
+- Today's core sweep started (34 cases).
 
 ## Next
 
-- Build the graphics package.
+- Integrated core sweep; fix or record each failure; tutorials and research lists both sides;
+  jaxnet pytest both sides; live view measure; BORROWED.md; report.
 
 ## Decisions taken during the run
 
-- (none yet)
+- Plot items compared as round 1 did: data lines of three points or more and marker sets, images,
+  vector fields, relative 1e-6. Two-point reference marks (axhline/axvline) are a look, not data.
+- Figures created inside an animate/render/diagram call are fingerprinted by the call (frames,
+  extents, Meshcat clip), not as plots.
+- Meshcat goes to a recording window on both sides (no server); today's `pipelined` is identity
+  there, as in round 1's runner.
+- jaxnet's demos run as their tests run them (tests/headless.run_demo with the test's tf); the
+  live session inside trawl_game is held at the sweep's tf = 2 s on both sides.
+- Workbench's course scripts (gmc714 on pyro, gro203, gro211) do not import minilink: not run.
+- `renderer="plotly"`/`None` on the line plots and `animate(renderer="plotly")` go to today's
+  drawing, counted per call (`borrowed_drawing`): round 2's three-layer line description is not built.

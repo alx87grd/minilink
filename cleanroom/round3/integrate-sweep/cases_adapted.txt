@@ -1,0 +1,2 @@
+adapted:examples/racecar_kinematic_mppi.py
+adapted:teaching/mpc/racecar_lqr_to_mpc.ipynb
