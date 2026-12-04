@@ -1,0 +1,35 @@
+You can open the visualizer by visiting the following URL:
+http://127.0.0.1:7000/static/
+         1135651382 function calls (1134610172 primitive calls) in 1141.644 seconds
+
+   Ordered by: cumulative time
+   List reduced from 10125 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     69/4  569.760    8.257 1708.577  427.144 /usr/local/lib/python3.13/site-packages/matplotlib/text.py:416(_get_layout)
+    105/4    0.001    0.000 1138.846  284.711 /usr/local/lib/python3.13/site-packages/matplotlib/text.py:1033(get_window_extent)
+        1    0.000    0.000  569.735  569.735 /usr/local/lib/python3.13/site-packages/matplotlib/axis.py:2832(_update_label_position)
+    203/4    0.000    0.000  569.106  142.276 /usr/local/lib/python3.13/site-packages/matplotlib/text.py:47(_get_text_metrics_with_cache)
+     13/2    0.000    0.000  569.106  284.553 /usr/local/lib/python3.13/site-packages/matplotlib/text.py:114(_text_metrics)
+     25/3    0.000    0.000  569.081  189.694 /usr/local/lib/python3.13/site-packages/matplotlib/axis.py:2385(_get_tick_boxes_siblings)
+     49/3    0.000    0.000  569.080  189.693 /usr/local/lib/python3.13/site-packages/matplotlib/axis.py:1402(_get_ticklabel_bboxes)
+        1    0.026    0.026  545.373  545.373 /home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/diagram.py:90(reconstruct_internal_signals)
+      129    1.622    0.013  545.319    4.227 /home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/diagram.py:83(port_samples)
+   103630   27.629    0.000  544.410    0.005 /home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/compile.py:343(evaluate)
+   103329    0.202    0.000  542.810    0.005 /home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/compile.py:104(signal)
+  7442704    6.406    0.000  229.091    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/attach.py:94(compute)
+ 11885582   78.381    0.000  175.094    0.000 /home/user/cleanroom-wt/r3-integrate-sweep/cleanroom/integrated/integrated/core/compile.py:361(leaf_input)
+  1033700    9.963    0.000  133.917    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/body.py:234(attachment_velocities)
+  3101227   32.620    0.000  111.121    0.000 /usr/local/lib/python3.13/site-packages/numpy/_core/numeric.py:1563(cross)
+  3306944   36.305    0.000   75.997    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/cable.py:62(tension)
+  9303703   18.782    0.000   70.054    0.000 /usr/local/lib/python3.13/site-packages/numpy/_core/numeric.py:1489(moveaxis)
+ 59940564   18.221    0.000   63.323    0.000 /usr/local/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:207(reshape)
+  2067496    7.544    0.000   56.639    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/body.py:69(R_wb)
+ 60152976   22.452    0.000   46.027    0.000 /usr/local/lib/python3.13/site-packages/numpy/_core/fromnumeric.py:48(_wrapfunc)
+ 18607406   26.641    0.000   43.136    0.000 /usr/local/lib/python3.13/site-packages/numpy/_core/numeric.py:1427(normalize_axis_tuple)
+  1653472    1.341    0.000   41.572    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/cable.py:91(compute_f_a)
+  1653472    1.926    0.000   38.634    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/cable.py:98(compute_f_b)
+  1033700    6.396    0.000   35.804    0.000 /tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/jaxnet/body.py:220(attachment_positions)
+ 88984008   23.924    0.000   23.924    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+
+

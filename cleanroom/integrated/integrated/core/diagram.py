@@ -88,9 +88,16 @@ class Wired(WiredDiagramMixin):
         return np.stack([np.asarray(v, dtype=float).reshape(-1) for v in values], axis=1)
 
     def reconstruct_internal_signals(self, traj, ports=None, params=None):
+        """The named signals (every block output by default) at every sample of ``traj``: one evaluation a sample."""
         compiled = self.compiled()
         names = list(ports) if ports is not None else compiled.signal_names()
-        return traj.with_signals({name: self.port_samples(traj, name, params) for name in names})
+        columns = {name: [] for name in names}
+        for i, t in enumerate(traj.t):
+            x, u, t, P = compiled.boundary(traj.x[:, i], traj.u[:, i], t, self.live(params))
+            values = compiled.evaluate(x, u, t, P)
+            for name in names:
+                columns[name].append(np.asarray(compiled.named(name, values, x, u), dtype=float).reshape(-1))
+        return traj.with_signals({name: np.stack(column, axis=1) for name, column in columns.items()})
 
     def compiled(self):
         """The compile of the diagram as it is wired now (kept until the wiring changes)."""

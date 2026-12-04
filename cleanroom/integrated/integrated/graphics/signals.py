@@ -2,7 +2,10 @@
 
 import numpy as np
 
-from .figures import axes_of, finish
+from .figures import axes_of, finish, in_ipython
+
+# A stack's width and row height [in]; a window is held to the screen, a notebook's cell scrolls
+WIDTH, ROW, WINDOW_HEIGHT = 6.0, 1.35, 8.0
 
 
 def draw_signals(t, rows, *, ax=None, title=None, figsize=None, show=True):
@@ -12,7 +15,7 @@ def draw_signals(t, rows, *, ax=None, title=None, figsize=None, show=True):
     """
     k = len(rows)
     if ax is None:
-        fig, axes = axes_of(rows=k, figsize=figsize or (8.0, max(2.0, 1.6 * k)))
+        fig, axes = axes_of(rows=k, figsize=figsize or stack_size(k))
     else:
         fig = np.atleast_1d(ax)[0].figure
         axes = ax
@@ -27,6 +30,12 @@ def draw_signals(t, rows, *, ax=None, title=None, figsize=None, show=True):
     axes[-1].set_xlabel("Time [s]")
 
     return finish(fig, axes if k > 1 else axes[0], title=title, show=show and ax is None)
+
+
+def stack_size(k):
+    """The size of a stack of ``k`` axes: a row each, at most a window's height outside a notebook."""
+    height = max(2.0, ROW * k)
+    return (WIDTH, height if in_ipython() else min(height, WINDOW_HEIGHT))
 
 
 def label_of(name, unit):
