@@ -156,18 +156,28 @@ def update(source, x, u, k, h, params, solver, substeps):
 
 
 def flow_step(f, x, u, t, h, params, solver, substeps):
-    """``x(t + h)``: ``substeps`` steps of Euler or RK4 on ``ẋ = f(x, u, t)`` with ``u`` held."""
+    """``x(t + h)``: ``substeps`` steps of Euler or RK4 on ``ẋ = f(x, u, t)`` with ``u`` held.
+
+    Under JAX the steps are one traced step looped (``fori_loop``), not ``substeps`` copies of it.
+    """
     dt = h / substeps
-    for j in range(substeps):
+
+    def step(j, x):
         tj = t + j * dt
         if solver == "euler":
             # x_{j+1} = x_j + Δt f(x_j, u, t_j)
-            x = x + dt * f(x, u, tj, params)
-        else:
-            # x_{j+1} = x_j + Δt/6 (k₁ + 2k₂ + 2k₃ + k₄)
-            k1 = f(x, u, tj, params)
-            k2 = f(x + 0.5 * dt * k1, u, tj + 0.5 * dt, params)
-            k3 = f(x + 0.5 * dt * k2, u, tj + 0.5 * dt, params)
-            k4 = f(x + dt * k3, u, tj + dt, params)
-            x = x + dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+            return x + dt * f(x, u, tj, params)
+        # x_{j+1} = x_j + Δt/6 (k₁ + 2k₂ + 2k₃ + k₄)
+        k1 = f(x, u, tj, params)
+        k2 = f(x + 0.5 * dt * k1, u, tj + 0.5 * dt, params)
+        k3 = f(x + 0.5 * dt * k2, u, tj + 0.5 * dt, params)
+        k4 = f(x + dt * k3, u, tj + dt, params)
+        return x + dt / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+
+    if substeps > 1 and type(x).__module__.startswith("jax"):
+        import jax
+
+        return jax.lax.fori_loop(0, substeps, step, x)
+    for j in range(substeps):
+        x = step(j, x)
     return x

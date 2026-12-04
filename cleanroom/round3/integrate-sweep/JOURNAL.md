@@ -35,7 +35,11 @@ Started from e8b5b3b71 (stage C2's last commit).
   Integrated: femnet_tow and supervisor simulate time out at 1800 s (today 13 s and 538 s);
   racecar_mu_mpc 1336 s (today 120 s); trawl 258 s (today 20 s). The judge's rows for a set with
   no bounding box fixed (tune.py).
-- Integrated core rerun after the graphics fixes: running.
+- Integrated core rerun after the graphics fixes: done (05:02-05:10). The machine then rebooted:
+  jaxnet femnet_tow's integrated run was killed (empty log). Edits after the rerun: SampledSystem
+  shows its source's drawing and camera hints; tick_run's time in seconds on a clock (05:20). RK4
+  substeps as one fori_loop under JAX (04:46): femnet_tow and trawl after it.
+- Session 2 (05:23): resumed from the WIP commit 68012b9ea.
 
 ## Next
 

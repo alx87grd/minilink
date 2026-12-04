@@ -1,1 +1,1 @@
-jaxnet_case:trawl
+jaxnet_case:femnet_tow
