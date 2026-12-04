@@ -1,0 +1,4 @@
+Built 2026-12-04 from 0f911b89d, hatchling 1.33.0
+today      wheel 1,083,684 B   files  291   .py  280 files,   855,135 B compressed,  2,924,399 B unpacked   all unpacked  3,545,558 B
+spine      wheel   908,910 B   files  251   .py  240 files,   688,813 B compressed,  2,341,549 B unpacked   all unpacked  2,958,625 B
+graphics   wheel   826,849 B   files  226   .py  215 files,   612,029 B compressed,  2,075,471 B unpacked   all unpacked  2,690,029 B
