@@ -563,6 +563,9 @@ notebooks in `tutorials/`); the course and topic notebooks live in the teaching 
     `J.live_plot(wrt)` → `live_plot(J, program)` of `minilink.planning`; `planner.params` is a
     copy on every problem.
 
+- `Boat2D`'s input box is the thrusters' force, `[-10000, 10000]` N surge and `[-1000, 1000]` N
+  sway (it was `±5`).
+
 **Added:** `BouncingSpheres` (`minilink.catalog`, contact), the planner's compiled face and the
 MPC on it (DESIGN §6), the scoring layer on its two layers (DESIGN §6), `CHANGELOG.md`.
 
