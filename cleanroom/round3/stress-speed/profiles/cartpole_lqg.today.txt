@@ -1,0 +1,76 @@
+         10664659 function calls (10411054 primitive calls) in 15.060 seconds
+
+   Ordered by: cumulative time
+   List reduced from 8864 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     85matplotlib/text.py:1033(get_window_extent)
+     16matplotlib/text.py:416(_get_layout)
+     70matplotlib/text.py:47(_get_text_metrics_with_cache)
+ 4030jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+3513jax/_src/pjit.py:266(cache_miss)
+  666jax/_src/profiler.py:571(wrapper)
+3513jax/_src/pjit.py:136(_run_python_pjit)
+      118    0.002    0.000    5.511    0.047 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+      118    0.002    0.000    4.696    0.040 jax/_src/interpreters/pxla.py:1207(compile)
+      116    0.008    0.000    4.694    0.040 jax/_src/interpreters/pxla.py:1696(from_hlo)
+      116    0.003    0.000    4.651    0.040 jax/_src/interpreters/pxla.py:1509(_cached_compilation)
+      116    0.004    0.000    4.613    0.040 jax/_src/compiler.py:436(compile_or_get_cached)
+      116    0.001    0.000    4.532    0.039 jax/_src/compiler.py:771(_compile_and_write_cache)
+      116    4.526    0.039    4.526    0.039 jax/_src/compiler.py:341(backend_compile_and_load)
+16954jax/_src/core.py:631(bind)
+17432jax/_src/core.py:680(bind_with_trace)
+       28    0.000    0.000    4.028    0.144 minilink/analysis/derivatives.py:15(jacobian)
+       28    0.000    0.000    4.026    0.144 minilink/analysis/derivatives.py:121(jacobian_with_fd_fallback)
+    33jax/_src/api.py:1203(vmap_f)
+   169jax/_src/linear_util.py:210(call_wrapped)
+    33jax/_src/interpreters/batching.py:326(_batch_outer)
+    33jax/_src/interpreters/batching.py:336(_batch_inner)
+    33jax/_src/interpreters/batching.py:119(flatten_fun_for_vmap)
+        1    0.000    0.000    3.643    3.643 minilink/planning/problems.py:627(evaluate)
+        1    0.000    0.000    3.426    3.426 minilink/planning/evaluator.py:319(evaluate)
+        1    0.000    0.000    3.425    3.425 minilink/planning/evaluator.py:445(report)
+        1    0.000    0.000    3.425    3.425 minilink/planning/evaluator.py:703(score_runs)
+        1    0.000    0.000    3.425    3.425 minilink/planning/evaluator.py:710(score_runs_jax)
+       28    0.000    0.000    3.403    0.122 minilink/core/compile/evaluators/jacobian.py:35(jacobian)
+       28    0.001    0.000    3.402    0.121 minilink/core/compile/evaluators/jacobian.py:308(call)
+
+
+         10664659 function calls (10411054 primitive calls) in 15.060 seconds
+
+   Ordered by: internal time
+   List reduced from 8864 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      116    4.526    0.039    4.526    0.039 jax/_src/compiler.py:341(backend_compile_and_load)
+    67373    0.468    0.000    0.739    0.000 minilink/core/distributions.py:324(threefry_2x32)
+        6    0.448    0.075    0.448    0.075 jax/_src/array.py:651(_value)
+      8matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+    25466    0.310    0.000    1.310    0.000 minilink/core/distributions.py:392(standard_normal)
+   226140    0.194    0.000    0.255    0.000 minilink/core/backends.py:99(array_module)
+    25466    0.176    0.000    2.053    0.000 minilink/blocks/sources.py:265(h)
+     8607    0.144    0.000    0.259    0.000 inspect.py:902(cleandoc)
+706417/692197    0.134    0.000    0.157    0.000 {built-in method builtins.isinstance}
+      896    0.134    0.000    0.134    0.000 {built-in method marshal.loads}
+     9606    0.118    0.000    0.133    0.000 minilink/estimation/observer.py:121(f)
+    79207    0.114    0.000    0.141    0.000 minilink/core/compile/evaluators/base.py:514(gathered_on_host)
+826027/805467    0.106    0.000    0.124    0.000 {built-in method builtins.len}
+16954jax/_src/core.py:631(bind)
+     9606    0.104    0.000    1.924    0.000 minilink/core/compile/evaluators/diagram.py:215(port_signals)
+    25466    0.100    0.000    0.191    0.000 minilink/core/distributions.py:424(sample_index)
+   109152    0.100    0.000    0.100    0.000 {built-in method numpy.array}
+    28469    0.099    0.000    0.929    0.000 minilink/core/distributions.py:361(random_bits)
+   674680    0.099    0.000    0.099    0.000 {method 'startswith' of 'str' objects}
+    25466    0.094    0.000    0.312    0.000 minilink/blocks/sources.py:399(intensity_root)
+     9651    0.089    0.000    0.220    0.000 numpy/linalg/_linalg.py:374(solve)
+        1    0.088    0.088    0.097    0.097 jaxlib/mlir/dialects/_mhlo_ops_gen.py:1(<module>)
+    25458    0.079    0.000    0.108    0.000 numpy/lib/_twodim_base_impl.py:260(diag)
+59232copy.py:119(deepcopy)
+     9696    0.073    0.000    3.033    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+     1685    0.072    0.000    1.468    0.001 jax/_src/dispatch.py:82(apply_primitive)
+245028/240579    0.069    0.000    0.143    0.000 {built-in method builtins.getattr}
+   367152    0.068    0.000    0.068    0.000 {method 'get' of 'dict' objects}
+     6210    0.065    0.000    0.250    0.000 jax/_src/interpreters/partial_eval.py:1829(default_process_primitive)
+    89486    0.063    0.000    0.063    0.000 {method 'astype' of 'numpy.ndarray' objects}
+
+

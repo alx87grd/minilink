@@ -1,0 +1,4 @@
+examples/pendulum_classical_control.py
+teaching/state_space_control/cartpole_dynamic_controller.ipynb
+teaching/dynamics/ode_simulation.ipynb
+teaching/dynamic_programming/double_integrator_policy_evaluation.ipynb

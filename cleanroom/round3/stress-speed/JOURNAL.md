@@ -54,11 +54,21 @@
   the prototype's linear class reads its matrices.
 - JAX-absent walls started (19 cases, split over the two core pairs, 3 repetitions).
 
+- JAX-absent walls: 19 cases x 3, split over the two core pairs (walls_nojax.tsv). The UR5 game
+  takes 160 s against 3.1 s, the off-road game 18.9 s against 2.1 s.
+- probe_live_frame.py: the prototype's live step is 0.1 tau_min whatever the budget: 334 RK4
+  steps a frame on the UR5, 60 ms a frame on JAX (1.8 budgets), 3.07 s on NumPy (92 budgets);
+  off-road 74 steps, 4.2 ms on JAX, 317 ms on NumPy (9.5 budgets). Today calibrates to the
+  budget: 10 steps on JAX (5.6 ms), 1 on NumPy (7.4 ms).
+- Profiles: cartpole_lqg (+2.2 s derivatives, +0.7 s the judge's cold compile); the swing-up's
+  lqr_trajectory, 82 derivatives at 0.30 s, 24.4 s of 35.8 s.
+- Borderline lines repeated (5 more alternated runs, on cores 2,3 while cores 0,1 profiled):
+  cartpole_lqg 1.26 (slower, as the sweep); policy_evaluation 0.98 (within noise); JAX absent
+  classical_control 1.24 (slower), dynamic_controller 1.30 (ranges overlap), ode_simulation 0.89
+  (noise), policy_evaluation 1.15 (overlap); mpc_loop_jax warm 1.13 (slower), cold 0.99.
+
 ## Next
-- Hot-path micro benchmarks (bench_hot.py): warm (median of N in one process) and cold (first
-  call, median over fresh processes), NumPy and JAX, JAX absent.
-- Import time; wheel size.
-- Trace each slowdown to its cause (profiles).
+- Return the report (done when the push lands).
 
 ## Decisions taken during the run
 - The run fingerprints (npz, large) stay in the scratchpad; only walls.tsv is committed.

@@ -36,6 +36,46 @@
 | examples_racecar_kinematic_mppi | 3/3 | 36 (35.3–36.4) | 23.3 (23.3–23.8) | 0.65 | faster |
 | teaching_mpc_racecar_lqr_to_mpc | 3/3 | 81.3 (79.8–83.7) | 341 (327–344) | 4.20 | slower |
 
+### walls_nojax.tsv
+
+| Case | n | Today [s] median (min–max) | Integrated [s] | Ratio | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| examples_pendulum_classical_control | 3/3 | 7.3 (6.77–7.6) | 8.85 (8.46–9.31) | 1.21 | slower |
+| examples_game_mode_game_offroad | 3/3 | 2.11 (2.07–2.11) | 18.9 (16.6–23) | 8.98 | slower |
+| examples_game_mode_game_ur5_setpoint | 3/3 | 3.09 (3.01–3.34) | 160 (154–162) | 51.86 | slower |
+| examples_pendulum_value_iteration | 3/3 | 50.9 (47.4–51.5) | 27.4 (26.9–27.6) | 0.54 | faster |
+| teaching_state_space_control_numpy_linear_systems | 3/3 | 0.86 (0.74–1.02) | 0.25 (0.17–0.29) | 0.29 | faster |
+| teaching_state_space_control_cartpole_dynamic_controller | 3/3 | 1.66 (1.49–1.7) | 1.89 (1.87–2.51) | 1.14 | slower |
+| teaching_optimization_line_sgd | 3/3 | 0.04 (0.03–0.04) | 0.03 (0.02–0.04) | 0.75 | within noise |
+| teaching_dynamic_programming_grid_world_value_iteration | 3/3 | 23.9 (23.7–23.9) | 10.5 (10.1–11.3) | 0.44 | faster |
+| teaching_dynamic_programming_double_integrator_minimum_time_value_iteration | 3/3 | 11.5 (11.4–13.4) | 5.77 (5.61–6.31) | 0.50 | faster |
+| teaching_dynamic_programming_pendulum_cost_to_go_approximation | 3/3 | 86.2 (77.6–88.4) | 62.9 (59.1–67.9) | 0.73 | faster |
+| examples_robot_arm_impedance | 3/3 | 28.6 (25.9–32.8) | 31.1 (28.9–31.4) | 1.09 | within noise |
+| examples_game_mode_game_udes_racecar | 3/3 | 2.05 (2.04–2.05) | 1.52 (1.51–1.63) | 0.74 | faster |
+| examples_pendulum_compare_planner | 3/3 | 65.2 (64.7–67.1) | 66.6 (62.5–69.8) | 1.02 | within noise |
+| teaching_dynamics_ode_simulation | 3/3 | 0.77 (0.76–0.84) | 0.88 (0.85–0.9) | 1.14 | slower |
+| teaching_state_space_control_cartpole_static_controller | 3/3 | 0.85 (0.71–0.96) | 0.74 (0.74–0.74) | 0.87 | within noise |
+| teaching_classical_control_transfer_function_analysis | 3/3 | 1.78 (1.63–1.78) | 1.09 (1.08–1.23) | 0.61 | faster |
+| teaching_dynamic_programming_pendulum_value_iteration | 3/3 | 92.2 (88.9–92.9) | 37.6 (34.7–41.3) | 0.41 | faster |
+| teaching_dynamic_programming_pendulum_value_iteration_vs_lqr | 3/3 | 96.2 (91.1–102) | 40.2 (37.9–42.6) | 0.42 | faster |
+| teaching_dynamic_programming_double_integrator_policy_evaluation | 3/3 | 9.54 (8.37–9.54) | 10 (9.2–10.3) | 1.05 | within noise |
+
+### walls_repeat.tsv
+
+| Case | n | Today [s] median (min–max) | Integrated [s] | Ratio | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| examples_cartpole_lqg | 5/5 | 11.1 (9.85–12.2) | 13.9 (12.2–19) | 1.26 | within noise |
+| teaching_dynamic_programming_double_integrator_policy_evaluation | 5/5 | 9.48 (8.84–15) | 9.26 (9.04–16.3) | 0.98 | within noise |
+
+### walls_repeat_nojax.tsv
+
+| Case | n | Today [s] median (min–max) | Integrated [s] | Ratio | Verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| examples_pendulum_classical_control | 5/5 | 7.35 (6.54–7.96) | 9.1 (8.76–9.25) | 1.24 | slower |
+| teaching_state_space_control_cartpole_dynamic_controller | 5/5 | 1.6 (1.49–2.18) | 2.08 (1.93–3.45) | 1.30 | within noise |
+| teaching_dynamics_ode_simulation | 5/5 | 0.94 (0.77–1.24) | 0.84 (0.78–1.43) | 0.89 | within noise |
+| teaching_dynamic_programming_double_integrator_policy_evaluation | 5/5 | 9.04 (8.74–9.74) | 10.4 (8.77–14.1) | 1.15 | within noise |
+
 ### hot/jax.tsv
 
 | Bench | n | Cold today [s] | Cold integrated [s] | Ratio | Verdict | Warm today [s] | Warm integrated [s] | Ratio | Verdict | Value today / integrated |
@@ -63,4 +103,10 @@
 | f_numpy | 3/3 | 0.0077 (0.0077–0.0082) | 0.0096 (0.0081–0.0102) | 1.25 | within noise | 0.0071 (0.0069–0.008) | 0.0092 (0.0079–0.0106) | 1.30 | within noise | -0.1 / -0.1 |
 | simulate_numpy | 3/3 | 0.121 (0.0795–0.135) | 0.154 (0.151–0.174) | 1.27 | slower | 0.0784 (0.0782–0.0861) | 0.164 (0.15–0.181) | 2.09 | slower | 3.1415873914185535 / 3.1415873914185535 |
 | vi_numpy | 3/3 | 11.6 (11.6–11.9) | 6.43 (6.33–6.85) | 0.55 | faster | 11.8 (11.7–12.4) | 6.6 (6.01–7.35) | 0.56 | faster | 106.96740670542944 / 106.96740670542941 |
+
+### hot/repeat.tsv
+
+| Bench | n | Cold today [s] | Cold integrated [s] | Ratio | Verdict | Warm today [s] | Warm integrated [s] | Ratio | Verdict | Value today / integrated |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- | --- |
+| mpc_loop_jax | 5/5 | 4.04 (3.8–4.13) | 4 (3.76–4.22) | 0.99 | within noise | 3.48 (3.37–3.56) | 3.93 (3.63–4.04) | 1.13 | slower | 1.9273442201950306 / 1.9251953868013794 |
 

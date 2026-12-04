@@ -1,0 +1,76 @@
+         13447930 function calls (13183352 primitive calls) in 35.825 seconds
+
+   Ordered by: cumulative time
+   List reduced from 6700 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 2658jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+ 2037jax/_src/pjit.py:266(cache_miss)
+        1    0.002    0.002   24.422   24.422 cleanroom/integrated/integrated/control/feedback.py:105(lqr_trajectory)
+       82    0.001    0.000   24.406    0.298 cleanroom/integrated/integrated/activate.py:173(jacobian)
+       83    0.004    0.000   24.351    0.293 jax/_src/api.py:745(jacfun)
+       82    0.002    0.000   24.301    0.296 cleanroom/integrated/integrated/core/compile.py:254(jacobian)
+       82    0.003    0.000   24.299    0.296 cleanroom/integrated/integrated/core/compile.py:883(derivative)
+2037jax/_src/pjit.py:136(_run_python_pjit)
+    88jax/_src/api.py:1203(vmap_f)
+  265jax/_src/linear_util.py:210(call_wrapped)
+    88jax/_src/interpreters/batching.py:326(_batch_outer)
+    88jax/_src/interpreters/batching.py:336(_batch_inner)
+     1305    0.004    0.000   24.023    0.018 cleanroom/integrated/integrated/core/compile.py:90(f)
+     1305    0.007    0.000   24.019    0.018 cleanroom/integrated/integrated/core/compile.py:294(call)
+    88jax/_src/interpreters/batching.py:119(flatten_fun_for_vmap)
+       84    0.001    0.000   23.842    0.284 jax/_src/api_util.py:210(f_wrapped)
+       83    0.002    0.000   23.825    0.287 jax/_src/api.py:1469(_jvp)
+   175jax/_src/interpreters/ad.py:51(jvp)
+32144jax/_src/core.py:631(bind)
+35318jax/_src/core.py:680(bind_with_trace)
+       82    0.000    0.000   23.546    0.287 cleanroom/integrated/integrated/core/compile.py:264(function)
+1182jax/_src/profiler.py:571(wrapper)
+ 5188jax/_src/interpreters/ad.py:552(process_primitive)
+   172jax/_src/pjit.py:1576(_pjit_jvp)
+ 8028jax/_src/interpreters/batching.py:254(process_primitive)
+      113    0.003    0.000   22.222    0.197 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+  218jax/_src/pjit.py:1489(_pjit_batcher)
+     1517    0.009    0.000   21.280    0.014 jax/_src/core.py:1256(process_primitive)
+       82    0.008    0.000   20.891    0.255 jax/_src/pjit.py:1221(_pjit_call_impl)
+       82    0.001    0.000   20.879    0.255 jax/_src/pjit.py:1225(call_impl_cache_miss)
+
+
+         13447930 function calls (13183352 primitive calls) in 35.825 seconds
+
+   Ordered by: internal time
+   List reduced from 6700 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      113   18.525    0.164   18.525    0.164 jax/_src/compiler.py:341(backend_compile_and_load)
+      362    4.234    0.012    4.234    0.012 {built-in method scipy.optimize._slsqplib.slsqp}
+     15matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+    63072    0.387    0.000    1.320    0.000 cleanroom/integrated/integrated/control/feedback.py:146(sampled)
+   126295    0.346    0.000    0.441    0.000 numpy/_core/_methods.py:96(_clip)
+      727    0.317    0.000    1.453    0.002 cleanroom/integrated/integrated/optimization/program.py:141(<lambda>)
+    76593    0.251    0.000    0.559    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+6551jax/_src/interpreters/mlir.py:2496(_emit_lowering_rule_as_fun)
+1301182/1281155    0.235    0.000    0.261    0.000 {built-in method builtins.isinstance}
+    33186    0.191    0.000    2.460    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+   320136    0.179    0.000    0.925    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+    18636    0.172    0.000    0.455    0.000 jax/_src/interpreters/partial_eval.py:1829(default_process_primitive)
+32144jax/_src/core.py:631(bind)
+    21024    0.154    0.000    1.492    0.000 cleanroom/integrated/integrated/control/feedback.py:61(ctl)
+      622    0.153    0.000    0.153    0.000 weakref.py:352(__init__)
+ 1046jax/_src/interpreters/mlir.py:2240(jaxpr_subcomp)
+   153546    0.135    0.000    0.174    0.000 minilink/core/backends.py:99(array_module)
+141103/137444    0.127    0.000    0.776    0.000 {jaxlib.utils.safe_map}
+   126295    0.113    0.000    0.754    0.000 numpy/_core/fromnumeric.py:2245(clip)
+    15965    0.110    0.000    0.163    0.000 jax/_src/flattree.py:233(map)
+   217387    0.110    0.000    0.110    0.000 {built-in method numpy.asarray}
+528117/522828    0.109    0.000    0.216    0.000 {built-in method builtins.getattr}
+   126144    0.107    0.000    0.546    0.000 {method 'clip' of 'numpy.generic' objects}
+      113    0.101    0.001    3.080    0.027 jax/_src/interpreters/mlir.py:1434(lower_jaxpr_to_module)
+   467449    0.095    0.000    0.098    0.000 {method 'get' of 'dict' objects}
+    12792    0.090    0.000    0.098    0.000 jax/_src/interpreters/mlir.py:2409(_emit_cached_call)
+   114834    0.089    0.000    0.164    0.000 jax/_src/core.py:1951(typeof)
+  452jax/_src/core.py:748(eval_jaxpr)
+   471303    0.084    0.000    0.084    0.000 {method 'append' of 'list' objects}
+    16525    0.080    0.000    0.149    0.000 jax/_src/core.py:2435(__new__)
+
+
