@@ -22,7 +22,7 @@ porting is writing the script) · **Needs feature** (a named library piece is mi
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 7 Missing | 14 |
+| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 6 Missing | 15 |
 | Example scripts and notebooks (`examples/`) | 198 | 54 | 103 Ready | 10 Needs feature | 31 |
 
 The examples by folder:
@@ -54,8 +54,7 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the 2 GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | **Scheduled**: S81 (TODO §4, ruled 2026-12-04): `Plane2D.plot_lift_curve()` |
 
-Missing and used by no example: `TrajectoryFilter` (a Butterworth post-filter), `Holonomic3DMobileRobot`,
-`to_2D_arr` (drop candidates). Absent and
+Missing and used by no example: `Holonomic3DMobileRobot` and `to_2D_arr` (drop candidates). Absent and
 blocking only dropped examples: adaptive control (five project scripts) and `RigidBody2D`.
 
 **Porting notes.** Seven pyro scripts load a saved plan that is not in the pyro repository
@@ -185,7 +184,7 @@ pyro's module order.
 | planning/dynamicprogramming.py | DynamicProgramming2DRectBivariateSpline | Dropped | — | — | §1/§5 Drop. 4 examples |
 | planning/dynamicprogramming.py | PolicyEvaluator | Done | DynamicProgrammingPlanner.evaluate_policy | minilink/planning/dynamic_programming/dp.py | |
 | planning/dynamicprogramming.py | PolicyEvaluatorWithLookUpTable | Done | DynamicProgrammingPlanner.evaluate_policy | minilink/planning/dynamic_programming/dp.py | |
-| planning/filters.py | TrajectoryFilter | **Missing** | — | — | Butterworth `filtfilt` on traj.x/dx/y/u. minilink has the causal `LowPassFilter` block (minilink/blocks/filters.py), not a zero-phase post-filter. Fix: ~20 lines built on `Trajectory.with_signals`. 0 examples: pyro's only caller is `RRT.low_pass_solution`, which no example calls |
+| planning/filters.py | TrajectoryFilter | Dropped | trajectory optimization seeded from the plan | minilink/planning/ | Its one use, smoothing an RRT plan, is refining it by trajectory optimization, which keeps the states and inputs consistent; 0 examples (§4) |
 | planning/plan.py | OpenLoopController | Done | TrajectorySource.from_trajectory(traj, "u") | minilink/blocks/sources.py | `load_from_file` is `Trajectory.load`. §1 still says Partial |
 | planning/plan.py | Planner | Done | Planner | minilink/planning/planner.py | |
 | planning/randomtree.py | Node | Done | Node (with Edge, Tree) | minilink/planning/search/tree.py | |
@@ -432,6 +431,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | `StochasticSystemWrapper` | **Drop** | noise ports (`NoiseSource`, `WhiteNoise`) |
 | The 3-D phase plot (`PhasePlot3`, `plot_phase_plane_trajectory_3d`) | **Drop** | `plot_phase_plane` on two axes; a script that wants the 3-D picture draws it itself |
 | The 3-D view of an RRT tree (`plot_tree_3d`) | **Drop** | the planar tree in `(x, y)`; a script that wants the heading axis draws it itself |
+| The trajectory post-filter (`TrajectoryFilter`, `RRT.low_pass_solution`) | **Drop** | trajectory optimization seeded from the plan |
 | `*withObstacles` plant subclasses | **Drop** | `Scene` and `mount` (`minilink/planning/spatial/`) |
 | `DynamicProgramming2DRectBivariateSpline` | **Drop** | the grid DP's interpolations |
 | RNN / recurrent blocks | **Drop** | — |
