@@ -5,8 +5,8 @@ Run from the worktree root after both sweeps:
     python cleanroom/round3/integrate-spine/compare_runs.py [rtol]
 
 For every case run on both sides: the two statuses, then every number both runs left, as
-``identical`` (byte for byte), ``within`` (largest relative gap ≤ rtol, the gap scaled by the
-largest magnitude of today's array) or ``DIFFERS``, and the numbers only one side left. Writes
+``identical`` (byte for byte), ``within`` (largest gap ≤ rtol · max|today| + 1e-9) or
+``DIFFERS``, and the numbers only one side left. Writes
 ``comparison.tsv`` (one row per number) and prints one line per case.
 """
 
@@ -19,6 +19,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 RTOL = float(sys.argv[1]) if len(sys.argv) > 1 else 1e-6
+ATOL = 1e-9
 
 
 def main():
@@ -63,8 +64,8 @@ NUMBER = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
 
 def printed_numbers(out_a, out_b):
     """The numbers both runs printed, in order: their count and the largest relative gap."""
-    xa = [float(v) for v in NUMBER.findall(out_a)]
-    xb = [float(v) for v in NUMBER.findall(out_b)]
+    xa = [float(v) for v in NUMBER.findall(untimed(out_a))]
+    xb = [float(v) for v in NUMBER.findall(untimed(out_b))]
     if len(xa) != len(xb):
         return f"{len(xa)} vs {len(xb)} numbers"
     if xa == xb:
@@ -72,6 +73,12 @@ def printed_numbers(out_a, out_b):
     a, b = np.asarray(xa), np.asarray(xb)
     rel = np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-300))
     return f"{len(xa)} numbers, {int(np.sum(a != b))} differ, largest relative gap {rel:.3g}"
+
+
+def untimed(text):
+    """The printed output without the lines that report a wall-clock time (progress bars, solve times)."""
+    clocks = ("ETA", "time_s", "wall", "elapsed", "Elapsed", " ms", "Real-Time Simulation")
+    return "\n".join(line for line in text.splitlines() if not any(c in line for c in clocks))
 
 
 def load(path):
@@ -94,7 +101,7 @@ def compare(a, b):
     gap = float(np.max(np.abs(a[finite] - b[finite]))) if finite.any() else 0.0
     scale = float(np.max(np.abs(a[finite]))) if finite.any() else 0.0
     rel = gap / scale if scale > 0 else gap
-    return ("within" if rel <= RTOL else "DIFFERS"), gap, rel
+    return ("within" if gap <= RTOL * scale + ATOL else "DIFFERS"), gap, rel
 
 
 if __name__ == "__main__":

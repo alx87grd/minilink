@@ -33,6 +33,8 @@ def compile_system(sys, backend="numpy"):
         raise TypeError(f"{type(sys).__name__}.__init__() must call super().__init__(...)")
     if backend == "auto":
         backend = "jax" if jax_available() else "numpy"
+    if backend == "jax":
+        require_x64()
     leaves, top_inputs, top_outputs = plan_of(sys)
     order = ordered(leaves)
     check_feedthrough(leaves)
@@ -229,9 +231,8 @@ class Compiled:
         else:
             raise NotImplementedError(f"wrt={wrt!r}: a wire's perturbation is not in the integrated compile")
 
-        if self.backend == "jax":
-            return derivative(g, z, "jax")
-        return central_difference(g, z, eps)
+        J = derivative(g, z, "jax") if self.backend == "jax" else central_difference(g, z, eps)
+        return in_order_of(J, z)
 
     ###########################################################################
     # Internal machinery
@@ -748,8 +749,15 @@ def on_device(tree):
             return jnp.asarray(array, dtype=jnp.float64)
         return leaf
 
+    memo = {}
+
     def walk_(node):
-        return {k: walk_(v) for k, v in node.items()} if isinstance(node, dict) else cast(node)
+        if not isinstance(node, dict):
+            return cast(node)
+        if id(node) not in memo:
+            memo[id(node)] = {}
+            memo[id(node)].update({k: walk_(v) for k, v in node.items()})
+        return memo[id(node)]
 
     return walk_(tree)
 
@@ -778,6 +786,13 @@ def derivative(g, z, method):
         if method == "jax":
             raise
     return central_difference(g, z, 1e-6)
+
+
+def in_order_of(J, z):
+    """A derivative over a tree with its keys in the tree's own order."""
+    if isinstance(z, dict) and isinstance(J, dict):
+        return {key: in_order_of(J[key], z[key]) for key in z if key in J}
+    return J
 
 
 def float_part(tree):

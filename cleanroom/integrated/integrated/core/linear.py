@@ -141,7 +141,7 @@ class LinearizedSystem(StateSpaceSystem):
         return model
 
     def __str__(self):
-        return f"{super().__str__()}\nx̄ = {self.x_bar}\nū = {self.u_bar}"
+        return f"{super().__str__()}\n{point_text(self)}"
 
 
 class DiscreteStateSpaceSystem(StepSystem):
@@ -233,6 +233,9 @@ class LinearizedStepSystem(DiscreteStateSpaceSystem):
     def deviation_model(self):
         return DiscreteStateSpaceSystem(self.A(), self.B(), self.C(), self.D(), name=f"{self.name} (deviations)")
 
+    def __str__(self):
+        return f"{super().__str__()}\n  per tick\n{matrices_text(self)}\n{point_text(self)}"
+
 
 def design_point(model):
     """``(x̄, ū, ȳ)`` of a linearization, the origin of a linear model."""
@@ -288,4 +291,21 @@ def set_input_nominal(model, u_bar):
 
 
 def matrices_text(sys):
-    return "\n".join(f"{name} =\n{np.array2string(np.asarray(getattr(sys, name)()), precision=4)}" for name in "ABCD")
+    """``A``, ``B``, ``C`` and ``D``, one aligned block each."""
+    blocks = []
+    for name in "ABCD":
+        prefix = f"  {name} = "
+        values = np.asarray(getattr(sys, name)(), dtype=float) + 0.0  # -0.0 prints as 0.0
+        blocks.append(prefix + np.array2string(values, precision=4, suppress_small=True, prefix=prefix))
+    return "\n".join(blocks)
+
+
+def point_text(sys):
+    """The point a linearization carries, one aligned line per vector."""
+    lines = []
+    for name in ("x_bar", "u_bar", "y_bar", "dx_bar", "x_next_bar"):
+        if name in sys.params:
+            prefix = f"  {name} = "
+            values = np.asarray(sys.params[name], dtype=float) + 0.0
+            lines.append(prefix + np.array2string(values, precision=4, suppress_small=True, prefix=prefix))
+    return "\n".join(lines)

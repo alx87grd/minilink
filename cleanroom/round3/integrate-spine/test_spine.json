@@ -1,0 +1,40 @@
+{
+ "shared part held once": {
+  "pass": true,
+  "xdd": -4.0,
+  "grad": -2.0,
+  "family": [
+   0.5403023058682522,
+   -0.41614683654325707
+  ],
+  "exact": [
+   0.5403023058681398,
+   -0.4161468365471424
+  ],
+  "split_refused": 1.0
+ },
+ "canonical boundary: one trace for seven calls of mixed number types": {
+  "pass": true,
+  "traces": 1.0
+ },
+ "nested diagram walked by path": {
+  "pass": true,
+  "gap": 0.0
+ },
+ "plant integrated inside the tick, no wrapper": {
+  "pass": true,
+  "gap": 0.0,
+  "controller_period": 0.01
+ },
+ "no-state branch records its outputs": {
+  "pass": true,
+  "n": 11.0
+ },
+ "discretize(substeps=) against the exact hold": {
+  "pass": true,
+  "gap": 3.885780586188048e-15
+ },
+ "multi-rate refused, not built (a gap)": {
+  "pass": true
+ }
+}

@@ -93,11 +93,18 @@ class ProblemEvaluator:
     def realize(self, key=0, n_trials=None):
         """The tree over ``n_trials`` draws of the problem's laws from ``key``; the one run when nothing is drawn."""
         tree = self.params
-        if not getattr(self.problem, "is_stochastic", False):
-            return tree
-        drawn = self.problem.realize(key, n_trials)
-        if "x0" in drawn:
-            tree["x0"] = np.asarray(drawn["x0"], float)
+        if getattr(self.problem, "is_stochastic", False):
+            drawn = self.problem.realize(key, n_trials)
+            if "x0" in drawn and getattr(self.problem, "start_law", None) is not None:
+                tree["x0"] = np.asarray(drawn["x0"], float)
+        if self.loop.is_random and n_trials is not None:
+            # Run i: the loop's random blocks realized under child_seed(key, "trial i")
+            from minilink.core.distributions import child_seed
+            from minilink.planning.problems import seeds_of, stack_leaves
+
+            seeds = stack_leaves([seeds_of(self.loop, self.loop.realize(child_seed(int(key), f"trial {i}")))
+                                  for i in range(n_trials)])
+            tree = merged(tree, floats(seeds))
         return tree
 
     def __call__(self, params=None):
@@ -186,7 +193,8 @@ class ProblemEvaluator:
     def run(self, params):
         """The loop's states ``(N + 1, n)``, free inputs ``(N + 1, m)``, running cost ``(N + 1,)`` and the plant's input ``(N + 1, m_p)``."""
         xp = array_module(*leaves_of(params))
-        loop_params = {sys_id: params[sys_id] for sys_id in self.subsystem_ids if sys_id in params}
+        loop_params = {sys_id: integer_seed(self.loop.subsystems[sys_id], params[sys_id])
+                       for sys_id in self.subsystem_ids if sys_id in params}
         x0 = self.loop_start(params, xp)
         held = [xp.reshape(xp.asarray(params[port], dtype=float), (-1,)) for port in self.free_inputs]
         u = xp.concatenate(held) if held else xp.zeros(0)
@@ -255,11 +263,24 @@ def steps_of(horizon, dt):
 
 
 def loop_of(problem, controller):
-    """The loop the judge runs: a built loop holding the plant as ``plant``, else ``controller @ plant``."""
-    controller = getattr(controller, "controller", controller)
+    """The loop the judge runs: a built loop holding the plant as ``plant``, else ``controller @ plant`` with the problem's sources.
+
+    The problem's disturbance ``d`` and noise ``n`` enter as ``closed_loop`` places them; any
+    other source drives its plant port under the problem's block id.
+    """
+    from minilink.core.closed_loop import closed_loop
+    from minilink.planning.problems import source_id
+
+    controller = controller_of(controller)
     if hasattr(controller, "subsystems") and "plant" in controller.subsystems:
         return controller
-    return controller @ problem.sys
+    sources = dict(getattr(problem, "disturbances", {}) or {})
+    loop = closed_loop(controller, problem.sys, disturbance=sources.pop("d", False), noise=sources.pop("n", False))
+    for port, block in sources.items():
+        sys_id = source_id(port)
+        loop.add_subsystem(block, sys_id)
+        loop.connect(sys_id, next(iter(block.outputs)), "plant", port)
+    return loop
 
 
 def compiled_loop(loop, backend):
@@ -270,6 +291,25 @@ def compiled_loop(loop, backend):
             if backend == "jax":
                 raise
     return "numpy", loop.compile(backend="numpy")
+
+
+def integer_seed(block, params):
+    """A random block's seed back to an integer (the tree holds floats), inside a box too."""
+    if not block.is_random or not isinstance(params, dict):
+        return params
+    if hasattr(block, "subsystems"):
+        return {sys_id: integer_seed(block.subsystems[sys_id], value) for sys_id, value in params.items()}
+    if params.get("seed") is None:
+        return params
+    return dict(params, seed=array_module(params["seed"]).asarray(params["seed"]).astype(int))
+
+
+def merged(tree, update):
+    """``tree`` with the leaves of ``update`` written in, nested."""
+    out = dict(tree)
+    for key, value in update.items():
+        out[key] = merged(tree[key], value) if isinstance(value, dict) else value
+    return out
 
 
 def floats(tree):

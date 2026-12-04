@@ -1,6 +1,4 @@
-examples/pendulum_pid_autotuning.py
 examples/cartpole_lqg.py
 examples/pendulum_classical_control.py
-teaching/dynamic_programming/double_integrator_policy_evaluation.ipynb
-teaching/optimal_control/cartpole_lqr.ipynb
-teaching/reinforcement_learning/drone_ppo.ipynb
+examples/pendulum_pid_autotuning.py
+teaching/control/cartpole_dynamic_controller.ipynb

@@ -263,7 +263,7 @@ class System(SystemPlotting, SystemAnimation):
 
         return J
 
-    def jacobian(self, of="f", wrt="x", x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=1e-6):
+    def jacobian(self, of="f", wrt="x", x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=None):
         from minilink.analysis.derivatives import jacobian
 
         return jacobian(self, of, wrt, x_bar, u_bar, t, params, method=method, eps=eps)

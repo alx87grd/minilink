@@ -86,8 +86,11 @@ def jacobian_on_the_compile():
     from integrated.core.compile import compile_system
     from minilink.analysis.derivatives import operating_point
 
-    def jacobian(sys, of, wrt, x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=1e-6):
+    def jacobian(sys, of, wrt, x_bar=None, u_bar=None, t=0.0, params=None, *, method="auto", eps=None):
         x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)
+        if eps is not None and method == "auto":
+            method = "fd"
+        eps = 1e-6 if eps is None else eps
         backend = "numpy" if method == "fd" else "jax"
         try:
             compiled = compile_system(sys, backend=backend)
@@ -110,11 +113,27 @@ def linearize_with_given_eps():
                   eps=None):
         if eps is not None and method == "auto":
             method = "fd"
-        return today(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method,
-                     eps=1e-6 if eps is None else eps)
+        return today(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps)
 
-    linearization.design_model.__kwdefaults__["eps"] = None
+    for module_name in EPS_DEFAULTS:
+        module = importlib.import_module(module_name)
+        for value in vars(module).values():
+            defaults = getattr(value, "__kwdefaults__", None)
+            if getattr(value, "__module__", None) == module_name and defaults and defaults.get("eps") == 1e-6:
+                defaults["eps"] = None
     return linearize
+
+
+# The borrowed analysis and design verbs whose eps default becomes None: a given eps means
+# finite differences, an omitted one the exact derivative where JAX traces
+EPS_DEFAULTS = (
+    "minilink.analysis.linearization",
+    "minilink.analysis.modal",
+    "minilink.analysis.structural",
+    "minilink.control.design",
+    "minilink.estimation.design",
+    "minilink.planning.dynamic_programming.lqr",
+)
 
 
 def measurement_from_the_state():
