@@ -1,0 +1,76 @@
+         23978685 function calls (23509063 primitive calls) in 29.508 seconds
+
+   Ordered by: cumulative time
+   List reduced from 9554 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 5672jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+4050jax/_src/pjit.py:266(cache_miss)
+4050jax/_src/pjit.py:136(_run_python_pjit)
+       14    0.000    0.000    5.565    0.397 minilink/core/facades/simulation.py:148(compute_trajectory)
+       14    0.001    0.000    5.547    0.396 minilink/simulation/simulator.py:216(solve)
+  757jax/_src/profiler.py:571(wrapper)
+       88    0.002    0.000    5.067    0.058 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+       14    0.000    0.000    4.956    0.354 minilink/simulation/simulator.py:408(recorded_signals)
+       13    0.102    0.008    4.955    0.381 minilink/simulation/simulator.py:477(values_at_samples)
+   130013    0.140    0.000    4.784    0.000 minilink/core/compile/evaluators/diagram.py:110(record_at)
+       94    0.001    0.000    4.680    0.050 minilink/analysis/derivatives.py:15(jacobian)
+       94    0.001    0.000    4.674    0.050 minilink/analysis/derivatives.py:121(jacobian_with_fd_fallback)
+   134877    0.520    0.000    4.569    0.000 minilink/core/compile/evaluators/diagram.py:215(port_signals)
+        1    0.000    0.000    4.553    4.553 minilink/planning/trajectory_optimization/planner.py:188(solve)
+        1    0.000    0.000    4.552    4.552 minilink/planning/trajectory_optimization/planner.py:235(solve_on)
+    464matplotlib/text.py:1033(get_window_extent)
+       12    0.000    0.000    4.311    0.359 cartpole_lqr.ipynb[cell 10]:1(simulate)
+       88    0.001    0.000    4.309    0.049 jax/_src/interpreters/pxla.py:1207(compile)
+       86    0.005    0.000    4.308    0.050 jax/_src/interpreters/pxla.py:1696(from_hlo)
+32861jax/_src/core.py:631(bind)
+       86    0.002    0.000    4.282    0.050 jax/_src/interpreters/pxla.py:1509(_cached_compilation)
+       86    0.003    0.000    4.256    0.049 jax/_src/compiler.py:436(compile_or_get_cached)
+       86    0.001    0.000    4.202    0.049 jax/_src/compiler.py:771(_compile_and_write_cache)
+       86    4.198    0.049    4.198    0.049 jax/_src/compiler.py:341(backend_compile_and_load)
+   135731    1.887    0.000    4.076    0.000 minilink/core/trajectory.py:291(interpolate_schedule)
+     5171    0.009    0.000    4.011    0.001 minilink/dynamics/abstraction/mechanical.py:180(f)
+34953jax/_src/core.py:680(bind_with_trace)
+  121jax/_src/api.py:1203(vmap_f)
+  344jax/_src/linear_util.py:210(call_wrapped)
+  121jax/_src/interpreters/batching.py:326(_batch_outer)
+
+
+         23978685 function calls (23509063 primitive calls) in 29.508 seconds
+
+   Ordered by: internal time
+   List reduced from 9554 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       86    4.198    0.049    4.198    0.049 jax/_src/compiler.py:341(backend_compile_and_load)
+     64matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+      204    2.462    0.012    2.462    0.012 {built-in method scipy.optimize._slsqplib.slsqp}
+   135731    1.887    0.000    4.076    0.000 minilink/core/trajectory.py:291(interpolate_schedule)
+   277365    0.720    0.000    0.925    0.000 numpy/_core/_methods.py:96(_clip)
+   134877    0.520    0.000    4.569    0.000 minilink/core/compile/evaluators/diagram.py:215(port_signals)
+   539436    0.435    0.000    0.573    0.000 minilink/core/compile/evaluators/base.py:514(gathered_on_host)
+    72173    0.384    0.000    2.764    0.000 minilink/control/state.py:166(ctl)
+     98matplotlib/text.py:416(_get_layout)
+     8190    0.278    0.000    1.151    0.000 jax/_src/dispatch.py:82(apply_primitive)
+1361695/1332980    0.268    0.000    0.342    0.000 {built-in method builtins.isinstance}
+    60067    0.256    0.000    0.333    0.000 minilink/core/costs.py:246(g)
+   277365    0.250    0.000    1.608    0.000 numpy/_core/fromnumeric.py:2245(clip)
+   421339    0.239    0.000    1.657    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+1055886/1047330    0.227    0.000    0.435    0.000 {built-in method builtins.getattr}
+   274043    0.225    0.000    1.136    0.000 {method 'clip' of 'numpy.generic' objects}
+    85415    0.203    0.000    0.217    0.000 matplotlib/_api/__init__.py:188(check_in_list)
+   520860    0.192    0.000    0.192    0.000 {built-in method numpy.asarray}
+   130013    0.190    0.000    0.337    0.000 minilink/core/compile/evaluators/diagram.py:241(recorded_values)
+152925copy.py:119(deepcopy)
+    72267    0.176    0.000    0.201    0.000 minilink/control/state.py:52(ctl)
+32861jax/_src/core.py:631(bind)
+   188006    0.161    0.000    0.207    0.000 minilink/core/backends.py:99(array_module)
+   893482    0.155    0.000    0.157    0.000 {method 'get' of 'dict' objects}
+   139011    0.149    0.000    0.149    0.000 {method 'searchsorted' of 'numpy.ndarray' objects}
+   278478    0.146    0.000    0.146    0.000 numpy/_core/getlimits.py:399(__init__)
+1120285/1091506    0.144    0.000    0.167    0.000 {built-in method builtins.len}
+   130013    0.140    0.000    4.784    0.000 minilink/core/compile/evaluators/diagram.py:110(record_at)
+   541186    0.139    0.000    0.139    0.000 {built-in method numpy.empty}
+      873    0.122    0.000    0.122    0.000 {built-in method marshal.loads}
+
+

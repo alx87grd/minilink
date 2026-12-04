@@ -1,0 +1,76 @@
+         816895 function calls (791703 primitive calls) in 4.235 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3166 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    4.242    4.242 cleanroom/round3/stress-speed/bench_hot.py:186(run)
+        1    0.000    0.000    4.242    4.242 minilink/planning/trajectory_optimization/planner.py:188(solve)
+        1    0.000    0.000    4.241    4.241 minilink/planning/trajectory_optimization/planner.py:235(solve_on)
+        1    0.000    0.000    2.629    2.629 minilink/optimization/optimizer.py:220(solve)
+        1    0.000    0.000    2.627    2.627 minilink/optimization/optimizers/scipy_minimize.py:35(solve)
+        1    0.000    0.000    2.626    2.626 scipy/optimize/_minimize.py:54(minimize)
+        1    0.004    0.004    2.625    2.625 scipy/optimize/_slsqp_py.py:220(_minimize_slsqp)
+      204    2.305    0.011    2.305    0.011 {built-in method scipy.optimize._slsqplib.slsqp}
+   377jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+  284jax/_src/pjit.py:266(cache_miss)
+  284jax/_src/pjit.py:136(_run_python_pjit)
+   163jax/_src/profiler.py:571(wrapper)
+       17    0.000    0.000    1.215    0.071 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+        1    0.000    0.000    0.985    0.985 minilink/planning/trajectory_optimization/planner.py:658(warm_bound_form)
+        1    0.000    0.000    0.985    0.985 minilink/optimization/evaluators/jax_evaluator.py:203(warm)
+       17    0.000    0.000    0.964    0.057 jax/_src/interpreters/pxla.py:1207(compile)
+       17    0.001    0.000    0.964    0.057 jax/_src/interpreters/pxla.py:1696(from_hlo)
+       17    0.000    0.000    0.959    0.056 jax/_src/interpreters/pxla.py:1509(_cached_compilation)
+       17    0.000    0.000    0.955    0.056 jax/_src/compiler.py:436(compile_or_get_cached)
+       17    0.000    0.000    0.944    0.056 jax/_src/compiler.py:771(_compile_and_write_cache)
+       17    0.943    0.055    0.943    0.055 jax/_src/compiler.py:341(backend_compile_and_load)
+2846jax/_src/core.py:631(bind)
+   123jax/_src/interpreters/partial_eval.py:2148(trace_to_jaxpr_nocache)
+   294jax/_src/pjit.py:641(_infer_params)
+    70jax/_src/pjit.py:497(_trace_for_jit)
+ 2478jax/_src/core.py:680(bind_with_trace)
+       10    0.000    0.000    0.263    0.026 jax/_src/pjit.py:322(jit_trace)
+        8    0.000    0.000    0.261    0.033 minilink/optimization/evaluators/jax_evaluator.py:259(raw_call)
+        1    0.000    0.000    0.254    0.254 minilink/planning/trajectory_optimization/planner.py:372(build_optimizer)
+        1    0.000    0.000    0.254    0.254 minilink/optimization/optimizer.py:160(__init__)
+
+
+         816895 function calls (791703 primitive calls) in 4.235 seconds
+
+   Ordered by: internal time
+   List reduced from 3166 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      204    2.305    0.011    2.305    0.011 {built-in method scipy.optimize._slsqplib.slsqp}
+       17    0.943    0.055    0.943    0.055 jax/_src/compiler.py:341(backend_compile_and_load)
+      101    0.087    0.001    0.163    0.002 minilink/optimization/evaluators/jax_evaluator.py:187(jac_h)
+     2746    0.073    0.000    0.073    0.000 {built-in method numpy.asarray}
+      448    0.030    0.000    0.186    0.000 jax/_src/dispatch.py:82(apply_primitive)
+119049/115994    0.022    0.000    0.026    0.000 {built-in method builtins.isinstance}
+2846jax/_src/core.py:631(bind)
+      104    0.013    0.000    0.051    0.000 minilink/optimization/evaluators/jax_evaluator.py:158(J)
+     1076    0.013    0.000    0.062    0.000 jax/_src/interpreters/partial_eval.py:1829(default_process_primitive)
+     2297    0.012    0.000    0.023    0.000 jax/_src/core.py:2435(__new__)
+      106    0.012    0.000    0.031    0.000 minilink/optimization/evaluators/jax_evaluator.py:161(h)
+  350jax/_src/interpreters/mlir.py:2496(_emit_lowering_rule_as_fun)
+10976/10601    0.010    0.000    0.041    0.000 {jaxlib.utils.safe_map}
+      101    0.010    0.000    0.028    0.000 minilink/optimization/evaluators/jax_evaluator.py:177(grad_J)
+9881/9812    0.008    0.000    0.020    0.000 {built-in method builtins.all}
+     9824    0.008    0.000    0.021    0.000 jax/_src/core.py:1951(typeof)
+      101    0.007    0.000    0.171    0.002 scipy/optimize/_slsqp_py.py:599(_eval_con_normals)
+38941/33954    0.007    0.000    0.011    0.000 {built-in method builtins.len}
+    46jax/_src/interpreters/mlir.py:2240(jaxpr_subcomp)
+  762jax/_src/interpreters/batching.py:254(process_primitive)
+32718/32126    0.006    0.000    0.008    0.000 {built-in method builtins.getattr}
+     1367    0.006    0.000    0.098    0.000 jax/_src/interpreters/partial_eval.py:1815(process_primitive)
+     7374    0.006    0.000    0.017    0.000 {built-in method builtins.any}
+     3494    0.005    0.000    0.008    0.000 jax/_src/core.py:2076(canonicalize_shape)
+        2    0.005    0.003    0.017    0.009 jax/_src/interpreters/mlir.py:651(_create_ir_context)
+      480    0.005    0.000    0.017    0.000 jax/_src/numpy/array_methods.py:517(_compute_newshape)
+    24032    0.005    0.000    0.005    0.000 {method 'get' of 'dict' objects}
+ 2478jax/_src/core.py:680(bind_with_trace)
+     2423    0.005    0.000    0.006    0.000 jax/_src/source_info_util.py:210(current)
+       17    0.005    0.000    0.196    0.012 jax/_src/interpreters/mlir.py:1434(lower_jaxpr_to_module)
+
+

@@ -1,0 +1,76 @@
+         25208 function calls in 0.016 seconds
+
+   Ordered by: cumulative time
+   List reduced from 53 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.016    0.016 cleanroom/round3/stress-speed/bench_hot.py:93(run)
+      300    0.000    0.000    0.015    0.000 minilink/core/compile/evaluators/diagram.py:50(f)
+      300    0.000    0.000    0.012    0.000 minilink/core/compile/evaluators/diagram.py:264(dx_from_signals)
+      300    0.000    0.000    0.011    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+      300    0.001    0.000    0.010    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+      300    0.001    0.000    0.004    0.000 numpy/linalg/_linalg.py:374(solve)
+      300    0.001    0.000    0.003    0.000 minilink/core/compile/evaluators/diagram.py:215(port_signals)
+     2100    0.001    0.000    0.001    0.000 minilink/core/backends.py:99(array_module)
+     1200    0.001    0.000    0.001    0.000 minilink/core/compile/evaluators/base.py:514(gathered_on_host)
+      300    0.001    0.000    0.001    0.000 numpy/linalg/_linalg.py:201(_commonType)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:119(C)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:95(H)
+     1200    0.001    0.000    0.001    0.000 {built-in method numpy.array}
+      300    0.001    0.000    0.001    0.000 minilink/control/state.py:52(ctl)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:149(g)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:141(B)
+      600    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:163(_makearray)
+      300    0.000    0.000    0.000    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:164(d)
+      300    0.000    0.000    0.000    0.000 numpy/_core/_ufunc_config.py:472(__enter__)
+     2700    0.000    0.000    0.000    0.000 {method 'startswith' of 'str' objects}
+      900    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:168(isComplexType)
+      300    0.000    0.000    0.000    0.000 minilink/core/compile/evaluators/compiled.py:62(__get__)
+     1200    0.000    0.000    0.000    0.000 {built-in method numpy.empty}
+      900    0.000    0.000    0.000    0.000 {built-in method numpy.zeros}
+      300    0.000    0.000    0.000    0.000 minilink/core/compile/evaluators/diagram.py:203(dtype_of)
+      600    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:182(_realType)
+      300    0.000    0.000    0.000    0.000 numpy/_core/_ufunc_config.py:488(__exit__)
+     1200    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+
+
+         25208 function calls in 0.016 seconds
+
+   Ordered by: internal time
+   List reduced from 53 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      300    0.001    0.000    0.004    0.000 numpy/linalg/_linalg.py:374(solve)
+      300    0.001    0.000    0.010    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+     2100    0.001    0.000    0.001    0.000 minilink/core/backends.py:99(array_module)
+      300    0.001    0.000    0.003    0.000 minilink/core/compile/evaluators/diagram.py:215(port_signals)
+     1200    0.001    0.000    0.001    0.000 minilink/core/compile/evaluators/base.py:514(gathered_on_host)
+     1200    0.001    0.000    0.001    0.000 {built-in method numpy.array}
+      300    0.001    0.000    0.001    0.000 minilink/control/state.py:52(ctl)
+      300    0.001    0.000    0.001    0.000 numpy/linalg/_linalg.py:201(_commonType)
+      300    0.000    0.000    0.012    0.000 minilink/core/compile/evaluators/diagram.py:264(dx_from_signals)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:95(H)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:119(C)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+      300    0.000    0.000    0.011    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+      300    0.000    0.000    0.015    0.000 minilink/core/compile/evaluators/diagram.py:50(f)
+     2700    0.000    0.000    0.000    0.000 {method 'startswith' of 'str' objects}
+      600    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:163(_makearray)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:149(g)
+     1200    0.000    0.000    0.000    0.000 {built-in method numpy.empty}
+      900    0.000    0.000    0.000    0.000 {built-in method numpy.zeros}
+      300    0.000    0.000    0.000    0.000 minilink/core/compile/evaluators/compiled.py:62(__get__)
+        1    0.000    0.000    0.016    0.016 cleanroom/round3/stress-speed/bench_hot.py:93(run)
+      900    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:168(isComplexType)
+      300    0.000    0.000    0.000    0.000 numpy/_core/_ufunc_config.py:472(__enter__)
+     1200    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:141(B)
+      300    0.000    0.000    0.000    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:164(d)
+      300    0.000    0.000    0.000    0.000 minilink/core/compile/evaluators/diagram.py:203(dtype_of)
+     1500    0.000    0.000    0.000    0.000 {built-in method builtins.issubclass}
+      600    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:182(_realType)
+
+

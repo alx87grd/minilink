@@ -1,0 +1,128 @@
+{
+ "today": [
+  {
+   "Pendulum": {
+    "us_per_call": 17.1,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": null
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 17.2,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": null
+   }
+  },
+  {
+   "Pendulum": {
+    "us_per_call": 18.4,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": null
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 20.5,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": null
+   }
+  }
+ ],
+ "integrated": [
+  {
+   "Pendulum": {
+    "us_per_call": 218.4,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": 1
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 317.1,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": 1
+   }
+  },
+  {
+   "Pendulum": {
+    "us_per_call": 204.7,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": 1
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 207.6,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": 1
+   }
+  }
+ ],
+ "host": [
+  {
+   "Pendulum": {
+    "us_per_call": 22.9,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": 1
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 29.0,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": 1
+   }
+  },
+  {
+   "Pendulum": {
+    "us_per_call": 21.6,
+    "f": [
+     0.1,
+     -0.48968290865269215
+    ],
+    "traces_8_mixed_calls": 1
+   },
+   "CartPole LQR loop": {
+    "us_per_call": 43.5,
+    "f": [
+     0.1,
+     0.1,
+     -4.653456035755445,
+     7.301684642418906
+    ],
+    "traces_8_mixed_calls": 1
+   }
+  }
+ ]
+}

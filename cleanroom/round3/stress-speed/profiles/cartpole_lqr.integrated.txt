@@ -1,0 +1,76 @@
+         35048383 function calls (34586026 primitive calls) in 61.283 seconds
+
+   Ordered by: cumulative time
+   List reduced from 7420 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 5630jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+ 4846jax/_src/pjit.py:266(cache_miss)
+4846jax/_src/pjit.py:136(_run_python_pjit)
+1678jax/_src/profiler.py:571(wrapper)
+      192    0.004    0.000   31.005    0.161 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+      102    0.001    0.000   29.953    0.294 cleanroom/integrated/integrated/activate.py:173(jacobian)
+      103    0.005    0.000   29.825    0.290 jax/_src/api.py:745(jacfun)
+     4657    0.005    0.000   29.825    0.006 cleanroom/integrated/integrated/core/compile.py:90(f)
+     4657    0.013    0.000   29.820    0.006 cleanroom/integrated/integrated/core/compile.py:294(call)
+41496jax/_src/core.py:631(bind)
+      102    0.003    0.000   29.788    0.292 cleanroom/integrated/integrated/core/compile.py:254(jacobian)
+      102    0.005    0.000   29.785    0.292 cleanroom/integrated/integrated/core/compile.py:883(derivative)
+  116jax/_src/api.py:1203(vmap_f)
+  307jax/_src/linear_util.py:210(call_wrapped)
+  116jax/_src/interpreters/batching.py:326(_batch_outer)
+  116jax/_src/interpreters/batching.py:336(_batch_inner)
+45071jax/_src/core.py:680(bind_with_trace)
+  116jax/_src/interpreters/batching.py:119(flatten_fun_for_vmap)
+      103    0.003    0.000   29.186    0.283 jax/_src/api.py:1469(_jvp)
+  205jax/_src/interpreters/ad.py:51(jvp)
+      104    0.001    0.000   29.174    0.281 jax/_src/api_util.py:210(f_wrapped)
+      102    0.000    0.000   28.883    0.283 cleanroom/integrated/integrated/core/compile.py:264(function)
+ 5868jax/_src/interpreters/ad.py:552(process_primitive)
+   192jax/_src/pjit.py:1576(_pjit_jvp)
+9106jax/_src/interpreters/batching.py:254(process_primitive)
+  254jax/_src/pjit.py:1489(_pjit_batcher)
+     1945    0.012    0.000   26.547    0.014 jax/_src/core.py:1256(process_primitive)
+        1    0.001    0.001   26.458   26.458 cleanroom/integrated/integrated/control/feedback.py:105(lqr_trajectory)
+      192    0.003    0.000   26.085    0.136 jax/_src/interpreters/pxla.py:1207(compile)
+      189    0.024    0.000   26.082    0.138 jax/_src/interpreters/pxla.py:1696(from_hlo)
+
+
+         35048383 function calls (34586026 primitive calls) in 61.283 seconds
+
+   Ordered by: internal time
+   List reduced from 7420 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      189   25.629    0.136   25.630    0.136 jax/_src/compiler.py:341(backend_compile_and_load)
+      362    4.082    0.011    4.082    0.011 {built-in method scipy.optimize._slsqplib.slsqp}
+     58matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+   447198    1.576    0.000    3.483    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+   279609    1.539    0.000    6.003    0.000 cleanroom/integrated/integrated/control/feedback.py:146(sampled)
+   564925    1.398    0.000    1.803    0.000 numpy/_core/_methods.py:96(_clip)
+   156857    0.883    0.000   10.717    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+  1665658    0.881    0.000    4.023    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+   757277    0.626    0.000    0.817    0.000 minilink/core/backends.py:99(array_module)
+    93203    0.556    0.000    6.689    0.000 cleanroom/integrated/integrated/control/feedback.py:61(ctl)
+   564925    0.485    0.000    3.112    0.000 numpy/_core/fromnumeric.py:2245(clip)
+   561723    0.429    0.000    2.220    0.000 {method 'clip' of 'numpy.generic' objects}
+   994118    0.400    0.000    0.400    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+1936278/1901597    0.374    0.000    0.436    0.000 {built-in method builtins.isinstance}
+2005876/1996625    0.371    0.000    0.569    0.000 {built-in method builtins.getattr}
+   813881    0.357    0.000    1.235    0.000 numpy/_core/fromnumeric.py:207(reshape)
+  1085908    0.345    0.000    0.345    0.000 {built-in method numpy.asarray}
+7803jax/_src/interpreters/mlir.py:2496(_emit_lowering_rule_as_fun)
+     8340    0.298    0.000    0.326    0.000 jax/_src/interpreters/mlir.py:2454(_get_lowering_rules)
+   566169    0.285    0.000    0.285    0.000 numpy/_core/getlimits.py:399(__init__)
+  1317668    0.275    0.000    0.283    0.000 {method 'get' of 'dict' objects}
+   282824    0.274    0.000    0.274    0.000 {method 'searchsorted' of 'numpy.ndarray' objects}
+       14    0.273    0.020   10.043    0.717 cleanroom/integrated/integrated/simulation/simulator.py:284(record_after)
+      727    0.266    0.000    1.477    0.002 cleanroom/integrated/integrated/optimization/program.py:141(<lambda>)
+     82matplotlib/text.py:416(_get_layout)
+    23696    0.240    0.000    0.636    0.000 jax/_src/interpreters/partial_eval.py:1829(default_process_primitive)
+    60073    0.240    0.000    0.311    0.000 minilink/core/costs.py:246(g)
+41496jax/_src/core.py:631(bind)
+  1206841    0.223    0.000    0.223    0.000 {method 'append' of 'list' objects}
+97320/96199    0.220    0.000    0.333    0.000 {built-in method builtins.all}
+
+

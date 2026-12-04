@@ -1,0 +1,76 @@
+         167710 function calls (165910 primitive calls) in 0.256 seconds
+
+   Ordered by: cumulative time
+   List reduced from 135 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001    0.256    0.256 cleanroom/round3/stress-speed/bench_hot.py:93(run)
+      300    0.003    0.000    0.255    0.001 cleanroom/integrated/integrated/core/compile.py:90(f)
+      300    0.021    0.000    0.251    0.001 cleanroom/integrated/integrated/core/compile.py:294(call)
+      300    0.003    0.000    0.230    0.001 cleanroom/integrated/integrated/core/compile.py:333(canonical)
+      900    0.003    0.000    0.200    0.000 jax/_src/numpy/array_constructors.py:361(asarray)
+      900    0.008    0.000    0.182    0.000 jax/_src/numpy/array_constructors.py:106(array)
+      600    0.013    0.000    0.111    0.000 jax/_src/api.py:2388(device_put)
+      600    0.005    0.000    0.063    0.000 jax/_src/dispatch.py:648(_batched_device_put_impl)
+      300    0.005    0.000    0.049    0.000 jax/_src/lax/lax.py:1855(_convert_element_type)
+      600    0.002    0.000    0.037    0.000 jax/_src/profiler.py:571(wrapper)
+      300    0.002    0.000    0.035    0.000 jax/_src/core.py:631(bind)
+      600    0.002    0.000    0.035    0.000 jax/_src/interpreters/pxla.py:85(shard_args)
+      600    0.004    0.000    0.032    0.000 jax/_src/interpreters/pxla.py:178(_shard_np_array)
+      300    0.000    0.000    0.031    0.000 jax/_src/lax/lax.py:6530(_convert_element_type_bind_with_trace)
+      300    0.001    0.000    0.030    0.000 jax/_src/core.py:680(bind_with_trace)
+      300    0.002    0.000    0.027    0.000 jax/_src/core.py:1256(process_primitive)
+      600    0.002    0.000    0.025    0.000 jax/_src/numpy/array_methods.py:368(_reshape)
+      300    0.022    0.000    0.023    0.000 jax/_src/dispatch.py:82(apply_primitive)
+      600    0.019    0.000    0.021    0.000 jax/_src/interpreters/pxla.py:246(batched_device_put)
+     1800    0.006    0.000    0.016    0.000 jax/_src/dtypes.py:1153(check_and_canonicalize_user_dtype)
+39001/37201    0.011    0.000    0.015    0.000 {built-in method builtins.isinstance}
+      600    0.001    0.000    0.012    0.000 jax/_src/dispatch.py:606(_device_put_impl)
+      600    0.005    0.000    0.012    0.000 jax/_src/numpy/array_methods.py:517(_compute_newshape)
+      600    0.006    0.000    0.011    0.000 jax/_src/lax/lax.py:3218(reshape)
+      600    0.004    0.000    0.011    0.000 jax/_src/dispatch.py:471(_device_put_sharding_impl)
+     1200    0.001    0.000    0.011    0.000 jax/_src/core.py:1923(shaped_abstractify)
+     1500    0.001    0.000    0.009    0.000 jax/_src/abstract_arrays.py:70(<lambda>)
+      900    0.006    0.000    0.009    0.000 jax/_src/core.py:2435(__new__)
+     1800    0.002    0.000    0.008    0.000 jax/_src/literals.py:138(aval)
+     3000    0.005    0.000    0.007    0.000 jax/_src/dtypes.py:528(issubdtype)
+
+
+         167710 function calls (165910 primitive calls) in 0.256 seconds
+
+   Ordered by: internal time
+   List reduced from 135 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      300    0.022    0.000    0.023    0.000 jax/_src/dispatch.py:82(apply_primitive)
+      300    0.021    0.000    0.251    0.001 cleanroom/integrated/integrated/core/compile.py:294(call)
+      600    0.019    0.000    0.021    0.000 jax/_src/interpreters/pxla.py:246(batched_device_put)
+      600    0.013    0.000    0.111    0.000 jax/_src/api.py:2388(device_put)
+39001/37201    0.011    0.000    0.015    0.000 {built-in method builtins.isinstance}
+      900    0.008    0.000    0.182    0.000 jax/_src/numpy/array_constructors.py:106(array)
+     1800    0.006    0.000    0.016    0.000 jax/_src/dtypes.py:1153(check_and_canonicalize_user_dtype)
+      600    0.006    0.000    0.011    0.000 jax/_src/lax/lax.py:3218(reshape)
+      900    0.006    0.000    0.009    0.000 jax/_src/core.py:2435(__new__)
+      600    0.005    0.000    0.063    0.000 jax/_src/dispatch.py:648(_batched_device_put_impl)
+      600    0.005    0.000    0.012    0.000 jax/_src/numpy/array_methods.py:517(_compute_newshape)
+     3000    0.005    0.000    0.007    0.000 jax/_src/dtypes.py:528(issubdtype)
+      300    0.005    0.000    0.049    0.000 jax/_src/lax/lax.py:1855(_convert_element_type)
+      600    0.004    0.000    0.032    0.000 jax/_src/interpreters/pxla.py:178(_shard_np_array)
+      600    0.004    0.000    0.011    0.000 jax/_src/dispatch.py:471(_device_put_sharding_impl)
+     2701    0.004    0.000    0.004    0.000 {built-in method numpy.asarray}
+      900    0.003    0.000    0.200    0.000 jax/_src/numpy/array_constructors.py:361(asarray)
+      300    0.003    0.000    0.255    0.001 cleanroom/integrated/integrated/core/compile.py:90(f)
+     2100    0.003    0.000    0.005    0.000 jax/_src/core.py:2076(canonicalize_shape)
+     1800    0.003    0.000    0.004    0.000 jax/_src/core.py:2846(__instancecheck__)
+      300    0.003    0.000    0.230    0.001 cleanroom/integrated/integrated/core/compile.py:333(canonical)
+     3600    0.003    0.000    0.003    0.000 {jaxlib.utils.safe_zip}
+     2100    0.002    0.000    0.005    0.000 {jaxlib.utils.safe_map}
+      300    0.002    0.000    0.035    0.000 jax/_src/core.py:631(bind)
+      600    0.002    0.000    0.006    0.000 jax/_src/api_util.py:380(flatten_axes)
+      600    0.002    0.000    0.002    0.000 jax/_src/sharding_impls.py:189(make_single_device_sharding)
+      300    0.002    0.000    0.027    0.000 jax/_src/core.py:1256(process_primitive)
+      600    0.002    0.000    0.037    0.000 jax/_src/profiler.py:571(wrapper)
+      600    0.002    0.000    0.035    0.000 jax/_src/interpreters/pxla.py:85(shard_args)
+      900    0.002    0.000    0.002    0.000 jax/_src/tree_util.py:85(tree_flatten)
+
+

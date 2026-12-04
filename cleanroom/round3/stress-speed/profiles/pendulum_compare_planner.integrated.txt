@@ -1,0 +1,76 @@
+         165263416 function calls (165007753 primitive calls) in 145.632 seconds
+
+   Ordered by: cumulative time
+   List reduced from 6786 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        2    0.000    0.000  107.178   53.589 minilink/planning/problems.py:666(compare)
+        2    0.000    0.000  107.173   53.586 minilink/planning/comparison.py:65(compare)
+        2    0.001    0.000  107.172   53.586 minilink/planning/comparison.py:381(score_entries)
+       10    0.000    0.000  105.915   10.591 cleanroom/integrated/integrated/judge.py:114(evaluate)
+       10    0.009    0.001  105.914   10.591 cleanroom/integrated/integrated/judge.py:174(report)
+     1020    0.026    0.000  105.696    0.104 cleanroom/integrated/integrated/judge.py:205(run)
+     1020    0.064    0.000  105.537    0.103 cleanroom/integrated/integrated/core/compile.py:191(rollout)
+     1020    0.276    0.000  105.442    0.103 cleanroom/integrated/integrated/core/compile.py:220(run)
+   112120    0.704    0.000  104.568    0.001 cleanroom/integrated/integrated/core/compile.py:225(advance)
+   112118    0.187    0.000   92.133    0.001 cleanroom/integrated/integrated/core/compile.py:421(advance)
+   112118    0.255    0.000   91.813    0.001 cleanroom/integrated/integrated/core/compile.py:704(integrate)
+   112118    1.952    0.000   91.556    0.001 cleanroom/integrated/integrated/core/compile.py:711(step)
+   448472    2.767    0.000   89.570    0.000 cleanroom/integrated/integrated/core/compile.py:425(F)
+      515    0.015    0.000   54.028    0.105 cleanroom/integrated/integrated/judge.py:197(score)
+      505    0.036    0.000   52.903    0.105 cleanroom/integrated/integrated/judge.py:118(trajectory)
+   659075    4.338    0.000   51.051    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+   768949    1.182    0.000   41.775    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+        1    0.000    0.000   38.355   38.355 matplotlib/offsetbox.py:796(get_bbox)
+     53matplotlib/text.py:416(_get_layout)
+   768949    4.986    0.000   37.850    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+  7146195    4.332    0.000   18.676    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+   224442    1.870    0.000   18.550    0.000 cleanroom/integrated/integrated/control/feedback.py:61(ctl)
+  2327204    8.355    0.000   17.881    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+   673326    4.583    0.000   16.461    0.000 cleanroom/integrated/integrated/control/feedback.py:146(sampled)
+    97972    0.050    0.000   15.571    0.000 cleanroom/integrated/integrated/core/compile.py:90(f)
+    97972    0.117    0.000   15.520    0.000 cleanroom/integrated/integrated/core/compile.py:294(call)
+        1    0.000    0.000   14.416   14.416 cleanroom/integrated/integrated/planning/value_iteration.py:191(__init__)
+        1    0.005    0.005   14.416   14.416 cleanroom/integrated/integrated/planning/value_iteration.py:49(__init__)
+        1    0.759    0.759   14.299   14.299 cleanroom/integrated/integrated/planning/value_iteration.py:96(tables)
+   770936    5.443    0.000   14.103    0.000 numpy/linalg/_linalg.py:374(solve)
+
+
+         165263416 function calls (165007753 primitive calls) in 145.632 seconds
+
+   Ordered by: internal time
+   List reduced from 6786 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  2327204    8.355    0.000   17.881    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+ 10515203    7.691    0.000   10.033    0.000 minilink/core/backends.py:99(array_module)
+  1907808    5.868    0.000    7.743    0.000 numpy/_core/_methods.py:96(_clip)
+   770936    5.443    0.000   14.103    0.000 numpy/linalg/_linalg.py:374(solve)
+   768949    4.986    0.000   37.850    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+   759973    4.932    0.000    5.109    0.000 minilink/core/costs.py:246(g)
+       84    4.910    0.058    4.910    0.058 jax/_src/compiler.py:341(backend_compile_and_load)
+   673326    4.583    0.000   16.461    0.000 cleanroom/integrated/integrated/control/feedback.py:146(sampled)
+   659075    4.338    0.000   51.051    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+  7146195    4.332    0.000   18.676    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+   448472    2.767    0.000   89.570    0.000 cleanroom/integrated/integrated/core/compile.py:425(F)
+   546444    2.736    0.000    4.751    0.000 cleanroom/integrated/integrated/core/compile.py:413(stacked)
+ 16764321    2.356    0.000    2.356    0.000 {method 'startswith' of 'str' objects}
+   768949    2.350    0.000    3.579    0.000 minilink/dynamics/catalog/pendulum/pendulum.py:87(H)
+   768914    2.124    0.000    2.840    0.000 numpy/lib/_twodim_base_impl.py:178(eye)
+  4227182    2.092    0.000    7.269    0.000 numpy/_core/fromnumeric.py:207(reshape)
+  4347386    2.035    0.000    2.035    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+  1907808    2.011    0.000   13.266    0.000 numpy/_core/fromnumeric.py:2245(clip)
+   768949    1.999    0.000    2.873    0.000 minilink/dynamics/catalog/pendulum/pendulum.py:107(g)
+   112118    1.952    0.000   91.556    0.001 cleanroom/integrated/integrated/core/compile.py:711(step)
+   448472    1.889    0.000    5.871    0.000 cleanroom/integrated/integrated/judge.py:220(rate)
+   224442    1.870    0.000   18.550    0.000 cleanroom/integrated/integrated/control/feedback.py:61(ctl)
+   348218    1.857    0.000    2.355    0.000 numpy/_core/shape_base.py:378(stack)
+8906169/8899588    1.806    0.000    1.858    0.000 {built-in method builtins.getattr}
+   771062    1.739    0.000    3.490    0.000 numpy/linalg/_linalg.py:201(_commonType)
+  1683165    1.683    0.000    9.085    0.000 {method 'clip' of 'numpy.generic' objects}
+   768949    1.606    0.000    7.844    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+   768949    1.547    0.000    2.262    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+  1122182    1.509    0.000    6.735    0.000 cleanroom/integrated/integrated/core/compile.py:392(named)
+  2459330    1.479    0.000    1.479    0.000 {built-in method numpy.array}
+
+

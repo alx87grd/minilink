@@ -1,0 +1,76 @@
+         46508 function calls in 0.027 seconds
+
+   Ordered by: cumulative time
+   List reduced from 59 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.027    0.027 cleanroom/round3/stress-speed/bench_hot.py:93(run)
+      300    0.000    0.000    0.027    0.000 cleanroom/integrated/integrated/core/compile.py:90(f)
+      300    0.000    0.000    0.027    0.000 cleanroom/integrated/integrated/core/compile.py:294(call)
+      300    0.001    0.000    0.027    0.000 cleanroom/integrated/integrated/core/compile.py:308(f_body)
+      300    0.000    0.000    0.012    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+      300    0.002    0.000    0.011    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+      300    0.002    0.000    0.009    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+      900    0.003    0.000    0.007    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+      300    0.002    0.000    0.005    0.000 numpy/linalg/_linalg.py:374(solve)
+     3600    0.002    0.000    0.003    0.000 minilink/core/backends.py:99(array_module)
+     2100    0.001    0.000    0.003    0.000 numpy/_core/fromnumeric.py:207(reshape)
+      300    0.001    0.000    0.002    0.000 cleanroom/integrated/integrated/core/compile.py:413(stacked)
+     2100    0.001    0.000    0.002    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+      300    0.001    0.000    0.001    0.000 numpy/linalg/_linalg.py:201(_commonType)
+      300    0.001    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:95(H)
+      300    0.001    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:119(C)
+      300    0.001    0.000    0.001    0.000 minilink/control/state.py:52(ctl)
+     1200    0.001    0.000    0.001    0.000 {built-in method numpy.array}
+     5700    0.001    0.000    0.001    0.000 {method 'startswith' of 'str' objects}
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+     2100    0.001    0.000    0.001    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:149(g)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:141(B)
+      600    0.000    0.000    0.001    0.000 numpy/linalg/_linalg.py:163(_makearray)
+     1200    0.000    0.000    0.001    0.000 cleanroom/integrated/integrated/core/compile.py:372(read)
+      300    0.000    0.000    0.000    0.000 numpy/_core/_ufunc_config.py:472(__enter__)
+      300    0.000    0.000    0.000    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:164(d)
+     2700    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+      900    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:168(isComplexType)
+
+
+         46508 function calls in 0.027 seconds
+
+   Ordered by: internal time
+   List reduced from 59 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      900    0.003    0.000    0.007    0.000 cleanroom/integrated/integrated/core/compile.py:363(leaf_input)
+     3600    0.002    0.000    0.003    0.000 minilink/core/backends.py:99(array_module)
+      300    0.002    0.000    0.005    0.000 numpy/linalg/_linalg.py:374(solve)
+      300    0.002    0.000    0.009    0.000 cleanroom/integrated/integrated/core/compile.py:345(evaluate)
+      300    0.002    0.000    0.011    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+      300    0.001    0.000    0.002    0.000 cleanroom/integrated/integrated/core/compile.py:413(stacked)
+     2100    0.001    0.000    0.002    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+      300    0.001    0.000    0.001    0.000 minilink/control/state.py:52(ctl)
+     2100    0.001    0.000    0.003    0.000 numpy/_core/fromnumeric.py:207(reshape)
+     1200    0.001    0.000    0.001    0.000 {built-in method numpy.array}
+      300    0.001    0.000    0.027    0.000 cleanroom/integrated/integrated/core/compile.py:308(f_body)
+     5700    0.001    0.000    0.001    0.000 {method 'startswith' of 'str' objects}
+     2100    0.001    0.000    0.001    0.000 {method 'reshape' of 'numpy.ndarray' objects}
+      300    0.001    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:95(H)
+      300    0.001    0.000    0.001    0.000 numpy/linalg/_linalg.py:201(_commonType)
+      300    0.001    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:119(C)
+     1200    0.000    0.000    0.001    0.000 cleanroom/integrated/integrated/core/compile.py:372(read)
+     2700    0.000    0.000    0.000    0.000 {built-in method builtins.getattr}
+      300    0.000    0.000    0.012    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+      300    0.000    0.000    0.027    0.000 cleanroom/integrated/integrated/core/compile.py:294(call)
+      600    0.000    0.000    0.001    0.000 numpy/linalg/_linalg.py:163(_makearray)
+      300    0.000    0.000    0.001    0.000 minilink/dynamics/catalog/pendulum/cartpole.py:149(g)
+     1800    0.000    0.000    0.000    0.000 {method 'get' of 'dict' objects}
+     2401    0.000    0.000    0.000    0.000 {built-in method numpy.asarray}
+      900    0.000    0.000    0.000    0.000 {built-in method numpy.zeros}
+      900    0.000    0.000    0.000    0.000 numpy/linalg/_linalg.py:168(isComplexType)
+      300    0.000    0.000    0.000    0.000 numpy/_core/_ufunc_config.py:472(__enter__)
+     2100    0.000    0.000    0.000    0.000 numpy/_core/fromnumeric.py:203(_reshape_dispatcher)
+
+

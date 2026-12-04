@@ -1,0 +1,76 @@
+         5948251 function calls (5783693 primitive calls) in 56.128 seconds
+
+   Ordered by: cumulative time
+   List reduced from 6680 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     89matplotlib/text.py:1033(get_window_extent)
+     18matplotlib/text.py:416(_get_layout)
+     90matplotlib/text.py:47(_get_text_metrics_with_cache)
+     18matplotlib/axis.py:2385(_get_tick_boxes_siblings)
+     41matplotlib/axis.py:1402(_get_ticklabel_bboxes)
+        1    0.005    0.005   50.994   50.994 minilink/simulation/realtime/simulator.py:210(run)
+  2664jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+2632jax/_src/pjit.py:266(cache_miss)
+   105minilink/core/compile/evaluators/compiled.py:132(__call__)
+        1    0.000    0.000   48.996   48.996 minilink/simulation/realtime/simulator.py:415(_calibrate_sim_dt)
+        4    0.000    0.000   48.996   12.249 minilink/simulation/realtime/simulator.py:428(_one_frame)
+     2632    0.012    0.000   48.614    0.018 jax/_src/pjit.py:136(_run_python_pjit)
+        7    0.000    0.000   48.417    6.917 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+    28jax/_src/profiler.py:571(wrapper)
+        7    0.000    0.000   48.126    6.875 jax/_src/interpreters/pxla.py:1207(compile)
+        7    0.000    0.000   48.126    6.875 jax/_src/interpreters/pxla.py:1696(from_hlo)
+        7    0.000    0.000   48.123    6.875 jax/_src/interpreters/pxla.py:1509(_cached_compilation)
+        7    0.000    0.000   48.120    6.874 jax/_src/compiler.py:436(compile_or_get_cached)
+        7    0.000    0.000   48.104    6.872 jax/_src/compiler.py:771(_compile_and_write_cache)
+        7   48.104    6.872   48.104    6.872 jax/_src/compiler.py:341(backend_compile_and_load)
+       59    1.562    0.026    1.562    0.026 {built-in method time.sleep}
+     11matplotlib/text.py:114(_text_metrics)
+     11matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+  2638jax/_src/pjit.py:641(_infer_params)
+    66jax/_src/pjit.py:497(_trace_for_jit)
+    66jax/_src/interpreters/partial_eval.py:2148(trace_to_jaxpr_nocache)
+  1228/16    0.005    0.000    1.303    0.081 <frozen importlib._bootstrap>:1358(_find_and_load)
+   759/14    0.005    0.000    1.302    0.093 <frozen importlib._bootstrap>:1306(_find_and_load_unlocked)
+   746/18    0.003    0.000    1.299    0.072 <frozen importlib._bootstrap>:911(_load_unlocked)
+   668/18    0.002    0.000    1.299    0.072 <frozen importlib._bootstrap_external>:1021(exec_module)
+
+
+         5948251 function calls (5783693 primitive calls) in 56.128 seconds
+
+   Ordered by: internal time
+   List reduced from 6680 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        7   48.104    6.872   48.104    6.872 jax/_src/compiler.py:341(backend_compile_and_load)
+       59    1.562    0.026    1.562    0.026 {built-in method time.sleep}
+     11matplotlib/backends/backend_agg.py:251(get_text_width_height_descent)
+    15599    0.343    0.000    0.343    0.000 {built-in method numpy.asarray}
+628412/591563    0.128    0.000    0.174    0.000 {built-in method builtins.isinstance}
+52895/52763    0.117    0.000    0.186    0.000 {jaxlib.utils.safe_map}
+      668    0.108    0.000    0.108    0.000 {built-in method marshal.loads}
+   105minilink/core/compile/evaluators/compiled.py:132(__call__)
+     18matplotlib/text.py:416(_get_layout)
+     8714    0.078    0.000    0.289    0.000 jax/_src/interpreters/partial_eval.py:1829(default_process_primitive)
+     7934    0.075    0.000    0.134    0.000 inspect.py:902(cleandoc)
+217896/202621    0.066    0.000    0.212    0.000 {built-in method builtins.getattr}
+42315copy.py:119(deepcopy)
+11319jax/_src/core.py:631(bind)
+   284405    0.058    0.000    0.059    0.000 {method 'get' of 'dict' objects}
+419389/413072    0.051    0.000    0.055    0.000 {built-in method builtins.len}
+    11251    0.048    0.000    0.549    0.000 jax/_src/interpreters/partial_eval.py:1815(process_primitive)
+50798/50744    0.043    0.000    0.104    0.000 {built-in method builtins.any}
+ 3792jax/_src/numpy/array_constructors.py:106(array)
+    23124    0.038    0.000    0.110    0.000 {built-in method builtins.sorted}
+    10852    0.035    0.000    0.155    0.000 jax/_src/interpreters/partial_eval.py:1753(make_eqn)
+      9jax/_src/interpreters/mlir.py:2240(jaxpr_subcomp)
+   183212    0.033    0.000    0.033    0.000 {method 'append' of 'list' objects}
+    70258    0.032    0.000    0.032    0.000 {built-in method builtins.id}
+    40554    0.029    0.000    0.044    0.000 jax/_src/core.py:1951(typeof)
+1850/1754    0.027    0.000    0.432    0.000 {built-in method builtins.__build_class__}
+    52303    0.026    0.000    0.039    0.000 weakref.py:451(get)
+  2638jax/_src/pjit.py:641(_infer_params)
+     5119    0.026    0.000    0.137    0.000 jax/_src/lax/lax.py:1855(_convert_element_type)
+      903    0.024    0.000    0.156    0.000 matplotlib/lines.py:323(__init__)
+
+

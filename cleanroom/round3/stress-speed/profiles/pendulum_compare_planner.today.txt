@@ -1,0 +1,76 @@
+         60597059 function calls (60186032 primitive calls) in 73.498 seconds
+
+   Ordered by: cumulative time
+   List reduced from 9096 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000   61.850   61.850 matplotlib/offsetbox.py:796(get_bbox)
+     52matplotlib/text.py:416(_get_layout)
+        1    0.000    0.000   19.131   19.131 minilink/planning/dynamic_programming/dp.py:117(__init__)
+        1    0.000    0.000   19.131   19.131 minilink/planning/dynamic_programming/dp.py:972(grid_of)
+        1    0.000    0.000   19.131   19.131 minilink/planning/dynamic_programming/discretizer.py:83(__init__)
+        1    0.000    0.000   19.130   19.130 minilink/planning/dynamic_programming/discretizer.py:593(build_transition)
+        1    0.625    0.625   19.130   19.130 minilink/planning/dynamic_programming/discretizer.py:252(compute_transition_numpy)
+11531jax/_src/traceback_util.py:190(reraise_with_filtered_traceback)
+   348606    0.458    0.000   17.509    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+        2    0.000    0.000   17.354    8.677 minilink/planning/problems.py:666(compare)
+        2    0.000    0.000   17.349    8.675 minilink/planning/comparison.py:65(compare)
+        2    0.000    0.000   17.349    8.674 minilink/planning/comparison.py:381(score_entries)
+10175jax/_src/pjit.py:266(cache_miss)
+   348606    1.915    0.000   15.656    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+        1    0.000    0.000   15.515   15.515 minilink/planning/dynamic_programming/dp.py:166(solve)
+        1    0.066    0.066   15.513   15.513 minilink/planning/dynamic_programming/dp.py:354(value_iteration)
+       10    0.000    0.000   15.240    1.524 minilink/planning/evaluator.py:319(evaluate)
+       10    0.000    0.000   15.236    1.524 minilink/planning/evaluator.py:445(report)
+       10    0.000    0.000   15.232    1.523 minilink/planning/evaluator.py:703(score_runs)
+       10    0.001    0.000   15.232    1.523 minilink/planning/evaluator.py:710(score_runs_jax)
+10175jax/_src/pjit.py:136(_run_python_pjit)
+  963jax/_src/profiler.py:571(wrapper)
+   223271    0.329    0.000   13.771    0.000 minilink/core/compile/evaluators/stepping.py:48(step_body)
+     1136    0.813    0.001   13.123    0.012 minilink/planning/dynamic_programming/dp.py:525(backward_step_table)
+      102    0.002    0.000   12.649    0.124 jax/_src/pjit.py:1151(_pjit_call_impl_python)
+        1    0.000    0.000   11.423   11.423 minilink/planning/trajectory_optimization/planner.py:188(solve)
+        1    0.000    0.000   11.422   11.422 minilink/planning/trajectory_optimization/planner.py:235(solve_on)
+        1    0.000    0.000   11.412   11.412 minilink/optimization/optimizer.py:220(solve)
+        1    0.000    0.000   11.412   11.412 minilink/optimization/optimizers/scipy_minimize.py:35(solve)
+        1    0.000    0.000   11.412   11.412 scipy/optimize/_minimize.py:54(minimize)
+
+
+         60597059 function calls (60186032 primitive calls) in 73.498 seconds
+
+   Ordered by: internal time
+   List reduced from 9096 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      100   10.601    0.106   10.601    0.106 jax/_src/compiler.py:341(backend_compile_and_load)
+   898304    4.648    0.000    4.648    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+       97    4.588    0.047    4.588    0.047 {built-in method scipy.optimize._slsqplib.slsqp}
+     1136    3.750    0.003    5.346    0.005 scipy/interpolate/_rgi.py:632(_find_indices)
+   349482    2.029    0.000    5.527    0.000 numpy/linalg/_linalg.py:374(solve)
+  3588195    2.016    0.000    2.576    0.000 minilink/core/backends.py:99(array_module)
+   348606    1.915    0.000   15.656    0.000 minilink/dynamics/abstraction/mechanical.py:164(forward_dynamics)
+     1161    1.591    0.001    1.595    0.001 numpy/_core/numeric.py:97(zeros_like)
+   311251    1.471    0.000    1.541    0.000 minilink/core/costs.py:246(g)
+   448073    1.182    0.000    1.768    0.000 minilink/core/sets.py:206(margin)
+     1136    1.094    0.001    1.110    0.001 scipy/interpolate/_rgi.py:635(_find_out_of_bounds)
+   222801    1.029    0.000    3.717    0.000 minilink/core/sets.py:136(contains)
+   875503    0.911    0.000    4.937    0.000 numpy/_core/fromnumeric.py:86(_wrapreduction_any_all)
+   348437    0.824    0.000    1.096    0.000 numpy/lib/_twodim_base_impl.py:178(eye)
+     1136    0.813    0.001   13.123    0.012 minilink/planning/dynamic_programming/dp.py:525(backward_step_table)
+     1136    0.810    0.001   10.839    0.010 scipy/interpolate/_rgi.py:375(__call__)
+   225008    0.773    0.000    2.768    0.000 minilink/core/sets.py:54(contains)
+   349554    0.714    0.000    1.439    0.000 numpy/linalg/_linalg.py:201(_commonType)
+  1197608    0.688    0.000    0.690    0.000 {built-in method numpy.array}
+   348606    0.627    0.000    1.091    0.000 minilink/dynamics/abstraction/mechanical.py:142(q2x)
+        1    0.625    0.625   19.130   19.130 minilink/planning/dynamic_programming/discretizer.py:252(compute_transition_numpy)
+   348606    0.598    0.000    3.428    0.000 minilink/dynamics/abstraction/mechanical.py:119(generalized_force)
+  4411520    0.596    0.000    0.596    0.000 {method 'startswith' of 'str' objects}
+   206595    0.543    0.000    1.496    0.000 minilink/planning/dynamic_programming/discretizer.py:198(on_grid)
+   348606    0.530    0.000    1.290    0.000 minilink/dynamics/catalog/pendulum/pendulum.py:107(g)
+   902701    0.500    0.000    1.088    0.000 numpy/_core/fromnumeric.py:48(_wrapfunc)
+   868196    0.499    0.000    2.097    0.000 numpy/_core/fromnumeric.py:2586(all)
+   348606    0.458    0.000   17.509    0.000 minilink/dynamics/abstraction/mechanical.py:180(f)
+   214221    0.420    0.000   10.004    0.000 minilink/core/compile/evaluators/stepping.py:38(euler)
+   348606    0.413    0.000    2.747    0.000 minilink/dynamics/abstraction/mechanical.py:85(B)
+
+
