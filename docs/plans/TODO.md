@@ -34,7 +34,8 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    the teaching repository's `dev-alex` and jaxnet's `dev` already run on it. Nothing that
    changes a public name or a number lands before the tag; the release adds only its checks and
    its chores.
-2. **`0.4.1`: the simplified core.** The maintainer's pass over the features (§1.12), the core
+2. **`0.4.1`: the simplified core** (its number is decided once the cut is known: `0.5.0` if it
+   removes enough public names, the maintainer, 2026-12-04). The maintainer's pass over the features (§1.12), the core
    cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
    contract: every name the kept examples, the tutorials and the teaching notebooks use keeps
    its name and behaviour, their outputs byte-identical; a name nothing kept uses may go,
