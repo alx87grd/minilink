@@ -52,7 +52,7 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `PlanningProblem(..., Xf=...)`; the grid's out-of-bounds cost | **Scheduled**: S79 (TODO §4, ruled 2026-12-04): dynamic programming honours `problem.Xf` as `J_N = 0` on the set, `+∞` off it; no new cost |
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the 2 GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
-| A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | a few lines in the script |
+| A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | **Scheduled**: S81 (TODO §4, ruled 2026-12-04): `Plane2D.plot_lift_curve()` |
 
 Missing and used by no example: `TrajectoryFilter` (a Butterworth post-filter), `Holonomic3DMobileRobot`,
 `to_2D_arr` (drop candidates). Absent and

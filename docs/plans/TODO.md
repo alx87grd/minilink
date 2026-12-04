@@ -709,6 +709,10 @@ each plan states.
     lateral-control lab writes its law on a single-input plant. Done when the two GMC714
     lateral scripts (workbench `courses/gmc714/constant_speed_car_with_global_lateral_controller_*`)
     run on it.
+  - [ ] **The plane's lift curve** (S81), ruled 2026-12-04: `Plane2D.plot_lift_curve()`, the
+    lift coefficient `C_l(α)` against the angle of attack from the plant's own `Cl`, on the one
+    plotting contract. The details are decided when it is built. Done when pyro's
+    `plane_cobra.py`, ported, shows the stall with it.
   - [ ] **Modelling ladder** (C2): manipulators + the four-rung vehicle ladder as a
     tutorial lesson (not a GMC714 lab); robotic PID wrappers (`JointPD`, `EndEffectorPD` twins).
     Also: one constructor contract for the robotic laws (scan: control#6).
