@@ -1,0 +1,61 @@
+def lqr_trajectory(
+    sys, trajectory, Q, R, S_f=None, *, params=None, method="auto", eps=1e-6
+):
+    """Design an LQR along a reference trajectory and return a ``TrajectoryFeedback``.
+
+    ``sys`` is linearized at every sample ``(x_d(t_k), u_d(t_k))`` of
+    ``trajectory``, and the Riccati differential equation of the error
+    ``x - x_d`` is swept backward along the samples, the dynamics frozen on
+    each interval and each interval exact, as in :func:`lqr_gain_schedule`.
+    The gains give the law ``u = u_d(t) - K(t) (x - x_d(t))``. ``S_f``
+    defaults to the algebraic Riccati solution at the final sample, so the
+    gain held past the horizon is the stationary LQR of the end point.
+
+    Parameters
+    ----------
+    sys : System
+        Plant to stabilize.
+    trajectory : Trajectory
+        Reference ``(t, x_d, u_d)``, ``N`` samples at increasing times.
+    Q, R : array-like
+        LQR weights on the tracking error and on the input deviation.
+    S_f : array-like, optional
+        The boundary condition ``S(T) = S_f`` of the Riccati equation, the cost's
+        terminal weight ``S``; default the stationary solution at the end.
+    params : dict, optional
+        Parameter dict forwarded to ``sys.f``.
+    method : {"auto", "fd", "jax"}, optional
+        Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
+    eps : float, optional
+        Central-difference step.
+    """
+    require_continuous_model(sys, "lqr_trajectory")
+
+    t = np.asarray(trajectory.t, dtype=float).reshape(-1)
+    X = np.asarray(trajectory.x, dtype=float).T
+    U = np.asarray(trajectory.u, dtype=float).T
+    Q = np.asarray(Q, dtype=float)
+    R = np.atleast_2d(np.asarray(R, dtype=float))
+
+    N, n = X.shape
+    m = U.shape[1]
+    R_inv = np.linalg.inv(R)
+
+    # A_k = ∂f/∂x and B_k = ∂f/∂u at every sample of the reference
+    A = np.empty((N, n, n))
+    B = np.empty((N, n, m))
+    for k in range(N):
+        A[k] = jacobian(sys, "f", "x", X[k], U[k], t[k], params, method=method, eps=eps)
+        B[k] = jacobian(sys, "f", "u", X[k], U[k], t[k], params, method=method, eps=eps)
+
+    # −dS/dt = S A_k + A_kᵀ S − S B_k R⁻¹ B_kᵀ S + Q, swept backward from S(t_f) = S_f
+    # with the dynamics frozen on each interval
+    S = np.empty((N, n, n))
+    S[-1] = care(A[-1], B[-1], Q, R) if S_f is None else S_f
+    for k in range(N - 1, 0, -1):
+        S[k - 1] = riccati_step(A[k - 1], B[k - 1], Q, R_inv, S[k], t[k] - t[k - 1])
+
+    # K_k = R⁻¹ B_kᵀ S_k
+    K = R_inv @ np.swapaxes(B, 1, 2) @ S
+
+    return TrajectoryFeedback(trajectory, K)

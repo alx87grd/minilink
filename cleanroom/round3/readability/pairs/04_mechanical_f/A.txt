@@ -1,0 +1,27 @@
+def forward_dynamics(self, q, v, u, t=0.0, params=None):
+    """Forward dynamics: generalized acceleration given ``u``."""
+    params = self.params if params is None else params
+    xp = array_module(q, v)
+
+    H = self.H(q, params)
+    C = self.C(q, v, params)
+    g = self.g(q, params)
+    d = self.d(q, v, u, t, params)
+    tau = self.generalized_force(q, v, u, t, params)
+
+    # H v̇ = τ − C v − g − d
+    vdot = xp.linalg.solve(H, tau - C @ v - g - d)
+
+    return vdot
+
+
+def f(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+
+    q, v = self.x2q(x)
+    vdot = self.forward_dynamics(q, v, u, t, params)
+
+    # dx = [v; v̇]
+    dx = self.q2x(v, vdot)
+
+    return dx

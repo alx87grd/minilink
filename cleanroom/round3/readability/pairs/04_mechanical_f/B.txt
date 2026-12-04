@@ -1,0 +1,19 @@
+def f(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(x)
+
+    dof = self.dof
+
+    q = x[:dof]
+    dq = x[dof:]
+    H = self.H(q, params)
+    C = self.C(q, dq, params)
+    g = self.g(q, params)
+    d = self.d(q, dq, u, t, params)
+    tau = self.generalized_force(q, dq, u, t, params)
+
+    # H q̈ = τ − C q̇ − g − d
+    ddq = xp.linalg.solve(H, tau - C @ dq - g - d)
+    dx = xp.concatenate([dq, ddq])
+
+    return dx

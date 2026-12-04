@@ -1,0 +1,97 @@
+def solve(
+    self,
+    *,
+    params=None,
+    verbose=False,
+    callback: Callable | list[Callable] | None = None,
+) -> PlanningSolution:
+    """
+    Grow the tree until the goal region is reached or the budget is spent.
+
+    The solution's controller is the path's input held by a source block,
+    ``controller >> plant``, and the solution carries the path's median
+    time step: ``problem.evaluate(solution)`` replays the path on it over
+    the problem's draws and horizon (the path's last input held after it
+    ends); the record's "goal reached" is the search's.
+    ``params`` (the complete tree of :attr:`params`, a copy edited) solves
+    the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
+
+    The workflow: ``callback`` (a callable or a list of callables) sees
+    every successful extension as an
+    :class:`~minilink.planning.search.live_plot.TreeSearchIteration`; each
+    hook filters for itself. The live figure is one such hook,
+    ``callback=LiveSearchPlot(every=10)``
+    (:class:`~minilink.planning.search.live_plot.LiveSearchPlot`);
+    ``verbose`` prints the record at the end.
+    """
+    # At another tree: the planner there, its solution kept here
+    if params is not None:
+        solution = planner_at(self, params).solve(
+            verbose=verbose, callback=callback
+        )
+        return self.store_solution(solution)
+
+    metric = self.metric
+    self.require_nearest_method()
+    started = time.perf_counter()
+
+    rng = np.random.default_rng(self.seed)
+    goal_region = self.goal_region()
+    Xf_params = design_params(self.problem)["Xf"]
+    x0 = np.asarray(self.problem.x0, dtype=float)
+
+    # The tree, rooted at the start
+    self.tree = Tree(
+        Node(x=x0, parent=None, edge=None, cost_to_come=0.0),
+        nearest_method=self.nearest_method,
+    )
+    self.solution_node = None
+    report = self.build_search_report(callback)
+
+    # The extensions so far, and whether one reached the goal: the record's counts
+    n_iterations = 0
+    reached_goal = False
+    for _ in range(self.max_iterations):
+        # Sample a state, and extend the nearest node toward it
+        x_rand = self.sample_state(rng)
+        near = self.tree.nearest(x_rand, metric)
+        edge = self.try_extend(near, x_rand, rng)
+        if edge is None:
+            continue
+
+        # The new node, with its cost-to-come
+        cost = near.cost_to_come + edge.cost
+        node = self.tree.add(
+            Node(x=edge.x_end, parent=near, edge=edge, cost_to_come=cost)
+        )
+        n_iterations += 1
+
+        # Stop at the first node inside the goal region
+        if goal_region.contains(node.x, 0.0, Xf_params):
+            reached_goal = True
+            self.solution_node = node
+            report("explore", n_iterations, reached_goal)
+            return self.finish_trajectory(
+                self.tree.extract_trajectory(node, self.problem.t0),
+                self.search_record(
+                    reached_goal, n_iterations, time.perf_counter() - started
+                ),
+                verbose=verbose,
+            )
+
+        report("explore", n_iterations, reached_goal)
+
+    # The budget is spent: the node closest to the goal, when best effort is allowed
+    goal_point = self.goal_point(goal_region)
+    closest = self.tree.nearest(goal_point, metric)
+    self.solution_node = closest
+    if not self.return_best_effort:
+        raise RuntimeError("RRT failed to reach goal within max_iterations")
+
+    return self.finish_trajectory(
+        self.tree.extract_trajectory(closest, self.problem.t0),
+        self.search_record(
+            reached_goal, n_iterations, time.perf_counter() - started
+        ),
+        verbose=verbose,
+    )

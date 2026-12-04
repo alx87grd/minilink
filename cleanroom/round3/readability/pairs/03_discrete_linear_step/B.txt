@@ -1,0 +1,9 @@
+def step(self, x, u, k=0, params=None):
+    params = self.params if params is None else params
+
+    A_d = params["A"]
+    B_d = params["B"]
+
+    x_next = A_d @ x + B_d @ u
+
+    return x_next

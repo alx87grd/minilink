@@ -1,0 +1,67 @@
+def run(self, params) -> Trajectory:
+    """One run of the loop at the tree of one run, from its start ``x0``: the loop's trajectory, signals recorded."""
+    ev = self.evaluator
+    loop = self.loop
+    xp = array_module(*flat_leaves(params))
+    x0 = params["x0"]
+    dt = self.dt
+    N = self.n_steps
+
+    # The loop's start: each subsystem's start leaf, the plant's slice at x0
+    x0_loop = self.loop_start(params, x0, xp)
+
+    # The loop's input at every sample: the free inputs held at their
+    # parameters, or a held plan's samples; row k is held over period k
+    t0 = params["t0"]
+    ts = t0 + xp.arange(N + 1) * dt
+    us = self.boundary_inputs(params, ts, xp)
+    u_seq = us[:N]
+
+    # x_{k+1} = Φ(x_k, u, t_k), t_k = t0 + k dt, k = 0 … N − 1, with the
+    # plant's stage cost integrated beside the state; or the adaptive
+    # integral reported on that grid
+    loop_params = {sys_id: params[sys_id] for sys_id in self.subsystem_ids}
+    loop_params = integer_seeds(loop, loop_params)
+    rate = self.cost_rate(params)
+    if self.sampled:
+        xs, running, signals = ev.rollout_with_cost(
+            x0_loop, u_seq, loop_params, rate, n_steps=N, t0=t0, signals=True
+        )
+    elif self.adaptive is None:
+        xs, running = ev.rollout_with_cost(
+            x0_loop,
+            u_seq,
+            t0,
+            dt,
+            loop_params,
+            rate,
+            solver=self.solver,
+            substeps=self.substeps,
+            n_steps=N,
+        )
+    else:
+        f_aug = ev.rhs_with_cost(loop_params, "plant", rate)
+        z0 = xp.concatenate([xp.asarray(x0_loop, dtype=float), xp.zeros(1)])
+        zs = integrate_adaptive(f_aug, z0, us[0], ts, self.adaptive)
+        xs, running = zs[:, :-1], zs[:, -1]
+
+    # Every block output at every sample, and the plant's input among them: a
+    # sampled loop's from the run's own signal pass
+    if not self.sampled:
+        signals = signals_along(ev, xs, us, ts, loop_params)
+    u_plant = gather_samples(self.plant_input, signals, us, xp)
+
+    recorded = {
+        f"{signal_name_of(ev, sys_id, self.sampled)}:{port}": signals[:, sl].T
+        for (sys_id, port), sl in ev.plan.output_slices.items()
+    }
+    recorded[PLANT_INPUT] = u_plant.T
+    recorded[RUNNING_COST] = xp.reshape(running, (1, -1))
+
+    return Trajectory(
+        t=ts,
+        x=xs.T,
+        u=us.T,
+        signals=recorded,
+        roles={"plant": {"x": self.plant_slice, "u": PLANT_INPUT}},
+    )

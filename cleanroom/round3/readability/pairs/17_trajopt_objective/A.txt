@@ -1,0 +1,20 @@
+def objective(self, z: np.ndarray, problem: PlanningProblem, params: dict):
+    """Bolza objective ``J(z)`` of the packed knots, the cost's numbers from ``params``."""
+    cost = require_cost(problem)
+    x, u = self.unpack(z, problem)
+    t = self.t(problem)
+    dt = self.dt(problem)
+
+    # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), w_k = e^{−ρ(t_k − t0)}
+    J = trajectory_cost(
+        cost,
+        x,
+        u,
+        t,
+        dt,
+        params["cost"],
+        discount_rate=problem.discount_rate,
+        t0=problem.t0,
+    )
+
+    return J

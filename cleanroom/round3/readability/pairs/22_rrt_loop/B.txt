@@ -1,0 +1,80 @@
+def solve(self, *, verbose=False) -> PlanningSolution:
+    problem = self.problem
+    sys = problem.sys
+    X = problem.X
+    Xf = problem.Xf
+    goal = np.asarray(problem.goal_point(), dtype=float)
+    lower, upper = sampling_box_of(problem)
+    rng = np.random.default_rng(self.seed)
+    start = time.perf_counter()
+
+    # The tree: one row per node, its parent, the edge that reached it
+    states = [np.asarray(problem.x0, dtype=float)]
+    times = [problem.t0]
+    parents = [-1]
+    edges = [None]
+    costs = [0.0]
+    goal_node = None
+
+    i = 0
+    for i in range(1, self.max_iterations + 1):
+        # Sample: the goal with probability goal_bias, else a state of the box
+        if rng.random() < self.goal_bias:
+            x_rand = goal
+        else:
+            x_rand = rng.uniform(lower, upper)
+
+        # Nearest: the node closest to the sample
+        nearest = int(
+            np.argmin(np.linalg.norm(np.asarray(states) - x_rand, axis=1))
+        )
+
+        # Extend: the primitive whose end comes closest, every sample of it in X
+        candidates = [
+            edge
+            for edge in self.extender.edges(states[nearest], times[nearest], sys)
+            if all(X.contains(x) for x in edge[1])
+        ]
+        if not candidates:
+            continue
+        edge = min(candidates, key=lambda e: np.linalg.norm(e[1][-1] - x_rand))
+
+        # Add: the edge's end as a node
+        states.append(edge[1][-1])
+        times.append(edge[0][-1])
+        parents.append(nearest)
+        edges.append(edge)
+        costs.append(costs[nearest] + edge_cost(edge, problem.cost))
+
+
+        # Goal: stop on the first node in Xf
+        if Xf.contains(states[-1]):
+            goal_node = len(states) - 1
+            break
+
+    reached = goal_node is not None
+    if not reached:
+        goal_node = int(
+            np.argmin(np.linalg.norm(np.asarray(states) - goal, axis=1))
+        )
+    path = path_to(goal_node, parents)
+    trajectory = trajectory_of(path, edges, states[0], problem.t0, sys.m)
+
+    record = TreeSearchRecord(
+        reached_goal=reached,
+        n_nodes=len(states),
+        n_iterations=i,
+        path_cost=costs[goal_node],
+        duration=float(times[goal_node] - problem.t0),
+        solve_time_s=time.perf_counter() - start,
+        states=np.asarray(states),
+        parents=np.asarray(parents),
+    )
+    if verbose:
+        print(record)
+
+    controller = TrajectorySource(trajectory.t, trajectory.u, hold="zoh")
+    self.last_solution = PlanningSolution(
+        problem=problem, controller=controller, record=record, trajectory=trajectory
+    )
+    return self.last_solution

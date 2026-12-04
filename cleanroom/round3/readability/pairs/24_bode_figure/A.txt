@@ -1,0 +1,49 @@
+def bode_figure(w, magnitude_db, phase_deg, sys, of, wrt, m, title=None):
+    """The Bode figure: magnitude over phase on one log-frequency axis, the margins ``m`` marked when given."""
+    hover = tuple(
+        f"ω = {wk:.3g} rad/s<br>|G| = {mk:.1f} dB<br>∠G = {pk:.1f}°"
+        for wk, mk, pk in zip(w, magnitude_db, phase_deg)
+    )
+
+    # With margins: the crossover lines, the margins note, the 0 dB and −180° references
+    crossovers, notes, references = (), (), ()
+    if m is not None:
+        _, _, w_pc, w_gc = m
+        crossovers = tuple(
+            RefLine("x", w_c) for w_c in (w_gc, w_pc) if np.isfinite(w_c)
+        )
+        notes = (Note(margins_text(m)),)
+        references = (RefLine("y", 0.0),), (RefLine("y", -180.0),)
+    else:
+        references = (), ()
+
+    return FigureSpec(
+        title=style.BODE_TITLE if title is None else title,
+        share_x=True,
+        figsize=style.STACK_FIGSIZE,
+        panels=(
+            Panel(
+                layers=(
+                    Trace(w, magnitude_db, color=style.SYSTEM_COLOR, hover=hover),
+                    *crossovers,
+                    *references[0],
+                    *notes,
+                ),
+                title=channel_subtitle(sys, of, wrt),
+                x_label="",
+                y_label=style.MAGNITUDE_LABEL,
+                x_log=True,
+            ),
+            Panel(
+                layers=(
+                    Trace(w, phase_deg, color=style.SYSTEM_COLOR, hover=hover),
+                    *crossovers,
+                    *references[1],
+                ),
+                x_label=style.FREQUENCY_LABEL,
+                y_label=style.PHASE_LABEL,
+                x_log=True,
+                y_ticks=style.phase_ticks(phase_deg),
+            ),
+        ),
+    )

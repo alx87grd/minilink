@@ -1,0 +1,12 @@
+def objective(self, X, U, P):
+    xp = array_module(X, U)
+    cost = self.problem.cost
+    h = self.knot_spacing
+    t = P["t0"] + xp.asarray(self.offsets)
+    w = xp.exp(-P["discount_rate"] * (t - P["t0"]))
+    g = per_knot(lambda x, u, t_k: cost.g(x, u, t_k, params=P["cost"]), X, U, t)
+
+    # Σ_{k<N} (h/2)(w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N)
+    running = 0.5 * h * xp.sum(w[:-1] * g[:-1] + w[1:] * g[1:])
+    terminal = w[-1] * cost.h(X[-1], t[-1], params=P["cost"])
+    return running + terminal

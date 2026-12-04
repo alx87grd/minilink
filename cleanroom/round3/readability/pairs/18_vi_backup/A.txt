@@ -1,0 +1,31 @@
+def backward_step_table(self, J_next, t, G=None, *, verbose=False):
+    """The same backward step, vectorized over the successor and running-cost tables (``G`` the solve's table, else built at ``t``, its progress reported when ``verbose``)."""
+    grid = self.grid
+    gamma = self.gamma
+    method = self.interpolation
+    n = grid.n  # State dimension
+    N = grid.n_nodes  # Number of nodes
+    A = grid.n_actions  # Number of actions
+
+    # Euler successors x_next = x + f(x, u, t) dt of every (node, action) pair,
+    # shape (N, A, n), and which pairs are admissible
+    x_next, action_ok, x_next_ok = grid.transition(t)
+    admissible = action_ok & x_next_ok
+
+    # Running-cost table, with the out-of-bound cost on inadmissible pairs
+    if G is None:
+        G = self.running_cost_table(t, admissible, x_next, verbose=verbose)
+
+    # The cost-to-go one step ahead at every pair's successor (zero off the grid)
+    J_arrival = grid.interpolate(J_next, x_next.reshape(-1, n), method).reshape(
+        N, A
+    )
+
+    # Q(x, u) = c(x, u) + γ J_next(x_next)
+    Q = G + gamma * J_arrival
+
+    # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
+    J = Q.min(axis=1)
+    pi = Q.argmin(axis=1)
+
+    return J, pi

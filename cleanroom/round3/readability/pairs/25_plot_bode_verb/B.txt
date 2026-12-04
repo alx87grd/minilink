@@ -1,0 +1,19 @@
+def plot_bode(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, w=None, n_samples=200,
+              margins=True, method="auto", eps=1e-6, title=None, figsize=None, renderer="matplotlib", show=True,
+              ax=None):
+    """Gain and phase of one channel against ω, the margins marked."""
+    from minilink.analysis import frequency as F
+
+    if renderer != "matplotlib":
+        return borrowed("plot_bode", renderer)(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, w=w,
+                                               n_samples=n_samples, margins=margins, method=method, eps=eps,
+                                               title=title, figsize=figsize, renderer=renderer, show=show, ax=ax)
+    channel = dict(of=of, wrt=wrt, method=method, eps=eps)
+    w, magnitude_db, phase_deg = F.bode(sys, x_bar, u_bar, t, params, w=w, n_samples=n_samples, **channel)
+    marks = None
+    if margins:
+        gm, pm, w_pc, w_gc = F.margins(sys, x_bar, u_bar, t, params, **channel)
+        marks = (20.0 * np.log10(gm), pm, w_pc, w_gc)
+
+    return linear.draw_bode(w, magnitude_db, phase_deg, margins=marks, ax=ax, figsize=figsize,
+                            title=title or "Bode Diagram", show=show)

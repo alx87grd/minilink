@@ -1,0 +1,21 @@
+def draw_bode(w, magnitude_db, phase_deg, *, margins=None, ax=None, title=None, figsize=None,
+              show=True):
+    """Gain and phase against ``w`` on two stacked axes; ``margins`` (gm_db, pm_deg, wg, wp) marked."""
+    fig, axes = axes_of(ax, rows=2, figsize=figsize or (7.0, 5.0))
+    axes[0].semilogx(w, magnitude_db)
+    axes[1].semilogx(w, phase_deg)
+    axes[0].set_ylabel("Magnitude [dB]")
+    axes[1].set_ylabel("Phase [deg]")
+    axes[1].set_xlabel("Frequency [rad/s]")
+
+    if margins is not None:
+        gm, pm, wg, wp = margins
+        axes[0].axhline(0.0, color="0.5", linestyle="--")
+        axes[1].axhline(-180.0, color="0.5", linestyle="--")
+        if np.isfinite(wg):
+            axes[0].axvline(wg, color="tab:red", linestyle=":")
+        if np.isfinite(wp):
+            axes[1].axvline(wp, color="tab:red", linestyle=":")
+        axes[0].set_title(f"Gm = {gm:.3g} dB, Pm = {pm:.3g} deg", fontsize=9)
+
+    return finish(fig, axes, title=title, show=show)

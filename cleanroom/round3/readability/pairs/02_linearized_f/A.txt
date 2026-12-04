@@ -1,0 +1,12 @@
+def f(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+
+    A = params["A"]
+    B = params["B"]
+    x_bar = params["x_bar"]
+    u_bar = params["u_bar"]
+    dx_bar = params["dx_bar"]
+
+    dx = dx_bar + A @ (x - x_bar) + B @ (u - u_bar)
+
+    return dx

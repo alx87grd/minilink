@@ -1,0 +1,63 @@
+def rollout(self, x0=None, u=None, *, n_steps, dt=None, t0=0.0, params=None, solver="rk4",
+            substeps=1, record=(), rate=None):
+    """The run from ``x0``: states ``(N + 1, n)``, and the recorded signals and running cost asked for.
+
+    ``u`` is ``None`` (the nominal input), a constant ``(m,)`` or a sequence ``(N, m)`` held
+    over each step. A continuous system takes ``N`` steps of ``dt`` by ``solver``; a step
+    system ``N`` ticks; a sampled loop ``N`` periods, its plant integrated inside each in
+    ``substeps`` RK4 steps. ``record`` names signals read at each step's start, ``(N, dim)``
+    each. ``rate = (g, names)`` integrates ``ċ = g(t, *signals)`` beside the state, the
+    running cost ``c (N + 1,)``.
+    """
+    x0 = self.x0 if x0 is None else x0
+    x0, _, t0, P = self.boundary(x0, None, t0, params)
+    xp = array_module(x0)
+    U = self.input_sequence(u, n_steps, xp)
+    record = tuple(record)
+    if self.backend == "jax":
+        import jax
+
+        key = ("rollout", n_steps, solver, substeps, record, id(rate))
+        run = self.jitted.get(key)
+        if run is None:
+            run = self.jitted[key] = jax.jit(
+                lambda x0, U, dt, t0, P: self.run(x0, U, dt, t0, P, n_steps, solver, substeps, record, rate))
+        xs, recs, cs = run(x0, U, xp.asarray(dt if dt is not None else 0.0, dtype=float), t0, P)
+    else:
+        xs, recs, cs = self.run(x0, U, dt, t0, P, n_steps, solver, substeps, record, rate)
+    return xs, dict(zip(record, recs)), cs
+
+
+def run(self, x0, U, dt, t0, P, n_steps, solver, substeps, record, rate):
+    """The body of :meth:`rollout`: a ``lax.scan`` on JAX, a loop on NumPy."""
+    xp = array_module(x0, U)
+    g, names = rate if rate is not None else (None, ())
+
+    def advance(carry, k):
+        x, c = carry
+        u_k = U[k]
+        t_k = t0 + k * (dt if self.kind == "continuous" else (self.sample_period or 1.0))
+        values = self.evaluate(x, u_k, t_k, P, k=k)
+        recorded = tuple(self.named(name, values, x, u_k) for name in record)
+        if self.kind == "continuous":
+            x_next, dc = self.advance(x, u_k, t_k, P, dt, solver, substeps, g, names)
+        else:
+            x_next, _, dc = self.tick(x, u_k, k, P, substeps, g, names)
+        return (x_next, c + dc), (x_next, c + dc, recorded)
+
+    c0 = xp.zeros(())
+    if self.backend == "jax":
+        import jax
+
+        _, (xs, cs, recs) = jax.lax.scan(advance, (x0, c0), xp.arange(n_steps))
+    else:
+        carry, outs = (x0, c0), []
+        for k in range(n_steps):
+            carry, out = advance(carry, k)
+            outs.append(out)
+        xs = np.stack([o[0] for o in outs]) if outs else np.zeros((0, self.n))
+        cs = np.stack([o[1] for o in outs]) if outs else np.zeros(0)
+        recs = tuple(np.stack([o[2][i] for o in outs]) for i in range(len(record)))
+    xs = xp.concatenate([x0[None, :], xs])
+    cs = xp.concatenate([c0[None], cs])
+    return xs, recs, cs

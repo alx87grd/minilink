@@ -1,0 +1,35 @@
+def sweep(self, n_max, tol, verbose, record_history):
+    """The backup loop: the algorithm itself."""
+    backup = self.backup_of()
+    oob = self.out_of_bound_cost
+
+    J = self.grid.H.copy()
+    history = []
+    start = time.perf_counter()
+    delta = np.inf
+    k = 0
+    for k in range(1, n_max + 1):
+        # J = min_u Q,  π = argmin_u Q
+        J_new, pi = backup(J)
+
+        delta = np.max(np.abs(J_new - J))
+        J = J_new
+        report_sweep(k, delta, verbose, history, record_history, J, pi)
+        if delta < tol:
+            break
+
+    J = np.where(J >= (1.0 - INFEASIBLE_TOL) * oob, oob, J)
+    record = ValueIterationRecord(
+        J=J,
+        pi=pi,
+        n_iterations=k,
+        converged=bool(delta < tol) or tol == 0.0,
+        delta=float(delta),
+        solve_time_s=time.perf_counter() - start,
+        history=tuple(history),
+    )
+    if verbose:
+        print(record)
+
+    self.last_solution = self.solution_of(J, pi, record)
+    return self.last_solution

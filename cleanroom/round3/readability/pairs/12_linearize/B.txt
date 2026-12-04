@@ -1,0 +1,33 @@
+def linearize(
+    sys, x_bar=None, u_bar=None, *, t=0.0, params=None, method="auto", eps=1e-6
+):
+    """The linear model of ``sys`` at ``(x̄, ū)``: a ``LinearizedSystem`` holding ``A, B, C, D`` and the point.
+
+    A model that already holds constant matrices is read as it is.
+    """
+    x_bar, u_bar = point_of(sys, x_bar, u_bar)
+
+    # A linear model's own matrices
+    if isinstance(sys, StateSpaceSystem):
+        return model_as_is(sys, x_bar, u_bar, t, params)
+
+    # A = ∂f/∂x, B = ∂f/∂u, C = ∂h/∂x, D = ∂h/∂u at the point
+    options = dict(t=t, params=params, method=method, eps=eps)
+    A = jacobian(sys, "f", "x", x_bar, u_bar, **options)
+    B = np.zeros((sys.n, sys.m))
+    C = np.zeros((0, sys.n))
+    D = np.zeros((0, sys.m))
+    if sys.m > 0:
+        B = jacobian(sys, "f", "u", x_bar, u_bar, **options)
+    if "y" in sys.outputs:
+        C = jacobian(sys, "h", "x", x_bar, u_bar, **options)
+        D = jacobian(sys, "h", "u", x_bar, u_bar, **options) if sys.m > 0 else D
+
+    # The drift and the output at the point
+    evaluator = sys.compile()
+    dx_bar = evaluator.f(x_bar, u_bar, t, params)
+    y_bar = evaluator.outputs(x_bar, u_bar, t, params).get("y", np.zeros(0))
+
+    return LinearizedSystem(
+        A, B, C, D, x_bar=x_bar, u_bar=u_bar, y_bar=y_bar, dx_bar=dx_bar
+    )

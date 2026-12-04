@@ -1,0 +1,47 @@
+def passes_of(self, params, z0):
+    """The path-integral passes: the algorithm itself, traced."""
+    jax = require_jax()
+    jnp = require_jax_numpy()
+
+    lam = params["method"]["temperature"]
+    sigma2 = jnp.asarray(params["method"]["noise"])
+    alpha = params["method"]["alpha"]
+    x0 = jnp.asarray(params["x0"])
+    t0 = params["t0"]
+    K = self.planner.n_rollouts
+    N = self.N
+    m = self.m
+
+    U = jnp.asarray(z0[:-1]).reshape(N, m)
+    key = jax.random.fold_in(
+        jax.random.PRNGKey(params["seed"]), jnp.round(t0 / self.dt).astype(int)
+    )
+    rollouts = jax.vmap(lambda V: self.rollout(x0, V, t0))
+
+    S = jnp.zeros(K)
+    X = jnp.zeros((K, N + 1, x0.size))
+    for _ in range(self.planner.n_iterations):
+        key, draw = jax.random.split(key)
+
+        # V^k = clip(U + ε^k),  ε^k ~ N(0, Σ)
+        eps = jnp.sqrt(sigma2) * jax.random.normal(draw, (K, N, m))
+        V = jnp.clip(U + eps, self.u_lower, self.u_upper)
+        eps = V - U
+
+        # S^k = J(V^k) + λ (1 − α) Σ_t U_tᵀ Σ⁻¹ ε_t^k
+        X, J = rollouts(V)
+        S = J + lam * (1.0 - alpha) * jnp.sum(U / sigma2 * eps, axis=(1, 2))
+
+        # w^k = exp(−(S^k − S_min) / λ) / η
+        w = jnp.exp(-(S - S.min()) / lam)
+        w = w / w.sum()
+
+        # U ← U + Σ_k w^k ε^k
+        U = jnp.clip(
+            U + jnp.einsum("k,knm->nm", w, eps), self.u_lower, self.u_upper
+        )
+
+    # The plan's own cost
+    _, J = self.rollout(x0, U, t0)
+
+    return U, S, X, J

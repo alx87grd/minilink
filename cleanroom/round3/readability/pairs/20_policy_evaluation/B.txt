@@ -1,0 +1,33 @@
+def evaluate_policy(self, controller) -> GridField:
+    """Policy evaluation: ``J^π(x) = g(x, π(x)) dt + γ J^π(x + f(x, π(x)) dt)`` swept until ``tol``."""
+    grid = self.grid
+    sys = self.problem.sys
+    cost = self.problem.cost
+    gamma = self.gamma
+    dt = grid.dt
+    t0 = self.problem.t0
+    oob = self.out_of_bound_cost
+
+    # The law's input at every node, its successor and its stage cost
+    policy = policy_from_block(controller)
+    u_pi = np.array(
+        [np.asarray(policy(x, t0), dtype=float).reshape(-1) for x in grid.states]
+    )
+    x_next = np.array([x + sys.f(x, u, t0) * dt for x, u in zip(grid.states, u_pi)])
+    G = np.array([cost.g(x, u, t0) * dt for x, u in zip(grid.states, u_pi)])
+    ok = admissible(grid, x_next)
+    P = grid.transition_matrix(x_next)
+
+    J = np.array([cost.h(x, t0) for x in grid.states], dtype=float)
+    for _ in range(self.max_iterations):
+        # J^π ← g dt + γ J^π(x⁺), the failure cost where the step leaves X
+        J_new = np.where(ok, G + gamma * (P @ J), oob)
+
+        delta = np.max(np.abs(J_new - J))
+        J = J_new
+        if delta < self.tol:
+            break
+
+    J = np.where(J >= (1.0 - INFEASIBLE_TOL) * oob, oob, J)
+
+    return grid.field(J, outside=oob)

@@ -1,0 +1,9 @@
+def f(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+
+    A = self.A(t, params)
+    B = self.B(t, params)
+
+    dx = A @ x + B @ u
+
+    return dx

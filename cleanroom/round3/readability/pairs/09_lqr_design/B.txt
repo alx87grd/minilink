@@ -1,0 +1,38 @@
+def lqr(
+    sys, Q, R, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+):
+    """Design an LQR on ``sys`` and return a ``StateFeedback``.
+
+    ``sys`` is a linear model (a ``LinearizedSystem``, used as is with the
+    operating point it carries, or an ``LTISystem``, about the origin) or any
+    plant, linearized first about its command port at ``(x_bar, u_bar)``, the
+    nominal state and inputs when omitted. The block implements
+    ``u = u_bar - K (x - r)`` with ``r`` defaulting to ``x_bar``, the operating
+    point of the model; wire the plant state into its ``x`` port. On arrays
+    the gain is :func:`lqr_gain`, and the model ``LTISystem(A, B)``.
+    Only the command port enters ``B`` (``u``, else the one input that is not a
+    disturbance ``d`` or a noise ``n``); every other input is held at its
+    nominal value.
+
+    Parameters
+    ----------
+    sys : System
+        The linear model or the plant.
+    Q, R : array-like
+        State and input weights of ``∫ xᵀQx + uᵀRu dt``.
+    x_bar, u_bar : array-like, optional
+        Operating point to linearize a plant about, the nominal by default; a
+        linear model is read about its own unless one is given.
+    t, params, method, eps : optional
+        Linearization time, parameter set, differentiation backend and
+        central-difference step, as in :func:`~minilink.analysis.linearize`.
+    """
+    model = design_model(sys, x_bar, u_bar, t, params, method=method, eps=eps)
+    require_continuous_model(model, "lqr")
+    A = model.A()
+    B = model.B()
+    x_bar, u_bar, _ = design_point(model)
+
+    K = lqr_gain(A, B, Q, R)
+
+    return StateFeedback(K, x_bar=x_bar, u_bar=u_bar)

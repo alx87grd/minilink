@@ -1,0 +1,22 @@
+def ctl(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(x, u)
+
+    Kp = params["Kp"]
+    Ki = params["Ki"]
+    Kd = params["Kd"]
+    tau = params["tau"]
+    u_min = params["u_min"]
+    u_max = params["u_max"]
+    n = self.dim
+
+    e = self.error(u)
+    m = self.measured(u)
+    z = x[:n]
+    m_f = x[n:]
+
+    # u = Kp e + Ki z − Kd ṁ_f, ṁ_f = (m − m_f) / τ, inside the actuator limits
+    dm_f = (m - m_f) / tau
+    u_cmd = xp.clip(Kp * e + Ki * z - Kd * dm_f, u_min, u_max)
+
+    return u_cmd

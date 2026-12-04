@@ -1,0 +1,20 @@
+def dynamics_residual(
+    self,
+    z: np.ndarray,
+    problem: PlanningProblem,
+    dynamics,
+) -> np.ndarray:
+    """Trapezoidal defects of the packed knots, flattened."""
+    x, u = self.unpack(z, problem)
+    t = self.t(problem)
+
+    # f_k = f(x_k, u_k, t_k), one column per knot
+    dx = np.column_stack(
+        [dynamics(x[:, k], u[:, k], float(t_k)) for k, t_k in enumerate(t)]
+    )
+
+    # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1}) on every interval
+    dt = self.dt(problem)
+    defect = trapezoidal_defect(x, dx, dt)
+
+    return defect.reshape(-1)

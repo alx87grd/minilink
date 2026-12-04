@@ -1,0 +1,25 @@
+def backup_of(self):
+    """``J ↦ (min_u Q, argmin_u Q)``, ``Q = g dt + γ J(x⁺)``, the failure cost where the step leaves X."""
+    grid, gamma, oob = self.grid, self.gamma, self.out_of_bound_cost
+    G, ok = grid.G, grid.x_next_ok
+    S, A = G.shape
+    if self.backend == "jax":
+        return jax_backup(grid, gamma, oob)
+    if self.method == "loop":
+        def backup(J):
+            field = grid.field(J)
+            Q = np.full((S, A), oob, dtype=float)
+            for i in range(S):
+                for a in range(A):
+                    if ok[i, a]:
+                        Q[i, a] = G[i, a] + gamma * float(field.value(grid.x_next[i, a]))
+            return Q.min(axis=1), Q.argmin(axis=1)
+
+        return backup
+    P = grid.P if grid.P is not None else grid.transition_matrix(grid.x_next)
+
+    def backup(J):
+        Q = np.where(ok, G + gamma * (P @ J).reshape(S, A), oob)
+        return Q.min(axis=1), Q.argmin(axis=1)
+
+    return backup

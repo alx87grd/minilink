@@ -1,0 +1,23 @@
+def f(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(x, u)
+
+    Kp = params["Kp"]
+    Ki = params["Ki"]
+    Kd = params["Kd"]
+    tau = params["tau"]
+    u_min = params["u_min"]
+    u_max = params["u_max"]
+    n = self.dim
+
+    e = self.error(u)
+    m = self.measured(u)
+    z = x[:n]
+    m_f = x[n:]
+
+    # τ ṁ_f = m − m_f; ż = e, held while u is saturated and e drives it further
+    dm_f = (m - m_f) / tau
+    u_free = Kp * e + Ki * z - Kd * dm_f
+    dz = xp.where(winding(xp, u_free, e, u_min, u_max), 0.0, e)
+
+    return xp.concatenate([dz, dm_f])

@@ -1,0 +1,18 @@
+def ctl(self, x, u, t=0.0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(u)
+
+    t_k = params["t"]
+    K_k = params["K"]
+    x_d_k = params["x_d"]
+    u_d_k = params["u_d"]
+    K_after = params["K_after"]
+
+    # The schedule at t, the reference held past its ends, the gain past the end K_after
+    x_d = sampled(xp, t, t_k, x_d_k)
+    u_d = sampled(xp, t, t_k, u_d_k)
+    K = xp.where(t > t_k[-1], K_after, sampled(xp, t, t_k, K_k))
+
+    u_cmd = u_d - K @ (u - x_d)
+
+    return u_cmd

@@ -1,0 +1,32 @@
+class PI(PID):
+    """Decoupled PI compensator ``u_i = Kp_i e_i + Ki_i e_int_i``.
+
+    :class:`PID` without the derivative term *and without its filter state*,
+    so a PI loop has exactly one pole per axis at the origin and no filter
+    pole. Same ports and anti-windup as :class:`PID`.
+    """
+
+    has_filter = False
+
+    def __init__(
+        self,
+        Kp: float = 1.0,
+        Ki: float = 0.0,
+        *,
+        dim: int = 1,
+        ports: str = "error",
+        u_min: float = -np.inf,
+        u_max: float = np.inf,
+        e_int_min: float = -np.inf,
+        e_int_max: float = np.inf,
+    ):
+        super().__init__(
+            Kp=Kp,
+            Ki=Ki,
+            dim=dim,
+            ports=ports,
+            u_min=u_min,
+            u_max=u_max,
+            e_int_min=e_int_min,
+            e_int_max=e_int_max,
+        )

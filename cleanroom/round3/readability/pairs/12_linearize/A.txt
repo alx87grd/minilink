@@ -1,0 +1,61 @@
+def linearize(
+    sys,
+    x_bar=None,
+    u_bar=None,
+    t=0.0,
+    params=None,
+    *,
+    of=None,
+    wrt=None,
+    method="auto",
+    eps=1e-6,
+):
+    """Linearize ``sys`` about ``(x_bar, u_bar)`` and return a ``LinearizedSystem``.
+
+    Same arguments as :func:`linearize_matrices`; ``x_bar=None`` defaults to
+    the nominal state like every tool of the analysis family. The model is
+    ``ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)``, ``y = h(x̄, ū) + C (x − x̄) +
+    D (u − ū)`` in the system's own coordinates: its state, inputs (the
+    selected ones) and output (the selected rows) carry the system's labels
+    and units, its nominal point is ``(x̄, ū)``, its ``x0`` the system's, so
+    a design made on it (``lqr``, ``kalman``) regulates to ``x̄`` and a run of
+    it is the linear prediction of the system's. A step or sampled system
+    gives a :class:`~minilink.dynamics.abstraction.state_space.LinearizedStepSystem`,
+    ``x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)``, a tick law (a
+    sampled system's period stays on its clock: ``model % Δ`` reads seconds):
+    its poles sit in ``z``, stable inside the unit circle. ``model.deviation_model()`` is the pure linear model in
+    the deviations from the point.
+    """
+    # The Jacobians at the operating point
+    A, B, C, D = linearize_matrices(
+        sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
+    )
+
+    # The point: the one given, else the nominal; the selected inputs and outputs there
+    x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)
+    inputs = input_selectors(sys, wrt)
+    outputs = output_selectors(sys, of)
+    u_selected = point_inputs(sys, u_bar, inputs)
+    y_bar = point_outputs(sys, outputs, x_bar, u_bar, t, params)
+
+    # The model about the point: the drift f(x̄, ū) on a continuous system (none
+    # on a static block), the next state F(x̄, ū) on a step system, per tick
+    point = dict(x_bar=x_bar, u_bar=u_selected, y_bar=y_bar)
+    name = f"Linearized {sys.name}"
+    if isinstance(sys, StepSystem):
+        x_next_bar = np.asarray(sys.step(x_bar, u_bar, t, params), dtype=float)
+        model = LinearizedStepSystem(
+            A, B, C, D, x_next_bar=x_next_bar, name=name, **point
+        )
+    else:
+        dx_bar = (
+            np.asarray(sys.f(x_bar, u_bar, t, params), dtype=float)
+            if sys.n > 0
+            else np.zeros(0)
+        )
+        model = LinearizedSystem(A, B, C, D, dx_bar=dx_bar, name=name, **point)
+
+    # The system's own signals: its labels and units, its ports, its start
+    copy_signals(model, sys, inputs, outputs, u_selected)
+
+    return model

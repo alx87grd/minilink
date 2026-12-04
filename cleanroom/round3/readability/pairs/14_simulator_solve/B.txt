@@ -1,0 +1,26 @@
+def solve(self, u=None, *, params=None, record=()):
+    """One run: ``u`` the nominal input (``None``), a constant, ``u(t)``, or samples ``(m, N)`` held."""
+    ev, t = self.compiled, self.t
+    x0 = np.asarray(self.sys.x0 if self.x0 is None else self.x0, dtype=float)
+    start = time.perf_counter()
+
+    # The input: u(t), the nominal input when none is given
+    u_of_t, u_samples = input_of(ev, u, t)
+
+    # The run: ẋ = F(x, u(t), t) from x₀
+    if self.sys.n == 0:
+        x = np.zeros((0, t.size))
+        record = record or tuple(f"{id}" for id in self.sys.outputs)
+        signals = record_after(ev, x, u_samples, t, params, record)
+    elif self.solver in ADAPTIVE:
+        x = integrate_adaptive(ev, u_of_t, u_samples, t, x0, params)
+        signals = record_after(ev, x, u_samples, t, params, record)
+    else:
+        x, signals = integrate_fixed_step(ev, u_samples, t, x0, params, self.solver, record)
+
+    signals = with_state_signals(self.sys, x, signals)
+    traj = Trajectory(t=t, x=x, u=u_samples, signals=signals, roles=roles_of(self.sys, signals))
+    if self.verbose:
+        print(f"Simulation of {self.sys.name}: {self.solver}, [{t[0]}, {t[-1]}] s, {t.size} samples, "
+              f"{self.backend}, {time.perf_counter() - start:.3f} s")
+    return traj

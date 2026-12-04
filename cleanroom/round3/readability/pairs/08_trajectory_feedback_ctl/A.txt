@@ -1,0 +1,20 @@
+def ctl(self, x, u, t=0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(u)
+
+    t_schedule = params["t"]
+    x_d = params["x_d"]
+    u_d = params["u_d"]
+    K_schedule = params["K"]
+
+    x_meas = u
+
+    # The reference point and the gain at time t, held at the trajectory's end
+    x_ref = interpolate_schedule(xp, t_schedule, x_d, t)
+    u_ref = interpolate_schedule(xp, t_schedule, u_d, t)
+    K = interpolate_schedule(xp, t_schedule, K_schedule, t)
+
+    # u = u_d(t) − K(t) (x − x_d(t))
+    u_cmd = u_ref - K @ (x_meas - x_ref)
+
+    return u_cmd

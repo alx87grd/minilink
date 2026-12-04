@@ -1,0 +1,31 @@
+def run(self, params, record=()):
+    """The loop's states ``(N + 1, n)``, free inputs ``(N + 1, m)``, running cost ``(N + 1,)`` and the plant's input ``(N + 1, m_p)``.
+
+    With ``record``, the signals it names at each step's start ``(N, dim)`` as well.
+    """
+    xp = array_module(*leaves_of(params))
+    loop_params = self.loop_params(params)
+    x0 = self.loop_start(params, xp)
+    held = [xp.reshape(xp.asarray(params[port], dtype=float), (-1,)) for port in self.free_inputs]
+    u = xp.concatenate(held) if held else xp.zeros(0)
+    U = xp.broadcast_to(u, (self.n_steps, u.size))
+
+    # ċ = e^{−ρ(τ − t0)} g(x_plant, u_plant, τ), integrated beside the loop's state
+    cost, rho, t0, cost_params = self.problem.cost, params["discount_rate"], params["t0"], params["cost"]
+
+    def rate(tau, x_plant, u_plant):
+        if cost is None:
+            return 0.0 * tau
+        xp_ = array_module(tau, x_plant, u_plant)
+        c_dot = xp_.exp(-rho * (tau - t0)) * cost.g(x_plant, u_plant, tau, cost_params)
+        return c_dot
+
+    xs, recs, running = self.evaluator.rollout(
+        x0, U, n_steps=self.n_steps, dt=self.dt, t0=t0, params=loop_params, solver=self.solver,
+        substeps=self.substeps, record=("plant:u", *record), rate=(rate, ("plant:x", "plant:u")))
+    u_plant = recs["plant:u"]
+    u_plant = xp.concatenate([u_plant, u_plant[-1:]])
+    us = xp.broadcast_to(u, (self.n_steps + 1, u.size))
+    if record:
+        return xs, us, running, u_plant, recs
+    return xs, us, running, u_plant

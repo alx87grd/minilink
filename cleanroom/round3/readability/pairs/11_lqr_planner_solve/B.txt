@@ -1,0 +1,44 @@
+def solve(self, *, verbose=False) -> PlanningSolution:
+    problem = self.problem
+    cost = problem.cost
+    T = np.inf if problem.horizon is None else float(problem.horizon)
+    start = time.perf_counter()
+
+    Q = cost.params["Q"]
+    R = cost.params["R"]
+    S = cost.params["S"]
+    x_bar = cost.params["x_bar"]
+    u_bar = cost.params["u_bar"]
+
+    model = design_model(problem.sys, x_bar=x_bar, u_bar=u_bar)
+    A = model.A()
+    B = model.B()
+
+    # Infinite horizon: 0 = AᵀP + PA − PBR⁻¹BᵀP + Q, u = ū − K (x − x̄)
+    if np.isinf(T):
+        controller = lqr(problem.sys, Q, R, x_bar=x_bar, u_bar=u_bar)
+        P = care(A, B, Q, R)
+        K = np.linalg.solve(R, B.T @ P)
+        cost_to_go = QuadraticField(x_bar, P)
+
+    # Finite horizon: −Ṡ = AᵀS + SA − SBR⁻¹BᵀS + Q, S(T) = S
+    else:
+        controller = lqr_finite_horizon(
+            problem.sys, Q, R, S, T, x_bar=x_bar, u_bar=u_bar
+        )
+        t, K_t, S_t = lqr_gain_schedule(A, B, Q, R, S, T)
+        K = K_t[0]
+        P = S_t[0]
+        cost_to_go = QuadraticField(x_bar, S_t, t=problem.t0 + t)
+
+    poles = np.linalg.eigvals(A - B @ K)
+    record = RiccatiRecord(
+        K=K, P=P, poles=poles, horizon=T, solve_time_s=time.perf_counter() - start
+    )
+    if verbose:
+        print(record)
+
+    self.last_solution = PlanningSolution(
+        problem=problem, controller=controller, record=record, cost_to_go=cost_to_go
+    )
+    return self.last_solution

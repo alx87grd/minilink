@@ -1,0 +1,32 @@
+def ctl(self, x, u, t=0, params=None):
+    params = self.params if params is None else params
+    xp = array_module(x)
+
+    n_int = self.n_int
+    has_integrator = self.has_integrator
+    has_filter = self.has_filter
+    Kp = xp.asarray(params["Kp"])
+    Ki = xp.asarray(params["Ki"]) if has_integrator else None
+    Kd = xp.asarray(params["Kd"]) if has_filter else None
+
+    e = self.error(u)
+    e_int = x[:n_int]
+    m_filt = x[n_int:]
+
+    # τ ṁ_filt = m − m_filt, on the signal m the derivative acts on
+    dm_filt = None
+    if has_filter:
+        m = self.derivative_signal(u)
+        dm_filt = filtered_rate(m, m_filt, params, xp)
+
+    # u = Kp e + Ki e_int − Kd ṁ_filt, each term only when the block carries its state
+    u_cmd = Kp * e
+    if has_integrator:
+        u_cmd = u_cmd + Ki * e_int
+    if has_filter:
+        u_cmd = u_cmd - Kd * dm_filt
+
+    # Actuator limits: u_min ≤ u ≤ u_max
+    u = clipped(u_cmd, params, xp)
+
+    return u

@@ -1,0 +1,55 @@
+def evaluate_policy(self, controller) -> GridField:
+    """
+    The cost-to-go ``J^π`` of a fixed law on the planner's grid, a field read as the planner's own.
+
+    Solves the Bellman *expectation* equation, the sweep of :meth:`solve`
+    with the action fixed by the law instead of minimized:
+    ``J(x) = c(x, π(x)) + γ J(x_next)``, from the terminal cost at the
+    sweeps' terminal time until the largest change falls under ``tol``
+    (at most ``max_iterations`` sweeps). ``controller`` is a law
+    ``u = π(x)``, a solution (its controller), or a controller block that
+    reads the state on an input named ``x`` (or ``y``) and commands ``u``
+    (:func:`minilink.core.roles.subsystem_roles`). The planner's grid,
+    discount, failure cost and interpolation, its stopping rules: the
+    returned :class:`~minilink.core.fields.GridField` holds ``J^π`` in
+    ``params["values"]``, its failure cost past the grid; draw it with
+    ``plot_cost_to_go(field=...)``.
+    """
+    grid = self.grid
+    tf = self.tf
+    gamma = self.gamma
+    method = self.interpolation
+    tol = self.tol
+    max_iterations = self.max_iterations
+
+    # The fixed law u = π(x): a callable, a solution's controller, or a controller block
+    policy = controller_of(controller)
+    policy = policy if callable(policy) else policy_from_block(policy)
+
+    # Successor and running cost of every node under the policy's action
+    x_next, G = self.policy_transition(policy, tf)
+
+    # Cost-to-go at the final time
+    J = self.terminal_cost(tf)
+
+    # Sweeps until the cost-to-go stops changing, at most max_iterations of them
+    delta = np.inf
+    k = 0
+
+    while k < max_iterations and delta > tol:
+        k = k + 1
+
+        # Bellman expectation backup, the action fixed by the policy:
+        # J(x_k) = c(x_k, π(x_k)) + γ J_next(x_{k+1}), the model's stage cost and step
+        J_next = J
+        J_arrival = grid.interpolate(J_next, x_next, method)
+        J = G + gamma * J_arrival
+
+        # Largest change of the cost-to-go: the convergence measure
+        delta = float(np.max(np.abs(J - J_next)))
+
+    # J^π as a field on the grid, read as the planner's cost-to-go
+    outside = None if callable(self.out_of_bound_cost) else self.out_of_bound_cost
+    J_pi = grid.field(J, method=method, outside=outside)
+
+    return J_pi

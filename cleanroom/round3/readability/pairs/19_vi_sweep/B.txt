@@ -1,0 +1,107 @@
+def value_iteration(
+    self,
+    max_sweeps: int,
+    *,
+    stop_on_tol: bool = True,
+    keep_stages: bool = False,
+    verbose: bool = False,
+    record_history: bool = False,
+) -> dict:
+    """
+    Sweep the Bellman equation backward from the terminal cost.
+
+    Each sweep steps time back by ``dt`` and replaces the cost-to-go with
+    the best one-step backup. Stops after ``max_sweeps`` or, with
+    ``stop_on_tol``, once the largest change falls under ``tol``.
+    ``keep_stages`` keeps every sweep's tables as their
+    ``schedule``, forward in time; ``verbose`` reports the builds and the
+    sweeps, ``record_history`` keeps every sweep's ``(t, J, pi)``. Returns
+    the sweeps' outcome by the record's names, ``J``, ``pi`` (by node),
+    ``n_iterations``, ``delta``, ``history`` and ``schedule``;
+    :meth:`solve` and :meth:`solve_steps` make it a solution.
+    """
+    tf = self.tf
+    dt = self.grid.dt
+    tol = self.tol
+    method = self.method
+    backend = self.backend
+
+    # The JAX engine: every sweep compiled on device, unless each one is reported
+    # or recorded; then its jitted step, bound to its device tables, from here
+    device_step = None
+    if backend == BACKEND_JAX:
+        # A real cycle: dp_jax reads the planner's grid helpers from this module
+        from minilink.planning.dynamic_programming import dp_jax
+
+        if not (verbose or record_history):
+            return dp_jax.value_iteration(
+                self, max_sweeps, stop_on_tol, keep_stages
+            )
+        device_step, J, pi = dp_jax.device_step(self, verbose)
+
+    log = SweepLog(
+        max_sweeps, stop_on_tol, tol, verbose=verbose, record_history=record_history
+    )
+
+    # On the host: the running-cost table of this solve, once on a precomputed
+    # grid (its transitions do not depend on time), per sweep otherwise; and the
+    # cost-to-go at the final time
+    G = None
+    if backend != BACKEND_JAX:
+        if self.grid.precomputed:
+            G = self.running_cost_table(tf, verbose=verbose)
+        J = self.terminal_cost(tf, verbose=verbose)
+        pi = np.zeros(self.grid.n_nodes, dtype=int)
+    log.start(tf, J, pi)
+
+    # The tables of every stage, from the final one back (a finite horizon's)
+    J_stages = [np.asarray(J)] if keep_stages else None
+    pi_stages = [] if keep_stages else None
+
+    # Backward sweeps: at most max_sweeps of them, and with stop_on_tol
+    # only until the largest change of the cost-to-go falls under tol
+    k = 0
+    delta = np.inf
+
+    while k < max_sweeps and (not stop_on_tol or delta > tol):
+        # One step back in time (from the default tf = 0, t runs negative,
+        # which only matters when f or g depends on time)
+        k = k + 1
+        t = tf - k * dt
+
+        # Bellman backup from the cost-to-go one step ahead:
+        # J(x_k) = min_u [ c(x_k, u) + γ J_next(x_{k+1}) ], the model's stage cost and
+        # step: the textbook loop, the same step over lookup tables, or on device
+        J_next = J
+        if method == METHOD_LOOP:
+            J, pi = self.backward_step_loop(J_next, t)
+        elif backend == BACKEND_NUMPY:
+            J, pi = self.backward_step_table(J_next, t, G, verbose=verbose)
+        else:
+            J, pi = device_step(J_next)
+
+        # Largest change of the cost-to-go: the convergence measure
+        delta = float(np.max(np.abs(J - J_next)))
+
+        log.sweep(k, t, J, J_next, pi)
+        if keep_stages:
+            J_stages.append(np.asarray(J))
+            pi_stages.append(np.asarray(pi, dtype=int))
+
+    log.done(k, delta)
+
+    # The stages forward in time: J_0 … J_N and π_0 … π_{N−1}
+    schedule = None
+    if keep_stages:
+        schedule = stage_schedule(tf, dt, J_stages, pi_stages)
+
+    sweeps = {
+        "J": np.array(J),
+        "pi": np.array(pi, dtype=int),
+        "n_iterations": k,
+        "delta": delta,
+        "history": log.history,
+        "schedule": schedule,
+    }
+
+    return sweeps

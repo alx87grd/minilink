@@ -1,0 +1,7 @@
+def lqr(sys, Q, R, x_bar=None, u_bar=None):
+    """The LQR state feedback ``u = ū − K (x − x̄)`` at the operating point of ``sys``."""
+    model = command_model(sys, x_bar, u_bar)
+
+    K = lqr_gain(model.A(), model.B(), np.atleast_2d(Q), np.atleast_2d(R))
+
+    return StateFeedback(K, model.x_bar, model.u_bar)

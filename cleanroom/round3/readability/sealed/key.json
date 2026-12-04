@@ -1,0 +1,514 @@
+{
+ "01_linear_f": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "25873d605814f2684611a34f9155174ec8626ec866b071eeb00f9e72bd1d8555",
+   "proposal": "25873d605814f2684611a34f9155174ec8626ec866b071eeb00f9e72bd1d8555"
+  },
+  "today": [
+   [
+    "minilink/dynamics/abstraction/state_space.py",
+    "StateSpaceSystem.f"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/core/linear.py",
+    "StateSpaceSystem.f"
+   ]
+  ]
+ },
+ "02_linearized_f": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "ef3ef359fd7438aae26b2764ba09f2ee421ed069f79565a330bbfd9cf222a43b",
+   "proposal": "ef3ef359fd7438aae26b2764ba09f2ee421ed069f79565a330bbfd9cf222a43b"
+  },
+  "today": [
+   [
+    "minilink/dynamics/abstraction/state_space.py",
+    "LinearizedSystem.f"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/core/linear.py",
+    "LinearizedSystem.f"
+   ]
+  ]
+ },
+ "03_discrete_linear_step": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "c21d42779a53d247b2038dcead5dac465bf1949d5bbb66c70f56785cf9e21b1f",
+   "proposal": "c21d42779a53d247b2038dcead5dac465bf1949d5bbb66c70f56785cf9e21b1f"
+  },
+  "today": [
+   [
+    "minilink/dynamics/abstraction/state_space.py",
+    "DiscreteLTISystem.step"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/core/linear.py",
+    "DiscreteStateSpaceSystem.step"
+   ]
+  ]
+ },
+ "04_mechanical_f": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "5d86e738be8e1c3fd95ac97d4616f907f48dfc4da5412c08b5947b5a9c5779f7",
+   "proposal": "bb17e1830640fc44fa4017b473b6e5d006ca9771e594a21bddbe80c779358bb8"
+  },
+  "today": [
+   [
+    "minilink/dynamics/abstraction/mechanical.py",
+    "MechanicalSystem.forward_dynamics"
+   ],
+   [
+    "minilink/dynamics/abstraction/mechanical.py",
+    "MechanicalSystem.f"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/core-a/prototype/abstraction.py",
+    "MechanicalSystem.f"
+   ]
+  ]
+ },
+ "05_pid_f": {
+  "A": "proposal",
+  "B": "today",
+  "digests": {
+   "today": "63b1d3696d1783a534e2974ba3ec8beae35037b22098ed74c47a593b00451ca3",
+   "proposal": "4471ff93569a817e819c3abba94862b0127c50464df765d1afed11389386e983"
+  },
+  "today": [
+   [
+    "minilink/control/siso.py",
+    "PID.f"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/control/laws.py",
+    "PID.f"
+   ]
+  ]
+ },
+ "06_pid_ctl": {
+  "A": "proposal",
+  "B": "today",
+  "digests": {
+   "today": "9635bf8c93f3768fd0a99829cab51e68d6108b0412b4b7215eb3946e14bfd542",
+   "proposal": "40a4db5a63252d66ab3fcadaf1dd47fa2b0d8c1e1a9fe624cad42eb7e71b59f4"
+  },
+  "today": [
+   [
+    "minilink/control/siso.py",
+    "PID.ctl"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/control/laws.py",
+    "PID.ctl"
+   ]
+  ]
+ },
+ "07_pi_class": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "6be0caa7d0a77dbeec2eaa89ba603116a9af0e3e93f173244c5aad48c28b34bb",
+   "proposal": "edbf6381621695eb1beb3ad8a149909114cef2dbaf2220870f507b6da02b908b"
+  },
+  "today": [
+   [
+    "minilink/control/siso.py",
+    "PI"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/control/laws.py",
+    "PI"
+   ]
+  ]
+ },
+ "08_trajectory_feedback_ctl": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "1c175ea33557d99e5eed970bdd095ee4bca32596e98a7d3352d3bdb3576de488",
+   "proposal": "eec386b333df99e7d1324b5bae912db3d3b6f47525bc913f8855a7ca4e3d7c1c"
+  },
+  "today": [
+   [
+    "minilink/control/state.py",
+    "TrajectoryFeedback.ctl"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/control/feedback.py",
+    "TrajectoryFeedback.ctl"
+   ]
+  ]
+ },
+ "09_lqr_design": {
+  "A": "proposal",
+  "B": "today",
+  "digests": {
+   "today": "c86c399c3848a1680655f070abaf326a6889f13de5bf080521c573cd28c015f2",
+   "proposal": "6dce64df2e02cc3473f7a1852bcc63a17dfda104b41936e7c958fa24d536ee43"
+  },
+  "today": [
+   [
+    "minilink/control/design.py",
+    "lqr"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/control/prototype/design.py",
+    "lqr"
+   ]
+  ]
+ },
+ "10_lqr_trajectory": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "0ea61824e41debad66207b2250c3a6b4d907bcba36694ab0931a08f872140869",
+   "proposal": "e2307199ca60182a8140f3452cbe4ebca668a76160e887db32cb9cfacac1470c"
+  },
+  "today": [
+   [
+    "minilink/control/design.py",
+    "lqr_trajectory"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/control/feedback.py",
+    "lqr_trajectory"
+   ]
+  ]
+ },
+ "11_lqr_planner_solve": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "cc8020ebc065c938b9a77e8bf6419d2937e683cb34bf93ce5e2f7e3c8ad63dbd",
+   "proposal": "f3e2106b4408d3fec9812bdbc590ce537a58e65558438c7bf4b77b0ab0972bca"
+  },
+  "today": [
+   [
+    "minilink/planning/dynamic_programming/lqr.py",
+    "LQRPlanner.solve"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/lqr_planner.py",
+    "LQRPlanner.solve"
+   ]
+  ]
+ },
+ "12_linearize": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "789036f1269b628d3dc5be167fec16a739f804de005aec8c3dfe15d21ea9c4e2",
+   "proposal": "85065b9f7eb0ac8c519dc8eb2137d9d7b944db96ab51591467bb4fc33d8cec8d"
+  },
+  "today": [
+   [
+    "minilink/analysis/linearization.py",
+    "linearize"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/control/prototype/linearization.py",
+    "linearize"
+   ]
+  ]
+ },
+ "13_rk4_step": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "0894ef4d09fb4f9f1c03b60cd1e89dc2737eb0bf922dd64070ca288bb67ed825",
+   "proposal": "40005fb1776a1be270393b16f1bc3225095da69d6a742c922b00c3aad4533f4a"
+  },
+  "today": [
+   [
+    "minilink/core/compile/evaluators/stepping.py",
+    "rk4"
+   ],
+   [
+    "minilink/core/compile/evaluators/stepping.py",
+    "step_body"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/core/sampled.py",
+    "flow_step"
+   ]
+  ]
+ },
+ "14_simulator_solve": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "132f2dce3097f7ce7a271a08be8b79d71e11c953ff87450f6e9ff651989b1950",
+   "proposal": "1c3f90ceef7ffa2d1edbfb7e4dd34d3f1ca06b672bdd07bf11f160b7af49a726"
+  },
+  "today": [
+   [
+    "minilink/simulation/simulator.py",
+    "Simulator.solve"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/simulation/simulator.py",
+    "Simulator.solve"
+   ]
+  ]
+ },
+ "15_compiled_rollout": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "1dcf44967a919d8d5414b7f7c77db6ac42fc1927bee47cf5a93ccecce39b1ede",
+   "proposal": "259a6e1b4f183930eadea475320dee37b719295b4c0851c81fbfe3ca6b5f7909"
+  },
+  "today": [
+   [
+    "minilink/core/compile/evaluators/base.py",
+    "ContinuousEvaluator.rollout"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/core/compile.py",
+    "Compiled.rollout"
+   ],
+   [
+    "cleanroom/integrated/integrated/core/compile.py",
+    "Compiled.run"
+   ]
+  ]
+ },
+ "16_collocation_defect": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "9c0e98aed6a44008f353921de1a980401091a8a445f634892d55873dfcdbd3a9",
+   "proposal": "af6c3a5be1bece975ba5dea5e633afd98c7ec91d6a751f80ce343f97fc47382b"
+  },
+  "today": [
+   [
+    "minilink/planning/trajectory_optimization/direct_collocation.py",
+    "DirectCollocationTranscription.dynamics_residual"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/trajopt.py",
+    "TrajectoryFace.equalities"
+   ]
+  ]
+ },
+ "17_trajopt_objective": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "0580bd112ef0fd8aaad4077988de2bed4ce6584c0661ee88632ec7b57ca177b4",
+   "proposal": "870d4c8461128cd4515156c222ff40ff3997406bb0f418601abfd694ccc6b61d"
+  },
+  "today": [
+   [
+    "minilink/planning/trajectory_optimization/direct_collocation.py",
+    "DirectCollocationTranscription.objective"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/trajopt.py",
+    "TrajectoryFace.objective"
+   ]
+  ]
+ },
+ "18_vi_backup": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "3136548d3876044aec5de6e7f73893111bdb0978e8c4025e191e5011922280c3",
+   "proposal": "36fbf4febc299713143fe723ea272b39ad49e1f87333856616cb3292ef5f27c3"
+  },
+  "today": [
+   [
+    "minilink/planning/dynamic_programming/dp.py",
+    "DynamicProgrammingPlanner.backward_step_table"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/value_iteration.py",
+    "DynamicProgrammingPlanner.backup_of"
+   ]
+  ]
+ },
+ "19_vi_sweep": {
+  "A": "proposal",
+  "B": "today",
+  "digests": {
+   "today": "6b03a9baacc62c01abd5210ac09c09de1775d3b2d2b8c18a3b2fd75457339425",
+   "proposal": "38f50c7efed9583ade2229300344a34431122d94737175026e5b6b3cfdc1f498"
+  },
+  "today": [
+   [
+    "minilink/planning/dynamic_programming/dp.py",
+    "DynamicProgrammingPlanner.value_iteration"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/value_iteration.py",
+    "DynamicProgrammingPlanner.sweep"
+   ]
+  ]
+ },
+ "20_policy_evaluation": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "8237f88cbcda7fad4af83f0de5555bd1613059646cd10c8f06100989a5cb4799",
+   "proposal": "bfb051bca3fc8671ff5102037dd631f55e65141ff796637ae6a4d67b5c25996a"
+  },
+  "today": [
+   [
+    "minilink/planning/dynamic_programming/dp.py",
+    "DynamicProgrammingPlanner.evaluate_policy"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/value_iteration.py",
+    "DynamicProgrammingPlanner.evaluate_policy"
+   ]
+  ]
+ },
+ "21_mppi_update": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "cff5f4e949fa3d8dddd8c7715c9dc9a295549415cf9efb132cd80891090e8085",
+   "proposal": "f8a228c525f046c64548b723f53e8007822844d2058d45b981770017878004e7"
+  },
+  "today": [
+   [
+    "minilink/planning/trajectory_optimization/path_integral.py",
+    "CompiledMPPIPlanner.passes"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/path_integral.py",
+    "MPPIFace.passes_of"
+   ]
+  ]
+ },
+ "22_rrt_loop": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "3548208fd74a89946f6f7c5fbc7ac314c35286edab406b1fb2a17b7798d9777e",
+   "proposal": "fbf2dbfa7dbb848a09aca996bc09bcef116df1f2a13d688f54c75fb02f677baa"
+  },
+  "today": [
+   [
+    "minilink/planning/search/rrt.py",
+    "RRTPlanner.solve"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/planning/rrt.py",
+    "RRTPlanner.solve"
+   ]
+  ]
+ },
+ "23_judge_run": {
+  "A": "proposal",
+  "B": "today",
+  "digests": {
+   "today": "f7748064890b6f7d2c6375c1be9312ae92f1a483d3be76252c1f2f183ccb5af0",
+   "proposal": "2ef23d44ad864498488a2e82bd770fd829a9ce6cd7d8055b0c992fb353dec64f"
+  },
+  "today": [
+   [
+    "minilink/planning/evaluator.py",
+    "ProblemEvaluator.run"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/judge.py",
+    "ProblemEvaluator.run"
+   ]
+  ]
+ },
+ "24_bode_figure": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "502873d2a9be68f4fbc7ada803e44b17e2b6194337759fed1a09a38114bd3769",
+   "proposal": "8b44cf47b36754100880523f54b67622e9136bb9fb9e0086eba7cb94bfd04aaa"
+  },
+  "today": [
+   [
+    "minilink/analysis/frequency.py",
+    "bode_figure"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/graphics/linear.py",
+    "draw_bode"
+   ]
+  ]
+ },
+ "25_plot_bode_verb": {
+  "A": "today",
+  "B": "proposal",
+  "digests": {
+   "today": "4302e8021066a159510a08c7d175a553fd3638ade2fa5dc5b2f455932c1ee039",
+   "proposal": "4e557f3fe907109aa11b9760d4c387cf6897ecb6cda9ba2651342e6dce7ec864"
+  },
+  "today": [
+   [
+    "minilink/analysis/frequency.py",
+    "plot_bode"
+   ]
+  ],
+  "proposal": [
+   [
+    "cleanroom/integrated/integrated/graphics/verbs.py",
+    "plot_bode"
+   ]
+  ]
+ }
+}
