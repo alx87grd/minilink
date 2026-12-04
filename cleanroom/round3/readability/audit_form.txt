@@ -1,0 +1,17 @@
+area	side	files	code_lines	long/100	packed/100	return_eq/100	lazy_bare/100	underscore/100	lambda/100	no_doc/100	comments/100
+core	today	20	3998	5.2	0.1	1.1	0.0	0.5	0.7	0.6	9.3
+core	proposal	8	1413	15.9	1.2	2.5	1.7	0.1	1.2	2.5	7.9
+simulation	today	13	1664	2.4	0.1	0.8	0.3	0.5	0.4	0.7	12.0
+simulation	proposal	3	347	16.7	1.2	1.7	0.6	0.0	0.3	0.0	8.4
+judge	today	1	840	8.2	0.4	1.0	0.5	0.0	0.7	0.0	9.4
+judge	proposal	1	283	21.6	1.8	2.5	2.8	0.0	1.1	2.5	7.1
+planners	today	13	3321	4.8	0.0	0.7	0.0	0.0	0.1	0.4	12.8
+planners	proposal	5	993	9.7	1.4	0.6	1.0	0.0	0.2	1.0	6.2
+trajopt	today	19	3379	4.6	0.1	0.7	0.0	0.1	0.5	0.3	11.0
+trajopt	proposal	3	485	20.4	0.8	3.9	1.9	0.0	1.2	1.4	6.4
+control	today	3	671	3.3	0.0	0.4	0.0	0.0	0.0	1.0	12.1
+control	proposal	3	208	20.7	0.0	1.9	0.5	0.0	0.0	3.4	11.5
+graphics	today	46	7306	2.1	0.6	0.7	0.2	0.8	0.0	0.3	9.3
+graphics	proposal	16	1082	15.2	1.3	2.1	1.8	0.1	0.2	0.4	6.1
+ALL	today	-	21179	3.8	0.3	0.8	0.1	0.4	0.3	0.4	10.4
+ALL	proposal	-	4811	15.5	1.2	2.1	1.5	0.0	0.6	1.5	7.2

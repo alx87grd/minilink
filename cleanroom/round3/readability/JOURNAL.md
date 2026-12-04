@@ -8,8 +8,19 @@
   (SHA-256 of each side's text, lower digest shown as A), stated in its docstring before any body was read.
 - pairs/NN_name/A.py, B.py written; the key in sealed/key.json, not opened.
 
+- scores.json committed (dc3a8d67e) before the key was opened; reveal.py joined them: reveal.tsv.
+  Proposal wins 9, today 11, ties 5 (25 pairs); integrated-only pairs (22): proposal 7, today 10, ties 5.
+- audit_form.py (non-blind, mechanical RULES §5 counts per 100 code lines): audit_form.txt, and
+  audit_form_formatted.txt on a copy formatted at 88 columns.
+- Line width: the integrated package is 5,035 code lines as written, 6,944 after ruff format at 88
+  (today's library is formatted at 88). Round-1 prototypes: prototype_lines_formatted.txt.
+- restyled/: the VI backup restyled to the six blocks, design unchanged; J and pi bit-identical
+  (check_restyled.out); 21 -> 37 code lines.
+- Round reports' readability verdicts read after the reveal (planners R 5, control "each law reads
+  as its equation", graphics R 4, simulation "much better", core-B "reads as block-diagram algebra").
+
 ## Next
-- Scores committed in scores.json (before the key was opened). Next: reveal.py joins the key and the scores; then read the round reports on readability and write the report.
+- Return the report (done when status is returned).
 
 ## Decisions taken during the run
 - The integrated prototype has no catalog plant and no mechanical page (both borrowed from today).

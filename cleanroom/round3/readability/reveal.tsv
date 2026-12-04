@@ -1,0 +1,29 @@
+pair	today_is	today_sum	proposal_sum	winner	strength	proposal_source
+01_linear_f	A	20	20	tie		cleanroom/integrated/integrated/core/linear.py:StateSpaceSystem.f
+02_linearized_f	A	20	20	tie		cleanroom/integrated/integrated/core/linear.py:LinearizedSystem.f
+03_discrete_linear_step	A	20	20	tie		cleanroom/integrated/integrated/core/linear.py:DiscreteStateSpaceSystem.step
+04_mechanical_f	A	17	18	proposal	slight	cleanroom/core-a/prototype/abstraction.py:MechanicalSystem.f
+05_pid_f	B	9	16	proposal	strong	cleanroom/integrated/integrated/control/laws.py:PID.f
+06_pid_ctl	B	10	18	proposal	strong	cleanroom/integrated/integrated/control/laws.py:PID.ctl
+07_pi_class	A	10	15	proposal	moderate	cleanroom/integrated/integrated/control/laws.py:PI
+08_trajectory_feedback_ctl	A	16	14	today	slight	cleanroom/integrated/integrated/control/feedback.py:TrajectoryFeedback.ctl
+09_lqr_design	B	15	14	today	slight	cleanroom/control/prototype/design.py:lqr
+10_lqr_trajectory	A	16	14	today	moderate	cleanroom/integrated/integrated/control/feedback.py:lqr_trajectory
+11_lqr_planner_solve	A	14	13	today	slight	cleanroom/integrated/integrated/planning/lqr_planner.py:LQRPlanner.solve
+12_linearize	A	9	17	proposal	moderate	cleanroom/control/prototype/linearization.py:linearize
+13_rk4_step	A	14	13	today	slight	cleanroom/integrated/integrated/core/sampled.py:flow_step
+14_simulator_solve	A	8	17	proposal	strong	cleanroom/integrated/integrated/simulation/simulator.py:Simulator.solve
+15_compiled_rollout	A	13	8	today	moderate	cleanroom/integrated/integrated/core/compile.py:Compiled.rollout + cleanroom/integrated/integrated/core/compile.py:Compiled.run
+16_collocation_defect	A	14	8	today	moderate	cleanroom/integrated/integrated/planning/trajopt.py:TrajectoryFace.equalities
+17_trajopt_objective	A	12	16	proposal	moderate	cleanroom/integrated/integrated/planning/trajopt.py:TrajectoryFace.objective
+18_vi_backup	A	19	8	today	strong	cleanroom/integrated/integrated/planning/value_iteration.py:DynamicProgrammingPlanner.backup_of
+19_vi_sweep	B	15	14	tie		cleanroom/integrated/integrated/planning/value_iteration.py:DynamicProgrammingPlanner.sweep
+20_policy_evaluation	A	15	14	tie		cleanroom/integrated/integrated/planning/value_iteration.py:DynamicProgrammingPlanner.evaluate_policy
+21_mppi_update	A	16	15	today	slight	cleanroom/integrated/integrated/planning/path_integral.py:MPPIFace.passes_of
+22_rrt_loop	A	11	16	proposal	moderate	cleanroom/integrated/integrated/planning/rrt.py:RRTPlanner.solve
+23_judge_run	B	13	10	today	slight	cleanroom/integrated/integrated/judge.py:ProblemEvaluator.run
+24_bode_figure	A	9	16	proposal	moderate	cleanroom/integrated/integrated/graphics/linear.py:draw_bode
+25_plot_bode_verb	A	15	10	today	moderate	cleanroom/integrated/integrated/graphics/verbs.py:plot_bode
+
+totals by criterion {'today': {'R5': 93, 'TB': 85, 'DP': 95, 'SIM': 77}, 'proposal': {'R5': 78, 'TB': 99, 'DP': 86, 'SIM': 101}}
+wins {'today': 11, 'proposal': 9, 'tie': 5}

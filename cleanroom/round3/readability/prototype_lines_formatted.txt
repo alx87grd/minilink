@@ -1,0 +1,15 @@
+set                                              files  physical    code   strip
+core-a_as_written                                    9      1441     969     969
+core-a_88                                            9      1619    1147    1147
+core-b_as_written                                   10      1571    1039    1039
+core-b_88                                           10      1692    1162    1162
+simulation_as_written                                3       677     416     416
+simulation_88                                        3       687     426     426
+trajopt_as_written                                   5      1122     771     771
+trajopt_88                                           5      1367    1016    1016
+planners_as_written                                  5      1393     986     986
+planners_88                                          5      1393     986     986
+control_as_written                                   6      1227     796     796
+control_88                                           6      1227     796     796
+graphics_as_written                                 17      1449     978     978
+graphics_88                                         17      1937    1466    1466
