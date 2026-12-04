@@ -128,12 +128,25 @@ def tick_run(sys, n_steps, u=None, *, x0=None, k0=0, backend="numpy"):
     """A tick law over ``n_steps`` ticks: ``x_{k+1} = step(x_k, u_k, k)``; ``t = k``, or ``k Δ`` seconds on a clock."""
     ev = sys.compile(backend=backend)
     x0 = np.asarray(sys.x0 if x0 is None else x0, float)
-    xs, _, _ = ev.rollout(x0, u, n_steps=n_steps)
+    u_steps = steps_of_input(ev, u, n_steps)
+    xs, _, _ = ev.rollout(x0, u_steps, n_steps=n_steps)
     k = k0 + np.arange(n_steps + 1, dtype=float)
     period = getattr(sys, "sample_period", None)
     t = k if period is None else k * period
-    u_samples = np.repeat(np.asarray(ev.u_nominal if u is None else u, float).reshape(-1, 1), t.size, axis=1)
+    u_samples = np.concatenate([u_steps, u_steps[-1:]]).T
     return Trajectory(t=t, x=np.asarray(xs).T, u=u_samples)
+
+
+def steps_of_input(ev, u, n_steps):
+    """``(N, m)``, the input of each step: the nominal input, a constant ``(m,)``, a sequence ``(m, N)`` in the layout of ``traj.u``, or ``u(k)``."""
+    if callable(u):
+        return np.stack([np.asarray(u(k), float).reshape(ev.m) for k in range(n_steps)])
+    u = np.asarray(ev.u_nominal if u is None else u, float)
+    if u.ndim <= 1:
+        return np.broadcast_to(u.reshape(1, ev.m), (n_steps, ev.m))
+    if u.shape != (ev.m, n_steps):
+        raise ValueError(f"u: a sequence is ({ev.m}, {n_steps}), a column per step; got {u.shape}")
+    return u.T
 
 
 ###############################################################################

@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="7" failures="5" skipped="0" tests="146" time="1223.778" timestamp="2026-12-04T06:57:49.891076+00:00" hostname="vm"><testcase classname="tests.test_aquarius" name="test_lift_follows_the_thin_airfoil_law_up_to_stall" time="0.006" /><testcase classname="tests.test_aquarius" name="test_differential_wings_roll_to_starboard" time="0.001" /><testcase classname="tests.test_aquarius" name="test_tail_restores_pitch_and_fin_restores_yaw" time="0.001" /><testcase classname="tests.test_attach" name="test_ports_per_group" time="0.001" /><testcase classname="tests.test_attach" name="test_two_chains_coupled_by_a_cable_close_without_a_loop_on_both_backends" time="0.706" /><testcase classname="tests.test_boat" name="test_surge_speed_is_sqrt_thrust_over_drag" time="0.382" /><testcase classname="tests.test_boat" name="test_tow_points_follow_the_hull" time="0.001" /><testcase classname="tests.test_boat" name="test_asymmetric_tow_force_yaws_the_boat" time="0.001" /><testcase classname="tests.test_body" name="test_restoring_moment_is_B_rB_sin_phi" time="0.001" /><testcase classname="tests.test_body" name="test_attachment_outputs_equal_p_plus_R_r" time="0.001" /><testcase classname="tests.test_body" name="test_attachment_force_produces_the_matching_torque" time="0.001" /><testcase classname="tests.test_body" name="test_coriolis_conserves_kinetic_energy" time="0.001" /><testcase classname="tests.test_cable" name="test_stretched_cable_pulls_the_ends_together" time="0.001" /><testcase classname="tests.test_cable" name="test_slack_cable_carries_nothing" time="0.001" /><testcase classname="tests.test_cable" name="test_damping_adds_to_the_tension" time="0.000" /><testcase classname="tests.test_cable" name="test_point_attachments_pull_in_every_direction_and_stay_finite_when_coincident" time="0.000" /><testcase classname="tests.test_control" name="test_pd_law_on_the_altitude_error_pitches_both_wings_alike" time="0.000" /><testcase classname="tests.test_control" name="test_saturates_at_the_wing_stop" time="0.001" /><testcase classname="tests.test_elements" name="test_a_bar_is_a_bundle_of_one_twine" time="0.001" /><testcase classname="tests.test_elements" name="test_triangle_counts_its_twines_from_the_twine_coordinates" time="0.000" /><testcase classname="tests.test_elements" name="test_stretched_panel_carries_the_tension_of_all_its_twines" time="0.003" /><testcase classname="tests.test_elements" name="test_tangent_stiffness_is_minus_the_derivative_of_the_twine_forces" time="0.005" /><testcase classname="tests.test_elements" name="test_bundle_drag_is_the_cylinder_law_normal_and_tangential" time="0.001" /><testcase classname="tests.test_elements" name="test_a_node_at_the_surface_feels_the_drag_and_buoyancy_of_its_immersed_share" time="0.001" /><testcase classname="tests.test_elements" name="test_drag_slope_is_the_derivative_of_the_drag" time="0.001" /><testcase classname="tests.test_elements" name="test_knot_contact_opens_a_closed_mesh" time="0.001" /><testcase classname="tests.test_elements" name="test_a_straight_cable_does_not_bend_and_a_bent_one_pulls_back_straight" time="0.001" /><testcase classname="tests.test_elements" name="test_a_mirrored_hinge_is_half_the_hinge_with_its_mirror_image" time="0.001" /><testcase classname="tests.test_elements" name="test_a_float_box_lifts_its_immersed_volume_and_a_foil_lifts_to_the_left_of_the_flow" time="0.001" /><testcase classname="tests.test_femnet" name="test_the_pelagic_trawl_reads_as_femnet_meshed_it" time="0.005" /><testcase classname="tests.test_femnet" name="test_the_bottom_trawl_reads_with_its_seabed_doors_and_floats" time="0.006" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[1pelagic_trawl/u1]" time="0.008" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[1pelagic_trawl/s3]" time="0.021" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[3bottom_trawl/b1]" time="0.017" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[5catch/c2]" time="0.051" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[0simple/nr_20_0_0_3_2]" time="0.010" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[8long_line/m1]" time="0.015" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[9gill_net/h1]" time="0.030" /><testcase classname="tests.test_femnet" name="test_femnet_equilibrium_is_an_equilibrium_of_these_elements[7fad/g3]" time="0.005" /><testcase classname="tests.test_femnet" name="test_newton_reaches_femnet_from_the_design" time="8.129" /><testcase classname="tests.test_femnet" name="test_relaxation_then_newton_reaches_femnet_from_the_design" time="14.220" /><testcase classname="tests.test_femnet" name="test_every_newton_solve_lands_where_superlu_does[equilibrium-banded]" time="1.744" /><testcase classname="tests.test_femnet" name="test_every_newton_solve_lands_where_superlu_does[compiled_equilibrium-dense]" time="2.009" /><testcase classname="tests.test_femnet" name="test_every_newton_solve_lands_where_superlu_does[compiled_equilibrium-banded]" time="1.742" /><testcase classname="tests.test_femnet" name="test_relaxation_alone_reaches_femnet_on_the_long_line" time="2.472" /><testcase classname="tests.test_femnet" name="test_trust_region_reaches_femnet_from_the_design[equilibrium-superlu]" time="4.493" /><testcase classname="tests.test_femnet" name="test_trust_region_reaches_femnet_from_the_design[compiled_equilibrium-banded]" time="9.412" /><testcase classname="tests.test_femnet" name="test_auto_equilibrium_reaches_femnet_from_the_design" time="9.370" /><testcase classname="tests.test_femnet" name="test_auto_falls_back_to_femnet_from_x0_on_stall" time="11.569" /><testcase classname="tests.test_femnet" name="test_find_equilibrium_is_the_static_solve_as_a_state" time="10.490" /><testcase classname="tests.test_femnet" name="test_find_equilibrium_refuses_what_it_cannot_do" time="9.342" /><testcase classname="tests.test_femnet" name="test_unknown_equilibrium_method_raises" time="0.002" /><testcase classname="tests.test_femnet" name="test_dynamic_equilibrium_matches_newton_on_soft_panel" time="23.144" /><testcase classname="tests.test_femnet" name="test_the_equilibrium_follows_a_change_of_loads_on_the_same_net" time="10.454" /><testcase classname="tests.test_femnet_dynamic" name="test_demo_runs_headless_and_writes_its_outputs" time="10.100" /><testcase classname="tests.test_femnet_dynamic" name="test_the_trawl_leaves_the_slower_tow_toward_its_equilibrium" time="0.000" /><testcase classname="tests.test_femnet_static" name="test_demo_runs_headless_and_writes_its_frame" time="9.605" /><testcase classname="tests.test_femnet_static" name="test_the_demo_lands_on_femnets_trawl" time="0.001" /><testcase classname="tests.test_femnet_static" name="test_the_drawing_holds_both_halves_and_one_twine_in_two_metres" time="0.015" /><testcase classname="tests.test_femnet_tow" name="test_demo_runs_headless_and_writes_its_outputs" time="30.301" /><testcase classname="tests.test_femnet_tow" name="test_the_rig_starts_on_its_steady_tow" time="0.001"><failure message="AssertionError: assert np.float64(0.07256408987138885) &lt; 0.001&#10; +  where np.float64(0.07256408987138885) = &lt;built-in method max of numpy.ndarray object at 0x7f3de0741fb0&gt;()&#10; +    where &lt;built-in method max of numpy.ndarray object at 0x7f3de0741fb0&gt; = array([0.00000000e+00, 7.47833795e-10, 1.28114333e-07, 5.75209413e-06,\n       3.82139890e-05, 1.01739017e-04, 6.54618114e-03, 6.10743367e-03,\n       1.69538910e-02, 7.25640899e-02, 4.84090443e-02]).max&#10; +      where array([0.00000000e+00, 7.47833795e-10, 1.28114333e-07, 5.75209413e-06,\n       3.82139890e-05, 1.01739017e-04, 6.54618114e-03, 6.10743367e-03,\n       1.69538910e-02, 7.25640899e-02, 4.84090443e-02]) = &lt;ufunc 'absolute'&gt;((array([2.058     , 2.058     , 2.05800013, 2.05800575, 2.05796179,\n       2.05810174, 2.05145382, 2.06410743, 2.04104611, 1.98543591,\n       2.00959096]) - np.float64(2.058)))&#10; +        where &lt;ufunc 'absolute'&gt; = np.abs">demo = {'__name__': '__main__', '__doc__': "A real trawl towed by a boat that loses its thrust and finds it again: the boat, ...EMNET's pelagic trawl at its real stiffness, on the explicit dynamic net.", '__package__': '', '__loader__': None, ...}
+
+    def test_the_rig_starts_on_its_steady_tow(demo):
+        """Boat, cable and trawl start where the static solve puts them: under the thrust that balances the warp and the hull, the boat keeps its speed, the door its depth and the cable its pull."""
+        speed = demo["boat"][3]
+        depth = demo["door"][2]
+        pull = demo["pull"]
+        U = np.linalg.norm(demo["case"].current)
+    
+&gt;       assert np.abs(speed - U).max() &lt; 1e-3
+E       AssertionError: assert np.float64(0.07256408987138885) &lt; 0.001
+E        +  where np.float64(0.07256408987138885) = &lt;built-in method max of numpy.ndarray object at 0x7f3de0741fb0&gt;()
+E        +    where &lt;built-in method max of numpy.ndarray object at 0x7f3de0741fb0&gt; = array([0.00000000e+00, 7.47833795e-10, 1.28114333e-07, 5.75209413e-06,\n       3.82139890e-05, 1.01739017e-04, 6.54618114e-03, 6.10743367e-03,\n       1.69538910e-02, 7.25640899e-02, 4.84090443e-02]).max
+E        +      where array([0.00000000e+00, 7.47833795e-10, 1.28114333e-07, 5.75209413e-06,\n       3.82139890e-05, 1.01739017e-04, 6.54618114e-03, 6.10743367e-03,\n       1.69538910e-02, 7.25640899e-02, 4.84090443e-02]) = &lt;ufunc 'absolute'&gt;((array([2.058     , 2.058     , 2.05800013, 2.05800575, 2.05796179,\n       2.05810174, 2.05145382, 2.06410743, 2.04104611, 1.98543591,\n       2.00959096]) - np.float64(2.058)))
+E        +        where &lt;ufunc 'absolute'&gt; = np.abs
+
+tests/test_femnet_tow.py:29: AssertionError</failure></testcase><testcase classname="tests.test_flying" name="test_door_spreads_outward_and_drags_backward" time="0.002" /><testcase classname="tests.test_flying" name="test_rig_compiles_on_both_backends_without_a_loop[overdamped]" time="6.997" /><testcase classname="tests.test_flying" name="test_rig_holds_together_under_tow[overdamped]" time="18.366" /><testcase classname="tests.test_flying" name="test_rig_compiles_on_both_backends_without_a_loop[static]" time="8.329" /><testcase classname="tests.test_flying" name="test_rig_holds_together_under_tow[static]" time="17.277" /><testcase classname="tests.test_flying" name="test_altitude_error_is_differentiable_in_the_gain" time="0.112"><failure message="TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 1 keyword-only argument) were given&#10;--------------------&#10;For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.">overdamped_rig = &lt;Flying trawl (DiagramSystem), n=273&gt;
+
+    def test_altitude_error_is_differentiable_in_the_gain(overdamped_rig):
+        """The rollout traces in its params: the sensitivity of the altitude error to the controller gain is a finite number."""
+        jax, jnp = require_jax(), require_jax_numpy()
+        rig = overdamped_rig
+        evaluator = rig.evaluators["jax"]
+        x0 = jnp.asarray(rig.x0)
+        start = rig.state_index["aquarius_port"][0]
+        target = float(rig.inputs["altitude_target"].nominal_value[0])
+        depth = rig.subsystems["sonar_port"].params["terrain"]["depth"]
+    
+        def mean_altitude_error(k_p):
+            params = dict(rig.params)
+            params["controller_port"] = {**rig.params["controller_port"], "k_p": k_p}
+            x = evaluator.rollout(x0, None, 0.0, 3e-3, params, n_steps=5)
+            altitude = x[:, start + 2] + depth
+            return jnp.mean((altitude - target) ** 2)
+    
+&gt;       error, sensitivity = jax.jvp(mean_altitude_error, (0.12,), (1.0,))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_flying.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+k_p = JVPTracer(primal=0.12, tangent=1.0)
+
+    def mean_altitude_error(k_p):
+        params = dict(rig.params)
+        params["controller_port"] = {**rig.params["controller_port"], "k_p": k_p}
+&gt;       x = evaluator.rollout(x0, None, 0.0, 3e-3, params, n_steps=5)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 1 keyword-only argument) were given
+E       --------------------
+E       For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+
+tests/test_flying.py:93: TypeError</failure></testcase><testcase classname="tests.test_getting_started" name="test_every_cell_runs" time="143.832" /><testcase classname="tests.test_getting_started" name="test_the_solvers_reach_the_equilibrium_femnet_computes" time="0.001" /><testcase classname="tests.test_getting_started" name="test_the_trawl_rises_and_pulls_harder_as_it_is_towed_faster" time="0.001" /><testcase classname="tests.test_getting_started" name="test_the_design_gradient_has_a_slope_for_every_bar" time="0.001" /><testcase classname="tests.test_getting_started" name="test_the_two_nets_in_time_leave_the_same_start_together" time="0.001" /><testcase classname="tests.test_getting_started" name="test_the_door_loop_lifts_the_door" time="0.001"><failure message="assert np.float64(-108.18676826714672) &gt; np.float64(-108.18676826714672)">notebook = {'__name__': '__main__', '__builtins__': {'__name__': 'builtins', '__doc__': "Built-in functions, types, exceptions, a... '_frozen_importlib.BuiltinImporter'&gt;, ...}, 'sys': &lt;module 'sys' (built-in)&gt;, 'time': &lt;module 'time' (built-in)&gt;, ...}
+
+    def test_the_door_loop_lifts_the_door(notebook):
+        """The controller closed on the net on its clock pushes the door up, and the state stays finite."""
+        door, x = notebook["door"], notebook["closed_loop"].traj.x
+    
+        assert np.all(np.isfinite(x))
+&gt;       assert x[3 * door + 2, -1] &gt; x[3 * door + 2, 0]
+E       assert np.float64(-108.18676826714672) &gt; np.float64(-108.18676826714672)
+
+/tmp/claude-0/-home-user/dfb4c979-17e1-5b10-81db-997529f6e1ca/scratchpad/r3sweep/jaxnet/tests/test_getting_started.py:113: AssertionError</failure></testcase><testcase classname="tests.test_minirig" name="test_demo_runs_headless_and_writes_its_outputs" time="8.539" /><testcase classname="tests.test_minirig_analysis" name="test_every_cell_runs_and_the_models_are_built" time="9.925"><error message="failed on setup with &quot;KeyError: 'rig:y'&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, with a 0.5 s trim and a 0.5 s step."""
+        compute_trajectory = DiagramSystem.compute_trajectory
+    
+        def short_trajectory(self, tf=None, *args, **kwargs):
+            return compute_trajectory(self, 0.5, *args, **kwargs)
+    
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("minirig_analysis"))
+            patch.setattr(DiagramSystem, "compute_trajectory", short_trajectory)
+            patch.setattr(DiagramSystem, "animate", lambda self, *args, **kwargs: None)
+            for cell in cells:
+                if cell["cell_type"] == "code":
+&gt;                   exec("".join(cell["source"]), namespace)
+
+tests/test_minirig_analysis.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   KeyError: 'rig:y'
+
+&lt;string&gt;:5: KeyError</error></testcase><testcase classname="tests.test_minirig_analysis" name="test_linear_models_are_exact_and_consistent" time="0.000"><error message="failed on setup with &quot;KeyError: 'rig:y'&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, with a 0.5 s trim and a 0.5 s step."""
+        compute_trajectory = DiagramSystem.compute_trajectory
+    
+        def short_trajectory(self, tf=None, *args, **kwargs):
+            return compute_trajectory(self, 0.5, *args, **kwargs)
+    
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("minirig_analysis"))
+            patch.setattr(DiagramSystem, "compute_trajectory", short_trajectory)
+            patch.setattr(DiagramSystem, "animate", lambda self, *args, **kwargs: None)
+            for cell in cells:
+                if cell["cell_type"] == "code":
+&gt;                   exec("".join(cell["source"]), namespace)
+
+tests/test_minirig_analysis.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   KeyError: 'rig:y'
+
+&lt;string&gt;:5: KeyError</error></testcase><testcase classname="tests.test_minirig_design" name="test_the_gradient_through_the_closed_loop_is_the_finite_difference" time="4.440"><error message="failed on setup with &quot;TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given&#10;--------------------&#10;For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, on its short knobs."""
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        source = "\n\n".join(
+            "".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"
+        )
+        for knob, short in SHORT.items():
+            assert knob in source, knob
+            source = source.replace(knob, short)
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("minirig_design"))
+&gt;           exec(source, namespace)
+
+tests/test_minirig_design.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;string&gt;:114: in &lt;module&gt;
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+gains = GradTracer(primal=[0.15 0.4 ], typeof(tangent)=f64[2])
+
+&gt;   ???
+E   TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given
+E   --------------------
+E   For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+
+&lt;string&gt;:102: TypeError</error></testcase><testcase classname="tests.test_minirig_design" name="test_the_optimizer_lowers_the_measure" time="0.000"><error message="failed on setup with &quot;TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given&#10;--------------------&#10;For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, on its short knobs."""
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        source = "\n\n".join(
+            "".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"
+        )
+        for knob, short in SHORT.items():
+            assert knob in source, knob
+            source = source.replace(knob, short)
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("minirig_design"))
+&gt;           exec(source, namespace)
+
+tests/test_minirig_design.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;string&gt;:114: in &lt;module&gt;
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+gains = GradTracer(primal=[0.15 0.4 ], typeof(tangent)=f64[2])
+
+&gt;   ???
+E   TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given
+E   --------------------
+E   For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+
+&lt;string&gt;:102: TypeError</error></testcase><testcase classname="tests.test_minirig_design" name="test_the_family_runs_as_one_batch_and_its_members_differ" time="0.000"><error message="failed on setup with &quot;TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given&#10;--------------------&#10;For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, on its short knobs."""
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        source = "\n\n".join(
+            "".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"
+        )
+        for knob, short in SHORT.items():
+            assert knob in source, knob
+            source = source.replace(knob, short)
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("minirig_design"))
+&gt;           exec(source, namespace)
+
+tests/test_minirig_design.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+&lt;string&gt;:114: in &lt;module&gt;
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+gains = GradTracer(primal=[0.15 0.4 ], typeof(tangent)=f64[2])
+
+&gt;   ???
+E   TypeError: Compiled.rollout() takes from 1 to 3 positional arguments but 6 positional arguments (and 2 keyword-only arguments) were given
+E   --------------------
+E   For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+
+&lt;string&gt;:102: TypeError</error></testcase><testcase classname="tests.test_net" name="test_stretched_bar_tension_is_EA_times_strain" time="0.001" /><testcase classname="tests.test_net" name="test_bar_normal_to_a_current_feels_the_cylinder_drag" time="0.003" /><testcase classname="tests.test_net" name="test_hanging_chain_matches_the_catenary" time="1.714" /><testcase classname="tests.test_net" name="test_sinking_bar_reaches_terminal_velocity" time="2.460" /><testcase classname="tests.test_net" name="test_cone_mesh_structure" time="0.001" /><testcase classname="tests.test_params" name="test_no_equation_reads_the_blocks_own_params_behind_the_ones_it_is_given[1pelagic_trawl/u1]" time="2.413" /><testcase classname="tests.test_params" name="test_the_static_solve_reads_the_same_numbers_as_the_block[1pelagic_trawl/u1]" time="38.560" /><testcase classname="tests.test_params" name="test_no_equation_reads_the_blocks_own_params_behind_the_ones_it_is_given[3bottom_trawl/b1]" time="6.080" /><testcase classname="tests.test_params" name="test_the_static_solve_reads_the_same_numbers_as_the_block[3bottom_trawl/b1]" time="82.308" /><testcase classname="tests.test_params" name="test_no_equation_reads_the_blocks_own_params_behind_the_ones_it_is_given[8long_line/m1]" time="8.230" /><testcase classname="tests.test_params" name="test_the_static_solve_reads_the_same_numbers_as_the_block[8long_line/m1]" time="11.191" /><testcase classname="tests.test_params" name="test_every_number_of_the_net_acts_through_the_params_it_is_given" time="16.215" /><testcase classname="tests.test_params" name="test_a_solve_takes_its_params_as_an_argument" time="13.281" /><testcase classname="tests.test_params" name="test_a_solve_follows_a_number_changed_on_the_net_itself" time="14.529" /><testcase classname="tests.test_params" name="test_a_family_of_equilibria_is_one_batched_solve" time="22.992" /><testcase classname="tests.test_params" name="test_the_gradient_of_an_equilibrium_is_its_implicit_derivative" time="33.807" /><testcase classname="tests.test_params" name="test_a_net_on_a_clock_has_one_period" time="0.005" /><testcase classname="tests.test_params" name="test_jax_arrays_are_double_precision_once_jaxnet_is_imported" time="0.001" /><testcase classname="tests.test_seabed" name="test_sonar_reads_altitude_vertical_speed_and_depth" time="0.001" /><testcase classname="tests.test_seabed" name="test_attitude_reads_roll_and_roll_rate" time="0.001" /><testcase classname="tests.test_seabed" name="test_terrain_is_the_mean_depth_far_from_its_features_and_flat_when_asked" time="0.001" /><testcase classname="tests.test_solvers" name="test_the_three_solvers_share_the_steady_state_of_a_panel_in_a_current" time="58.084" /><testcase classname="tests.test_solvers" name="test_first_order_jacobian_is_bounded_by_the_relaxation_time" time="18.352" /><testcase classname="tests.test_solvers" name="test_first_order_net_reports_its_streaming_velocity_and_couples_without_a_loop" time="3.659" /><testcase classname="tests.test_solvers" name="test_each_solver_gets_the_block_it_calls_for" time="0.011" /><testcase classname="tests.test_solvers" name="test_the_equilibrium_law_follows_the_equilibrium_from_the_last_shape" time="6.316" /><testcase classname="tests.test_solvers" name="test_the_implicit_net_on_its_clock_settles_on_the_equilibrium" time="7.409" /><testcase classname="tests.test_solvers" name="test_the_implicit_net_follows_the_dynamic_net_through_a_transient" time="12.285" /><testcase classname="tests.test_solvers" name="test_the_step_laws_are_the_same_on_both_backends" time="6.652" /><testcase classname="tests.test_solvers" name="test_heavy_stiff_nodes_lengthen_the_step_and_keep_the_steady_shape" time="18.946" /><testcase classname="tests.test_solvers" name="test_the_implicit_net_on_its_clock_couples_to_a_body_through_a_soft_cable" time="28.088"><failure message="TypeError: SampledSystem.__init__() got an unexpected keyword argument 'kind'">def test_the_implicit_net_on_its_clock_couples_to_a_body_through_a_soft_cable():
+        """The net on a clock of 0.1 s, the body and the cable integrated inside each period: the net's shape is the all-continuous diagram's."""
+        from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
+        from minilink.core.discrete.sampled_system import SampledSystem
+    
+        def parts(solver, **options):
+            net = hanging_panel(solver, **options)
+            mesh = getattr(net, "source", net).mesh
+            bottom = mesh.groups["bottom"]
+            body = RigidBody(attachments={"eyes": mesh.X0[bottom] - [0.0, 0.0, 1.0]})
+            return net, body, Cable(K=len(bottom), k=50.0, c=5.0, L0=1.0)
+    
+        # all continuous, the dynamic net
+        net, body, cable = parts("dynamic")
+        N = net.n_nodes
+        continuous = DiagramSystem()
+        continuous.add_subsystem(net, "net")
+        continuous.add_subsystem(body, "body")
+        continuous.add_subsystem(cable, "cable")
+        continuous.connect("net", "p_bottom", "cable", "p_a")
+        continuous.connect("net", "v_bottom", "cable", "v_a")
+        continuous.connect("body", "p_eyes", "cable", "p_b")
+        continuous.connect("body", "v_eyes", "cable", "v_b")
+        continuous.connect("cable", "f_a", "net", "f_bottom")
+        continuous.connect("cable", "f_b", "body", "f_eyes")
+        reference = continuous.compute_trajectory(
+            tf=5.0, dt=2.0e-4, solver="rk4", backend="jax", verbose=False
+        )
+    
+        # the net on its clock; the body and the cable one continuous plant inside the period
+        h = 0.1
+        net, body, cable = parts("implicit", step=h)
+        plant = DiagramSystem()
+        plant.add_subsystem(body, "body")
+        plant.add_subsystem(cable, "cable")
+        plant.connect("body", "p_eyes", "cable", "p_b")
+        plant.connect("body", "v_eyes", "cable", "v_b")
+        plant.connect("cable", "f_b", "body", "f_eyes")
+        plant.expose_input("p_net", [("cable", "p_a")])
+        plant.expose_input("v_net", [("cable", "v_a")])
+        plant.connect_new_output_port("cable", "f_a", "f_net")
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(net, "net")
+&gt;       loop.add_subsystem(SampledSystem(plant, h, substeps=100, kind="plant"), "plant")
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: SampledSystem.__init__() got an unexpected keyword argument 'kind'
+
+tests/test_solvers.py:231: TypeError</failure></testcase><testcase classname="tests.test_trawl" name="test_demo_runs_headless_and_writes_its_outputs" time="49.100" /><testcase classname="tests.test_trawl_analysis" name="test_every_cell_runs_and_the_open_rig_shares_the_loop_state" time="280.767"><error message="failed on setup with &quot;TypeError: plot_pzmap() got an unexpected keyword argument 'minimal'&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, on the rig at a sixth of its node count with a 0.5 s trim, the meshcat page skipped."""
+        compute_trajectory = DiagramSystem.compute_trajectory
+    
+        def short_trajectory(self, tf, **kwargs):
+            return compute_trajectory(self, tf=0.5, **kwargs)
+    
+        small_rig = partial(
+            jaxnet.flying_trawl_system,
+            n_rings=6,
+            n_circ=8,
+            warp_segments=3,
+            bridle_segments=2,
+        )
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("trawl_analysis"))
+            patch.setattr(DiagramSystem, "compute_trajectory", short_trajectory)
+            patch.setattr(jaxnet, "flying_trawl_system", small_rig)
+            patch.setattr(DiagramSystem, "animate", lambda self, *args, **kwargs: None)
+            for cell in cells:
+                if cell["cell_type"] == "code":
+&gt;                   exec("".join(cell["source"]), namespace)
+
+tests/test_trawl_analysis.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   TypeError: plot_pzmap() got an unexpected keyword argument 'minimal'
+
+&lt;string&gt;:1: TypeError</error></testcase><testcase classname="tests.test_trawl_analysis" name="test_linear_model_is_exact" time="0.000"><error message="failed on setup with &quot;TypeError: plot_pzmap() got an unexpected keyword argument 'minimal'&quot;">tmp_path_factory = TempPathFactory(_given_basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _trace=&lt;pluggy._tracing.TagTracer...e8d1f7e10&gt;, _basetemp=PosixPath('/tmp/pytest-of-root/pytest-7/popen-gw0'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def notebook(tmp_path_factory):
+        """The notebook's namespace after every code cell, on the rig at a sixth of its node count with a 0.5 s trim, the meshcat page skipped."""
+        compute_trajectory = DiagramSystem.compute_trajectory
+    
+        def short_trajectory(self, tf, **kwargs):
+            return compute_trajectory(self, tf=0.5, **kwargs)
+    
+        small_rig = partial(
+            jaxnet.flying_trawl_system,
+            n_rings=6,
+            n_circ=8,
+            warp_segments=3,
+            bridle_segments=2,
+        )
+        cells = json.loads(NOTEBOOK.read_text())["cells"]
+        namespace = {"__name__": "__main__"}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.chdir(tmp_path_factory.mktemp("trawl_analysis"))
+            patch.setattr(DiagramSystem, "compute_trajectory", short_trajectory)
+            patch.setattr(jaxnet, "flying_trawl_system", small_rig)
+            patch.setattr(DiagramSystem, "animate", lambda self, *args, **kwargs: None)
+            for cell in cells:
+                if cell["cell_type"] == "code":
+&gt;                   exec("".join(cell["source"]), namespace)
+
+tests/test_trawl_analysis.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   TypeError: plot_pzmap() got an unexpected keyword argument 'minimal'
+
+&lt;string&gt;:1: TypeError</error></testcase><testcase classname="tests.test_trawl_game" name="test_game_starts_at_rest_and_runs_headless" time="49.748"><failure message="KeyError: 'rig:delta'">demo = {'__name__': '__main__', '__doc__': "The flying bottom trawl, live: the keyboard sets the boat's thrust and the Aquarius altitude target.", '__package__': '', '__loader__': None, ...}
+
+    def test_game_starts_at_rest_and_runs_headless(demo):
+        rig, traj = demo["rig"], demo["game"].traj
+    
+        # no velocity at start: the boat's [u, v, r], a rigid body's [v_b, omega], the net's V
+        assert np.all(rig.subsystems["boat"].x0[3:] == 0.0)
+        for body in ("door_port", "aquarius_port"):
+            assert np.all(rig.subsystems[body].x0[6:] == 0.0)
+        assert np.all(rig.subsystems["net"].x0[rig.subsystems["net"].x0.size // 2 :] == 0.0)
+        assert np.all(np.isfinite(traj.x))
+&gt;       assert np.all(np.isfinite(traj.signals["rig:delta"]))
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'rig:delta'
+
+tests/test_trawl_game.py:27: KeyError</failure></testcase><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[1pelagic_trawl/u1]" time="0.010" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[1pelagic_trawl/s3]" time="0.013" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[3bottom_trawl/b1]" time="0.013" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[5catch/c2]" time="0.031" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[0simple/nr_20_0_0_3_2]" time="0.006" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[8long_line/m1]" time="0.010" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[9gill_net/h1]" time="0.015" /><testcase classname="tests.test_verification" name="test_every_force_term_is_the_femnet_routine_of_the_same_force[7fad/g3]" time="0.004" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[1pelagic_trawl/u1]" time="0.010" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[1pelagic_trawl/s3]" time="0.026" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[3bottom_trawl/b1]" time="0.014" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[5catch/c2]" time="0.040" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[0simple/nr_20_0_0_3_2]" time="0.007" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[8long_line/m1]" time="0.012" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[9gill_net/h1]" time="0.027" /><testcase classname="tests.test_verification" name="test_the_total_force_and_the_held_coordinates_are_femnets[7fad/g3]" time="0.004" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[1pelagic_trawl/u1]" time="2.016" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[1pelagic_trawl/s3]" time="1.938" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[3bottom_trawl/b1]" time="1.544" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[5catch/c2]" time="1.939" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[0simple/nr_20_0_0_3_2]" time="1.149" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[8long_line/m1]" time="0.883" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[9gill_net/h1]" time="2.252" /><testcase classname="tests.test_verification" name="test_twine_forces_derive_from_the_elastic_energy_and_balance_in_every_element[7fad/g3]" time="1.404" /><testcase classname="tests.test_verification" name="test_a_half_net_with_its_symmetry_plane_is_the_whole_net[1pelagic_trawl/u1]" time="0.019" /><testcase classname="tests.test_verification" name="test_a_half_net_with_its_symmetry_plane_is_the_whole_net[3bottom_trawl/b1]" time="0.026" /><testcase classname="tests.test_verification" name="test_the_compiled_forces_and_the_tangent_are_the_numpy_forces_and_their_differences[7fad/g3]" time="1.160" /><testcase classname="tests.test_verification" name="test_the_compiled_forces_and_the_tangent_are_the_numpy_forces_and_their_differences[1pelagic_trawl/u1]" time="6.666" /><testcase classname="tests.test_verification" name="test_a_hanging_chain_nears_the_elastic_catenary_as_the_square_of_the_bar_length" time="2.246" /><testcase classname="tests.test_verification" name="test_the_tangent_is_finite_where_the_two_twine_directions_are_parallel" time="2.571" /><testcase classname="tests.test_verification" name="test_the_tangent_of_a_flat_design_with_folded_triangles_is_finite" time="4.236" /><testcase classname="tests.test_verification" name="test_a_design_line_femnet_cannot_parse_is_refused" time="0.001" /></testsuite></testsuites>

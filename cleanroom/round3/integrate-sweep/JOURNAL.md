@@ -64,8 +64,21 @@ Started from e8b5b3b71 (stage C2's last commit).
   a SampledSystem view of a leaf block reads the block's attributes (`driver.subsystems["mpc"].pv`
   in workbench dynamic_supervisor.ipynb).
 - Rerun list cases_rerun_integrated.txt running (racecar_mu_mpc last, on the final code).
-- No more code edits: a last full pass of cases_final.txt on the final code (JOBS=2 once pytest
-  ends), then compare.
+- jaxnet pytest integrated (one worker): 134 of 146 pass, 5 failed, 7 errors (runs/jaxnet_pytest).
+  Causes: rollout keyword-only (test_flying, minirig_design x3: pick); SampledSystem(kind=)
+  (test_solvers: pick); plot_pzmap(minimal=, radius=) missing in the integrated graphics (fixed);
+  a nested box's outputs missing from reconstruct_internal_signals ('rig:y', fixed in
+  signal_names); live session records no plot signals ('rig:delta', live plot not built);
+  femnet_tow steady tow drifts 0.073 m/s; the door loop does not move.
+- tick_run took u as (N, m); today's compute_rollout takes (m, N), the layout of traj.u. Under JAX
+  the out-of-range row index was clamped silently. Fixed (steps_of_input).
+- femnet_tow's drift, read in compile.py: discretize(diagram) gives every leaf the view's clock;
+  a clocked non-ticking leaf is integrated alone over the period with its input held at the
+  period's start (tick(): flow_step per leaf). The couplings inside the discretized diagram are
+  held, not integrated: a defect of the flattening, not required by the pick. Not fixed (the
+  flattening is C1's; the fix: a sampled view of a continuous box flattens to flowing leaves
+  integrated jointly with the view's substeps). Recorded as a finding.
+- Last pass (cases_last_a.txt now, cases_last_b.txt after racecar_mu_mpc): on the final code.
 
 ## Next
 

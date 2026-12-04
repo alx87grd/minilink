@@ -28,8 +28,8 @@ def draw_bode(w, magnitude_db, phase_deg, *, margins=None, ax=None, title=None, 
     return finish(fig, axes, title=title, show=show)
 
 
-def draw_pzmap(zeros, poles, *, ax=None, title=None, figsize=None, show=True, unit_circle=False):
-    """Poles as crosses and zeros as circles in the complex plane."""
+def draw_pzmap(zeros, poles, *, ax=None, title=None, figsize=None, show=True, unit_circle=False, radius=None):
+    """Poles as crosses and zeros as circles in the complex plane; ``radius`` frames the roots within it of the origin."""
     fig, ax = axes_of(ax, figsize=figsize)
     zero_axes(ax)
     if unit_circle:
@@ -41,6 +41,9 @@ def draw_pzmap(zeros, poles, *, ax=None, title=None, figsize=None, show=True, un
     ax.set_xlabel("Real")
     ax.set_ylabel("Imaginary")
     ax.legend()
+    if radius is not None:
+        ax.set_xlim(-1.1 * radius, 1.1 * radius)
+        ax.set_ylim(-1.1 * radius, 1.1 * radius)
 
     return finish(fig, ax, title=title, show=show)
 

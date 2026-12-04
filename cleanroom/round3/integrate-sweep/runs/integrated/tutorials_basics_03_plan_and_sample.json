@@ -3,8 +3,8 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 27.62,
- "stdout": "PlanningSolution, family=riccati, success=yes\n  controller: TrajectoryFeedback (u = pi(x), feedback)\n  trajectory: none (a feedback law: the views simulate the controller)\n  cost_to_go: yes\n  record: LQR (horizon 4 s): closed loop stable, poles [-2.565+0.652j -2.565-0.652j], 1.552 s\nJ = 2.262, raw cost = 2.262, feasibility margin = inf\n============================================================\nComparison, InvertedPendulum, horizon=4\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR \u2502 -                    \u2502 2.262  reached  ok\nPD  \u2502 -                    \u2502 6.977  reached  ok\n============================================================\n",
+ "wall_s": 9.69,
+ "stdout": "PlanningSolution, family=riccati, success=yes\n  controller: TrajectoryFeedback (u = pi(x), feedback)\n  trajectory: none (a feedback law: the views simulate the controller)\n  cost_to_go: yes\n  record: LQR (horizon 4 s): closed loop stable, poles [-2.565+0.652j -2.565-0.652j], 1.543 s\nJ = 2.262, raw cost = 2.262, feasibility margin = inf\n============================================================\nComparison, InvertedPendulum, horizon=4\n============================================================\n    \u2502 nominal trajectory   \u2502 simulation\n    \u2502 J  goal  constraints \u2502     J  goal     constraints\n\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u253c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nLQR \u2502 -                    \u2502 2.262  reached  ok\nPD  \u2502 -                    \u2502 6.977  reached  ok\n============================================================\n",
  "numbers": {
   "x_up": [
    3.141592653589793,
@@ -12,41 +12,41 @@
   ],
   "fast_loop.traj.t": {
    "shape": [
-    40001
+    401
    ],
-   "norm": 461.8888755967176
+   "norm": 46.274615071332576
   },
   "fast_loop.traj.x": {
    "shape": [
     3,
-    40001
+    401
    ],
-   "norm": 71.16465011160946
+   "norm": 7.123576573256238
   },
   "fast_loop.traj.u": {
    "shape": [
     1,
-    40001
+    401
    ],
    "norm": 0.0
   },
   "slow_loop.traj.t": {
    "shape": [
-    40001
+    121
    ],
-   "norm": 461.8888755967176
+   "norm": 25.456280604641016
   },
   "slow_loop.traj.x": {
    "shape": [
     3,
-    40001
+    121
    ],
-   "norm": 156.37351796805802
+   "norm": 9.00368123207074
   },
   "slow_loop.traj.u": {
    "shape": [
     1,
-    40001
+    121
    ],
    "norm": 0.0
   }
@@ -149,52 +149,52 @@
    [
     [
      "line",
-     40001,
-     80002.0,
-     -5.904256360414166
+     401,
+     802.0,
+     -0.06520052561625533
     ],
     [
      "line",
-     40001,
-     80002.0,
-     -29.123743285024375
+     401,
+     802.0,
+     -0.09632952197824185
     ],
     [
      "line",
-     40001,
-     80002.0,
-     -4062.4838111346453
+     401,
+     802.0,
+     -40.62591530333465
     ],
     [
      "line",
-     40001,
-     80002.0,
+     401,
+     802.0,
      0.0
     ]
    ],
    [
     [
      "line",
-     40001,
-     80002.0,
-     68.66798689367562
+     121,
+     242.0,
+     -0.25545318479143264
     ],
     [
      "line",
-     40001,
-     80002.0,
-     -378.60889087098855
+     121,
+     242.0,
+     -0.9429177951675748
     ],
     [
      "line",
-     40001,
-     80002.0,
-     -4179.894244770994
+     121,
+     242.0,
+     -12.096806039267063
     ],
     [
      "line",
-     40001,
-     80002.0,
+     121,
+     242.0,
      0.0
     ]
    ]
@@ -204,7 +204,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.025,
+    "s": 0.017,
     "frames": 26,
     "first": [
      -0.2278,

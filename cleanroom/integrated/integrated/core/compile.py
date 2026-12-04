@@ -175,9 +175,11 @@ class Compiled:
         return {f"{name}:{port}": value for (name, port), value in values.items()}
 
     def signal_names(self):
+        """Every block output (a nested box's own outputs among them) and every state without an ``x`` port."""
         outputs = [f"{leaf.name}:{port}" for leaf in self.leaves for port in leaf.sys.outputs]
+        boxes = [f"{path}:{port}" for path, (body, _, _) in self.boxes.items() for port in body.outputs]
         states = [f"{leaf.name}:x" for leaf in self.leaves if leaf.sys.n and "x" not in leaf.sys.outputs]
-        return outputs + states
+        return outputs + boxes + states
 
     def step(self, x, u=None, k=0, params=None, *, dt=None, solver="rk4", substeps=1):
         """``X_{k+1}``: one tick of a step or sampled system, or one ``dt`` of a continuous one."""

@@ -140,16 +140,16 @@ def plot_bode(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=N
 
 
 def plot_pzmap(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, method="auto", eps=1e-6,
-               title=None, figsize=None, renderer="matplotlib", show=True, ax=None):
-    """Poles and zeros of one channel in the complex plane."""
+               minimal=None, radius=None, title=None, figsize=None, renderer="matplotlib", show=True, ax=None):
+    """Poles and zeros of one channel in the complex plane (``minimal`` as in ``pzmap``)."""
     from minilink.analysis import frequency as F
 
     if renderer != "matplotlib":
         return borrowed("plot_pzmap", renderer)(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method,
-                                                eps=eps, title=title, figsize=figsize, renderer=renderer,
-                                                show=show, ax=ax)
-    z, p, _ = F.pzmap(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps)
-    return linear.draw_pzmap(z, p, ax=ax, figsize=figsize, title=title or "Pole-Zero Map", show=show)
+                                                eps=eps, minimal=minimal, radius=radius, title=title,
+                                                figsize=figsize, renderer=renderer, show=show, ax=ax)
+    z, p, _ = F.pzmap(sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps, minimal=minimal)
+    return linear.draw_pzmap(z, p, ax=ax, figsize=figsize, title=title or "Pole-Zero Map", show=show, radius=radius)
 
 
 def plot_root_locus(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, of=None, wrt=None, gains=None,

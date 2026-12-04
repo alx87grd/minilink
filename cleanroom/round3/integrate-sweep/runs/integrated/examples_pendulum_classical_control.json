@@ -3,7 +3,7 @@
  "integrated": true,
  "status": "ok",
  "error": "",
- "wall_s": 5.06,
+ "wall_s": 4.45,
  "stdout": "Linearized InvertedPendulum (LinearizedSystem), n=2\n  inputs: u (1)\n  outputs: y (2)\n  A = [[ 0.     1.   ]\n       [-4.905  0.   ]]\n  B = [[0. ]\n       [0.5]]\n  C = [[1. 0.]\n       [0. 1.]]\n  D = [[0.]\n       [0.]]\n  x_bar = [3.1416 0.    ]\n  u_bar = [0.]\n  y_bar = [3.1416 0.    ]\n  dx_bar = [0. 0.]\nInvertedPendulum y[0] / u[0] (TransferFunction), n=2\n  inputs: u (1)\n  outputs: y (1)\n  G(s) = 0.5 / (s\u00b2 + 4.905)\nPID >> InvertedPendulum y[0] / u[0] (DiagramSystem), n=4\n  inputs: e (1)\n  outputs: y (1)\n  subsystems: PID, TransferFunction\n2 2\nEllipsoidSet, dim=2, (z - [3.142, 0.   ])\u1d40 P (z - [3.142, 0.   ]) <= 6.10852\n",
  "numbers": {
   "TF": [
@@ -247,7 +247,7 @@
     "verb": "plot_diagram",
     "kind": "diagram",
     "renderer": "matplotlib",
-    "s": 0.009,
+    "s": 0.007,
     "nodes": 5,
     "edges": 5,
     "source": "digraph \"PID @ InvertedPendulum y[0] / u[0]\" {\n\tgraph [label=\"PID @ InvertedPendulum y[0] / u[0]\" rankdir=LR]\n\tnode [fontsize=11 shape=record]\n\t\"input.r\" [label=r shape=plaintext]\n\t\"output.y\" [label=y shape=plaintext]\n\tcontroller [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ie\">e</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>PID</B><BR/><FONT COLOR=\"grey40\">controller</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"ou\">u</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\tplant [label=<<TABLE BORDER=\"1\" CELLBORDER=\"0\" CELLSPACING=\"0\"><TR><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"iu\">u</TD></TR></TABLE></TD><TD BGCOLOR=\"grey92\"><B>InvertedPendulum y[0] / u[0]</B><BR/><FONT COLOR=\"grey40\">plant</FONT></TD><TD><TABLE BORDER=\"0\" CELLBORDER=\"1\" CELLSPACING=\"0\"><TR><TD PORT=\"oy\">y</TD></TR></TABLE></TD></TR></TABLE>> shape=plaintext]\n\terror [label=\"\u03a3\" shape=circle]\n\terror -> controller:ie [label=\"\"]\n\tcontroller:ou -> plant:iu [label=\"\"]\n\tplant:oy -> \"output.y\" [label=\"\"]\n\t\"input.r\" -> error [label=\"\"]\n\tplant:oy -> error [label=\"\"]\n}\n"
@@ -265,7 +265,7 @@
     "verb": "animate",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.054,
+    "s": 0.068,
     "frames": 180,
     "first": [
      -0.4428,
@@ -284,7 +284,7 @@
     "verb": "animate_modal",
     "kind": "animation",
     "renderer": "matplotlib",
-    "s": 0.033,
+    "s": 0.026,
     "clips": [
      {
       "frames": 68,
