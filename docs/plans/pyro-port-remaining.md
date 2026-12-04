@@ -22,7 +22,7 @@ porting is writing the script) · **Needs feature** (a named library piece is mi
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 8 Missing | 13 |
+| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 7 Missing | 14 |
 | Example scripts and notebooks (`examples/`) | 198 | 54 | 103 Ready | 10 Needs feature | 31 |
 
 The examples by folder:
@@ -50,7 +50,6 @@ Each is a candidate for the maintainer's pick; none is scheduled unless its row 
 | --- | --- | ---: | --- | --- |
 | The desired acceleration `q̈_d` fed forward when a model-based law tracks a plan | `ComputedTorqueController(sys, traj)`, `SlidingModeController(sys, traj)` (`pyro/control/nonlinear.py`; `q̈_d` from `traj.dx`) | 7 scripts (10 pyro examples use the tracking mode) | `ComputedTorque` and `SlidingMode` with `tracking_ref=True` take `r = [q_d; q̇_d]` and set `q̈_d = 0` (`minilink/control/modelbased.py`) | **Scheduled**: S78 (TODO §4): the textbook law `q̈ = q̈_d + K_p e + K_d ė`, the reference carrying `q̈_d` |
 | Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
-| A 3-D phase-space trajectory plot | `PhasePlot3`, `plot_phase_plane_trajectory_3d` (`pyro/analysis/phaseanalysis.py`) | 2 Ready scripts (told without it) | `plot_phase_plane` (two axes) | a `z_axis=` in `graphical/phase_plane/` |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `TimeCost`; DP's out-of-bound cost; a `CostFunction` subclass | a terminal indicator cost on a target set |
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script (built by hand) | `KinematicBicycle` and a constant `Source` | a catalog plant (a project copy is in `workbench:log/2026/11-18_car_trajopt/vehicles/extras.py`) |
 | A 3-D view of an RRT tree | `plot_tree_3d` | 2 Ready scripts (told without it) | the planar tree plot | a 3-D branch in the search plot |
@@ -80,10 +79,10 @@ pyro's module order.
 | analysis/costfunction.py | TimeCostFunction | Done | TimeCost | minilink/core/costs.py | g=1 outside a radius of `x_bar` |
 | analysis/costfunction.py | QuadraticCostFunctionWithDomainCheck | Done | QuadraticCost + PlanningProblem `X` + DynamicProgrammingPlanner(`out_of_bound_cost=`) | minilink/core/costs.py, minilink/planning/dynamic_programming/dp.py | Done by composition: DP charges `out_of_bound_cost` when `X.contains(x_next)` fails (discretizer.py:290). `X` can be any Set (e.g. `CallableSet`, minilink/core/sets.py) |
 | analysis/costfunction.py | Reachability | **Missing** | — | — | No named cost exists. Pyro's version has h=0 on a target and INF off it, and g=INF outside the valid domain. The g side is already covered by DP's `out_of_bound_cost`. What remains is a terminal 0/INF indicator on a target set: a ~20-line `CostFunction` in core/costs.py, or `FieldTerminalCost(MarginField(Xf), shaping=CallableShaping(...))` (core/fields.py, core/shaping.py). Used by 1 example (`demos_by_tool/dynamicprogramming/pendulum_reachability.py`) |
-| analysis/graphical.py | TrajectoryPlotter | Done | `System.plot_trajectory` (calls `plot_time_signals`) | minilink/core/facades/plotting.py, minilink/graphical/signals/time_signals.py | The 2-D phase-plane trajectory is `plot_phase_plane(traj=...)`. The 3-D phase trajectory (`phase_plane_trajectory_3d`) has no equivalent: see PhasePlot3 |
+| analysis/graphical.py | TrajectoryPlotter | Done | `System.plot_trajectory` (calls `plot_time_signals`) | minilink/core/facades/plotting.py, minilink/graphical/signals/time_signals.py | The 2-D phase-plane trajectory is `plot_phase_plane(traj=...)`. The 3-D phase trajectory (`phase_plane_trajectory_3d`) is dropped: see PhasePlot3 |
 | analysis/graphical.py | Animator | Done | Animator; `System.animate` / `render` | minilink/graphical/animation/animator.py, minilink/core/facades/animation.py | `animate_simulation` keeps its name on Animator. pyro's linearized-mode animation is `animate_modal` |
 | analysis/phaseanalysis.py | PhasePlot | Done | plot_phase_plane | minilink/graphical/phase_plane/phase_plane.py | also the method `DynamicPlotting.plot_phase_plane` |
-| analysis/phaseanalysis.py | PhasePlot3 | **Missing** | — | — | `plot_phase_plane` takes only `x_axis` and `y_axis`: there is no z axis and no 3-D quiver anywhere in graphical/. Fix: a `z_axis=` branch in phase_plane.py, a few dozen lines. 0 direct uses; 2 examples call it through `plot_phase_plane_trajectory_3d` (equations/triple_integrator.py, integrators_with_closed_loops.py) |
+| analysis/phaseanalysis.py | PhasePlot3 | Dropped | `plot_phase_plane` (two axes) | minilink/graphical/phase_plane/ | No course draws a 3-D phase space; its 2 examples are told on 2-D phase planes (§4) |
 | analysis/simulation.py | Trajectory | Done | Trajectory | minilink/core/trajectory.py | save/load/resample/at. pyro `t2u`/`t2x` are `at(t, name)` |
 | analysis/simulation.py | Simulator | Done | Simulator | minilink/simulation/simulator.py | |
 | analysis/simulation.py | CLosedLoopSimulator | Done | `compute_trajectory` on the closed-loop diagram; Simulator | minilink/core/facades/simulation.py | |
@@ -432,6 +431,7 @@ Every `.py` under pyro's `examples/` and its three notebooks, in pyro's path ord
 | The `*WithPositionInputs` mechanical classes | **Drop** | named ports and `MechanicalSystem.generalized_force` |
 | `RigidBody2D` standalone plant | **Drop** | `GeneralizedMechanicalSystem` or a catalog plant |
 | `StochasticSystemWrapper` | **Drop** | noise ports (`NoiseSource`, `WhiteNoise`) |
+| The 3-D phase plot (`PhasePlot3`, `plot_phase_plane_trajectory_3d`) | **Drop** | `plot_phase_plane` on two axes; a script that wants the 3-D picture draws it itself |
 | `*withObstacles` plant subclasses | **Drop** | `Scene` and `mount` (`minilink/planning/spatial/`) |
 | `DynamicProgramming2DRectBivariateSpline` | **Drop** | the grid DP's interpolations |
 | RNN / recurrent blocks | **Drop** | — |
