@@ -233,9 +233,10 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     (`./docs/_static/...`) while the README is reworked, so a branch shows its own figures,
     and PyPI shows a relative image broken (the maintainer, 2026-11-21; the README's table and
     figures re-run with the pendulum's new default, readme-and-showcase-story.md);
-  - `alx87grd/jaxnet` ported: it installs minilink `main` and still calls names the v0.4 API
-    removed (`compile_backend=`, `refresh()`, `compute_forced`, `traj.t2u`), so it breaks the day
-    `dev` reaches `main`; its pin moves to the `0.3.0` tag first, then to `0.4.0` once ported;
+  - `alx87grd/jaxnet` moved with it: its `dev` runs on minilink `dev` (two markdown cells of
+    `demos/minirig_analysis.ipynb` still name `compute_forced`), its `main` installs minilink
+    `main` on the v0.3 names, so jaxnet's `dev` reaches its `main`, pinned on `0.4.0`, in the
+    same step;
   - the PR from `dev` to `main`;
   - the `0.4.0` tag.
 
