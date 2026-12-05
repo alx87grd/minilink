@@ -39,7 +39,7 @@ report says where.
 - All 18 notebooks under `tutorials/`: the three basics notebooks with their prose, the other fifteen code cells only.
 - In the teaching repository: eight course notebooks in full (five of them on the two course lists) and four of the scripts. The rest of that repository was counted, not read.
 
-**Then, as yardsticks:** CONSTITUTION in full, RULES §2–§4, QUESTIONS, ROADMAP §2 "Breaking changes so far" (in git at `47102b2a`), and targeted parts of DESIGN and the library source to check whether each friction is deliberate.
+**Then, as yardsticks:** CONSTITUTION in full, RULES §2–§4, QUESTIONS, ROADMAP §2 "Breaking changes so far" (in git at `d7e18716`), and targeted parts of DESIGN and the library source to check whether each friction is deliberate.
 
 **Counted:** a corpus of 109 files (14 examples and games, 18 tutorials, 77 teaching notebooks and scripts; 104 import minilink), with grep and one syntax-tree pass over every call. Counts are given as "occurrences in files". They are mechanical: a commented-out line can count, so read them as ±1 or 2.
 

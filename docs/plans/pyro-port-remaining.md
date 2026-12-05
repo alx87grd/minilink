@@ -8,7 +8,7 @@ library table, §2, is the name map).
 
 **Audited 2026-12-04**, every row redone from the code: pyro at `dev-alex` (`2f41962`, its
 newest branch; `master` differs only in edits to the same files), minilink `dev-alex`
-(`133cefa2`), the teaching repository and the workbench on their `dev-alex`. An equivalent is
+(`c24ce108`), the teaching repository and the workbench on their `dev-alex`. An equivalent is
 named by repository: `minilink:`, `teaching:` or `workbench:`; a workbench log entry counts only
 when it imports minilink.
 

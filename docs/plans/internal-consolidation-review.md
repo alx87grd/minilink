@@ -9,7 +9,7 @@ or behaviour below is the maintainer's.
 **Where it sits:** an input of the consolidation (TODO §1.12), beside
 [surface-review.md](surface-review.md) and [consolidation.md](consolidation.md).
 
-Read-only review of minilink at commit `a7a69b5c` (`dev-alex`). No library code or test was
+Read-only review of minilink at commit `c705f3b6` (`dev-alex`). No library code or test was
 run, no merge was written and no baseline was captured: every line saving below is an
 estimate from reading both sides, not a measured result.
 

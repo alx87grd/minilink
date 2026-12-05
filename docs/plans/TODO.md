@@ -153,54 +153,39 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     minilink [#150](https://github.com/alx87grd/minilink/pull/150), teaching
     [#1](https://github.com/alx87grd/teaching/pull/1), and the workbench's own. No `0.4.0` tag
     exists.
-  - **Checked, all green, on minilink `dev` `2a72bd66`** (or its parents, the same library
+  - **Checked, all green, on minilink `dev` `2e07d9ef`** (or its parents, the same library
     code; the commit after it changes this file only): every job of `test.yml` on the pull request (the `pythons` and `laptops` legs
     included); the nightly (the whole suite with Ipopt and Stable-Baselines3, every example
     script, every notebook with `--all`); the regression gates with CI's flags; the docs build;
     a local `pytest -n 4`. The teaching repository on that minilink: its CI on `dev`
     `a7f3b5a` and its nightly with the long notebooks. Three independent reviews of the changes
-    since `dev` `6c4f1bd7` (code, docs and release, teaching and workbench): their small
+    since `dev` `e7e1c3db` (code, docs and release, teaching and workbench): their small
     findings are fixed on `dev`, the rest are the **[ask]** rows below. The regression gates
     ran with CI's flags only (step 3).
   - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
     it.
   - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
     CHANGELOG's `0.4.0` entry read over; the CHANGELOG's shape (below) is chosen here.
-  - **Step 3, the two checks not run yet:** jaxnet on minilink `dev`, and the regression
-    gates' "full local" row.
-  - **Step 4, the branches:** before the rewrite, which rewrites every branch that stays and
-    is undone by one that is left out. `dev-alex` brought up to `dev` in minilink and teaching
-    (it is behind, with nothing of its own); the merged agent branches deleted from the
-    maintainer's machine (a cloud session cannot delete a remote branch): in minilink
-    `claude/minilink-api-tensions-ebqcd9`, `claude/nice-lovelace-3kd8py` and
-    `claude/intelligent-dijkstra-ypsvy8`; in teaching `claude/inspiring-mayer-ks1ito` and
-    `claude/intelligent-dijkstra-ypsvy8`. Minilink's `claude/inspiring-mayer-ks1ito` goes too:
-    the clean-room review's third-round plan it holds (`docs/plans/cleanroom-round3.md`) is
-    also on `claude/cleanroom-run`. **`claude/cleanroom-run` stays as it is and is never
-    merged** (the maintainer, 2026-12-04): a read-only prototype and the ideas for the
-    simplified core, deleted once that work is done. Nothing of it is merged or cherry-picked
-    into another branch; a report `dev` should keep is copied as a plain file.
-  - **Step 5, the history rewrite [maintainer]:** the notebook outputs committed in spring
-    2026 and the old versions of generated pictures removed from the whole history (a clone
-    goes from 177 MB to 22 MiB, every commit hash changes, every branch keeps today's files),
-    run from the maintainer's machine with minilink #150 still open:
-    [history-rewrite.md](history-rewrite.md) holds the measures, the cost, the commands and the
-    check. Its last commit on `dev` updates the cited hashes and deletes the plan, so `main`
-    receives both at the merge. Done when CI and the nightly are green on the new `dev`: the
-    checks above were run on hashes that no longer exist.
-  - **Step 6, the merges [maintainer]:** minilink #150 (its diff checked against the one before
-    the rewrite), then the workbench's once step 1 is done.
-  - **Step 7, the tag and the publish [maintainer].** The version comes from the tag
+  - **Step 3, the checks left:** CI and the nightly green on `dev` as it stands (the history
+    was rewritten after the checks above, with every file unchanged); jaxnet on minilink
+    `dev`; the regression gates' "full local" row.
+  - **`claude/cleanroom-run` stays as it is and is never merged** (the maintainer,
+    2026-12-04): a read-only prototype and the ideas for the simplified core, deleted once
+    that work is done, which brings a clone back to about 22 MiB. Nothing of it is merged or
+    cherry-picked into another branch; a report `dev` should keep is copied as a plain file.
+  - **Step 4, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is
+    done.
+  - **Step 5, the tag and the publish [maintainer].** The version comes from the tag
     (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
     tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
     merge: `git tag 0.4.0 && git push origin 0.4.0`. Done when `pip install minilink==0.4.0`
     in a fresh environment runs the README's first block.
-  - **Step 8, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
+  - **Step 6, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
     `python tests/set_minilink.py 0.4.0` (every notebook's install cell and
     `requirements.txt`), the documents that cite a notebook updated to its topic path; its CI
     green on the pin, then teaching #1 merged. Done when every link to a notebook resolves and
     the teaching repository's CI passes on the pin.
-  - **Step 9, jaxnet:** pinned on `0.4.0`; its own step is in its repository.
+  - **Step 7, jaxnet:** pinned on `0.4.0`; its own step is in its repository.
   - **The CHANGELOG's shape [ask]:** the `0.4.0` entry lists the changes in the order they were
     made (about 590 lines), so a reader meets names that no longer exist; a list at its head
     gives what stands at the release. Options: (a) leave it; (b) add a short table of the
@@ -523,7 +508,7 @@ wait for his pass over the demos and features (§1.12):
 - [ ] **The compile-time flatten default**: `compile_diagram(..., flatten=False)` inlines nested
   boxes with `__` ids; the parity tests compare the nested compile, `flatten=True` and
   hand-flat wiring (the timing scenario, `benchmarks/scenarios/nested_compile_flatten.py`, is
-  in history at `b5b9892`). Run it once on the
+  in history at `59a352f`). Run it once on the
   maintainer's reference machine, then keep the default off, turn it on, or drop the flag and
   always flatten if parity holds (reviewer A's lean) **[ask — core]**.
 - [ ] **One plot vocabulary** (S67) (scan: graphics#0, graphics#4, graphics#5, graphics#6,

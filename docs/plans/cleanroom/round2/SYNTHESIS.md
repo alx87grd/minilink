@@ -129,26 +129,26 @@ Columns:
 | 1. One compiled evaluator | evaluator fold 2026-10-24; "Compile once" 2026-10-28 (`compile-once.md`) | one body per backend; no retrace on a number's type; frozen and parametric forms | J (`compile`, `rollout` under `grad`); T 3 scripts; W 2; tut 05, 06, 08 | mixed | `test_compile_forms.py`: today 2 traces in 7 calls; bare `jax.jit` 6; behind a 10-line boundary 1; frozen form gains nothing (18.8 µs both) | **confirmed, amended:** add the canonical boundary and a device snapshot; NumPy speed in budget; drop the frozen form and the large-leaf branch | ≈450–560 (round 1: 420–520) |
 | 1b. Rollout families, 25 methods | `rollout_batch` 2026-11-24 | DESIGN parameters rule 4 (a tree of runs) | planning, MPPI, trajectory optimization, J | real / acc | none needed | confirmed: one `rollout`, `vmap` over one run axis | in 1 |
 | 2. Interpreted reference evaluation | 2026-06 diagram tier; `flatten_diagram` 2026-10-25 | RULES 1.5 parity oracle; silently the run path of every nested diagram | every hand-nested diagram (J's rig and loops) | acc | `test_nested_reference.py`: a 1 s RK4 run makes 400 interpreted calls; NumPy 2.3× slower | **confirmed (a), corrected:** drop; compile walks nested diagrams by path; `flatten=` goes; reword RULES 1.5 | −≈320 |
-| 3a. Plant integrated in the tick, no `kind="plant"` | loop grammar 52be6eb2d, 2026-10-29 | split three meanings of one class | J `test_solvers.py` (hand-wired loop; the FEM net is the clocked block) | real reason, met by accretion | `test_jaxnet_sampled.py`: core A without a wrapper matches to 2.1e-14; today refuses the bare plant; core B cannot express it | **confirmed, amended:** a general hand-wired sampled diagram (core A), not core B's `@`-only class | as round 1 |
-| 3b. Multi-rate | b4d252286, 2026-10-28 | two teaching scripts | tut advanced 01, W log | real | none needed | confirmed | in 3a |
-| 3c. `kind=` | 52be6eb2d | three meanings | J test | acc | as 3a | confirmed drop | −10 |
+| 3a. Plant integrated in the tick, no `kind="plant"` | loop grammar 624dde7fb, 2026-10-29 | split three meanings of one class | J `test_solvers.py` (hand-wired loop; the FEM net is the clocked block) | real reason, met by accretion | `test_jaxnet_sampled.py`: core A without a wrapper matches to 2.1e-14; today refuses the bare plant; core B cannot express it | **confirmed, amended:** a general hand-wired sampled diagram (core A), not core B's `@`-only class | as round 1 |
+| 3b. Multi-rate | 6bb633faf, 2026-10-28 | two teaching scripts | tut advanced 01, W log | real | none needed | confirmed | in 3a |
+| 3c. `kind=` | 624dde7fb | three meanings | J test | acc | as 3a | confirmed drop | −10 |
 | 3d. `discretize(substeps=)` | SM-2, 2026-10-23 | a model integrated finely, recorded at its period | J `femnet_tow`, `getting_started` | real | read: core A Euler-steps any clocked continuous block | **amended:** keep `substeps`; a clocked block steps by its own solver | +5–10 |
 | 3e. Exact hold | SM-2 | matrix-exponential step | GRO860 notes' candidate exercise; estimation plan (discrete Kalman) | mixed | none needed | **amended:** do not design out; a 15-line `(A_d, B_d)` function | ≈15–26 |
 | 3f. `NativeSampledSystem` | 2026-10-28; orphaned 2026-10-29; signature ruled 2026-11-11 | the delayed MPC law | none | acc | none needed | confirmed drop (yours: you ruled its signature) | −72 |
 | 4a. Parameter descriptors | shared-parameters series 2026-11-29; ruling 2026-12-01 | assignment writes in place | J `NetStep` expects sharing and gets a copy; W one file | acc if the ruling is reversed | read | **amended:** plain attributes, sharing by building on one dict; reverses the 2026-12-01 ruling (yours) | −75 |
 | 4b. Shared part held once | the same series; DESIGN parameters rule 2 | three defects: an edit at one path, half a gradient, a family on one block | planning problem; W's MPC "seven friction ports" | **real** | `test_shared_part.py` on core A: ẍ = −3 (−4 due), grad −1/−1 (−2), family wrong; a 30-line boundary restores them | **amended:** keep the invariant (pytree registration, split-tree refusal, path helpers) | ≈130–150 (today 510) |
 | 4c. Path helpers | the same series | name a number by path | `J.program(wrt=…)`, W 4 files | real | none needed | confirmed in core | in 4b |
-| 5. Running cost integration | e8d9f52ce; core-vision decision R142, 2026-10-27 | one J for judge, value iteration and learners, one plant evaluation a step | judge, value iteration, RL | mixed | `test_running_cost.py`: caller side matches to 6.5e-16 but costs 2,000 extra signal passes | **amended:** one `rate=` hook on core's rollout; six functions go | ≈15–25 in core |
-| 6. Linear systems as one class | pyro `statespace.py`; ruling 11 (74e1bbb1c); Q1 fb05ba41d | the 6.27 rad defect | T `frequency_response`, `cartpole_lqr`; 2 tut; J `linearize` | mixed | `test_linear_one_class.py`: point-ignoring `f` ends at 6.13 rad; merged base and ruling-11 subclass byte-identical | **amended:** one `StateSpaceSystem` base plus `LinearizedSystem` subclass; drop `LTISystem`, `ConstantMatrices`, `OperatingPoint` | ≈270 (today 361) |
-| 7. Facades | 40c829791, 0f700abbe | a verb only where it applies | `TestFacadeMixinMRO`; every `help()` | mixed | none needed | **amended:** one section of delegations per kind, on `System`, `DynamicSystem`, `StepSystem`; no mixins | ≈240 (today 1,082) |
-| 8a. `expose_state` | 752ee0358 | keep a filter's `x` out of `@`'s roles | T 2, tut 1, W log | acc | none needed | confirmed drop, with a warning (§5.3, rule 1) | −≈40 |
+| 5. Running cost integration | c3ffd6731; core-vision decision R142, 2026-10-27 | one J for judge, value iteration and learners, one plant evaluation a step | judge, value iteration, RL | mixed | `test_running_cost.py`: caller side matches to 6.5e-16 but costs 2,000 extra signal passes | **amended:** one `rate=` hook on core's rollout; six functions go | ≈15–25 in core |
+| 6. Linear systems as one class | pyro `statespace.py`; ruling 11 (cc8a0b9e2); Q1 697446cf8 | the 6.27 rad defect | T `frequency_response`, `cartpole_lqr`; 2 tut; J `linearize` | mixed | `test_linear_one_class.py`: point-ignoring `f` ends at 6.13 rad; merged base and ruling-11 subclass byte-identical | **amended:** one `StateSpaceSystem` base plus `LinearizedSystem` subclass; drop `LTISystem`, `ConstantMatrices`, `OperatingPoint` | ≈270 (today 361) |
+| 7. Facades | 322726530, 50bc746a3 | a verb only where it applies | `TestFacadeMixinMRO`; every `help()` | mixed | none needed | **amended:** one section of delegations per kind, on `System`, `DynamicSystem`, `StepSystem`; no mixins | ≈240 (today 1,082) |
+| 8a. `expose_state` | a0108445c | keep a filter's `x` out of `@`'s roles | T 2, tut 1, W log | acc | none needed | confirmed drop, with a warning (§5.3, rule 1) | −≈40 |
 | 8b. Default output dependencies | `add_output_port` default | an output reads nothing unless declared | 28 plant ports (T, W) | mixed | `count_output_dependencies.py`: 28 of 29 undeclared ports are on plants | **amended:** default by the system's kind, not the port's name | ±0 |
-| 9i. Merge rule | 752ee0358 | `pid @ (sat >> plant)` keeps roles | one test; read by `traj.of("plant")`, camera, observer | mixed | `test_merge_rule_plant_box.py`: the prototype loses the role `plant` | **amended:** merge on the controller side; the plant side keeps `plant` | ±0 |
-| 9ii. `closed_loop` `Sum` insertion, `True` inputs | b92b03d4c, 2026-10-10 | load and noise sensitivity on a plant with no `d`, `n` | T `sensitivity_functions`; GRO501 guide specifications | **real** | `test_loop_disturbance_noise.py`: today `d→y = PS`, `n→y = −T` to 1.9e-15; prototype `KeyError` | **amended:** keep `sum_into` and the edge inputs | +≈30 |
-| 9iii. Wider `y` | 0c5e4aaf1 | `PID @ pendulum` reads θ | T `frequency_response` teaches the `Demux` | real | none needed | confirmed as B, with a visible `Demux`; A's refusal rejected | +≈10 |
-| 9iv. `Demux` or slicing | 003066831 | a block the student sees | as 9iii | real | none needed | confirmed: `Demux` | ±0 |
-| 9v. `autowire`, `expose` | 0fc7146dd | wire by name | T, W, tut; the library's `lqg` box | real / convenience | none needed | confirmed at middle; hard cut rejected | ≈145 |
-| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py`; eb5ecb004 | body-frame `q̇ = N(q) v` | **J** `RigidBody`, `Boat`, `Door`, `Gate`, `Aquarius`; T three boat scripts; robotics notes | **real** | `test_mechanical_child.py`: a 13-line child byte-identical on 5 bodies | **amended:** a child of `MechanicalSystem`; (b) rejected | ≈30 (today 115) |
+| 9i. Merge rule | a0108445c | `pid @ (sat >> plant)` keeps roles | one test; read by `traj.of("plant")`, camera, observer | mixed | `test_merge_rule_plant_box.py`: the prototype loses the role `plant` | **amended:** merge on the controller side; the plant side keeps `plant` | ±0 |
+| 9ii. `closed_loop` `Sum` insertion, `True` inputs | 99dfd70f0, 2026-10-10 | load and noise sensitivity on a plant with no `d`, `n` | T `sensitivity_functions`; GRO501 guide specifications | **real** | `test_loop_disturbance_noise.py`: today `d→y = PS`, `n→y = −T` to 1.9e-15; prototype `KeyError` | **amended:** keep `sum_into` and the edge inputs | +≈30 |
+| 9iii. Wider `y` | 9fcbf3729 | `PID @ pendulum` reads θ | T `frequency_response` teaches the `Demux` | real | none needed | confirmed as B, with a visible `Demux`; A's refusal rejected | +≈10 |
+| 9iv. `Demux` or slicing | 46297c6f1 | a block the student sees | as 9iii | real | none needed | confirmed: `Demux` | ±0 |
+| 9v. `autowire`, `expose` | ec283821c | wire by name | T, W, tut; the library's `lqg` box | real / convenience | none needed | confirmed at middle; hard cut rejected | ≈145 |
+| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py`; 63a36f597 | body-frame `q̇ = N(q) v` | **J** `RigidBody`, `Boat`, `Door`, `Gate`, `Aquarius`; T three boat scripts; robotics notes | **real** | `test_mechanical_child.py`: a 13-line child byte-identical on 5 bodies | **amended:** a child of `MechanicalSystem`; (b) rejected | ≈30 (today 115) |
 | 11. Blocks and math objects | various (see §3) | see §3 | `Step` T 13, tut 5; `OutputField` W 3; field verbs all called | mostly real | none needed | **(a) confirmed, amended:** four field adapters as four types sharing a body; one shaping class per shape, one name | ≈1,550 |
 
 ### Cross-cutting rules and simulation
@@ -157,32 +157,32 @@ Columns:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sim 1. Solver classes | 2026-04 backend plan | backend benchmark matrix | tests | acc | none needed | confirmed drop | −338 |
 | Sim 2. SciPy presets | 2026-04 | benchmark matrix and truth | `test_suspension_car`, benchmarks | mixed | `test_presets.py`: the energy test passes on `scipy` and `rk4` | **amended to `scipy` only**; round 1's `scipy_stiff` rejected | −≈15 |
-| Sim 3. `solver_warnings=` | 0e46022f2 | the verbose panel | tests | acc | none needed | confirmed drop | as round 1 |
-| Sim 4. `last_*` records | 2026-04; RULES 2.4 (0430ce1f6) | callers kept working | benchmark reads `last_debug` | mixed | read | **amended:** drop three; keep `last_debug` (RULES 2.4 names it) | +≈10 |
-| Sim 5. `StaticSimulator` | d131a8929 | static leaves lost `f` | tests | acc | `test_static_leaf.py`: the prototype records nothing; a 6-line fold matches today | **amended:** the no-state branch records every output | +6 |
-| Sim 6. Host clock runner | fac54fe2d; R147; `sampled-path.md` §8.3 | R147's cross-check; the "execution shell" | tests; the planned v0.5 realtime runner | mixed | `test_host_tick_seam.py`: a stand-in device through `next_from_signals(advance=)` matches (gap 0.0) | **amended:** the 59 lines may move; the per-tick seam stays in core; retiring the public cross-check reverses R147 (yours) | −59 library, +15 core |
-| Sim 7. `u(t)` at RK4's stages | 2c04d56ac ruling | the textbook RK4 | tut 01 | real | none needed | confirmed keep | as round 1 |
-| Sim 8. A constant `u`: one solve | 2c04d56ac | none of its own | `test_suspension_car` | acc | `test_constant_u.py`: 2.60 → 0.01 s; 48 → 0.04 s, inside tolerance | confirmed | as round 1 |
+| Sim 3. `solver_warnings=` | b9f86f812 | the verbose panel | tests | acc | none needed | confirmed drop | as round 1 |
+| Sim 4. `last_*` records | 2026-04; RULES 2.4 (bf8b21095) | callers kept working | benchmark reads `last_debug` | mixed | read | **amended:** drop three; keep `last_debug` (RULES 2.4 names it) | +≈10 |
+| Sim 5. `StaticSimulator` | d09bde6c5 | static leaves lost `f` | tests | acc | `test_static_leaf.py`: the prototype records nothing; a 6-line fold matches today | **amended:** the no-state branch records every output | +6 |
+| Sim 6. Host clock runner | 038c3c2e0; R147; `sampled-path.md` §8.3 | R147's cross-check; the "execution shell" | tests; the planned v0.5 realtime runner | mixed | `test_host_tick_seam.py`: a stand-in device through `next_from_signals(advance=)` matches (gap 0.0) | **amended:** the 59 lines may move; the per-tick seam stays in core; retiring the public cross-check reverses R147 (yours) | −59 library, +15 core |
+| Sim 7. `u(t)` at RK4's stages | 732d4d9ab ruling | the textbook RK4 | tut 01 | real | none needed | confirmed keep | as round 1 |
+| Sim 8. A constant `u`: one solve | 732d4d9ab | none of its own | `test_suspension_car` | acc | `test_constant_u.py`: 2.60 → 0.01 s; 48 → 0.04 s, inside tolerance | confirmed | as round 1 |
 | Sim 9. `port=` | 2026-04 sketch | a general input mode | none | acc | none needed | confirmed; the middle drops it too | −≈15 |
-| Sim 10. Live options | c6c4baf08 | pyro's game semantics; test bounds | **J** `headless.py` (`renderer=None`, `input=None`, `tf=`), `trawl_game` (`sim_dt=`) | mixed | read | **amended:** the drops stand; those four keywords stay at every point | +≈10 hard cut |
+| Sim 10. Live options | a556cf96b | pyro's game semantics; test bounds | **J** `headless.py` (`renderer=None`, `input=None`, `tf=`), `trawl_game` (`sim_dt=`) | mixed | read | **amended:** the drops stand; those four keywords stay at every point | +≈10 hard cut |
 | Sim 11. Released key | pyro `sys2game` (`u[j] = 0.0`) | "natural for forces" | `Plane3D.__main__` | acc | `test_released_key.py`: today the plane falls 20 → 0.40 m; nominal holds 20.01 m | confirmed, stronger | 0 |
 | Rule 1. One-value keyword | — | — | `renderer=` (3 values), `method=` (planned), `is_3d=` (4 examples, GRO501 C5.5, J ×5, W) | mixed | read | **amended:** the rule in §5.3 | 0 |
 | Rule 2. Plotting code location | control, graphics reports | — | courses call `plot_*` methods; pyro had them on the system | real (verbs) / acc (imports) | none needed | confirmed in form: a method delegating to a plotting module | 0 |
-| Rule 3. MPC overlays | f2e17be93, 7df0d26da | MPC trails | `mpc/viz.py` | acc | none needed | confirmed | as graphics |
-| Rule 4. One Gaussian policy | 41124ece8 (heads), 5b1cc7265 (block) | the v0.3 seeded stochastic policy; an unfinished merge | tests; DESIGN's RL contract | real | none needed | **amended:** one implementation; the block stays | ≈−80 |
-| Rule 5. Rollout environment | 41124ece8; R108, R171 | one owner of an episode's meaning | MPPI, RL, tabular | mixed | `test_mppi_exit_rule.py`: the exit rule cannot act on the racecar problem | **amended:** the meaning lives in the step model | per §5.3 |
-| Rule 6. Names with no caller | c71d26150 (R3); 45d148d5f | ruled twins; course gains | GRO501 `numpy_state_space` imports `lqr_gain`, `place_gain`, `kalman_gain` | mixed | search; record checked | **amended:** count courses and research first; gains stay at the root; the R3 twins are a ruling | control ≈−20 or 0 |
+| Rule 3. MPC overlays | 3d3f49d96, a1bb7344f | MPC trails | `mpc/viz.py` | acc | none needed | confirmed | as graphics |
+| Rule 4. One Gaussian policy | 245eabb1f (heads), 1ef76f0c2 (block) | the v0.3 seeded stochastic policy; an unfinished merge | tests; DESIGN's RL contract | real | none needed | **amended:** one implementation; the block stays | ≈−80 |
+| Rule 5. Rollout environment | 245eabb1f; R108, R171 | one owner of an episode's meaning | MPPI, RL, tabular | mixed | `test_mppi_exit_rule.py`: the exit rule cannot act on the racecar problem | **amended:** the meaning lives in the step model | per §5.3 |
+| Rule 6. Names with no caller | 6a0a7cd6d (R3); d4cf33a8c | ruled twins; course gains | GRO501 `numpy_state_space` imports `lqr_gain`, `place_gain`, `kalman_gain` | mixed | search; record checked | **amended:** count courses and research first; gains stay at the root; the R3 twins are a ruling | control ≈−20 or 0 |
 
 ### The planning problem and trajectory optimization
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Fold `planner.compile()` | f77d50f53; R148, made the record by R166 | a planner's pure face, as `sys.compile()` | MPC; tut 02, 08; W supervisor; benchmarks | mixed | none needed | **amended:** keep the face as a separate object, trimmed | ≈110 (today 244) |
-| 2. Multiple shooting | 422732fae, the maintainer, 2026-04-28 | ROADMAP §4.1, §3; robotics notes | none in code | real (roadmap, notes) | `test_multiple_shooting.py`: J matches to 8.3e-7 | **amended:** keep at middle (≈30) | ≈30 (today 110) |
+| 1. Fold `planner.compile()` | 6820389bf; R148, made the record by R166 | a planner's pure face, as `sys.compile()` | MPC; tut 02, 08; W supervisor; benchmarks | mixed | none needed | **amended:** keep the face as a separate object, trimmed | ≈110 (today 244) |
+| 2. Multiple shooting | 0a4fc40ea, the maintainer, 2026-04-28 | ROADMAP §4.1, §3; robotics notes | none in code | real (roadmap, notes) | `test_multiple_shooting.py`: J matches to 8.3e-7 | **amended:** keep at middle (≈30) | ≈30 (today 110) |
 | 3. One body on `xp` | April prototypes | build order | — | acc | ran on both backends in round 1 | confirmed | −250–370 |
 | 4. Merge the failure keywords | pyro `cf.INF`; R172; the maintainer's amendment 2026-10-29 | the tools' finite stand-in versus the judge's report | T `boat_parking_ppo.py` (`failure_cost` alone); GRO860 2; T 1; tut 2; showcase | **real** | `test_failure_switch.py`: the judge's mean J moves 16.68 → 27.93 silently | **rejected** | keep ≈10 |
-| 5a. `criterion=` | 41124ece8; R143 | risk-sensitive objective | planned MPPI stochastic row; robust problem row | mixed | none needed | **amended:** keep at middle | +25 |
-| 5b. `X0=` | R177 (fcd1da566) | fixed two homes for the start | tests only | mixed | none needed | confirmed drop, as reopening R177 | as round 1 |
+| 5a. `criterion=` | 245eabb1f; R143 | risk-sensitive objective | planned MPPI stochastic row; robust problem row | mixed | none needed | **amended:** keep at middle | +25 |
+| 5b. `X0=` | R177 (0aff7c41d) | fixed two homes for the start | tests only | mixed | none needed | confirmed drop, as reopening R177 | as round 1 |
 | 6. `StepPlanningProblem` | R141 | native discrete problems | tut 01, 04, 05, 06, 08; tests; v0.5 Gymnasium row | mixed | none run | **amended:** one class that is the step model, two constructors | ≈340 (today 630) |
 | 7. Planner rebuild | R148, R170, 2026-11-05 rulings, CONSTITUTION §6 | every number a leaf | W supervisor; tut 02, 07, 08 | mixed | none needed | **amended:** keep `params`, `solve(params=)`, `solution.params`, `guess=`; drop the rebuild machinery | +≈27 |
 | 8. Optimizer methods | April prototypes | second order; derivative layer | benchmarks; tut 07 | acc | none needed | confirmed; keep `gd`, `adam`, `n_iterations`, `l-bfgs` everywhere and `callback=` | +5 |
@@ -192,49 +192,49 @@ Columns:
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1a. Loop engine | e5119721e ("pyro's reference") | pyro parity; the engine students compare | GRO860 `grid_world` exercise 2; ROADMAP "deliberate ladder" | real | `vi_engines.py`: 26.5 s a sweep against 14 ms | **rejected drop:** keep, written as the backup per node | ≈20 |
-| 1b. JAX engine | e5119721e; `dp_speed` gate | speed; large grids | T 4-D cart-pole (the maintainer, kept 2026-11-18); T minimum time | mixed | 4-D: JAX 9 s and 6.4 GB; prototype extrapolated about 35 min and about 14 GB | **amended:** keep, cut to matrix-free read and `vmap` build | ≈110 (today ≈584 physical) |
+| 1a. Loop engine | 7e52312a7 ("pyro's reference") | pyro parity; the engine students compare | GRO860 `grid_world` exercise 2; ROADMAP "deliberate ladder" | real | `vi_engines.py`: 26.5 s a sweep against 14 ms | **rejected drop:** keep, written as the backup per node | ≈20 |
+| 1b. JAX engine | 7e52312a7; `dp_speed` gate | speed; large grids | T 4-D cart-pole (the maintainer, kept 2026-11-18); T minimum time | mixed | 4-D: JAX 9 s and 6.4 GB; prototype extrapolated about 35 min and about 14 GB | **amended:** keep, cut to matrix-free read and `vmap` build | ≈110 (today ≈584 physical) |
 | 2. Finite-horizon law | S63; PP-D2, D5, D14 | defect: finite T ignored; `dp_exact` | showcase; tests; GRO860 notes | **real** | `finite_horizon.py`: prototype 0.580 against 0.464 (LQR 0.431); a 24-line extension matches to 4.5e-13 | **rejected drop** | ≈34 (today ≈130 physical) |
-| 3. `approximation.py` | 45d148d5f | one notebook, deleted the next day | none | acc | none needed | confirmed delete | −≈110 |
+| 3. `approximation.py` | d4cf33a8c | one notebook, deleted the next day | none | acc | none needed | confirmed delete | −≈110 |
 | 4. Search, middle | `rrt-search.md`; pyro UGV | pyro's RRT, live tree | T `rrt_star_live.py` (kept 2026-12-02), 2 more; robotics notes | mixed | `rrt_nearest.py`: k-d tree 67.6 s against 25.6 s | **amended:** middle plus a live-drawing callback | +≈25–40 |
-| 5. RL | 41124ece8; 311c762b2 | ladder notebook (deleted) | website "PPO / SAC"; S50; tabular demo request; PP-D11 | mixed | none | **amended:** PPO plus options; REINFORCE, actor-critic, UCB go; tabular and SAC put to you | +250 / +260 if kept |
-| 6. MPC block | 94188cc07; PP-D7 | face contract; dual rate | T 3 + 7 overlays; W 2 | real | none needed | confirmed; two test-only helpers private | ≈270 |
-| 7. LQR planner knobs | b2e7fa9e3 | a mirror of `lqr()` | tests | acc | none needed | confirmed | ≈105 |
+| 5. RL | 245eabb1f; cdef123a8 | ladder notebook (deleted) | website "PPO / SAC"; S50; tabular demo request; PP-D11 | mixed | none | **amended:** PPO plus options; REINFORCE, actor-critic, UCB go; tabular and SAC put to you | +250 / +260 if kept |
+| 6. MPC block | 7a46d8a8b; PP-D7 | face contract; dual rate | T 3 + 7 overlays; W 2 | real | none needed | confirmed; two test-only helpers private | ≈270 |
+| 7. LQR planner knobs | ad1dd34a7 | a mirror of `lqr()` | tests | acc | none needed | confirmed | ≈105 |
 
 ### Control and analysis
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Linearize first | c9372a564 | uniform signature | tut `advanced_05` | acc | none needed | confirmed | ≈−160 |
+| 1. Linearize first | 10fabe4b0 | uniform signature | tut `advanced_05` | acc | none needed | confirmed | ≈−160 |
 | 2. z-domain | dropped 2026-10-17; R122, R175 | convergence is stability; digital PID poles | tut `advanced_01`; TODO §4; research | real (root locus and step in z: acc) | none needed | **amended:** keep, carried once; root locus and step in z go at middle | −≈30 |
-| 3. `minimal=` | a1ee89548 | the way out of cancellation | **J** `minirig_analysis`, `trawl_analysis` | **real** | `test_minimal_jaxnet.py`: today's default crashes (`LinAlgError`); `minimal=False` gives 276 poles; prototype loses half | **rejected drop;** fix the crash too | +≈10 |
+| 3. `minimal=` | 752c9305d | the way out of cancellation | **J** `minirig_analysis`, `trawl_analysis` | **real** | `test_minimal_jaxnet.py`: today's default crashes (`LinAlgError`); `minimal=False` gives 276 poles; prototype loses half | **rejected drop;** fix the crash too | +≈10 |
 | 4. One `TrajectoryFeedback` | 2026-09-15 | finite-horizon notebook; gain past the end | GRO860 `cartpole_lqr`; `LQRPlanner` | mixed | `test_one_trajectory_feedback.py`: 31.3 off past the horizon without the end gain | **amended:** one class with an optional gain past the end | +8 |
 | 5. Merge `JointImpedance` | R63, 2026-10-23 | two laws, two classes | T 2; robotics notes; pyro `JointPD`/`EndEffectorPD` | **real** | none needed | **rejected** | +≈35 |
 | 6. `IntegralImpedance` | 2026-06; 2026-10-15 rulings; ruling 9 | rate-measured PID | T 2 auto-tuning; pyro `JointPID` (GMC714 demo); planned robot PID | **real** | none needed | **rejected drop** | +62 |
-| 7. `NeuralPolicy` options | 809db6359; 41124ece8 | UR5 showcase (removed) | `squash` set by SAC | acc / tied | none needed | **amended:** drop the display options; `squash` follows SAC | as round 1 |
-| 8. Region of attraction extras | 2349ad0ed, the maintainer | quadratic V's cost | none (demo folded 2026-11-25) | acc | none needed | confirmed; the TODO row and KNOWN_ISSUES entry go | as round 1 |
-| 9. Sensitivity functions | 62a59db46 | GRO501 specifications | T notebook; planned `M_s`, `M_t` | real | none needed | confirmed | ≈50 |
-| 10. Path-tracking laws | f0d43525a, ruling 10 | racecar, vehicle control | T `driving/`, W; robotics notes' chapter; GMC714 week 1 | real | none needed | confirmed | as round 1 |
+| 7. `NeuralPolicy` options | 51c1379ac; 245eabb1f | UR5 showcase (removed) | `squash` set by SAC | acc / tied | none needed | **amended:** drop the display options; `squash` follows SAC | as round 1 |
+| 8. Region of attraction extras | cf28ca49d, the maintainer | quadratic V's cost | none (demo folded 2026-11-25) | acc | none needed | confirmed; the TODO row and KNOWN_ISSUES entry go | as round 1 |
+| 9. Sensitivity functions | c7ecb57b5 | GRO501 specifications | T notebook; planned `M_s`, `M_t` | real | none needed | confirmed | ≈50 |
+| 10. Path-tracking laws | 6ec49761d, ruling 10 | racecar, vehicle control | T `driving/`, W; robotics notes' chapter; GMC714 week 1 | real | none needed | confirmed | as round 1 |
 | 11. PID family | pyro one class; R1, R6 | one law per block | — | acc (flags) / real (four laws) | none needed | **amended:** four classes backed by R1, R6; `e_int_min`/`e_int_max` are yours | as round 1 |
-| 12. Ackermann | 5dd1baed2 | **defect:** SciPy refuses a repeated pole with one input | GRO501 worked exercise (−10, −10); T text; quiz | **real** | `test_place_repeated.py`: today K = [30, 96]; prototype `ValueError` | confirmed, real reason; keep at the hard cut | +15 hard cut |
-| 13. Names with no user | 70af8af6f (`poles`); pyro modes | replace `eigvals(lin.A())` | **drone flagship since 2026-12-03** | real (`poles`), acc (others) | `test_drone_analysis.py`: prototype has no `poles`, and its `linearize` fails on the loop | **amended:** keep `poles`; drop `modal_analysis`, `linearize_matrices`; fix the prototype | +15 |
-| 14. `lqr_gain_schedule` | 45d148d5f | course cell | GRO860 `cartpole_lqr` imports it | real | none needed | **amended:** importable at every point | +5 |
+| 12. Ackermann | fb2277811 | **defect:** SciPy refuses a repeated pole with one input | GRO501 worked exercise (−10, −10); T text; quiz | **real** | `test_place_repeated.py`: today K = [30, 96]; prototype `ValueError` | confirmed, real reason; keep at the hard cut | +15 hard cut |
+| 13. Names with no user | ececd4b82 (`poles`); pyro modes | replace `eigvals(lin.A())` | **drone flagship since 2026-12-03** | real (`poles`), acc (others) | `test_drone_analysis.py`: prototype has no `poles`, and its `linearize` fails on the loop | **amended:** keep `poles`; drop `modal_analysis`, `linearize_matrices`; fix the prototype | +15 |
+| 14. `lqr_gain_schedule` | d4cf33a8c | course cell | GRO860 `cartpole_lqr` imports it | real | none needed | **amended:** importable at every point | +5 |
 
 ### Graphics
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. `FigureSpec`, Plotly static | 2026-05 (the maintainer); f5ed4fc81; 2a20a599c; ruling 2026-11-24 | hover in Colab | T `frequency_response` (14 calls), `sensitivity_functions` (4); J `minirig_analysis`; tut 2 | mixed | read at call sites | **amended:** keep `renderer="plotly"` on the line plots through a three-layer line description; fields on matplotlib | +≈200 over the middle |
-| 2. Plotly animation | cdc923514 | browser animation | tut 2; W commented | acc | none needed | confirmed drop (reopens the ruling's scope) | −633 |
-| 3. Plotly live plot | 8585604bc | measured frame budget | 2 games, W | real | `test_live_plot.py`: 140 ms against 1.3 ms | confirmed, reason corrected | ≈120 |
-| 4. Meshcat one pose per frame | 55ab5a9f3, 4e9a4a06e | 98 round trips a frame | **J** trawl rig (524 frames) | mixed | `test_meshcat_live.py`: rig unpipelined 131 ms, today 66, pipelined 54 | **amended:** one pose per frame and keep pipelining; drop hand packing | +45 / −25 |
+| 1. `FigureSpec`, Plotly static | 2026-05 (the maintainer); 5e3db71e7; f93f30ac0; ruling 2026-11-24 | hover in Colab | T `frequency_response` (14 calls), `sensitivity_functions` (4); J `minirig_analysis`; tut 2 | mixed | read at call sites | **amended:** keep `renderer="plotly"` on the line plots through a three-layer line description; fields on matplotlib | +≈200 over the middle |
+| 2. Plotly animation | df0eb4458 | browser animation | tut 2; W commented | acc | none needed | confirmed drop (reopens the ruling's scope) | −633 |
+| 3. Plotly live plot | d2d72efb6 | measured frame budget | 2 games, W | real | `test_live_plot.py`: 140 ms against 1.3 ms | confirmed, reason corrected | ≈120 |
+| 4. Meshcat one pose per frame | 0f36c9107, dfd87742d | 98 round trips a frame | **J** trawl rig (524 frames) | mixed | `test_meshcat_live.py`: rig unpipelined 131 ms, today 66, pipelined 54 | **amended:** one pose per frame and keep pipelining; drop hand packing | +45 / −25 |
 | 5. Layered frames | 2026-11-24 | measured speed | README and website GIFs | real | round 1 and check-2 | confirmed | 237 |
-| 6. 3-D matplotlib | 1f8aac300 (pyro port) | pyro's 3-D views | catalog `cartpole.py` main | mixed | `test_3d_matplotlib.py`: today's default view looks straight down | confirmed drop; catalog main to Meshcat | −≈130 |
-| 7. One time-varying mechanism | f2e17be93, 7df0d26da | MPC horizon | W log | acc | none needed | confirmed | as round 1 |
+| 6. 3-D matplotlib | cbca510d2 (pyro port) | pyro's 3-D views | catalog `cartpole.py` main | mixed | `test_3d_matplotlib.py`: today's default view looks straight down | confirmed drop; catalog main to Meshcat | −≈130 |
+| 7. One time-varying mechanism | 3d3f49d96, a1bb7344f | MPC horizon | W log | acc | none needed | confirmed | as round 1 |
 | 8. Seven shapes | 2026-03 on | per-renderer classes | **J** `Rod` ×4 modules, `ExtrudedPolygon`; course `ode_simulation` | mixed | read: the bridge loses `Rod`'s radius | **amended:** add `Rod`, `ExtrudedPolygon` helpers | +≈10 |
-| 9. Diagram look | 152e609b0; bf46a5656; 6945b7b3f | look; Mermaid backend (deleted) | J nested diagrams | real / acc | `test_nested_diagram.py`: 41 against 46 nodes | confirmed middle; dropping rerouting is a look choice (yours) | ≈160 |
+| 9. Diagram look | 97caf6a23; ea2bfdb6e; ac451c7a6 | look; Mermaid backend (deleted) | J nested diagrams | real / acc | `test_nested_diagram.py`: 41 against 46 nodes | confirmed middle; dropping rerouting is a look choice (yours) | ≈160 |
 | 10. `camera=` | 2026 | an explicit view | J ×5, `make_assets.py` ×4, showcase | real | prototype ignores it | confirmed; the callable form can go | 2 |
-| 11. `sys.render` | 402479cef (pyro `show`) | draw a state with no run | **J** `femnet_static`, `getting_started`, `headless.py` | real, simpler shape exists | `test_render_one_frame.py`: one-sample `animate` sends the same 1,111 commands | **amended:** keep as a facade over `animate`; `Animator.render_frame` goes | +5 |
+| 11. `sys.render` | 2b38196b8 (pyro `show`) | draw a state with no run | **J** `femnet_static`, `getting_started`, `headless.py` | real, simpler shape exists | `test_render_one_frame.py`: one-sample `animate` sends the same 1,111 commands | **amended:** keep as a facade over `animate`; `Animator.render_frame` goes | +5 |
 
 ---
 
@@ -269,25 +269,25 @@ Each case below gives two lines of history, then what is kept. They are numbered
    - *History:* pyro's `linearize` returned a model in the deviations, and minilink carried that shape over until ruling 11 (2026-11-10) fixed the 6.27 rad defect. The point-ignoring prototype ends at 6.13 rad.
    - *Kept:* a `LinearizedSystem` subclass of the one base.
 9. **The facades per kind.**
-   - *History:* 40c829791 (2026-07-09) put each verb only on the kinds it applies to; `TestFacadeMixinMRO` pins that a `Gain` has no `plot_phase_plane`.
+   - *History:* 322726530 (2026-07-09) put each verb only on the kinds it applies to; `TestFacadeMixinMRO` pins that a `Gain` has no `plot_phase_plane`.
    - *Kept:* the visibility, as one section per kind's class, with no mixins.
 10. **The default output dependencies.**
     - *History:* 28 of the 29 ports that leave `dependencies` to its default are extra plant outputs. A default by port name would make them feedthroughs and report algebraic loops.
     - *Kept:* a default by the system's kind.
 11. **The merge rule's plant role.**
-    - *History:* 752ee0358 nests a plant box so `pid @ (sat >> plant)` keeps the role `plant`, which `traj.of`, the camera and the observer read. Core B's merge loses it.
+    - *History:* a0108445c nests a plant box so `pid @ (sat >> plant)` keeps the role `plant`, which `traj.of`, the camera and the observer read. Core B's merge loses it.
     - *Kept:* the plant side keeps `plant`.
 12. **`closed_loop`'s `Sum` insertion and `True` inputs.**
-    - *History:* b92b03d4c built them with the sensitivity notebook. The GRO501 guide asks students to simulate their law under a force disturbance and a speed-measurement noise. The prototype raises `KeyError`.
+    - *History:* 99dfd70f0 built them with the sensitivity notebook. The GRO501 guide asks students to simulate their law under a force disturbance and a speed-measurement noise. The prototype raises `KeyError`.
     - *Kept:* `sum_into` and the edge inputs, about 30 lines.
 13. **The first-channel rule with a visible `Demux`.**
-    - *History:* 0c5e4aaf1 departed from pyro's refusal on purpose; teaching's `frequency_response` teaches the `Demux` that picks θ.
+    - *History:* 9fcbf3729 departed from pyro's refusal on purpose; teaching's `frequency_response` teaches the `Demux` that picks θ.
     - *Kept:* the rule, stated in `@`'s docstring. Core A's refusal is rejected.
 14. **`GeneralizedMechanicalSystem`.**
     - *History:* pyro's `rigidbody.py`, ported 2026-05-11. jaxnet builds every rigid body on it, teaching has three boat-parking scripts (2026-12-03), and the robotics notes teach the body-frame form.
     - *Kept:* a 13-line child of `MechanicalSystem`, byte-identical on five bodies.
 15. **Shaping classes and the four field adapters.**
-    - *History:* "every number a parameter" (09bf4b711) makes the threshold a leaf the class holds. The four adapters are four textbook entries of a problem (X, U(x), g, h), all called.
+    - *History:* "every number a parameter" (d0eabf3fe) makes the threshold a leaf the class holds. The four adapters are four textbook entries of a problem (X, U(x), g, h), all called.
     - *Kept:* one class per shape and one name; four types sharing one body.
 
 ### Simulation and the rules
@@ -302,13 +302,13 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* RULES 2.4 (2026-11-04) names it as an allowed diagnostic; `benchmarks/simulation.py` reads it for `nfev` and `njev`.
     - *Kept:* `last_debug` (about 10 lines), the other three records dropped.
 19. **`GaussianPolicy`.**
-    - *History:* 5b1cc7265 (2026-10-28) built the v0.3 "seeded stochastic policy" and planned to move the RL heads onto it; the move never happened.
+    - *History:* 1ef76f0c2 (2026-10-28) built the v0.3 "seeded stochastic policy" and planned to move the RL heads onto it; the move never happened.
     - *Kept:* the block, with one implementation of the Gaussian's numbers.
 20. **The three course gains at the root.**
     - *History:* GRO501's `numpy_state_space` (C5.1) imports `lqr_gain`, `place_gain` and `kalman_gain` from the root; TODO's root-list row counted only `examples/`.
     - *Kept:* the three at the root.
 21. **The array twins.**
-    - *History:* the twins are ruling R3 of 2026-10-15, recorded in b9454cbde ("the matrices go to a named twin, as `lqr` / `lqr_gain`"). I checked this, because the rules batch read the commit message as symmetry.
+    - *History:* the twins are ruling R3 of 2026-10-15, recorded in 3eaac7f63 ("the matrices go to a named twin, as `lqr` / `lqr_gain`"). I checked this, because the rules batch read the commit message as symmetry.
     - *Kept:* the twins, unless you reverse R3.
 
 ### The planning problem and trajectory optimization
@@ -335,7 +335,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* three teaching scripts pass it, and the program `live_plot` plugs into it; pyro had `display_callback`.
     - *Kept:* `callback=`, about 5 lines.
 29. **Single shooting and native Adam at the hard cut.**
-    - *History:* `examples/pendulum_mpc_autotuning.py` (fb463e126, 2026-12-03) is now a hard requirement and uses both.
+    - *History:* `examples/pendulum_mpc_autotuning.py` (955263b72, 2026-12-03) is now a hard requirement and uses both.
     - *Kept:* both, at every point.
 30. **`criterion=`.**
     - *History:* the planned MPPI stochastic-branch row reads `problem.criterion`.
@@ -347,7 +347,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* the improvement scan's trap (finite `tf` ignored), then PP-D2, D5 and D14 (2026-11-06); `dp_exact` is the GRO860 notes' first algorithm. The prototype gives 0.580 where the law gives 0.464 and LQR 0.431.
     - *Kept:* a 24-line extension plus about 10 lines of dispatch.
 32. **The loop engine.**
-    - *History:* "pyro's reference" engine (e5119721e). GRO860 `grid_world`'s exercise 2 ("Switch the engine") and ROADMAP's "deliberate ladder" use it.
+    - *History:* "pyro's reference" engine (7e52312a7). GRO860 `grid_world`'s exercise 2 ("Switch the engine") and ROADMAP's "deliberate ladder" use it.
     - *Kept:* about 20 lines.
 33. **The JAX engine's matrix-free read.**
     - *History:* the maintainer's 4-D cart-pole (written 2026-09-21, kept 2026-11-18) takes 9 s and 6.4 GB on JAX. The prototype's stored `P` extrapolates to about 35 min and 14 GB.
@@ -371,7 +371,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* pyro's `JointPID`, which GMC714's pendulum demo still runs. Its signature is ruling 9, and the ledger calls it "one family".
     - *Kept:* 62 lines.
 39. **Ackermann's formula.**
-    - *History:* 5dd1baed2 wrote it because SciPy refuses a pole repeated with one input. The prototype refuses GRO501's own critically damped exercise (−10, −10; K = [30, 96]).
+    - *History:* fb2277811 wrote it because SciPy refuses a pole repeated with one input. The prototype refuses GRO501's own critically damped exercise (−10, −10; K = [30, 96]).
     - *Kept:* at every point.
 40. **`poles`.**
     - *History:* the maintainer put `poles(closed_loop, x_bar=hover)` into the drone flagship on 2026-12-03.
@@ -615,7 +615,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
    - **Pick, as the rule:** count the course notebooks, teaching, workbench and jaxnet before calling a name unused. A twin a course imports stays where it imports it; a ruled twin is the ruling's.
    - Applications:
      - `lqr_gain`, `place_gain` and `kalman_gain` stay at the root (§3, 20);
-     - `controllability_matrix` and `observability_matrix` stay under R3 (§3, 21; checked against b9454cbde). Dropping them reverses R3 and saves about 20 lines; that is yours;
+     - `controllability_matrix` and `observability_matrix` stay under R3 (§3, 21; checked against 3eaac7f63). Dropping them reverses R3 and saves about 20 lines; that is yours;
      - `luenberger_gain` belongs to the same arrays tier the 2026-10-15 record keeps, so it goes with that decision;
      - `linearize_matrices` and `modal_analysis` go;
      - `poles` stays.
@@ -842,6 +842,6 @@ Read only, branch `dev-alex`. I checked each fact below by grep; the batches rea
   - The live plot ran on Agg, not the maintainer's window.
   - The large ratios (constant input, Meshcat on the rig, the 4-D build, the live plot) are far outside noise; the small ones are direction only.
 - **Branches:** teaching and workbench were read through `origin/dev-alex` or a checkout containing it; one batch notes 15 files that differ in teaching's local branch. GMC714's own lab notebooks and GRO501's staff notebooks (an older API) were not runnable.
-- **History:** several rulings (R141, R148, R142, R147, R177, the failure-keyword amendment) were read from deleted review and plan docs recovered from git, and the amendment from a run log rather than a ruling record. I checked one disputed ruling myself (R3, b9454cbde); the others rest on the batches' reads.
+- **History:** several rulings (R141, R148, R142, R147, R177, the failure-keyword amendment) were read from deleted review and plan docs recovered from git, and the amendment from a run log rather than a ruling record. I checked one disputed ruling myself (R3, 3eaac7f63); the others rest on the batches' reads.
 - **The synthesis itself:** I did not re-run any batch test. The figures and test results are the batches'; the line totals are this synthesis's arithmetic over them (`totals_r2.py`).
 

@@ -52,17 +52,17 @@
 
 | # | Proposal | Origin | Why it was built | Users beyond the hard set | Class | Test | Revised verdict | Revised lines |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Drop `FigureSpec` and Plotly on static plots | Plotly signals: 6945b7b3f/cdc923514, 2026-05-10/11, the maintainer ("Plotly for interactive signals"). `FigureSpec`: plotting run 2a20a599c, 2026-11-18, narrowed the same day (matplotlib the reference). Ruling 2026-11-24 (bf491d8fe) | Hover and zoom in Colab (f5ed4fc81, 2026-09-07: "the one to use in Colab"); the description was so both libraries could draw every plot | teaching `frequency_response` (Bode ×6, pole-zero map, root locus ×3, step ×2, Nyquist, trajectory) and `sensitivity_functions` (Bode ×4); jaxnet `minirig_analysis` (pole-zero map, root locus, step ×2); tutorials `basics_01`, `core_09` | mixed | none run (usage read at each call site; the notebooks' own text quoted) | **amended:** keep `renderer="plotly"` on the line plots (the four linear plots, Nyquist, `plot_trajectory`) through a line description of three layer kinds; field plots draw matplotlib directly | about +200 over the middle (description about 70, Plotly line drawer about 230 of today's 358, minus round 1's 100) |
-| 2 | Drop the Plotly animation renderer | cdc923514, 2026-05-11, the maintainer; sped up 2026-11-24 (f54e0dd5e, 0bc9ccc67) | An interactive animation in the browser | tutorials `basics_01`, `core_09`; workbench commented lines only | accretion (a third player beside matplotlib's and Meshcat's) | none needed: Meshcat and the matplotlib player already play in Colab (DESIGN §7's show table) | **confirmed**; it reopens the 2026-11-24 ruling, whose stated reason is the live plot | −633 as round 1 |
-| 3 | Keep Plotly for the games' live plot | 8585604bc, 2026-11-24, the maintainer's ruling | Measured: matplotlib redraws 5 panels in 60 ms every third frame of a 33 ms loop, so the session falls behind | two games, workbench friction prototype | real reason | `test_live_plot.py`: matplotlib 140 ms a redraw against Plotly 1.3 ms (5 panels); 297 against 2.6 ms (13 panels) | **confirmed**, reason corrected | as round 1 (about 120) |
-| 4 | Meshcat: one pose per frame; drop the pipelined socket and the hand packing | 55ab5a9f3 (pipelining), 4e9a4a06e (hand packing), 2026-11-24, PR #146 | 98 round trips a live racecar frame: 26 → 11 ms | jaxnet: the trawl game and the femnet demos, a net drawn as one rod per frame (524 frames) | mixed | `test_meshcat_live.py`, real server, median of 40. Racecar: today 98 commands, 5.7 ms; prototype 11 commands, 2.6 ms; prototype pipelined 1.7 ms. Trawl rig: today 553 commands, 66 ms; prototype 525 commands, **131 ms**; prototype pipelined 54 ms; with the general packer 48 ms | **amended:** one pose per frame, yes; **keep the pipelined window**; drop the hand packing | +45 over round 1's Meshcat estimate; −25 for the hand packing |
-| 5 | Keep the layered matplotlib frames | f32afba15, 7136554e1, caecba5a3, 67e092bdd, 2026-11-24 | Player 12.9 → 5.0 s; GIF palette; live scene 35 → 14 ms | website and README GIFs (`docs/make_assets.py` `save_gif`), notebooks | real reason | round 1's and check-2's measurements stand (3.0 to 3.5×) | **confirmed** | 237 as round 1 |
-| 6 | Drop the 3-D matplotlib animation | 1f8aac300, 2026-03-05, the maintainer's first animation commit, a port of pyro's `Animator(is_3d)`; before Meshcat (2026-03-25) | pyro's 3-D views: the rotating cart-pole, the arms, GRO640 | the catalog `cartpole.py` `__main__` (`animate(is_3d=True)` on matplotlib); pyro's 3-D demos (open port rows) | mixed: a carried-over capability, now covered by Meshcat | `test_3d_matplotlib.py`: today's default 3-D view of the rotating cart-pole and the three-link arm looks straight down (`out_3d/`), the same plane the prototype's flat view draws | **confirmed**; the catalog demo moves to `renderer="meshcat"`, and pyro's 3-D ports go to Meshcat | as round 1 (about −130) |
-| 7 | One mechanism for geometry that changes over time | `HorizonPolyline`, `TrajectoryPolyline` f2e17be93 (2026-06-17); overlays 7df0d26da (2026-06-29) | The MPC demo's horizon, before overlays existed | none outside minilink (workbench `log/` only) | accretion (built in this order) | none needed | **confirmed**; pyro's `forward_kinematic_lines_plus(x, u, t)` is the per-instant hook this keeps | as round 1 |
+| 1 | Drop `FigureSpec` and Plotly on static plots | Plotly signals: ac451c7a6/cdc923514, 2026-05-10/11, the maintainer ("Plotly for interactive signals"). `FigureSpec`: plotting run f93f30ac0, 2026-11-18, narrowed the same day (matplotlib the reference). Ruling 2026-11-24 (cf01649d5) | Hover and zoom in Colab (5e3db71e7, 2026-09-07: "the one to use in Colab"); the description was so both libraries could draw every plot | teaching `frequency_response` (Bode ×6, pole-zero map, root locus ×3, step ×2, Nyquist, trajectory) and `sensitivity_functions` (Bode ×4); jaxnet `minirig_analysis` (pole-zero map, root locus, step ×2); tutorials `basics_01`, `core_09` | mixed | none run (usage read at each call site; the notebooks' own text quoted) | **amended:** keep `renderer="plotly"` on the line plots (the four linear plots, Nyquist, `plot_trajectory`) through a line description of three layer kinds; field plots draw matplotlib directly | about +200 over the middle (description about 70, Plotly line drawer about 230 of today's 358, minus round 1's 100) |
+| 2 | Drop the Plotly animation renderer | df0eb4458, 2026-05-11, the maintainer; sped up 2026-11-24 (d92fad74e, 52c0e7ae0) | An interactive animation in the browser | tutorials `basics_01`, `core_09`; workbench commented lines only | accretion (a third player beside matplotlib's and Meshcat's) | none needed: Meshcat and the matplotlib player already play in Colab (DESIGN §7's show table) | **confirmed**; it reopens the 2026-11-24 ruling, whose stated reason is the live plot | −633 as round 1 |
+| 3 | Keep Plotly for the games' live plot | d2d72efb6, 2026-11-24, the maintainer's ruling | Measured: matplotlib redraws 5 panels in 60 ms every third frame of a 33 ms loop, so the session falls behind | two games, workbench friction prototype | real reason | `test_live_plot.py`: matplotlib 140 ms a redraw against Plotly 1.3 ms (5 panels); 297 against 2.6 ms (13 panels) | **confirmed**, reason corrected | as round 1 (about 120) |
+| 4 | Meshcat: one pose per frame; drop the pipelined socket and the hand packing | 0f36c9107 (pipelining), dfd87742d (hand packing), 2026-11-24, PR #146 | 98 round trips a live racecar frame: 26 → 11 ms | jaxnet: the trawl game and the femnet demos, a net drawn as one rod per frame (524 frames) | mixed | `test_meshcat_live.py`, real server, median of 40. Racecar: today 98 commands, 5.7 ms; prototype 11 commands, 2.6 ms; prototype pipelined 1.7 ms. Trawl rig: today 553 commands, 66 ms; prototype 525 commands, **131 ms**; prototype pipelined 54 ms; with the general packer 48 ms | **amended:** one pose per frame, yes; **keep the pipelined window**; drop the hand packing | +45 over round 1's Meshcat estimate; −25 for the hand packing |
+| 5 | Keep the layered matplotlib frames | 9ee795424, 6cfc68e4d, 1d62c2c30, 3df6f5a27, 2026-11-24 | Player 12.9 → 5.0 s; GIF palette; live scene 35 → 14 ms | website and README GIFs (`docs/make_assets.py` `save_gif`), notebooks | real reason | round 1's and check-2's measurements stand (3.0 to 3.5×) | **confirmed** | 237 as round 1 |
+| 6 | Drop the 3-D matplotlib animation | cbca510d2, 2026-03-05, the maintainer's first animation commit, a port of pyro's `Animator(is_3d)`; before Meshcat (2026-03-25) | pyro's 3-D views: the rotating cart-pole, the arms, GRO640 | the catalog `cartpole.py` `__main__` (`animate(is_3d=True)` on matplotlib); pyro's 3-D demos (open port rows) | mixed: a carried-over capability, now covered by Meshcat | `test_3d_matplotlib.py`: today's default 3-D view of the rotating cart-pole and the three-link arm looks straight down (`out_3d/`), the same plane the prototype's flat view draws | **confirmed**; the catalog demo moves to `renderer="meshcat"`, and pyro's 3-D ports go to Meshcat | as round 1 (about −130) |
+| 7 | One mechanism for geometry that changes over time | `HorizonPolyline`, `TrajectoryPolyline` 3d3f49d96 (2026-06-17); overlays a1bb7344f (2026-06-29) | The MPC demo's horizon, before overlays existed | none outside minilink (workbench `log/` only) | accretion (built in this order) | none needed | **confirmed**; pyro's `forward_kinematic_lines_plus(x, u, t)` is the per-instant hook this keeps | as round 1 |
 | 8 | Seven shapes instead of twelve primitives | primitives 2026-03 onward | Each renderer drew each class | jaxnet: `Rod` (`boat`, `cable`, `gate`, `net`), `ExtrudedPolygon` (`boat`), `Box`, `Sphere`, `TriangleMesh`/`cylinder_mesh`/`transform_mesh`; course `ode_simulation`: `Arrow`, `point_pose`, `ground_line`, `spring_between` | mixed | read: the round-1 bridge maps `Rod` to a `Line`, so jaxnet's rods lose their radius in Meshcat | **amended:** keep `Rod` (a `Cylinder` in 3-D) and `ExtrudedPolygon` (a `Mesh`) as helper names beside `Arrow`, `point_pose`, `ground_line` | about +10 |
-| 9 | The diagram's look: the middle (port tables kept; rerouting and the exporter interface dropped) | port tables 152e609b0 (2026-02-26, the maintainer); rerouting bf46a5656 (2026-10-02, the maintainer, `expand=`); exporter interface 6945b7b3f (2026-05-10) for a planned Mermaid exporter, deleted as dead (81003f3fe) | the look; a second diagram backend | port tables: every course diagram, the website and README; rerouting: nested diagrams (jaxnet's loops around its rig); nobody passes `expand=False` | port tables: real (the maintainer's look); exporter: accretion (its second backend left) | `test_nested_diagram.py`: jaxnet trawl game today 41 nodes / 108 edges, prototype 46 / 112 | **confirmed**; dropping the rerouting undoes the maintainer's own 2026-10-02 change, a small difference in look (5 nodes in 41) that is his to call | as round 1 (about 160) |
+| 9 | The diagram's look: the middle (port tables kept; rerouting and the exporter interface dropped) | port tables 97caf6a23 (2026-02-26, the maintainer); rerouting ea2bfdb6e (2026-10-02, the maintainer, `expand=`); exporter interface ac451c7a6 (2026-05-10) for a planned Mermaid exporter, deleted as dead (08d9a647c) | the look; a second diagram backend | port tables: every course diagram, the website and README; rerouting: nested diagrams (jaxnet's loops around its rig); nobody passes `expand=False` | port tables: real (the maintainer's look); exporter: accretion (its second backend left) | `test_nested_diagram.py`: jaxnet trawl game today 41 nodes / 108 edges, prototype 46 / 112 | **confirmed**; dropping the rerouting undoes the maintainer's own 2026-10-02 change, a small difference in look (5 nodes in 41) that is his to call | as round 1 (about 160) |
 | 10 | Keep `camera=` on `animate` | camera layers 2026 | an explicit view | jaxnet (`femnet_dynamic`, `femnet_tow`, `femnet_static`, `getting_started`), `docs/make_assets.py` ×4, showcase ×2: all a constant 4×4 | real reason | none needed (the prototype accepts and ignores it: `test_render_one_frame.py`) | **confirmed**; the callable form `camera(frames, x, u, t)` has no caller found and can go | as round 1 (2 lines) |
-| 11 | Drop `sys.render(x, u, t)` | 402479cef, 2026-03-05, the maintainer: pyro's `show(q)` | drawing a state with no run | jaxnet `femnet_static.py`, `getting_started.ipynb`, its test harness `tests/headless.py`; tutorial `core_01`'s table | real reason, simpler shape exists | `test_render_one_frame.py`: a one-sample `animate` sends Meshcat the same 1,111 commands as `render` on jaxnet's rig, and draws the same matplotlib pixels except the title row | **amended:** keep the verb as a facade over a one-sample `animate`; `Animator.render_frame` goes | +5 over round 1 (about −35 against today) |
+| 11 | Drop `sys.render(x, u, t)` | 2b38196b8, 2026-03-05, the maintainer: pyro's `show(q)` | drawing a state with no run | jaxnet `femnet_static.py`, `getting_started.ipynb`, its test harness `tests/headless.py`; tutorial `core_01`'s table | real reason, simpler shape exists | `test_render_one_frame.py`: a one-sample `animate` sends Meshcat the same 1,111 commands as `render` on jaxnet's rig, and draws the same matplotlib pixels except the title row | **amended:** keep the verb as a facade over a one-sample `animate`; `Animator.render_frame` goes | +5 over round 1 (about −35 against today) |
 
 ---
 
@@ -71,8 +71,8 @@
 ### 1. The figure description and Plotly on static plots
 
 **History.**
-- **Plotly arrived with the maintainer's own backends plan** (`docs/graphical-backends-plan.md`, deleted in 6945b7b3f, 2026-05-10): "Optional backends (e.g. Plotly for interactive signals, Mermaid for documentation-style diagrams)".
-- **On 2026-09-07 (f5ed4fc81) he wrote the frequency notebook's import cell:** `BACKEND = "matplotlib"  # or "plotly" (hover; the one to use in Colab)`.
+- **Plotly arrived with the maintainer's own backends plan** (`docs/graphical-backends-plan.md`, deleted in ac451c7a6, 2026-05-10): "Optional backends (e.g. Plotly for interactive signals, Mermaid for documentation-style diagrams)".
+- **On 2026-09-07 (5e3db71e7) he wrote the frequency notebook's import cell:** `BACKEND = "matplotlib"  # or "plotly" (hover; the one to use in Colab)`.
 - **That notebook now lives in teaching as `control/frequency_response.ipynb`.** Its text says: "Set `RENDERER` at the top to `"plotly"` for the interactive figure (hover a point for ω, |G| and the phase). That is the renderer to use in Colab." The same notebook passes `renderer=RENDERER`:
   - `plot_bode` ×6;
   - `plot_pzmap`;
@@ -83,8 +83,8 @@
 
   `sensitivity_functions` passes it on four Bode plots. These two are GRO501's neighbouring notebooks, the classical-control topic beside the course list. Round 1's own definition of the middle point includes them ("the course's neighbouring notebooks").
 - **jaxnet's `minirig_analysis` copies the pattern:** `RENDERER = "matplotlib"  # or "plotly" (hover; the one to use in Colab)`, on its pole-zero map, root locus and step responses.
-- **The figure description (`FigureSpec`) came later**, on 2026-11-18 (2a20a599c). Its goals were "the library never depends on a renderer" and "matplotlib and Plotly draw everything". The same day it was narrowed: matplotlib became the reference, and Plotly lost its parity promise.
-- **The ruling of 2026-11-24 (bf491d8fe) states one reason:** "Plotly is the fast way to draw a live plot". The consolidation table then extends "stays" to all three Plotly pieces.
+- **The figure description (`FigureSpec`) came later**, on 2026-11-18 (f93f30ac0). Its goals were "the library never depends on a renderer" and "matplotlib and Plotly draw everything". The same day it was narrowed: matplotlib became the reference, and Plotly lost its parity promise.
+- **The ruling of 2026-11-24 (cf01649d5) states one reason:** "Plotly is the fast way to draw a live plot". The consolidation table then extends "stays" to all three Plotly pieces.
 
 **Pyro.** Matplotlib only, so nothing carried over.
 
@@ -104,7 +104,7 @@ This resolves §5.3 rule 1 for graphics: `renderer=` stays on the line plots wit
 ### 2. The Plotly animation renderer
 
 **History.**
-- Built by the maintainer on 2026-05-11 (cdc923514, "plotly backend", 642 lines).
+- Built by the maintainer on 2026-05-11 (df0eb4458, "plotly backend", 642 lines).
 - Sped up on 2026-11-24: the racecar figure went from 7.6 s to 0.3 s.
 
 **Users.**
@@ -117,7 +117,7 @@ This resolves §5.3 rule 1 for graphics: `renderer=` stays on the line plots wit
 
 ### 3. Plotly for the games' live plot
 
-**History (8585604bc).** "The matplotlib live signal plot redraws its whole figure, about 60 ms for five panels, every third frame of a 33 ms loop: the session falls behind real time … The Plotly plot is a browser page that draws itself: under a millisecond a frame." The layered-frames work (67e092bdd) found it could not be layered, because the time axis scrolls.
+**History (d2d72efb6).** "The matplotlib live signal plot redraws its whole figure, about 60 ms for five panels, every third frame of a 33 ms loop: the session falls behind real time … The Plotly plot is a browser page that draws itself: under a millisecond a frame." The layered-frames work (3df6f5a27) found it could not be layered, because the time axis scrolls.
 
 **Test.** `test_live_plot.py`, today's `LiveSignalPlotOutput` on the racecar game, headless (Agg, 200 dpi), median of 30:
 
@@ -133,8 +133,8 @@ This resolves §5.3 rule 1 for graphics: `renderer=` stays on the line plots wit
 ### 4. Meshcat sends one pose per frame
 
 **History.**
-- **55ab5a9f3:** "A live frame of the racecar is 98 of those round trips … 26 ms to 11 ms".
-- **4e9a4a06e:** the hand-packed poses, 15 → 7.8 ms with no browser.
+- **0f36c9107:** "A live frame of the racecar is 98 of those round trips … 26 ms to 11 ms".
+- **dfd87742d:** the hand-packed poses, 15 → 7.8 ms with no browser.
 
 Round 1 read the pipelining as a patch on the per-shape design.
 
@@ -171,9 +171,9 @@ The previous run of the same script gave 55 / 144 / 61 ms on the rig.
 ### 5. The layered matplotlib frames
 
 **Reasons in the history.**
-- The player went from 12.9 s to 5.0 s (f32afba15).
-- The GIF palette was fixed so a colour that appears mid-clip keeps its colour (caecba5a3).
-- The live matplotlib scene went from 35 ms to 14 ms a frame (67e092bdd).
+- The player went from 12.9 s to 5.0 s (9ee795424).
+- The GIF palette was fixed so a colour that appears mid-clip keeps its colour (1d62c2c30).
+- The live matplotlib scene went from 35 ms to 14 ms a frame (3df6f5a27).
 
 **Other users.** The README and website GIFs come from `docs/make_assets.py` `save_gif` (matplotlib).
 
@@ -184,7 +184,7 @@ The previous run of the same script gave 55 / 144 / 61 ms on the rig.
 ### 6. The 3-D matplotlib scene animation
 
 **History.**
-- The maintainer's first animation commit (1f8aac300, 2026-03-05) ported pyro's `Animator`. That animator had `is_3d` with mplot3d: the rotating cart-pole, the three-link and five-link arms, the GRO640 robot scripts and asimov all used `animate_simulation(is_3d=True)`.
+- The maintainer's first animation commit (cbca510d2, 2026-03-05) ported pyro's `Animator`. That animator had `is_3d` with mplot3d: the rotating cart-pole, the three-link and five-link arms, the GRO640 robot scripts and asimov all used `animate_simulation(is_3d=True)`.
 - Meshcat followed on 2026-03-25.
 
 **Users today.** No example, tutorial, teaching or research file animates in 3-D on matplotlib. The catalog's own `cartpole.py` `__main__` does: `sys.animate(is_3d=True, speed=1.0)`.
@@ -197,7 +197,7 @@ The previous run of the same script gave 55 / 144 / 61 ms on the rig.
 
 ### 7. One mechanism for geometry that changes over time
 
-**History.** `HorizonPolyline` and `TrajectoryPolyline` (f2e17be93, 2026-06-17) came first; the overlay mechanism (7df0d26da, 2026-06-29) then wrapped them. This confirms round 1's "built in this order".
+**History.** `HorizonPolyline` and `TrajectoryPolyline` (3d3f49d96, 2026-06-17) came first; the overlay mechanism (a1bb7344f, 2026-06-29) then wrapped them. This confirms round 1's "built in this order".
 
 **Pyro.** pyro had one hook, `forward_kinematic_lines_plus(x, u, t)`, which is what `get_dynamic_geometry` keeps.
 
@@ -229,8 +229,8 @@ Both are kept as names beside the course's. That is about 10 lines. Decide it to
 
 **History.**
 - **HTML port tables:** since 2026-02-26 (the maintainer); the look of the website's and README's diagram figure.
-- **Rerouting into nested diagrams:** bf46a5656, 2026-10-02, by the maintainer: "the wires go straight from the outer ports to the inner block ports instead of stopping at boundary nodes".
-- **The exporter interface and topology snapshot:** built on 2026-05-10 for a second, Mermaid exporter. That exporter was later deleted as dead (81003f3fe), which left an interface with one backend: accretion confirmed.
+- **Rerouting into nested diagrams:** ea2bfdb6e, 2026-10-02, by the maintainer: "the wires go straight from the outer ports to the inner block ports instead of stopping at boundary nodes".
+- **The exporter interface and topology snapshot:** built on 2026-05-10 for a second, Mermaid exporter. That exporter was later deleted as dead (08d9a647c), which left an interface with one backend: accretion confirmed.
 
 **Users.** Nobody passes `expand=False`. jaxnet draws nested diagrams: the trawl game, and the loops around its rig in the analysis notebooks.
 
@@ -254,7 +254,7 @@ Both are kept as names beside the course's. That is about 10 lines. Decide it to
 
 ### 11. `sys.render(x, u, t)`
 
-**History.** It was built with `animate` on 2026-03-05 (402479cef, "basic animation shortcut working") as pyro's `show(q)` / `show3(q)`. Those drew a configuration and were used by pyro's `mechanical.py`, `suspension.py`, `helicopter_tunnel.py` and `asimov.py` demos.
+**History.** It was built with `animate` on 2026-03-05 (2b38196b8, "basic animation shortcut working") as pyro's `show(q)` / `show3(q)`. Those drew a configuration and were used by pyro's `mechanical.py`, `suspension.py`, `helicopter_tunnel.py` and `asimov.py` demos.
 
 **Users.** jaxnet's `femnet_static.py` and `getting_started.ipynb` draw a solved equilibrium, a state with no run, through `render`. jaxnet's `tests/headless.py` mirrors `render` and saves its page.
 

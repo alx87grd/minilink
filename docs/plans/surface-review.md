@@ -11,7 +11,7 @@ nothing here has been applied.
 beside [consolidation.md](consolidation.md), the earlier inventory it cross-checks in
 its last section.
 
-Read-only review of minilink at commit `12c176f5` (`dev-alex`, clean tree). No test suite was
+Read-only review of minilink at commit `07ef6784` (`dev-alex`, clean tree). No test suite was
 run. Every number below was measured in that session; the section "How it was measured" says
 how.
 

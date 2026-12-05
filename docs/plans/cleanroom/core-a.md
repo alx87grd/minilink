@@ -66,4 +66,4 @@
   - workbench under the proposed shape;
   - speed: the racecar run is one run each (today 7.5 s, prototype 8.8 s), which is not a fair comparison. The JAX gradient, warm, median of 5, was 3.5 ms today against 3.0 ms on the prototype.
 
-Everything behind this is in `/home/user/cleanroom-wt/core-a/cleanroom/core-a/`: `design.md`, `prototype/`, `run_requirements.py` with `run_requirements_output.txt` and `numbers.json`, and the counting scripts with their output (`count_lines.py`, `count_groups.py` and `.txt`, `never_run.py` and `.txt`, `usage.py`). `JOURNAL.md` there records the refusal, and the last push is 6d95c6ed.
+Everything behind this is in `/home/user/cleanroom-wt/core-a/cleanroom/core-a/`: `design.md`, `prototype/`, `run_requirements.py` with `run_requirements_output.txt` and `numbers.json`, and the counting scripts with their output (`count_lines.py`, `count_groups.py` and `.txt`, `never_run.py` and `.txt`, `usage.py`). `JOURNAL.md` there records the refusal, and the last push is a0d67578.
