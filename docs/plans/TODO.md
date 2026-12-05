@@ -164,10 +164,8 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     ran with CI's flags only (step 3).
   - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
     it.
-  - **Step 2, the maintainer's look and the choices the rewrite waits for [maintainer]:** the
-    demos and tutorials on `dev`, and the CHANGELOG's `0.4.0` entry read over. Two choices
-    are taken here, because the history rewrite keeps every file a branch holds on that day:
-    the orphan pages and the CHANGELOG's shape (both below).
+  - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
+    CHANGELOG's `0.4.0` entry read over; the CHANGELOG's shape (below) is chosen here.
   - **Step 3, the two checks not run yet:** jaxnet on minilink `dev`, and the regression
     gates' "full local" row.
   - **Step 4, the branches:** before the rewrite, which rewrites every branch that stays and
@@ -212,10 +210,6 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
     invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
     benchmark's numbers move), or the comment corrected.
-  - **Orphan pages [ask]:** `docs/presentation.html` and `docs/_static/showcase/ancf_tire.html`
-    (4.7 MB) and `fishing_net_placeholder.html` are linked from nowhere but each other, and the
-    docs site publishes the two showcase pages. Delete the three, or keep them; decided at
-    step 2, since a page deleted after the rewrite stays in the history.
   - **Smaller findings of the review, not fixed:** `Boat2D`'s own `__main__` drives sway at
     5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py` run
     their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
