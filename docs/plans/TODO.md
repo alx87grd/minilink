@@ -919,6 +919,7 @@ each plan states.
 
 One line each; open a plan doc only when a design needs a writeup.
 
+- **The value-iteration speed gate times the cost table and the sweeps apart**: its one solve line holds both, and the table is three quarters of a NumPy solve (0.33 s of 0.44 s on the gate's grid), so a slowdown of the sweeps alone hides in it.
 - **H∞ synthesis** (optional; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.
 - **Left out of the scoring layer on purpose** (2026-12-01), each with no first user yet:
   - a planner over parameters, `Planner(problem, controller, wrt=).solve()` returning the
