@@ -1,5 +1,7 @@
 """Cost horizon/discount, the problem exit rule, distributions, and the stochastic problem."""
 
+import copy
+
 import numpy as np
 import pytest
 
@@ -9,12 +11,13 @@ from minilink.core.distributions import Gaussian, Particles, Uniform
 from minilink.core.trajectory import Trajectory
 from minilink.planning.dynamic_programming.dp import DynamicProgrammingPlanner
 from minilink.planning.problems import PlanningProblem
+from tests.unittest.planning_helpers import edited
 
 
 def pendulum():
     plant = Pendulum()
-    plant.state.lower_bound = np.array([-2 * np.pi, -10.0])
-    plant.state.upper_bound = np.array([2 * np.pi, 10.0])
+    plant.state.lower = np.array([-2 * np.pi, -10.0])
+    plant.state.upper = np.array([2 * np.pi, 10.0])
     return plant
 
 
@@ -29,11 +32,13 @@ def test_horizon_is_the_problem_tf_and_the_cost_only_discounts():
     plant = pendulum()
     cost = quadratic(plant)
     assert (
-        PlanningProblem(plant, cost=cost, tf=5.0, U=plant.input_box).horizon_kind()
+        PlanningProblem(plant, cost=cost, horizon=5.0, U=plant.input_box).horizon_kind()
         == "finite"
     )
     assert (
-        PlanningProblem(plant, cost=cost, tf=np.inf, U=plant.input_box).horizon_kind()
+        PlanningProblem(
+            plant, cost=cost, horizon=np.inf, U=plant.input_box
+        ).horizon_kind()
         == "infinite"
     )
     assert (
@@ -43,7 +48,7 @@ def test_horizon_is_the_problem_tf_and_the_cost_only_discounts():
     assert not hasattr(CostFunction, "horizon")  # one owner: the problem's tf
 
     # The discount has one owner too: the problem
-    discounted = PlanningProblem(plant, cost=cost, tf=np.inf, discount_rate=0.5)
+    discounted = PlanningProblem(plant, cost=cost, horizon=np.inf, discount_rate=0.5)
     np.testing.assert_allclose(discounted.discount_factor(0.1), np.exp(-0.05))
     assert PlanningProblem(plant, cost=cost).discount_factor(0.1) == 1.0
     assert not hasattr(CostFunction, "discount_rate")
@@ -54,14 +59,14 @@ def test_horizon_is_the_problem_tf_and_the_cost_only_discounts():
 def test_problem_exit_rule_and_penalty():
     plant = pendulum()
     problem = PlanningProblem(
-        plant, cost=quadratic(plant), tf=np.inf, U=plant.input_box
+        plant, cost=quadratic(plant), horizon=np.inf, U=plant.input_box
     )
     assert problem.penalize_failure is False and problem.failure_cost is None
     assert problem.X.contains(np.array([1e9, -1e9]))  # unconstrained by default
     assert problem.horizon_kind() == "infinite"
 
     scalar = PlanningProblem(
-        plant, tf=2.0, penalize_failure=True, failure_cost=50, U=plant.input_box
+        plant, horizon=2.0, penalize_failure=True, failure_cost=50, U=plant.input_box
     )
     assert scalar.failure_cost == 50.0
     assert scalar.failure_cost_at() == 50.0
@@ -84,7 +89,7 @@ def test_the_cost_bound_integrates_the_cost_maximum_over_the_horizon():
 
     # Finite horizon: g_max T + h_max
     finite = PlanningProblem(
-        plant, cost=cost, tf=2.0, X=plant.state.box, U=plant.input_box
+        plant, cost=cost, horizon=2.0, X=plant.state.box, U=plant.input_box
     )
     assert finite.cost_bound() == pytest.approx(2.0 * g_max + h_max)
     assert finite.failure_cost_at() == pytest.approx(2.0 * g_max + h_max)
@@ -93,7 +98,7 @@ def test_the_cost_bound_integrates_the_cost_maximum_over_the_horizon():
     discounted = PlanningProblem(
         plant,
         cost=cost,
-        tf=np.inf,
+        horizon=np.inf,
         X=plant.state.box,
         U=plant.input_box,
         discount_rate=0.5,
@@ -101,7 +106,7 @@ def test_the_cost_bound_integrates_the_cost_maximum_over_the_horizon():
     assert discounted.cost_bound() == pytest.approx(g_max / 0.5)
 
     # Undiscounted infinite horizon: no bound, 1e6 announced
-    undiscounted = PlanningProblem(plant, cost=cost, tf=np.inf, U=plant.input_box)
+    undiscounted = PlanningProblem(plant, cost=cost, horizon=np.inf, U=plant.input_box)
     with pytest.warns(UserWarning, match="failure_cost"):
         assert undiscounted.cost_bound() == 1.0e6
 
@@ -116,11 +121,11 @@ def test_dp_reads_the_problem_failure_cost():
         U=plant.input_box,
     )
     planner = DynamicProgrammingPlanner(problem, x_grid=(5, 5), u_grid=(3,), dt=0.05)
-    assert planner.options.out_of_bound_cost == 42.0
+    assert planner.out_of_bound_cost == 42.0
     explicit = DynamicProgrammingPlanner(
         problem, x_grid=(5, 5), u_grid=(3,), dt=0.05, out_of_bound_cost=7.0
     )
-    assert explicit.options.out_of_bound_cost == 7.0
+    assert explicit.out_of_bound_cost == 7.0
 
 
 def test_dp_reads_the_problem_discount_rate():
@@ -134,11 +139,11 @@ def test_dp_reads_the_problem_discount_rate():
     plant = pendulum()
     problem = PlanningProblem(plant, cost=Zero(), U=plant.input_box, discount_rate=1.0)
     planner = DynamicProgrammingPlanner(problem, x_grid=(5, 5), u_grid=(3,), dt=0.05)
-    np.testing.assert_allclose(planner.options.alpha, np.exp(-0.05))
+    np.testing.assert_allclose(planner.gamma, np.exp(-0.05))
     explicit = DynamicProgrammingPlanner(
-        problem, x_grid=(5, 5), u_grid=(3,), dt=0.05, alpha=0.9
+        problem, x_grid=(5, 5), u_grid=(3,), dt=0.05, gamma=0.9
     )
-    assert explicit.options.alpha == 0.9
+    assert explicit.gamma == 0.9
 
 
 def test_an_explicit_alpha_is_the_planners_own_discount_inside_and_between_periods():
@@ -158,7 +163,7 @@ def test_an_explicit_alpha_is_the_planners_own_discount_inside_and_between_perio
         u_grid=(3,),
         dt=dt,
         solver="rk4",
-        alpha=alpha,
+        gamma=alpha,
         tol=1e-12,
         max_iterations=5000,
         clean_infeasible=False,
@@ -167,9 +172,9 @@ def test_an_explicit_alpha_is_the_planners_own_discount_inside_and_between_perio
     rho = -np.log(alpha) / dt
 
     # At rest at the bottom: J = c + α J, c = ∫₀^dt e^{−ρτ} dτ = (1 − α) / ρ, so J = 1 / ρ
-    J = planner.result.J[planner.grid.nearest_node(np.zeros(2))]
+    J = planner.last_solution.record.J[planner.grid.nearest_node(np.zeros(2))]
     np.testing.assert_allclose(J, 1.0 / rho, rtol=1e-6)
-    assert solution.solver.discount_rate == pytest.approx(rho)
+    assert solution.record.discount_rate == pytest.approx(rho)
     assert planner.problem.discount_rate == 1.0
 
 
@@ -217,35 +222,34 @@ def test_stochastic_problem_is_a_planning_problem_with_a_nominal_bridge():
     problem = PlanningProblem(
         plant,
         cost=quadratic(plant),
-        tf=np.inf,
-        x_start=Uniform([-np.pi, -1.0], [np.pi, 1.0]),
-        params={"plant": {"m": Uniform([0.8], [1.2])}},
+        horizon=np.inf,
+        x0=Uniform([-np.pi, -1.0], [np.pi, 1.0]),
+        distributions={"plant": {"m": Uniform([0.8], [1.2])}},
         penalize_failure=True,
         failure_cost=100.0,
         U=plant.input_box,
     )
     assert isinstance(problem, PlanningProblem)
-    np.testing.assert_allclose(problem.x_start, [0.0, 0.0])
+    np.testing.assert_allclose(problem.x0, [0.0, 0.0])
     assert problem.X0.contains(np.array([1.0, 0.5]))  # the support of the draw
     assert problem.sample_x0(0, n=4).shape == (4, 2)
     assert set(problem.sample_params(0)["plant"]) == {"m"}
-    assert (
-        problem.is_stochastic
-        and problem.params["plant"]["m"] is problem.laws["plant"]["m"]
-    )
+    assert problem.is_stochastic
+    assert isinstance(problem.distributions["plant"]["m"], Uniform)
+    assert problem.params["plant"]["m"] == plant.params["m"]  # numbers only
 
     nominal = problem.nominal()
     assert type(nominal) is PlanningProblem and not nominal.is_stochastic
-    np.testing.assert_allclose(nominal.x_start, [0.0, 0.0])
+    np.testing.assert_allclose(nominal.x0, [0.0, 0.0])
     assert nominal.failure_cost == 100.0 and nominal.penalize_failure
 
     with pytest.raises(ValueError):
-        PlanningProblem(plant, x_start=Gaussian([0.0], 1.0), U=plant.input_box)
+        PlanningProblem(plant, x0=Gaussian([0.0], 1.0), U=plant.input_box)
     with pytest.raises(ValueError):
         PlanningProblem(
             plant,
-            x_start=Gaussian([0.0, 0.0], 1.0),
-            params={"plant": {"nope": Uniform([0.0], [1.0])}},
+            x0=Gaussian([0.0, 0.0], 1.0),
+            distributions={"plant": {"nope": Uniform([0.0], [1.0])}},
             U=plant.input_box,
         )
 
@@ -256,9 +260,9 @@ def test_a_point_start_is_one_start_and_a_set_start_draws_from_the_set():
     plant = pendulum()
     deterministic = PlanningProblem(
         plant,
-        x_start=[0.3, -0.1],
+        x0=[0.3, -0.1],
         cost=quadratic(plant),
-        tf=5.0,
+        horizon=5.0,
         penalize_failure=True,
         failure_cost=10.0,
         U=plant.input_box,
@@ -266,15 +270,15 @@ def test_a_point_start_is_one_start_and_a_set_start_draws_from_the_set():
     assert not deterministic.is_stochastic and deterministic.criterion == "expectation"
     np.testing.assert_allclose(deterministic.sample_x0(0, n=3), [[0.3, -0.1]] * 3)
     assert deterministic.sample_params(0) == {}
-    assert deterministic.nominal().x_start.tolist() == [0.3, -0.1]
+    assert deterministic.nominal().x0.tolist() == [0.3, -0.1]
 
     # A set as the start is the uniform law on it, the set its X0
     box = BoxSet([0.0, -1.0], [1.0, 1.0])
-    from_a_set = deterministic.replace(x_start=box)
+    from_a_set = deterministic.replace(x0=box)
     assert from_a_set.is_stochastic and from_a_set.X0 is box
     starts = from_a_set.sample_x0(1, n=50)
     assert np.all([box.contains(x) for x in starts])
-    np.testing.assert_allclose(from_a_set.x_start, [0.5, 0.0])
+    np.testing.assert_allclose(from_a_set.x0, [0.5, 0.0])
 
 
 # --- the shared scoring contract ---
@@ -292,8 +296,37 @@ def test_evaluate_trajectory_applies_the_discount_rate():
 
     t = np.linspace(0.0, 1.0, 101)
     traj = Trajectory(t=t, x=np.zeros((2, t.size)), u=np.zeros((1, t.size)))
-    J = traj.with_cost(Unit(), discount_rate=1.0).signals["cost"][0, -1]
+    J = traj.with_cost(Unit(), discount_rate=1.0).signals["J"][0, -1]
     np.testing.assert_allclose(J, 1.0 - np.exp(-1.0), atol=1e-4)  # int_0^1 e^{-t} dt
+
+
+def test_the_running_J_signal_ends_at_the_runs_J():
+    """Ruling 17b: the signal "J" carries h at its last sample, so it ends at raw_cost and compute_cost."""
+    from minilink.planning import evaluate_trajectory
+
+    plant = pendulum()
+    cost = QuadraticCost.from_system(
+        plant, Q=np.eye(2), R=np.eye(1), S=np.diag([2.0, 0.5])
+    )
+    t = np.linspace(0.5, 2.5, 21)
+    traj = Trajectory(
+        t=t, x=np.vstack([np.cos(t), np.sin(t)]), u=np.sin(3 * t).reshape(1, -1)
+    )
+
+    # Discounted from t0: J(t_N) = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ(t_N − t0)} h(x_N, t_N)
+    for rho in (0.0, 0.7):
+        problem = PlanningProblem(
+            plant, cost=cost, horizon=2.0, t0=0.5, discount_rate=rho
+        )
+        J = traj.with_cost(cost, discount_rate=rho, t0=0.5).signals["J"]
+        raw_cost = evaluate_trajectory(problem, traj).raw_cost[0]
+        np.testing.assert_allclose(J[0, -1], raw_cost, rtol=1e-12)
+        running = cost.integrate(traj, discount_rate=rho, t0=0.5)[1]
+        np.testing.assert_array_equal(J[0, :-1], running[:-1])  # h at the end only
+
+    # Undiscounted: the last sample is compute_cost's J = ∫ g dt + h(x_N, t_N)
+    J = traj.with_cost(cost).signals["J"][0, -1]
+    assert J == pytest.approx(plant.compute_cost(cost, traj=traj), rel=1e-12)
 
 
 def test_evaluate_trajectory_integrates_to_tf_and_charges_by_the_switch():
@@ -301,8 +334,8 @@ def test_evaluate_trajectory_integrates_to_tf_and_charges_by_the_switch():
     from minilink.planning import evaluate_trajectory
 
     plant = pendulum()
-    plant.state.lower_bound = np.array([-1.0, -10.0])
-    plant.state.upper_bound = np.array([1.0, 10.0])
+    plant.state.lower = np.array([-1.0, -10.0])
+    plant.state.upper = np.array([1.0, 10.0])
 
     class Unit(CostFunction):
         def g(self, x, u, t=0.0, params=None):
@@ -321,7 +354,7 @@ def test_evaluate_trajectory_integrates_to_tf_and_charges_by_the_switch():
 
     box = dict(X=plant.state.box, U=plant.input_box)
     finite = PlanningProblem(
-        plant, cost=Unit(), tf=1.0, penalize_failure=True, failure_cost=50.0, **box
+        plant, cost=Unit(), horizon=1.0, penalize_failure=True, failure_cost=50.0, **box
     )
     report = evaluate_trajectory(finite, inside)
     assert not report.failed[0] and np.isclose(report.J[0], 1.0 + 7.0)  # ∫ g + h
@@ -332,12 +365,12 @@ def test_evaluate_trajectory_integrates_to_tf_and_charges_by_the_switch():
     assert np.isclose(report.feasibility_margin[0], -1.0)
 
     # The switch off: the plain cost, the failure reported beside it
-    uncharged = PlanningProblem(plant, cost=Unit(), tf=np.inf, **box)
+    uncharged = PlanningProblem(plant, cost=Unit(), horizon=np.inf, **box)
     report = evaluate_trajectory(uncharged, exits)
     assert report.failed[0] and np.isclose(
         report.J[0], 1.0
     )  # no h on an infinite horizon
-    free = PlanningProblem(plant, cost=Unit(), tf=np.inf, U=plant.input_box)
+    free = PlanningProblem(plant, cost=Unit(), horizon=np.inf, U=plant.input_box)
     assert not evaluate_trajectory(free, exits).failed[0]  # X unconstrained: no failure
 
 
@@ -346,7 +379,6 @@ def test_every_backend_scores_the_constraint_set_on_its_parameters_and_time():
     from minilink.control import StateFeedback
     from minilink.core.backends import array_module
     from minilink.core.sets import Set
-    from minilink.planning import evaluate
 
     class Band(Set):
         """|z_i| <= r - 0.2 t: a band narrowing from its half-width r."""
@@ -369,15 +401,15 @@ def test_every_backend_scores_the_constraint_set_on_its_parameters_and_time():
     for r, leaves in ((0.5, True), (3.0, False)):
         problem = PlanningProblem(
             plant,
-            x_start=[0.1, 0.0],
+            x0=[0.1, 0.0],
             cost=quadratic(plant),
-            tf=1.0,
+            horizon=1.0,
             X=Band(r),
             penalize_failure=True,
             failure_cost=1.0,
         )
         reports = {
-            run: evaluate(problem, ctl, dt=0.01, backend=run[0], solver=run[1])
+            run: problem.evaluate(ctl, dt=0.01, backend=run[0], solver=run[1])
             for run in runs
         }
         assert all(bool(report.failed[0]) == leaves for report in reports.values())
@@ -394,11 +426,10 @@ def test_the_backends_share_the_score_on_identical_starts():
     pytest.importorskip("jax")
     from minilink.control import NeuralPolicy
     from minilink.core.distributions import Particles
-    from minilink.planning import evaluate
 
     plant = pendulum()
-    plant.inputs["u"].lower_bound = np.array([-4.0])
-    plant.inputs["u"].upper_bound = np.array([4.0])
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
 
     class Discounted(CostFunction):
         def g(self, x, u, t=0.0, params=None):
@@ -410,20 +441,20 @@ def test_the_backends_share_the_score_on_identical_starts():
     ctl = NeuralPolicy(plant, hidden=(8,), seed=5)  # bounded by construction
     one_start = Particles([[2.5, 0.0]])
     for kwargs in (
-        {"tf": np.inf},
-        {"tf": 1.0, "penalize_failure": True, "failure_cost": 20.0},
+        {"horizon": np.inf},
+        {"horizon": 1.0, "penalize_failure": True, "failure_cost": 20.0},
     ):
         problem = PlanningProblem(
             plant,
             cost=Discounted(),
-            x_start=one_start,
+            x0=one_start,
             discount_rate=0.2,
             **kwargs,
         )
         settings = dict(dt=0.05, n_trials=3, episode_length=1.0)
-        on_jax = evaluate(problem, ctl, backend="jax", **settings)
-        on_numpy = evaluate(problem, ctl, backend="numpy", **settings)
-        adaptive = evaluate(problem, ctl, solver="scipy", **settings)
+        on_jax = problem.evaluate(ctl, backend="jax", **settings)
+        on_numpy = problem.evaluate(ctl, backend="numpy", **settings)
+        adaptive = problem.evaluate(ctl, solver="scipy", **settings)
         np.testing.assert_allclose(on_jax.J, on_numpy.J, rtol=1e-6)
         np.testing.assert_allclose(adaptive.J, on_numpy.J, rtol=1e-2)
         assert float(on_jax.worst) == float(np.max(on_jax.J))
@@ -436,11 +467,10 @@ def test_the_law_runs_beyond_the_port_bounds_and_fails_the_declared_U():
     pytest.importorskip("jax")
     from minilink.control import StateFeedback
     from minilink.core.distributions import Particles
-    from minilink.planning import evaluate
 
     plant = pendulum()
-    plant.inputs["u"].lower_bound = np.array([-0.5])
-    plant.inputs["u"].upper_bound = np.array([0.5])
+    plant.inputs["u"].lower = np.array([-0.5])
+    plant.inputs["u"].upper = np.array([0.5])
     ctl = StateFeedback(K=[[30.0, 8.0]])  # |u| = 15 N m at the start
 
     class Effort(CostFunction):
@@ -453,13 +483,13 @@ def test_the_law_runs_beyond_the_port_bounds_and_fails_the_declared_U():
     problem = PlanningProblem(
         plant,
         cost=Effort(),
-        tf=np.inf,
-        x_start=Particles([[0.5, 0.0]]),
+        horizon=np.inf,
+        x0=Particles([[0.5, 0.0]]),
         U=plant.input_box,
     )
     settings = dict(dt=0.01, n_trials=1, episode_length=1.0)
-    on_jax = evaluate(problem, ctl, backend="jax", **settings)
-    on_numpy = evaluate(problem, ctl, backend="numpy", **settings)
+    on_jax = problem.evaluate(ctl, backend="jax", **settings)
+    on_numpy = problem.evaluate(ctl, backend="numpy", **settings)
     saturated_bound = 0.5**2 * 1.0
     assert on_numpy.J[0] > 10 * saturated_bound and on_numpy.failed[0]
     np.testing.assert_allclose(on_jax.J, on_numpy.J, rtol=1e-6)
@@ -467,20 +497,19 @@ def test_the_law_runs_beyond_the_port_bounds_and_fails_the_declared_U():
 
 def test_an_exiting_run_scores_alike_on_the_step_and_the_adaptive_solver():
     from minilink.control import StateFeedback
-    from minilink.planning import evaluate
 
     plant = pendulum()
     problem = PlanningProblem(
         plant,
         cost=quadratic(plant),
-        tf=np.inf,
+        horizon=np.inf,
         X=plant.state.box,
-        x_start=Particles([[6.0, 5.0]]),  # leaves θ ≤ 2π within 0.1 s
+        x0=Particles([[6.0, 5.0]]),  # leaves θ ≤ 2π within 0.1 s
     )
     ctl = StateFeedback(K=[[0.0, 0.0]])
     settings = dict(dt=0.01, n_trials=1, episode_length=1.0, backend="numpy")
-    step = evaluate(problem, ctl, **settings)
-    adaptive = evaluate(problem, ctl, solver="scipy", **settings)
+    step = problem.evaluate(ctl, **settings)
+    adaptive = problem.evaluate(ctl, solver="scipy", **settings)
     assert step.failed[0] and adaptive.failed[0]
     assert np.isfinite(step.J[0])  # the switch off: the plain cost, failure reported
     np.testing.assert_allclose(adaptive.J, step.J, rtol=1e-3)
@@ -491,18 +520,17 @@ def test_a_controller_with_internal_state_scores_like_its_static_twin():
     from minilink import PID, SingleMass
     from minilink.control import StateFeedback
     from minilink.core.distributions import Particles
-    from minilink.planning import evaluate
 
     mass = SingleMass()
     problem = PlanningProblem(
         mass,
         cost=quadratic(mass),
-        tf=np.inf,
-        x_start=Particles([[0.5, 0.0]]),
+        horizon=np.inf,
+        x0=Particles([[0.5, 0.0]]),
     )
     settings = dict(dt=0.01, n_trials=1, episode_length=2.0, backend="numpy")
-    J_pid = evaluate(problem, PID(Kp=4.0), **settings).J  # with filter states
-    J_static = evaluate(problem, StateFeedback(K=[[4.0, 0.0]]), **settings).J
+    J_pid = problem.evaluate(PID(Kp=4.0), **settings).J  # with filter states
+    J_static = problem.evaluate(StateFeedback(K=[[4.0, 0.0]]), **settings).J
     np.testing.assert_allclose(J_pid, J_static, rtol=0.05)
 
 
@@ -512,57 +540,59 @@ def test_randomized_parameters_reach_the_dynamics_on_both_backends():
     pytest.importorskip("jax")
     from minilink.control import NeuralPolicy
     from minilink.core.distributions import Particles
-    from minilink.planning import evaluate
 
     plant = pendulum()
-    plant.inputs["u"].lower_bound = np.array([-4.0])
-    plant.inputs["u"].upper_bound = np.array([4.0])
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
     ctl = NeuralPolicy(plant, hidden=(8,), seed=5)
     start = Particles([[0.5, 0.0]])
-    task = dict(cost=quadratic(plant), tf=np.inf, x_start=start)
-    heavy = PlanningProblem(plant, params={"plant": {"m": Particles([[3.0]])}}, **task)
+    task = dict(cost=quadratic(plant), horizon=np.inf, x0=start)
+    heavy = PlanningProblem(
+        plant, distributions={"plant": {"m": Particles([[3.0]])}}, **task
+    )
     nominal = PlanningProblem(plant, **task)
     settings = dict(dt=0.05, n_trials=1, episode_length=1.0)
     J_heavy = {}
     for backend in ("jax", "numpy"):
-        J_heavy[backend] = evaluate(heavy, ctl, backend=backend, **settings).J[0]
-        J_nominal = evaluate(nominal, ctl, backend=backend, **settings).J[0]
+        J_heavy[backend] = heavy.evaluate(ctl, backend=backend, **settings).J[0]
+        J_nominal = nominal.evaluate(ctl, backend=backend, **settings).J[0]
         assert not np.isclose(J_heavy[backend], J_nominal)
     np.testing.assert_allclose(J_heavy["numpy"], J_heavy["jax"], rtol=1e-6)
     assert plant.params["m"] == 1.0  # the draw never touched the nominal plant
 
 
-def test_the_default_backend_scores_a_lookup_table_law_on_numpy():
-    """A DP law runs on NumPy only: "auto" falls back, an explicit JAX backend refuses."""
+def test_the_default_backend_scores_a_lookup_table_law_on_jax_when_it_traces():
+    """A DP law traces like every law: "auto" takes JAX when it is installed, and both backends score it alike."""
     from minilink.control import StateFeedback
     from minilink.planning import ProblemEvaluator
 
     plant = pendulum()
-    plant.inputs["u"].lower_bound = np.array([-5.0])
-    plant.inputs["u"].upper_bound = np.array([5.0])
+    plant.inputs["u"].lower = np.array([-5.0])
+    plant.inputs["u"].upper = np.array([5.0])
     problem = PlanningProblem(
         plant,
-        x_start=[0.5, 0.0],
+        x0=[0.5, 0.0],
         cost=quadratic(plant),
-        tf=1.0,
+        horizon=1.0,
         X=plant.state.box,
         U=plant.input_box,
         penalize_failure=True,
         failure_cost=500.0,
     )
     vi = DynamicProgrammingPlanner(
-        problem, x_grid=(11, 11), u_grid=(3,), dt=0.1, alpha=0.95, tol=0.5
+        problem, x_grid=(11, 11), u_grid=(3,), dt=0.1, gamma=0.95, tol=0.5
     ).solve()
 
     auto = ProblemEvaluator(problem, vi, 0.1)
-    assert auto.backend == "numpy"
     on_numpy = ProblemEvaluator(problem, vi, 0.1, backend="numpy")
-    np.testing.assert_array_equal(auto.evaluate().J, on_numpy.evaluate().J)
     if not jax_available():
+        assert auto.backend == "numpy"
         return
 
-    with pytest.raises(RuntimeError, match="JAX"):
-        ProblemEvaluator(problem, vi, 0.1, backend="jax")
+    assert auto.backend == "jax"
+    np.testing.assert_allclose(
+        np.asarray(auto.evaluate().J), on_numpy.evaluate().J, rtol=1e-9
+    )
 
     # a law that traces keeps the JAX backend
     law = StateFeedback(K=[[5.0, 1.0]])
@@ -611,8 +641,8 @@ def test_the_default_backend_falls_back_on_a_numpy_only_set_or_cost():
     plant = pendulum()
     law = StateFeedback(K=[[5.0, 1.0]])
     task = dict(
-        tf=1.0,
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        horizon=1.0,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         penalize_failure=True,
         failure_cost=5.0,
     )
@@ -622,7 +652,7 @@ def test_the_default_backend_falls_back_on_a_numpy_only_set_or_cost():
         assert auto.backend == "numpy"
         numpy = ProblemEvaluator(problem, law, 0.1, backend="numpy")
         np.testing.assert_array_equal(
-            auto.evaluate(n_trials=3).J, numpy.evaluate(n_trials=3).J
+            auto.evaluate(auto.realize(0, 3)).J, numpy.evaluate(numpy.realize(0, 3)).J
         )
 
     # the same band written with xp traces, and keeps the JAX backend
@@ -639,8 +669,8 @@ def test_deterministic_planner_warns_on_a_stochastic_problem():
     problem = PlanningProblem(
         plant,
         cost=quadratic(plant),
-        tf=2.0,
-        x_start=Uniform([-0.1, -0.1], [0.1, 0.1]),
+        horizon=2.0,
+        x0=Uniform([-0.1, -0.1], [0.1, 0.1]),
         U=plant.input_box,
     )
     with pytest.warns(
@@ -651,20 +681,20 @@ def test_deterministic_planner_warns_on_a_stochastic_problem():
         )
 
 
-def test_nominal_keeps_the_mean_start_and_drops_the_support_and_x_start():
+def test_nominal_keeps_the_mean_start_and_drops_the_support_and_x0():
     from minilink.core.sets import SingletonSet
 
     plant = pendulum()
     problem = PlanningProblem(
         plant,
         cost=quadratic(plant),
-        tf=2.0,
-        x_start=Uniform([-0.1, -0.1], [0.1, 0.1]),
+        horizon=2.0,
+        x0=Uniform([-0.1, -0.1], [0.1, 0.1]),
         U=plant.input_box,
     )
     assert problem.X0.contains(np.array([0.08, -0.08]))  # the support
     nominal = problem.nominal()
-    np.testing.assert_allclose(nominal.x_start, [0.0, 0.0])  # the mean
+    np.testing.assert_allclose(nominal.x0, [0.0, 0.0])  # the mean
     assert isinstance(nominal.X0, SingletonSet)
     np.testing.assert_allclose(nominal.X0.point, [0.0, 0.0])
 
@@ -675,14 +705,14 @@ def test_gymnasium_view_of_a_stochastic_problem():
     from minilink.interfaces.gymnasium import Sys2Gym
 
     plant = pendulum()
-    plant.inputs["u"].lower_bound = np.array([-4.0])
-    plant.inputs["u"].upper_bound = np.array([4.0])
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
     problem = PlanningProblem(
         plant,
         cost=quadratic(plant),
-        tf=1.0,
+        horizon=1.0,
         X=plant.state.box,
-        x_start=Particles([[0.3, 0.0], [-0.3, 0.0]]),
+        x0=Particles([[0.3, 0.0], [-0.3, 0.0]]),
         penalize_failure=True,
         failure_cost=50.0,
         U=plant.input_box,
@@ -709,10 +739,10 @@ def test_gymnasium_view_of_a_stochastic_problem():
 
 def test_the_evaluation_of_one_trajectory_prints_a_single_cost():
     from minilink.control import StateFeedback
-    from minilink.planning import evaluate, evaluate_trajectory
+    from minilink.planning import evaluate_trajectory
 
     plant = pendulum()
-    problem = PlanningProblem(plant, cost=quadratic(plant), tf=1.0)
+    problem = PlanningProblem(plant, cost=quadratic(plant), horizon=1.0)
     t = np.linspace(0.0, 1.0, 6)
     traj = Trajectory(t=t, x=np.vstack([0.1 * t, np.zeros(6)]), u=np.zeros((1, 6)))
     single = evaluate_trajectory(problem, traj)
@@ -720,17 +750,17 @@ def test_the_evaluation_of_one_trajectory_prints_a_single_cost():
     assert str(single).startswith("J = ") and "runs" not in str(single)
 
     # a deterministic problem is one run for the evaluation as well
-    law = StateFeedback(K=[[1.0, 0.5]], xbar=[0.0, 0.0])
-    report = evaluate(problem, law, dt=0.1, backend="numpy")
-    assert report.n_trials == 1 and np.all(report.x0[0] == problem.x_start)
+    law = StateFeedback(K=[[1.0, 0.5]], x_bar=[0.0, 0.0])
+    report = problem.evaluate(law, dt=0.1, backend="numpy")
+    assert report.n_trials == 1 and np.all(report.x0[0] == problem.x0)
 
 
 def test_an_open_loop_source_scores_like_its_first_order_hold_rollout():
     from minilink.blocks import TrajectorySource
-    from minilink.planning import evaluate, evaluate_trajectory
+    from minilink.planning import evaluate_trajectory
 
     plant = pendulum()
-    problem = PlanningProblem(plant, x_start=[0.3, 0.0], cost=quadratic(plant), tf=1.0)
+    problem = PlanningProblem(plant, x0=[0.3, 0.0], cost=quadratic(plant), horizon=1.0)
     dt, n_steps = 0.1, 10
     t = dt * np.arange(n_steps + 1)
     u = 2.0 * np.sin(3.0 * t)[None, :]
@@ -748,12 +778,12 @@ def test_an_open_loop_source_scores_like_its_first_order_hold_rollout():
         dx = plant.f(z[:2], u, tau)
         return np.concatenate([dx, [cost.g(z[:2], u, tau)]])
 
-    z = np.concatenate([problem.x_start, [0.0]])
+    z = np.concatenate([problem.x0, [0.0]])
     for k in range(n_steps):
         z = step_body(f_aug, z, u[:, k], u[:, k + 1], t[k], dt, "rk4", 1)
     J_hand = z[2] + cost.h(z[:2], t[-1])
     evaluator = plant.compile(backend="numpy", verbose=False)
-    xs = evaluator.rollout(problem.x_start, u.T, 0.0, dt, hold="foh")
+    xs = evaluator.rollout(problem.x0, u.T, 0.0, dt, hold="linear")
     np.testing.assert_allclose(xs[-1], z[:2], rtol=1e-12)
     trapezoid = evaluate_trajectory(problem, Trajectory(t=t, x=xs.T, u=u)).J
     np.testing.assert_allclose(trapezoid, J_hand, rtol=2e-2)
@@ -761,7 +791,7 @@ def test_an_open_loop_source_scores_like_its_first_order_hold_rollout():
     runs = [("numpy", "rk4"), ("numpy", "scipy")]
     runs += [("jax", "rk4")] if jax_available() else []
     reports = {
-        run: evaluate(problem, source, dt=dt, backend=run[0], solver=run[1])
+        run: problem.evaluate(source, dt=dt, backend=run[0], solver=run[1])
         for run in runs
     }
     np.testing.assert_allclose(reports["numpy", "rk4"].J, J_hand, rtol=1e-10)
@@ -770,12 +800,12 @@ def test_an_open_loop_source_scores_like_its_first_order_hold_rollout():
     np.testing.assert_allclose(reports["numpy", "scipy"].J, J_hand, rtol=1e-3)
 
     # a held (zero-order) replay keeps each sample until the next
-    held = TrajectorySource(t, u, interpolation="previous")
+    held = TrajectorySource(t, u, hold="zoh")
     empty = np.zeros(0)
     np.testing.assert_allclose(held.h(empty, empty, 0.15), u[:, 1])
     np.testing.assert_allclose(source.h(empty, empty, 0.15), 0.5 * (u[:, 1] + u[:, 2]))
     with pytest.raises(ValueError):
-        TrajectorySource(t, u, interpolation="cubic")
+        TrajectorySource(t, u, hold="cubic")
 
 
 def jax_available():
@@ -787,7 +817,6 @@ def jax_available():
 def test_a_time_varying_law_scores_alike_on_every_backend():
     pytest.importorskip("jax")
     from minilink.control.state import TimeVaryingFeedback
-    from minilink.planning import evaluate
 
     t = np.linspace(0.0, 1.0, 5)
     K = np.stack([np.array([[1.0 + 10.0 * k, 0.5]]) for k in range(5)])
@@ -795,13 +824,13 @@ def test_a_time_varying_law_scores_alike_on_every_backend():
     problem = PlanningProblem(
         pendulum(),
         cost=QuadraticCost.from_system(pendulum()),
-        x_start=Particles([[0.5, 0.0]]),
-        tf=1.0,
+        x0=Particles([[0.5, 0.0]]),
+        horizon=1.0,
     )
     settings = dict(dt=0.01, n_trials=1)
-    on_jax = evaluate(problem, ctl, backend="jax", **settings)
-    on_numpy = evaluate(problem, ctl, backend="numpy", **settings)
-    adaptive = evaluate(problem, ctl, solver="scipy", **settings)
+    on_jax = problem.evaluate(ctl, backend="jax", **settings)
+    on_numpy = problem.evaluate(ctl, backend="numpy", **settings)
+    adaptive = problem.evaluate(ctl, solver="scipy", **settings)
     np.testing.assert_allclose(on_jax.J, on_numpy.J, rtol=1e-6)
     np.testing.assert_allclose(adaptive.J, on_numpy.J, rtol=1e-2)
 
@@ -811,12 +840,12 @@ def test_a_disturbance_on_the_command_port_is_refused():
         PlanningProblem(
             pendulum(),
             cost=QuadraticCost.from_system(pendulum()),
-            x_start=Particles([[0.5, 0.0]]),
+            x0=Particles([[0.5, 0.0]]),
             disturbances={"u": WhiteNoise(1, psd=0.1)},
         )
 
 
-def test_a_partial_write_to_an_intersection_role_keeps_the_other_members():
+def test_a_write_to_an_intersection_role_keeps_the_other_members():
     from minilink.core.sets import BallSet, IntersectionSet
 
     plant = Pendulum()
@@ -825,17 +854,18 @@ def test_a_partial_write_to_an_intersection_role_keeps_the_other_members():
     problem = PlanningProblem(
         plant,
         cost=QuadraticCost.from_system(plant),
-        tf=1.0,
-        x_start=np.zeros(2),
+        horizon=1.0,
+        x0=np.zeros(2),
         X=IntersectionSet([box, ball]),
     )
-    problem.params = {"X": {"1": {"radius": 2.0}}}
+    problem.params = edited(problem.params, {"X": {"BallSet": {"radius": 2.0}}})
     assert problem.X.sets[1].radius == 2.0 and problem.X.sets[0] is box
-    with pytest.raises(ValueError, match="unknown member"):
-        IntersectionSet([box, ball]).with_params({"2": {"radius": 1.0}})
+    both = IntersectionSet([box, ball])
+    with pytest.raises(ValueError, match="unknown \\['BallSet_2'\\]"):
+        both.params = edited(both.params, {"BallSet_2": {"radius": 1.0}})
 
 
-def test_a_user_set_with_numbers_is_moved_on_a_copy():
+def test_a_user_set_with_numbers_is_moved_on_a_deep_copy():
     from minilink.core.sets import Set
 
     class Disk(Set):
@@ -852,22 +882,29 @@ def test_a_user_set_with_numbers_is_moved_on_a_copy():
             return r**2 - z @ z
 
     disk = Disk()
-    moved = disk.with_params({"r": 2.0})
+    moved = copy.deepcopy(disk)
+    moved.params["r"] = 2.0
     assert moved is not disk and disk.params["r"] == 1.0 and moved.params["r"] == 2.0
+    assert moved.margin(np.zeros(2)) == 4.0
 
 
-def test_a_source_policy_is_held_from_the_problems_start_time():
+def test_a_source_controller_runs_from_the_problems_start_time():
     from minilink.blocks.sources import TrajectorySource
-    from minilink.planning.evaluator import nominal_trajectory
 
     plant = Pendulum()
-    cost = QuadraticCost.from_system(plant, xbar=np.array([np.pi, 0.0]))
+    cost = QuadraticCost.from_system(plant, x_bar=np.array([np.pi, 0.0]))
     problem = PlanningProblem(
-        plant, x_start=[0.3, 0.0], cost=cost, U=plant.input_box, tf=2.0, t_start=1.5
+        plant,
+        x0=[0.3, 0.0],
+        cost=cost,
+        U=plant.input_box,
+        horizon=2.0,
+        t0=1.5,
     )
     t_grid = 1.5 + 0.1 * np.arange(21)
     source = TrajectorySource(t_grid, np.sin(t_grid).reshape(1, -1), port="u")
-    traj = nominal_trajectory(problem, source, dt=0.1)
+    traj = problem.compile(source, dt=0.1, backend="numpy").trajectory().of("plant")
+    np.testing.assert_allclose(traj.t[0], 1.5)
     np.testing.assert_allclose(traj.u[:, 0], [np.sin(1.5)])
 
 
@@ -877,22 +914,48 @@ def test_the_cost_bound_is_one_formula_read_by_the_judge_the_environment_and_val
     plant = pendulum()
     cost = QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1), S=np.eye(2))
     problem = PlanningProblem(
-        plant, cost=cost, tf=2.0, X=plant.state.box, U=plant.input_box
+        plant, cost=cost, horizon=2.0, X=plant.state.box, U=plant.input_box
     )
     dt = 0.1
-    face = problem.compile(dt=dt)
+    step_problem = problem.discretize(dt)
     env = RolloutEnvironment(problem, dt=dt, backend="numpy")
     vi = DynamicProgrammingPlanner(problem, x_grid=(5, 5), u_grid=(3,), dt=dt)
 
     # Undiscounted and finite: the integral g_max T and the sum g_max dt N agree
     bound = problem.cost_bound()
     np.testing.assert_allclose(
-        [face.cost_bound, env.failure_cost, vi.options.out_of_bound_cost],
+        [step_problem.cost_bound(), env.failure_cost, vi.out_of_bound_cost],
         bound,
         rtol=1e-12,
     )
 
     # A failure cost given: every tool charges it
     fixed = problem.replace(penalize_failure=True, failure_cost=7.0)
-    assert fixed.compile(dt=dt).failure_cost == 7.0
+    assert fixed.discretize(dt).failure_cost_at() == 7.0
     assert RolloutEnvironment(fixed, dt=dt, backend="numpy").failure_cost == 7.0
+
+
+def test_a_problem_without_a_cost_is_judged_on_its_sets_only():
+    # A feasibility question: does the loop reach Xf from each start? Every run
+    # costs 0, and the reached flags are those of the same problem with a cost
+    from minilink import BallSet, lqr
+
+    plant = pendulum()
+    x_up = np.array([np.pi, 0.0])
+    ctl = lqr(plant, Q=np.eye(2), R=np.eye(1), x_bar=x_up)
+    starts = Uniform(x_up - [0.5, 1.0], x_up + [0.5, 1.0])
+    problem = PlanningProblem(plant, x0=starts, Xf=BallSet(x_up, 0.05), horizon=8.0)
+
+    judged = problem.evaluate(ctl, n_trials=50, backend="numpy")
+    with_cost = problem.replace(cost=quadratic(plant)).evaluate(
+        ctl, n_trials=50, backend="numpy"
+    )
+
+    np.testing.assert_array_equal(judged.raw_cost, 0.0)
+    np.testing.assert_array_equal(judged.reached, with_cost.reached)
+    assert problem.cost_bound() == 0.0
+
+    # A failure is charged only the failure cost the problem is given
+    charged = problem.replace(penalize_failure=True, failure_cost=7.0)
+    J = charged.evaluate(ctl, n_trials=50, backend="numpy").J
+    np.testing.assert_array_equal(J, np.where(judged.reached, 0.0, 7.0))

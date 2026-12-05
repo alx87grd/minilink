@@ -1,7 +1,7 @@
 # Control Barrier Functions (CBF) & Spatial Safety Filters
 
-**Status:** Design draft (2026-09-11), amended 2026-10-12 (§3 and CBF-2: the barrier a `Field`, DESIGN §4 "Fields"); not started; research lane, unscheduled; CBF-1 and CBF-2 after the geometry package (A3) and the `Field` object (A1).  
-**Where it sits:** unscheduled; a feature on the core's Fields pillar (v0.3) and the workspace geometry (A3, v0.4) ([TODO.md](TODO.md) §4, §6).  
+**What it is:** a design draft (2026-09-11; §3 and CBF-2 amended 2026-10-12: the barrier is a `Field`, DESIGN §4 "Fields"). CBF-1 and CBF-2 come after the rest of the geometry package (A3).  
+**Where it sits:** unscheduled; a feature on the core's Fields pillar (v0.3) and the workspace geometry (A3) ([TODO.md](TODO.md) §4, §6).  
 **Lane:** Research lane $\to$ provisional (`minilink.control.cbf`; workspace SDF in `minilink.core.geometry`, [geometry-module.md](geometry-module.md)).  
 **Audience:** Graduate research and GRO860 advanced topics (safe control, MPC, RL deployment).
 
@@ -39,7 +39,7 @@ For a system $\dot{x} = f(x, u)$ with position map $p = \phi(x)$:
 
 $$\frac{\partial h}{\partial u} = \nabla_p h(p) \cdot \frac{\partial \phi}{\partial x} \cdot \frac{\partial f}{\partial u}$$
 
-Minilink's JAX compile backend (`sys.jacobian()`) propagates these derivatives automatically from the digital map's spatial field all the way back to actuator inputs (e.g. steering angle, motor torque).
+Minilink's JAX compile backend (the compiled evaluator's `jacobian`) propagates these derivatives automatically from the digital map's spatial field all the way back to actuator inputs (e.g. steering angle, motor torque).
 
 ### 2.4 High-Order CBF (HOCBF) for Relative Degree $r > 1$
 When $u$ controls acceleration (e.g., dynamic vehicle models, torque-driven manipulators), the spatial barrier $h(x)$ has **relative degree $r = 2$** ($\frac{\partial \dot{h}}{\partial u} = 0$). A standard CBF cannot directly constrain $u$.
@@ -90,5 +90,5 @@ When $u$ controls acceleration (e.g., dynamic vehicle models, torque-driven mani
 | **CBF-1** | `core/geometry/shapes.py` | Add `BicubicGridSDF` using `jax.scipy.ndimage.map_coordinates(..., order=3)`. Test gradient continuity against analytic primitives. |
 | **CBF-2** | `core/geometry/fields.py` | Barrier is `scene.clearance_field(body)` (`Field`); `gradient` from the Field ABC. No `Scene.as_cbf`. |
 | **CBF-3** | `control/cbf.py` | Implement `CBFSafetyFilter` (the discrete condition of §2.1) with QP solve and slack variable $\omega_k$. |
-| **CBF-4** | `examples/demos/control/` | Canonical demo: `car_circuit_cbf_safety.py` — an aggressive or random nominal control law filtered in real time around obstacles. |
+| **CBF-4** | `examples/` or the teaching repository | Canonical demo: `car_circuit_cbf_safety.py` — an aggressive or random nominal control law filtered in real time around obstacles. |
 | **CBF-5** | HOCBF extension | Relative-degree 2 velocity-braking boundary for dynamic vehicles. |

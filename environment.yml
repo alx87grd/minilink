@@ -21,9 +21,6 @@ dependencies:
   - jax
   - jaxlib
 
-  # Symbolic
-  - sympy
-
   # Animation
   - meshcat-python    # PyPI name: meshcat
   - pygame

@@ -7,9 +7,6 @@ Planning
 .. automodule:: minilink.planning.step_problems
    :members:
 
-.. automodule:: minilink.planning.step_face
-   :members:
-
 .. automodule:: minilink.planning.planner
    :members:
 
@@ -25,6 +22,9 @@ Planning
 
 .. automodule:: minilink.planning.evaluation
    :members:
+
+.. automodule:: minilink.planning.plotting
+   :members: live_plot
 
 .. automodule:: minilink.planning.initial_guess
    :members:
@@ -59,9 +59,6 @@ Spatial
 .. automodule:: minilink.planning.spatial.track
    :members:
 
-.. automodule:: minilink.planning.spatial.paths
-   :members:
-
 .. automodule:: minilink.planning.spatial.workspace_fields
    :members:
 
@@ -89,6 +86,12 @@ Search
 .. automodule:: minilink.planning.search.tree
    :members:
 
+.. automodule:: minilink.planning.search.live_plot
+   :members:
+
+.. automodule:: minilink.planning.search.plotting
+   :members: animate_search, animate_convergence
+
 Dynamic programming
 -------------------
 
@@ -102,9 +105,6 @@ Dynamic programming
    :members:
 
 .. automodule:: minilink.planning.dynamic_programming.lqr
-   :members:
-
-.. automodule:: minilink.planning.dynamic_programming.policy_eval
    :members:
 
 .. automodule:: minilink.planning.dynamic_programming.approximation

@@ -2,27 +2,32 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from typing import Callable
+import time
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Callable
 
 import numpy as np
 
 from minilink.core.sets import SingletonSet, is_finite_box
 from minilink.core.trajectory import Trajectory
-from minilink.planning.planner import Planner, planner_evidence
-from minilink.planning.problems import PlanningProblem
-from minilink.planning.results import PlanningSolution
+from minilink.planning.planner import (
+    Planner,
+    open_loop_controller_of,
+    planner_at,
+)
+from minilink.planning.problems import PlanningProblem, design_params
+from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.search.extenders import KinodynamicExtender
 from minilink.planning.search.metric import euclidean
 from minilink.planning.search.tree import (
-    NEAREST_BACKENDS,
     NEAREST_KD_TREE,
+    NEAREST_METHODS,
     Node,
     Tree,
 )
 
-_UNSET = object()  # Marks a keyword the caller did not pass
-
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 ###############################################################################
 # Public API
@@ -48,26 +53,22 @@ class RRTPlanner(Planner):
         Proposes candidate edges; the orchestrator selects the best collision-free one.
     metric : callable
         Pairwise nearest-neighbour distance ``metric(a, b) -> float``.
-    options : RRTOptions
-        Tier-2 workflow bag. Flat kwargs below overlay matching fields.
-
     Notes
     -----
-    Flat keyword arguments overlay :class:`RRTOptions`: ``max_nodes``,
+    The search's settings are keywords, read back as attributes: ``max_iterations``,
     ``goal_bias``, ``seed``, ``edge_resolution``,
-    ``max_sample_attempts``, ``return_best_effort``, ``callback``,
-    ``live_plot``, ``live_plot_every``, ``live_plot_pause``,
-    ``live_plot_after_goal_only``, ``live_plot_ax``, ``nearest_backend``.
+    ``max_sample_attempts``, ``return_best_effort``, ``nearest_method``.
+    The workflow, ``callback`` (the live figure one of its hooks), is a keyword of :meth:`solve`.
 
     Provisional tool: maintainer review before assigning for coursework.
 
     Attributes
     ----------
-    reached_goal : bool
-        Set by :meth:`solve`; ``True`` only when the goal region is reached.
     solution_node : Node or None
         Tree node whose parent chain defines the returned trajectory.
     """
+
+    number_names = ("goal_bias", "edge_resolution")
 
     def __init__(
         self,
@@ -75,20 +76,13 @@ class RRTPlanner(Planner):
         extender=None,
         *,
         metric=euclidean,
-        options: RRTOptions | None = None,
-        max_nodes=_UNSET,
-        goal_bias=_UNSET,
-        seed=_UNSET,
-        edge_resolution=_UNSET,
-        max_sample_attempts=_UNSET,
-        return_best_effort=_UNSET,
-        callback=_UNSET,
-        live_plot=_UNSET,
-        live_plot_every=_UNSET,
-        live_plot_pause=_UNSET,
-        live_plot_after_goal_only=_UNSET,
-        live_plot_ax=_UNSET,
-        nearest_backend=_UNSET,
+        max_iterations: int = 5000,
+        goal_bias: float = 0.1,
+        seed: int = 0,
+        edge_resolution: float | None = None,
+        max_sample_attempts: int = 100,
+        return_best_effort: bool = True,
+        nearest_method: str = "brute_force",
     ) -> None:
         super().__init__(problem)
 
@@ -99,67 +93,78 @@ class RRTPlanner(Planner):
         self.extender = extender
         self.metric = metric
 
-        # Workflow options: the flat keywords over the bag
-        self.options = rrt_options_of(
-            options,
-            max_nodes=max_nodes,
-            goal_bias=goal_bias,
-            seed=seed,
-            edge_resolution=edge_resolution,
-            max_sample_attempts=max_sample_attempts,
-            return_best_effort=return_best_effort,
-            callback=callback,
-            live_plot=live_plot,
-            live_plot_every=live_plot_every,
-            live_plot_pause=live_plot_pause,
-            live_plot_after_goal_only=live_plot_after_goal_only,
-            live_plot_ax=live_plot_ax,
-            nearest_backend=nearest_backend,
-        )
+        # The search's structure and numbers
+        self.max_iterations = int(max_iterations)
+        self.goal_bias = float(goal_bias)
+        self.seed = int(seed)
+        self.edge_resolution = edge_resolution
+        self.max_sample_attempts = int(max_sample_attempts)
+        self.return_best_effort = bool(return_best_effort)
+        self.nearest_method = nearest_method
 
         # The search, refreshed by every solve
         self.tree: Tree | None = None
-        self.reached_goal: bool = False
         self.solution_node: Node | None = None
-        self.iterations: int = 0
-        self.search_callback = None  # The solve's step callback, when it has one
 
         # The box free states are drawn from by rejection: the box of X, or the
         # state bounds when X has no finite one
         box = problem.X.bounding_box()
         self.sample_box = problem.sys.state.box if not is_finite_box(box) else box
 
-    def solve(self, *, evaluate=False, n_trials=50) -> PlanningSolution:
+    def solve(
+        self,
+        *,
+        params=None,
+        verbose=False,
+        callback: Callable | list[Callable] | None = None,
+    ) -> PlanningSolution:
         """
-        Offline traj-family entry.
+        Grow the tree until the goal region is reached or the budget is spent.
 
-        The solution's policy is the path's input held by a source block,
-        ``policy >> plant``; ``evaluate=True`` replays it over the problem's
-        draws when the problem declares a cost.
+        The solution's controller is the path's input held by a source block,
+        ``controller >> plant``, and the solution carries the path's median
+        time step: ``problem.evaluate(solution)`` replays the path on it over
+        the problem's draws and horizon (the path's last input held after it
+        ends); the record's "goal reached" is the search's.
+        ``params`` (the complete tree of :attr:`params`, a copy edited) solves
+        the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
+
+        The workflow: ``callback`` (a callable or a list of callables) sees
+        every successful extension as an
+        :class:`~minilink.planning.search.live_plot.TreeSearchIteration`; each
+        hook filters for itself. The live figure is one such hook,
+        ``callback=LiveSearchPlot(every=10)``
+        (:class:`~minilink.planning.search.live_plot.LiveSearchPlot`);
+        ``verbose`` prints the record at the end.
         """
-        return self.solve_trajectory(evaluate=evaluate, n_trials=n_trials)
+        # At another tree: the planner there, its solution kept here
+        if params is not None:
+            solution = planner_at(self, params).solve(
+                verbose=verbose, callback=callback
+            )
+            return self.store_solution(solution)
 
-    def solve_trajectory(self, *, evaluate=False, n_trials=50) -> PlanningSolution:
-        """Grow the tree until the goal region is reached or the budget is spent."""
-        options = self.options
         metric = self.metric
-        self.require_nearest_backend()
+        self.require_nearest_method()
+        started = time.perf_counter()
 
-        rng = np.random.default_rng(options.seed)
+        rng = np.random.default_rng(self.seed)
         goal_region = self.goal_region()
-        x_start = np.asarray(self.problem.x_start, dtype=float)
+        Xf_params = design_params(self.problem)["Xf"]
+        x0 = np.asarray(self.problem.x0, dtype=float)
 
         # The tree, rooted at the start
         self.tree = Tree(
-            Node(x=x_start, parent=None, edge=None, cost=0.0),
-            nearest_backend=options.nearest_backend,
+            Node(x=x0, parent=None, edge=None, cost_to_come=0.0),
+            nearest_method=self.nearest_method,
         )
-        self.reached_goal = False
         self.solution_node = None
-        self.iterations = 0
-        self.search_callback = self.resolve_search_callback()
+        report = self.build_search_report(callback)
 
-        for _ in range(options.max_nodes):
+        # The extensions so far, and whether one reached the goal: the record's counts
+        n_iterations = 0
+        reached_goal = False
+        for _ in range(self.max_iterations):
             # Sample a state, and extend the nearest node toward it
             x_rand = self.sample_state(rng)
             near = self.tree.nearest(x_rand, metric)
@@ -168,85 +173,147 @@ class RRTPlanner(Planner):
                 continue
 
             # The new node, with its cost-to-come
-            cost = near.cost + edge.cost
-            node = self.tree.add(Node(x=edge.x_end, parent=near, edge=edge, cost=cost))
-            self.iterations += 1
+            cost = near.cost_to_come + edge.cost
+            node = self.tree.add(
+                Node(x=edge.x_end, parent=near, edge=edge, cost_to_come=cost)
+            )
+            n_iterations += 1
 
             # Stop at the first node inside the goal region
-            if goal_region.contains(node.x):
-                self.reached_goal = True
+            if goal_region.contains(node.x, 0.0, Xf_params):
+                reached_goal = True
                 self.solution_node = node
-                self.on_search_step(phase="explore")
+                report("explore", n_iterations, reached_goal)
                 return self.finish_trajectory(
-                    self.tree.extract_trajectory(node), evaluate, n_trials
+                    self.tree.extract_trajectory(node, self.problem.t0),
+                    self.search_record(
+                        reached_goal, n_iterations, time.perf_counter() - started
+                    ),
+                    verbose=verbose,
                 )
 
-            self.on_search_step(phase="explore")
+            report("explore", n_iterations, reached_goal)
 
         # The budget is spent: the node closest to the goal, when best effort is allowed
         goal_point = self.goal_point(goal_region)
         closest = self.tree.nearest(goal_point, metric)
         self.solution_node = closest
-        if not options.return_best_effort:
-            raise RuntimeError("RRT failed to reach goal within max_nodes")
+        if not self.return_best_effort:
+            raise RuntimeError("RRT failed to reach goal within max_iterations")
 
         return self.finish_trajectory(
-            self.tree.extract_trajectory(closest), evaluate, n_trials
+            self.tree.extract_trajectory(closest, self.problem.t0),
+            self.search_record(
+                reached_goal, n_iterations, time.perf_counter() - started
+            ),
+            verbose=verbose,
         )
 
-    def search_record(self) -> TreeSearchRecord:
-        """The search's account: goal reached or not, the budget it took, the path's cost-to-come."""
+    def build_kwargs(self) -> dict:
+        """The keywords that rebuild this planner on another problem: the extender and metric, the search's settings and numbers."""
+        kwargs = dict(extender=self.extender, metric=self.metric)
+        kwargs["max_iterations"] = self.max_iterations
+        kwargs["goal_bias"] = self.goal_bias
+        kwargs["seed"] = self.seed
+        kwargs["edge_resolution"] = self.edge_resolution
+        kwargs["max_sample_attempts"] = self.max_sample_attempts
+        kwargs["return_best_effort"] = self.return_best_effort
+        kwargs["nearest_method"] = self.nearest_method
+
+        return kwargs
+
+    def search_record(
+        self, reached_goal, n_iterations, solve_time_s=None
+    ) -> TreeSearchRecord:
+        """The search's account: goal reached or not, the budget it took (``n_iterations`` extensions, ``solve_time_s`` seconds), the path's cost-to-come."""
         node = self.solution_node
 
         return TreeSearchRecord(
-            reached_goal=bool(self.reached_goal),
-            iterations=int(self.iterations),
-            nodes=len(self.tree.nodes),
-            cost=float("nan") if node is None else float(node.cost),
+            reached_goal=bool(reached_goal),
+            n_iterations=int(n_iterations),
+            n_nodes=len(self.tree.nodes),
+            path_cost=float("nan") if node is None else float(node.cost_to_come),
             converged=False,
             history=[],
+            solve_time_s=solve_time_s,
         )
 
-    def plot_tree(self, **kwargs):
-        """Plot the final tree and solution path (lazy matplotlib import).
+    def plot_tree(
+        self,
+        *,
+        x_axis: int = 0,
+        y_axis: int = 1,
+        title: str | None = None,
+        path_style: str = "dense",
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """Plot the final tree and solution path in the ``(x_axis, y_axis)`` state projection.
 
-        ``x_axis`` / ``y_axis`` choose the state projection; pass ``ax`` to
-        overlay on a ``scene.plot`` heatmap.
+        ``path_style="waypoints"`` draws the path through the tree's nodes;
+        pass ``ax`` (matplotlib axes, a ``scene.plot`` record's ``axes``) to
+        overlay the tree on a scene. See :func:`~minilink.planning.search.plotting.plot_tree`.
         """
         # Lazy import: the graphics load on first use, not with the core
         from minilink.planning.search.plotting import plot_tree
 
-        return plot_tree(self, **kwargs)
+        return plot_tree(
+            self,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            title=title,
+            path_style=path_style,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
-    def animate_search(self, **kwargs):
-        """Animate the tree growth in a state projection (lazy matplotlib import)."""
+    def animate_search(
+        self,
+        *,
+        x_axis=0,
+        y_axis=1,
+        step=5,
+        interval=30,
+        figsize=(6.0, 5.0),
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ):
+        """Animate the tree growth in a state projection (:func:`~minilink.planning.search.plotting.animate_search`): an ``AnimationResult``."""
         # Lazy import: the graphics load on first use, not with the core
         from minilink.planning.search.plotting import animate_search
 
-        return animate_search(self, **kwargs)
-
-    def show_live_search(self, **kwargs):
-        """Build a :class:`~minilink.planning.search.live_plot.LiveSearchPlotCallback`."""
-        # Lazy import: the graphics load on first use, not with the core
-        from minilink.planning.search.live_plot import LiveSearchPlotCallback
-
-        return LiveSearchPlotCallback(self, **kwargs)
+        return animate_search(
+            self,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            step=step,
+            interval=interval,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
-    def require_nearest_backend(self) -> None:
-        """Refuse an unknown backend, and the k-d tree under a non-Euclidean metric."""
-        backend = self.options.nearest_backend
-        if backend not in NEAREST_BACKENDS:
+    def require_nearest_method(self) -> None:
+        """Refuse an unknown nearest-neighbour method, and the k-d tree under a non-Euclidean metric."""
+        method = self.nearest_method
+        if method not in NEAREST_METHODS:
             raise ValueError(
-                f"nearest_backend must be one of {NEAREST_BACKENDS}, got {backend!r}"
+                f"nearest_method must be one of {NEAREST_METHODS}, got {method!r}"
             )
-        if backend == NEAREST_KD_TREE and self.metric is not euclidean:
+        if method == NEAREST_KD_TREE and self.metric is not euclidean:
             raise ValueError(
-                "nearest_backend='kd_tree' requires metric=euclidean "
-                "(Euclidean L2 only; use nearest_backend='brute_force' otherwise)"
+                "nearest_method='kd_tree' requires metric=euclidean "
+                "(Euclidean L2 only; use nearest_method='brute_force' otherwise)"
             )
 
     def goal_region(self):
@@ -260,28 +327,33 @@ class RRTPlanner(Planner):
 
         return Xf
 
-    def resolve_search_callback(self):
-        """The solve's step callback: the option's, a live plot, or ``None``."""
-        if self.options.callback is not None:
-            return self.options.callback
-        if not self.options.live_plot:
-            return None
+    def build_search_report(self, callback=None):
+        """
+        The solve's report of one extension, ``report(phase, n_iterations, reached_goal)``: the search as it stands, handed to every hook.
 
-        # Lazy import: the graphics load on first use, not with the core
-        from minilink.planning.search.live_plot import LiveSearchPlotCallback
+        ``callback`` is a callable or a list of callables; each filters for
+        itself. A no-op when the solve asks for none.
+        """
+        if callback is None:
+            hooks = []
+        elif isinstance(callback, (list, tuple)):
+            hooks = list(callback)
+        else:
+            hooks = [callback]
 
-        return LiveSearchPlotCallback(
-            self,
-            ax=self.options.live_plot_ax,
-            every=self.options.live_plot_every,
-            pause=self.options.live_plot_pause,
-            after_goal_only=self.options.live_plot_after_goal_only,
-        )
+        def report(phase, n_iterations, reached_goal):
+            if not hooks:
+                return
+            step = self.search_step(phase, n_iterations, reached_goal)
+            for hook in hooks:
+                hook(step)
+
+        return report
 
     def sample_state(self, rng):
         """The goal region's point with probability ``goal_bias``, otherwise a free state."""
         x_goal = self.problem.goal_point()
-        goal_bias = self.options.goal_bias
+        goal_bias = self.goal_bias
 
         if rng.random() < goal_bias:
             return x_goal
@@ -292,24 +364,25 @@ class RRTPlanner(Planner):
         """A state of ``X``: drawn from ``X`` itself, or by rejection from the sampling box."""
         problem = self.problem
         X = problem.X
+        X_params = design_params(problem)["X"]
 
         # A set that samples itself, when its draw lands in it
         try:
             sample = X.sample(rng)
-            if X.contains(sample):
+            if X.contains(sample, 0.0, X_params):
                 return np.asarray(sample, dtype=float)
         except NotImplementedError:
             pass
 
         # Otherwise by rejection: at most max_sample_attempts draws from the box
-        for _ in range(self.options.max_sample_attempts):
+        for _ in range(self.max_sample_attempts):
             candidate = self.sample_box.sample(rng)
-            if X.contains(candidate):
+            if X.contains(candidate, 0.0, X_params):
                 return np.asarray(candidate, dtype=float)
 
         raise RuntimeError(
             f"Could not sample a collision-free state from X after "
-            f"{self.options.max_sample_attempts} attempts"
+            f"{self.max_sample_attempts} attempts"
         )
 
     def try_extend(self, from_node, toward, rng):
@@ -338,15 +411,20 @@ class RRTPlanner(Planner):
     def edge_is_free(self, edge) -> bool:
         """Every state of the edge in ``X`` and every input in ``U``."""
         problem = self.problem
+        tree = design_params(problem)
 
         if problem.X is not None:
-            if not all(problem.X.contains(state) for state in self.edge_states(edge)):
+            if not all(
+                problem.X.contains(state, 0.0, tree["X"])
+                for state in self.edge_states(edge)
+            ):
                 return False
 
         # Each input at the state it is applied from: u_k ∈ U(x_k)
         if problem.U is not None:
             if not all(
-                problem.U.contains(u, x) for x, u in zip(edge.states[:-1], edge.inputs)
+                problem.U.contains(u, x, 0.0, tree["U"])
+                for x, u in zip(edge.states[:-1], edge.inputs)
             ):
                 return False
 
@@ -354,7 +432,7 @@ class RRTPlanner(Planner):
 
     def edge_states(self, edge) -> np.ndarray:
         """The edge's states, densified to ``edge_resolution`` when it is set."""
-        resolution = self.options.edge_resolution
+        resolution = self.edge_resolution
         if resolution is None:
             return edge.states
 
@@ -377,51 +455,43 @@ class RRTPlanner(Planner):
 
         return np.asarray(dense)
 
-    def on_search_step(self, *, phase: str) -> None:
-        """Hand the step to the solve's callback, every ``live_plot_every`` extensions."""
-        callback = self.search_callback
-        if callback is None:
-            return
-        if self.options.live_plot_after_goal_only and not self.reached_goal:
-            return
-        if self.iterations % max(1, self.options.live_plot_every) != 0:
-            return
-
+    def search_step(self, phase: str, n_iterations: int, reached_goal: bool):
+        """The search as it stands after ``n_iterations`` extensions, one :class:`~minilink.planning.search.live_plot.TreeSearchIteration` for the solve's hooks."""
         # Lazy import: the graphics load on first use, not with the core
-        from minilink.planning.search.live_plot import RRSearchIteration
+        from minilink.planning.search.live_plot import TreeSearchIteration
 
-        best_cost = None
-        if self.reached_goal and self.solution_node is not None:
-            best_cost = float(self.solution_node.cost)
+        best_cost_to_come = None
+        if reached_goal and self.solution_node is not None:
+            best_cost_to_come = float(self.solution_node.cost_to_come)
 
-        callback(
-            RRSearchIteration(
-                iteration=self.iterations,
-                phase=phase,
-                reached_goal=self.reached_goal,
-                best_cost=best_cost,
-                tree_nodes=len(self.tree.nodes),
-                planner=self,
-            )
+        return TreeSearchIteration(
+            iteration=n_iterations,
+            phase=phase,
+            reached_goal=reached_goal,
+            best_cost_to_come=best_cost_to_come,
+            n_nodes=len(self.tree.nodes),
+            planner=self,
         )
 
     def finish_trajectory(
-        self, trajectory: Trajectory, evaluate, n_trials
+        self, trajectory: Trajectory, record, *, verbose=False
     ) -> PlanningSolution:
-        """The path as a solution: its input held by a source block, the search's record, scored when asked."""
-        policy = self.open_loop_policy(trajectory, interpolation="previous")
-
-        # Scored over the problem's draws, on the path's median time step
-        evaluation = None
-        if evaluate:
+        """The path as a solution: its input held by a source block, the search's ``record`` (printed when ``verbose``), and the path's median time step (none for a path of one sample)."""
+        controller = open_loop_controller_of(trajectory, self.problem.sys, hold="zoh")
+        dt = None
+        if trajectory.t.size > 1:
             dt = float(np.median(np.diff(trajectory.t)))
-            evaluation = planner_evidence(
-                self, policy, dt=dt, n_trials=n_trials, tf=float(trajectory.tf)
-            )
 
         solution = PlanningSolution(
-            self.problem, policy, self.search_record(), trajectory, evaluation
+            problem=self.problem,
+            controller=controller,
+            record=record,
+            trajectory=trajectory,
+            dt=dt,
+            params=self.params,
         )
+        if verbose:
+            print(record)
 
         return self.store_solution(solution)
 
@@ -449,53 +519,17 @@ class RRTPlanner(Planner):
         return np.asarray(states)
 
 
-@dataclass
-class RRTOptions:
-    """Workflow options for :class:`RRTPlanner` (step/resolution are extender-owned)."""
-
-    max_nodes: int = 5000
-    goal_bias: float = 0.1
-    seed: int | None = None
-    edge_resolution: float | None = None
-    max_sample_attempts: int = 100
-    return_best_effort: bool = True
-    callback: Callable | None = None
-    live_plot: bool = False
-    live_plot_every: int = 5
-    live_plot_pause: float = 0.001
-    live_plot_after_goal_only: bool = False
-    live_plot_ax: object | None = None
-    nearest_backend: str = "brute_force"
-
-
-#: The flat keywords :class:`RRTPlanner` overlays on :class:`RRTOptions`.
-_RRT_OPTION_KEYS = (
-    "max_nodes",
-    "goal_bias",
-    "seed",
-    "edge_resolution",
-    "max_sample_attempts",
-    "return_best_effort",
-    "callback",
-    "live_plot",
-    "live_plot_every",
-    "live_plot_pause",
-    "live_plot_after_goal_only",
-    "live_plot_ax",
-    "nearest_backend",
-)
-
-
 @dataclass(frozen=True)
 class TreeSearchRecord:
-    """Whether the goal was reached, how much of the budget the search took, and the path's cost-to-come."""
+    """Whether the goal was reached, how much of the budget and of the wall clock (``solve_time_s``) the search took, and the path's cost-to-come, ``path_cost``."""
 
     reached_goal: bool
-    iterations: int
-    nodes: int
-    cost: float
+    n_iterations: int
+    n_nodes: int
+    path_cost: float
     converged: bool
     history: list
+    solve_time_s: float | None = None
 
     @property
     def success(self) -> bool:
@@ -507,32 +541,14 @@ class TreeSearchRecord:
     def __str__(self) -> str:
         outcome = "goal reached" if self.reached_goal else "goal not reached"
         text = (
-            f"{outcome} after {self.iterations} extensions ({self.nodes} nodes), "
-            f"path cost {self.cost:.4g}"
+            f"{outcome} after {self.n_iterations} extensions ({self.n_nodes} nodes), "
+            f"path cost {self.path_cost:.4g}"
         )
         if self.converged:
             text += ", converged"
-        return text
+        return text + solve_time_text(self.solve_time_s)
 
 
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def rrt_options_of(
-    options: RRTOptions | None,
-    *,
-    default_factory=RRTOptions,
-    allowed_keys=_RRT_OPTION_KEYS,
-    **flat,
-) -> RRTOptions:
-    """The options bag (or a default one) with the passed flat keywords laid over it."""
-    base = default_factory() if options is None else options
-    updates = {key: value for key, value in flat.items() if value is not _UNSET}
-    unknown = sorted(k for k in updates if k not in allowed_keys)
-    if unknown:
-        raise ValueError(f"Unknown RRT planner kwargs: {unknown}.")
-    if not updates:
-        return base
-    return replace(base, **updates)

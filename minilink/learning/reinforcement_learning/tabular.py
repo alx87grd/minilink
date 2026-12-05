@@ -2,20 +2,31 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.planning.dynamic_programming import plotting
+from minilink.graphical.figure import FigureSpec, Panel, Trace, draw
 from minilink.planning.dynamic_programming.dp import (
-    DynamicProgrammingResult,
     grid_failure_cost,
     grid_of,
 )
+from minilink.planning.dynamic_programming.lookup_policy import LookupPolicy
+from minilink.planning.dynamic_programming.progress import progress as report_progress
 from minilink.planning.environment import RolloutEnvironment
-from minilink.planning.evaluator import nominal_trajectory
-from minilink.planning.planner import Planner, planner_evidence
-from minilink.planning.results import PlanningSolution
+from minilink.planning.planner import (
+    Planner,
+    given_numbers,
+    planner_at,
+)
+from minilink.planning.problems import require_cost
+from minilink.planning.results import PlanningSolution, solve_time_text
+from minilink.planning.step_model import is_continuous
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 ###############################################################################
 # Public API
@@ -33,13 +44,13 @@ class TabularLearningPlanner(Planner):
     ``(x_k, u_k, c_k, x_{k+1})`` between nodes. Every algorithm updates one cell of the table by a
     moving average toward its own sample ``q`` of the cost-to-go,
 
-        Q(x, u) <- Q(x, u) + eta (q - Q(x, u)),
+        Q(x, u) <- Q(x, u) + η (q - Q(x, u)),
 
-    Q-learning with the Bellman target ``q = c + alpha min_u' Q(x', u')``,
+    Q-learning with the Bellman target ``q = c + gamma min_u' Q(x', u')``,
     SARSA with the action actually taken next, Monte Carlo control with the
     cost observed to the end of the episode. The result is the cost-to-go
-    field and greedy policy that value iteration returns, so ``plot_cost2go``,
-    ``plot_policy`` and ``get_controller`` (a lookup-table block) read the
+    field and greedy policy that value iteration returns, so ``plot_cost_to_go``,
+    ``plot_control_law`` and ``controller`` (a lookup-table block) read the
     same way, and the same grid solved by
     :class:`~minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner`
     is the exact answer the learner approaches.
@@ -52,16 +63,16 @@ class TabularLearningPlanner(Planner):
     x_grid, u_grid, dt
         Grid levels per state and input axis and the control period, as for
         value iteration; or pass ``grid=`` instead, never both.
-    algorithm : {"q_learning", "sarsa", "monte_carlo"} or object
+    method : {"q_learning", "sarsa", "monte_carlo"} or object
         The target of the moving average, or an instance of :class:`QLearning`,
         :class:`SARSA` or :class:`MonteCarloControl`.
     exploration : EpsilonGreedy or UCB, optional
         How actions are chosen while learning (default ``EpsilonGreedy()``,
-        annealed from 1 to 0.05 over each call to :meth:`learn`).
-    eta : float, optional
-        Learning rate of the moving average; ``None`` averages the samples of
-        each cell (the step ``1/N(x, u)``).
-    alpha : float, optional
+        annealed from 1 to 0.05 over each call to :meth:`solve`).
+    learning_rate : float, optional
+        Learning rate ``η`` of the moving average; ``None`` averages the samples
+        of each cell (the step ``1/N(x, u)``).
+    gamma : float, optional
         Discount per control period; default the problem's
         ``discount_factor(dt)``, which is 1 for an undiscounted problem, as for
         value iteration.
@@ -86,15 +97,17 @@ class TabularLearningPlanner(Planner):
 
     Attributes
     ----------
-    Q : ndarray, shape (nodes_n, actions_n)
+    Q : ndarray, shape (n_nodes, n_actions)
         The cost-to-go table, updated in place.
-    visits : ndarray of int, shape (nodes_n, actions_n)
+    visits : ndarray of int, shape (n_nodes, n_actions)
         How often each cell was updated.
     history : list of dict
-        One record per episode: its cost, length and exploration rate.
+        One record per episode: its cost ``J``, length and exploration rate.
     """
 
     accepts_stochastic = True
+
+    number_names = ("learning_rate", "gamma")
 
     def __init__(
         self,
@@ -104,10 +117,10 @@ class TabularLearningPlanner(Planner):
         x_grid=None,
         u_grid=None,
         dt=None,
-        algorithm="q_learning",
+        method="q_learning",
         exploration=None,
-        eta=0.1,
-        alpha=None,
+        learning_rate=0.1,
+        gamma=None,
         episode_length=None,
         exploring_starts=True,
         rounding="stochastic",
@@ -116,7 +129,8 @@ class TabularLearningPlanner(Planner):
         seed=0,
     ):
         super().__init__(problem)
-        self.require_cost()
+        require_cost(self.problem)
+        require_continuous_problem(problem)
 
         # Discretized state and input spaces
         grid = grid_of(problem, grid, x_grid, u_grid, dt)
@@ -125,8 +139,8 @@ class TabularLearningPlanner(Planner):
         # The world is the grid: leaving it is infeasible, at value iteration's
         # failure cost, and the reward its stage cost, so the learner approaches the
         # same table
-        alpha_dp = problem.discount_factor(grid.dt) if alpha is None else float(alpha)
-        failure_cost = grid_failure_cost(grid, alpha_dp)
+        gamma_dp = problem.discount_factor(grid.dt) if gamma is None else float(gamma)
+        failure_cost = grid_failure_cost(grid, gamma_dp)
         self.env = RolloutEnvironment(
             problem.replace(X=problem.X & grid.X, failure_cost=failure_cost),
             dt=grid.dt,
@@ -142,107 +156,89 @@ class TabularLearningPlanner(Planner):
         # the discount
         require_rounding(rounding)
         self.rounding = rounding
-        self.algorithm = self.build_algorithm(algorithm)
+        self.algorithm = self.build_algorithm(method)
         self.exploration = EpsilonGreedy() if exploration is None else exploration
-        self.eta = None if eta is None else float(eta)
-        self.alpha = problem.discount_factor(grid.dt) if alpha is None else float(alpha)
+        self.learning_rate = None if learning_rate is None else float(learning_rate)
+        self.gamma = problem.discount_factor(grid.dt) if gamma is None else float(gamma)
+        self.given = given_numbers(gamma=gamma)
         self.exploring_starts = bool(exploring_starts)
+        self.seed = int(seed)
         self.rng = np.random.default_rng(seed)
 
+        # The episodes' length and the plant's integration, as given
+        self.episode_length = episode_length
+        self.solver = solver
+        self.substeps = int(substeps)
+
         # Memory: the table, its visit counts, one record per episode
-        self.Q = np.zeros((grid.nodes_n, grid.actions_n))
-        self.visits = np.zeros((grid.nodes_n, grid.actions_n), dtype=int)
+        self.Q = np.zeros((grid.n_nodes, grid.n_actions))
+        self.visits = np.zeros((grid.n_nodes, grid.n_actions), dtype=int)
         self.history = []
 
     @property
-    def result(self) -> DynamicProgrammingResult:
-        """
-        The table as a cost-to-go field ``J = min_u Q`` and greedy policy ``pi = argmin_u Q``.
+    def dt(self) -> float:
+        """The grid's step: the period of an episode's interactions, and the integration step of the solution's score and the views' run."""
+        return self.grid.dt
 
-        A cell never visited keeps its initial value, zero: the optimistic
-        start that makes untried actions worth trying (``visits`` tells which).
-        """
-        grid = self.grid
-        Q = self.Q
-        episodes = len(self.history)
-
-        # J(x) = min_u Q(x, u) and π(x) = argmin_u Q(x, u)
-        J = Q.min(axis=1)
-        pi = Q.argmin(axis=1)
-
-        return DynamicProgrammingResult(
-            grid=grid, J=J, pi=pi, iterations=episodes, delta=float("nan")
-        )
-
-    def solve(self, episodes=1000, *, evaluate=False, n_trials=50) -> PlanningSolution:
-        """
-        Learn for ``episodes`` episodes; return the greedy law and its cost-to-go as a :class:`PlanningSolution`.
-
-        ``evaluate=True`` also rolls the law out from the problem's start and
-        scores it over the problem's draws.
-        """
-        # Episodes of interaction, learning as they go
-        self.learn(episodes)
-
-        # The greedy law of the learned table
-        result = self.result
-        policy = self.get_controller()
-
-        # Optionally, roll the law out from the problem's start and score it over
-        # its draws
-        trajectory = None
-        evaluation = None
-        if evaluate:
-            dt = self.grid.dt
-            tf = self.env.tf
-            trajectory = nominal_trajectory(self.problem, policy, dt=dt, tf=tf)
-            evaluation = planner_evidence(self, policy, dt=dt, n_trials=n_trials, tf=tf)
-
-        # The solution: the law, the record, the rollout, the interpolated cost-to-go
-        record = self.learning_record()
-        solution = PlanningSolution(
-            self.problem, policy, record, trajectory, evaluation, result.value_at
-        )
-
-        return self.store_solution(solution)
-
-    def solve_policy(
-        self, episodes=1000, *, evaluate=False, n_trials=50
+    def solve(
+        self,
+        n_episodes=1000,
+        *,
+        params=None,
+        verbose: bool = False,
     ) -> PlanningSolution:
-        """The planner-family name of :meth:`solve`, answered by every policy planner."""
-        return self.solve(episodes, evaluate=evaluate, n_trials=n_trials)
+        """
+        Learn for ``n_episodes`` episodes; return the greedy law and its cost-to-go as a :class:`PlanningSolution`.
 
-    # Learning
+        Each solve continues the learning where the last one stopped (:attr:`Q`
+        and :attr:`visits` as they stand, :attr:`history` counting every
+        episode); the solution holds the greedy law of the table at its end.
+        It carries the grid's ``dt``, the step ``problem.evaluate(solution)``
+        integrates the loop on (an infinite horizon scored over
+        ``episode_length=``).
+        ``params`` (the complete tree of :attr:`params`, a copy edited) solves
+        the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`), this one unchanged.
+        ``verbose`` prints the episodes' progress and, at the end, the record.
+        """
 
-    def learn(self, episodes):
-        """Run ``episodes`` episodes of interaction, learning as they go; returns ``self``."""
+        # At another tree: the planner there, its solution kept here
+        if params is not None:
+            solution = planner_at(self, params).solve(n_episodes, verbose=verbose)
+            return self.store_solution(solution)
+
+        # Episodes of interaction, learning as they go, timed; the table continues
+        # from where the last solve left it
+        started = time.perf_counter()
         grid = self.grid
         env = self.env
         Q = self.Q
         N = self.visits
         algorithm = self.algorithm
         explore = self.exploration
-        eta = self.eta
-        alpha = self.alpha
+        eta = self.learning_rate
+        gamma = self.gamma
         rng = self.rng
+        episodes = report_progress(
+            range(n_episodes), "Learning Q(x,u)", verbose, unit="episodes"
+        )
 
-        for episode in range(episodes):
+        for episode in episodes:
             # The episode's exploration schedule, parameter draw, start node and
             # first action
-            progress = episode / max(episodes - 1, 1)
-            params = env.sample_params(rng)
+            progress = episode / max(n_episodes - 1, 1)
+            episode_params = env.sample_params(rng)
             s = self.node(self.start())
-            t = env.t_start
+            t = env.t0
             x = grid.states[s]
             a = explore.choose(Q[s], N[s], rng, progress)
             visited = []
-            episode_cost = 0.0
+            c_sum = 0.0
 
             for _ in range(env.n_steps_per_episode):
                 # One control period of the plant under the grid input of action a
                 u = grid.inputs[a]
                 x_next, t_next, reward, terminated, truncated = env.step(
-                    x, t, u, rng, params
+                    x, u, t, rng, episode_params
                 )
 
                 # What the learner sees: the stage cost c_k (plus a charged exit or a
@@ -260,12 +256,12 @@ class TabularLearningPlanner(Planner):
 
                 # Temporal-difference methods update the cell now, from this transition
                 algorithm.update(
-                    Q, s, a, c, s_next, a_next, bool(terminated), eta_k, alpha
+                    Q, s, a, c, s_next, a_next, bool(terminated), eta_k, gamma
                 )
 
                 # The episode so far, until it terminates or runs out of time
                 visited.append((s, a, c, eta_k))
-                episode_cost += c
+                c_sum += c
                 if terminated or truncated:
                     break
 
@@ -273,98 +269,115 @@ class TabularLearningPlanner(Planner):
                 x, t, s, a = x_next, t_next, s_next, a_next
 
             # Monte Carlo methods update the visited cells once the episode's cost is known
-            algorithm.update_episode(Q, visited, alpha)
+            algorithm.update_episode(Q, visited, gamma)
 
-            self.record_episode(episode_cost, len(visited), explore.epsilon(progress))
+            self.record_episode(c_sum, len(visited), explore.epsilon(progress))
 
-        return self
+        # The greedy law of the learned table: J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u),
+        # a cell never visited keeping its initial zero, the optimistic start
+        J = self.Q.min(axis=1)
+        pi = self.Q.argmin(axis=1)
+        controller = LookupPolicy(self.grid, pi)
+        solve_time_s = time.perf_counter() - started
 
-    def learning_record(self) -> TabularLearningRecord:
-        """The solver record: episodes, coverage of the grid, and the cost of the last episodes."""
+        # The solution: the law, the record, and the cost-to-go as a field
+        # on the grid, the failure cost past it (the price of leaving the grid)
+        record = self.learning_record(J, pi, solve_time_s)
+        cost_to_go = self.grid.field(J, method="linear", outside=self.env.failure_cost)
+        solution = PlanningSolution(
+            problem=self.problem,
+            controller=controller,
+            record=record,
+            cost_to_go=cost_to_go,
+            dt=self.dt,
+            params=self.params,
+        )
+        if verbose:
+            print(record)
+
+        return self.store_solution(solution)
+
+    # Learning
+
+    def build_kwargs(self) -> dict:
+        """The keywords that rebuild this planner on another problem: the grid's shape, the learning's structure, the step, the seed, the discount it was given."""
+        grid = self.grid
+        kwargs = dict(
+            x_grid=grid.x_grid_shape,
+            u_grid=grid.u_grid_shape,
+            dt=grid.dt,
+            method=self.algorithm,
+            exploration=self.exploration,
+            learning_rate=self.learning_rate,
+            episode_length=self.episode_length,
+            exploring_starts=self.exploring_starts,
+            rounding=self.rounding,
+            solver=self.solver,
+            substeps=self.substeps,
+            seed=self.seed,
+        )
+
+        return {**kwargs, **self.given}
+
+    def learning_record(self, J, pi, solve_time_s=None) -> TabularLearningRecord:
+        """The solver record: episodes, coverage of the grid, the cost of the last episodes, and the solve's wall time."""
         history = self.history
         visits = self.visits
         Q = self.Q
-        algorithm = type(self.algorithm).__name__
+        method = type(self.algorithm).__name__
 
         # Coverage: the fraction of the nodes with at least one visited cell
         visited_fraction = float(np.mean(visits.sum(axis=1) > 0))
 
         # The mean cost of the last tenth of the episodes, the last one at least
-        last = [record["cost"] for record in history[-max(len(history) // 10, 1) :]]
-        cost = float(np.mean(last)) if last else float("nan")
+        last = [record["J"] for record in history[-max(len(history) // 10, 1) :]]
+        mean_episode_cost = float(np.mean(last)) if last else float("nan")
 
         table_finite = bool(np.all(np.isfinite(Q)))
 
         return TabularLearningRecord(
-            algorithm=algorithm,
-            episodes=len(history),
+            method=method,
+            n_episodes=len(history),
             visited_fraction=visited_fraction,
-            cost=cost,
+            mean_episode_cost=mean_episode_cost,
             table_finite=table_finite,
             history=list(history),
+            solve_time_s=solve_time_s,
+            J=J,
+            pi=pi,
         )
 
-    # Controller and plots
+    # Plots
 
-    def get_controller(self, **kwargs):
-        """The greedy policy as a :class:`~minilink.planning.dynamic_programming.lookup_policy.LookupPolicy`."""
-        return plotting.get_controller(self.result, **kwargs)
-
-    def value_at(self, x) -> float:
-        """Interpolate the learned cost-to-go at a state ``x``."""
-        return self.result.value_at(x)
-
-    def nominal_trajectory(self, tf=None):
-        """The greedy law from the problem's start on the grid's control period."""
-        return nominal_trajectory(
-            self.problem,
-            self.get_controller(),
-            dt=self.grid.dt,
-            tf=self.env.tf if tf is None else tf,
-        )
-
-    def plot_cost2go(self, **kwargs):
-        kwargs.setdefault("jmax", plotting.cost_scale_limit(self.env.failure_cost))
-        return plotting.plot_cost2go(self.result, **kwargs)
-
-    def plot_policy(self, **kwargs):
-        return plotting.plot_policy(self.result, **kwargs)
-
-    def plot_learning_curve(self, ax=None, window=20):
+    def plot_learning_curve(
+        self, window=20, *, figsize=None, renderer="matplotlib", show=True, ax=None
+    ) -> PlotResult:
         """Episode cost against episodes, smoothed by a moving average of ``window`` episodes."""
-        import matplotlib.pyplot as plt
-
-        if ax is None:
-            _, ax = plt.subplots(figsize=(8, 3))
-
-        # The episode costs, and the averaging kernel over the window
-        cost = np.array([record["cost"] for record in self.history])
-        kernel = np.ones(min(window, cost.size)) / min(window, cost.size)
+        # The episodes' costs J, and the averaging kernel over the window
+        J = np.array([record["J"] for record in self.history])
+        kernel = np.ones(min(window, J.size)) / min(window, J.size)
+        J_mean = np.convolve(J, kernel, "valid")
 
         # The raw costs, then their moving average
-        ax.plot(np.arange(1, cost.size + 1), cost, alpha=0.3)
-        ax.plot(
-            np.arange(kernel.size, cost.size + 1), np.convolve(cost, kernel, "valid")
-        )
+        raw = Trace(np.arange(1, J.size + 1), J, alpha=0.3)
+        mean = Trace(np.arange(kernel.size, J.size + 1), J_mean)
+        panel = Panel(layers=(raw, mean), x_label="episode", y_label="episode cost")
+        spec = FigureSpec(panels=(panel,), figsize=(8.0, 3.0))
 
-        ax.set_xlabel("episode")
-        ax.set_ylabel("episode cost")
-        ax.grid(True, alpha=0.3)
-
-        return ax
+        return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
-    def build_algorithm(self, algorithm):
+    def build_algorithm(self, method):
         """The target of the moving average: an instance as given, or one built by name."""
-        if isinstance(algorithm, TabularAlgorithm):
-            return algorithm
-        if algorithm in TABULAR_ALGORITHMS:
-            return TABULAR_ALGORITHMS[algorithm]()
+        if isinstance(method, TabularAlgorithm):
+            return method
+        if method in TABULAR_ALGORITHMS:
+            return TABULAR_ALGORITHMS[method]()
         raise ValueError(
-            f"algorithm must be one of {sorted(TABULAR_ALGORITHMS)} or a TabularAlgorithm"
+            f"method must be one of {sorted(TABULAR_ALGORITHMS)} or a TabularAlgorithm"
         )
 
     def start(self):
@@ -399,11 +412,11 @@ class TabularLearningPlanner(Planner):
 
         return s
 
-    def record_episode(self, cost, steps, epsilon):
-        """Append one episode's record to ``history``: its number, cost, length and exploration rate."""
+    def record_episode(self, J, steps, epsilon):
+        """Append one episode's record to ``history``: its number, cost ``J``, length and exploration rate."""
         record = {
             "episode": len(self.history) + 1,
-            "cost": cost,
+            "J": J,
             "steps": steps,
             "epsilon": epsilon,
         }
@@ -412,14 +425,23 @@ class TabularLearningPlanner(Planner):
 
 @dataclass(frozen=True)
 class TabularLearningRecord:
-    """Episodes run, how much of the grid was visited, and the mean episode cost at the end of learning."""
+    """
+    Episodes run, how much of the grid was visited, the mean episode cost at the end of learning, and the greedy tables ``J`` and ``pi`` by node the solution was read from.
 
-    algorithm: str
-    episodes: int
+    ``mean_episode_cost`` is the mean cost of the last tenth of the episodes (the
+    last one at least); ``history`` holds each episode's cost ``J``;
+    ``solve_time_s`` is the solve's wall time, its episodes.
+    """
+
+    method: str
+    n_episodes: int
     visited_fraction: float
-    cost: float
+    mean_episode_cost: float
     table_finite: bool
     history: list
+    solve_time_s: float | None = None
+    J: np.ndarray | None = field(default=None, repr=False, compare=False)
+    pi: np.ndarray | None = field(default=None, repr=False, compare=False)
 
     @property
     def success(self) -> bool:
@@ -430,27 +452,28 @@ class TabularLearningRecord:
 
     def __str__(self) -> str:
         return (
-            f"{self.algorithm}: {self.episodes} episodes, {100 * self.visited_fraction:.0f}% of "
-            f"the grid visited, mean episode cost {self.cost:.2f} at the end"
+            f"{self.method}: {self.n_episodes} episodes, {100 * self.visited_fraction:.0f}% of "
+            f"the grid visited, mean episode cost {self.mean_episode_cost:.2f} at the end"
+            f"{solve_time_text(self.solve_time_s)}"
         )
 
 
 class TabularAlgorithm:
     """The target of the moving average: one of two hooks, per step or per episode."""
 
-    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, alpha):
+    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, gamma):
         """Update after one transition (temporal-difference methods)."""
 
-    def update_episode(self, Q, visited, alpha):
+    def update_episode(self, Q, visited, gamma):
         """Update once the episode ended, from its ``(s, a, c, eta)`` steps (Monte Carlo methods)."""
 
 
 class QLearning(TabularAlgorithm):
     """Off-policy temporal-difference control: the target takes the best next action, whatever the agent does next."""
 
-    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, alpha):
-        # Target: q = c + α min_u' Q(x', u'), nothing beyond a terminal state
-        q = c + alpha * (1.0 - terminated) * Q[s_next].min()
+    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, gamma):
+        # Target: q = c + γ min_u' Q(x', u'), nothing beyond a terminal state
+        q = c + gamma * (1.0 - terminated) * Q[s_next].min()
 
         # Moving average toward the target: Q(x, u) ← Q(x, u) + η (q − Q(x, u))
         Q[s, a] += eta * (q - Q[s, a])
@@ -459,9 +482,9 @@ class QLearning(TabularAlgorithm):
 class SARSA(TabularAlgorithm):
     """On-policy temporal-difference control: the target takes the action the agent really takes next."""
 
-    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, alpha):
-        # Target: q = c + α Q(x', u'), with u' the next action, exploration included
-        q = c + alpha * (1.0 - terminated) * Q[s_next, a_next]
+    def update(self, Q, s, a, c, s_next, a_next, terminated, eta, gamma):
+        # Target: q = c + γ Q(x', u'), with u' the next action, exploration included
+        q = c + gamma * (1.0 - terminated) * Q[s_next, a_next]
 
         # Moving average toward the target: Q(x, u) ← Q(x, u) + η (q − Q(x, u))
         Q[s, a] += eta * (q - Q[s, a])
@@ -470,17 +493,17 @@ class SARSA(TabularAlgorithm):
 class MonteCarloControl(TabularAlgorithm):
     """On-policy Monte Carlo control: the target is the cost actually observed to the end of the episode."""
 
-    def update_episode(self, Q, visited, alpha):
-        # Observed cost-to-go of each visited cell, backwards: q_k = c_k + α q_{k+1}
+    def update_episode(self, Q, visited, gamma):
+        # Observed cost-to-go of each visited cell, backwards: q_k = c_k + γ q_{k+1}
         q = 0.0
         for s, a, c, eta in reversed(visited):
-            q = c + alpha * q
+            q = c + gamma * q
 
             # Moving average toward the target: Q(x, u) ← Q(x, u) + η (q − Q(x, u))
             Q[s, a] += eta * (q - Q[s, a])
 
 
-# The algorithms ``algorithm=`` names
+# The algorithms ``method=`` names
 TABULAR_ALGORITHMS = {
     "q_learning": QLearning,
     "sarsa": SARSA,
@@ -559,6 +582,15 @@ class UCB:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def require_continuous_problem(problem):
+    """Refuse a step problem: the learner rounds a continuous plant's states to the grid; a step problem's table is value iteration's."""
+    if not is_continuous(problem):
+        raise NotImplementedError(
+            "TabularLearningPlanner learns on a continuous problem's grid; solve a "
+            "step problem's table with DynamicProgrammingPlanner(problem, x_grid=, u_grid=)"
+        )
 
 
 def require_rounding(rounding):

@@ -1,7 +1,14 @@
 """Plotting shortcuts: a system's trajectory, cost, maps, diagram and linear-analysis plots."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from minilink.core.facades.simulation import scored_trajectory
 from minilink.core.inspect import inspect_text
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 ###############################################################################
 # Public API
@@ -18,9 +25,12 @@ class SystemPlotting:
         traj=None,
         *,
         signals=None,
-        backend="matplotlib",
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
         show=True,
-    ):
+        ax=None,
+    ) -> PlotResult:
         """
         Convenience shortcut to plot sampled time signals.
 
@@ -62,17 +72,30 @@ class SystemPlotting:
             self,
             traj,
             signals=signals,
-            backend=backend,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
         )
 
-    def plot_cost(self, cost, *, of=None, traj=None, backend="matplotlib", show=True):
+    def plot_cost(
+        self,
+        cost,
+        *,
+        of=None,
+        traj=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
         """
         Convenience shortcut plotting the running cost and the cumulative cost ``J(t)``.
 
-        The signals are ``cost_rate`` (the discounted running cost) and
-        ``cost`` (its integral from the start); :meth:`compute_cost` adds the
-        terminal cost to the final value. ``of`` and ``traj`` select the scored
+        The signals are ``dJ`` (the discounted running cost) and ``J`` (its
+        integral from the start, the terminal cost added at the last sample: its
+        last value is :meth:`compute_cost`). ``of`` and ``traj`` select the scored
         trajectory as in :meth:`compute_cost`.
 
         Returns
@@ -85,24 +108,91 @@ class SystemPlotting:
         scored = scored_trajectory(self, of, traj).with_cost(cost)
 
         return scored_system.plot_trajectory(
-            scored, signals=("cost_rate", "cost"), backend=backend, show=show
+            scored,
+            signals=("dJ", "J"),
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
         )
 
-    def plot_input_output_map(self, **kwargs):
+    def plot_input_output_map(
+        self,
+        *,
+        in_port=None,
+        out_port=None,
+        x_axis=0,
+        y_axis=None,
+        out_axis=0,
+        bounds=None,
+        grid_shape=(101, 101),
+        is_3d=False,
+        params=None,
+        t=0.0,
+        title=None,
+        cmap="bwr",
+        vmin=None,
+        vmax=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
         """
         Convenience shortcut plotting one output component over swept inputs.
 
         Sweeps components of one input port (line, heatmap, or
-        ``show_3d=True`` surface) with every other input pinned at its
+        ``is_3d=True`` surface) with every other input pinned at its
         nominal value. See
         :func:`minilink.graphical.port_map.plot_input_output_map`.
         """
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.port_map import plot_input_output_map
 
-        return plot_input_output_map(self, **kwargs)
+        return plot_input_output_map(
+            self,
+            in_port=in_port,
+            out_port=out_port,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            out_axis=out_axis,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            is_3d=is_3d,
+            params=params,
+            t=t,
+            title=title,
+            cmap=cmap,
+            vmin=vmin,
+            vmax=vmax,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
-    def plot_control_law(self, **kwargs):
+    def plot_control_law(
+        self,
+        *,
+        x_axis=None,
+        y_axis=None,
+        u_axis=0,
+        r=None,
+        space=None,
+        bounds=None,
+        grid_shape=(101, 101),
+        is_3d=False,
+        params=None,
+        t=0.0,
+        title=None,
+        cmap="bwr",
+        vmin=None,
+        vmax=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
         """
         Convenience shortcut plotting the textbook slice of this block's control law.
 
@@ -118,7 +208,27 @@ class SystemPlotting:
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.port_map import plot_control_law
 
-        return plot_control_law(self, **kwargs)
+        return plot_control_law(
+            self,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            u_axis=u_axis,
+            r=r,
+            space=space,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            is_3d=is_3d,
+            params=params,
+            t=t,
+            title=title,
+            cmap=cmap,
+            vmin=vmin,
+            vmax=vmax,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
     def get_diagram(self, *, expand=True):
         """
@@ -153,84 +263,31 @@ class SystemPlotting:
 
         return bundle
 
-    def plot_diagram(
-        self,
-        filename=None,
-        show=True,
-        show_inline=None,
-        show_pdf=None,
-        *,
-        expand=True,
-    ):
+    def plot_diagram(self, *, expand=True, show=True) -> PlotResult:
         """
-        Convenience shortcut to render the system diagram.
+        Convenience shortcut to draw the system's diagram: a :class:`PlotResult`.
 
         A diagram that contains another diagram shows the inner blocks inside
         a labelled box, at every depth, with the wires going straight to the
         inner ports. Pass ``expand=False`` to draw each nested diagram as one
         block with its boundary ports.
 
-        Jupyter / Colab get inline SVG by default (the returned Graphviz
-        object is the cell output; this method does not also call
-        ``display()``, which would draw the figure twice). Bare scripts
-        and IPython REPLs open a Matplotlib window with the Graphviz PNG
-        (same blocking policy as trajectory plots). Pass ``show_pdf=True``
-        for the legacy OS PDF viewer; pass ``filename`` to write Graphviz
-        output to disk; pass ``show=False`` to build the Digraph only.
-        Without the Graphviz binary the figure is skipped with a warning and
-        ``None`` is returned, so a notebook cell does not fail.
+        ``show=True`` shows it where the session puts it: an SVG under the
+        notebook cell, the vector PDF in the system's viewer elsewhere;
+        ``"inline"`` or ``"window"`` names the place, ``False`` builds it only.
+        ``.save("loop.svg")`` writes it in the format of the extension.
+        Without the Graphviz binary the figure is skipped with a warning.
         """
         # A real cycle through minilink.core.system
         from minilink.graphical.diagrams import plot_diagram
 
-        return plot_diagram(
-            self,
-            show=show,
-            show_inline=show_inline,
-            show_pdf=show_pdf,
-            filename=filename,
-            expand=expand,
-        )
+        return plot_diagram(self, show=show, expand=expand)
 
 
-class DynamicPlotting:
+class LinearPlotting:
     """
-    Plotting shortcuts for :class:`~minilink.core.system.DynamicSystem`: the phase plane and the linear-analysis plots.
+    The linear-analysis plots of one SISO channel, in ``s`` on a :class:`~minilink.core.system.DynamicSystem` and in ``z`` on a :class:`~minilink.core.discrete.step_system.StepSystem`.
     """
-
-    def plot_phase_plane(
-        self,
-        traj=None,
-        *,
-        x_axis=0,
-        y_axis=None,
-        backend="matplotlib",
-        show=True,
-        **kwargs,
-    ):
-        """
-        Convenience shortcut to plot a phase-plane vector field.
-
-        If ``traj`` is provided, or if :attr:`traj` contains a previous
-        simulation result, the sampled state path is overlaid on the vector
-        field. Otherwise only the vector field is plotted. See
-        :func:`minilink.graphical.phase_plane.plot_phase_plane`.
-        """
-        # Lazy import: the graphics load on first use, not with the core
-        from minilink.graphical.phase_plane import plot_phase_plane
-
-        if traj is None:
-            traj = self.traj
-
-        return plot_phase_plane(
-            self,
-            traj,
-            x_axis=x_axis,
-            y_axis=y_axis,
-            backend=backend,
-            show=show,
-            **kwargs,
-        )
 
     def plot_bode(
         self,
@@ -242,14 +299,16 @@ class DynamicPlotting:
         of=None,
         wrt=None,
         w=None,
-        n=200,
+        n_samples=200,
         margins=True,
         method="auto",
         eps=1e-6,
-        backend="matplotlib",
-        show=True,
         title=None,
-    ):
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
         """Bode diagram of one SISO channel, gain and phase margins marked.
 
         See :func:`minilink.analysis.frequency.plot_bode`.
@@ -266,12 +325,14 @@ class DynamicPlotting:
             of=of,
             wrt=wrt,
             w=w,
-            n=n,
+            n_samples=n_samples,
             margins=margins,
             method=method,
             eps=eps,
-            backend=backend,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
             title=title,
         )
 
@@ -289,9 +350,12 @@ class DynamicPlotting:
         eps=1e-6,
         minimal=None,
         radius=None,
-        backend="matplotlib",
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
         show=True,
-    ):
+        ax=None,
+    ) -> PlotResult:
         """Root locus of one SISO channel closed with ``u = -K y``.
 
         See :func:`minilink.analysis.frequency.plot_root_locus`.
@@ -312,8 +376,11 @@ class DynamicPlotting:
             eps=eps,
             minimal=minimal,
             radius=radius,
-            backend=backend,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
         )
 
     def plot_pzmap(
@@ -329,9 +396,12 @@ class DynamicPlotting:
         eps=1e-6,
         minimal=None,
         radius=None,
-        backend="matplotlib",
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
         show=True,
-    ):
+        ax=None,
+    ) -> PlotResult:
         """Plot poles and zeros of one SISO channel.
 
         See :func:`minilink.analysis.frequency.plot_pzmap`.
@@ -351,8 +421,56 @@ class DynamicPlotting:
             eps=eps,
             minimal=minimal,
             radius=radius,
-            backend=backend,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
+        )
+
+    def plot_nyquist(
+        self,
+        x_bar=None,
+        u_bar=None,
+        t=0.0,
+        params=None,
+        *,
+        of=None,
+        wrt=None,
+        w=None,
+        n_samples=500,
+        method="auto",
+        eps=1e-6,
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """Nyquist diagram of one SISO channel, with the critical point ``-1``.
+
+        See :func:`minilink.analysis.frequency.plot_nyquist`.
+        """
+        # A real cycle through minilink.core.system
+        from minilink.analysis.frequency import plot_nyquist
+
+        return plot_nyquist(
+            self,
+            x_bar,
+            u_bar,
+            t,
+            params,
+            of=of,
+            wrt=wrt,
+            w=w,
+            n_samples=n_samples,
+            method=method,
+            eps=eps,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
         )
 
     def plot_step_response(
@@ -365,12 +483,15 @@ class DynamicPlotting:
         of=None,
         wrt=None,
         tf=None,
-        n=500,
+        n_samples=500,
         method="auto",
         eps=1e-6,
-        backend="matplotlib",
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
         show=True,
-    ):
+        ax=None,
+    ) -> PlotResult:
         """Step response of one SISO channel of the linear model, with rise time, settling time and overshoot.
 
         See :func:`minilink.analysis.time_response.plot_step_response`.
@@ -387,32 +508,95 @@ class DynamicPlotting:
             of=of,
             wrt=wrt,
             tf=tf,
-            n=n,
+            n_samples=n_samples,
             method=method,
             eps=eps,
-            backend=backend,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
         )
 
 
-class StepPlotting:
+class DynamicPlotting(LinearPlotting):
     """
-    Plotting shortcuts for :class:`~minilink.core.discrete.step_system.StepSystem`.
+    Plotting shortcuts for :class:`~minilink.core.system.DynamicSystem`: the phase plane and the linear-analysis plots.
+    """
+
+    def plot_phase_plane(
+        self,
+        traj=None,
+        *,
+        x_axis=0,
+        y_axis=None,
+        u=None,
+        x_ref=None,
+        t=0.0,
+        bounds=None,
+        grid_shape=(21, 21),
+        params=None,
+        title=None,
+        streamplot=False,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """
+        Convenience shortcut to plot a phase-plane vector field.
+
+        If ``traj`` is provided, or if :attr:`traj` contains a previous
+        simulation result, the sampled state path is overlaid on the vector
+        field. Otherwise only the vector field is plotted. See
+        :func:`minilink.graphical.phase_plane.plot_phase_plane`.
+        """
+        # Lazy import: the graphics load on first use, not with the core
+        from minilink.graphical.phase_plane import plot_phase_plane
+
+        if traj is None:
+            traj = self.traj
+
+        return plot_phase_plane(
+            self,
+            traj,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            u=u,
+            x_ref=x_ref,
+            t=t,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            params=params,
+            title=title,
+            streamplot=streamplot,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
+
+
+class StepPlotting(LinearPlotting):
+    """
+    Plotting shortcuts for :class:`~minilink.core.discrete.step_system.StepSystem`: the rollout and the linear-analysis plots.
     """
 
     def plot_rollout(
         self,
-        rollout=None,
+        traj=None,
         *,
         signals=None,
-        backend="matplotlib",
+        figsize=None,
+        renderer="matplotlib",
         show=True,
-    ):
+        ax=None,
+    ) -> PlotResult:
         """
         Convenience shortcut to plot sampled step signals.
 
-        If the rollout is not computed yet, it must be provided or available on
-        :attr:`traj` (the last :meth:`compute_rollout`).
+        ``traj`` is the rollout to plot; ``None`` reads :attr:`traj`, the last
+        :meth:`compute_rollout`.
         """
         # A real cycle through minilink.core.system
         from minilink.graphical.signals import (
@@ -426,21 +610,23 @@ class StepPlotting:
             signals = resolve_plot_signals(self)
 
         # The rollout passed, else the last one computed
-        if rollout is None:
-            rollout = self.traj
-        require_rollout(rollout)
+        if traj is None:
+            traj = self.traj
+        require_rollout(traj)
 
         return plot_time_signals(
             self,
-            rollout,
+            traj,
             signals=signals,
             abscissa_label=(
                 STEP_ABSCISSA_LABEL
                 if self.sample_period is None
                 else TIME_ABSCISSA_LABEL
             ),
-            backend=backend,
+            figsize=figsize,
+            renderer=renderer,
             show=show,
+            ax=ax,
         )
 
 
@@ -453,5 +639,5 @@ def require_rollout(rollout):
     """Refuse a missing rollout: none was passed and none was computed."""
     if rollout is None:
         raise ValueError(
-            "No rollout available; pass rollout=... or call compute_rollout first."
+            "No rollout available; pass traj=... or call compute_rollout first."
         )

@@ -1,5 +1,7 @@
 """The counter-based draws: published cipher vectors, the JAX primitive, the normal law, the index traps."""
 
+import copy
+
 import numpy as np
 import pytest
 
@@ -57,9 +59,11 @@ def test_bits_and_normals_agree_on_numpy_and_jax():
         bits_jx = random_bits(jnp.asarray(7), jnp.asarray(k), 5)
         np.testing.assert_array_equal(np.asarray(bits_jx[0]), bits_np[0])
         np.testing.assert_array_equal(np.asarray(bits_jx[1]), bits_np[1])
-        np.testing.assert_array_equal(
+        # The bits are identical; the normal goes through each library's log and cos
+        np.testing.assert_allclose(
             np.asarray(standard_normal(jnp.asarray(7), jnp.asarray(k), 5)),
             standard_normal(7, np.asarray(k), 5),
+            rtol=1e-14,
         )
 
 
@@ -125,6 +129,7 @@ def test_child_seed_is_stable_and_distinct_by_name():
     assert 0 <= child_seed(5, "seed") < 2**31
 
 
+@pytest.mark.slow
 def test_the_held_train_reproduces_the_lyapunov_variance():
     # ẋ = −a x + w, w white of intensity W: the stationary variance solves 0 = −2 a P + W
     from minilink import WhiteNoise
@@ -138,9 +143,7 @@ def test_the_held_train_reproduces_the_lyapunov_variance():
     samples = []
     for seed in range(12):
         noise.params["seed"] = seed
-        traj = loop.compute_trajectory(
-            tf=40.0, dt=period, solver="rk4_fixedsteps", verbose=False
-        )
+        traj = loop.compute_trajectory(tf=40.0, dt=period, solver="rk4", verbose=False)
         samples.append(
             traj.x[0, 500:]
         )  # after five time constants, at the sample instants
@@ -245,12 +248,12 @@ def test_a_problem_on_a_random_system_plans_against_the_mean():
     from minilink.planning.problems import PlanningProblem, nominal_plant_params
 
     noisy = noisy_loop()
-    problem = PlanningProblem(noisy, x_start=noisy.x0, U=noisy.input_box)
+    problem = PlanningProblem(noisy, x0=noisy.x0, U=noisy.input_box)
     nominal = nominal_plant_params(problem)
     assert nominal["process_noise"]["seed"] is None
     assert nominal["plant"] is noisy.subsystems["plant"].params
 
-    quiet = PlanningProblem(Pendulum(), x_start=np.zeros(2))
+    quiet = PlanningProblem(Pendulum(), x0=np.zeros(2))
     assert nominal_plant_params(quiet) is None
 
 
@@ -285,8 +288,8 @@ def test_the_rollout_environment_warns_about_noise_it_never_sees():
         return PlanningProblem(
             sys,
             cost=QuadraticCost.from_system(sys),
-            tf=1.0,
-            x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+            horizon=1.0,
+            x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
             disturbances=disturbances or None,
             U=sys.input_box,
         )
@@ -342,9 +345,9 @@ def test_a_distribution_is_dim_mean_and_sample_and_a_user_law_drives_a_problem()
 
     plant = DoubleIntegrator()
     problem = PlanningProblem(
-        plant, cost=QuadraticCost.from_system(plant), x_start=Corners()
+        plant, cost=QuadraticCost.from_system(plant), x0=Corners()
     )
-    x0s = problem.realize(0, 4)["x_start"]
+    x0s = problem.realize(0, 4)["x0"]
     assert x0s.shape == (4, 2) and set(np.abs(x0s).ravel()) == {1.0}
     assert isinstance(problem.nominal(), PlanningProblem)
 
@@ -404,15 +407,17 @@ def test_a_set_reads_its_numbers_from_params_and_moves_by_them():
     box = BoxSet([0.0, 0.0], [1.0, 2.0])
     z = np.array([0.5, 0.5])
     assert set(box.params) == {"lower", "upper"}
+    moved_box = copy.deepcopy(box)
+    moved_box.params["upper"] = np.ones(2)
     np.testing.assert_array_equal(
         box.margin(z, params={"lower": np.zeros(2), "upper": np.ones(2)}),
-        box.with_params({"lower": np.zeros(2), "upper": np.ones(2)}).margin(z),
+        moved_box.margin(z),
     )
     both = box & BallSet([0.0, 0.0], 1.0)
-    assert set(both.params) == {"0", "1"}
-    moved = both.with_params(
-        {**both.params, "1": {"center": np.ones(2), "radius": 0.1}}
-    )
+    assert set(both.params) == {"BoxSet", "BallSet"}
+    moved = copy.deepcopy(both)
+    moved.params["BallSet"]["center"] = np.ones(2)
+    moved.params["BallSet"]["radius"] = 0.1
     assert moved.margin(z)[-1] < 0.0 <= both.margin(z)[-1]
     assert SingletonSet([1.0]).params["point"].tolist() == [1.0]
 
@@ -510,7 +515,7 @@ def test_the_rollout_refuses_a_source_it_cannot_feed():
     problem = PlanningProblem(
         sys,
         cost=QuadraticCost.from_system(sys),
-        tf=1.0,
+        horizon=1.0,
         disturbances={"n": WhiteNoise(2, psd=0.1)},
     )
     with pytest.raises(ValueError, match="no port on"):
@@ -556,10 +561,10 @@ def test_the_nominal_problem_is_the_problem_at_its_means():
     m_own = plant.params["m"]
     problem = PlanningProblem(
         plant,
-        tf=1.0,
+        horizon=1.0,
         cost=QuadraticCost.from_system(plant),
-        x_start=Gaussian([0.5, 0.0], [0.1, 0.1]),
-        params={"plant": {"m": Uniform([1.2], [1.6])}},
+        x0=Gaussian([0.5, 0.0], [0.1, 0.1]),
+        distributions={"plant": {"m": Uniform([1.2], [1.6])}},
         disturbances={
             "d": NoiseSource(Gaussian([0.3], [1.0]), sample_period=0.1, seed=4)
         },
@@ -567,14 +572,14 @@ def test_the_nominal_problem_is_the_problem_at_its_means():
 
     # realize(None): every law at its mean, every seed None
     tree = problem.realize(None, 2)
-    np.testing.assert_allclose(tree["x_start"], [[0.5, 0.0], [0.5, 0.0]])
+    np.testing.assert_allclose(tree["x0"], [[0.5, 0.0], [0.5, 0.0]])
     np.testing.assert_allclose(tree["plant"]["m"], [1.4, 1.4])
     assert tree["disturbance"]["seed"] is None
 
     # nominal(): that tree in a copy, the caller's plant untouched
     nominal = problem.nominal()
     assert not nominal.is_stochastic
-    np.testing.assert_allclose(nominal.x_start, [0.5, 0.0])
+    np.testing.assert_allclose(nominal.x0, [0.5, 0.0])
     assert float(np.squeeze(nominal.sys.params["m"])) == pytest.approx(1.4)
     assert plant.params["m"] == m_own and nominal.sys is not plant
     source = nominal.disturbances["d"]

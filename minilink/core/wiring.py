@@ -9,6 +9,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.distributions import child_seed
+from minilink.core.params import ParamTree, assigned_tree
 from minilink.core.roles import check_reserved_id
 from minilink.core.signals import OutputPort, VectorSignal
 from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT
@@ -42,9 +43,6 @@ class WiredDiagramMixin:
         The diagram sets its subsystem registry and wiring table first, before
         ``System.__init__``, whose params setter reads them.
         """
-        # Wiring memory: a quiet connect
-        self.connection_verbose = False
-
         # The stacked state of the (still empty) subsystems
         self.n, self.state_index, self.state = state_layout(self.subsystems)
 
@@ -64,6 +62,34 @@ class WiredDiagramMixin:
     @x0.setter
     def x0(self, value):
         write_through_x0(self, value, self.n)
+
+    def h(self, x, u, t=0, params=None):
+        """
+        Output ``y = h(x, u, t; p)``: the diagram's ``y`` port, evaluated through its wiring.
+
+        The same value the compiled evaluator and ``outputs["y"]`` give, so a
+        tool that reads ``h`` sees a diagram exactly as it sees a leaf; a
+        diagram without a ``y`` port has the empty output.
+
+        Parameters
+        ----------
+        x : array of shape (n,)
+        u : array of shape (m,)
+        t : float, or the tick ``k`` on a step diagram
+        params : dict, optional
+
+        Returns
+        -------
+        y : array of shape (p,)
+        """
+        xp = array_module(x, u)
+
+        if "y" not in self.outputs:
+            return xp.zeros(0)
+
+        y = self.outputs["y"].compute(x, u, t, params)
+
+        return y
 
     @property
     def solver_info(self):
@@ -86,9 +112,9 @@ class WiredDiagramMixin:
         ``diagram.params["plant"]["m"]`` mutates that subsystem's params —
         the same semantics as mutating ``sys.params`` on a leaf system.
         """
-        return {
-            sys_id: subsystem.params for sys_id, subsystem in self.subsystems.items()
-        }
+        return ParamTree(
+            {sys_id: subsystem.params for sys_id, subsystem in self.subsystems.items()}
+        )
 
     @params.setter
     def params(self, value):
@@ -96,6 +122,9 @@ class WiredDiagramMixin:
         if value is None:
             return
 
+        # The whole tree checked before the first write: a refused tree changes nothing,
+        # and a part two blocks hold is given as one dict
+        value = assigned_tree(value, self.params)
         for sys_id, subsystem_params in value.items():
             self.subsystems[sys_id].params = subsystem_params
 
@@ -106,20 +135,40 @@ class WiredDiagramMixin:
 
     # Building the diagram
 
-    def add_subsystem(self, sys, sys_id):
-        """Add a subsystem under a unique id, with all its inputs unconnected.
+    def add_subsystem(self, sys, sys_id=None):
+        """Add a subsystem under a unique id, with all its inputs unconnected, and return the id.
 
         The ids ``plant``, ``controller`` and ``observer`` name the roles every
         tool reads (:func:`minilink.core.roles.roles`); one of each per level.
+        ``sys_id=None`` takes the operators' default: the block's ``id``, else
+        its class name, numbered on a repeat (``Pendulum``, ``Pendulum2``).
         """
+        sys_id = self.new_subsystem_id(sys, sys_id)
         require_plain_id(sys_id)
         check_reserved_id(sys_id, self.subsystems)
+        require_new_subsystem(sys, sys_id, self.subsystems)
 
         self.subsystems[sys_id] = sys
         self.connections[sys_id] = {port_id: None for port_id in sys.inputs}
 
         # The stacked state, with the new block
         self.n, self.state_index, self.state = state_layout(self.subsystems)
+
+        return sys_id
+
+    def new_subsystem_id(self, sys, sys_id=None) -> str:
+        """``sys_id`` as given, else the operators' default id of ``sys`` not yet taken here."""
+        if sys_id is not None:
+            return sys_id
+
+        # A real cycle: the assembly imports the diagrams built on this mixin
+        from minilink.core.assembly import default_subsystem_id, unique_id
+
+        # A role (plant, controller, observer) once per level, as the operators place it
+        base = default_subsystem_id(sys)
+        check_reserved_id(base, self.subsystems)
+
+        return unique_id(base, self.subsystems)
 
     def connect(self, source_sys_id, source_port_id, target_sys_id, target_port_id):
         """
@@ -143,12 +192,6 @@ class WiredDiagramMixin:
             source_port_id,
         )
 
-        if self.connection_verbose:
-            print(
-                f"Connected {source_sys_id}:{source_port_id} "
-                f"to {target_sys_id}:{target_port_id}"
-            )
-
     def disconnect(self, target_sys_id, target_port_id):
         """Open a subsystem input and return the ``(sys_id, port_id)`` it read, ``None`` if it was open."""
         require_subsystem_target(target_sys_id)
@@ -169,8 +212,8 @@ class WiredDiagramMixin:
         nominal_value=None,
         labels=None,
         units=None,
-        lower_bound=None,
-        upper_bound=None,
+        lower=None,
+        upper=None,
     ):
         """
         Expose a subsystem output port as a new diagram boundary output.
@@ -195,8 +238,8 @@ class WiredDiagramMixin:
             nominal_value=nominal_value,
             labels=labels,
             units=units,
-            lower_bound=lower_bound,
-            upper_bound=upper_bound,
+            lower=lower,
+            upper=upper,
         )
 
         # Wired from the subsystem port it exposes
@@ -243,8 +286,8 @@ class WiredDiagramMixin:
                     nominal_value=port.nominal_value,
                     labels=port.labels,
                     units=port.units,
-                    lower_bound=port.lower_bound,
-                    upper_bound=port.upper_bound,
+                    lower=port.lower,
+                    upper=port.upper,
                 )
             else:
                 self.add_output_port(
@@ -258,7 +301,7 @@ class WiredDiagramMixin:
 
         return self
 
-    def autowire(self, *, strict: bool = False, validate: bool = True) -> DiagramSystem:
+    def autowire(self, *, strict: bool = False) -> DiagramSystem:
         """
         Connect unconnected inputs by name: each takes the one output with its name and size.
 
@@ -268,18 +311,30 @@ class WiredDiagramMixin:
         # A real cycle: the operators import DiagramSystem, built on this mixin
         from minilink.core.operators import autowire
 
-        return autowire(self, strict=strict, validate=validate)
+        return autowire(self, strict=strict)
 
     # Naming a block and its signals
 
     def subsystem_id(self, subsystem):
-        """Return the diagram id for a subsystem instance added to this diagram."""
+        """The diagram id of a block: the id itself, checked, or the id of a block instance added to this diagram."""
+        if isinstance(subsystem, str):
+            require_known_id(subsystem, self.subsystems)
+            return subsystem
         matches = [
             sys_id for sys_id, sub in self.subsystems.items() if sub is subsystem
         ]
         require_added_once(matches, self.subsystems)
 
         return matches[0]
+
+    def of(self, block):
+        """The block of this diagram named by its id or role, ``diagram.of("plant")``, or a block inside a nested diagram by its path, ``"inner/plant"``."""
+        sys_id, _, rest = (
+            block.partition("/") if isinstance(block, str) else (block, "", "")
+        )
+        subsystem = self.subsystems[self.subsystem_id(sys_id)]
+
+        return subsystem if not rest else subsystem.of(rest)
 
     def subsystem_signal(self, subsystem, port_id: str) -> str:
         """Return ``'{sys_id}:{port_id}'`` for a subsystem output port."""
@@ -289,18 +344,7 @@ class WiredDiagramMixin:
 
         return f"{sys_id}:{port_id}"
 
-    # Refresh, random draws and topology
-
-    def refresh(self):
-        """Refresh all subsystems and rebuild the stacked state layout.
-
-        A structural change inside a block (its state size) needs it; the
-        diagram's ``x0`` and solver hints are views of its blocks and need none.
-        Compiled evaluators are snapshots: recompile after structural changes.
-        """
-        for subsystem in self.subsystems.values():
-            subsystem.refresh()
-        self.n, self.state_index, self.state = state_layout(self.subsystems)
+    # Random draws and topology
 
     def realize(self, key):
         """Nested params with every random block realized under its own stream, named by its id."""
@@ -343,9 +387,9 @@ class WiredDiagramMixin:
         pieces = []
         for port_id, port in subsystem.inputs.items():
             if dependencies != "all" and port_id not in dependencies:
-                port_u = port.get_default_value()
+                port_u = port.nominal_value
             else:
-                port_u = self.get_subsys_input_port(
+                port_u = self.get_subsystem_input_port(
                     x, u, t, sys_id, port_id, params=params
                 )
             pieces.append(port_u)
@@ -375,7 +419,7 @@ class WiredDiagramMixin:
 
         return params[sys_id]
 
-    def compute_subsys_output_port(self, x, u, t, sys_id, port_id, params=None):
+    def compute_subsystem_output_port(self, x, u, t, sys_id, port_id, params=None):
         """Evaluate one subsystem output port, recursing through its sources."""
         port = self.subsystems[sys_id].outputs[port_id]
         local_x = self.get_local_state(x, sys_id)
@@ -389,11 +433,20 @@ class WiredDiagramMixin:
     # Graphics: every block's frames and geometry, under its id
 
     def get_kinematic_geometry(self):
-        """No geometry of its own: :meth:`get_dynamic_geometry` draws every block's."""
-        return {}
+        """Every subsystem's kinematic geometry, keyed under its id."""
+        # Lazy import: the graphics load on first use, not with the core
+        from minilink.graphical.animation.visualization import (
+            merge_subsystem_geometry,
+        )
+
+        merged: dict[str, list] = {}
+        for sys_id, subsystem in self.subsystems.items():
+            merge_subsystem_geometry(merged, subsystem.get_kinematic_geometry(), sys_id)
+
+        return merged
 
     def tf(self, x, u, t=0, params=None):
-        """Every block's frames ``T = tf(x, u, t)``, keyed under its id."""
+        """Every subsystem's frames ``T = tf(x, u, t)``, keyed under its id."""
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.animation.visualization import (
             namespace_subsystem_frames,
@@ -412,10 +465,9 @@ class WiredDiagramMixin:
         return frames
 
     def get_dynamic_geometry(self, x, u, t=0, params=None):
-        """Every block's geometry, static and moving, keyed under its id."""
+        """Every subsystem's per-frame geometry, keyed under its id."""
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.animation.visualization import (
-            merge_geometry,
             merge_subsystem_geometry,
         )
 
@@ -426,17 +478,11 @@ class WiredDiagramMixin:
             local_x = self.get_local_state(x, sys_id)
             local_u = self.get_local_input(x, u, t, sys_id, params=params)
             local_params = self.subsystem_params(params, sys_id)
-            sub_kin: dict[str, list] = {}
-            sub_dyn: dict[str, list] = {}
             merge_subsystem_geometry(
-                sub_kin, subsystem.get_kinematic_geometry(), sys_id
-            )
-            merge_subsystem_geometry(
-                sub_dyn,
+                merged,
                 subsystem.get_dynamic_geometry(local_x, local_u, t, local_params),
                 sys_id,
             )
-            merged = merge_geometry(merged, sub_kin, sub_dyn)
 
         return merged
 
@@ -531,8 +577,8 @@ class WiredDiagramMixin:
             nominal_value=first.nominal_value,
             labels=first.labels,
             units=first.units,
-            lower_bound=first.lower_bound,
-            upper_bound=first.upper_bound,
+            lower=first.lower,
+            upper=first.upper,
         )
 
         # It feeds every open input of that name
@@ -556,21 +602,21 @@ class WiredDiagramMixin:
         if not outputs and name != "x":
             raise ValueError(
                 f"{name!r} is neither an open input nor an output of a block in "
-                f"{self.name!r}; blocks: {', '.join(self.subsystems) or '(none)'}"
+                f"{self.name!r}; subsystems: {', '.join(self.subsystems) or '(none)'}"
             )
 
-    def get_subsys_input_port(self, x, u, t, sys_id, port_id, params=None):
+    def get_subsystem_input_port(self, x, u, t, sys_id, port_id, params=None):
         """Value of one subsystem input port: connected source or nominal fallback."""
         source = self.connections[sys_id][port_id]
 
         if source is None:
-            return self.subsystems[sys_id].inputs[port_id].get_default_value()
+            return self.subsystems[sys_id].inputs[port_id].nominal_value
 
         source_sys_id, source_port_id = source
 
         if source_sys_id == "input":
-            return self.get_port_values_from_u(u)[source_port_id]
-        return self.compute_subsys_output_port(
+            return self.ports(u)[source_port_id]
+        return self.compute_subsystem_output_port(
             x, u, t, source_sys_id, source_port_id, params=params
         )
 
@@ -597,8 +643,8 @@ class DiagramOutputPort(OutputPort):
         nominal_value=None,
         labels=None,
         units=None,
-        lower_bound=None,
-        upper_bound=None,
+        lower=None,
+        upper=None,
     ):
         # The diagram and the subsystem port it exposes; set before
         # OutputPort.__init__, whose dependencies go through the property below
@@ -616,8 +662,8 @@ class DiagramOutputPort(OutputPort):
             nominal_value=nominal_value,
             labels=labels,
             units=units,
-            lower_bound=lower_bound,
-            upper_bound=upper_bound,
+            lower=lower,
+            upper=upper,
         )
 
     @property
@@ -634,7 +680,7 @@ class DiagramOutputPort(OutputPort):
     def source_output(self, x, u, t=0, params=None):
         """The exposed subsystem port, evaluated through the diagram."""
         source_sys_id, source_port_id = self.source
-        return self.diagram.compute_subsys_output_port(
+        return self.diagram.compute_subsystem_output_port(
             x, u, t, source_sys_id, source_port_id, params=params
         )
 
@@ -809,8 +855,8 @@ def state_layout(subsystems):
         substates = [sub.state for sub in subsystems.values()]
         state.labels = labels
         state.units = [unit for s in substates for unit in s.units]
-        state.upper_bound = np.concatenate([s.upper_bound for s in substates])
-        state.lower_bound = np.concatenate([s.lower_bound for s in substates])
+        state.upper = np.concatenate([s.upper for s in substates])
+        state.lower = np.concatenate([s.lower for s in substates])
         state.nominal_value = np.concatenate([s.nominal_value for s in substates])
 
     return n, state_index, state
@@ -842,6 +888,25 @@ def require_plain_id(sys_id):
             f"block id {sys_id!r} holds {''.join(separators)!r}: '.' and '/' join "
             "parameter paths ('controller.Kp') and ':' names a port ('plant:y'); "
             "use letters, digits and '_' (motor_v2)"
+        )
+
+
+def require_new_subsystem(sys, sys_id, subsystems):
+    """Refuse a block the diagram already holds: its numbers would have two paths in the diagram's tree."""
+    held = [existing_id for existing_id, block in subsystems.items() if block is sys]
+    if held:
+        raise ValueError(
+            f"this block is already in the diagram as {held[0]!r}; a block is added "
+            f"once (its params have one home): add a copy under {sys_id!r}, "
+            "copy.deepcopy(block)"
+        )
+
+
+def require_known_id(sys_id, subsystems):
+    """Refuse an id no block of the diagram carries, naming the known ones."""
+    if sys_id not in subsystems:
+        raise ValueError(
+            f"no block {sys_id!r} in this diagram; its blocks are {list(subsystems)}"
         )
 
 

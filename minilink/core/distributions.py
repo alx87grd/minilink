@@ -14,8 +14,8 @@ from minilink.core.backends import (
     numpy_generator,
     require_jax,
 )
-from minilink.core.inspect import inspect_text, repr_pretty
-from minilink.core.params import own_params
+from minilink.core.inspect import inspect_text, repr_line, repr_pretty
+from minilink.core.params import delegated_params, own_params, param_view
 from minilink.core.sets import BoxSet, Set
 
 ###############################################################################
@@ -43,24 +43,8 @@ class Distribution(ABC):
     @abstractmethod
     def dim(self) -> int: ...
 
-    # The law's numbers, by name (``{}`` for a law that exposes none)
+    # The law's numbers, by name (``{}`` for a law that exposes none), held as a plant's
     params = own_params()
-
-    def with_params(self, params):
-        """
-        The law at the numbers ``params``: a new law of the same kind built from them (the set pattern).
-
-        A library law's ``params`` name its constructor's arguments
-        (``Gaussian(mean=, std=)``, ``Uniform(lower=, upper=)``,
-        ``Particles(points=)``), so the law they name is ``type(law)(**params)``;
-        a law without numbers refuses any.
-        """
-        if not params and not self.params:
-            return self
-        if not self.params:
-            raise TypeError(f"{type(self).__name__} holds no parameters")
-
-        return type(self)(**params)
 
     @property
     def cov(self) -> np.ndarray:
@@ -69,6 +53,9 @@ class Distribution(ABC):
 
     def __str__(self):
         return inspect_text(self)
+
+    def __repr__(self):
+        return repr_line(self)
 
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
@@ -80,23 +67,11 @@ class Distribution(ABC):
 
         ``key`` is a :class:`numpy.random.Generator`, an integer seed, or a
         JAX PRNG key (JAX arrays out, traceable); ``key=None`` draws nothing
-        and returns the mean (:meth:`mean_draw`), as a noise block's
-        ``seed=None`` gives its mean signal.
+        and returns the mean at ``params`` (``(n, dim)`` tiled with ``n``), as
+        a noise block's ``seed=None`` gives its mean signal.
         ``params=None`` reads the law's own :attr:`params`.
         """
         ...
-
-    def mean_at(self, params=None):
-        """The law's mean at its numbers ``params`` (``None``: its own)."""
-        return self.mean
-
-    def mean_draw(self, n=None, params=None):
-        """The draw of no key: the mean at ``params``, ``(dim,)``, or ``(n, dim)`` tiled."""
-        params = self.params if params is None else params
-        mean = self.mean_at(params)
-        xp = array_module(mean)
-
-        return mean if n is None else xp.tile(mean, (int(n), 1))
 
 
 class Gaussian(Distribution):
@@ -104,48 +79,44 @@ class Gaussian(Distribution):
 
     def __init__(self, mean, std=None, cov=None):
         require_one_spread(std, cov)
-        self.mean = np.asarray(mean, dtype=float).reshape(-1)
+        mean = np.asarray(mean, dtype=float).reshape(-1)
+
+        # The numbers: the spread given, std (diagonal) or cov (full), is the law's structure
         if cov is None:
-            self.std = np.broadcast_to(
-                np.asarray(std, dtype=float), self.mean.shape
-            ).copy()
-            self.full_cov = None
+            std = np.broadcast_to(np.asarray(std, dtype=float), mean.shape).copy()
+            self.params = {"mean": mean, "std": std}
         else:
-            self.std = None
-            self.full_cov = np.asarray(cov, dtype=float).reshape(self.dim, self.dim)
+            cov = np.asarray(cov, dtype=float).reshape(mean.size, mean.size)
+            self.params = {"mean": mean, "cov": cov}
+
+    mean = param_view("mean")
+
+    @property
+    def std(self):
+        """The standard deviations ``(dim,)`` of a diagonal law, ``None`` for a full one."""
+        return self.params.get("std")
 
     @property
     def dim(self) -> int:
-        return int(self.mean.size)
-
-    @property
-    def params(self) -> dict:
-        """``{"mean", "std"}`` for a diagonal law, ``{"mean", "cov"}`` for a full one."""
-        if self.full_cov is None:
-            return {"mean": self.mean, "std": self.std}
-
-        return {"mean": self.mean, "cov": self.full_cov}
+        return int(np.size(self.mean))
 
     @property
     def cov(self) -> np.ndarray:
-        if self.full_cov is None:
+        cov = self.params.get("cov")
+        if cov is None:
             return np.diag(self.std**2)
 
-        return self.full_cov
-
-    def mean_at(self, params=None):
-        params = self.params if params is None else params
-        return params["mean"]
+        return cov
 
     def sample(self, key, n=None, params=None):
-        if key is None:
-            return self.mean_draw(n, params)
         params = self.params if params is None else params
 
         mean = params["mean"]
         std = params.get("std")
         cov = params.get("cov")
         dim = self.dim
+        if key is None:
+            return tiled_mean(mean, n)
 
         shape = (dim,) if n is None else (int(n), dim)
 
@@ -176,19 +147,30 @@ class Gaussian(Distribution):
 class Uniform(Distribution):
     """Uniform law on the box ``lower <= x <= upper``; ``support`` is that box."""
 
+    params = delegated_params("box", '``{"lower", "upper"}``, the box\'s bounds.')
+
     def __init__(self, lower, upper):
         self.box = BoxSet(lower, upper)
         self.support = self.box
-        self.mean = 0.5 * (self.box.lower + self.box.upper)
+
+    @property
+    def lower(self) -> np.ndarray:
+        """The lower bound ``(dim,)``, its box's."""
+        return self.box.lower
+
+    @property
+    def upper(self) -> np.ndarray:
+        """The upper bound ``(dim,)``, its box's."""
+        return self.box.upper
+
+    @property
+    def mean(self) -> np.ndarray:
+        """The box's center, ``(a + b) / 2``."""
+        return 0.5 * (self.box.lower + self.box.upper)
 
     @property
     def dim(self) -> int:
         return self.box.dim
-
-    @property
-    def params(self) -> dict:
-        """``{"lower", "upper"}``, the box's bounds."""
-        return self.box.params
 
     @property
     def cov(self) -> np.ndarray:
@@ -200,17 +182,14 @@ class Uniform(Distribution):
 
         return cov
 
-    def mean_at(self, params=None):
+    def sample(self, key, n=None, params=None):
         params = self.params if params is None else params
 
-        # The box's center, (a + b) / 2
-        mean = 0.5 * (params["lower"] + params["upper"])
-
-        return mean
-
-    def sample(self, key, n=None, params=None):
         if key is None:
-            return self.mean_draw(n, params)
+            # The box's center, (a + b) / 2
+            mean = 0.5 * (params["lower"] + params["upper"])
+            return tiled_mean(mean, n)
+
         return self.box.sample(key, n, params)
 
 
@@ -218,18 +197,21 @@ class Particles(Distribution):
     """Empirical distribution: a uniform choice among fixed points ``(N, dim)``."""
 
     def __init__(self, points):
-        self.points = np.asarray(points, dtype=float)
-        check_points(self.points)
-        self.mean = self.points.mean(axis=0)
+        points = np.asarray(points, dtype=float)
+        check_points(points)
+
+        self.params = {"points": points}
+
+    points = param_view("points")
+
+    @property
+    def mean(self) -> np.ndarray:
+        """The points' mean, ``p̄ = (1/N) Σᵢ pᵢ``."""
+        return np.mean(self.points, axis=0)
 
     @property
     def dim(self) -> int:
-        return int(self.points.shape[1])
-
-    @property
-    def params(self) -> dict:
-        """``{"points"}``, the ``(N, dim)`` support points."""
-        return {"points": self.points}
+        return int(np.shape(self.points)[1])
 
     @property
     def cov(self) -> np.ndarray:
@@ -240,23 +222,16 @@ class Particles(Distribution):
 
         return cov
 
-    def mean_at(self, params=None):
-        params = self.params if params is None else params
-        points = params["points"]
-        xp = array_module(points)
-
-        # p̄ = (1/N) Σᵢ pᵢ
-        mean = xp.mean(points, axis=0)
-
-        return mean
-
     def sample(self, key, n=None, params=None):
-        if key is None:
-            return self.mean_draw(n, params)
         params = self.params if params is None else params
+        xp = array_module(params["points"])
 
         points = params["points"]
         count = points.shape[0]
+        if key is None:
+            # p̄ = (1/N) Σᵢ pᵢ
+            mean = xp.mean(points, axis=0)
+            return tiled_mean(mean, n)
 
         # A uniform index into the points: x = points[idx]
         if is_counter_key(key):
@@ -289,12 +264,19 @@ class CounterKey:
     """The key of one counter-based draw: the stream's ``seed`` and the sample index ``k``.
 
     A law sampled with it draws by the library's cipher (:func:`standard_normal`,
-    :func:`standard_uniform`): a pure function of ``(seed, k)``, identical on NumPy
-    and JAX and traceable in both.
+    :func:`standard_uniform`): a pure function of ``(seed, k)``, the same on NumPy
+    and JAX (a normal to the rounding of its last digit) and traceable in both.
     """
 
     seed: object
     k: object
+
+
+def tiled_mean(mean, n):
+    """The draw of no key: the mean, ``(dim,)``, or ``(n, dim)`` tiled."""
+    xp = array_module(mean)
+
+    return mean if n is None else xp.tile(mean, (int(n), 1))
 
 
 def is_counter_key(key) -> bool:
@@ -411,7 +393,9 @@ def standard_normal(seed, k, p):
     """``p`` independent standard normal draws for sample ``k`` of the stream keyed by ``seed``.
 
     Box–Muller on the two words of the cipher block, so the draw is a pure function of
-    ``(seed, k)`` and identical on NumPy and JAX.
+    ``(seed, k)``. The cipher's bits are identical on NumPy and JAX; the normal
+    goes through each library's own ``log`` and ``cos``, so the two agree to
+    their rounding, the last digit.
     """
     xp = array_module(seed, k)
 

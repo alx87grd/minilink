@@ -33,6 +33,60 @@ class TestPublicImports(unittest.TestCase):
         self.assertTrue(callable(modal_analysis))
         self.assertTrue(callable(Impedance))
 
+    def test_the_settled_facade_names_are_the_defining_ones(self):
+        """The model families and ``step_info`` on the root, the records on analysis, the shapings on core."""
+        import numpy as np
+
+        from minilink import (
+            LinearizedSystem,
+            LTISystem,
+            MechanicalSystem,
+            linearize,
+            margins,
+            step_info,
+        )
+        from minilink import Pendulum as RootPendulum
+        from minilink.analysis import step_response
+        from minilink.core import (
+            QuadraticField,
+            inverse_barrier,
+            occupancy,
+            quadratic_excess,
+            quadratic_hinge,
+        )
+        from minilink.dynamics import LTISystem as LTISystemDef
+        from minilink.dynamics import MechanicalSystem as MechanicalDef
+
+        self.assertIs(LTISystem, LTISystemDef)
+        self.assertIs(MechanicalSystem, MechanicalDef)
+        self.assertIsInstance(RootPendulum(), MechanicalSystem)
+        lin = linearize(RootPendulum(), np.array([np.pi, 0.0]))
+        self.assertIsInstance(lin, LinearizedSystem)
+        self.assertIsInstance(lin.deviation_model(), LTISystem)
+
+        model = LTISystem(np.array([[-1.0]]), np.array([[1.0]]), np.array([[1.0]]))
+        t, y = step_response(model)
+        info = step_info(t, y)
+        self.assertEqual(
+            set(info),
+            {
+                "rise_time",
+                "settling_time",
+                "overshoot",
+                "peak",
+                "peak_time",
+                "steady_state",
+            },
+        )
+        self.assertAlmostEqual(info["overshoot"], 0.0, places=6)
+        self.assertEqual(len(margins(model)), 4)
+
+        # Each shaping as a field's cost: zero inside, a penalty past the edge
+        V = QuadraticField(np.zeros(1), np.eye(1))
+        for shaping in (quadratic_hinge, quadratic_excess, inverse_barrier, occupancy):
+            cost = V.as_cost(shaping=shaping())
+            self.assertTrue(np.isfinite(cost.g(np.array([0.5]), np.zeros(1))))
+
     def test_root_prelude_is_the_teaching_surface(self):
         import minilink
 
@@ -162,8 +216,8 @@ BAND_PATTERN_DEVIATIONS = {
     "step_info": "reads a sampled response: step_info(time, y)",
     "controllability_matrix": "the arrays twin of controllability, as lqr_gain: (A, B)",
     "observability_matrix": "the arrays twin of observability, as lqr_gain: (A, C)",
-    "plot_region_of_attraction": "draws a certificate: plot_region_of_attraction(certificate)",
-    "region_of_attraction": 'method names the Lyapunov construction ("quadratic")',
+    "plot_region_of_attraction": "draws regions on their loop: plot_region_of_attraction(sys, regions)",
+    "region_of_attraction": 'method names how the level is sized ("lyapunov", "simulation")',
     "discretize": "wraps a continuous system in a step model: discretize(sys, dt, ...)",
     "sensitivity": "takes the loop's pieces, keyword-only: (plant=, controller=, filter=)",
     "complementary_sensitivity": "takes the loop's pieces, as sensitivity",

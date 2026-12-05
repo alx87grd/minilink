@@ -9,7 +9,7 @@ For a full sweep of every example script, use ``run_all_demos.py``.
 Usage (from repo root)::
 
     python tests/demo_checks/run_flagship_demos.py
-    python tests/demo_checks/run_flagship_demos.py --demo mpc_car_minimal
+    python tests/demo_checks/run_flagship_demos.py --demo racecar_dynamic_mpc
 """
 
 from __future__ import annotations
@@ -46,6 +46,7 @@ def _run_script(path: Path, *, timeout: float) -> tuple[str, str]:
         **os.environ,
         "PYTHONPATH": str(REPO_ROOT),
         "MPLBACKEND": "Agg",
+        "MINILINK_HEADLESS": "1",
         "SDL_VIDEODRIVER": "dummy",
     }
     try:

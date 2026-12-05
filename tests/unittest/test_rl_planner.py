@@ -5,12 +5,16 @@ import warnings
 import numpy as np
 import pytest
 
-from minilink import Pendulum, WhiteNoise
-from minilink.core.costs import CostFunction
+from minilink import Pendulum, StepSystem, WhiteNoise
+from minilink.core.backends import array_module
+from minilink.core.costs import CostFunction, QuadraticCost, StepCost
 from minilink.core.distributions import Uniform
+from minilink.core.fields import Field
 from minilink.dynamics.catalog.pendulum.pendulum import NoisyPendulum
 from minilink.planning.problems import PlanningProblem
 from minilink.planning.results import PlanningSolution
+from minilink.planning.step_model import step_model_of
+from minilink.planning.step_problems import StepPlanningProblem
 
 pytest.importorskip("jax")
 import jax  # noqa: E402
@@ -22,7 +26,6 @@ from minilink.learning.reinforcement_learning import (  # noqa: E402
     ReinforcementLearningPlanner,
     RolloutEnvironment,
 )
-from minilink.planning import evaluate, evaluate_trajectory  # noqa: E402
 
 pytestmark = [pytest.mark.optional, pytest.mark.jax]
 
@@ -39,10 +42,10 @@ class HangCost(CostFunction):
 
 def bounded_pendulum(plant=None):
     plant = Pendulum() if plant is None else plant
-    plant.inputs["u"].lower_bound = np.array([-4.0])
-    plant.inputs["u"].upper_bound = np.array([4.0])
-    plant.state.lower_bound = np.array([-np.pi, -8.0])
-    plant.state.upper_bound = np.array([np.pi, 8.0])
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
+    plant.state.lower = np.array([-np.pi, -8.0])
+    plant.state.upper = np.array([np.pi, 8.0])
     return plant
 
 
@@ -51,8 +54,9 @@ def problem(**kwargs):
     return PlanningProblem(
         plant,
         cost=HangCost(),
+        U=plant.input_box,
         X=plant.state.box,
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         **kwargs,
     )
 
@@ -65,8 +69,8 @@ def test_environment_infinite_horizon_truncates_at_the_training_zone_by_default(
     free = PlanningProblem(
         bounded_pendulum(),
         cost=HangCost(),
-        tf=np.inf,
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        horizon=np.inf,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
     )
     env = RolloutEnvironment(free, dt=0.1, episode_length=0.3)
     assert not env.finite_horizon and np.isfinite(
@@ -75,14 +79,14 @@ def test_environment_infinite_horizon_truncates_at_the_training_zone_by_default(
     x, t = jnp.zeros(2), 0.0
     for _ in range(2):
         x, t, r, terminated, truncated = env.step(
-            x, t, jnp.zeros(1), jax.random.PRNGKey(0)
+            x, jnp.zeros(1), t, jax.random.PRNGKey(0)
         )
         assert not bool(terminated) and not bool(truncated)
-    x, t, r, terminated, truncated = env.step(x, t, jnp.zeros(1), jax.random.PRNGKey(0))
+    x, t, r, terminated, truncated = env.step(x, jnp.zeros(1), t, jax.random.PRNGKey(0))
     assert bool(truncated) and not bool(terminated)  # episode length reached
     # leaving the training zone: truncated (bootstrap), no charge
     _, _, r_exit, terminated, truncated = env.step(
-        jnp.array([3.1, 7.9]), 0.0, jnp.array([4.0]), jax.random.PRNGKey(0)
+        jnp.array([3.1, 7.9]), jnp.array([4.0]), 0.0, jax.random.PRNGKey(0)
     )
     assert bool(truncated) and not bool(terminated)
     expected = -0.1 * float(env.cost.g(jnp.array([3.1, 7.9]), jnp.array([4.0]), 0.0))
@@ -91,17 +95,35 @@ def test_environment_infinite_horizon_truncates_at_the_training_zone_by_default(
     )  # the running cost only, no failure_cost
 
 
+def test_environment_refuses_a_law_it_would_not_draw():
+    """An episode draws the plant's laws only: a law on another number is refused by name."""
+    plant = bounded_pendulum()
+    cost = QuadraticCost.from_system(plant)
+    lawful = PlanningProblem(
+        plant,
+        cost=cost,
+        U=plant.input_box,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        distributions={
+            "plant": {"m": Uniform(0.8, 1.2)},
+            "discount_rate": Uniform(0.1, 0.5),
+        },
+    )
+    with pytest.raises(ValueError, match=r"plant's laws only.*\['discount_rate'\]"):
+        RolloutEnvironment(lawful, dt=0.1)
+
+
 def test_environment_finite_horizon_charges_h_and_the_failure_cost():
     env = RolloutEnvironment(
-        problem(tf=0.2, penalize_failure=True, failure_cost=50.0), dt=0.1
+        problem(horizon=0.2, penalize_failure=True, failure_cost=50.0), dt=0.1
     )
     assert env.finite_horizon and env.failure_cost == 50.0
     x, t, r1, terminated, _ = env.step(
-        jnp.zeros(2), 0.0, jnp.zeros(1), jax.random.PRNGKey(0)
+        jnp.zeros(2), jnp.zeros(1), 0.0, jax.random.PRNGKey(0)
     )
     assert not bool(terminated)
     x, t, r2, terminated, truncated = env.step(
-        x, t, jnp.zeros(1), jax.random.PRNGKey(0)
+        x, jnp.zeros(1), t, jax.random.PRNGKey(0)
     )
     assert bool(terminated) and not bool(truncated)
     np.testing.assert_allclose(
@@ -109,7 +131,7 @@ def test_environment_finite_horizon_charges_h_and_the_failure_cost():
     )  # the terminal cost h = 1
     # a charged exit: terminated, reward carries the -50 penalty
     _, _, r_exit, terminated, truncated = env.step(
-        jnp.array([3.1, 7.9]), 0.0, jnp.array([4.0]), jax.random.PRNGKey(0)
+        jnp.array([3.1, 7.9]), jnp.array([4.0]), 0.0, jax.random.PRNGKey(0)
     )
     assert bool(terminated) and float(r_exit) < -49.0
 
@@ -125,7 +147,7 @@ def test_neural_policy_controller_normalizes_and_composes():
     u = ctl.action(np.zeros(2))
     assert u.shape == (1,) and -4.0 <= u[0] <= 4.0
     # traces under JAX with an explicit params pytree
-    u_jax = jax.jit(lambda p, x: ctl.action(x, p))(ctl.params, jnp.zeros(2))
+    u_jax = jax.jit(lambda p, x: ctl.action(x, params=p))(ctl.params, jnp.zeros(2))
     np.testing.assert_allclose(np.asarray(u_jax), u, atol=1e-6)
     cl_sys = ctl @ plant
     traj = cl_sys.compute_trajectory(tf=0.2, dt=0.1, verbose=False)
@@ -135,65 +157,137 @@ def test_neural_policy_controller_normalizes_and_composes():
 # --- planner ---
 
 
+def test_solve_at_another_tree_trains_the_planner_rebuilt_there_from_its_seed():
+    import copy
+
+    prob = problem(horizon=np.inf, discount_rate=0.5)
+    settings = dict(
+        dt=0.1, hidden=(8,), n_rollouts=2, n_steps_per_update=16, batch_size=16
+    )
+    planner = ReinforcementLearningPlanner(prob, n_epochs=2, **settings)
+    tree = copy.deepcopy(planner.params)
+    assert set(tree) == {*prob.parts_view(), "method", "seed"}
+    tree["method"]["clip_range"] = 0.1
+    tree["method"]["optimizer"]["learning_rate"] = 1e-3
+    tree["seed"] = 3
+
+    # The tree's planner: built from the keywords, its numbers set, trained from its seed
+    solution = planner.solve(64, params=tree)
+    fresh = ReinforcementLearningPlanner(
+        prob, n_epochs=2, clip_range=0.1, learning_rate=1e-3, seed=3, **settings
+    )
+    expected = fresh.solve(64)
+    for name, W in expected.controller.params["mlp"].items():
+        np.testing.assert_array_equal(solution.controller.params["mlp"][name], W)
+    assert solution.record.n_timesteps == 64
+
+    # This planner as it was: no step taken, its numbers its own, the solution kept
+    assert planner.n_timesteps == 0 and planner.last_solution is solution
+    assert planner.params["method"]["clip_range"] == 0.2
+    assert planner.params["seed"] == 0
+
+    # Its own tree solves as the planner itself does; a number it lacks is refused
+    same = planner.solve(64, params=copy.deepcopy(planner.params))
+    own = ReinforcementLearningPlanner(prob, n_epochs=2, **settings).solve(64)
+    for name, W in own.controller.params["mlp"].items():
+        np.testing.assert_array_equal(same.controller.params["mlp"][name], W)
+    with pytest.raises(ValueError, match="no number"):
+        planner.solve(64, params={**planner.params, "method": {"tau": 0.1}})
+
+
 def test_planner_learns_returns_a_policy_plan_and_a_controller():
-    prob = problem(tf=np.inf)
+    prob = problem(horizon=np.inf)
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, hidden=(8, 8), n_envs=4, n_steps=32, batch_size=32, verbose=0
+        prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=32, batch_size=32
     )
     assert isinstance(planner.algorithm, PPO)
     assert planner.gamma == 0.99  # undiscounted cost -> the usual default
-    solution = planner.solve(timesteps=256)
+    solution = planner.solve(n_timesteps=256)
     assert isinstance(solution, PlanningSolution) and solution.success
-    assert solution.solver.timesteps == 256 and solution.solver.algorithm == "PPO"
-    assert solution.trajectory is None and solution.evaluation is None  # not asked
-    assert planner.num_timesteps == 256 and len(planner.history) == 2
-    ctl = planner.get_controller()
-    assert isinstance(ctl, NeuralPolicy) and solution.policy is ctl
-    # the controller carries the trained weights
+    assert solution.record.n_timesteps == 256 and solution.record.method == "PPO"
+    assert 0.0 < solution.record.solve_time_s and "solved in" in str(solution.record)
+    assert solution.trajectory is None and solution.dt == planner.dt
+    assert planner.n_timesteps == 256 and len(planner.history) == 2
+    ctl = planner.controller
+    assert isinstance(ctl, NeuralPolicy) and isinstance(
+        solution.controller, NeuralPolicy
+    )
+    # the controller and the solution's law carry the trained weights
     actor = planner.algorithm.params(planner.train_state)["policy"]["mlp"]
     np.testing.assert_allclose(ctl.params["mlp"]["W0"], np.asarray(actor["W0"]))
-    rollout = planner.solve_trajectory_from(np.zeros(2), tf=0.5, evaluate=True)
-    assert isinstance(rollout, PlanningSolution) and rollout.trajectory.n_samples == 6
-    J = evaluate_trajectory(prob, rollout.trajectory).J
-    np.testing.assert_allclose(rollout.evaluation.J, J)
-    assert planner.last_solution is solution  # an online rollout is not stored
-    u, _ = planner.predict(np.zeros((3, 2)))
-    assert u.shape == (3, 1)
-
-
-def test_predict_draws_unless_deterministic():
-    planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf), dt=0.1, hidden=(8, 8), n_envs=4, n_steps=8, verbose=0
+    np.testing.assert_allclose(
+        solution.controller.params["mlp"]["W0"], np.asarray(actor["W0"])
     )
-    x = np.array([[0.1, 0.0], [-0.2, 0.3], [0.4, -0.1], [0.0, 0.2]])
-    mean_1, _ = planner.predict(x)
-    mean_2, _ = planner.predict(x)
-    draw_1, _ = planner.predict(x, deterministic=False)
-    draw_2, _ = planner.predict(x, deterministic=False)
-    np.testing.assert_array_equal(mean_1, mean_2)
-    assert draw_1.shape == mean_1.shape == (4, 1)
-    assert not np.array_equal(draw_1, draw_2)
-    assert np.all(np.abs(draw_1) <= 4.0)  # mapped onto the input port's bounds
-    one, _ = planner.predict(x[0], deterministic=False)
-    assert one.shape == (1,)
+    u = solution.controller.action(np.zeros(2))
+    assert u.shape == (1,)
 
 
-def test_learn_and_solve_verbose_override_the_constructor(capsys):
+def test_the_planner_trains_the_actor_it_is_given():
+    prob = problem(horizon=np.inf)
+    actor = NeuralPolicy(prob.sys, hidden=(4,), seed=5)
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        prob,
+        dt=0.1,
+        actor=actor,
+        hidden=(4,),
+        n_rollouts=2,
+        n_steps_per_update=8,
+        batch_size=16,
+    )
+    assert planner.actor is actor and planner.build_kwargs()["actor"] is not actor
+    solution = planner.solve(n_timesteps=16)
+    assert solution.controller is not actor  # the snapshot handed out
+    np.testing.assert_allclose(
+        solution.controller.params["mlp"]["W0"], actor.params["mlp"]["W0"]
+    )
+
+
+def test_the_exploration_policy_draws_around_the_actors_law():
+    planner = ReinforcementLearningPlanner(
+        problem(horizon=np.inf),
         dt=0.1,
         hidden=(8, 8),
-        n_envs=4,
-        n_steps=8,
-        batch_size=32,
-        verbose=False,
+        n_rollouts=4,
+        n_steps_per_update=8,
     )
-    capsys.readouterr()
-    planner.learn(32, verbose=True)
-    logged = capsys.readouterr().out
-    assert "steps" in logged and planner.verbose is False
-    planner.solve(timesteps=32, verbose=False)
+    policy = planner.exploration_policy
+    theta = planner.algorithm.params(planner.train_state)["policy"]
+    x = np.array([[0.1, 0.0], [-0.2, 0.3], [0.4, -0.1], [0.0, 0.2]])
+    mean = np.stack([planner.actor.action(xi) for xi in x])
+    np.testing.assert_array_equal(
+        mean, np.stack([planner.actor.action(xi) for xi in x])
+    )
+
+    def draw(seed, states):
+        key = jax.random.PRNGKey(seed)
+        if states.ndim == 2:
+            key = jax.random.split(key, states.shape[0])
+        return np.asarray(policy.input(policy.sample(theta, jnp.asarray(states), key)))
+
+    draw_1, draw_2 = draw(0, x), draw(1, x)
+    assert draw_1.shape == mean.shape == (4, 1)
+    assert not np.array_equal(draw_1, draw_2)
+    assert np.all(np.abs(draw_1) <= 4.0)  # mapped onto the input port's bounds
+    assert draw(2, x[0]).shape == (1,)
+
+
+def test_training_reports_only_when_the_verb_asks(capsys):
+    planner = ReinforcementLearningPlanner(
+        problem(horizon=np.inf),
+        dt=0.1,
+        hidden=(8, 8),
+        n_rollouts=4,
+        n_steps_per_update=8,
+        batch_size=32,
+    )
     assert capsys.readouterr().out == ""
+    planner.solve(n_timesteps=32, verbose=True)
+    logged = capsys.readouterr().out
+    assert "ReinforcementLearningPlanner: " in logged and "steps" in logged
+    planner.solve(n_timesteps=32)
+    assert capsys.readouterr().out == ""
+    planner.solve(n_timesteps=32, verbose=True)
+    assert "steps" in capsys.readouterr().out
 
 
 def test_planner_reads_the_problem_discount_and_rejects_bad_batches():
@@ -201,12 +295,12 @@ def test_planner_reads_the_problem_discount_and_rejects_bad_batches():
     prob = PlanningProblem(
         plant,
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         discount_rate=1.0,
         U=plant.input_box,
     )
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, n_envs=2, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, n_rollouts=2, n_steps_per_update=16, batch_size=32
     )
     np.testing.assert_allclose(planner.gamma, np.exp(-0.1))
     # the step reward is −g dt, the running cost at the period's start: gamma
@@ -214,23 +308,26 @@ def test_planner_reads_the_problem_discount_and_rejects_bad_batches():
     x = jnp.array([1.0, 0.0])
     u = jnp.zeros(1)
     g0 = float(planner.env.cost.g(x, u, 0.0))
-    _, _, r0, _, _ = planner.env.step(x, 0.0, u, jax.random.PRNGKey(0))
-    _, _, r_later, _, _ = planner.env.step(x, 5.0, u, jax.random.PRNGKey(0))
+    _, _, r0, _, _ = planner.env.step(x, u, 0.0, jax.random.PRNGKey(0))
+    _, _, r_later, _, _ = planner.env.step(x, u, 5.0, jax.random.PRNGKey(0))
     np.testing.assert_allclose(float(r0), -g0 * 0.1, atol=1e-6)
     np.testing.assert_allclose(float(r_later), float(r0), atol=1e-6)
     with pytest.raises(ValueError):
-        ReinforcementLearningPlanner(prob, dt=0.1, algorithm="sac?", verbose=0)
+        ReinforcementLearningPlanner(prob, dt=0.1, method="sac?")
 
 
 def test_the_discount_has_one_owner_and_an_announced_default():
-    undiscounted = problem(tf=np.inf)
+    undiscounted = problem(horizon=np.inf)
     discounted = PlanningProblem(
         bounded_pendulum(),
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        U=bounded_pendulum().input_box,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         discount_rate=1.0,
     )
-    small = dict(dt=0.1, hidden=(8, 8), n_envs=4, n_steps=8, batch_size=32, verbose=0)
+    small = dict(
+        dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=8, batch_size=32
+    )
 
     def build(prob, **kwargs):
         with warnings.catch_warnings(record=True) as caught:
@@ -249,61 +346,78 @@ def test_the_discount_has_one_owner_and_an_announced_default():
     assert not announced
     planner, announced = build(undiscounted, gamma=0.95)
     assert planner.gamma == 0.95 and not announced
-    planner, announced = build(undiscounted, algorithm=PPO(gamma=0.9, batch_size=32))
+    planner, announced = build(undiscounted, method=PPO(gamma=0.9, batch_size=32))
     assert planner.gamma == planner.algorithm.gamma == 0.9 and not announced
     assert "gamma" not in vars(planner)  # the planner keeps no second copy
 
     with pytest.raises(ValueError, match="two discounts"):
-        build(undiscounted, algorithm=PPO(gamma=0.9, batch_size=32), gamma=0.95)
+        build(undiscounted, method=PPO(gamma=0.9, batch_size=32), gamma=0.95)
 
 
-def test_nominal_trajectory_is_the_undisturbed_rollout_from_the_start():
-    small = dict(dt=0.1, hidden=(8, 8), n_envs=4, n_steps=8, batch_size=32, verbose=0)
+def test_the_solutions_run_is_the_undisturbed_loop_from_the_start():
+    from minilink.planning.results import drawn_trajectory_of
 
-    # no disturbance port: the same law on the same plant as a trajectory solve
-    prob = problem(tf=np.inf)
+    small = dict(
+        dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=8, batch_size=32
+    )
+
+    # no disturbance port: the law from the start, no draw consumed
+    prob = problem(horizon=np.inf)
     planner = ReinforcementLearningPlanner(prob, **small)
+    solution = planner.solve(n_timesteps=32)
     key = np.asarray(planner.key)
-    nominal = planner.nominal_trajectory(tf=0.5)
-    np.testing.assert_array_equal(np.asarray(planner.key), key)  # no draw consumed
-    solved = planner.solve_trajectory_from(prob.x_start, tf=0.5).trajectory
-    np.testing.assert_array_equal(nominal.x, solved.x)
-    np.testing.assert_array_equal(nominal.u, solved.u)
+    run = drawn_trajectory_of(solution)
+    np.testing.assert_array_equal(np.asarray(planner.key), key)
+    np.testing.assert_allclose(run.x[:, 0], prob.x0)
+    assert solution.trajectory is None
 
-    # a disturbance source: the nominal rollout reads it at its mean
+    # a disturbance source: the run reads it at its mean
     noisy = PlanningProblem(
         bounded_pendulum(NoisyPendulum()),
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        U=bounded_pendulum(NoisyPendulum()).input_box,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         disturbances={"d": WhiteNoise(1, psd=0.1, sample_period=0.1)},
     )
     planner = ReinforcementLearningPlanner(noisy, **small)
-    first, second = (
-        planner.nominal_trajectory(tf=0.5),
-        planner.nominal_trajectory(tf=0.5),
-    )
+    solution = planner.solve(n_timesteps=32)
+    first, second = drawn_trajectory_of(solution), drawn_trajectory_of(solution)
     np.testing.assert_array_equal(first.x, second.x)
-    disturbed = planner.solve_trajectory_from(noisy.x_start, tf=0.5).trajectory
-    assert not np.array_equal(first.x, disturbed.x)
 
 
-def test_solve_with_evaluate_carries_the_rollout_and_the_full_evaluation():
+def test_solve_with_evaluate_scores_the_law_it_hands_out():
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        problem(horizon=np.inf),
         dt=0.1,
         hidden=(8, 8),
-        n_envs=4,
-        n_steps=16,
+        n_rollouts=4,
+        n_steps_per_update=16,
         batch_size=32,
         episode_length=0.5,  # episodes end inside a collection: the record's cost is a number
-        verbose=0,
     )
-    solution = planner.solve(timesteps=64, evaluate=True, n_trials=4)
-    assert solution.evaluation.J.shape == (4,)
-    assert 0.0 <= solution.evaluation.feasibility_rate <= 1.0
-    np.testing.assert_array_equal(solution.trajectory.x, planner.nominal_trajectory().x)
-    assert np.isfinite(solution.solver.cost) and "plant steps" in str(solution.solver)
-    assert solution.solver.history[-1]["cost"] == -planner.history[-1]["ep_return_mean"]
+    solution = planner.solve(n_timesteps=64)
+    report = planner.problem.evaluate(
+        solution,
+        n_trials=4,
+        backend="jax",
+        episode_length=planner.env.episode_length,
+    )
+    assert report.J.shape == (4,)
+    assert 0.0 <= report.feasibility_rate <= 1.0
+    assert solution.trajectory is None
+    alone = planner.problem.evaluate(
+        solution.controller,
+        dt=planner.dt,
+        n_trials=4,
+        key=0,
+        backend="jax",
+        episode_length=planner.env.episode_length,
+    )
+    np.testing.assert_array_equal(report.J, alone.J)
+    assert np.isfinite(solution.record.mean_episode_cost) and "plant steps" in str(
+        solution.record
+    )
+    assert solution.record.history[-1]["J"] == -planner.history[-1]["ep_return_mean"]
     assert "feedback" in str(solution)
     # the critic estimates the training discount, not the problem's: no cost-to-go
     assert solution.cost_to_go is None
@@ -312,27 +426,27 @@ def test_solve_with_evaluate_carries_the_rollout_and_the_full_evaluation():
 def test_plain_planning_problem_trains_from_its_single_start():
     plant = bounded_pendulum()
     prob = PlanningProblem(
-        plant, x_start=[0.2, 0.0], cost=HangCost(), tf=np.inf, U=plant.input_box
+        plant, x0=[0.2, 0.0], cost=HangCost(), horizon=np.inf, U=plant.input_box
     )
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, n_envs=2, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, n_rollouts=2, n_steps_per_update=16, batch_size=32
     )
     np.testing.assert_allclose(np.asarray(planner.carry[0]), [[0.2, 0.0], [0.2, 0.0]])
-    planner.learn(32)
-    assert planner.num_timesteps == 32
+    planner.solve(n_timesteps=32)
+    assert planner.n_timesteps == 32
 
 
 # --- the evaluation of a learned law ---
 
 
 def test_the_backends_score_a_fixed_law_on_their_own_draws():
-    prob = problem(tf=np.inf)
+    prob = problem(horizon=np.inf)
     plant = prob.sys
 
     ctl = NeuralPolicy(plant, hidden=(8,), seed=3)  # any fixed static law
     settings = dict(dt=0.05, n_trials=6, episode_length=1.0, key=0)
-    report_jax = evaluate(prob, ctl, backend="jax", **settings)
-    report_np = evaluate(prob, ctl, backend="numpy", **settings)
+    report_jax = prob.evaluate(ctl, backend="jax", **settings)
+    report_np = prob.evaluate(ctl, backend="numpy", **settings)
     assert report_jax.J.shape == (6,) and report_np.J.shape == (6,)
     assert report_jax.feasibility_rate == 1.0 and report_np.feasibility_rate == 1.0
     # different draws (JAX vs NumPy streams), same order of magnitude
@@ -342,11 +456,11 @@ def test_the_backends_score_a_fixed_law_on_their_own_draws():
 
 
 def test_the_evaluation_refuses_a_period_that_does_not_divide_the_horizon():
-    prob = problem(tf=0.25)
+    prob = problem(horizon=0.25)
     ctl = NeuralPolicy(prob.sys, hidden=(8,), seed=3)
     for backend in ("numpy", "jax"):
         with pytest.raises(ValueError, match="divide"):
-            evaluate(prob, ctl, dt=0.1, n_trials=2, backend=backend)
+            prob.evaluate(ctl, dt=0.1, n_trials=2, backend=backend)
 
 
 # --- the off-policy family through the same planner ---
@@ -355,29 +469,28 @@ def test_the_evaluation_refuses_a_period_that_does_not_divide_the_horizon():
 def test_sac_trains_through_the_same_planner_loop():
     from minilink.learning.reinforcement_learning import SAC
 
-    prob = problem(tf=np.inf)
+    prob = problem(horizon=np.inf)
     planner = ReinforcementLearningPlanner(
         prob,
         dt=0.1,
         hidden=(8, 8),
-        algorithm="sac",
-        n_envs=2,
-        n_steps=8,
+        method="sac",
+        n_rollouts=2,
+        n_steps_per_update=8,
         batch_size=16,
         learning_starts=16,
         buffer_size=64,
         gradient_steps=4,
-        verbose=0,
     )
     assert isinstance(planner.algorithm, SAC) and not planner.algorithm.on_policy
-    assert planner.controller.squash == "tanh"
-    planner.learn(48)  # three collections: fill the buffer, then two update rounds
+    assert planner.actor.squash == "tanh"
+    planner.solve(
+        n_timesteps=48
+    )  # three collections: fill the buffer, then two update rounds
     assert planner.replay.size == 48
     assert "critic_loss" in planner.history[-1] and "alpha" in planner.history[-1]
-    u = planner.get_controller().action(np.zeros(2))
+    u = planner.actor.action(np.zeros(2))
     assert -4.0 <= u[0] <= 4.0
-    rollout = planner.solve_trajectory_from(np.zeros(2), tf=0.3)
-    assert isinstance(rollout, PlanningSolution) and rollout.evaluation is None
 
 
 def test_squashed_head_log_density_is_finite_outside_the_square():
@@ -401,11 +514,11 @@ def test_sac_reused_across_plants_targets_each_plant_input_dimension():
         """A point driven in velocity on three axes: dx = u."""
 
         def __init__(self):
-            super().__init__(n=3, input_dim=3, output_dim=3)
-            self.state.lower_bound = -2.0 * np.ones(3)
-            self.state.upper_bound = 2.0 * np.ones(3)
-            self.inputs["u"].lower_bound = -np.ones(3)
-            self.inputs["u"].upper_bound = np.ones(3)
+            super().__init__(state_dim=3, input_dim=3, output_dim=3)
+            self.state.lower = -2.0 * np.ones(3)
+            self.state.upper = 2.0 * np.ones(3)
+            self.inputs["u"].lower = -np.ones(3)
+            self.inputs["u"].upper = np.ones(3)
 
         def f(self, x, u, t=0.0, params=None):
             return 1.0 * u
@@ -415,7 +528,7 @@ def test_sac_reused_across_plants_targets_each_plant_input_dimension():
         point,
         cost=QuadraticCost.from_system(point),
         X=point.state.box,
-        x_start=Uniform(-0.5 * np.ones(3), 0.5 * np.ones(3)),
+        x0=Uniform(-0.5 * np.ones(3), 0.5 * np.ones(3)),
         U=point.input_box,
     )
 
@@ -424,23 +537,22 @@ def test_sac_reused_across_plants_targets_each_plant_input_dimension():
             prob,
             dt=0.1,
             hidden=(8,),
-            algorithm=sac,
+            method=sac,
             gamma=0.99,
-            n_envs=2,
-            n_steps=8,
-            verbose=0,
+            n_rollouts=2,
+            n_steps_per_update=8,
         )
 
     def sac():
         return SAC(batch_size=16, learning_starts=16, buffer_size=64, gradient_steps=2)
 
     reused = sac()
-    sac_planner(problem(tf=np.inf), reused)  # bound first to a one-input pendulum
+    sac_planner(problem(horizon=np.inf), reused)  # bound first to a one-input pendulum
     assert reused.target_entropy is None  # the user's choice, kept
     planner = sac_planner(three_inputs, reused)
     fresh = sac_planner(three_inputs, sac())
-    planner.learn(32)
-    fresh.learn(32)
+    planner.solve(n_timesteps=32)
+    fresh.solve(n_timesteps=32)
     np.testing.assert_allclose(
         np.asarray(planner.train_state["log_alpha"]),
         np.asarray(fresh.train_state["log_alpha"]),
@@ -488,23 +600,27 @@ def test_neural_closed_loop_compiles_and_differentiates_under_jax():
 
 
 def test_solve_reports_the_monte_carlo_score_and_rejects_other_criteria():
-    prob = problem(tf=np.inf)
+    prob = problem(horizon=np.inf)
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, hidden=(8, 8), n_envs=4, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=16, batch_size=32
     )
-    solution = planner.solve(timesteps=64, evaluate=True, n_trials=4)
-    assert np.isfinite(solution.evaluation.mean) and solution.success
-    assert 0.0 <= solution.evaluation.feasibility_rate <= 1.0
+    solution = planner.solve(n_timesteps=64)
+    report = prob.evaluate(
+        solution, n_trials=4, episode_length=planner.env.episode_length
+    )
+    assert np.isfinite(report.mean) and solution.success
+    assert 0.0 <= report.feasibility_rate <= 1.0
     assert "truncates" in planner.env.describe()
 
     worst = PlanningProblem(
         bounded_pendulum(),
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        U=bounded_pendulum().input_box,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         criterion="worst_case",
     )
     with pytest.raises(NotImplementedError):
-        ReinforcementLearningPlanner(worst, dt=0.1, verbose=0)
+        ReinforcementLearningPlanner(worst, dt=0.1)
 
 
 def test_planner_trains_with_randomized_parameters():
@@ -514,12 +630,12 @@ def test_planner_trains_with_randomized_parameters():
     prob = PlanningProblem(
         plant,
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
-        params={"plant": {"m": Particles([[0.5], [2.0]])}},
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        distributions={"plant": {"m": Particles([[0.5], [2.0]])}},
         U=plant.input_box,
     )
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, hidden=(8, 8), n_envs=4, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=16, batch_size=32
     )
     assert (
         planner.env.randomizes_params
@@ -527,7 +643,7 @@ def test_planner_trains_with_randomized_parameters():
     )
     episode = planner.carry[3]
     assert set(np.unique(np.asarray(episode["plant"]["m"]))) <= {0.5, 2.0}
-    planner.learn(64)
+    planner.solve(n_timesteps=64)
     assert np.all(np.isfinite(np.asarray(planner.carry[0])))
 
 
@@ -540,18 +656,18 @@ def test_outer_loop_on_an_inner_loop_with_nested_params():
     from minilink.core.params import lookup, merge_tree
 
     plant = bounded_pendulum()
-    inner = StateFeedback(K=[[20.0, 4.0]], xbar=[0.0, 0.0]) @ plant
-    inner.inputs["r"].lower_bound = np.array([-1.0, -2.0])
-    inner.inputs["r"].upper_bound = np.array([1.0, 2.0])
-    inner.state.lower_bound = plant.state.lower_bound
-    inner.state.upper_bound = plant.state.upper_bound
+    inner = StateFeedback(K=[[20.0, 4.0]], x_bar=[0.0, 0.0]) @ plant
+    inner.inputs["r"].lower = np.array([-1.0, -2.0])
+    inner.inputs["r"].upper = np.array([1.0, 2.0])
+    inner.state.lower = plant.state.lower
+    inner.state.upper = plant.state.upper
     assert "u" not in inner.inputs and list(inner.inputs) == ["r"]
 
     prob = PlanningProblem(
         inner,
         cost=HangCost(),
-        x_start=Uniform([-0.3, -0.3], [0.3, 0.3]),
-        params={
+        x0=Uniform([-0.3, -0.3], [0.3, 0.3]),
+        distributions={
             "plant": {"plant": {"m": Particles([[0.5], [2.0]])}}
         },  # the plant inside
         U=inner.input_box,
@@ -566,14 +682,14 @@ def test_outer_loop_on_an_inner_loop_with_nested_params():
     assert inner.params["plant"]["m"] == 1.0  # untouched
 
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, hidden=(8, 8), n_envs=4, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=16, batch_size=32
     )
     assert planner.env.action_port == "r" and planner.env.m == 2
-    planner.learn(64)
-    ctl = planner.get_controller()
+    planner.solve(n_timesteps=64)
+    ctl = planner.actor
     u = ctl.action(np.zeros(2))
     assert u.shape == (2,) and -1.0 <= u[0] <= 1.0 and -2.0 <= u[1] <= 2.0
-    report = evaluate(prob, ctl, dt=0.1, n_trials=3, episode_length=0.5)
+    report = prob.evaluate(ctl, dt=0.1, n_trials=3, episode_length=0.5)
     assert np.all(np.isfinite(report.J))
 
 
@@ -582,11 +698,11 @@ def test_a_step_that_blows_up_ends_the_episode_finitely():
 
     class Explosive(DynamicSystem):
         def __init__(self):
-            super().__init__(n=1, input_dim=1, output_dim=1)
-            self.inputs["u"].lower_bound = np.array([-1.0])
-            self.inputs["u"].upper_bound = np.array([1.0])
-            self.state.lower_bound = np.array([-10.0])
-            self.state.upper_bound = np.array([10.0])
+            super().__init__(state_dim=1, input_dim=1, output_dim=1)
+            self.inputs["u"].lower = np.array([-1.0])
+            self.inputs["u"].upper = np.array([1.0])
+            self.state.lower = np.array([-10.0])
+            self.state.upper = np.array([10.0])
 
         def f(self, x, u, t=0.0, params=None):
             return 1e6 * x  # stiff enough to overflow an RK4 step of 1 s
@@ -602,11 +718,11 @@ def test_a_step_that_blows_up_ends_the_episode_finitely():
             return 0.0
 
     prob = PlanningProblem(
-        Explosive(), cost=Zero(), tf=np.inf, x_start=Uniform([1.0], [2.0])
+        Explosive(), cost=Zero(), horizon=np.inf, x0=Uniform([1.0], [2.0])
     )
     env = RolloutEnvironment(prob, dt=1.0, episode_length=5.0)
     x_next, t, r, terminated, truncated = env.step(
-        jnp.array([1.0]), 0.0, jnp.zeros(1), jax.random.PRNGKey(0)
+        jnp.array([1.0]), jnp.zeros(1), 0.0, jax.random.PRNGKey(0)
     )
     assert (
         bool(jnp.all(jnp.isfinite(x_next)))
@@ -623,30 +739,35 @@ def test_reinforce_and_actor_critic_train_through_the_same_planner(algorithm):
     from minilink.learning.reinforcement_learning import REINFORCE, ActorCritic
 
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        problem(horizon=np.inf),
         dt=0.1,
         hidden=(8, 8),
-        algorithm=algorithm,
-        n_envs=4,
-        n_steps=16,
+        method=algorithm,
+        n_rollouts=4,
+        n_steps_per_update=16,
         episode_length=0.5,
-        verbose=0,
     )
     expected = {"reinforce": REINFORCE, "actor_critic": ActorCritic}[algorithm]
     assert isinstance(planner.algorithm, expected) and planner.algorithm.on_policy
     if algorithm == "reinforce":
-        assert planner.critic is None and planner.n_steps == 5  # one episode length
+        # one episode length
+        assert planner.critic is None and planner.n_steps_per_update == 5
     else:
-        assert planner.critic is not None and planner.n_steps == 16
-    before = np.asarray(planner.get_controller().params["mlp"]["W0"]).copy()
-    planner.learn(2 * planner.n_steps * planner.n_envs)
+        assert planner.critic is not None and planner.n_steps_per_update == 16
+    before = np.asarray(planner.actor.params["mlp"]["W0"]).copy()
+    planner.solve(n_timesteps=2 * planner.n_steps_per_update * planner.n_rollouts)
     assert len(planner.history) == 2
-    assert not np.array_equal(planner.get_controller().params["mlp"]["W0"], before)
-    solution = planner.solve(timesteps=planner.n_steps * planner.n_envs)
-    assert (
-        solution.success
-        and solution.solver.algorithm == type(planner.algorithm).__name__
+    assert not np.array_equal(planner.actor.params["mlp"]["W0"], before)
+    solution = planner.solve(
+        n_timesteps=planner.n_steps_per_update * planner.n_rollouts
     )
+    assert (
+        solution.success and solution.record.method == type(planner.algorithm).__name__
+    )
+    # a solve continues the training where the last one stopped
+    per_update = planner.n_steps_per_update * planner.n_rollouts
+    assert solution.record.n_timesteps == planner.n_timesteps == 3 * per_update
+    assert len(planner.history) == 3
 
 
 def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
@@ -668,8 +789,11 @@ def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
         G = reward[k] + gamma * G * (1.0 - done[k])
         returns.append(G)
     returns = jnp.stack(returns[::-1])
+    # The two sums accumulate in another order: equal to the draws' precision
+    # (float32 when the test runs before anything enables JAX's float64)
+    rtol = max(1e-7, 10 * float(jnp.finfo(reward.dtype).eps))
     np.testing.assert_allclose(
-        gae(delta, done, gamma, 1.0), returns - value, atol=1e-12
+        gae(delta, done, gamma, 1.0), returns - value, rtol=rtol, atol=1e-12
     )
     # the Monte Carlo return of an episode stops at its end
     R = returns_to_go(reward, done, gamma)
@@ -679,15 +803,14 @@ def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
 
 def test_stochastic_policy_and_critics_take_one_state_or_a_batch():
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        problem(horizon=np.inf),
         dt=0.1,
         hidden=(8,),
-        n_envs=2,
-        n_steps=8,
+        n_rollouts=2,
+        n_steps_per_update=8,
         batch_size=16,
-        verbose=0,
     )
-    pi, V = planner.policy, planner.critic
+    pi, V = planner.exploration_policy, planner.critic
     theta, w = planner.algorithm.params(planner.train_state).values()
     x = jnp.array([[0.1, 0.2], [-0.3, 0.4], [0.5, -0.6]])
     keys = jax.random.split(jax.random.PRNGKey(1), 3)
@@ -702,19 +825,20 @@ def test_stochastic_policy_and_critics_take_one_state_or_a_batch():
     # the plant input of a normalized action spans the port bounds
     np.testing.assert_allclose(pi.input(jnp.array([1.0])), [4.0])
     np.testing.assert_allclose(pi.input(jnp.array([-3.0])), [-4.0])
-    assert pi.deterministic is planner.get_controller()
+    assert pi.deterministic is planner.actor
+    assert pi.actor is planner.actor
 
 
 def test_numpy_and_jax_environments_take_the_same_step():
-    prob = problem(tf=np.inf)
+    prob = problem(horizon=np.inf)
     env_jax = RolloutEnvironment(prob, dt=0.1, episode_length=1.0)
     env_np = RolloutEnvironment(prob, dt=0.1, episode_length=1.0, backend="numpy")
     x, u = np.array([0.3, -0.2]), np.array([1.5])
     x_jax, t_jax, r_jax, term_jax, trunc_jax = env_jax.step(
-        jnp.asarray(x), 0.0, jnp.asarray(u), jax.random.PRNGKey(0)
+        jnp.asarray(x), jnp.asarray(u), 0.0, jax.random.PRNGKey(0)
     )
     x_np, t_np, r_np, term_np, trunc_np = env_np.step(
-        x, 0.0, u, np.random.default_rng(0)
+        x, u, 0.0, np.random.default_rng(0)
     )
     np.testing.assert_allclose(np.asarray(x_jax), x_np, atol=1e-12)
     np.testing.assert_allclose(float(r_jax), float(r_np), atol=1e-12)
@@ -726,52 +850,66 @@ def test_cost_to_go_comes_from_the_critic_only_when_the_discounts_match():
     prob = PlanningProblem(
         bounded_pendulum(),
         cost=HangCost(),
-        x_start=Uniform([-0.5, -0.5], [0.5, 0.5]),
+        U=bounded_pendulum().input_box,
+        x0=Uniform([-0.5, -0.5], [0.5, 0.5]),
         discount_rate=1.0,
     )
     planner = ReinforcementLearningPlanner(
-        prob, dt=0.1, hidden=(8, 8), n_envs=4, n_steps=16, batch_size=32, verbose=0
+        prob, dt=0.1, hidden=(8, 8), n_rollouts=4, n_steps_per_update=16, batch_size=32
     )
-    solution = planner.solve(timesteps=64)
+    solution = planner.solve(n_timesteps=64)
     x = np.array([0.2, 0.0])
     w = planner.algorithm.params(planner.train_state)["critic"]
-    np.testing.assert_allclose(
-        solution.cost_to_go(x), -float(planner.critic.value(w, jnp.asarray(x)))
-    )
+
+    # The critic is a field of the state, J(x) = −V_w(x), its weights its numbers
+    J = solution.cost_to_go
+    assert isinstance(J, Field) and J.params is w
+    np.testing.assert_allclose(J(x), -float(planner.critic.value(w, jnp.asarray(x))))
+    assert J.value(np.stack([x, -x])).shape == (2,)
+    grads = jax.grad(lambda p: J.value(jnp.asarray(x), params=p))(J.params)
+    leaves = jax.tree_util.tree_leaves(grads)
+    assert leaves and all(bool(jnp.all(jnp.isfinite(g))) for g in leaves)
+
+    # It reads x alone: the planner reads it at any time
+    assert planner.cost_to_go(x, t=3.0) == planner.cost_to_go(x)
+
     # the same problem trained at another discount estimates something else
     other = ReinforcementLearningPlanner(
         prob,
         dt=0.1,
         hidden=(8, 8),
-        n_envs=4,
-        n_steps=16,
+        n_rollouts=4,
+        n_steps_per_update=16,
         batch_size=32,
         gamma=0.5,
-        verbose=0,
     )
-    assert other.solve(timesteps=64).cost_to_go is None
+    assert other.solve(n_timesteps=64).cost_to_go is None
+    with pytest.raises(
+        ValueError,
+        match="ReinforcementLearningPlanner's solution carries no cost-to-go",
+    ):
+        other.cost_to_go(x)
 
 
 def test_the_planner_trains_on_a_substepped_step_model():
     """Two RK4 substeps per control period: the environment's step is the step model's."""
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        problem(horizon=np.inf),
         dt=0.1,
         substeps=2,
         hidden=(8, 8),
-        n_envs=4,
-        n_steps=8,
+        n_rollouts=4,
+        n_steps_per_update=8,
         batch_size=32,
-        verbose=False,
     )
-    solution = planner.solve(timesteps=32)
+    solution = planner.solve(n_timesteps=32)
     env = planner.env
     x, u = np.array([0.3, 0.0]), np.array([0.5])
     expected = env.sys.compile(verbose=False).step(x, u, 0.0, dt=0.1, substeps=2)
     np.testing.assert_allclose(
         np.asarray(env.plant_step(x, u, 0.0)), np.asarray(expected)
     )
-    assert solution.policy is not None
+    assert solution.controller is not None
 
 
 def test_angle_features_map_each_angle_to_its_cosine_and_sine():
@@ -813,42 +951,175 @@ def test_the_heads_draw_at_a_counter_key_as_the_seeded_policy_block_does():
 def test_the_collector_draws_each_episode_at_its_own_policy_seed():
     """The carry holds one policy seed per plant; a finished episode draws a fresh one."""
     planner = ReinforcementLearningPlanner(
-        problem(tf=np.inf),
+        problem(horizon=np.inf),
         dt=0.1,
         episode_length=0.3,
         hidden=(8, 8),
-        n_envs=4,
-        n_steps=8,
+        n_rollouts=4,
+        n_steps_per_update=8,
         batch_size=32,
-        verbose=False,
     )
     seeds = np.asarray(planner.carry[4])
     assert seeds.shape == (4,) and len(set(seeds.tolist())) == 4
-    planner.solve(timesteps=32)
+    planner.solve(n_timesteps=32)
     assert not np.array_equal(np.asarray(planner.carry[4]), seeds)
 
 
 def test_the_record_states_a_training_discount_that_is_not_the_scored_one():
     """The problem's discount by default; an override is a training choice the record names."""
-    kwargs = dict(dt=0.1, hidden=(8, 8), n_envs=2, n_steps=8, batch_size=16, verbose=0)
-    prob = problem(tf=np.inf, discount_rate=0.5)
-    derived = ReinforcementLearningPlanner(prob, **kwargs).solve(timesteps=16).solver
+    kwargs = dict(
+        dt=0.1, hidden=(8, 8), n_rollouts=2, n_steps_per_update=8, batch_size=16
+    )
+    prob = problem(horizon=np.inf, discount_rate=0.5)
+    derived = ReinforcementLearningPlanner(prob, **kwargs).solve(n_timesteps=16).record
     assert derived.gamma == derived.scored_gamma == np.exp(-prob.discount_rate * 0.1)
     assert not derived.discount_differs and "scored at" not in str(derived)
 
     override = ReinforcementLearningPlanner(prob, gamma=0.9, **kwargs)
-    record = override.solve(timesteps=16).solver
+    record = override.solve(n_timesteps=16).record
     assert record.gamma == 0.9 and record.discount_differs
     assert "trained at gamma=0.9" in str(record)
 
 
 def test_environment_reward_stays_finite_when_a_step_blows_up():
     env = RolloutEnvironment(
-        problem(tf=0.2, penalize_failure=True, failure_cost=50.0),
+        problem(horizon=0.2, penalize_failure=True, failure_cost=50.0),
         dt=0.1,
         backend="numpy",
     )
-    env.face.transition_at = lambda x, u, t, tree: (np.array([np.inf, 0.0]), np.inf)
+    env.model.transition_at = lambda x, u, t, tree: (np.array([np.inf, 0.0]), np.inf)
     x = np.array([0.1, 0.0])
-    x_next, _, reward, terminated, _ = env.step(x, 0.0, np.array([0.0]), None)
+    x_next, _, reward, terminated, _ = env.step(x, np.array([0.0]), 0.0, None)
     assert np.all(np.isfinite(x_next)) and np.isfinite(reward) and bool(terminated)
+
+
+def test_training_again_leaves_an_earlier_solution_as_it_was():
+    """Each solution keeps the law it was solved with; the planner trains its own."""
+    planner = ReinforcementLearningPlanner(
+        problem(horizon=np.inf),
+        dt=0.1,
+        hidden=(8, 8),
+        n_rollouts=4,
+        n_steps_per_update=32,
+        batch_size=32,
+    )
+    first = planner.solve(n_timesteps=128)
+    W0 = np.array(first.controller.params["mlp"]["W0"])
+    second = planner.solve(n_timesteps=128)
+
+    assert first.controller is not second.controller
+    np.testing.assert_array_equal(first.controller.params["mlp"]["W0"], W0)
+    assert not np.array_equal(second.controller.params["mlp"]["W0"], W0)
+    x = np.array([0.3, 0.0])
+    u_first = first.controller.outputs["u"].compute(None, x, 0.0)
+    np.testing.assert_allclose(u_first, first.controller.action(x))
+
+
+# --- a native step problem ---
+
+
+class GridWalker(StepSystem):
+    """A walker on a 7 × 7 grid of cells: ``x_{k+1} = x_k + round(u_k)``, a move to a neighbour or none, clipped to the grid."""
+
+    def __init__(self):
+        super().__init__(state_dim=2, input_dim=2, output_dim=2)
+        self.state.lower[:] = [0.0, 0.0]
+        self.state.upper[:] = [6.0, 6.0]
+        self.inputs["u"].lower[:] = [-1.0, -1.0]
+        self.inputs["u"].upper[:] = [1.0, 1.0]
+
+    def step(self, x, u, k=0, params=None):
+        xp = array_module(x)
+
+        x_next = xp.clip(x + xp.round(u), 0.0, 6.0)
+
+        return x_next
+
+
+class MovesLeft(StepCost):
+    """``c = max |x − goal|``: the moves left to the goal, diagonal moves allowed."""
+
+    def __init__(self, goal):
+        self.params = {"goal": np.asarray(goal, dtype=float)}
+
+    def c(self, x, u, k=0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(x)
+
+        c = xp.max(xp.abs(x - params["goal"]))
+
+        return c
+
+    def h(self, x, k=0, params=None):
+        return 0.0 * x[0]
+
+
+def grid_world(**fields):
+    walker = GridWalker()
+    return StepPlanningProblem(
+        walker,
+        cost=MovesLeft([5.0, 3.0]),
+        x0=[0.0, 0.0],
+        X=walker.state.box,
+        U=walker.input_box,
+        **fields,
+    )
+
+
+def test_an_rl_planner_trains_on_a_native_grid_world_through_its_step_model():
+    problem = grid_world(gamma=0.9)
+    planner = ReinforcementLearningPlanner(
+        problem,
+        n_rollouts=8,
+        n_steps_per_update=32,
+        hidden=(32,),
+        episode_length=12,
+        seed=0,
+    )
+
+    # The environment reads the step model: ticks of 1, its γ, its cost bound over an episode
+    model = step_model_of(problem)
+    env = planner.env
+    assert (planner.dt, env.n_steps_per_episode, env.reward) == (1.0, 12, "stage")
+    assert planner.gamma == problem.gamma == 0.9
+    assert env.failure_cost == model.failure_cost_over(12, 0.9)
+
+    # The problem scores a law: J = Σ γᵏ c_k over 12 ticks from the start
+    def score(controller):
+        law = lambda x, k: np.asarray(controller.action(x))  # noqa: E731
+        return problem.rollout(law, n_steps=12)
+
+    untrained = score(planner.actor)
+    solution = planner.solve(n_timesteps=5_000)
+    trained = score(solution.controller)
+
+    assert solution.success and solution.record.reward == "stage"
+    assert solution.record.gamma == solution.record.scored_gamma == 0.9
+    assert solution.cost_to_go is not None
+    assert trained.signals["J"][0, -1] < untrained.signals["J"][0, -1]
+    assert np.max(np.abs(trained.x[:, -1] - [5.0, 3.0])) < np.max(
+        np.abs(untrained.x[:, -1] - [5.0, 3.0])
+    )
+
+    # Its score is the problem's rollout over the episode, the controller handed out
+    # read as a block
+    scored = planner.solve(n_timesteps=256)
+    report = problem.evaluate(scored, episode_length=planner.env.episode_length)
+    assert report.n_trials == 1 and scored.trajectory is None
+    J = score(scored.controller).signals["J"][0, -1]
+    assert float(report.J[0]) == J
+    assert problem.rollout(scored.controller, n_steps=12).signals["J"][0, -1] == J
+
+
+def test_an_undiscounted_grid_world_trains_at_the_default_discount_in_ticks():
+    with pytest.warns(UserWarning, match="ticks; declare gamma on the step problem"):
+        planner = ReinforcementLearningPlanner(
+            grid_world(),
+            n_rollouts=2,
+            n_steps_per_update=8,
+            hidden=(4,),
+            episode_length=6,
+        )
+    assert planner.gamma == 0.99 and planner.env.model.gamma == 1.0
+    with pytest.raises(ValueError, match="own clock"):
+        ReinforcementLearningPlanner(grid_world(gamma=0.9), dt=0.1, hidden=(4,))

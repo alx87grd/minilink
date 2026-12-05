@@ -1,7 +1,6 @@
-"""Student-facing code imports through the teaching surface (RULES 4.2, ROADMAP §2).
+"""Student-facing code imports through the teaching surface (RULES 4.2, DESIGN §2).
 
-Every ``from minilink... import`` in ``examples/tutorial/``, ``examples/teaching/``,
-and ``examples/demos/`` must target the root prelude or a band facade — or be listed,
+Every ``from minilink... import`` in ``tutorials/`` and ``examples/`` must target the root prelude or a band facade — or be listed,
 per file, in ``teaching_import_allowlist.txt``. The allowlist only shrinks: it records the
 deep imports that predate the rule so the test is green today and the
 rewrite can proceed folder by folder.
@@ -23,7 +22,9 @@ TEACHING_MODULES = {
     "minilink",
     "minilink.catalog",
     "minilink.core",
+    "minilink.core.geometry",
     "minilink.blocks",
+    "minilink.graphical",
     "minilink.graphical.catalog",
     "minilink.control",
     "minilink.planning.trajectory_optimization.mpc",
@@ -41,7 +42,10 @@ TEACHING_MODULES = {
     "minilink.interfaces.gymnasium",
 }
 
-ROOTS = ("examples/tutorial", "examples/teaching", "examples/demos")
+ROOTS = (
+    "tutorials",
+    "examples",
+)
 
 
 def _sources():

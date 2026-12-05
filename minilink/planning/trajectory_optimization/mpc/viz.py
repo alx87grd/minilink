@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from minilink.core.discrete.sampled_diagram import plant_run_of, samples_per_period
@@ -12,7 +14,17 @@ from minilink.graphical.animation.primitives import (
     HorizonPolyline,
     TrajectoryPolyline,
 )
+from minilink.graphical.colormaps import colormap_rgb
+from minilink.graphical.figure import FigureSpec, Panel, Trace, draw
+from minilink.planning.evaluation import require_recorded_input
 from minilink.planning.trajectory_optimization.compiled import require_state_knots
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
+
+# The sampled futures' blue
+FUTURE_COLOR = "#1f77b4"
+
 
 ###############################################################################
 # Public API
@@ -46,7 +58,7 @@ def mpc_animation_overlays(
     rollout : Trajectory
         A run of the loop ``mpc % dt @ plant`` (``compute_rollout``, or the
         evaluator's ``trajectory``), the MPC block's ``z`` among its signals.
-    mpc : PredictiveController
+    mpc : ModelPredictiveController
         The MPC box (its compiled face reads the plans).
     loop : SampledDiagramSystem, optional
         The loop the run is of, for a run that records its state only
@@ -199,60 +211,77 @@ def plot_sampled_futures(
     *,
     loop,
     ticks,
-    axes=(0, 1),
+    x_axis=0,
+    y_axis=1,
     n_shown: int = 32,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
     ax=None,
-    show: bool = True,
-):
+) -> PlotResult:
     """
     The fans of a sampling MPC at the solves of ``ticks``: the heaviest futures shaded by weight, the plan in black, the closed loop.
 
-    ``axes`` names what is drawn against what: two state indices (``(0, 1)``,
-    the car's plane), or ``("t", i)`` for the state ``i`` against time (the
-    pendulum's angle). ``ticks`` index the solves of the run. Returns
-    ``(fig, ax)``.
+    ``x_axis`` and ``y_axis`` name what is drawn against what: two state
+    indices (``0`` and ``1``, the car's plane), or ``x_axis="t"`` for the state
+    ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the run.
     """
-    # Lazy import: matplotlib loads with the first figure
-    import matplotlib.pyplot as plt
-
     futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=n_shown)
     plant = plant_trail_of(rollout, loop)
-    pv = mpc.pv
-    if ax is None:
-        fig, ax = plt.subplots()
-    else:
-        fig = ax.figure
+    spec = sampled_futures_figure(
+        futures,
+        plant,
+        mpc.pv,
+        ticks=ticks,
+        x_axis=x_axis,
+        y_axis=y_axis,
+        n_shown=n_shown,
+    )
+
+    return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
+
+
+def sampled_futures_figure(futures, plant, pv, *, ticks, x_axis, y_axis, n_shown):
+    """The fans of ``ticks``, their plans and the closed loop ``plant``, as a description."""
 
     def coordinates(t, x_path):
         """The drawn pair of a path: time or a state on each axis."""
-        return [t if axis == "t" else x_path[:, axis] for axis in axes]
+        return [t if axis == "t" else x_path[:, axis] for axis in (x_axis, y_axis)]
 
-    # Each fan: its futures shaded by weight, the plan they moved to
+    # Each fan: its futures shaded by weight w ∈ [0, 1], the plan they moved to
+    layers = []
     for tick in ticks:
         fan = futures[tick]
         t_fan = fan["t"] + pv.dt * np.arange(fan["plan"].shape[0])
         weights = fan["weights"] / fan["weights"].max()
         for x_path, weight in zip(fan["futures"], weights):
-            ax.plot(
-                *coordinates(t_fan, x_path),
-                color="tab:blue",
-                alpha=0.08 + 0.5 * weight,
-                lw=0.7,
+            layers.append(
+                Trace(
+                    *coordinates(t_fan, x_path),
+                    color=FUTURE_COLOR,
+                    alpha=0.08 + 0.5 * weight,
+                    width=0.7,
+                )
             )
-        ax.plot(*coordinates(t_fan, fan["plan"]), color="black", lw=1.5)
+        layers.append(Trace(*coordinates(t_fan, fan["plan"]), color="black"))
 
     # The closed loop
-    ax.plot(
-        *coordinates(plant.t, plant.x.T), color="tab:grey", lw=2, label="closed loop"
+    layers.append(
+        Trace(
+            *coordinates(plant.t, plant.x.T),
+            color="#7f7f7f",
+            width=2.0,
+            label="closed loop",
+        )
     )
-    ax.set_xlabel("t [s]" if axes[0] == "t" else f"x[{axes[0]}]")
-    ax.set_ylabel("t [s]" if axes[1] == "t" else f"x[{axes[1]}]")
-    ax.set_title(f"MPPI: {n_shown} of {pv.K} sampled futures, shaded by weight")
-    ax.legend(loc="best", fontsize=8)
-    if show:
-        plt.show()
+    panel = Panel(
+        layers=tuple(layers),
+        title=f"MPPI: {n_shown} of {pv.K} sampled futures, shaded by weight",
+        x_label="t [s]" if x_axis == "t" else f"x[{x_axis}]",
+        y_label="t [s]" if y_axis == "t" else f"x[{y_axis}]",
+    )
 
-    return fig, ax
+    return FigureSpec(panels=(panel,))
 
 
 class SampledFutures(Overlay):
@@ -265,12 +294,9 @@ class SampledFutures(Overlay):
     """
 
     def __init__(self, futures, *, axes=(0, 1), cmap="Blues"):
-        # Lazy import: matplotlib's colormaps load with the first overlay
-        from matplotlib import colormaps
-
         self.futures = futures
         self.axes = list(axes)
-        self.cmap = colormaps[cmap]
+        self.cmap = cmap
 
     def get_dynamic_geometry(self, t=0.0, params=None):
         # Lazy import: the world frame's name loads with the animation
@@ -281,7 +307,10 @@ class SampledFutures(Overlay):
         lines = [
             CustomLine(
                 x_path[:, self.axes],
-                color=(*self.cmap(0.35 + 0.65 * weight)[:3], 0.1 + 0.6 * weight),
+                color=(
+                    *colormap_rgb(self.cmap, 0.35 + 0.65 * weight),
+                    0.1 + 0.6 * weight,
+                ),
                 linewidth=0.6 + 1.2 * weight,
             )
             for x_path, weight in zip(fan["futures"], weights)
@@ -300,12 +329,13 @@ def plant_run(rollout: Trajectory, loop=None, params=None) -> Trajectory:
     With ``loop``, ``x`` is the plant's state slice and ``u`` the input the
     loop fed it, as its compiled plan gathers it at each tick (an open port at
     its nominal value) and held over the period, so the run can be handed on as
-    the plant's own (to a diagram's ``trajectory_of`` when the plant is itself
-    a diagram). ``params`` is the tree the run was made with (``None``: the
+    the plant's own (a block inside a plant that is itself a diagram is
+    ``rollout.of("plant/<id>")``). ``params`` is the tree the run was made with (``None``: the
     loop's own). A dense run reads ``u`` from its record; a state-only run gathers
     each tick's input through the plan (a zero-delay MPC solves again).
     """
     if loop is None:
+        require_recorded_input(rollout, "plant")
         return rollout.of("plant")
 
     _, run = plant_run_of(loop, rollout, params)
@@ -325,34 +355,34 @@ def tick_solves_of(rollout, mpc, loop):
 
     require_loop(loop, "<the MPC's solve inputs>")
     ev = loop.compile()
-    path, block = solving_block_of(loop, mpc.pv)
+    path, block = solving_subsystem_of(loop, mpc.pv)
     divisor = ev.operation_of(path).divisor
     x_slice, _ = nested_layout(loop)[path]
     base = loop.sample_period
     S = samples_per_period(rollout, base)
-    t_start = float(rollout.t[0])
+    t0 = float(rollout.t[0])
     n_ticks = (rollout.t.size - 1) // S
 
     solves = []
     for k in range(0, n_ticks, divisor):
         x = rollout.x[:, k * S]
         u = rollout.u[:, k * S]
-        u_block = ev.block_input(path, x, u, k, t_start=t_start)
-        t_k = t_start + k * base
+        u_block = ev.block_input(path, x, u, k, t0=t0)
+        t_k = t0 + k * base
         P, z0 = block.solve_inputs(x[x_slice], u_block, t_k)
         solves.append((t_k, P, z0))
 
     return solves
 
 
-def solving_block_of(loop, pv):
+def solving_subsystem_of(loop, pv):
     """``(path, block)`` of the block of ``loop`` that solves on ``pv``: the MPC's solve."""
     found = []
-    for path, sys in blocks_of(loop):
+    for path, sys in subsystems_of(loop):
         own = getattr(sys, "source", None) or sys
         if hasattr(own, "solve_inputs") and getattr(own, "pv", None) is pv:
             found.append((path, own))
-    require_one_block([path for path, _ in found])
+    require_one_subsystem([path for path, _ in found])
 
     return found[0]
 
@@ -401,10 +431,10 @@ def plan_history_of(rollout, mpc, loop, block):
     # Lazy import: the sampled plan's layout loads with the first plan read
     from minilink.core.compile.plan import nested_layout
 
-    path = block_path_of(rollout, mpc, loop, block)
+    path = subsystem_path_of(rollout, mpc, loop, block)
     name = f"{'/'.join(path)}:z"
     if rollout.has_signal(name):
-        return rollout.get_signal(name)
+        return rollout.signal(name)
     require_loop(loop, name)
 
     # The block's state slice in the loop's nested layout, by its path ("a/b")
@@ -413,29 +443,31 @@ def plan_history_of(rollout, mpc, loop, block):
     return rollout.x[x_slice]
 
 
-def block_path_of(rollout, mpc, loop, block):
+def subsystem_path_of(rollout, mpc, loop, block):
     """The MPC block's path: as given, else the block of ``loop`` holding ``mpc``'s face, else the run's one plan signal."""
     if block is not None:
         return tuple(block.split("/"))
     if loop is not None:
-        paths = [path for path, sys in blocks_of(loop) if holds_plan_of(sys, mpc.pv)]
-        require_one_block(paths)
+        paths = [
+            path for path, sys in subsystems_of(loop) if holds_plan_of(sys, mpc.pv)
+        ]
+        require_one_subsystem(paths)
         return paths[0]
 
     names = [name[: -len(":z")] for name in rollout.signals if name.endswith(":z")]
     if not names:
         require_loop(loop, "<block>:z")
-    require_one_block(names)
+    require_one_subsystem(names)
 
     return tuple(names[0].split("/"))
 
 
-def blocks_of(diagram, prefix=()):
+def subsystems_of(diagram, prefix=()):
     """Every leaf block of a diagram with its path, its nested boxes walked."""
     for sys_id, sys in diagram.subsystems.items():
         path = (*prefix, sys_id)
         if hasattr(sys, "subsystems"):
-            yield from blocks_of(sys, path)
+            yield from subsystems_of(sys, path)
         else:
             yield path, sys
 
@@ -447,7 +479,7 @@ def holds_plan_of(block, pv) -> bool:
     return getattr(own, "pv", None) is pv and int(block.n) == pv.n_z
 
 
-def require_one_block(found):
+def require_one_subsystem(found):
     """Refuse a search for the MPC block that finds none, or several."""
     if len(found) != 1:
         raise ValueError(

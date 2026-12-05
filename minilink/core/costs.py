@@ -5,22 +5,16 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from minilink.core.backends import array_module
-from minilink.core.inspect import inspect_text, latex_inspect, repr_pretty
-from minilink.core.params import own_params
+from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
+from minilink.core.params import (
+    ParamTree,
+    assigned_tree,
+    held_params,
+    own_params,
+    param_view,
+    require_complete,
+)
 from minilink.core.trajectory import Trajectory
-
-
-def param_view(key):
-    """An attribute that reads and writes ``self.params[key]``: a view, so in-place writes reach the cost."""
-
-    def read(self):
-        return self.params[key]
-
-    def write(self, value):
-        self.params[key] = value
-
-    return property(read, write, doc=f"View of ``params[{key!r}]``.")
-
 
 ###############################################################################
 # Public API
@@ -31,9 +25,10 @@ class CostFunction(ABC):
     """
     Mother class for deterministic planning cost functions.
 
-    Subclasses define a running cost ``g(x, u, t)`` and a terminal cost
-    ``h(x, t)`` of the objective ``J = ∫ e^{−ρt} g dt + e^{−ρ tf} h(x(tf), tf)``.
-    The horizon is the planning problem's: a finite ``tf`` ends the integral
+    Subclasses define a running cost ``g(x, u, t)`` and, when there is one, a
+    terminal cost ``h(x, t)`` (zero by default) of the objective
+    ``J = ∫ e^{−ρt} g dt + e^{−ρ tf} h(x(tf), tf)``.
+    The horizon is the planning problem's: a finite ``horizon`` ends the integral
     and charges ``h`` there, an infinite one never does. Leaving the allowed
     set is charged by the problem (``failure_cost``), not by the cost.
 
@@ -60,10 +55,18 @@ class CostFunction(ABC):
         """Return the native scalar running cost density ``g(x, u, t)``."""
         ...
 
-    @abstractmethod
     def h(self, x, t=0.0, params=None):
-        """Return the native scalar terminal cost ``h(x, t)``."""
-        ...
+        """Return the native scalar terminal cost ``h(x, t)``: zero unless a subclass charges one.
+
+        A running cost alone writes :meth:`g` only. The zero is a 0-d array on
+        ``x``'s array module, so it traces under JAX like a written ``h``.
+        """
+        xp = array_module(x)
+
+        # h(x, t) = 0: no terminal charge
+        h = xp.zeros(())
+
+        return h
 
     def g_max(self, X, U, params=None):
         """
@@ -93,16 +96,15 @@ class CostFunction(ABC):
 
         return h_max
 
-    def integrate(
-        self, traj: Trajectory, *, discount_rate=0.0, params=None, t_start=0.0
-    ):
+    def integrate(self, traj: Trajectory, *, discount_rate=0.0, params=None, t0=0.0):
         """
-        The run's discounted running cost: ``(cost_rate, cost)``, both shape ``(N,)``.
+        The run's discounted running cost: ``(dJ, running)``, both shape ``(N,)``.
 
-        ``cost_rate`` is the integrand ``e^{−ρ (t_k − t_start)} g(x_k, u_k, t_k)``
+        ``dJ`` is the integrand ``e^{−ρ (t_k − t0)} g(x_k, u_k, t_k)``
         at each sample, the discount counted from the horizon's start,
-        and ``cost`` its integral ``∫_{t_0}^{t_k}`` by the trapezoid,
-        ``cost[0] = 0``; the terminal cost ``h`` is not included. On the
+        and ``running`` its integral ``∫_{t_0}^{t_k}`` by the trapezoid,
+        ``running[0] = 0``; the terminal cost ``h`` is not included
+        (:meth:`~minilink.core.trajectory.Trajectory.with_cost` adds it). On the
         trajectory's array module, so it traces under JAX.
         """
         xp = array_module(traj.x)
@@ -116,14 +118,14 @@ class CostFunction(ABC):
         # g_k = g(x_k, u_k, t_k), every sample (a vmap on JAX, a loop on NumPy)
         g_k = per_sample(g, x.T, u.T, t, params)
 
-        # dJ_k = e^{−ρ (t_k − t_start)} g_k
-        cost_rate = xp.exp(-rho * (t - t_start)) * g_k
+        # dJ_k = e^{−ρ (t_k − t0)} g_k
+        dJ = xp.exp(-rho * (t - t0)) * g_k
 
         # J(t_k) = Σ_{i<k} ½ (dJ_i + dJ_{i+1}) (t_{i+1} − t_i), J(t_0) = 0
-        increments = 0.5 * (cost_rate[:-1] + cost_rate[1:]) * (t[1:] - t[:-1])
-        cost = xp.concatenate([xp.zeros(1), xp.cumsum(increments)])
+        increments = 0.5 * (dJ[:-1] + dJ[1:]) * (t[1:] - t[:-1])
+        running = xp.concatenate([xp.zeros(1), xp.cumsum(increments)])
 
-        return cost_rate, cost
+        return dJ, running
 
     # Cost algebra
 
@@ -149,6 +151,9 @@ class CostFunction(ABC):
     def __str__(self):
         return inspect_text(self)
 
+    def __repr__(self):
+        return repr_line(self)
+
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
 
@@ -158,33 +163,47 @@ class QuadraticCost(CostFunction):
     Quadratic running and terminal cost.
 
     The running cost is
-    ``(x - xbar).T @ Q @ (x - xbar) + (u - ubar).T @ R @ (u - ubar)``.
-    The terminal cost is ``(x - xbar).T @ S @ (x - xbar)``.
+    ``(x - x_bar).T @ Q @ (x - x_bar) + (u - u_bar).T @ R @ (u - u_bar)``.
+    The terminal cost is ``(x - x_bar).T @ S @ (x - x_bar)``.
 
     The weights and the targets are :attr:`params` (``"Q"``, ``"R"``, ``"S"``,
-    ``"xbar"``, ``"ubar"``), the System pattern: ``params=None`` in :meth:`g`
+    ``"x_bar"``, ``"u_bar"``), the System pattern: ``params=None`` in :meth:`g`
     and :meth:`h` reads them, a dictionary replaces them, so ``jax.grad``
     reaches ``Q``. The attributes ``cost.Q`` … are views of the dictionary.
+
+    ``QuadraticCost(Q, R)`` is the regulator about the origin: ``S``, ``x_bar``
+    and ``u_bar`` default to zero, sized by ``Q`` (``n × n``) and ``R``
+    (``m × m``); :meth:`from_system` takes the plant's operating point instead.
     """
 
-    def __init__(self, Q, R, S, xbar, ubar):
-        # The weights and the targets as float copies, the targets flat
+    def __init__(self, Q, R, S=None, x_bar=None, u_bar=None):
+        # The weights as float copies; S, x̄, ū zero unless given, sized by Q and R
         Q = np.asarray(Q, dtype=float).copy()
         R = np.asarray(R, dtype=float).copy()
-        S = np.asarray(S, dtype=float).copy()
-        xbar = np.asarray(xbar, dtype=float).reshape(-1).copy()
-        ubar = np.asarray(ubar, dtype=float).reshape(-1).copy()
+        n = Q.shape[0] if Q.ndim == 2 else 0
+        m = R.shape[0] if R.ndim == 2 else 0
+        S = np.zeros((n, n)) if S is None else np.asarray(S, dtype=float).copy()
+        x_bar = (
+            np.zeros(n)
+            if x_bar is None
+            else np.asarray(x_bar, dtype=float).reshape(-1).copy()
+        )
+        u_bar = (
+            np.zeros(m)
+            if u_bar is None
+            else np.asarray(u_bar, dtype=float).reshape(-1).copy()
+        )
 
         # The weights sized by the targets: Q and S are n × n, R is m × m
-        check_weights(Q, R, S, xbar.size, ubar.size)
+        check_weights(Q, R, S, x_bar.size, u_bar.size)
 
-        self.params = {"Q": Q, "R": R, "S": S, "xbar": xbar, "ubar": ubar}
+        self.params = {"Q": Q, "R": R, "S": S, "x_bar": x_bar, "u_bar": u_bar}
 
     Q = param_view("Q")
     R = param_view("R")
     S = param_view("S")
-    xbar = param_view("xbar")
-    ubar = param_view("ubar")
+    x_bar = param_view("x_bar")
+    u_bar = param_view("u_bar")
 
     def _repr_latex_(self):
         return latex_inspect(self)
@@ -197,8 +216,8 @@ class QuadraticCost(CostFunction):
         Q: np.ndarray | None = None,
         R: np.ndarray | None = None,
         S: np.ndarray | None = None,
-        xbar: np.ndarray | None = None,
-        ubar: np.ndarray | None = None,
+        x_bar: np.ndarray | None = None,
+        u_bar: np.ndarray | None = None,
     ):
         """
         Create a default quadratic cost from a Minilink system.
@@ -211,17 +230,17 @@ class QuadraticCost(CostFunction):
         m = int(sys.m)
 
         # The system's operating point as the default target
-        if xbar is None:
-            xbar = sys.state.nominal_value
-        if ubar is None:
-            ubar = sys.get_u_from_input_ports()
+        if x_bar is None:
+            x_bar = sys.state.nominal_value
+        if u_bar is None:
+            u_bar = sys.u_nominal
 
         return cls(
             Q=np.eye(n) if Q is None else Q,
             R=np.eye(m) if R is None else R,
             S=np.zeros((n, n)) if S is None else S,
-            xbar=xbar,
-            ubar=ubar,
+            x_bar=x_bar,
+            u_bar=u_bar,
         )
 
     def g(self, x, u, t=0.0, params=None):
@@ -230,11 +249,11 @@ class QuadraticCost(CostFunction):
 
         Q = params["Q"]
         R = params["R"]
-        xbar = params["xbar"]
-        ubar = params["ubar"]
+        x_bar = params["x_bar"]
+        u_bar = params["u_bar"]
 
-        dx = x - xbar
-        du = u - ubar
+        dx = x - x_bar
+        du = u - u_bar
 
         g = dx.T @ Q @ dx + du.T @ R @ du
 
@@ -245,9 +264,9 @@ class QuadraticCost(CostFunction):
         params = self.params if params is None else params
 
         S = params["S"]
-        xbar = params["xbar"]
+        x_bar = params["x_bar"]
 
-        dx = x - xbar
+        dx = x - x_bar
 
         h = dx.T @ S @ dx
 
@@ -258,11 +277,11 @@ class QuadraticCost(CostFunction):
         params = self.params if params is None else params
         Q = params["Q"]
         R = params["R"]
-        xbar = params["xbar"]
-        ubar = params["ubar"]
+        x_bar = params["x_bar"]
+        u_bar = params["u_bar"]
 
         # max g = max (x − x̄)ᵀ Q (x − x̄) + max (u − ū)ᵀ R (u − ū), the two independent
-        g_max = quadratic_max(Q, xbar, X) + quadratic_max(R, ubar, U)
+        g_max = quadratic_max(Q, x_bar, X) + quadratic_max(R, u_bar, U)
 
         return g_max
 
@@ -270,45 +289,45 @@ class QuadraticCost(CostFunction):
         """The exact maximum of ``h`` over the box ``X``."""
         params = self.params if params is None else params
 
-        return quadratic_max(params["S"], params["xbar"], X)
+        return quadratic_max(params["S"], params["x_bar"], X)
 
 
 class TimeCost(CostFunction):
     """
     Minimum-time cost ``J = T``.
 
-    The running cost is ``g = 1`` everywhere except within ``eps`` of the target
-    ``xbar``, where it is ``0`` (the absorbing goal); the terminal cost is ``0``.
+    The running cost is ``g = 1`` everywhere except within ``radius`` of the target
+    ``x_bar``, where it is ``0`` (the absorbing goal); the terminal cost is ``0``.
     Under dynamic programming the cost-to-go becomes the time-to-go and the
     optimal policy is bang-bang. The target and the radius are :attr:`params`
-    (``{"xbar", "eps"}``).
+    (``{"x_bar", "radius"}``).
     """
 
-    def __init__(self, xbar, eps=1e-3):
+    def __init__(self, x_bar, radius=1e-3):
         self.params = {
-            "xbar": np.asarray(xbar, dtype=float).reshape(-1).copy(),
-            "eps": float(eps),
+            "x_bar": np.asarray(x_bar, dtype=float).reshape(-1).copy(),
+            "radius": float(radius),
         }
 
-    xbar = param_view("xbar")
-    eps = param_view("eps")
+    x_bar = param_view("x_bar")
+    radius = param_view("radius")
 
     @classmethod
-    def from_system(cls, sys, *, xbar: np.ndarray | None = None, eps: float = 1e-3):
-        """Create a time cost targeting ``xbar`` (default the system's nominal state)."""
-        xbar = sys.state.nominal_value if xbar is None else xbar
+    def from_system(cls, sys, *, x_bar: np.ndarray | None = None, radius: float = 1e-3):
+        """Create a time cost targeting ``x_bar`` (default the system's nominal state)."""
+        x_bar = sys.state.nominal_value if x_bar is None else x_bar
 
-        return cls(xbar=xbar, eps=eps)
+        return cls(x_bar=x_bar, radius=radius)
 
     def g(self, x, u, t=0.0, params=None):
         """Return unit running cost away from the target, zero on it."""
         params = self.params if params is None else params
         xp = array_module(x)
 
-        xbar = xp.asarray(params["xbar"])
-        eps = params["eps"]
+        x_bar = xp.asarray(params["x_bar"])
+        radius = params["radius"]
 
-        on_target = xp.linalg.norm(x - xbar) < eps
+        on_target = xp.linalg.norm(x - x_bar) < radius
 
         # g = 0 on the target (‖x − x̄‖ < ε), 1 elsewhere
         g = xp.where(on_target, xp.asarray(0.0), xp.asarray(1.0))
@@ -336,8 +355,8 @@ class SumCost(CostFunction):
     obstacle or traversability term to a base objective. The terms are keyed
     by id, as a diagram keys its blocks (:meth:`of`): ``terms`` is
     ``{term_id: cost}`` and :attr:`params` the live view
-    ``{term_id: cost.params}``, its setter routing each entry to its term, so
-    a partial dictionary changes only the terms it names. A sum holds each cost
+    ``{term_id: cost.params}``, its setter routing each entry to its term (a
+    complete tree: every term's id). A sum holds each cost
     object once: ``q + 10 * q`` is refused, ``11 * q`` is the same cost.
     """
 
@@ -373,22 +392,27 @@ class SumCost(CostFunction):
     @property
     def params(self):
         """Nested live view ``{term_id: cost.params}``."""
-        return {term_id: cost.params for term_id, cost in self.terms.items()}
+        return ParamTree({term_id: cost.params for term_id, cost in self.terms.items()})
 
     @params.setter
     def params(self, value):
         validate_cost_params(value, self.terms)
-        for term_id, term_params in (value or {}).items():
+        if value is None:
+            return
+        # The whole tree checked before the first write, a part two terms hold given as
+        # one dict
+        value = assigned_tree(value, self.params)
+        for term_id, term_params in value.items():
             self.terms[term_id].params = term_params
 
     def g(self, x, u, t=0.0, params=None):
         """Return the summed running cost, each term on its own entry of ``params``."""
         validate_cost_params(params, self.terms)
-        params = params or {}
+        params = self.params if params is None else params
 
         # g = Σᵢ gᵢ(x, u, t)
         g = sum(
-            cost.g(x, u, t, params.get(term_id)) for term_id, cost in self.terms.items()
+            cost.g(x, u, t, params[term_id]) for term_id, cost in self.terms.items()
         )
 
         return g
@@ -396,30 +420,27 @@ class SumCost(CostFunction):
     def h(self, x, t=0.0, params=None):
         """Return the summed terminal cost, each term on its own entry of ``params``."""
         validate_cost_params(params, self.terms)
-        params = params or {}
+        params = self.params if params is None else params
 
         # h = Σᵢ hᵢ(x, t)
-        h = sum(
-            cost.h(x, t, params.get(term_id)) for term_id, cost in self.terms.items()
-        )
+        h = sum(cost.h(x, t, params[term_id]) for term_id, cost in self.terms.items())
 
         return h
 
     def g_max(self, X, U, params=None):
         """The sum of the terms' bounds: ``max Σ gᵢ ≤ Σ max gᵢ``."""
-        params = params or {}
+        params = self.params if params is None else params
 
         return sum(
-            cost.g_max(X, U, params.get(term_id))
-            for term_id, cost in self.terms.items()
+            cost.g_max(X, U, params[term_id]) for term_id, cost in self.terms.items()
         )
 
     def h_max(self, X, params=None):
         """The sum of the terms' bounds."""
-        params = params or {}
+        params = self.params if params is None else params
 
         return sum(
-            cost.h_max(X, params.get(term_id)) for term_id, cost in self.terms.items()
+            cost.h_max(X, params[term_id]) for term_id, cost in self.terms.items()
         )
 
 
@@ -428,29 +449,23 @@ class ScaledCost(CostFunction):
     Cost scaled by a weight, ``J = weight * J0``.
 
     Built by the ``*`` operator on :class:`CostFunction`, so a weighted sum
-    reads as ``base + weight * obstacle_cost``. Its :attr:`params` nest the
-    scaled cost's, ``{"weight": w, "cost": cost.params}``; in a sum it takes
-    the id of the cost it scales.
+    reads as ``base + weight * obstacle_cost``. Its :attr:`params` hold the
+    weight, its one home, beside the scaled cost's own tree,
+    ``{"weight": w, "cost": cost.params}``; in a sum it takes the id of the cost
+    it scales.
     """
+
+    params = held_params('``{"weight": w, "cost": the scaled cost\'s numbers}``.')
 
     def __init__(self, cost, weight):
         self.cost = cost
-        self.weight = float(weight)
+        self.params = {"weight": float(weight), "cost": cost.params}
 
-    @property
-    def params(self):
-        """Live view ``{"weight": w, "cost": cost.params}``."""
-        return {"weight": self.weight, "cost": self.cost.params}
+    weight = param_view("weight")
 
-    @params.setter
-    def params(self, value):
-        require_known_keys(value, ("weight", "cost"), "ScaledCost")
-        if value is None:
-            return
-        if "weight" in value:
-            self.weight = value["weight"]
-        if "cost" in value:
-            self.cost.params = value["cost"]
+    def param_parts(self) -> dict:
+        """The scaled cost: the part an assignment routes to."""
+        return {"cost": self.cost}
 
     def g(self, x, u, t=0.0, params=None):
         """Return the weighted running cost."""
@@ -489,11 +504,10 @@ class ScaledCost(CostFunction):
         return weight * self.cost.h_max(X, inner)
 
     def split(self, params):
-        """``(weight, the scaled cost's params)``: the entries given, else the cost's own."""
-        require_known_keys(params, ("weight", "cost"), "ScaledCost")
-        params = params or {}
+        """``(weight, the scaled cost's params)``: the tree given, else the cost's own."""
+        params = self.params if params is None else params
 
-        return params.get("weight", self.weight), params.get("cost")
+        return params["weight"], params["cost"]
 
 
 class StepCost(ABC):
@@ -525,6 +539,9 @@ class StepCost(ABC):
     def __str__(self):
         return inspect_text(self)
 
+    def __repr__(self):
+        return repr_line(self)
+
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
 
@@ -534,7 +551,7 @@ class SampledCost(StepCost):
     The stage cost of a continuous cost on a plant sampled at ``dt``: ``c_k = ∫₀^dt e^{−ρτ} g dτ``.
 
     ``c(x, u, k)`` integrates ``e^{−ρ(τ − t_k)} g(x(τ), u, τ)`` over one period
-    from ``x`` at ``t_k = t_start + k dt``, the input held, with the plant's
+    from ``x`` at ``t_k = t0 + k dt``, the input held, with the plant's
     solver and substeps (the plant evaluated beside the cost: a direct call is
     the second plant evaluation a compiled face fuses away); ``h(x, k)`` is
     the terminal cost at ``t_k``. The stationary form: ``c_k`` does not
@@ -552,7 +569,7 @@ class SampledCost(StepCost):
         solver="rk4",
         substeps=1,
         discount_rate=0.0,
-        t_start=0.0,
+        t0=0.0,
     ):
         self.cost = cost
         self.plant = plant
@@ -560,7 +577,7 @@ class SampledCost(StepCost):
         self.solver = solver
         self.substeps = int(substeps)
         self.discount_rate = float(discount_rate)
-        self.t_start = float(t_start)
+        self.t0 = float(t0)
         self.id = cost.id
 
     @property
@@ -570,26 +587,27 @@ class SampledCost(StepCost):
 
     @params.setter
     def params(self, value):
+        require_complete(value, self.cost.params)
         self.cost.params = value
 
     def c(self, x, u, k=0, params=None):
-        t_start = self.t_start
+        t0 = self.t0
         dt = self.dt
 
-        # t_k = t_start + k dt, the period's start
-        t_k = t_start + k * dt
+        # t_k = t0 + k dt, the period's start
+        t_k = t0 + k * dt
         c = self.stage_cost_at(x, u, t_k, params)
 
         return c
 
     def h(self, x, k=0, params=None):
         params = self.params if params is None else params
-        t_start = self.t_start
+        t0 = self.t0
         dt = self.dt
         h = self.cost.h
 
-        # h(x_k, t_k), t_k = t_start + k dt
-        t_k = t_start + k * dt
+        # h(x_k, t_k), t_k = t0 + k dt
+        t_k = t0 + k * dt
         h_k = h(x, t_k, params)
 
         return h_k
@@ -759,15 +777,6 @@ def validate_cost_params(params, terms):
         raise ValueError(
             f"unknown cost term id(s) {unknown}; the sum's terms are {list(terms)}"
         )
-
-
-def require_known_keys(params, keys, owner):
-    """Refuse a params dictionary with a key the owner does not have."""
-    if params is None:
-        return
-    unknown = sorted(set(params) - set(keys))
-    if unknown:
-        raise ValueError(f"{owner} params take {list(keys)}, got {unknown}")
 
 
 def check_weights(Q, R, S, n, m):

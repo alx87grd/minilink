@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from minilink.core.backends import require_jax
+from minilink.core.params import float_leaves
+
 ###############################################################################
 # Public API
 ###############################################################################
@@ -29,8 +32,9 @@ def jacobian(
     ``"t"``, ``"params"``, or a wire). The point follows in the order of
     ``f(x, u, t, params)`` with the textbook defaults, and each call compiles its
     own evaluator (about a millisecond): exact under JAX when the system traces,
-    central finite differences otherwise. Nothing is stored on the system; keep
-    ``evaluator.jacobian(of, wrt)`` when a loop needs the callable.
+    central finite differences otherwise. Nothing is stored on the system; a
+    loop takes a compiled evaluator's ``jacobian`` as its function,
+    ``partial(evaluator.jacobian, of, wrt)``.
 
     Parameters
     ----------
@@ -70,7 +74,7 @@ def jacobian(
     # d(of)/d(wrt) at the point: exact under JAX, central differences otherwise
     J = jacobian_with_fd_fallback(sys, of, wrt, (x_bar, u_bar, t, params), method, eps)
 
-    return as_numpy(J)
+    return float_leaves(J)
 
 
 ###############################################################################
@@ -86,7 +90,7 @@ def operating_point(sys, x_bar=None, u_bar=None, params=None):
     and plays no part here. A point of the wrong size is refused by name, so
     it never surfaces as a broadcast error inside the evaluator.
     """
-    nominal_u = sys.get_u_from_input_ports()
+    nominal_u = sys.u_nominal
 
     # The nominal point and the mean parameters, where none is given
     x_bar = sys.state.nominal_value if x_bar is None else x_bar
@@ -123,11 +127,11 @@ def jacobian_with_fd_fallback(sys, of, wrt, point, method, eps):
     """
     evaluator = compiled(sys, method)
     try:
-        J = evaluator.jacobian(of, wrt, eps=eps)(*point)
+        J = evaluator.jacobian(of, wrt, *point, eps=eps)
     except Exception as exc:
         if method != "auto" or evaluator.backend != "jax" or not is_tracing_error(exc):
             raise
-        J = compiled(sys, "fd").jacobian(of, wrt, eps=eps)(*point)
+        J = compiled(sys, "fd").jacobian(of, wrt, *point, eps=eps)
 
     return J
 
@@ -152,19 +156,9 @@ def compiled(sys, method="auto"):
 
 def is_tracing_error(exc):
     """True for JAX's "concrete value needed" family of tracer errors."""
-    # The exception type only: require_jax() would also apply the x64 policy
-    try:
-        from jax.errors import JAXTypeError
-    except ImportError:  # pragma: no cover - JAX evaluators imply JAX
-        return False
-    return isinstance(exc, JAXTypeError)
+    jax = require_jax()
 
-
-def as_numpy(value):
-    """NumPy float arrays all the way down (dict trees included)."""
-    if isinstance(value, dict):
-        return {key: as_numpy(leaf) for key, leaf in value.items()}
-    return np.asarray(value, dtype=float)
+    return isinstance(exc, jax.errors.JAXTypeError)
 
 
 if __name__ == "__main__":

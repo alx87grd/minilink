@@ -1,14 +1,22 @@
-"""Time-signal plots: a trajectory's signals, one row per component, on a chosen backend."""
+"""Time-signal plots: a trajectory's signals, one row per component, on a chosen renderer."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
-from minilink.core.diagram import DiagramSystem
+from minilink.core.diagram import DiagramSystem, subsystem_run
 from minilink.core.system import System
-from minilink.graphical.common import PlotResult
+from minilink.graphical.common.environment import allow_tall_stacked_figures
+from minilink.graphical.common.labels import label_with_unit
+from minilink.graphical.common.matplotlib_style import trajectory_stack_figsize
+from minilink.graphical.common.plot_result import PlotResult
+from minilink.graphical.figure import (
+    FigureSpec,
+    Panel,
+    Trace,
+    draw,
+    require_renderer,
+)
 from minilink.graphical.signals.signal_colors import (
     color_for_signal,
     is_internal_signal,
@@ -18,7 +26,7 @@ TIME_ABSCISSA_LABEL = "Time [s]"
 STEP_ABSCISSA_LABEL = "Step [k]"
 
 # The channels CostFunction.evaluate_trajectory adds, labeled as in the textbook
-_COST_SIGNAL_LABELS = {"cost_rate": "dJ/dt", "cost": "J"}
+_COST_SIGNAL_LABELS = {"dJ": "dJ/dt", "J": "J"}
 
 
 ###############################################################################
@@ -26,54 +34,30 @@ _COST_SIGNAL_LABELS = {"cost_rate": "dJ/dt", "cost": "J"}
 ###############################################################################
 
 
-@dataclass(frozen=True)
-class SignalTrace:
-    """One scalar time trace selected from a vector signal."""
-
-    signal: str
-    component: int
-    label: str
-    unit: str
-    values: np.ndarray
-    color: str
-    alpha: float = 1.0
-    linewidth: float = 1.5
-
-
-@dataclass(frozen=True)
-class SignalPlotSpec:
-    """Backend-neutral signal plot request."""
-
-    title: str
-    t: np.ndarray
-    traces: tuple[SignalTrace, ...]
-    abscissa_label: str = TIME_ABSCISSA_LABEL
-
-
 class LivePlotHandle:
     """Base class for live signal plot handles."""
 
-    supports_live = True
-
-    def update(self, traj_or_spec, *, title: str | None = None) -> None:
-        """Update an existing plot from a new trajectory or plot spec."""
+    def update(self, traj_or_figure, *, title: str | None = None) -> None:
+        """Update an existing plot from a new trajectory or its description."""
         raise NotImplementedError
 
     def close(self) -> None:
-        """Release backend resources held by the live plot."""
+        """Release what the live plot holds: its window, or its server."""
         raise NotImplementedError
 
 
 def resolve_plot_signals(sys) -> tuple[str, ...]:
     """Return default time-signal names for ``sys`` (leaf or diagram).
 
-    Leaf systems plot the state ``x``, and the input ``u`` when they have one.
-    Diagrams plot flattened states plus controller control outputs
+    Leaf systems plot the state ``x``, and the input ``u`` when they have one;
+    a source (no state, no input) plots its outputs. Diagrams plot flattened states plus controller control outputs
     (``{id}:u`` for static or dynamic controllers) and source outputs
     (``{id}:y``) without requiring explicit ``sys_id:port`` names from the
     user.
     """
     if not isinstance(sys, DiagramSystem):
+        if not sys.n and not sys.m and sys.outputs:
+            return tuple(sys.outputs)
         return ("x", "u") if sys.m else ("x",)
 
     # The flattened state
@@ -95,15 +79,15 @@ def resolve_plot_signals(sys) -> tuple[str, ...]:
     return tuple(signals)
 
 
-def build_signal_plot_spec(
+def signal_figure(
     sys,
     traj,
     *,
     signals: tuple[str, ...] = ("x", "u"),
     title: str | None = None,
     abscissa_label: str = TIME_ABSCISSA_LABEL,
-) -> SignalPlotSpec:
-    """Build a one-component-per-row plot specification."""
+) -> FigureSpec:
+    """The description of a trajectory's signals: one panel per component, on one time axis."""
     requested = normalize_plot_signals(sys, signals)
 
     # A block nested in a sub-diagram ("loop/plant:x"), sampled level by level
@@ -111,7 +95,7 @@ def build_signal_plot_spec(
     for name in requested:
         if "/" in name.split(":", 1)[0] and not traj.has_signal(name):
             values, labels, units = nested_signal(sys, traj, name)
-            traj = traj.with_signal(name, values)
+            traj = traj.with_signals({name: values})
             nested[name] = (labels, units)
 
     # A block of this diagram: the signals the run did not record, and only those
@@ -134,9 +118,10 @@ def build_signal_plot_spec(
             continue
         sampled = system_channel_samples(sys, traj, name)
         if sampled is not None:
-            traj = traj.with_signal(name, sampled)
+            traj = traj.with_signals({name: sampled})
 
-    traces = []
+    t = np.asarray(traj.t, dtype=float)
+    panels = []
     internal_index = 0
     for signal_name in requested:
         require_known_signal(sys, traj, signal_name, nested)
@@ -152,10 +137,10 @@ def build_signal_plot_spec(
             labels = labels_for_vector(input_labels, values.shape[0], "u")
             units = units_for_vector(input_units, values.shape[0])
         elif signal_name in nested:
-            values = np.asarray(traj.get_signal(signal_name), dtype=float)
+            values = np.asarray(traj.signal(signal_name), dtype=float)
             labels, units = nested[signal_name]
         else:
-            values = np.asarray(traj.get_signal(signal_name), dtype=float)
+            values = np.asarray(traj.signal(signal_name), dtype=float)
             labels, units = labels_and_units_for_extra_signal(
                 sys,
                 signal_name,
@@ -176,26 +161,32 @@ def build_signal_plot_spec(
                 n_components=n_components,
                 internal_index=idx,
             )
-            traces.append(
-                SignalTrace(
-                    signal=signal_name,
-                    component=i,
-                    label=labels[i],
-                    unit=units[i],
-                    values=values[i, :],
-                    color=style.color,
-                    alpha=style.alpha,
-                    linewidth=style.linewidth,
-                )
+            trace = Trace(
+                t,
+                values[i, :],
+                color=style.color,
+                alpha=style.alpha,
+                width=style.linewidth,
+                label=labels[i],
             )
+            y_label = label_with_unit(labels[i], units[i], separator="\n")
+            panels.append(Panel(layers=(trace,), y_label=y_label, legend=False))
 
-    require_traces(traces)
+    require_traces(panels)
 
-    return SignalPlotSpec(
-        title=title or f"Time signals for {sys.name}",
-        t=np.asarray(traj.t, dtype=float),
-        traces=tuple(traces),
-        abscissa_label=abscissa_label,
+    # The time axis under the last panel; the height grows with the panels
+    panels[-1] = Panel(
+        layers=panels[-1].layers,
+        y_label=panels[-1].y_label,
+        x_label=abscissa_label,
+        legend=False,
+    )
+    figsize = trajectory_stack_figsize(
+        len(panels), allow_tall=allow_tall_stacked_figures()
+    )
+
+    return FigureSpec(
+        panels=tuple(panels), title=title or "", share_x=True, figsize=figsize
     )
 
 
@@ -205,34 +196,18 @@ def plot_time_signals(
     *,
     signals: tuple[str, ...] = ("x", "u"),
     abscissa_label: str = TIME_ABSCISSA_LABEL,
-    backend="matplotlib",
-    show: bool = True,
-    **kwargs,
+    title: str | None = None,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
-    """Plot sampled time signals with the selected backend."""
-    spec = build_signal_plot_spec(
-        sys,
-        traj,
-        signals=signals,
-        abscissa_label=abscissa_label,
+    """Plot a trajectory's signals, one row per component: a :class:`PlotResult`."""
+    figure = signal_figure(
+        sys, traj, signals=signals, title=title, abscissa_label=abscissa_label
     )
 
-    key = require_signal_backend(backend)
-
-    if key == "matplotlib":
-        # A real cycle: matplotlib_backend imports from this module
-        from minilink.graphical.signals.matplotlib_backend import (
-            render_matplotlib_signal_plot,
-        )
-
-        return render_matplotlib_signal_plot(spec, show=show, **kwargs)
-
-    # A real cycle: plotly_backend imports from this module
-    from minilink.graphical.signals.plotly_backend import (
-        render_plotly_signal_plot,
-    )
-
-    return render_plotly_signal_plot(spec, show=show, **kwargs)
+    return draw(figure, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 def open_time_signal_plot(
@@ -241,16 +216,16 @@ def open_time_signal_plot(
     *,
     signals: tuple[str, ...] = ("x", "u"),
     abscissa_label: str = TIME_ABSCISSA_LABEL,
-    backend="matplotlib",
-    show: bool = True,
-    **kwargs,
+    renderer="matplotlib",
+    show=True,
+    pause: float = 0.0,
 ) -> LivePlotHandle:
-    """Open a live time-signal plot with an update handle."""
+    """Open a live time-signal plot: a handle whose ``update`` redraws it from a new trajectory."""
     signal_names = normalize_plot_signals(sys, signals)
 
-    # The spec of any later trajectory, on the same signals
-    def spec_builder(next_traj, *, title=None):
-        return build_signal_plot_spec(
+    # The description of any later trajectory, on the same signals
+    def figure_of(next_traj, *, title=None):
+        return signal_figure(
             sys,
             next_traj,
             signals=signal_names,
@@ -258,34 +233,21 @@ def open_time_signal_plot(
             abscissa_label=abscissa_label,
         )
 
-    spec = spec_builder(traj)
-
-    key = require_signal_backend(backend)
-
-    if key == "matplotlib":
+    require_renderer(renderer)
+    if renderer == "matplotlib":
         # A real cycle: matplotlib_backend imports from this module
         from minilink.graphical.signals.matplotlib_backend import (
             open_matplotlib_signal_plot,
         )
 
         return open_matplotlib_signal_plot(
-            spec,
-            spec_builder=spec_builder,
-            show=show,
-            **kwargs,
+            figure_of(traj), figure_of=figure_of, show=show, pause=pause
         )
 
     # A real cycle: plotly_backend imports from this module
-    from minilink.graphical.signals.plotly_backend import (
-        open_plotly_signal_plot,
-    )
+    from minilink.graphical.signals.plotly_backend import open_plotly_signal_plot
 
-    return open_plotly_signal_plot(
-        spec,
-        spec_builder=spec_builder,
-        show=show,
-        **kwargs,
-    )
+    return open_plotly_signal_plot(figure_of(traj), figure_of=figure_of, show=show)
 
 
 ###############################################################################
@@ -359,7 +321,7 @@ def subsystem_path(diagram, subsystem):
 def nested_signal(sys, traj, name):
     """Sample the output ``"a/b/c:port"`` of a nested block along ``traj``: ``(values, labels, units)``.
 
-    The trajectory is narrowed one diagram level at a time (``trajectory_of``)
+    The trajectory is narrowed one diagram level at a time (``subsystem_run``)
     to the diagram holding the block, whose internal signals give the port.
     """
     path, port_id = name.rsplit(":", 1)
@@ -370,13 +332,13 @@ def nested_signal(sys, traj, name):
     diagram_traj = traj
     for sys_id in outer:
         inner = diagram.subsystems[sys_id]
-        diagram_traj = diagram.trajectory_of(inner, diagram_traj)
+        diagram_traj = subsystem_run(diagram, sys_id, diagram_traj)
         diagram = inner
 
     # The port among the internal signals of the diagram holding the block
     diagram_traj = diagram.reconstruct_internal_signals(diagram_traj)
     key = f"{block_id}:{port_id}"
-    values = np.asarray(diagram_traj.get_signal(key), dtype=float)
+    values = np.asarray(diagram_traj.signal(key), dtype=float)
     labels, units = labels_and_units_for_extra_signal(diagram, key, values.shape[0])
 
     return values, labels, units
@@ -510,7 +472,7 @@ def evaluate_system_channel(
         return np.asarray(port.compute(x, u, t), dtype=float).reshape(port.dim).copy()
     if name in sys.inputs:
         port = sys.inputs[name]
-        (val,) = sys.get_port_values_from_u(u, name)
+        (val,) = sys.ports(u, name)
         return np.asarray(val, dtype=float).reshape(port.dim).copy()
     idx = list(sys.state.labels).index(name)
     return np.asarray(x[idx : idx + 1], dtype=float).copy()
@@ -535,40 +497,23 @@ def system_channel_samples(sys, traj, name: str) -> np.ndarray | None:
     return out
 
 
-def require_traces(traces):
+def require_traces(panels):
     """Refuse a plot without a single signal component."""
-    if not traces:
+    if not panels:
         raise ValueError("No signal components were selected for plotting.")
 
 
-def require_signal_backend(backend):
-    """Refuse a backend other than ``"matplotlib"`` or ``"plotly"``; return its key."""
-    if not isinstance(backend, str):
-        raise TypeError("Signal plotting backend must be a string.")
+def figure_of_update(traj_or_figure, figure_of, *, title=None):
+    """The description an update draws: the one given, or a trajectory's."""
+    if isinstance(traj_or_figure, FigureSpec):
+        return traj_or_figure
 
-    key = backend.strip().lower()
-    if key not in ("matplotlib", "plotly"):
-        raise ValueError(
-            f"Unknown signal backend {backend!r}. Expected 'matplotlib' or 'plotly'."
-        )
-
-    return key
+    return figure_of(traj_or_figure, title=title)
 
 
-def coerce_signal_plot_spec(traj_or_spec, spec_builder, *, title=None):
-    """Return a plot spec directly or rebuild one from a trajectory."""
-    if isinstance(traj_or_spec, SignalPlotSpec):
-        return traj_or_spec
-
-    if spec_builder is None:
-        raise TypeError("Updating from a trajectory requires a spec builder.")
-
-    return spec_builder(traj_or_spec, title=title)
-
-
-def require_same_trace_count(spec, lines):
-    """Refuse an update whose spec has another number of traces than the plot."""
-    if len(spec.traces) != len(lines):
+def require_same_trace_count(figure, n_lines):
+    """Refuse an update whose description has another number of panels than the plot."""
+    if len(figure.panels) != n_lines:
         raise ValueError(
             "Live plot update changed the number of traces; open a new plot."
         )

@@ -5,26 +5,20 @@ from __future__ import annotations
 import inspect
 import os
 import warnings
+from dataclasses import replace
 
 import numpy as np
 
 from minilink.analysis import linear
-from minilink.analysis.linear import Margins
 from minilink.analysis.linearization import (
     channel_label,
     channel_subtitle,
+    discrete_period,
     siso_matrices,
 )
-from minilink.graphical.common import PlotResult
-from minilink.graphical.control import (
-    ControlFigure,
-    Note,
-    Panel,
-    RefLine,
-    Trace,
-    render_control_figure,
-    style,
-)
+from minilink.graphical.common.plot_result import PlotResult
+from minilink.graphical.control import style
+from minilink.graphical.figure import FigureSpec, Note, Panel, RefLine, Trace, draw
 
 # Frequencies of the grid on which margins() reads the crossovers
 _MARGIN_GRID_POINTS = 2000
@@ -45,7 +39,7 @@ def frequency_response(
     of=None,
     wrt=None,
     w=None,
-    n: int = 200,
+    n_samples: int = 200,
     method: str = "auto",
     eps: float = 1e-6,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -74,7 +68,7 @@ def frequency_response(
         widened until it brackets the 0 dB crossing; a step or sampled system's
         (its difference equation, ``G(e^{jωΔ})``) runs three decades up to its
         Nyquist frequency ``π/Δ``, in rad per tick for a tick law.
-    n : int, optional
+    n_samples : int, optional
         Number of frequencies for the automatic grid.
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
@@ -85,7 +79,7 @@ def frequency_response(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
     )
     period = discrete_period(sys)
-    w = frequency_grid(A, B, C, D, w, n, period)
+    w = frequency_grid(A, B, C, D, w, n_samples, period)
 
     # G(jω) on the grid, G(e^{jωΔ}) for a difference equation
     G = linear.frequency_response(A, B, C, D, w, period)
@@ -103,7 +97,7 @@ def bode(
     of=None,
     wrt=None,
     w=None,
-    n: int = 200,
+    n_samples: int = 200,
     method: str = "auto",
     eps: float = 1e-6,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -112,7 +106,17 @@ def bode(
     Same arguments as :func:`frequency_response`; the phase is unwrapped.
     """
     w, G = frequency_response(
-        sys, x_bar, u_bar, t, params, of=of, wrt=wrt, w=w, n=n, method=method, eps=eps
+        sys,
+        x_bar,
+        u_bar,
+        t,
+        params,
+        of=of,
+        wrt=wrt,
+        w=w,
+        n_samples=n_samples,
+        method=method,
+        eps=eps,
     )
 
     # |G(jω)| in dB and the unwrapped ∠G(jω) in degrees
@@ -133,21 +137,22 @@ def margins(
     of=None,
     wrt=None,
     w=None,
-    n: int = _MARGIN_GRID_POINTS,
+    n_samples: int = _MARGIN_GRID_POINTS,
     method: str = "auto",
     eps: float = 1e-6,
-) -> Margins:
-    """Gain and phase margins of the selected channel taken as a loop gain.
+) -> tuple[float, float, float, float]:
+    """Gain and phase margins ``(gm, pm, w_pc, w_gc)`` of the selected channel taken as a loop gain.
 
-    Same arguments as :func:`frequency_response`; returns
-    :class:`~minilink.analysis.linear.Margins` (``inf`` where a crossover
-    does not exist).
+    ``gm`` is the gain margin as a ratio (``20 log10(gm)`` in dB), read at the
+    phase crossover ``w_pc``; ``pm`` the phase margin in degrees, read at the
+    gain crossover ``w_gc`` (rad/s); each is ``inf`` where its crossover does
+    not exist. Same arguments as :func:`frequency_response`.
     """
     A, B, C, D = siso_matrices(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
     )
     period = discrete_period(sys)
-    w = frequency_grid(A, B, C, D, w, n, period)
+    w = frequency_grid(A, B, C, D, w, n_samples, period)
 
     # L(jω) on the grid brackets the crossovers; each is then solved on the exact L(jω)
     G = linear.frequency_response(A, B, C, D, w, period)
@@ -166,7 +171,7 @@ def nyquist(
     of=None,
     wrt=None,
     w=None,
-    n: int = 500,
+    n_samples: int = 500,
     method: str = "auto",
     eps: float = 1e-6,
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -177,7 +182,17 @@ def nyquist(
     those frequencies (the indented contour is not drawn).
     """
     w, G = frequency_response(
-        sys, x_bar, u_bar, t, params, of=of, wrt=wrt, w=w, n=n, method=method, eps=eps
+        sys,
+        x_bar,
+        u_bar,
+        t,
+        params,
+        of=of,
+        wrt=wrt,
+        w=w,
+        n_samples=n_samples,
+        method=method,
+        eps=eps,
     )
 
     return w, G
@@ -241,7 +256,8 @@ def root_locus(
     ``gains`` defaults to an adaptive sweep from ``K = 0`` to the gain where
     the far branches leave the picture. Returns ``(gains, roots)`` with
     ``roots`` of shape ``(len(gains), n)``, one continuous branch per column.
-    ``minimal`` as in :func:`pzmap`.
+    ``minimal`` as in :func:`pzmap`. A step or sampled system's roots are the
+    poles in ``z`` of its difference equation closed with ``u_k = -K y_k``.
     """
     A, B, C, D = siso_matrices(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
@@ -276,10 +292,14 @@ def transfer_function(
     The numerator and denominator come from the zeros, poles and gain of
     :func:`pzmap`; the block is their state-space realization and carries
     ``numerator``, ``denominator``, ``poles`` and ``zeros``, so it can be
-    plotted, simulated, or wired like any other block.
+    plotted, simulated, or wired like any other block. A transfer function
+    is continuous: a step or sampled system is refused (design on the
+    continuous plant, then put the design on a clock, ``% dt``).
     """
     # Lazy import: the block and its graphics load on first use, not with the analysis
     from minilink.blocks.transfer_function import TransferFunction
+
+    require_continuous_system(sys)
 
     z, p, k = pzmap(
         sys,
@@ -314,25 +334,27 @@ def plot_bode(
     of=None,
     wrt=None,
     w=None,
-    n: int = 200,
+    n_samples: int = 200,
     margins: bool = True,
     method: str = "auto",
     eps: float = 1e-6,
-    backend="matplotlib",
-    show: bool = True,
     title: str | None = None,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
     """Bode diagram of the selected channel; ``margins=True`` marks the crossovers.
 
     The crossovers and the printed margins are those of :func:`margins`, read
-    on its grid (or on ``w``), not on the ``n`` plotted frequencies.
+    on its grid (or on ``w``), not on the ``n_samples`` plotted frequencies.
     ``title`` overrides the figure heading (default ``"Bode Diagram"``).
     """
     A, B, C, D = siso_matrices(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
     )
     period = discrete_period(sys)
-    w_plot = frequency_grid(A, B, C, D, w, n, period)
+    w_plot = frequency_grid(A, B, C, D, w, n_samples, period)
 
     # |G(jω)| in dB and the unwrapped ∠G(jω) in degrees
     G = linear.frequency_response(A, B, C, D, w_plot, period)
@@ -352,7 +374,7 @@ def plot_bode(
         w_plot, magnitude_db, phase_deg, sys, of, wrt, loop_margins, title=title
     )
 
-    return render_control_figure(figure, backend=backend, show=show)
+    return draw(figure, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 def plot_pzmap(
@@ -368,8 +390,11 @@ def plot_pzmap(
     eps: float = 1e-6,
     minimal: bool | None = None,
     radius: float | None = None,
-    backend="matplotlib",
-    show: bool = True,
+    title: str | None = None,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
     """Pole-zero map of the selected channel: ``x`` poles, ``o`` zeros.
 
@@ -392,7 +417,10 @@ def plot_pzmap(
 
     figure = pzmap_figure(z, p, sys, of, wrt, radius, discrete_period(sys))
 
-    return render_control_figure(figure, backend=backend, show=show)
+    if title is not None:
+        figure = replace(figure, title=title)
+
+    return draw(figure, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 def plot_root_locus(
@@ -409,14 +437,18 @@ def plot_root_locus(
     eps: float = 1e-6,
     minimal: bool | None = None,
     radius: float | None = None,
-    backend="matplotlib",
-    show: bool = True,
+    title: str | None = None,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
     """Root locus of the selected channel closed with ``u = -K y``.
 
     ``minimal`` as in :func:`pzmap`. ``radius`` frames the branches within that
     distance of the origin; the default frames three times the radius of the
-    open-loop roots, so the far tails of the asymptotes leave the picture.
+    open-loop roots, so the far tails of the asymptotes leave the picture. A
+    step or sampled system's locus is in ``z``, drawn with the unit circle.
     """
     A, B, C, D = siso_matrices(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
@@ -428,9 +460,14 @@ def plot_root_locus(
     # p(K) = eig(A − B K (1 + K d)⁻¹ C) over the gain sweep
     gains, roots = linear.root_locus(A, B, C, D, gains)
 
-    figure = root_locus_figure(A, B, C, D, gains, roots, sys, of, wrt, radius)
+    figure = root_locus_figure(
+        A, B, C, D, gains, roots, sys, of, wrt, radius, discrete_period(sys)
+    )
 
-    return render_control_figure(figure, backend=backend, show=show)
+    if title is not None:
+        figure = replace(figure, title=title)
+
+    return draw(figure, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 def plot_nyquist(
@@ -443,20 +480,36 @@ def plot_nyquist(
     of=None,
     wrt=None,
     w=None,
-    n: int = 500,
+    n_samples: int = 500,
     method: str = "auto",
     eps: float = 1e-6,
-    backend="matplotlib",
-    show: bool = True,
+    title: str | None = None,
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
     """Nyquist diagram of the selected channel with the critical point ``-1``."""
     w, G = nyquist(
-        sys, x_bar, u_bar, t, params, of=of, wrt=wrt, w=w, n=n, method=method, eps=eps
+        sys,
+        x_bar,
+        u_bar,
+        t,
+        params,
+        of=of,
+        wrt=wrt,
+        w=w,
+        n_samples=n_samples,
+        method=method,
+        eps=eps,
     )
 
     figure = nyquist_figure(w, G, sys, of, wrt)
 
-    return render_control_figure(figure, backend=backend, show=show)
+    if title is not None:
+        figure = replace(figure, title=title)
+
+    return draw(figure, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 ###############################################################################
@@ -464,35 +517,31 @@ def plot_nyquist(
 ###############################################################################
 
 
-def frequency_grid(A, B, C, D, w, n, period=None):
+def require_continuous_system(sys):
+    """Refuse a step or sampled system: a transfer function is continuous."""
+    if discrete_period(sys) is not None:
+        raise TypeError(
+            f"{sys.name!r} is a step or sampled system: a transfer function is "
+            "continuous; design on the continuous plant, then `% dt`"
+        )
+
+
+def frequency_grid(A, B, C, D, w, n_samples, period=None):
     """The frequencies to evaluate: the user's, or a log grid from the poles and zeros (to the Nyquist frequency ``π/Δ`` of a difference equation)."""
-    # By default, n frequencies evenly spaced in log ω across the poles and zeros;
+    # By default, n_samples frequencies evenly spaced in log ω across the poles and zeros;
     # a difference equation's three decades below its Nyquist frequency π/Δ
     if w is None and period is not None:
         w_nyquist = np.pi / float(period)
-        w = np.logspace(np.log10(w_nyquist) - 3.0, np.log10(w_nyquist), int(n))
+        w = np.logspace(np.log10(w_nyquist) - 3.0, np.log10(w_nyquist), int(n_samples))
     elif w is None:
         w_min, w_max = linear.frequency_range(A, B, C, D)
-        w = np.logspace(np.log10(w_min), np.log10(w_max), int(n))
+        w = np.logspace(np.log10(w_min), np.log10(w_max), int(n_samples))
 
     w = np.asarray(w, dtype=float).reshape(-1)
     if w.size == 0 or np.any(w <= 0.0):
         raise ValueError("Frequencies must be positive.")
 
     return w
-
-
-def discrete_period(sys):
-    """``Δ`` of a step system's model (1 per tick for a tick law), ``None`` for a continuous one."""
-    # Lazy import: the step system loads with the first discrete analysis
-    from minilink.analysis.linearization import period_of
-    from minilink.core.discrete.step_system import StepSystem
-
-    if not isinstance(sys, StepSystem):
-        return None
-    period = period_of(sys)
-
-    return 1.0 if period is None else period
 
 
 def loop_response(A, B, C, D, period=None):
@@ -550,32 +599,38 @@ def bode_figure(w, magnitude_db, phase_deg, sys, of, wrt, m, title=None):
     # With margins: the crossover lines, the margins note, the 0 dB and −180° references
     crossovers, notes, references = (), (), ()
     if m is not None:
+        _, _, w_pc, w_gc = m
         crossovers = tuple(
-            RefLine("x", w_c)
-            for w_c in (m.w_gain_crossover, m.w_phase_crossover)
-            if np.isfinite(w_c)
+            RefLine("x", w_c) for w_c in (w_gc, w_pc) if np.isfinite(w_c)
         )
         notes = (Note(margins_text(m)),)
         references = (RefLine("y", 0.0),), (RefLine("y", -180.0),)
     else:
         references = (), ()
 
-    return ControlFigure(
+    return FigureSpec(
         title=style.BODE_TITLE if title is None else title,
-        subtitle=channel_subtitle(sys, of, wrt),
         share_x=True,
+        figsize=style.STACK_FIGSIZE,
         panels=(
             Panel(
-                traces=(Trace(w, magnitude_db, style.SYSTEM_COLOR, hover=hover),),
-                lines=crossovers + references[0],
-                notes=notes,
+                layers=(
+                    Trace(w, magnitude_db, color=style.SYSTEM_COLOR, hover=hover),
+                    *crossovers,
+                    *references[0],
+                    *notes,
+                ),
+                title=channel_subtitle(sys, of, wrt),
                 x_label="",
                 y_label=style.MAGNITUDE_LABEL,
                 x_log=True,
             ),
             Panel(
-                traces=(Trace(w, phase_deg, style.SYSTEM_COLOR, hover=hover),),
-                lines=crossovers + references[1],
+                layers=(
+                    Trace(w, phase_deg, color=style.SYSTEM_COLOR, hover=hover),
+                    *crossovers,
+                    *references[1],
+                ),
                 x_label=style.FREQUENCY_LABEL,
                 y_label=style.PHASE_LABEL,
                 x_log=True,
@@ -585,20 +640,19 @@ def bode_figure(w, magnitude_db, phase_deg, sys, of, wrt, m, title=None):
     )
 
 
-def margins_text(m: Margins) -> str:
-    """The margins note: ``Gm`` and ``Pm`` at their crossover frequencies, ``inf`` where none exists."""
-    gm = (
-        "inf"
-        if not np.isfinite(m.gain_margin_db)
-        else f"{m.gain_margin_db:.1f} dB (at {m.w_phase_crossover:.3g} rad/s)"
-    )
-    pm = (
-        "inf"
-        if not np.isfinite(m.phase_margin_deg)
-        else f"{m.phase_margin_deg:.1f} deg (at {m.w_gain_crossover:.3g} rad/s)"
-    )
+def margins_text(m) -> str:
+    """The margins note: ``gm`` in dB and ``pm`` at their crossover frequencies, ``inf`` where none exists."""
+    gm, pm, w_pc, w_gc = m
 
-    return f"Gm = {gm}\nPm = {pm}"
+    # GM_dB = 20 log10(gm)
+    gm_text = (
+        "inf"
+        if not np.isfinite(gm)
+        else f"{20.0 * np.log10(gm):.1f} dB (at {w_pc:.3g} rad/s)"
+    )
+    pm_text = "inf" if not np.isfinite(pm) else f"{pm:.1f} deg (at {w_gc:.3g} rad/s)"
+
+    return f"Gm = {gm_text}\nPm = {pm_text}"
 
 
 def pzmap_figure(z, p, sys, of, wrt, radius=None, period=None):
@@ -611,22 +665,21 @@ def pzmap_figure(z, p, sys, of, wrt, radius=None, period=None):
     # In z, the unit circle |z| = 1, the stability boundary, framed too
     traces = root_markers(p, z)
     if period is not None:
-        theta = np.linspace(0.0, 2.0 * np.pi, 361)
-        circle = np.exp(1j * theta)
+        circle = unit_circle()
         traces = (
-            Trace(circle.real, circle.imag, style.AXIS_COLOR, dash="dash"),
+            Trace(circle.real, circle.imag, color=style.AXIS_COLOR, dash="dash"),
         ) + traces
         points = np.concatenate([points, circle])
 
-    return ControlFigure(
+    return FigureSpec(
         title=style.PZMAP_TITLE,
-        subtitle=channel_subtitle(sys, of, wrt),
+        figsize=style.PANEL_FIGSIZE,
         panels=(
             Panel(
-                traces=traces,
+                layers=(*traces, *zero_lines()),
+                title=channel_subtitle(sys, of, wrt),
                 x_label=style.REAL_LABEL,
                 y_label=style.IMAG_LABEL,
-                zero_lines=True,
                 x_lim=style.padded_limits(np.concatenate([points.real, [0.0]])),
                 y_lim=style.padded_limits(np.concatenate([points.imag, -points.imag])),
             ),
@@ -640,17 +693,19 @@ def root_markers(p, z):
         Trace(
             p.real,
             p.imag,
-            style.SYSTEM_COLOR,
+            color=style.SYSTEM_COLOR,
             mode="markers",
             marker="x",
+            size=8.0,
             hover=tuple(root_text(s) for s in p),
         ),
         Trace(
             z.real,
             z.imag,
-            style.SYSTEM_COLOR,
+            color=style.SYSTEM_COLOR,
             mode="markers",
-            marker="o",
+            marker="o-open",
+            size=8.0,
             hover=tuple(root_text(s) for s in z),
         ),
     )
@@ -665,10 +720,10 @@ def root_text(s) -> str:
     return f"s = {s.real:.3g} {s.imag:+.3g}j<br>ζ = {zeta:.3f}, ωn = {wn:.3g} rad/s"
 
 
-def root_locus_figure(A, B, C, D, gains, roots, sys, of, wrt, radius=None):
-    """The root-locus figure: one trace per branch, with the open-loop poles and zeros."""
+def root_locus_figure(A, B, C, D, gains, roots, sys, of, wrt, radius=None, period=None):
+    """The root-locus figure: one trace per branch, with the open-loop poles and zeros; a difference equation's with the unit circle."""
     # The view keeps the poles, zeros and the branches near them; the far tails
-    # of the asymptotes leave the frame as they do in MATLAB, or the window
+    # of the asymptotes leave the frame, or the window
     # within radius of the origin when one is given.
     if radius is None:
         radius = 3.0 * linear.open_loop_radius(
@@ -682,29 +737,53 @@ def root_locus_figure(A, B, C, D, gains, roots, sys, of, wrt, radius=None):
         Trace(
             roots[:, j].real,
             roots[:, j].imag,
-            style.SYSTEM_COLOR,
+            color=style.SYSTEM_COLOR,
             hover=tuple(
                 f"K = {k:.3g}<br>" + root_text(s) for k, s in zip(gains, roots[:, j])
             ),
         )
         for j in range(roots.shape[1])
     )
+    traces = branches + root_markers(linear.poles(A), linear.zeros(A, B, C, D))
 
-    return ControlFigure(
+    # In z, the unit circle |z| = 1, the stability boundary, framed too
+    if period is not None:
+        circle = unit_circle()
+        traces = (
+            Trace(circle.real, circle.imag, color=style.AXIS_COLOR, dash="dash"),
+        ) + traces
+        near = np.concatenate([near, circle])
+
+    return FigureSpec(
         title=style.ROOT_LOCUS_TITLE,
-        subtitle=channel_subtitle(sys, of, wrt),
+        figsize=style.PANEL_FIGSIZE,
         panels=(
             Panel(
-                traces=branches
-                + root_markers(linear.poles(A), linear.zeros(A, B, C, D)),
+                layers=(*traces, *zero_lines()),
+                title=channel_subtitle(sys, of, wrt),
                 x_label=style.REAL_LABEL,
                 y_label=style.IMAG_LABEL,
-                zero_lines=True,
                 x_lim=style.padded_limits(np.concatenate([near.real, [0.0]])),
                 y_lim=style.padded_limits(np.concatenate([near.imag, -near.imag])),
             ),
         ),
     )
+
+
+def zero_lines():
+    """The real and imaginary axes of the s- or z-plane, in the axis colour."""
+    return (
+        RefLine("y", 0.0, color=style.AXIS_COLOR, dash="solid"),
+        RefLine("x", 0.0, color=style.AXIS_COLOR, dash="solid"),
+    )
+
+
+def unit_circle():
+    """The unit circle ``|z| = 1``, 361 points from ``θ = 0`` to ``2π``."""
+    theta = np.linspace(0.0, 2.0 * np.pi, 361)
+    circle = np.exp(1j * theta)
+
+    return circle
 
 
 def nyquist_figure(w, G, sys, of, wrt):
@@ -722,25 +801,32 @@ def nyquist_figure(w, G, sys, of, wrt):
     critical = Trace(
         np.array([-1.0]),
         np.array([0.0]),
-        style.CRITICAL_COLOR,
+        color=style.CRITICAL_COLOR,
         mode="markers",
         marker="+",
         size=10.0,
     )
 
-    return ControlFigure(
+    return FigureSpec(
         title=style.NYQUIST_TITLE,
-        subtitle=channel_subtitle(sys, of, wrt),
+        figsize=style.PANEL_FIGSIZE,
         panels=(
             Panel(
-                traces=(
-                    Trace(G.real, G.imag, style.SYSTEM_COLOR, hover=hover, arrows=True),
-                    Trace(G.real, -G.imag, style.SYSTEM_COLOR, dash="dash"),
+                layers=(
+                    Trace(
+                        G.real,
+                        G.imag,
+                        color=style.SYSTEM_COLOR,
+                        hover=hover,
+                        arrows=True,
+                    ),
+                    Trace(G.real, -G.imag, color=style.SYSTEM_COLOR, dash="dash"),
                     critical,
+                    *zero_lines(),
                 ),
+                title=channel_subtitle(sys, of, wrt),
                 x_label="Real Axis",
                 y_label="Imaginary Axis",
-                zero_lines=True,
                 x_lim=style.padded_limits(points.real),
                 y_lim=style.padded_limits(points.imag),
             ),

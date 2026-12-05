@@ -2,27 +2,41 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, replace
-from functools import partial
+import time
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from minilink.core.backends import BACKEND_JAX, BACKEND_NUMPY
+from minilink.core.fields import GridField
 from minilink.planning.dynamic_programming import plotting
 from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
 from minilink.planning.dynamic_programming.lookup_policy import LookupPolicy
 from minilink.planning.dynamic_programming.progress import SweepLog, progress
-from minilink.planning.evaluator import nominal_trajectory
-from minilink.planning.planner import Planner, planner_evidence
-from minilink.planning.problems import PlanningProblem
-from minilink.planning.results import PlanningSolution
-from minilink.planning.step_problems import StepPlanningProblem
+from minilink.planning.evaluator import controller_of
+from minilink.planning.planner import (
+    Planner,
+    given_numbers,
+    planner_at,
+    require_solution,
+)
+from minilink.planning.plotting import plot_cost_to_go
+from minilink.planning.policies import policy_from_block
+from minilink.planning.problems import PlanningProblem, require_cost
+from minilink.planning.results import PlanningSolution, solve_time_text
+from minilink.planning.step_model import is_continuous
+from minilink.planning.step_problems import (
+    require_no_period_on_ticks,
+)
 
-#: Per-node Python reference engine (pyro's base ``DynamicProgramming``).
-BACKEND_LOOP = "loop"
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
-_UNSET = object()  # Marks a keyword the caller did not pass
+#: The backward step's methods: the per-node Python reference (pyro's base
+#: ``DynamicProgramming``), and the same step over lookup tables
+METHOD_LOOP = "loop"
+METHOD_TABLE = "table"
 
 
 ###############################################################################
@@ -41,10 +55,11 @@ class DynamicProgrammingPlanner(Planner):
 
         DynamicProgrammingPlanner(problem, x_grid=(201, 201), u_grid=(21,), dt=0.05)
 
-    builds the grid itself; pass ``grid=`` for a custom one. The backend picks
+    builds the grid itself; pass ``grid=`` for a custom one. The method picks
     how the backward step runs: ``"loop"`` is the textbook double loop,
-    ``"numpy"`` (default) the same step over lookup tables, and ``"jax"`` the
-    table step jitted on device (:mod:`~minilink.planning.dynamic_programming.dp_jax`).
+    ``"table"`` (default) the same step over lookup tables; the backend is the
+    array module of the tables, ``"numpy"`` (default) or ``"jax"``, the table
+    step jitted on device (:mod:`~minilink.planning.dynamic_programming.dp_jax`).
 
     Parameters
     ----------
@@ -53,16 +68,51 @@ class DynamicProgrammingPlanner(Planner):
     grid : StateSpaceGrid, optional
         Discretization of ``problem``'s state and input spaces. Give
         ``x_grid``, ``u_grid`` and ``dt`` instead and the planner builds it.
-    options : DynamicProgrammingOptions, optional
-        Workflow options. The flat keyword arguments below overlay matching
-        fields: ``backend``, ``alpha``, ``tol``, ``max_iterations``,
-        ``interpolation``, ``out_of_bound_cost``, ``final_time``,
-        ``record_history``, ``verbose``, ``clean_infeasible``. ``alpha`` given
-        on a continuous problem is the planner's own discount per step: the
-        sweeps plan on a copy of the problem at ``ρ = −ln α / dt`` (the stage
+    method : {"table", "loop"}
+        The backward step: ``"table"`` (default) the vectorized lookup table,
+        ``"loop"`` the per-node Python reference.
+    backend : {"numpy", "jax"}
+        The array module of the table step: ``"jax"`` the jitted device
+        version (``method="table"`` only; linear/nearest interpolation only;
+        traceable cost/sets; its tables are built once, so ``f`` and ``g`` must
+        not depend on time).
+    gamma : float, optional
+        The discount factor per step, a number of :attr:`params`. Unset, the
+        problem's ``discount_factor(dt)`` (``1`` on an undiscounted problem).
+        Given on a continuous problem, it is the planner's own discount: the
+        sweeps plan on a copy of the problem at ``ρ = −ln γ / dt`` (the stage
         integral and the backup both), the record names it, and the score of
         the policy stays the problem's.
+    tol, max_iterations : float, int
+        Stopping rules: the largest cost-to-go change per sweep, and the cap
+        on the backward sweeps.
+    interpolation : {"linear", "nearest", "cubic", "quintic"}
+        Cost-to-go interpolation. ``"linear"`` (default) and ``"nearest"`` are
+        robust; the spline methods (``"cubic"``, ``"quintic"``) are smoother
+        but can ring across the infeasibility penalty.
+    out_of_bound_cost : float or callable, optional
+        Finite penalty charged to inadmissible inputs or out-of-domain
+        successors, a number of :attr:`params`: a scalar, or
+        ``out_of_bound_cost(x_next, t)`` at each inadmissible pair's successor
+        (the ``"jax"`` backend needs it traceable and time-invariant). Unset,
+        the cost of a failure: the problem's ``failure_cost`` when a number,
+        else the model's cost bound on this discount (:func:`grid_failure_cost`).
+    clean_infeasible : bool
+        After each solve, pin saturated cost-to-go cells to ``out_of_bound_cost``
+        and their policy to the nominal action (:meth:`clean_infeasible_set`);
+        a callable ``out_of_bound_cost`` leaves the tables as solved.
+
+    Notes
+    -----
+    The sweeps' terminal time, :attr:`tf`, is the problem's horizon
+    end (``t0 + horizon``, or a step problem's last tick); ``0`` without one.
+    The workflow, ``verbose`` and ``record_history``, are keywords of
+    :meth:`solve` and :meth:`solve_steps`. A grid built here keeps its build
+    silent; a grid passed as ``grid=`` reports its own build
+    (:attr:`StateSpaceGrid.verbose`).
     """
+
+    number_names = ("gamma", "out_of_bound_cost")
 
     def __init__(
         self,
@@ -73,128 +123,293 @@ class DynamicProgrammingPlanner(Planner):
         u_grid=None,
         dt=None,
         solver="euler",
-        options: DynamicProgrammingOptions | None = None,
-        backend=_UNSET,
-        alpha=_UNSET,
-        tol=_UNSET,
-        max_iterations=_UNSET,
-        interpolation=_UNSET,
-        out_of_bound_cost=_UNSET,
-        final_time=_UNSET,
-        record_history=_UNSET,
-        verbose=_UNSET,
-        clean_infeasible=_UNSET,
+        method: str = METHOD_TABLE,
+        backend: str = BACKEND_NUMPY,
+        gamma: float | None = None,
+        tol: float = 0.1,
+        max_iterations: int = 1000,
+        interpolation: str = "linear",
+        out_of_bound_cost=None,
+        clean_infeasible: bool = True,
     ) -> None:
         super().__init__(problem)
-        self.require_cost()
+        require_cost(self.problem)
 
         # Discretized state and input spaces, on the planner's own discount when
-        # alpha overrides the problem's: one rate inside and between the periods
+        # gamma overrides the problem's: one rate inside and between the periods
         grid = grid_of(problem, grid, x_grid, u_grid, dt, solver)
-        self.discount_rate = tool_rate_of(problem, alpha, grid.dt)
+        self.discount_rate = tool_rate_of(problem, gamma, grid.dt)
         self.grid = grid_on_rate(grid, self.discount_rate)
 
-        # Workflow options: the flat keywords over the bag, then the problem's defaults
-        self.options = options_of(
-            problem,
-            self.grid,
-            options,
-            backend=backend,
-            alpha=alpha,
-            tol=tol,
-            max_iterations=max_iterations,
-            interpolation=interpolation,
-            out_of_bound_cost=out_of_bound_cost,
-            final_time=final_time,
-            record_history=record_history,
-            verbose=verbose,
-            clean_infeasible=clean_infeasible,
-        )
+        # Structure: the backward step and its array module, the stopping rules, the
+        # interpolation
+        self.method, self.backend = require_dp_engine(method, backend)
+        self.tol = float(tol)
+        self.max_iterations = int(max_iterations)
+        self.interpolation = interpolation
+        self.clean_infeasible = bool(clean_infeasible)
 
-        # Memory
-        self.result: DynamicProgrammingResult | None = None  # Latest solve's tables
-        self._G = None  # Running-cost table, built once when the grid is precomputed
-        self._jax_cache = {}  # The JAX engine's device tables and compiled loops
-        self._cached_options = None  # The options those two were built with
+        # The numbers, the problem's unless given, and the sweeps' terminal time
+        self.gamma, self.out_of_bound_cost, self.tf = grid_numbers_of(
+            self.grid, gamma, out_of_bound_cost
+        )
+        self.given = given_numbers(gamma=gamma, out_of_bound_cost=out_of_bound_cost)
+
+        # The JAX engine's compiled step and loops, by structure (their numbers are
+        # arguments)
+        self.compiled = {}
 
         # The JAX engine builds the grid's transition tables with JAX
-        if self.options.backend == BACKEND_JAX:
-            self.grid.ensure_jax_transition(self.options.final_time)
+        if self.backend == BACKEND_JAX:
+            self.grid.ensure_jax_transition(self.tf)
 
-    def solve(self, *, evaluate=False, n_trials=50) -> PlanningSolution:
+    def solve(
+        self,
+        *,
+        params=None,
+        verbose: bool = False,
+        record_history: bool = False,
+    ) -> PlanningSolution:
         """
-        Infinite horizon: sweep backward until the cost-to-go stops changing.
+        Solve on the problem's horizon: a law per stage on a finite one, the converged law on an infinite one.
 
-        Stops once the largest change of ``J`` falls under ``tol``, or after
-        ``max_iterations`` sweeps. The solution's policy is the greedy lookup
-        table and its ``cost_to_go`` the interpolated ``J``. ``evaluate=True``
-        also rolls the law out from the problem's start and scores it over the
-        problem's draws.
+        A finite horizon (``horizon=T``, or a step problem's ``n_steps``) runs
+        exactly ``N`` backward sweeps from the terminal cost and keeps every
+        stage, forward in time: ``J_0 … J_N`` (``J_N = h``) and the laws
+        ``π_0 … π_{N−1}``, stage ``i`` at ``t_i = t0 + i dt``. The solution's
+        controller then reads the stage of ``t`` (stage 0, the full-horizon law,
+        past the horizon) and its ``cost_to_go`` is ``J(x, t)``. An infinite
+        horizon sweeps until the largest change of ``J`` falls under ``tol``
+        (a change per sweep, not an error bound on ``J``), or after
+        ``max_iterations`` sweeps; its controller is the greedy lookup table and its
+        ``cost_to_go`` the interpolated ``J``. The solution carries the grid's
+        ``dt``, the step ``problem.evaluate(solution)`` integrates a continuous
+        problem's loop on. ``params`` (the complete tree of :attr:`params`, a copy
+        edited) solves the planner rebuilt there (:func:`~minilink.planning.planner.planner_at`),
+        this one unchanged. ``verbose`` prints the table builds and the sweeps;
+        ``record_history`` keeps ``(t, J, pi)`` per sweep in the tables, for
+        the animations.
         """
-        # Backward sweeps until the cost-to-go stops changing
-        result = self.value_iteration(self.options.max_iterations, stop_on_tol=True)
+        # At another tree: the planner there, its solution kept here
+        if params is not None:
+            solution = planner_at(self, params).solve(
+                verbose=verbose, record_history=record_history
+            )
+            return self.store_solution(solution)
+
+        N = self.grid.model.n_steps
+        started = time.perf_counter()
+
+        # Infinite horizon: backward sweeps until the cost-to-go stops changing
+        if N is None:
+            sweeps = self.value_iteration(
+                self.max_iterations,
+                stop_on_tol=True,
+                verbose=verbose,
+                record_history=record_history,
+            )
+            mode = "infinite"
+
+        # Finite horizon: exactly N backward sweeps, every stage kept
+        else:
+            require_stage_memory(N, self.grid)
+            sweeps = self.value_iteration(
+                N,
+                stop_on_tol=False,
+                keep_stages=True,
+                verbose=verbose,
+                record_history=record_history,
+            )
+            mode = "finite"
 
         # The cost-to-go and policy tables as a planning solution
-        return self.dp_result_to_planning_solution(
-            result, fixed_horizon=False, evaluate=evaluate, n_trials=n_trials
+        return self.sweeps_to_planning_solution(
+            sweeps,
+            mode=mode,
+            solve_time_s=time.perf_counter() - started,
         )
 
-    def solve_steps(self, n: int, *, evaluate=False, n_trials=50) -> PlanningSolution:
-        """Finite horizon: exactly ``n`` backward sweeps from the terminal cost."""
-        # Exactly n backward sweeps from the terminal cost
-        result = self.value_iteration(int(n), stop_on_tol=False)
+    def solve_steps(
+        self,
+        n_steps: int,
+        *,
+        params=None,
+        verbose: bool = False,
+        record_history: bool = False,
+    ) -> PlanningSolution:
+        """
+        The receding ``n_steps``-step law: ``n_steps`` backward sweeps from the terminal cost, the last table used at every time.
+
+        Bertsekas' receding horizon: the stage-0 law of an ``n_steps``-step problem
+        applied as a stationary law, whatever the problem's own horizon. Its
+        record says ``mode="receding"``; :meth:`solve` on a finite problem keeps
+        every stage instead. ``params``, ``verbose`` and ``record_history`` as for
+        :meth:`solve`.
+        """
+        # At another tree: the planner there, its solution kept here
+        if params is not None:
+            solution = planner_at(self, params).solve_steps(
+                n_steps, verbose=verbose, record_history=record_history
+            )
+            return self.store_solution(solution)
+
+        # Exactly n_steps backward sweeps from the terminal cost
+        started = time.perf_counter()
+        sweeps = self.value_iteration(
+            int(n_steps),
+            stop_on_tol=False,
+            verbose=verbose,
+            record_history=record_history,
+        )
 
         # The cost-to-go and policy tables as a planning solution
-        return self.dp_result_to_planning_solution(
-            result, fixed_horizon=True, evaluate=evaluate, n_trials=n_trials
+        return self.sweeps_to_planning_solution(
+            sweeps,
+            mode="receding",
+            solve_time_s=time.perf_counter() - started,
         )
 
-    def solve_policy(self, *, evaluate=False, n_trials=50) -> PlanningSolution:
-        """The planner-family name of :meth:`solve`, answered by every policy planner."""
-        return self.solve(evaluate=evaluate, n_trials=n_trials)
+    def evaluate_policy(self, controller) -> GridField:
+        """
+        The cost-to-go ``J^π`` of a fixed law on the planner's grid, a field read as the planner's own.
+
+        Solves the Bellman *expectation* equation, the sweep of :meth:`solve`
+        with the action fixed by the law instead of minimized:
+        ``J(x) = c(x, π(x)) + γ J(x_next)``, from the terminal cost at the
+        sweeps' terminal time until the largest change falls under ``tol``
+        (at most ``max_iterations`` sweeps). ``controller`` is a law
+        ``u = π(x)``, a solution (its controller), or a controller block that
+        reads the state on an input named ``x`` (or ``y``) and commands ``u``
+        (:func:`minilink.core.roles.subsystem_roles`). The planner's grid,
+        discount, failure cost and interpolation, its stopping rules: the
+        returned :class:`~minilink.core.fields.GridField` holds ``J^π`` in
+        ``params["values"]``, its failure cost past the grid; draw it with
+        ``plot_cost_to_go(field=...)``.
+        """
+        grid = self.grid
+        tf = self.tf
+        gamma = self.gamma
+        method = self.interpolation
+        tol = self.tol
+        max_iterations = self.max_iterations
+
+        # The fixed law u = π(x): a callable, a solution's controller, or a controller block
+        policy = controller_of(controller)
+        policy = policy if callable(policy) else policy_from_block(policy)
+
+        # Successor and running cost of every node under the policy's action
+        x_next, G = self.policy_transition(policy, tf)
+
+        # Cost-to-go at the final time
+        J = self.terminal_cost(tf)
+
+        # Sweeps until the cost-to-go stops changing, at most max_iterations of them
+        delta = np.inf
+        k = 0
+
+        while k < max_iterations and delta > tol:
+            k = k + 1
+
+            # Bellman expectation backup, the action fixed by the policy:
+            # J(x_k) = c(x_k, π(x_k)) + γ J_next(x_{k+1}), the model's stage cost and step
+            J_next = J
+            J_arrival = grid.interpolate(J_next, x_next, method)
+            J = G + gamma * J_arrival
+
+            # Largest change of the cost-to-go: the convergence measure
+            delta = float(np.max(np.abs(J - J_next)))
+
+        # J^π as a field on the grid, read as the planner's cost-to-go
+        outside = None if callable(self.out_of_bound_cost) else self.out_of_bound_cost
+        J_pi = grid.field(J, method=method, outside=outside)
+
+        return J_pi
+
+    @property
+    def dt(self) -> float | None:
+        """The grid's step: the period the sweeps back up over, and the integration step of the solution's score and the views' run."""
+        return self.grid.dt
 
     # Value iteration
 
+    def build_kwargs(self) -> dict:
+        """The keywords that rebuild this planner on another problem, beside its grid (:meth:`rebuilt_on`): the engine, the stopping rules, the numbers it was given."""
+        kwargs = dict(
+            method=self.method,
+            backend=self.backend,
+            tol=self.tol,
+            max_iterations=self.max_iterations,
+            interpolation=self.interpolation,
+            clean_infeasible=self.clean_infeasible,
+        )
+
+        return {**kwargs, **self.given}
+
+    def rebuilt_on(self, problem, kwargs) -> DynamicProgrammingPlanner:
+        """This planner on ``problem``: its grid rebuilt there with the same shapes, period, scheme and table options, and ``kwargs``."""
+        grid = self.grid.rebuilt_on(problem)
+
+        return type(self)(problem, grid=grid, **kwargs)
+
     def value_iteration(
-        self, max_sweeps: int, *, stop_on_tol: bool = True
-    ) -> DynamicProgrammingResult:
+        self,
+        max_sweeps: int,
+        *,
+        stop_on_tol: bool = True,
+        keep_stages: bool = False,
+        verbose: bool = False,
+        record_history: bool = False,
+    ) -> dict:
         """
         Sweep the Bellman equation backward from the terminal cost.
 
         Each sweep steps time back by ``dt`` and replaces the cost-to-go with
         the best one-step backup. Stops after ``max_sweeps`` or, with
-        ``stop_on_tol``, once the largest change falls under ``tol``. Returns
-        the raw tables; :meth:`solve` and :meth:`solve_steps` wrap them in a
-        solution.
+        ``stop_on_tol``, once the largest change falls under ``tol``.
+        ``keep_stages`` keeps every sweep's tables as their
+        ``schedule``, forward in time; ``verbose`` reports the builds and the
+        sweeps, ``record_history`` keeps every sweep's ``(t, J, pi)``. Returns
+        the sweeps' outcome by the record's names, ``J``, ``pi`` (by node),
+        ``n_iterations``, ``delta``, ``history`` and ``schedule``;
+        :meth:`solve` and :meth:`solve_steps` make it a solution.
         """
-        opt = self.options
-        tf = opt.final_time
+        tf = self.tf
         dt = self.grid.dt
-        tol = opt.tol
+        tol = self.tol
+        method = self.method
+        backend = self.backend
 
-        # The cached tables and compiled loops, rebuilt when an option they bake in
-        # has changed since they were built
-        self.forget_stale_caches()
-
-        # The JAX engine runs these same sweeps, jitted on device
-        if opt.backend == BACKEND_JAX:
-            # A real cycle: dp_jax imports DynamicProgrammingResult from this module
+        # The JAX engine: every sweep compiled on device, unless each one is reported
+        # or recorded; then its jitted step, bound to its device tables, from here
+        device_step = None
+        if backend == BACKEND_JAX:
+            # A real cycle: dp_jax reads the planner's grid helpers from this module
             from minilink.planning.dynamic_programming import dp_jax
 
-            return dp_jax.value_iteration(self, max_sweeps, stop_on_tol)
+            if not (verbose or record_history):
+                return dp_jax.value_iteration(
+                    self, max_sweeps, stop_on_tol, keep_stages
+                )
+            device_step, J, pi = dp_jax.device_step(self, verbose)
 
-        # The backward step: the textbook loop, or the same step over lookup tables
-        if opt.backend == BACKEND_LOOP:
-            backward_step = self.backward_step_loop
-        else:
-            backward_step = self.backward_step_table
+        log = SweepLog(
+            max_sweeps, stop_on_tol, tol, verbose=verbose, record_history=record_history
+        )
 
-        log = SweepLog(opt, max_sweeps, stop_on_tol)
-
-        # Cost-to-go at the final time
-        J = self.terminal_cost(tf)
-        pi = np.zeros(self.grid.nodes_n, dtype=int)
+        # On the host: the running-cost table of this solve, once on a precomputed
+        # grid (its transitions do not depend on time), per sweep otherwise; and the
+        # cost-to-go at the final time
+        G = None
+        if backend != BACKEND_JAX:
+            if self.grid.precomputed:
+                G = self.running_cost_table(tf, verbose=verbose)
+            J = self.terminal_cost(tf, verbose=verbose)
+            pi = np.zeros(self.grid.n_nodes, dtype=int)
         log.start(tf, J, pi)
+
+        # The tables of every stage, from the final one back (a finite horizon's)
+        J_stages = [np.asarray(J)] if keep_stages else None
+        pi_stages = [] if keep_stages else None
 
         # Backward sweeps: at most max_sweeps of them, and with stop_on_tol
         # only until the largest change of the cost-to-go falls under tol
@@ -208,72 +423,90 @@ class DynamicProgrammingPlanner(Planner):
             t = tf - k * dt
 
             # Bellman backup from the cost-to-go one step ahead:
-            # J(x_k) = min_u [ c(x_k, u) + α J_next(x_{k+1}) ], the face's stage cost and step
+            # J(x_k) = min_u [ c(x_k, u) + γ J_next(x_{k+1}) ], the model's stage cost and
+            # step: the textbook loop, the same step over lookup tables, or on device
             J_next = J
-            J, pi = backward_step(J_next, t)
+            if method == METHOD_LOOP:
+                J, pi = self.backward_step_loop(J_next, t)
+            elif backend == BACKEND_NUMPY:
+                J, pi = self.backward_step_table(J_next, t, G, verbose=verbose)
+            else:
+                J, pi = device_step(J_next)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = float(np.max(np.abs(J - J_next)))
 
             log.sweep(k, t, J, J_next, pi)
+            if keep_stages:
+                J_stages.append(np.asarray(J))
+                pi_stages.append(np.asarray(pi, dtype=int))
 
         log.done(k, delta)
 
-        return DynamicProgrammingResult(
-            grid=self.grid,
-            J=np.array(J),
-            pi=np.array(pi, dtype=int),
-            iterations=k,
-            delta=delta,
-            history=log.history,
-        )
+        # The stages forward in time: J_0 … J_N and π_0 … π_{N−1}
+        schedule = None
+        if keep_stages:
+            schedule = stage_schedule(tf, dt, J_stages, pi_stages)
+
+        sweeps = {
+            "J": np.array(J),
+            "pi": np.array(pi, dtype=int),
+            "n_iterations": k,
+            "delta": delta,
+            "history": log.history,
+            "schedule": schedule,
+        }
+
+        return sweeps
 
     def backward_step_loop(self, J_next, t):
         """
-        One backward Bellman step as an explicit loop over nodes and actions.
+        One backward Bellman step as an explicit loop over nodes and actions, each pair pricing its own step.
 
         The readable reference (pyro's ``DynamicProgramming``): for every
         state node and every control action, take a forward-Euler step, look
         up the arrival cost-to-go, and keep the cheapest action.
         """
         grid = self.grid
-        face = grid.face
-        params = face.params
+        model = grid.model
+        params = model.params
         X = self.problem.X
         U = self.problem.U
-        alpha = self.options.alpha
-        INF = self.options.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+        X_params = params["X"]
+        U_params = params["U"]
+        gamma = self.gamma
+        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
 
         # Interpolation of the cost-to-go one step ahead
-        J_interpol = grid.build_interpolator(J_next, self.options.interpolation)
+        J_interpol = grid.build_interpolator(J_next, self.interpolation)
 
         # New cost-to-go and policy to be computed
-        J = np.zeros(grid.nodes_n)
-        pi = np.zeros(grid.nodes_n, dtype=int)
+        J = np.zeros(grid.n_nodes)
+        pi = np.zeros(grid.n_nodes, dtype=int)
 
         # For all state nodes
-        for s in range(grid.nodes_n):
+        for s in range(grid.n_nodes):
             x = grid.states[s]
 
-            Q = np.zeros(grid.actions_n)
+            Q = np.zeros(grid.n_actions)
 
             # For all control actions
-            for a in range(grid.actions_n):
+            for a in range(grid.n_actions):
                 u = grid.inputs[a]
 
-                # x_{k+1}, c = transition(x_k, u, t): the step face's tick
-                x_next, c = face.transition_at(x, u, t, params)
+                # x_{k+1}, c = transition(x_k, u, t): the step model's tick
+                x_next, c = model.transition_at(x, u, t, params)
 
                 # If action is in allowable set
-                if U.contains(u, x, t):
+                if U.contains(u, x, t, U_params):
                     # If the next state is in X and on the grid (the table's domain)
-                    if X.contains(x_next, t) and grid.X.contains(x_next):
+                    if X.contains(x_next, t, X_params) and grid.X.contains(x_next):
                         # Estimated (interpolation) cost-to-go of the arrival state
                         # (the interpolator takes a batch of states: [0] is this one)
                         J_arrival = J_interpol(x_next)[0]
 
-                        # Cost-to-go of a given action: Q = c + α J(x_{k+1})
-                        Q[a] = c + alpha * J_arrival
+                        # Cost-to-go of a given action: Q = c + γ J(x_{k+1})
+                        Q[a] = c + gamma * J_arrival
 
                     else:
                         # The next state leaves the admissible states: the penalty
@@ -289,14 +522,14 @@ class DynamicProgrammingPlanner(Planner):
 
         return J, pi
 
-    def backward_step_table(self, J_next, t):
-        """The same backward step, vectorized over the successor and running-cost tables."""
+    def backward_step_table(self, J_next, t, G=None, *, verbose=False):
+        """The same backward step, vectorized over the successor and running-cost tables (``G`` the solve's table, else built at ``t``, its progress reported when ``verbose``)."""
         grid = self.grid
-        alpha = self.options.alpha
-        method = self.options.interpolation
+        gamma = self.gamma
+        method = self.interpolation
         n = grid.n  # State dimension
-        N = grid.nodes_n  # Number of nodes
-        A = grid.actions_n  # Number of actions
+        N = grid.n_nodes  # Number of nodes
+        A = grid.n_actions  # Number of actions
 
         # Euler successors x_next = x + f(x, u, t) dt of every (node, action) pair,
         # shape (N, A, n), and which pairs are admissible
@@ -304,67 +537,111 @@ class DynamicProgrammingPlanner(Planner):
         admissible = action_ok & x_next_ok
 
         # Running-cost table, with the out-of-bound cost on inadmissible pairs
-        G = self.running_cost_table(t, admissible, x_next)
+        if G is None:
+            G = self.running_cost_table(t, admissible, x_next, verbose=verbose)
 
-        # Estimated (interpolation) cost-to-go of all the arrival states:
-        # the (N, A, n) successors flattened to N*A states, then back to (N, A)
-        J_arrival = grid.interpolate(J_next, x_next.reshape(-1, n), method)
-        J_arrival = J_arrival.reshape(N, A)
+        # The cost-to-go one step ahead at every pair's successor (zero off the grid)
+        J_arrival = grid.interpolate(J_next, x_next.reshape(-1, n), method).reshape(
+            N, A
+        )
 
-        # Q(x, u) = c(x, u, t) + alpha J_next(x_next), for every pair at once
-        Q = G + alpha * J_arrival
+        # Q(x, u) = c(x, u) + γ J_next(x_next)
+        Q = G + gamma * J_arrival
 
-        # Best action at every node
+        # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
         J = Q.min(axis=1)
         pi = Q.argmin(axis=1)
 
         return J, pi
 
-    def terminal_cost(self, t) -> np.ndarray:
-        """The terminal cost ``h`` at time ``t`` of every grid node, by node id."""
+    def policy_transition(self, policy, t):
+        """Per-node successor ``(n_nodes, n)`` and running cost ``(n_nodes,)`` under the fixed law ``u = policy(x)``."""
         grid = self.grid
-        face = grid.face
-        N = grid.nodes_n
+        X = self.problem.X
+        U = self.problem.U
+        tree = grid.model.params
+        sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
+        N = grid.n_nodes  # Number of nodes
+        n = grid.n  # State dimension
+        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+
+        successors = np.empty((N, n), dtype=float)
+        G = np.empty(N, dtype=float)
+
+        # The stage cost of the period at t, its laws built once for every node
+        stage_cost = grid.stage_cost_law(t, tree)
+
+        # For all state nodes
+        for s in range(N):
+            x = grid.states[s]
+
+            # The policy's action at this node
+            u = np.asarray(policy(x), dtype=float).reshape(-1)
+
+            # x_{k+1} = Φ(x_k, π(x_k), t), the grid's step model under the policy
+            x_next = grid.successor(x, u, t, sys_params)
+            successors[s] = x_next
+
+            # An admissible action, and a successor in X and on the grid (the
+            # table's domain)
+            valid = (
+                U.contains(u, x, t, U_params)
+                and X.contains(x_next, t, X_params)
+                and grid.X.contains(x_next)
+            )
+
+            if valid:
+                # The stage cost of the period: c = ∫₀^dt e^{−ρτ} g dτ on the model
+                G[s] = float(stage_cost(x, u))
+            else:
+                # The step leaves the admissible set: the penalty
+                G[s] = infeasible_penalty(INF, x_next, t)
+
+        return successors, G
+
+    def terminal_cost(self, t, *, verbose: bool = False) -> np.ndarray:
+        """The terminal cost ``h`` at time ``t`` of every grid node, by node id (``verbose``: the build's progress)."""
+        grid = self.grid
+        model = grid.model
+        N = grid.n_nodes
 
         J = np.empty(N, dtype=float)
-        nodes = progress(
-            range(N), "Computing h(x,t) terminal cost", self.options.verbose
-        )
+        nodes = progress(range(N), "Computing h(x,t) terminal cost", verbose)
 
         # For all state nodes
         for s in nodes:
             x = grid.states[s]
 
             # Final cost of the state
-            J[s] = float(face.terminal(x, t))
+            J[s] = float(model.terminal(x, t))
 
         return J
 
-    def running_cost_table(self, t, admissible=None, x_next=None) -> np.ndarray:
+    def running_cost_table(
+        self, t, admissible=None, x_next=None, *, verbose: bool = False
+    ) -> np.ndarray:
         """
-        Stage cost of every (node, action) pair over one step, shape ``(nodes_n, actions_n)``: the step face's ``c`` (``g dt`` under Euler).
+        Stage cost of every (node, action) pair over one step, shape ``(n_nodes, n_actions)``: the step model's ``c`` (``g dt`` under Euler).
 
         Pairs that are not ``admissible`` (action outside the input set, or a
         successor outside the state set or the grid) cost ``out_of_bound_cost``:
         the scalar, or ``out_of_bound_cost(x_next, t)`` at the pair's successor.
         The mask and the successors are read from the grid's transition tables
-        when not given.
+        when not given; ``verbose`` reports the build's progress.
 
-        Warning: on a precomputed grid the table is built once, at the first
-        sweep's time, and reused for every sweep. A running cost ``g``, or a
+        Warning: on a precomputed grid a solve builds the table once, at the
+        final time, and reuses it for every sweep. A running cost ``g``, or a
         cost ``out_of_bound_cost(x_next, t)``, that depends on ``t`` is then
         frozen at that time. Use a grid with ``precompute=False`` for a
         time-varying cost.
         """
-        # Built once on a precomputed grid: this assumes g does not depend on t
-        if self._G is not None:
-            return self._G
-
         grid = self.grid
-        params = grid.face.params
-        N = grid.nodes_n
-        A = grid.actions_n
-        INF = self.options.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+        params = grid.model.params
+        N = grid.n_nodes
+        A = grid.n_actions
+        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
 
         # The grid's mask, and its successors when a callable cost needs them
         if admissible is None or (x_next is None and callable(INF)):
@@ -376,7 +653,7 @@ class DynamicProgrammingPlanner(Planner):
         nodes = progress(
             range(N),
             "Computing g(x,u,t) look-up table",
-            self.options.verbose,
+            verbose,
             unit="pairs",
             per_item=A,
         )
@@ -403,293 +680,287 @@ class DynamicProgrammingPlanner(Planner):
         else:
             G[~admissible] = INF
 
-        if grid.precomputed:
-            self._G = G
-
         return G
 
-    # Controller, cleanup and plots
+    # Rollout, cleanup and plots
 
-    def get_controller(self, **kwargs):
-        """The solution's greedy lookup law; ``interpolation=`` builds a variant of it."""
-        solution = self.require_solution()
-        if not kwargs:
-            return solution.policy
-
-        return LookupPolicy(self.result.grid, self.result.pi, **kwargs)
-
-    def value_at(self, x) -> float:
-        """Interpolate the cost-to-go at the latest solve, by the options' interpolation."""
-        self.require_solution()
-        return self.result.value_at(x, self.options.interpolation)
-
-    def nominal_trajectory(self, tf=None):
-        """The greedy law from the problem's start on the grid's control period."""
-        return nominal_trajectory(
-            self.problem, self.get_controller(), dt=self.grid.dt, tf=tf
-        )
-
-    def clean_infeasible_set(self, tol: float = 1.0) -> DynamicProgrammingResult:
+    def clean_infeasible_set(self, tol: float = 1.0, *, record=None):
         """
         Flag states whose cost-to-go has saturated at ``out_of_bound_cost``.
 
         Their value is pinned to the penalty and their policy to the action
-        nearest the system's nominal input, mirroring pyro's cleanup pass. A
+        nearest the system's nominal input, mirroring pyro's cleanup pass, at
+        every stage of a finite horizon. A
         callable ``out_of_bound_cost(x_next, t)`` has no single saturation
-        level: the tables are then left as solved.
+        level: the tables are then left as solved. ``record`` defaults to the
+        latest solution's; a solve passes its own before building its law and
+        its cost-to-go from it. Its ``J`` and ``pi`` are cleaned in place.
         """
-        # The tables, not the solution: a solve cleans them before storing its solution
-        require_tables(self.result)
+        record = require_solution(self).record if record is None else record
 
-        result = self.result
-        INF = self.options.out_of_bound_cost
+        INF = self.out_of_bound_cost
 
         # A cost that varies with the exit state saturates at no single level
         if callable(INF):
-            return result
+            return record
 
         # The action nearest the system's nominal input
-        u_nominal = self.problem.sys.get_u_from_input_ports()
+        u_nominal = self.problem.sys.u_nominal
         default_action = self.grid.nearest_action(u_nominal)
 
         # Nodes from which leaving the admissible set is unavoidable
-        infeasible = result.J > (INF - tol)
+        infeasible = record.J > (INF - tol)
 
-        result.J[infeasible] = INF
-        result.pi[infeasible] = default_action
+        record.J[infeasible] = INF
+        record.pi[infeasible] = default_action
 
-        return result
+        # The same at every stage of a finite horizon (π_i is read on J_i's cells)
+        if record.schedule is not None:
+            _, J_stages, pi_stages = record.schedule
+            infeasible = J_stages > (INF - tol)
+            J_stages[infeasible] = INF
+            pi_stages[infeasible[:-1]] = default_action
 
-    def plot_cost2go(self, **kwargs):
-        self.require_solution()
-        kwargs.setdefault(
-            "jmax", plotting.cost_scale_limit(self.options.out_of_bound_cost)
+        return record
+
+    def plot_cost_to_go(
+        self,
+        field=None,
+        *,
+        x_axis=0,
+        y_axis=1,
+        anchor=None,
+        bounds=None,
+        grid_shape=(51, 51),
+        t=0.0,
+        jmax=None,
+        is_3d=False,
+        trajectory=None,
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """
+        The latest solution's cost-to-go table on the grid (:meth:`PlanningSolution.plot_cost_to_go`, the same keywords): a ``PlotResult``.
+
+        ``field`` draws another table of this grid instead, a policy's ``J^π``
+        from :meth:`evaluate_policy` (no solve needed), read as the
+        solution's own.
+        """
+        drawn = dict(
+            x_axis=x_axis,
+            y_axis=y_axis,
+            anchor=anchor,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            t=t,
+            jmax=jmax,
+            is_3d=is_3d,
+            trajectory=trajectory,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
         )
-        return plotting.plot_cost2go(self.result, **kwargs)
+        if field is None:
+            return require_solution(self).plot_cost_to_go(**drawn)
 
-    def plot_policy(self, **kwargs):
-        self.require_solution()
-        return plotting.plot_policy(self.result, **kwargs)
-
-    def animate_cost2go(self, **kwargs):
-        self.require_solution()
-        kwargs.setdefault(
-            "jmax", plotting.cost_scale_limit(self.options.out_of_bound_cost)
+        # Another table of this grid, drawn as the solution's own
+        return plot_cost_to_go(
+            self.problem, field, grid=self.grid, family="value iteration", **drawn
         )
-        return plotting.animate_cost2go(self.result, **kwargs)
 
-    def animate_policy(self, **kwargs):
-        self.require_solution()
-        return plotting.animate_policy(self.result, **kwargs)
+    def animate_cost_to_go(
+        self,
+        *,
+        x_axis=0,
+        y_axis=1,
+        jmax=None,
+        anchor=None,
+        interval=60,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ):
+        """Animate the cost-to-go sweeps of the latest solve, a ``solve(record_history=True)`` (:func:`~minilink.planning.dynamic_programming.plotting.animate_cost_to_go`); the colours top at the failure cost by default."""
+        record = require_solution(self).record
+        if jmax is None:
+            jmax = plotting.cost_scale_limit(self.out_of_bound_cost)
+
+        return plotting.animate_cost_to_go(
+            self.grid,
+            record,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            jmax=jmax,
+            anchor=anchor,
+            interval=interval,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
+
+    def animate_control_law(
+        self,
+        *,
+        u_axis=0,
+        x_axis=0,
+        y_axis=1,
+        anchor=None,
+        interval=60,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ):
+        """Animate the control-law sweeps of the latest solve, a ``solve(record_history=True)`` (:func:`~minilink.planning.dynamic_programming.plotting.animate_control_law`)."""
+        record = require_solution(self).record
+
+        return plotting.animate_control_law(
+            self.grid,
+            record,
+            u_axis=u_axis,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            anchor=anchor,
+            interval=interval,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
-    def forget_stale_caches(self) -> None:
-        """Clear the running-cost table and the JAX engine's caches when an option they bake in has changed."""
-        snapshot = cached_options_of(self.options)
-
-        if snapshot != self._cached_options:
-            self._G = None
-            self._jax_cache = {}
-            self._cached_options = snapshot
-
-    def dp_result_to_planning_solution(
-        self, result: DynamicProgrammingResult, *, fixed_horizon, evaluate, n_trials
+    def sweeps_to_planning_solution(
+        self, sweeps: dict, *, mode, solve_time_s=None
     ) -> PlanningSolution:
         """
-        Turn the value-iteration tables into the planner's :class:`PlanningSolution`.
+        Turn value iteration's sweeps into the planner's :class:`PlanningSolution`.
 
-        Keeps the tables on ``planner.result``, cleans the infeasible cells,
-        builds the greedy lookup law, records how the sweeps ended, optionally
-        rolls the law out, and stores the solution.
+        Records how the sweeps ended with the tables they ended on and the
+        sweeps' wall time ``solve_time_s``, cleans the infeasible cells, builds
+        the greedy lookup law (per stage in the ``"finite"`` mode), and stores
+        the solution.
         """
-        tol = float(self.options.tol)
-        dt = self.grid.dt
+        tol = float(self.tol)
 
-        # Keep the raw tables on the planner (plots and cleanup read them there)
-        self.result = result
-
-        # Pin the saturated cells to the penalty, before the law is built from them
-        if self.options.clean_infeasible:
-            self.clean_infeasible_set()
-
-        # The greedy policy: the minimizing action of every node, interpolated between
-        # nodes
-        policy = LookupPolicy(result.grid, result.pi)
-
-        # How the sweeps ended: converged to tol (a fixed horizon always completes
-        # its sweeps)
+        # How the sweeps ended: converged to tol (a finite or receding horizon always
+        # completes its sweeps); a finite horizon's tables frozen at the final time
+        # when one table served every sweep
+        frozen = self.grid.precomputed or self.backend == BACKEND_JAX
         record = ValueIterationRecord(
-            iterations=result.iterations,
-            delta=float(result.delta),
+            **sweeps,
             tol=tol,
-            converged=fixed_horizon or result.delta <= tol,
-            fixed_horizon=fixed_horizon,
+            converged=mode != "infinite" or sweeps["delta"] <= tol,
+            mode=mode,
             discount_rate=self.discount_rate,
+            frozen_at=self.tf if mode == "finite" and frozen else None,
+            solve_time_s=solve_time_s,
         )
 
-        # Optionally, roll the law out from the problem's start and score it over
-        # its draws
-        trajectory = None
-        evaluation = None
-        if evaluate:
-            trajectory = nominal_trajectory(self.problem, policy, dt=dt)
-            evaluation = planner_evidence(self, policy, dt=dt, n_trials=n_trials)
+        # Pin the saturated cells to the penalty, before the law is built from them
+        if self.clean_infeasible:
+            self.clean_infeasible_set(record=record)
 
-        # The solution: the law, the record, the rollout, the cost-to-go interpolated
-        # as the planner's options say
-        cost_to_go = partial(result.value_at, method=self.options.interpolation)
+        # The greedy policy: the minimizing action of every node, interpolated between
+        # nodes, and held per stage on a finite horizon
+        if record.schedule is None:
+            policy = LookupPolicy(self.grid, record.pi)
+        else:
+            t_stages, _, pi_stages = record.schedule
+            policy = LookupPolicy(self.grid, pi_stages, t_stages)
+
+        # The solution: the law, the record, and the cost-to-go as a field
+        # on the grid, read as the planner's options say, the failure cost past the
+        # grid (the price the sweeps give to leaving it)
+        outside = None if callable(self.out_of_bound_cost) else self.out_of_bound_cost
+        if record.schedule is None:
+            cost_to_go = self.grid.field(
+                record.J, method=self.interpolation, outside=outside
+            )
+        else:
+            t_stages, J_stages, _ = record.schedule
+            cost_to_go = self.grid.field(
+                J_stages, t_stages, method=self.interpolation, outside=outside
+            )
         solution = PlanningSolution(
-            self.problem, policy, record, trajectory, evaluation, cost_to_go
+            problem=self.problem,
+            controller=policy,
+            record=record,
+            cost_to_go=cost_to_go,
+            dt=self.dt,
+            params=self.params,
         )
 
         return self.store_solution(solution)
 
 
-@dataclass
-class DynamicProgrammingOptions:
-    """
-    Workflow options for :class:`DynamicProgrammingPlanner`.
-
-    Parameters
-    ----------
-    backend : {"numpy", "loop", "jax"}
-        Backward-step engine. ``"numpy"`` (default) is the vectorized lookup
-        table, ``"loop"`` the per-node Python reference, ``"jax"`` the jitted
-        device version (linear/nearest interpolation only; traceable cost/sets;
-        its tables are built once, so ``f`` and ``g`` must not depend on time).
-    alpha : float
-        Discount (exponential forgetting) factor; use ``alpha < 1`` for
-        guaranteed contraction in infinite-horizon value iteration.
-        When omitted, the problem's ``discount_factor(dt)`` is used if the
-        problem declares a positive ``discount_rate``; otherwise ``1`` (undiscounted).
-    tol : float
-        Stopping tolerance on the largest cost-to-go change per sweep.
-    max_iterations : int
-        Maximum number of backward sweeps.
-    interpolation : {"linear", "nearest", "cubic", "quintic"}
-        Cost-to-go interpolation. ``"linear"`` (default) and ``"nearest"`` are
-        robust; spline methods (``"cubic"``, the ``"spline"`` alias, ``"quintic"``)
-        are smoother but can ring across the infeasibility penalty.
-    out_of_bound_cost : float or callable, optional
-        Finite penalty charged to inadmissible inputs or out-of-domain
-        successors: a scalar, or ``out_of_bound_cost(x_next, t)`` evaluated at
-        each inadmissible pair's successor (the ``"jax"`` backend needs it
-        traceable and time-invariant). Unset (``None``), the cost of a failure:
-        the problem's ``failure_cost`` when a number, else the face's cost bound
-        on this discount (:func:`grid_failure_cost`).
-    final_time : float
-        Terminal time ``tf``; sweeps step backward as ``t = tf - k dt``. Left
-        at ``0.0``, the planner reads ``problem.tf`` when the problem sets one.
-    record_history : bool
-        Keep ``(t, J, pi)`` per sweep for animation.
-    verbose : bool
-        Print build progress (50k-item counts with elapsed time and ETA) for
-        lookup-table precompute and backward Bellman sweeps. Grid mesh and
-        ``x_next`` progress use :attr:`StateSpaceGrid.verbose`; ``G``, ``J0``,
-        and sweeps use this flag. Progress lines update in place about every
-        2% until each step completes. Set both to ``False`` for silent runs.
-    clean_infeasible : bool
-        After each solve, pin saturated cost-to-go cells to ``out_of_bound_cost``
-        and their policy to the nominal action (:meth:`DynamicProgrammingPlanner.clean_infeasible_set`);
-        a callable ``out_of_bound_cost`` leaves the tables as solved.
-    """
-
-    backend: str = BACKEND_NUMPY
-    alpha: float = 1.0
-    tol: float = 0.1
-    max_iterations: int = 1000
-    interpolation: str = "linear"
-    out_of_bound_cost: float | Callable | None = None
-    final_time: float = 0.0
-    record_history: bool = False
-    verbose: bool = False
-    clean_infeasible: bool = True
-
-
-@dataclass
-class DynamicProgrammingResult:
-    """
-    Cost-to-go field and greedy policy from value iteration.
-
-    Parameters
-    ----------
-    grid : StateSpaceGrid
-        Grid the result is defined on.
-    J : np.ndarray
-        Cost-to-go by node id, shape ``(nodes_n,)``.
-    pi : np.ndarray
-        Greedy policy as action ids by node id, shape ``(nodes_n,)``.
-    iterations : int
-        Number of backward sweeps performed.
-    delta : float
-        Largest cost-to-go change in the final sweep.
-    history : list, optional
-        ``(t, J, pi)`` tuples per sweep when recorded.
-    """
-
-    grid: StateSpaceGrid
-    J: np.ndarray
-    pi: np.ndarray
-    iterations: int
-    delta: float
-    history: list | None = None
-
-    def value_at(self, x, method="linear") -> float:
-        """Interpolate the cost-to-go at an arbitrary state ``x`` (``method``: the grid's interpolation)."""
-        J = self.grid.interpolate(self.J, np.atleast_2d(x), method)
-
-        return float(J[0])
-
-    def save(self, path: str) -> None:
-        """Save ``J`` and ``pi`` to ``path`` (single ``.npz``)."""
-        np.savez(path, J=self.J, pi=self.pi)
-
-    @classmethod
-    def load(cls, path: str, grid: StateSpaceGrid) -> DynamicProgrammingResult:
-        """Load a result saved by :meth:`save`, bound to ``grid``."""
-        data = np.load(path)
-
-        return cls(
-            grid=grid, J=data["J"], pi=data["pi"], iterations=0, delta=float("nan")
-        )
-
-
 @dataclass(frozen=True)
 class ValueIterationRecord:
-    """Sweeps run, the last cost-to-go change, whether the sweeps converged to ``tol``, and the planner's own discount rate when ``alpha`` overrode the problem's (``None``: the problem's)."""
+    """
+    How the sweeps ended, with the tables they ended on.
 
-    iterations: int
+    ``J`` is the cost-to-go and ``pi`` the greedy law as action ids, by grid
+    node, shape ``(n_nodes,)`` (a finite horizon's: stage 0); ``history``
+    holds ``(t, J, pi)`` per sweep when recorded; ``schedule`` a finite
+    horizon's stages forward in time, ``(t, J, pi)``: the stage times
+    ``t_0 … t_N`` ``(N + 1,)``, the cost-to-go ``J_0 … J_N`` ``(N + 1,
+    n_nodes)`` with ``J_N = h``, and the laws ``π_0 … π_{N−1}`` ``(N,
+    n_nodes)``. ``mode`` is ``"infinite"`` (no horizon, swept until the change
+    per sweep fell under ``tol``, at most ``max_iterations`` times),
+    ``"finite"`` (the problem's ``N`` sweeps, every stage kept) or
+    ``"receding"`` (:meth:`~DynamicProgrammingPlanner.solve_steps`' ``n``
+    sweeps, the last table used at every time). ``delta`` is the last sweep's
+    largest change of the cost-to-go: with ``γ < 1`` the converged ``J`` is
+    within ``γ·delta/(1 − γ)`` of the fixed point, with ``γ = 1`` no bound
+    follows. ``discount_rate`` is the planner's own rate when ``gamma``
+    overrode the problem's (``None``: the problem's); ``frozen_at`` the time a
+    finite horizon's running-cost and transition tables were built at, when
+    one table served every sweep (a precomputed grid, the JAX engine);
+    ``solve_time_s`` the sweeps' wall time (``None``: not timed).
+    """
+
+    J: np.ndarray = field(repr=False, compare=False)
+    pi: np.ndarray = field(repr=False, compare=False)
+    n_iterations: int
     delta: float
     tol: float
     converged: bool
-    fixed_horizon: bool
+    mode: str
+    history: list | None = field(default=None, repr=False, compare=False)
+    schedule: tuple | None = field(default=None, repr=False, compare=False)
     discount_rate: float | None = None
+    frozen_at: float | None = None
+    solve_time_s: float | None = None
 
     @property
     def success(self) -> bool:
-        """The sweeps converged (a fixed-horizon solve always completes its sweeps)."""
+        """The sweeps converged (a finite or receding horizon always completes its sweeps)."""
         return bool(self.converged)
 
     def __str__(self) -> str:
         rate = (
             ""
             if self.discount_rate is None
-            else f"; planned at rho={self.discount_rate:.4g}/s (alpha), scored at the problem's"
+            else f"; planned at rho={self.discount_rate:.4g}/s (gamma), scored at the problem's"
         )
-        if self.fixed_horizon:
-            return f"{self.iterations} backward sweeps (fixed horizon){rate}"
+        notes = rate + solve_time_text(self.solve_time_s)
+        if self.mode == "finite":
+            return f"{self.n_iterations} backward sweeps (finite horizon, a law per stage){notes}"
+
+        if self.mode == "receding":
+            return f"{self.n_iterations} backward sweeps (receding horizon){notes}"
 
         if self.converged:
-            return (
-                f"converged in {self.iterations} sweeps (delta={self.delta:.3g}){rate}"
-            )
+            return f"converged in {self.n_iterations} sweeps (delta={self.delta:.3g}){notes}"
 
         return (
-            f"max_iterations={self.iterations} reached before tol={self.tol:g} "
-            f"(delta={self.delta:.3g}){rate}"
+            f"max_iterations={self.n_iterations} reached before tol={self.tol:g} "
+            f"(delta={self.delta:.3g}){notes}"
         )
 
 
@@ -703,66 +974,46 @@ def grid_of(problem, grid, x_grid, u_grid, dt, solver="euler") -> StateSpaceGrid
     if grid is None:
         # A step problem ticks on its own: its grid needs no dt, and takes none
         require_no_period_on_ticks(problem, dt)
-        native = isinstance(problem, StepPlanningProblem) and dt is None
-        if x_grid is None or u_grid is None or (dt is None and not native):
+        if x_grid is None or u_grid is None or (dt is None and is_continuous(problem)):
             raise ValueError(
                 "pass grid=StateSpaceGrid(...) or all of x_grid, u_grid, and dt"
             )
 
         return StateSpaceGrid(
-            problem, x_grid_shape=x_grid, u_grid_shape=u_grid, dt=dt, solver=solver
+            problem, x_grid=x_grid, u_grid=u_grid, dt=dt, solver=solver
         )
 
     if x_grid is not None or u_grid is not None or dt is not None:
         raise ValueError("pass either grid= or x_grid/u_grid/dt, not both")
+    require_grid_on_sets(problem, grid)
 
     return grid
 
 
-def options_of(problem, grid, options, **flat) -> DynamicProgrammingOptions:
-    """The options bag with the passed flat keywords laid over it, then the problem's own defaults."""
-    base = DynamicProgrammingOptions() if options is None else options
-    given = {key: value for key, value in flat.items() if value is not _UNSET}
-    opt = replace(base, **given) if given else base
-
-    face = grid.face
-
-    # The face's discount per step (e^{−ρ dt}, or a step problem's γ), unless alpha is set
-    if "alpha" not in given and face.gamma < 1.0:
-        opt = replace(opt, alpha=face.gamma)
-
-    # The cost of leaving the grid, unless set: the problem's, else the face's cost bound
-    if opt.out_of_bound_cost is None:
-        opt = replace(opt, out_of_bound_cost=grid_failure_cost(grid, opt.alpha))
-
-    # The horizon's end (t_start + tf, or a step problem's last tick) is the
-    # terminal time unless final_time is set
-    if "final_time" not in given and opt.final_time == 0.0:
-        end = face.horizon_end()
-        if end is not None:
-            opt = replace(opt, final_time=float(end))
-
-    if opt.backend not in (BACKEND_LOOP, BACKEND_NUMPY, BACKEND_JAX):
-        raise ValueError(f"Unknown backend {opt.backend!r}")
-
-    return opt
+def require_grid_on_sets(problem, grid):
+    """Refuse a grid built on other sets than the problem's: ``X`` and ``U`` have one owner, the problem the grid was built from."""
+    if grid.problem.X is not problem.X or grid.problem.U is not problem.U:
+        raise ValueError(
+            "the grid was built on another problem's X or U: its successor tables "
+            "would test those sets; build StateSpaceGrid(problem, ...) on this problem"
+        )
 
 
-def tool_rate_of(problem, alpha, dt):
+def tool_rate_of(problem, gamma, dt):
     """
-    The planner's own discount rate ``ρ = −ln α / dt`` when ``alpha`` overrides a continuous problem's, else ``None``.
+    The planner's own discount rate ``ρ = −ln γ / dt`` when ``gamma`` overrides a continuous problem's, else ``None``.
 
-    ``α = 1`` is ``ρ = 0``; ``α = 0`` (one step counts) keeps the problem's
+    ``γ = 1`` is ``ρ = 0``; ``γ = 0`` (one step counts) keeps the problem's
     rate, which an Euler step never reads inside its period.
     """
-    if alpha is _UNSET or not isinstance(problem, PlanningProblem):
+    if gamma is None or not is_continuous(problem):
         return None
-    alpha = float(alpha)
-    if alpha <= 0.0:
+    gamma = float(gamma)
+    if gamma <= 0.0:
         return None
 
-    # α = e^{−ρ dt}
-    rho = -np.log(alpha) / dt if alpha < 1.0 else 0.0
+    # γ = e^{−ρ dt}
+    rho = -np.log(gamma) / dt if gamma < 1.0 else 0.0
     if rho == problem.discount_rate:
         return None
 
@@ -770,64 +1021,100 @@ def tool_rate_of(problem, alpha, dt):
 
 
 def grid_on_rate(grid, rate):
-    """The grid itself, or the same grid on a copy of its problem at the rate ``rate`` (``None``: unchanged)."""
+    """The grid itself, or the same grid (its table options too) on a copy of its problem at the rate ``rate`` (``None``: unchanged)."""
     if rate is None:
         return grid
     problem = grid.problem.replace(discount_rate=rate)
 
-    return StateSpaceGrid(
-        problem,
-        x_grid_shape=grid.x_grid_shape,
-        u_grid_shape=grid.u_grid_shape,
-        dt=grid.dt,
-        solver=grid.solver,
-    )
+    return grid.rebuilt_on(problem)
 
 
-def grid_failure_cost(grid, alpha):
+def require_dp_engine(method, backend):
+    """Refuse an unknown backward step or array module, and the loop on JAX; return ``(method, backend)``."""
+    if method not in (METHOD_LOOP, METHOD_TABLE):
+        raise ValueError(f"Unknown method {method!r}: use 'table' or 'loop'")
+    if backend not in (BACKEND_NUMPY, BACKEND_JAX):
+        raise ValueError(f"Unknown backend {backend!r}: use 'numpy' or 'jax'")
+    if method == METHOD_LOOP and backend == BACKEND_JAX:
+        raise ValueError(
+            "the loop is the per-node NumPy reference: use method='table' on JAX"
+        )
+
+    return method, backend
+
+
+def grid_numbers_of(grid, gamma, out_of_bound_cost):
+    """``(gamma, out_of_bound_cost, tf)``: the given numbers, else the model's discount and failure cost; the model's horizon end."""
+    model = grid.model
+
+    # The model's discount per step (e^{−ρ dt}, or a step problem's γ), unless gamma is given
+    if gamma is None:
+        gamma = model.gamma if model.gamma < 1.0 else 1.0
+    gamma = float(gamma)
+
+    # The cost of leaving the grid, unless given: the problem's, else the model's cost bound
+    if out_of_bound_cost is None:
+        out_of_bound_cost = grid_failure_cost(grid, gamma)
+
+    # The horizon's end (t0 + horizon, or a step problem's last tick), 0 without one
+    end = model.horizon_end()
+    tf = 0.0 if end is None else float(end)
+
+    return gamma, out_of_bound_cost, tf
+
+
+def grid_failure_cost(grid, gamma):
     """
-    The cost of an inadmissible pair at the discount ``alpha`` per step: the face's failure cost over the sweeps' horizon.
+    The cost of an inadmissible pair at the discount ``gamma`` per step: the model's failure cost over the sweeps' horizon.
 
-    With ``α < 1`` the sweeps of a continuous (or discretized) problem run to
-    convergence, so the face's sum is its geometric limit
-    ``g_max dt / (1 − α)``; with ``α = 1``, and on a native step problem, it is
-    over the problem's own horizon.
+    A finite horizon's ``N`` sweeps sum over ``N`` steps; an infinite one's
+    sweeps run to convergence, so the model's sum is its geometric limit
+    ``g_max dt / (1 − γ)``.
     """
-    face = grid.face
-    native = (
-        isinstance(face.problem, StepPlanningProblem) and face.problem.origin is None
-    )
-    N = None if alpha < 1.0 and not native else face.N
+    model = grid.model
 
-    return face.failure_cost_over(N, alpha)
+    return model.failure_cost_over(model.n_steps, gamma)
 
 
-def cached_options_of(options) -> tuple:
-    """The options the cached tables and compiled loops bake in: ``alpha``, ``tol``, ``interpolation``, ``final_time``, ``out_of_bound_cost``."""
-    return (
-        options.alpha,
-        options.tol,
-        options.interpolation,
-        options.final_time,
-        options.out_of_bound_cost,
-    )
+#: The largest finite-horizon stacks a solve keeps, in bytes (``J``, ``π`` and the law's table).
+STAGE_MEMORY_LIMIT = 2**30
+
+
+def require_stage_memory(N, grid):
+    """Refuse a finite horizon whose stacks pass :data:`STAGE_MEMORY_LIMIT`: ``N + 1`` cost-to-go tables, ``N`` policies and ``N`` command tables."""
+    nodes = grid.n_nodes
+    m = grid.m
+
+    # 8 bytes a number: J_0 … J_N, π_0 … π_{N−1}, and the m inputs of every node per stage
+    size = 8 * ((N + 1) * nodes + N * nodes + N * nodes * m)
+    if size > STAGE_MEMORY_LIMIT:
+        raise ValueError(
+            f"a finite horizon of N={N} stages on {nodes:,} nodes keeps "
+            f"{size / 2**30:.1f} GiB of tables (limit {STAGE_MEMORY_LIMIT / 2**30:.0f} "
+            "GiB): coarsen the grid, lengthen dt, or solve problem.replace(horizon=None) "
+            "for the converged law"
+        )
+
+
+def stage_schedule(tf, dt, J_stages, pi_stages):
+    """
+    A finite horizon's stages forward in time, ``(t, J, pi)``, from the sweeps' tables (the final stage first).
+
+    Sweep ``k`` ends at ``t = tf − k dt``: stage ``i = N − k``, so the
+    sweeps' order reversed is the stages'.
+    """
+    N = len(pi_stages)
+
+    # t_i = tf − (N − i) dt, the times the sweeps ran at
+    t = np.array([tf - k * dt for k in range(N, -1, -1)], dtype=float)
+
+    # J_0 … J_N (J_N = h) and π_0 … π_{N−1}
+    J = np.array(J_stages[::-1], dtype=float)
+    pi = np.array(pi_stages[::-1], dtype=int)
+
+    return t, J, pi
 
 
 def infeasible_penalty(failure_cost, x_next, t):
     """The penalty of one inadmissible pair: the scalar ``failure_cost``, or ``failure_cost(x_next, t)``."""
     return float(failure_cost(x_next, t)) if callable(failure_cost) else failure_cost
-
-
-def require_tables(result):
-    """Refuse a cleanup before any solve has produced the tables."""
-    if result is None:
-        raise ValueError("No solution has been computed yet")
-
-
-def require_no_period_on_ticks(problem, dt):
-    """Refuse a ``dt`` for a step problem's grid: it ticks on its own clock."""
-    if isinstance(problem, StepPlanningProblem) and dt is not None:
-        raise ValueError(
-            "a step problem ticks on its own clock: omit dt (its period, if it has "
-            "one, is the problem's dt)"
-        )

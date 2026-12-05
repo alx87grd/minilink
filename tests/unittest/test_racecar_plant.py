@@ -4,7 +4,15 @@ import numpy as np
 import pytest
 
 from minilink import KinematicBicycle
-from minilink.catalog import UdeSRacecar, UdeSRacecarDyn
+from minilink.catalog import (
+    DrivetrainBicycle,
+    DynamicBicycle,
+    UdeSRacecar,
+    UdeSRacecarDyn,
+)
+from minilink.core.backends import configure_jax
+from minilink.core.system import automatic_step_of
+from minilink.dynamics.catalog.vehicles.dynamic_bicycle import BicycleDynRate
 from minilink.dynamics.catalog.vehicles.racecar import stiff_tires
 
 
@@ -25,44 +33,61 @@ def test_kinematic_scale_matches_the_public_params():
 
     assert car.n == 3
     assert car.params["a"] == pytest.approx(car.params["b"])
-    assert car.params["length"] == pytest.approx(car.params["a"] + car.params["b"])
+    assert "length" not in car.params  # The wheelbase is a + b, one owner
     assert list(car.inputs["u"].labels) == ["speed", "steering"]
 
 
 def test_ports_and_state_layout():
     """Nine states, two bounded commands, and the sensor ports the demos read."""
     car = UdeSRacecarDyn()
+    named = UdeSRacecarDyn(named_ports=True)
 
     assert car.n == 9
-    assert list(car.inputs) == ["P_cmd", "delta_cmd"]
-    assert car.inputs["P_cmd"].upper_bound == pytest.approx(car.params["P_max"])
-    assert car.inputs["delta_cmd"].lower_bound == pytest.approx(
-        -car.params["delta_max"]
+    assert list(car.inputs) == ["u"]  # One stacked port, the bicycle rungs' convention
+    assert car.inputs["u"].upper == pytest.approx(
+        [car.params["P_max"], car.params["delta_max"]]
     )
-    assert set(car.outputs) == {"y", "speed", "slip", "grip", "imu", "power"}
+    assert list(named.inputs) == ["P_cmd", "delta_cmd"]
+    assert named.inputs["P_cmd"].upper == pytest.approx(car.params["P_max"])
+    assert named.inputs["delta_cmd"].lower == pytest.approx(-car.params["delta_max"])
+    assert set(car.outputs) == {
+        "y",
+        "x",
+        "speed",
+        "slip",
+        "grip",
+        "imu",
+        "power",
+        "ltr",
+    }
     assert car.h(car.x0, np.zeros(car.m)).shape == (9,)
 
 
 @pytest.mark.jax
-def test_solver_hint_is_under_the_fastest_mode():
-    """The hint is shorter than the fastest time constant of the linearized plant.
+@pytest.mark.parametrize(
+    "make", [UdeSRacecarDyn, DrivetrainBicycle], ids=lambda m: m.__name__
+)
+def test_the_automatic_step_keeps_euler_stable_at_rest(make):
+    """The hint's step, ``Δt = 0.1 τ``, keeps ``|λ| Δt < 2`` on the plant's stiffest mode.
 
-    Measured on the Jacobian itself rather than on a restatement of the formula that
-    produced the hint, so that a mode the estimate forgets shows up here.
+    Measured on the Jacobian at rest, where the slip denominators sit on their floor
+    and the tire modes are stiffest, rather than on the formula that produced the
+    hint, so that a mode the estimate forgets shows up here.
     """
     jax = pytest.importorskip("jax")
+    configure_jax(enable_x64=True)
     jnp = jax.numpy
-    car = UdeSRacecarDyn(named_ports=False)
-    hint = car.solver_info["smallest_time_constant"]
+    car = make(named_ports=False)
+    dt = automatic_step_of(car.solver_info)
 
-    # at rest: the slip denominators sit on their floor, so the tire modes are stiffest
     A = np.asarray(jax.jacfwd(car.f)(jnp.zeros(car.n), jnp.zeros(2)))
-    fastest = 1.0 / np.abs(np.linalg.eigvals(A).real).max()
+    fastest_rate = np.abs(np.linalg.eigvals(A)).max()
 
-    assert 0.0 < hint <= fastest
-    assert hint < car.params["engine_tau"]
+    assert fastest_rate * dt < 2.0
+    assert 10.0 * dt <= min(car.params["engine_tau"], car.params["steering_tau"])
 
 
+@pytest.mark.slow
 def test_rigid_tires_reproduce_the_kinematic_bicycle():
     """With no slip left, the rear axle follows the textbook bicycle path."""
     car = UdeSRacecarDyn()
@@ -75,13 +100,13 @@ def test_rigid_tires_reproduce_the_kinematic_bicycle():
     car.x0[5] = speed * np.tan(delta) / L
 
     u = np.vstack([np.full(n, 8.0), np.full(n, delta)])
-    traj = car.compute_forced(u=u, tf=tf, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=tf, n_samples=n, verbose=False)
 
     kinematic = KinematicBicycle()
-    kinematic.params = {"a": car.params["a"], "b": car.params["b"], "length": 0.34}
+    kinematic.params = {"a": car.params["a"], "b": car.params["b"]}
     kinematic.x0 = np.zeros(3)
-    kin_traj = kinematic.compute_forced(
-        u=np.vstack([traj.x[3], np.full(n, delta)]), tf=tf, n_steps=n, verbose=False
+    kin_traj = kinematic.compute_trajectory(
+        u=np.vstack([traj.x[3], np.full(n, delta)]), tf=tf, n_samples=n, verbose=False
     )
 
     # the plant carries its pose at the centre of gravity; the bicycle at the rear axle
@@ -98,12 +123,12 @@ def test_steady_cornering_matches_the_understeer_formula():
     car = UdeSRacecarDyn()
     p = car.params
     L = p["a"] + p["b"]
-    K_us = 1.0 / p["c_alpha_f"] - 1.0 / p["c_alpha_r"]
+    K_us = 1.0 / p["tire"]["f"]["c_alpha"] - 1.0 / p["tire"]["r"]["c_alpha"]
     speed, delta, n = 3.0, 0.06, 1201
     car.x0 = cruise_state(car, speed, delta, power=7.0)
 
     u = np.vstack([np.full(n, 7.0), np.full(n, delta)])
-    traj = car.compute_forced(u=u, tf=6.0, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=6.0, n_samples=n, verbose=False)
 
     vx, yaw_rate = traj.x[3, -1], traj.x[5, -1]
     radius = vx / yaw_rate
@@ -122,13 +147,15 @@ def test_understeer_gradient_is_the_stiffness_difference():
     for delta in (0.03, 0.06):
         car.x0 = cruise_state(car, speed, delta, power=7.0)
         u = np.vstack([np.full(n, 7.0), np.full(n, delta)])
-        traj = car.compute_forced(u=u, tf=6.0, n_steps=n, verbose=False)
+        traj = car.compute_trajectory(u=u, tf=6.0, n_samples=n, verbose=False)
         vx, yaw_rate = traj.x[3, -1], traj.x[5, -1]
         extra.append(delta - L * yaw_rate / vx)
         lateral.append(vx * yaw_rate / p["gravity"])
 
     K_us = (extra[1] - extra[0]) / (lateral[1] - lateral[0])
-    assert K_us == pytest.approx(1.0 / p["c_alpha_f"] - 1.0 / p["c_alpha_r"], rel=0.25)
+    assert K_us == pytest.approx(
+        1.0 / p["tire"]["f"]["c_alpha"] - 1.0 / p["tire"]["r"]["c_alpha"], rel=0.25
+    )
 
 
 def test_top_speed_is_set_by_the_power_and_the_drag():
@@ -139,7 +166,7 @@ def test_top_speed_is_set_by_the_power_and_the_drag():
     car.x0 = np.zeros(car.n)
 
     u = np.vstack([np.full(n, p["P_max"]), np.zeros(n)])
-    traj = car.compute_forced(u=u, tf=25.0, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=25.0, n_samples=n, verbose=False)
 
     top_speed = traj.x[3, -1]
     assert 9.0 < top_speed < 12.0
@@ -157,11 +184,11 @@ def test_launch_is_traction_limited_and_spins_the_rear_wheel():
     car.x0 = np.zeros(car.n)
 
     u = np.vstack([np.full(n, p["P_max"]), np.zeros(n)])
-    traj = car.compute_forced(u=u, tf=1.0, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=1.0, n_samples=n, verbose=False)
 
     slips = np.array([car.slips(traj.x[:, k], np.zeros(2)) for k in range(n)])
     imu = np.array([car.imu(traj.x[:, k], np.zeros(2)) for k in range(n)])
-    grip_limit = p["mu"] * p["gravity"] * p["a"] / (p["a"] + p["b"])
+    grip_limit = p["tire"]["r"]["mu"] * p["gravity"] * p["a"] / (p["a"] + p["b"])
     assert slips[:, 0].max() > 0.1
     assert imu[:, 0].max() < grip_limit * 1.02
     assert traj.x[6, 10] * p["r_r"] > traj.x[3, 10]
@@ -187,7 +214,7 @@ def test_steering_is_rate_limited_and_stops_at_the_end_stop():
     car.x0 = np.zeros(car.n)
 
     u = np.vstack([np.zeros(n), np.full(n, 2.0)])
-    traj = car.compute_forced(u=u, tf=1.5, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=1.5, n_samples=n, verbose=False)
 
     rate = np.diff(traj.x[7]) / (traj.t[1] - traj.t[0])
     assert rate.max() <= p["steer_rate_max"] * 1.001
@@ -196,6 +223,132 @@ def test_steering_is_rate_limited_and_stops_at_the_end_stop():
     beyond = np.zeros(car.n)
     beyond[7] = 1.5 * p["delta_max"]
     assert car.f(beyond, np.array([0.0, 2.0]))[7] <= 0.0
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        KinematicBicycle,
+        DynamicBicycle,
+        BicycleDynRate,
+        DrivetrainBicycle,
+        UdeSRacecar,
+        UdeSRacecarDyn,
+    ],
+    ids=lambda make: make.__name__,
+)
+def test_every_bicycle_gives_its_state_on_x_and_closes_a_state_feedback(make):
+    """``y`` and ``x`` are the state, labeled by it; ``StateFeedback @ car`` wires on every rung."""
+    from minilink.control.state import StateFeedback
+
+    car = make()
+    x = np.arange(car.n, dtype=float)
+
+    assert car.outputs["x"].labels == car.state.labels == car.outputs["y"].labels
+    assert car.outputs["x"].units == car.state.units
+    assert car.outputs["x"].compute(
+        x, np.zeros(car.m), 0.0, car.params
+    ) == pytest.approx(x)
+
+    closed_loop = StateFeedback(np.zeros((car.m, car.n))) @ car
+    assert closed_loop.n == car.n
+
+
+DYNAMIC_RUNGS = [DynamicBicycle, BicycleDynRate, DrivetrainBicycle]
+
+
+def rung_point(car, rng):
+    """A state and an input of the rung at cruise, its rear wheel near rolling."""
+    x = rng.normal(0.0, 1.0, car.n)
+    x[3] += 8.0
+    u = rng.normal(0.0, 1.0, car.m) * np.where(np.arange(car.m) == 0, 10.0, 0.1)
+    rolling = x[3] / car.params["r_r"] * (1.0 + 0.05 * rng.normal())
+    if car.n >= 8:
+        x[6] = rolling
+    else:
+        u[0] = rolling
+
+    return x, u
+
+
+@pytest.mark.parametrize("make", DYNAMIC_RUNGS, ids=lambda make: make.__name__)
+def test_every_dynamic_rung_publishes_its_physics(make):
+    """``speed``, ``slip``, ``grip``, ``imu`` and ``ltr`` on each rung, its ``imu`` its own ``v̇ + ω × v``."""
+    car = make()
+    rng = np.random.default_rng(1)
+
+    assert {"speed", "slip", "grip", "imu", "ltr"} <= set(car.outputs)
+    assert car.outputs["grip"].labels == ["phi_f", "phi_r"]
+    assert car.outputs["ltr"].labels == ["LTR_x", "LTR_y"]
+
+    for _ in range(10):
+        x, u = rung_point(car, rng)
+        dx = car.f(x, u)
+        vx, vy, r = x[3:6]
+
+        # The specific force at the centre of gravity is the body's: a = v̇ + ω × v
+        specific_force = np.array([dx[3] - r * vy, dx[4] + r * vx])
+        assert car.imu(x, u)[:2] == pytest.approx(specific_force, abs=1e-9)
+        assert car.speed(x, u) == pytest.approx([vx])
+        assert np.all(car.grip(x, u) >= 0.0)
+
+
+def test_the_ports_read_the_input_only_where_the_wheel_rate_and_steer_are_inputs():
+    """On the dynamic bicycle they are inputs: its ports move with ``u``; above it, they are states."""
+    rng = np.random.default_rng(2)
+    for make in DYNAMIC_RUNGS:
+        car = make()
+        x, u = rung_point(car, rng)
+        moved = u + np.array([5.0, 0.1])
+        reads_u = make is DynamicBicycle
+
+        for port in ("slip", "grip", "imu", "ltr"):
+            compute = car.outputs[port].compute
+            changed = not np.allclose(
+                compute(x, u, 0.0, None), compute(x, moved, 0.0, None)
+            )
+            assert changed == reads_u, (make.__name__, port)
+            assert (car.outputs[port].dependencies == "all") == reads_u
+
+
+def test_the_load_transfer_ratios_of_the_rigid_car():
+    """``LTR_x`` the static share at rest, ``LTR_y`` the lateral transfer, one side lifting at ``a_y = g T / (2 h)``."""
+    car = DrivetrainBicycle()
+    car.params["a"] = 1.2
+    car.params["b"] = 0.8
+
+    a = car.params["a"]
+    b = car.params["b"]
+    h = car.params["h_cg"]
+    T = car.params["track"]
+    g = car.params["gravity"]
+    L = a + b
+
+    # At rest: the static share of a centre of gravity behind the middle, no side lifting
+    at_rest = car.ltr(np.zeros(car.n), np.zeros(2))
+    assert at_rest == pytest.approx([(a - b) / L, 0.0], abs=1e-12)
+
+    # Cornering left: the ratios from the car's own specific force
+    x = cruise_state(car, 12.0, delta=0.08, power=20000.0)
+    x[5] = 0.6
+    u = np.array([20000.0, 0.08])
+    a_x, a_y, _ = car.imu(x, u)
+    ltr_x, ltr_y = car.outputs["ltr"].compute(x, u, 0.0, car.params)
+
+    assert a_y > 0.0 and ltr_y > 0.0
+    assert ltr_x == pytest.approx((a - b) / L + 2.0 * h * a_x / (g * L), rel=1e-12)
+    assert ltr_y == pytest.approx(2.0 * h * a_y / (T * g), rel=1e-12)
+    assert ltr_y * (g * T / (2.0 * h)) / a_y == pytest.approx(1.0, rel=1e-12)
+
+
+def test_the_body_frame_sits_at_the_centre_of_gravity():
+    """``tf`` lifts the body to ``h_cg``; the wheels stay on the ground."""
+    car = DrivetrainBicycle()
+    frames = car.tf(np.zeros(car.n), np.zeros(2))
+
+    assert np.asarray(frames["body"])[2, 3] == pytest.approx(car.params["h_cg"])
+    assert np.asarray(frames["wheel_fl"])[2, 3] == pytest.approx(car.params["r_f"])
+    assert car.track == car.params["track"]
 
 
 def test_mirror_symmetry():
@@ -219,7 +372,7 @@ def test_coasting_never_gains_energy():
     car.x0 = cruise_state(car, 6.0, delta=0.05)
 
     u = np.zeros((2, n))
-    traj = car.compute_forced(u=u, tf=8.0, n_steps=n, verbose=False)
+    traj = car.compute_trajectory(u=u, tf=8.0, n_samples=n, verbose=False)
 
     energy = (
         0.5 * p["mass"] * (traj.x[3] ** 2 + traj.x[4] ** 2)
@@ -246,6 +399,7 @@ def test_numpy_and_jax_agree_on_the_equations_and_the_ports():
             car.grip(x, u),
             car.imu(x, u),
             car.power(x, u),
+            car.ltr(x, u),
         ]
     )
     x_jax, u_jax = jnp.asarray(x), jnp.asarray(u)
@@ -257,10 +411,31 @@ def test_numpy_and_jax_agree_on_the_equations_and_the_ports():
             np.asarray(car.grip(x_jax, u_jax)),
             np.asarray(car.imu(x_jax, u_jax)),
             np.asarray(car.power(x_jax, u_jax)),
+            np.asarray(car.ltr(x_jax, u_jax)),
         ]
     )
 
     assert on_jax == pytest.approx(on_numpy, rel=1e-6, abs=1e-9)
+
+
+@pytest.mark.jax
+@pytest.mark.parametrize("make", DYNAMIC_RUNGS, ids=lambda make: make.__name__)
+def test_the_rungs_ports_agree_on_jax_and_have_a_gradient_at_rest(make):
+    """One equation path, two backends; the grip's gradient finite on a car at rest."""
+    jax = pytest.importorskip("jax")
+    configure_jax(enable_x64=True)
+    jnp = jax.numpy
+    car = make()
+    x, u = rung_point(car, np.random.default_rng(3))
+
+    for port in ("speed", "slip", "grip", "imu", "ltr"):
+        compute = car.outputs[port].compute
+        on_numpy = np.asarray(compute(x, u, 0.0, None))
+        on_jax = np.asarray(compute(jnp.asarray(x), jnp.asarray(u), 0.0, None))
+        assert on_jax == pytest.approx(on_numpy, rel=1e-9, abs=1e-12), port
+
+    grip_of = jax.jacfwd(lambda z: car.grip(z, jnp.zeros(car.m)))
+    assert np.all(np.isfinite(np.asarray(grip_of(jnp.zeros(car.n)))))
 
 
 @pytest.mark.jax

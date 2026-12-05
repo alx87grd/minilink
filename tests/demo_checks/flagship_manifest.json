@@ -1,123 +1,92 @@
 [
   {
-    "id": "signal_blocks",
-    "path": "examples/demos/blocks/signal_blocks.py",
-    "requires": []
-  },
-  {
-    "id": "computed_torque_pendulum",
-    "path": "examples/demos/control/computed_torque_pendulum.py",
-    "requires": []
-  },
-  {
-    "id": "diagram_closed_loop",
-    "path": "examples/demos/core/diagram_closed_loop.py",
-    "requires": []
-  },
-  {
-    "id": "plot_readme",
-    "path": "examples/demos/core/readme_examples.py",
+    "id": "cartpole_lqg",
+    "path": "examples/cartpole_lqg.py",
     "requires": [
       "jax"
     ]
   },
   {
+    "id": "cartpole_swingup_trajopt",
+    "path": "examples/cartpole_swingup_trajopt.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "drone_learns_to_fly_with_PPO",
+    "path": "examples/drone_learns_to_fly_with_PPO.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_classical_control",
+    "path": "examples/pendulum_classical_control.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_compare_planner",
+    "path": "examples/pendulum_compare_planner.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_mpc_autotuning",
+    "path": "examples/pendulum_mpc_autotuning.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_pid_autotuning",
+    "path": "examples/pendulum_pid_autotuning.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "pendulum_value_iteration",
+    "path": "examples/pendulum_value_iteration.py",
+    "requires": []
+  },
+  {
+    "id": "racecar_dynamic_mpc",
+    "path": "examples/racecar_dynamic_mpc.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "racecar_kinematic_mppi",
+    "path": "examples/racecar_kinematic_mppi.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "robot_arm_impedance",
+    "path": "examples/robot_arm_impedance.py",
+    "requires": []
+  },
+  {
     "id": "diagram_compiling",
-    "path": "examples/demos/compile/diagram_compiling.py",
+    "path": "benchmarks/manual/diagram_compiling.py",
     "requires": []
-  },
-  {
-    "id": "rrt_holonomic_obstacles",
-    "path": "examples/demos/rrt/rrt_holonomic_obstacles.py",
-    "requires": []
-  },
-  {
-    "id": "animation_renderers",
-    "path": "examples/demos/graphical/animation_renderers.py",
-    "requires": [
-      "plotly",
-      "meshcat"
-    ],
-    "interactive": true
-  },
-  {
-    "id": "mpc_integrator_numpy",
-    "path": "examples/demos/mpc/mpc_integrator_numpy.py",
-    "requires": [
-      "graphviz"
-    ]
-  },
-  {
-    "id": "trajopt_cartpole_jax",
-    "path": "examples/demos/trajopt/trajopt_cartpole_collocation_jax.py",
-    "requires": [
-      "jax",
-      "cyipopt"
-    ]
-  },
-  {
-    "id": "mpc_car_minimal",
-    "path": "examples/demos/mpc/mpc_car_minimal.py",
-    "requires": [
-      "jax",
-      "graphviz"
-    ]
   },
   {
     "id": "c_export",
-    "path": "experimental/c_export/c_export.py",
+    "path": "minilink/experimental/c_export/pid.py",
     "requires": [
       "jax"
     ]
   },
   {
     "id": "c_export_proportional",
-    "path": "experimental/c_export/c_export_proportional.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "digital_pid_tuning",
-    "path": "examples/demos/compile/digital_pid_tuning.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "native_mpc_tuning",
-    "path": "examples/demos/compile/native_mpc_tuning.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "differentiable_double_loop",
-    "path": "examples/demos/compile/differentiable_double_loop.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "terminal_field_mpc",
-    "path": "examples/demos/compile/terminal_field_mpc.py",
-    "requires": [
-      "jax"
-    ]
-  },
-  {
-    "id": "grid_world_step_problem",
-    "path": "examples/demos/compile/grid_world_step_problem.py",
-    "requires": []
-  },
-  {
-    "id": "multi_rate_computer",
-    "path": "examples/demos/compile/multi_rate_computer.py",
-    "requires": []
-  },
-  {
-    "id": "lqg_monte_carlo",
-    "path": "examples/demos/compile/lqg_monte_carlo.py",
+    "path": "minilink/experimental/c_export/proportional.py",
     "requires": [
       "jax"
     ]

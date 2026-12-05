@@ -13,6 +13,7 @@ from minilink.core.backends import (
     array_module,
     ensure_jax_x64,
 )
+from minilink.core.sets import InputSet
 from minilink.core.trajectory import Trajectory
 
 PROBLEM_FAILURE_COST = "problem"  # score_run's failure cost read from the problem
@@ -34,21 +35,21 @@ class Evaluation:
     A pytree record (traceable inside a trace, plain arrays outside), each field
     of shape ``(n_runs,)``:
 
-    - ``cost``: ``∫₀^{tf} e^{−ρt} g dt + e^{−ρ tf} h(x(tf))``, ``+inf`` for a run
-      that is not finite;
-    - ``J``: the cost, plus the problem's failure cost when the run failed or
+    - ``raw_cost``: ``∫_{t0}^{tf} e^{−ρ(t − t0)} g dt + e^{−ρ(tf − t0)} h(x(tf))``,
+      ``tf`` the run's end, ``+inf`` for a run that is not finite;
+    - ``J``: the raw cost, plus the problem's failure cost when the run failed or
       missed the goal (with ``penalize_failure`` on);
     - ``feasibility_margin``: the least margin of ``x`` to ``X`` and of ``u`` to
       ``U`` along the run, and ``failed`` (not finite, or a negative margin);
     - ``reachability_margin``: the margin of ``x(tf)`` to ``Xf`` (``+inf`` without
-      ``Xf``), and ``reached``;
+      ``Xf``), and ``reached`` (a finite run ending in ``Xf``);
     - ``x0``: the starts, ``(n_runs, n)``.
 
     :attr:`objective` is the problem's criterion over ``J``: the one number a
     program minimizes.
     """
 
-    cost: object
+    raw_cost: object
     J: object
     feasibility_margin: object
     failed: object
@@ -113,7 +114,7 @@ class Evaluation:
                 notes.append("goal missed")
             note = f" ({', '.join(notes)})" if notes else ""
             return (
-                f"J = {float(self.J[0]):.4g}{note}, cost = {float(self.cost[0]):.4g}, "
+                f"J = {float(self.J[0]):.4g}{note}, raw cost = {float(self.raw_cost[0]):.4g}, "
                 f"feasibility margin = {float(self.feasibility_margin[0]):.3g}"
             )
 
@@ -129,7 +130,7 @@ def score_run(
     problem,
     traj: Trajectory,
     *,
-    tf=None,
+    horizon=None,
     params=None,
     failure_cost=PROBLEM_FAILURE_COST,
     cost_bound=None,
@@ -144,11 +145,12 @@ def score_run(
         finite              = every x_k and u_k finite
         feasibility_margin  = min over the run of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)
         failed              = not finite, or feasibility_margin < 0
-        reachability_margin = Xf.margin(x(t_end), t_end)   reached = margin ≥ 0  (no Xf: reached)
-        cost                = ∫ e^{−ρ(t − t_start)} g dt + e^{−ρ tf} h(x(t_end), t_end)
-                              (+inf when not finite), t_end = t_start + tf
-        J                   = cost, or with penalize_failure on
-                              cost + failure_cost · (failed or not reached)   finite
+        reachability_margin = Xf.margin(x(t_end), t_end)
+        reached             = finite and margin ≥ 0  (no Xf: finite)
+        raw_cost            = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end)
+                              (+inf when not finite), t_end = t0 + horizon
+        J                   = raw_cost, or with penalize_failure on
+                              raw_cost + failure_cost · (failed or not reached)   finite
                               cost_bound + failure_cost                       not finite
 
     A run that is not finite is scored on zeros (a safe ``where``), and with
@@ -156,23 +158,23 @@ def score_run(
     run can reach: its ``J`` stays finite and above that of any finite run. Its
     gradient is not defined, since the rollout itself overflowed before the
     ``where``. ``running_cost`` is the run's integral of
-    ``e^{−ρ(t − t_start)} g`` carried with the state by the step model (the
+    ``e^{−ρ(t − t0)} g`` carried with the state by the step model (the
     evaluator's), ``(N + 1,)``; without it, a logged run, the integral is
-    the trapezoid on the samples. ``tf`` is the horizon's length (by default the run's,
-    ``t[-1] − t_start``) and ``t_start`` its start. ``params`` overrides
-    the problem's own leaves (``"cost"``, the sets' by role, ``"t_start"``,
+    the trapezoid on the samples. ``horizon`` is the run's length (by default the
+    run's own, ``t[-1] − t0``) and ``t0`` its start. ``params`` overrides
+    the problem's own leaves (``"cost"``, the sets' by role, ``"t0"``,
     ``"discount_rate"``); ``None`` reads the problem's. ``failure_cost``
     is the cost of a failure as :func:`failure_cost_of` resolves it (``None``:
     ``penalize_failure`` off); by default the problem's. ``cost_bound`` is the cost bound as
     :func:`diverged_cost_of` resolves it; by default the problem's
-    ``cost_bound(tf)``, its ``1e6`` fallback when the boxes bound no cost.
+    ``cost_bound(horizon)``, its ``1e6`` fallback when the boxes bound no cost.
     """
     params = problem_leaves(problem) if params is None else params
     xp = array_module(traj.x)
 
-    cost_fn = problem.require_cost()
+    cost_fn = problem.cost
     rho = params.get("discount_rate", problem.discount_rate)
-    t_start = params.get("t_start", problem.t_start)
+    t0 = params.get("t0", problem.t0)
     finite_horizon = problem.horizon_kind() == "finite"
     X = problem.X
     U = problem.U
@@ -184,19 +186,19 @@ def score_run(
     t = traj.t
     x = traj.x.T
     u = traj.u.T
-    tf = t[-1] - t_start if tf is None else tf
-    t_end = t_start + tf
+    horizon = t[-1] - t0 if horizon is None else horizon
+    t_end = t0 + horizon
     if failure_cost is PROBLEM_FAILURE_COST:
-        failure_cost = failure_cost_of(problem, tf)
+        failure_cost = failure_cost_of(problem, horizon)
     if cost_bound is None:
-        cost_bound = diverged_cost_of(problem, tf, failure_cost)
+        cost_bound = diverged_cost_of(problem, horizon, failure_cost)
 
     # Finite: every sample, then the run on zeros where it is not (the safe where)
     finite = xp.all(xp.isfinite(x)) & xp.all(xp.isfinite(u))
     x = xp.where(finite, x, 0.0)
     u = xp.where(finite, u, 0.0)
 
-    # The least margin to X and U along the run, the margin of x(tf) to Xf
+    # The least margin to X and U along the run, the margin of x(t_end) to Xf
     feasibility_margin = xp.minimum(
         least_margin(lambda xk, uk, tk: X.margin(xk, tk, X_params), x, u, t),
         least_margin(lambda xk, uk, tk: U.margin(uk, xk, tk, U_params), x, u, t),
@@ -206,32 +208,38 @@ def score_run(
         reachability_margin = xp.asarray(xp.inf)
     else:
         reachability_margin = xp.min(problem.Xf.margin(x[-1], t_end, Xf_params))
-    reached = reachability_margin >= 0.0
+    reached = finite & (reachability_margin >= 0.0)
 
-    # cost = ∫ e^{−ρ(t − t_start)} g dt + e^{−ρ tf} h(x(t_end), t_end): the
-    # integral the run carried, or the trapezoid on a logged run's samples
-    if running_cost is None:
-        safe_run = Trajectory(t=t, x=x.T, u=u.T)
-        _, running = cost_fn.integrate(
-            safe_run, discount_rate=rho, params=cost_params, t_start=t_start
-        )
+    # raw_cost = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end): the
+    # integral the run carried, or the trapezoid on a logged run's samples; 0
+    # without a cost, the run judged on X, U and Xf only
+    if cost_fn is None:
+        raw_cost = xp.zeros(())
     else:
-        running = xp.where(finite, running_cost, 0.0)
-    cost = running[-1]
-    if finite_horizon:
-        cost = cost + xp.exp(-rho * tf) * cost_fn.h(x[-1], t_end, cost_params)
-    cost = xp.where(finite, cost, xp.inf)  # A run not finite costs +inf
+        if running_cost is None:
+            safe_run = Trajectory(t=t, x=x.T, u=u.T)
+            _, running = cost_fn.integrate(
+                safe_run, discount_rate=rho, params=cost_params, t0=t0
+            )
+        else:
+            running = xp.where(finite, running_cost, 0.0)
+        raw_cost = running[-1]
+        if finite_horizon:
+            raw_cost = raw_cost + xp.exp(-rho * horizon) * cost_fn.h(
+                x[-1], t_end, cost_params
+            )
+    raw_cost = xp.where(finite, raw_cost, xp.inf)  # A run not finite costs +inf
 
-    # J = cost, or with the failure charged cost + failure_cost · (failed or not
-    # reached), and cost_bound + failure_cost for a run not finite
+    # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
+    # not reached), and cost_bound + failure_cost for a run not finite
     if failure_cost is None:
-        J = cost
+        J = raw_cost
     else:
         charged = xp.where(failed | ~reached, failure_cost, 0.0)
-        J = xp.where(finite, cost, cost_bound) + charged
+        J = xp.where(finite, raw_cost, cost_bound) + charged
 
     return {
-        "cost": cost,
+        "raw_cost": raw_cost,
         "J": J,
         "feasibility_margin": feasibility_margin,
         "failed": failed,
@@ -268,6 +276,38 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     )
 
 
+def least_margins(constraints: dict, traj: Trajectory) -> dict:
+    """
+    Each named set's least margin along a run you already hold: below zero, the run left it.
+
+    ``constraints`` maps a name to a state set (``margin(x, t)``) or an input set
+    (``margin(u, x, t)``); each entry of the result is ``min_k min mᵢ(z_k)`` over the
+    run's samples and the set's rows, ``+inf`` for a set with no rows. A loop's run is
+    read on its plant (``traj.of("plant")``), a logged run as it is. A read after the
+    run, which no evaluation computes: the evaluation's single ``feasibility_margin`` is
+    the least of these when the sets are the members of ``X`` and ``U``. Plain floats
+    for a run on NumPy, so the result prints as numbers; JAX scalars for a run on JAX,
+    so it traces.
+    """
+    run = traj
+    if "plant" in traj.roles:
+        require_recorded_input(traj, "plant")
+        run = traj.of("plant")
+
+    t = run.t
+    x = run.x.T
+    u = run.u.T
+    on_numpy = array_module(x) is np
+
+    # The least margin of each set over the samples, min_k min mᵢ(x_k, u_k, t_k)
+    margins = {}
+    for name, set_ in constraints.items():
+        least = least_margin(margin_function_of(set_), x, u, t)
+        margins[name] = float(least) if on_numpy else least
+
+    return margins
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -276,14 +316,17 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
 def plant_run_of(problem, traj):
     """The plant's run in ``traj``: its ``plant`` role, else ``traj`` when it is a logged plant run."""
     if "plant" in traj.roles:
+        require_recorded_input(traj, "plant")
         return traj.of("plant")
 
     plant = problem.sys
     sizes = (int(traj.x.shape[0]), int(traj.u.shape[0]))
     if traj.signals:
         raise ValueError(
-            "a trajectory with recorded signals and no 'plant' role: score the loop's "
-            "run from problem.compile(...).trajectory(), or pass traj.of('plant')"
+            "a trajectory with recorded signals and no 'plant' role: score a loop's "
+            "run as its diagram returned it (it names its plant), and the plant's own "
+            "run, a planner's plan included, without its signals: "
+            "Trajectory(traj.t, traj.x, traj.u)"
         )
     if sizes != (int(plant.n), int(plant.m)):
         raise ValueError(
@@ -315,21 +358,21 @@ def least_margin(margin, x, u, t):
 
 
 def problem_leaves(problem) -> dict:
-    """The problem's own leaves of a run's tree: ``"cost"``, the sets' parameters by role, ``"x_start"``, ``"t_start"``, ``"discount_rate"``."""
+    """The problem's own leaves of a run's tree: ``"cost"``, the sets' parameters by role, ``"x0"``, ``"t0"``, ``"discount_rate"``."""
     leaves = {"cost": problem.cost.params if problem.cost is not None else None}
     for role in ("X", "U", "Xf"):
         set_params = getattr(getattr(problem, role), "params", None)
         if set_params:
             leaves[role] = set_params
-    leaves["x_start"] = problem.x_start
-    leaves["t_start"] = problem.t_start
+    leaves["x0"] = problem.x0
+    leaves["t0"] = problem.t0
     leaves["discount_rate"] = problem.discount_rate
 
     return leaves
 
 
-def failure_cost_of(problem, tf, cost_params=None, discount_rate=None):
-    """The cost a failed or missed run of length ``tf`` is charged: ``None`` with ``penalize_failure`` off, else the problem's ``failure_cost`` or its cost bound.
+def failure_cost_of(problem, horizon, cost_params=None, discount_rate=None):
+    """The cost a failed or missed run of length ``horizon`` is charged: ``None`` with ``penalize_failure`` off, else the problem's ``failure_cost`` or its cost bound.
 
     ``cost_params`` are the cost's numbers the bound is taken at (an
     evaluation's overridden weights); ``None`` reads the cost's own.
@@ -338,10 +381,14 @@ def failure_cost_of(problem, tf, cost_params=None, discount_rate=None):
     if not problem.penalize_failure:
         return None
 
-    return problem.failure_cost_at(tf, discount_rate=discount_rate, params=cost_params)
+    return problem.failure_cost_at(
+        horizon, discount_rate=discount_rate, params=cost_params
+    )
 
 
-def diverged_cost_of(problem, tf, failure_cost, cost_params=None, discount_rate=None):
+def diverged_cost_of(
+    problem, horizon, failure_cost, cost_params=None, discount_rate=None
+):
     """
     The cost a run that is not finite is charged with the failure charged: the problem's cost bound.
 
@@ -359,7 +406,9 @@ def diverged_cost_of(problem, tf, failure_cost, cost_params=None, discount_rate=
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return problem.cost_bound(tf, discount_rate=discount_rate, params=cost_params)
+        return problem.cost_bound(
+            horizon, discount_rate=discount_rate, params=cost_params
+        )
 
 
 def criterion_of(problem):
@@ -394,7 +443,7 @@ def register_evaluation_pytree():
     jax = ensure_jax_x64()
 
     fields = (
-        "cost",
+        "raw_cost",
         "J",
         "feasibility_margin",
         "failed",
@@ -411,3 +460,21 @@ def register_evaluation_pytree():
         return Evaluation(**dict(zip(fields, children)), criterion=criterion)
 
     jax.tree_util.register_pytree_node(Evaluation, flatten, unflatten)
+
+
+def require_recorded_input(traj, role):
+    """Refuse a block's run whose input the run did not record: a score of it needs the input."""
+    if traj.roles[role]["u"] is None:
+        raise ValueError(
+            f"this run records no input for {role!r}: simulate with "
+            f"record=({role + ':u'!r},), or score the loop with "
+            f"loop.compute_cost(cost, of={role!r})"
+        )
+
+
+def margin_function_of(set_):
+    """The set's margin as ``(x, u, t) → rows``: an input set reads ``u`` at ``(x, t)``, a state set ``x``."""
+    if isinstance(set_, InputSet):
+        return lambda xk, uk, tk: set_.margin(uk, xk, tk)
+
+    return lambda xk, uk, tk: set_.margin(xk, tk)

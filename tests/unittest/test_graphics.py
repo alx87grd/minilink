@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from minilink.core.assembly import propagate_animation_camera
 from minilink.core.diagram import DiagramSystem
+from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.kinematics import translation
 from minilink.core.system import DynamicSystem
 from minilink.graphical.animation import Animator
@@ -27,6 +28,7 @@ from minilink.graphical.animation.renderers.matplotlib_renderer import (
     _camera_3d_view_init,
 )
 from minilink.graphical.animation.renderers.renderer import axis_label_from_column
+from minilink.graphical.common.animation_result import Clip
 from minilink.graphical.common.environment import override_env
 
 
@@ -133,6 +135,23 @@ class TestPropagateAnimationCamera(unittest.TestCase):
         self.assertEqual(diagram.camera_follow_frame, "bike:body")
         self.assertEqual(diagram.camera_scale, 6.0)
 
+    def test_namespaces_follow_frame_through_nested_boxes(self):
+        plant = DynamicSystem(2, input_dim=1, output_dim=1, expose_state=True)
+        plant.skin = lambda _self: {"body": []}
+        plant.camera_follow_frame = "body"
+        inner = DiagramSystem()
+        inner.add_subsystem(plant, "car")
+        propagate_animation_camera(inner, plant)
+
+        # The box itself in a diagram, and the box on a clock in a sampled diagram
+        for box, outer in (
+            (inner, DiagramSystem()),
+            (inner % 0.01, SampledDiagramSystem()),
+        ):
+            outer.add_subsystem(box, "plant")
+            propagate_animation_camera(outer, box)
+            self.assertEqual(outer.camera_follow_frame, "plant:car:body")
+
     def test_series_inherits_plant_camera_scale(self):
         from minilink.blocks.sources import Step
         from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
@@ -163,7 +182,7 @@ class TestAnimatorPipesCameraToRenderer(unittest.TestCase):
     def test_default_2d_view_uses_target_plus_minus_scale(self):
         s = DynamicSystem(2, input_dim=1, output_dim=1, expose_state=True)
         a = Animator(s)
-        a.show(np.zeros(2), np.zeros(1), 0.0, is_3d=False, renderer="matplotlib")
+        a.render_frame(np.zeros(2), np.zeros(1), 0.0, renderer="matplotlib", show=False)
         from minilink.graphical.animation.renderers.matplotlib_renderer import (
             MatplotlibRenderer,
         )
@@ -308,7 +327,7 @@ class TestDiagramSharedWorld(unittest.TestCase):
     def test_subsystem_world_geometry_merges_under_shared_world(self):
         diagram = DiagramSystem()
         diagram.add_subsystem(WorldOnlyPlant(), "marker")
-        geom = diagram.get_dynamic_geometry(np.zeros(diagram.n), np.zeros(diagram.m))
+        geom = diagram.get_kinematic_geometry()
         self.assertIn("world", geom)
         self.assertNotIn("marker:world", geom)
         self.assertEqual(len(geom["world"]), 1)
@@ -350,7 +369,7 @@ class TestDiagramSharedWorld(unittest.TestCase):
         diagram = DiagramSystem()
         diagram.add_subsystem(WorldLineA(), "a")
         diagram.add_subsystem(WorldLineB(), "b")
-        geom = diagram.get_dynamic_geometry(np.zeros(diagram.n), np.zeros(diagram.m))
+        geom = diagram.get_kinematic_geometry()
         self.assertEqual(len(geom["world"]), 2)
         frame = resolve_draw_frame(diagram, np.zeros(diagram.n), np.zeros(diagram.m))
         self.assertEqual(len(frame["primitives"]), 2)
@@ -527,7 +546,6 @@ from minilink.graphical.animation.renderers.meshcat_renderer import (
     camera_world_shift,
     flipbook_pages,
     fold_growing_prefix,
-    html_export_path,
     page_visibility,
     polyline_strip_mesh,
 )
@@ -968,10 +986,6 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
             self.assertIsInstance(drawn, g.Mesh)
             self.assertNotIsInstance(drawn, g.Line)
 
-    def test_html_export_path_keeps_or_appends_suffix(self):
-        self.assertEqual(html_export_path("lap").name, "lap.html")
-        self.assertEqual(html_export_path("lap.html").name, "lap.html")
-
     @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
     def test_export_animation_writes_standalone_html(self):
         import tempfile
@@ -994,9 +1008,8 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "lap.html"
-            MeshcatRenderer(_Anim()).export_animation(
-                [prim], frames, schedule, str(dest), is_3d=True
-            )
+            backend = MeshcatRenderer(_Anim())
+            backend.save_clip(Clip(backend, frames, schedule, is_3d=True), dest)
             html = dest.read_text(encoding="utf-8")
             self.assertTrue(dest.is_file())
             self.assertIn("<html", html.lower())
@@ -1018,9 +1031,9 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
         b = CustomLine([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "trail.html"
-            MeshcatRenderer(_Anim()).export_animation(
-                [a], _line_frames(a, a, b), _schedule(3), str(dest), is_3d=True
-            )
+            backend = MeshcatRenderer(_Anim())
+            clip = Clip(backend, _line_frames(a, a, b), _schedule(3), is_3d=True)
+            backend.save_clip(clip, dest)
             html = dest.read_text(encoding="utf-8")
         commands = [
             umsgpack.unpackb(base64.b64decode(blob))
@@ -1076,7 +1089,7 @@ class TestPygameOptionalSmoke(unittest.TestCase):
 
 import pytest
 from minilink.graphical.signals import (
-    build_signal_plot_spec,
+    signal_figure,
     open_time_signal_plot,
     plot_time_signals,
     resolve_plot_signals,
@@ -1086,7 +1099,7 @@ from minilink.simulation.simulator import Simulator
 
 class Integrator(DynamicSystem):
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
 
     def f(self, x, u, t=0, params=None):
         return np.array([u[0]])
@@ -1105,7 +1118,7 @@ class PController(System):
 
     def ctl(self, x, u, t=0, params=None):
         Kp = params["Kp"] if params else self.params["Kp"]
-        r, y = self.get_port_values_from_u(u, "r", "y")
+        r, y = self.ports(u, "r", "y")
         return np.array([Kp * (r[0] - y[0])])
 
 
@@ -1130,7 +1143,7 @@ class TestAdvancedPlotting(unittest.TestCase):
         self.diagram.connect("step", "y", "controller", "r")
         self.diagram.connect("controller", "u", "plant", "u")
         self.diagram.connect("plant", "y", "controller", "y")
-        self.sim = Simulator(self.diagram, t_start=0, tf=2.0, dt=0.1, verbose=False)
+        self.sim = Simulator(self.diagram, t0=0, tf=2.0, dt=0.1, verbose=False)
         self.traj = self.sim.solve()
 
     def test_plotting_import_is_quiet(self):
@@ -1150,7 +1163,7 @@ class TestAdvancedPlotting(unittest.TestCase):
         self.assertTrue(traj_plus.has_signal("controller:u"))
         self.assertTrue(traj_plus.has_signal("plant:y"))
         n_pts = len(self.traj.t)
-        self.assertEqual(traj_plus.get_signal("controller:u").shape, (1, n_pts))
+        self.assertEqual(traj_plus.signal("controller:u").shape, (1, n_pts))
 
     def test_plot_time_signals_does_not_crash(self):
         from minilink.graphical.common.environment import override_env
@@ -1201,14 +1214,13 @@ class TestAdvancedPlotting(unittest.TestCase):
         outer.add_subsystem(Impedance() @ pendulum, "loop")
         traj = outer.compute_trajectory(tf=0.5, verbose=False)
 
-        spec = build_signal_plot_spec(outer, traj, signals=((pendulum, "y"),))
-        self.assertEqual({trace.signal for trace in spec.traces}, {"loop/plant:y"})
-        values = np.vstack([trace.values for trace in spec.traces])
+        spec = signal_figure(outer, traj, signals=((pendulum, "y"),))
+        values = np.vstack([panel.layers[0].y for panel in spec.panels])
         np.testing.assert_allclose(
             values, traj.x
         )  # the static controller adds no state
         with self.assertRaisesRegex(ValueError, "not part of this diagram"):
-            build_signal_plot_spec(outer, traj, signals=((Pendulum(), "y"),))
+            signal_figure(outer, traj, signals=((Pendulum(), "y"),))
 
     def test_the_state_port_reads_the_state_labels(self):
         from minilink.control.impedance import Impedance
@@ -1218,9 +1230,10 @@ class TestAdvancedPlotting(unittest.TestCase):
         outer = DiagramSystem()
         outer.add_subsystem(Impedance() @ pendulum, "loop")
         traj = outer.compute_trajectory(tf=0.2, verbose=False)
-        spec = build_signal_plot_spec(outer, traj, signals=((pendulum, "x"),))
+        spec = signal_figure(outer, traj, signals=((pendulum, "x"),))
         self.assertEqual(
-            [trace.label for trace in spec.traces], list(pendulum.state.labels)
+            [panel.layers[0].label for panel in spec.panels],
+            list(pendulum.state.labels),
         )
 
     def test_subsystem_signal_resolves_diagram_id(self):
@@ -1230,7 +1243,7 @@ class TestAdvancedPlotting(unittest.TestCase):
     def test_plot_trajectory_computes_missing_trajectory_then_plots(self):
         sys = Integrator()
         result = sys.plot_trajectory(show=False)
-        self.assertEqual(result.backend, "matplotlib")
+        self.assertEqual(result.renderer, "matplotlib")
         self.assertIsNotNone(result.figure)
         self.assertIsNotNone(sys.traj)
         plt.close(result.figure)
@@ -1294,8 +1307,8 @@ class TestAdvancedPlotting(unittest.TestCase):
             u=np.array([[1.0, 1.0]]),
             signals={"extra": np.ones((2, 2))},
         )
-        spec = build_signal_plot_spec(self.sys, traj, signals=("x", "u", "extra"))
-        labels = [trace.label for trace in spec.traces]
+        spec = signal_figure(self.sys, traj, signals=("x", "u", "extra"))
+        labels = [panel.layers[0].label for panel in spec.panels]
         self.assertIn("x[0]", labels)
         self.assertIn("u[0]", labels)
         self.assertIn("extra[0]", labels)
@@ -1303,17 +1316,19 @@ class TestAdvancedPlotting(unittest.TestCase):
 
     def test_signal_spec_assigns_distinct_tier_colors(self):
         traj_plus = self.diagram.reconstruct_internal_signals(self.traj)
-        spec = build_signal_plot_spec(
+        spec = signal_figure(
             self.diagram, traj_plus, signals=("x", "step:y", "controller:u")
         )
-        colors = {trace.signal: trace.color for trace in spec.traces}
-        self.assertNotEqual(colors["x"], colors["step:y"])
-        self.assertNotEqual(colors["step:y"], colors["controller:u"])
-        self.assertNotEqual(colors["x"], colors["controller:u"])
+        # The state first, then the source's output, then the controller's command
+        colors = [panel.layers[0].color for panel in spec.panels]
+        state, source, command = colors[0], colors[-2], colors[-1]
+        self.assertNotEqual(state, source)
+        self.assertNotEqual(source, command)
+        self.assertNotEqual(state, command)
 
     def test_unknown_signal_reports_available_names(self):
         with self.assertRaisesRegex(ValueError, "controller:u"):
-            build_signal_plot_spec(self.diagram, self.traj, signals=("missing",))
+            signal_figure(self.diagram, self.traj, signals=("missing",))
 
     def test_live_time_signal_plot_reuses_artists(self):
         traj0 = Trajectory(
@@ -1367,7 +1382,7 @@ def debug_state_skin(plant):
 
 class Integrator_plotly_renderer(DynamicSystem):
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
 
     def f(self, x, u, t=0, params=None):
         return np.array([u[0]])
@@ -1475,8 +1490,8 @@ class TestPlotlyRenderer(unittest.TestCase):
             x=np.array([[0.0, 0.1, 0.2]]),
             u=np.array([[1.0, 1.0, 1.0]]),
         )
-        fig = Animator(sys).animate_simulation(
-            traj, renderer="plotly", html=True, show=False
+        fig = (
+            Animator(sys).animate_simulation(traj, renderer="plotly", show=False).figure
         )
         self.assertEqual(len(fig.data), 2)
         self.assertEqual(len(fig.frames), 3)
@@ -1494,8 +1509,8 @@ class TestPlotlyRenderer(unittest.TestCase):
             x=np.array([[0.0, 25.0, -5.0]]),
             u=np.zeros((0, 3)),
         )
-        fig = Animator(sys).animate_simulation(
-            traj, renderer="plotly", html=True, show=False
+        fig = (
+            Animator(sys).animate_simulation(traj, renderer="plotly", show=False).figure
         )
         self.assertEqual(tuple(fig.layout.xaxis.range), (-10.0, 10.0))
         self.assertEqual(tuple(fig.layout.yaxis.range), (-10.0, 10.0))
@@ -1521,7 +1536,7 @@ class TestPlotlyRenderer(unittest.TestCase):
                 "camera": camera_matrix(target=(10.0, 3.0, 0.0), scale=2.0),
             },
         ]
-        fig = backend.render_inline_animation(
+        fig, _ = backend.build_clip(
             [point], frames, SimpleNamespace(interval_ms=50), is_3d=False
         )
         self.assertEqual(tuple(fig.layout.xaxis.range), (-2.0, 2.0))
@@ -1535,26 +1550,39 @@ class TestPlotlyRenderer(unittest.TestCase):
             np.asarray(fig.frames[1].data[0].y, dtype=float), [3.0]
         )
 
-    def test_plotly_native_false_html_false_raises(self):
-        sys = DynamicSystem(1, input_dim=1, output_dim=1, expose_state=True)
-        traj = Trajectory(
-            t=np.array([0.0, 0.1]), x=np.array([[0.0, 0.1]]), u=np.array([[1.0, 1.0]])
-        )
-        with self.assertRaisesRegex(ValueError, "renderer='plotly'.*native=False"):
-            Animator(sys).animate_simulation(
-                traj, renderer="plotly", html=False, native=False, show=True
-            )
+    def test_a_plotly_animation_saves_as_a_page_and_refuses_an_image(self):
+        import tempfile
+        from pathlib import Path
 
-    def test_plotly_native_false_html_true_allowed(self):
         sys = DynamicSystem(1, input_dim=1, output_dim=1, expose_state=True)
         sys.skin = debug_state_skin
         traj = Trajectory(
             t=np.array([0.0, 0.1]), x=np.array([[0.0, 0.1]]), u=np.array([[1.0, 1.0]])
         )
-        fig = Animator(sys).animate_simulation(
-            traj, renderer="plotly", html=True, native=False, show=False
+        result = Animator(sys).animate_simulation(traj, renderer="plotly", show=False)
+        self.assertEqual(len(result.figure.frames), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            written = result.save(Path(tmp) / "swing")
+            self.assertEqual(written.name, "swing.html")
+            self.assertIn("<html", written.read_text(encoding="utf-8").lower())
+            with self.assertRaisesRegex(ValueError, ".html page"):
+                result.save(Path(tmp) / "swing.png")
+
+    def test_a_plotly_clip_plays_inline_through_a_renderer_that_runs_the_autoplay(self):
+        import plotly.io as pio
+
+        from minilink.graphical.animation.renderers.plotly_renderer import (
+            inline_renderer_of,
         )
-        self.assertEqual(len(fig.frames), 2)
+
+        default = pio.renderers.default
+        try:
+            pio.renderers.default = "plotly_mimetype+notebook"
+            self.assertEqual(inline_renderer_of(pio.renderers), "notebook_connected")
+            pio.renderers.default = "colab"
+            self.assertIsNone(inline_renderer_of(pio.renderers))
+        finally:
+            pio.renderers.default = default
 
 
 @pytest.mark.plotting
@@ -1571,30 +1599,58 @@ class TestPlotlySignalPlot(unittest.TestCase):
             u=np.array([[0.25, 0.25]]),
         )
         result = plot_time_signals(
-            sys, traj0, signals=("x", "u"), backend="plotly", show=False
+            sys, traj0, signals=("x", "u"), renderer="plotly", show=False
         )
         self.assertEqual(len(result.figure.data), 2)
-        self.assertEqual(result.figure.layout.width, PLOTLY_FIG_WIDTH)
+        self.assertEqual(result.figure.layout.width, 150 * result.spec.figsize[0])
         handle = open_time_signal_plot(
-            sys, traj0, signals=("x", "u"), backend="plotly", show=False
+            sys, traj0, signals=("x", "u"), renderer="plotly", show=False
         )
         handle.update(traj1)
         np.testing.assert_allclose(handle.fig.data[0].y, np.array([0.0, 0.25]))
 
+    def test_plotly_live_update_moves_faint_traces_and_their_legend_keys(self):
+        """A faint labelled trace draws a legend key of its own: the update moves both, the key to the first sample."""
+        pytest.importorskip("plotly")
+        from minilink.graphical.common.plotly_style import LEGEND_KEY
+        from minilink.graphical.figure import FigureSpec, Panel, Trace
+        from minilink.graphical.signals.plotly_backend import open_plotly_signal_plot
+
+        def figure(scale):
+            t = np.array([0.0, 1.0, 2.0])
+            return FigureSpec(
+                panels=(
+                    Panel(layers=(Trace(t, scale * t, alpha=0.5, label="faint"),)),
+                    Panel(layers=(Trace(t, -scale * t, label="opaque"),)),
+                )
+            )
+
+        handle = open_plotly_signal_plot(figure(1.0), show=False)
+        keys = [trace for trace in handle.fig.data if trace.meta == LEGEND_KEY]
+        self.assertEqual([key.name for key in keys], ["faint"])
+
+        handle.update(figure(3.0))
+        signals = [trace for trace in handle.fig.data if trace.meta != LEGEND_KEY]
+        np.testing.assert_allclose(signals[0].y, [0.0, 3.0, 6.0])
+        np.testing.assert_allclose(signals[1].y, [0.0, -3.0, -6.0])
+        self.assertEqual((tuple(keys[0].x), tuple(keys[0].y)), ((0.0,), (0.0,)))
+
     def test_plotly_ylabels_bracket_units_once(self):
         pytest.importorskip("plotly")
         sys = Integrator_plotly_renderer()
-        sys.state.units = ["[m]"]  # already bracketed, as the manipulator ports declare
+        sys.state.units = [
+            "[m]"
+        ]  # a unit written with its brackets is not bracketed twice
         sys.inputs["u"].units = ["N"]
         traj = Trajectory(
             t=np.array([0.0, 1.0]), x=np.array([[0.0, 1.0]]), u=np.array([[1.0, 1.0]])
         )
         result = plot_time_signals(
-            sys, traj, signals=("x", "u"), backend="plotly", show=False
+            sys, traj, signals=("x", "u"), renderer="plotly", show=False
         )
         layout = result.figure.layout
-        self.assertEqual(layout.yaxis.title.text, "x[0] [m]")
-        self.assertEqual(layout.yaxis2.title.text, "u[0] [N]")
+        self.assertEqual(layout.yaxis.title.text, "x[0]<br>[m]")
+        self.assertEqual(layout.yaxis2.title.text, "u[0]<br>[N]")
 
     def test_stacked_figsize_caps_height_for_popup_layout(self):
         from minilink.graphical.common.matplotlib_style import (
@@ -1750,6 +1806,23 @@ class TestPlotInputOutputMap(unittest.TestCase):
         self.assertIsNotNone(res.figure)
         plt.close(res.figure)
 
+    def test_plotly_draws_the_line_the_heatmap_and_the_surface(self):
+        pytest.importorskip("plotly")
+        sat = Saturation(-1.0, 1.0)
+        line = sat.plot_input_output_map(renderer="plotly", show=False)
+        self.assertEqual([type(t).__name__ for t in line.figure.data], ["Scatter"])
+        law = StateFeedback(np.array([[3.0, 1.0]]))
+        for is_3d, kind in ((False, "Heatmap"), (True, "Surface")):
+            res = law.plot_input_output_map(
+                x_axis=0,
+                y_axis=1,
+                grid_shape=(5, 5),
+                is_3d=is_3d,
+                renderer="plotly",
+                show=False,
+            )
+            self.assertEqual([type(t).__name__ for t in res.figure.data], [kind])
+
 
 class TestPlotControlLaw(unittest.TestCase):
     def test_error_space_line_values(self):
@@ -1763,9 +1836,9 @@ class TestPlotControlLaw(unittest.TestCase):
 
     def test_state_space_surface_values(self):
         K = np.array([[3.0, 1.0]])
-        xbar = np.array([np.pi, 0.0])
-        ubar = np.array([0.5])
-        lqr = StateFeedback(K, xbar=xbar, ubar=ubar)
+        x_bar = np.array([np.pi, 0.0])
+        u_bar = np.array([0.5])
+        lqr = StateFeedback(K, x_bar=x_bar, u_bar=u_bar)
         spec_bounds = ((0.0, 2 * np.pi), (-4.0, 4.0))
         res = lqr.plot_control_law(bounds=spec_bounds, grid_shape=(5, 5), show=False)
         mesh = res.axes.collections[0]
@@ -1775,12 +1848,12 @@ class TestPlotControlLaw(unittest.TestCase):
         for row, x1 in enumerate(x1_vals):
             for col, x0 in enumerate(x0_vals):
                 x = np.array([x0, x1])
-                expected = ubar - K @ (x - xbar)
+                expected = u_bar - K @ (x - x_bar)
                 self.assertAlmostEqual(U[row, col], expected[0])
         plt.close(res.figure)
 
     def test_impedance_error_plane_values(self):
-        pd = Impedance(dof=1, Kp=10.0, Kd=1.0)
+        pd = Impedance(dim=1, Kp=10.0, Kd=1.0)
         res = pd.plot_control_law(
             bounds=((-1.0, 1.0), (-2.0, 2.0)), grid_shape=(5, 5), show=False
         )
@@ -1798,8 +1871,8 @@ class TestPlotControlLaw(unittest.TestCase):
     def test_modelbased_default_axes_are_qdq(self):
         ct = ComputedTorque(Pendulum())
         res = ct.plot_control_law(grid_shape=(5, 5), show=False)
-        self.assertEqual(res.axes.get_xlabel(), "q0")
-        self.assertEqual(res.axes.get_ylabel(), "dq0")
+        self.assertEqual(res.axes.get_xlabel(), "q1")
+        self.assertEqual(res.axes.get_ylabel(), "dq1")
         plt.close(res.figure)
 
     def test_dynamic_law_pins_internal_state_at_x0(self):
@@ -1844,7 +1917,7 @@ class TestPlotControlLaw(unittest.TestCase):
         res = lqr.plot_control_law(
             bounds=((-1.0, 1.0), (-1.0, 1.0)),
             grid_shape=(5, 5),
-            show_3d=True,
+            is_3d=True,
             show=False,
         )
         self.assertEqual(res.axes.name, "3d")
@@ -1995,7 +2068,7 @@ class TestAnimationFrameSchedule(unittest.TestCase):
         schedule = trajectory_frame_schedule(traj, 1.0)
         self.assertEqual(schedule.n_frames, 1)
         self.assertGreater(schedule.interval_ms, 0.0)
-        Pendulum().animate(traj, show=False, html=False)
+        Pendulum().animate(traj, show=False)
 
     def test_zero_duration_trajectory_shows_every_sample(self):
         from minilink.graphical.animation.renderers.timing import sim_index_for_frame
@@ -2008,11 +2081,11 @@ class TestAnimationFrameSchedule(unittest.TestCase):
         schedule = trajectory_frame_schedule(traj, 1.0)
         self.assertEqual(schedule.n_frames, 3)
         self.assertEqual(sim_index_for_frame(schedule.n_frames - 1, schedule), 2)
-        Pendulum().animate(traj, show=False, html=False)
+        Pendulum().animate(traj, show=False)
 
 
 class TestGifExport(unittest.TestCase):
-    """``animate(save=True)`` with matplotlib writes ``{file_name}.gif`` exactly once."""
+    """A matplotlib animation saves as ``{name}.gif`` exactly once, a GIF without a suffix."""
 
     def test_save_keeps_or_appends_the_gif_suffix(self):
         import os
@@ -2026,14 +2099,20 @@ class TestGifExport(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with contextlib.redirect_stdout(io.StringIO()):
                 for name in ("clip.gif", "plain"):
-                    sys.animate(
-                        traj,
-                        save=True,
-                        show=False,
-                        html=False,
-                        file_name=os.path.join(tmp, name),
-                    )
+                    sys.animate(traj, show=False).save(os.path.join(tmp, name))
             self.assertEqual(sorted(os.listdir(tmp)), ["clip.gif", "plain.gif"])
+
+    def test_save_refuses_a_format_that_is_not_a_clip(self):
+        sys = DynamicSystem(1, output_dim=1, expose_state=True)
+        sys.skin = debug_state_skin
+        traj = Trajectory(
+            t=np.array([0.0, 0.1]), x=np.array([[0.0, 1.0]]), u=np.zeros((0, 2))
+        )
+        before = plt.get_fignums()
+        for name in ("clip.html", "clip.png"):
+            with self.assertRaisesRegex(ValueError, r"\.gif or an \.mp4"):
+                sys.animate(traj, show=False).save(name)
+        self.assertEqual(plt.get_fignums(), before)  # refused before any figure
 
 
 # --- the catalog's drawing pieces: skins keyed to frames, primitives as declared ---
@@ -2122,3 +2201,411 @@ def test_the_poses_place_a_unit_primitive_between_two_points():
     S = segment_pose_2d([1.0, 1.0], [4.0, 5.0])
     np.testing.assert_allclose(S @ [0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 0.0, 1.0])
     np.testing.assert_allclose(S @ [1.0, 0.0, 0.0, 1.0], [4.0, 5.0, 0.0, 1.0])
+
+
+def test_a_rendered_frame_is_on_its_figure_and_saves_as_an_image(tmp_path):
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    still = Pendulum().render(np.array([1.0, 0.0]), np.array([0.0]), 0.5, show=False)
+    ax = still.figure.axes[0]
+    assert ax.lines or ax.patches or ax.collections
+    assert still.save(tmp_path / "still.png").stat().st_size > 0
+    plt.close("all")
+
+
+class TestKinematicGeometryBuiltOnce(unittest.TestCase):
+    """A session builds kinematic geometry once, a diagram's subsystems included."""
+
+    def test_a_diagram_subsystem_builds_its_skin_once_over_the_frames(self):
+        calls = []
+
+        def counted_skin(plant):
+            calls.append(plant)
+            return {"world": [Point()]}
+
+        plant = DynamicSystem(1, output_dim=1, expose_state=True)
+        plant.skin = counted_skin
+        diagram = DiagramSystem()
+        diagram.add_subsystem(plant, "plant")
+        animator = Animator(diagram)
+
+        # The diagram's per-frame geometry holds no kinematic geometry
+        dynamic = diagram.get_dynamic_geometry(np.zeros(1), np.zeros(diagram.m))
+        self.assertEqual(dynamic, {})
+        self.assertEqual(len(calls), 0)
+
+        frames = [
+            animator.resolve_frame(
+                np.array([float(k)]),
+                np.zeros(diagram.m),
+                0.1 * k,
+                kinematic=animator.kinematic_geometry(),
+            )
+            for k in range(5)
+        ]
+
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(frames[0]["primitives"]), 1)
+        self.assertIs(frames[0]["primitives"][0], frames[4]["primitives"][0])
+
+
+@pytest.mark.optional
+@pytest.mark.visualization
+class TestMeshcatFastPaths(unittest.TestCase):
+    """The batched forms give what Meshcat's one-at-a-time forms give."""
+
+    def setUp(self):
+        if not _has_meshcat():
+            self.skipTest("meshcat not installed")
+
+    def poses(self):
+        import meshcat.transformations as tf
+
+        rng = np.random.default_rng(0)
+        poses = [np.eye(4), tf.rotation_matrix(np.pi, [0.0, 0.0, 1.0])]
+        for _ in range(20):
+            T = tf.random_rotation_matrix(rng.random(3))
+            T[:3, 3] = rng.normal(size=3)
+            poses.append(T)
+
+        return np.stack(poses)
+
+    def test_pose_quaternions_match_the_viewer_conversion(self):
+        from meshcat.animation import js_quaternion
+
+        from minilink.graphical.animation.renderers.meshcat_renderer import (
+            pose_quaternions,
+        )
+
+        poses = self.poses()
+        expected = np.array([js_quaternion(T) for T in poses])
+        np.testing.assert_array_equal(pose_quaternions(poses), expected)
+
+    def test_a_pose_command_packs_to_the_same_bytes(self):
+        import umsgpack
+        from meshcat.commands import SetTransform
+        from meshcat.path import Path
+
+        from minilink.graphical.animation.renderers.meshcat_renderer import (
+            pose_message,
+        )
+
+        heads = {}
+        for T in self.poses():
+            command = SetTransform(T, Path(("meshcat", "minilink_scene", "p3")))
+            data = command.lower()
+            kind, address, packed = pose_message(command, heads, umsgpack.packb)
+            self.assertEqual(kind, data["type"].encode("utf-8"))
+            self.assertEqual(address, data["path"].encode("utf-8"))
+            self.assertEqual(packed, umsgpack.packb(data))
+
+
+class TestMatplotlibLayeredFrames(unittest.TestCase):
+    """A clip's frames drawn in layers are the frames full draws of the figure give."""
+
+    def players_of(self, system, traj):
+        import itertools
+        import uuid
+        from unittest import mock
+
+        from minilink.graphical.animation.renderers.matplotlib_renderer import (
+            player_html,
+        )
+
+        result = system.animate(traj, renderer="matplotlib", show=False)
+        fig, ani = result.clip.built()
+        fps = 1000.0 / result.clip.schedule.interval_ms
+        players = []
+        for layers in (None, result.clip.backend.clip_layers):
+            # the player names its page elements by a random id
+            ids = (uuid.UUID(int=i) for i in itertools.count())
+            with mock.patch("uuid.uuid4", lambda ids=ids: next(ids)):
+                players.append(player_html(ani, layers=layers, fps=fps))
+        plt.close(fig)
+
+        return players
+
+    def test_the_player_is_the_same_on_a_still_view(self):
+        from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+        pendulum = Pendulum()
+        pendulum.x0 = np.array([2.0, 0.0])
+        traj = pendulum.compute_trajectory(tf=0.5)
+
+        full, layered = self.players_of(pendulum, traj)
+
+        self.assertTrue(full == layered)
+
+    def test_the_player_is_the_same_when_the_view_moves(self):
+        class Slider(DynamicSystem):
+            def __init__(self):
+                super().__init__(1)
+                self.skin = debug_state_skin
+                self.camera_scale = 2.0
+                self.camera_follow_frame = "body"
+
+            def f(self, x, u, t=0, params=None):
+                return np.ones(1)
+
+            def tf(self, x, u, t=0, params=None):
+                return {"body": translation(x[0], 0.0, 0.0)}
+
+        slider = Slider()
+        # the body moves, stands still, moves again: full draws and layered ones
+        positions = [0.0, 0.5, 1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 2.0]
+        traj = Trajectory(
+            t=np.linspace(0.0, 0.3, 10),
+            x=np.array([positions]),
+            u=np.zeros((0, 10)),
+        )
+
+        full, layered = self.players_of(slider, traj)
+
+        self.assertTrue(full == layered)
+
+
+class TestGifClipPalette(unittest.TestCase):
+    def test_frames_share_one_palette_and_keep_their_few_colours(self):
+        from PIL import Image
+
+        from minilink.graphical.animation.renderers.matplotlib_frames import (
+            frames_on_one_palette,
+        )
+
+        colours = [(255, 255, 255), (0, 0, 0), (200, 30, 30), (30, 60, 200)]
+        frames = []
+        for k in range(8):
+            pixels = np.zeros((6, 8, 3), dtype=np.uint8)
+            pixels[:] = colours[0]
+            pixels[k % 6, :] = colours[1 + k % 3]
+            frames.append(Image.fromarray(pixels, mode="RGB"))
+
+        indexed = frames_on_one_palette(frames)
+
+        self.assertEqual(len(indexed), len(frames))
+        self.assertTrue(all(image.mode == "P" for image in indexed))
+        self.assertTrue(
+            all(image.getpalette() == indexed[0].getpalette() for image in indexed)
+        )
+        for frame, image in zip(frames, indexed):
+            np.testing.assert_array_equal(
+                np.asarray(image.convert("RGB")), np.asarray(frame)
+            )
+
+    def test_a_colour_that_appears_mid_clip_keeps_its_place(self):
+        from PIL import Image
+
+        from minilink.graphical.animation.renderers.matplotlib_frames import (
+            frames_on_one_palette,
+        )
+
+        # More colours than a palette holds, and a disc of a new colour in one frame
+        rng = np.random.default_rng(0)
+        shades = rng.integers(100, 140, size=(40, 60, 3), dtype=np.uint8)
+        frames = []
+        for k in range(12):
+            pixels = shades.copy()
+            if k == 7:
+                pixels[5:25, 5:25] = (255, 165, 0)
+            frames.append(Image.fromarray(pixels, mode="RGB"))
+
+        indexed = frames_on_one_palette(frames)
+
+        disc = np.asarray(indexed[7].convert("RGB"))[5:25, 5:25].astype(int)
+        self.assertLessEqual(np.abs(disc - (255, 165, 0)).max(), 16)
+
+    def test_a_clip_of_too_many_colours_is_left_to_a_palette_per_frame(self):
+        from PIL import Image
+
+        from minilink.graphical.animation.renderers.matplotlib_frames import (
+            frames_on_one_palette,
+        )
+
+        rng = np.random.default_rng(0)
+        frames = [
+            Image.fromarray(
+                rng.integers(0, 256, size=(64, 64, 3), dtype=np.uint8), mode="RGB"
+            ).resize((512, 512), Image.NEAREST)
+            for _ in range(3)
+        ]
+
+        self.assertIsNone(frames_on_one_palette(frames))
+
+
+class TestMatplotlibLayeredPaths(unittest.TestCase):
+    """The other users of the layered frames: a figure with a layout, a live scene, a video."""
+
+    def pendulum_run(self, tf=0.3):
+        from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+        pendulum = Pendulum()
+        pendulum.x0 = np.array([2.0, 0.0])
+
+        return pendulum, pendulum.compute_trajectory(tf=tf)
+
+    def test_a_figure_with_a_layout_engine_is_drawn_in_full(self):
+        pendulum, traj = self.pendulum_run()
+        with matplotlib.rc_context({"figure.constrained_layout.use": True}):
+            result = pendulum.animate(traj, renderer="matplotlib", show=False)
+            fig, ani = result.clip.built()
+            layers = result.clip.backend.clip_layers
+            full, layered = [], []
+            for k in range(len(result.clip.frames)):
+                ani._func(k)
+                buffer = io.BytesIO()
+                fig.savefig(buffer, format="rgba", dpi=fig.dpi)
+                full.append(buffer.getvalue())
+            layers.open(fig.dpi)
+            for k in range(len(result.clip.frames)):
+                ani._func(k)
+                layered.append(layers.rgba().tobytes())
+            layers.close()
+            plt.close(fig)
+
+        self.assertTrue(full == layered)
+
+    def test_a_live_scene_shows_the_frame_a_full_draw_gives(self):
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+        from minilink.graphical.animation import make_renderer
+
+        pendulum, _ = self.pendulum_run()
+        animator = Animator(pendulum)
+        backend = make_renderer("matplotlib", animator)
+        u = np.zeros(pendulum.m)
+        animator.open_live_scene(backend, np.array([2.0, 0.0]), u, 0.0)
+        for k in range(1, 6):
+            animator.update_live_frame(
+                backend, np.array([2.0 + 0.1 * k, 0.0]), u, 0.1 * k
+            )
+
+        window = backend.fig.canvas
+        self.assertIsNotNone(backend.layers.background)
+        layered = np.asarray(window.buffer_rgba()).copy()
+        FigureCanvasAgg.draw(window)
+        full = np.asarray(window.buffer_rgba())
+        np.testing.assert_array_equal(layered, full)
+        backend.close_scene()
+
+    def test_a_video_is_the_same_file_with_and_without_layers(self):
+        import tempfile
+        from pathlib import Path
+
+        import matplotlib.animation as animation
+
+        from minilink.graphical.animation.renderers.matplotlib_renderer import (
+            save_matplotlib_clip,
+        )
+
+        if not animation.writers.is_available("ffmpeg"):
+            self.skipTest("ffmpeg not installed")
+        pendulum, traj = self.pendulum_run()
+        result = pendulum.animate(traj, renderer="matplotlib", show=False)
+        fig, ani = result.clip.built()
+        with tempfile.TemporaryDirectory() as folder:
+            full = save_matplotlib_clip(ani, Path(folder, "full.mp4"), 30.0)
+            layered = save_matplotlib_clip(
+                ani,
+                Path(folder, "layered.mp4"),
+                30.0,
+                layers=result.clip.backend.clip_layers,
+            )
+            same = full.read_bytes() == layered.read_bytes()
+        plt.close(fig)
+
+        self.assertTrue(same)
+
+
+def _page_commands(html) -> list:
+    """The commands a Meshcat page replays: what its server held, in order."""
+    import base64
+    import re
+
+    import umsgpack
+
+    packed = re.findall(r"data:application/octet-binary;base64,([A-Za-z0-9+/=]+)", html)
+
+    return [umsgpack.unpackb(base64.b64decode(command)) for command in packed]
+
+
+@pytest.mark.optional
+@pytest.mark.visualization
+class TestMeshcatServer(unittest.TestCase):
+    """The renderer's commands reach a Meshcat server, the page it gives back holds them."""
+
+    def setUp(self):
+        if not _has_meshcat():
+            self.skipTest("meshcat not installed")
+
+    def pendulum(self):
+        from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+        pendulum = Pendulum()
+        pendulum.x0 = np.array([2.0, 0.0])
+
+        return pendulum
+
+    def test_a_clip_reaches_the_server_and_saves_its_page(self):
+        import tempfile
+        from pathlib import Path
+
+        pendulum = self.pendulum()
+        traj = pendulum.compute_trajectory(tf=0.3)
+        result = pendulum.animate(traj, renderer="meshcat", show=False)
+        with tempfile.TemporaryDirectory() as folder:
+            page = result.save(Path(folder, "pendulum.html")).read_text()
+
+        commands = _page_commands(page)
+        kinds = [command["type"] for command in commands]
+        objects = [c["path"] for c in commands if c["type"] == "set_object"]
+        # The kinematic geometry, the first slots, each has its object
+        n_kinematic = sum(len(p) for p in pendulum.get_kinematic_geometry().values())
+        self.assertGreater(n_kinematic, 0)
+        for i in range(n_kinematic):
+            self.assertIn(f"/meshcat/minilink_scene/p{i}", objects)
+        self.assertEqual(kinds.count("set_animation"), 1)
+        animation = commands[kinds.index("set_animation")]
+        self.assertGreater(len(animation["animations"]), 0)
+
+    def test_live_frames_reach_the_server_in_order(self):
+        from unittest import mock
+
+        import meshcat
+
+        from minilink.graphical.animation import make_renderer
+
+        pendulum = self.pendulum()
+        animator = Animator(pendulum)
+        backend = make_renderer("meshcat", animator)
+        u = np.zeros(pendulum.m)
+        with (
+            mock.patch.object(meshcat.Visualizer, "open", lambda self: self),
+            mock.patch.object(meshcat.Visualizer, "wait", lambda self: None),
+        ):
+            animator.open_live_scene(backend, np.array([2.0, 0.0]), u, 0.0)
+            # more commands than the pipeline holds before it reads the answers
+            for k in range(1, 121):
+                animator.update_live_frame(
+                    backend, np.array([2.0 + 0.01 * k, 0.0]), u, 0.01 * k
+                )
+            frame = animator.resolve_frame(
+                np.array([3.2, 0.0]), u, 1.2, kinematic=animator.kinematic_geometry()
+            )
+            page = backend.vis.static_html()
+            backend.close_scene()
+
+        # The scene the server holds is the last frame's: each slot at its last pose
+        poses = {
+            c["path"]: np.array(c["matrix"]).reshape(4, 4).T
+            for c in _page_commands(page)
+            if c["type"] == "set_transform"
+        }
+        rod = next(
+            i for i, p in enumerate(frame["primitives"]) if type(p).__name__ == "Rod"
+        )
+        expected = frame["transforms"][rod].copy()
+        np.testing.assert_allclose(
+            poses[f"/meshcat/minilink_scene/p{rod}"][:3, :3],
+            expected[:3, :3],
+            atol=1e-12,
+        )

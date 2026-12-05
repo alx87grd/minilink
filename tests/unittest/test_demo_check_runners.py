@@ -29,6 +29,8 @@ from collections import Counter
 from pathlib import Path
 from unittest import mock
 
+import pytest
+
 from tests.demo_checks import run_flagship_demos as flagship_runner
 from tests.demo_checks import run_notebook_checks as notebook_runner
 from tests.run import _common as launcher
@@ -40,9 +42,8 @@ _FORBIDDEN_DEMO_HARNESS = re.compile(
     r"MINILINK_NOTEBOOK_SMOKE|_NOTEBOOK_SMOKE\b|MINILINK_.*_SMOKE"
 )
 _DEMO_ROOTS = (
-    REPO_ROOT / "examples" / "tutorial",
-    REPO_ROOT / "examples" / "teaching",
-    REPO_ROOT / "examples" / "demos",
+    REPO_ROOT / "tutorials",
+    REPO_ROOT / "examples",
 )
 
 
@@ -73,7 +74,7 @@ class TestDemoCheckRunners(unittest.TestCase):
                     hits.append(path.relative_to(REPO_ROOT).as_posix())
         if hits:
             self.fail(
-                "examples/tutorial, examples/teaching, and examples/demos must not "
+                "tutorials and examples must not "
                 "contain smoke/CI harness hooks (adapt in tests/demo_checks "
                 "instead):\n  " + "\n  ".join(hits)
             )
@@ -89,6 +90,7 @@ class TestDemoCheckRunners(unittest.TestCase):
                 f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
             )
 
+    @pytest.mark.slow
     def test_flagship_demos_exit_zero(self):
         proc = self._run("tests/demo_checks/run_flagship_demos.py")
         if proc.returncode != 0:
@@ -104,15 +106,6 @@ class TestDemoCheckRunners(unittest.TestCase):
                 f"flagship graphics failed (exit {proc.returncode})\n"
                 f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
             )
-
-    def test_run_study_list_exit_zero(self):
-        proc = self._run("benchmarks/run_study.py", "--list")
-        if proc.returncode != 0:
-            self.fail(
-                f"run_study --list failed (exit {proc.returncode})\n"
-                f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
-            )
-        self.assertIn("f_eval", proc.stdout)
 
     def test_notebook_checks_exit_zero(self):
         if os.environ.get("MINILINK_NOTEBOOK_CHECKS") != "1":
@@ -141,7 +134,6 @@ _OPTIONAL_IMPORT_NAMES = frozenset(
         "plotly",
         "pygame",
         "stable_baselines3",
-        "sympy",
     }
 )
 _REQUIRES_MANIFESTS = (
@@ -156,16 +148,16 @@ def _load_json(relative_path: str):
     return json.loads((REPO_ROOT / relative_path).read_text(encoding="utf-8"))
 
 
-def _without_graphviz():
-    """Patch ``find_spec`` so the runners see no graphviz (no ``diagrams`` extra)."""
+def _without_jax():
+    """Patch ``find_spec`` so the runners see no JAX (a Basic install)."""
     find_spec = importlib.util.find_spec
 
-    def find_spec_without_graphviz(name, *args, **kwargs):
-        if name == "graphviz":
+    def find_spec_without_jax(name, *args, **kwargs):
+        if name == "jax":
             return None
         return find_spec(name, *args, **kwargs)
 
-    return mock.patch("importlib.util.find_spec", find_spec_without_graphviz)
+    return mock.patch("importlib.util.find_spec", find_spec_without_jax)
 
 
 class TestDemoCheckManifests(unittest.TestCase):
@@ -188,24 +180,13 @@ class TestDemoCheckManifests(unittest.TestCase):
                 with self.subTest(entry=entry["id"]):
                     self.assertIn(entry["demo_id"], flagship_ids)
 
-    def test_hybrid_diagram_flagships_skip_without_graphviz(self):
-        """``hybrid.plot_diagram()`` imports graphviz (the ``diagrams`` extra)."""
-        with _without_graphviz():
-            for demo_id in ("mpc_integrator_numpy", "mpc_car_minimal"):
+    def test_jax_flagships_skip_without_jax(self):
+        """A flagship whose ``requires`` names a missing package skips, never fails."""
+        with _without_jax():
+            for demo_id in ("pendulum_pid_autotuning", "racecar_dynamic_mpc"):
                 with self.subTest(demo=demo_id):
                     [row] = flagship_runner.run_flagship_demos(demo_filter=demo_id)
                     self.assertEqual(row.status, "skip")
-
-    def test_hybrid_diagram_notebook_skips_without_graphviz(self):
-        """``06_hybrid`` calls ``hybrid.plot_diagram()`` too."""
-        execute = mock.patch.object(
-            notebook_runner, "_execute_notebook", return_value=("pass", "")
-        )
-        with _without_graphviz(), execute:
-            [row] = notebook_runner.run_notebook_checks(
-                notebook_filter="tutorial_06_hybrid"
-            )
-        self.assertEqual(row.status, "skip")
 
     def test_notebook_ids_are_unique(self):
         ids = notebook_runner.notebook_ids(notebook_runner._discover_notebooks())
@@ -214,24 +195,20 @@ class TestDemoCheckManifests(unittest.TestCase):
         )
         self.assertEqual(repeated, [])
         # The ids the ``--notebook`` usage and help text cite.
+        self.assertEqual(ids["tutorials/showcase_minilink.ipynb"], "showcase_minilink")
         self.assertEqual(
-            ids["examples/tutorial/showcase_minilink.ipynb"], "showcase_minilink"
+            ids["tutorials/basics/01_minilink.ipynb"], "tutorial_01_minilink"
         )
-        self.assertEqual(ids["examples/tutorial/00_core.ipynb"], "tutorial_00_core")
 
     def test_unknown_ids_are_cli_errors(self):
         """A stale ``--demo`` or ``--notebook`` id fails and names the close ids."""
         cases = (
-            (flagship_runner, ["--demo", "mpc_minimal"], ["mpc_car_minimal"]),
+            (flagship_runner, ["--demo", "racecar_mpc"], ["racecar_dynamic_mpc"]),
             (
                 notebook_runner,
-                ["--notebook", "teaching_drone_ppo"],
-                [
-                    "teaching_courses_udes_gro860_drone_ppo",
-                    "teaching_topics_reinforcement_learning_drone_ppo",
-                ],
+                ["--notebook", "intro_01_minilink"],
+                ["tutorial_01_minilink"],
             ),
-            (notebook_runner, ["--notebook", "intro_00_core"], ["tutorial_00_core"]),
         )
         for runner, argv, close_ids in cases:
             with self.subTest(argv=argv):

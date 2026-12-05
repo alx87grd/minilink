@@ -18,20 +18,15 @@ from benchmarks.scenarios.common import (
 from benchmarks.trajopt import jax_trajopt_available
 from minilink import BicycleDynRate
 from minilink.blocks.step import UnitDelay
+from minilink.control import ModelPredictiveController, PlanFollower
 from minilink.core.backends import configure_jax
 from minilink.core.costs import QuadraticCost
 from minilink.core.trajectory import Trajectory
 from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
-    DirectCollocationOptions,
     DirectCollocationTranscription,
 )
-from minilink.planning.trajectory_optimization.mpc import (
-    ModelPredictiveController,
-    PlanFollower,
-)
 from minilink.planning.trajectory_optimization.planner import (
-    TrajectoryOptimizationOptions,
     TrajectoryOptimizationPlanner,
 )
 
@@ -70,27 +65,22 @@ def _bicycle_planner():
     planner = TrajectoryOptimizationPlanner(
         PlanningProblem(
             sys=sys,
-            tf=HORIZON,
-            x_start=x0,
+            horizon=HORIZON,
+            x0=x0,
             cost=QuadraticCost.from_system(
                 sys,
                 Q=np.diag([0.0, 12.0, 18.0, 0.5, 4.0, 6.0, 0.1, 100.0]),
                 R=np.diag([1.0, 25.0]),
                 S=np.diag([0.0, 30.0, 40.0, 2.0, 12.0, 18.0, 0.1, 100.0]),
-                xbar=x_ref,
-                ubar=np.zeros(2),
+                x_bar=x_ref,
+                u_bar=np.zeros(2),
             ),
             X=sys.state.box,
         ),
-        transcription=DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=N_STEPS)
-        ),
-        options=TrajectoryOptimizationOptions(
-            backend="jax",
-            record_solve_time=True,
-            method="scipy_slsqp",
-            optimizer_options={"maxiter": MAXITER, "ftol": FTOL, "disp": False},
-        ),
+        transcription=DirectCollocationTranscription(n_steps=N_STEPS),
+        backend="jax",
+        method="slsqp",
+        options={"maxiter": MAXITER, "ftol": FTOL, "disp": False},
     )
     return planner, sys, x0
 
@@ -158,11 +148,13 @@ def run_hand_loop() -> list[MetricRecord]:
     z = pv.initial()
     u_hold = np.zeros(plant.m)
     next_mpc_t = 0.0
+    tick = pv.params  # the face's tree, a copy: each tick sets its start and time
 
     t0 = time.perf_counter()
     while t < TF_HAND - 1e-12:
         if t >= next_mpc_t - 1e-12:
-            z, _ = pv.solve({"x_start": x, "t_start": t}, z0=pv.shift(z, t))
+            tick["x0"], tick["t0"] = x, t
+            z, _ = pv.solve(tick, z0=pv.shift(z, t))
             u_hold = np.asarray(pv.command(z, x, t), dtype=float)
             next_mpc_t += MPC_DT
         x = plant_eval.step(x, u_hold, t, dt=SIM_DT)

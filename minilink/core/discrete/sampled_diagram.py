@@ -38,7 +38,7 @@ class SampledDiagramSystem(StepDiagramSystem):
     ``k mod d = 0`` and holds its outputs in between, each held output a state
     slot after the blocks' states (a zero-order hold is a memory). One pure map
     on the base tick, ``X_{k+1} = F(X_k, U_k, k)``, whose plan hands every
-    block the time of the loop: ``t_k = t_start + k·Δ`` in seconds to a block
+    block the time of the loop: ``t_k = t0 + k·Δ`` in seconds to a block
     whose equations are in seconds (a static block, a system on a clock), its
     own count ``k // d`` to a tick law on a clock, the base count ``k`` to a bare
     tick law. Signals propagate within the tick. A sampled box nested inside is
@@ -54,14 +54,12 @@ class SampledDiagramSystem(StepDiagramSystem):
         """The base period ``Δ`` in seconds: the greatest common divisor of the clocked blocks' periods."""
         return base_period_of(clock_periods(self))
 
-    def add_subsystem(self, sys, sys_id):
-        """Add a step, static or clocked block (or a box of them) under a unique id."""
-        super().add_subsystem(sys, sys_id)
+    def add_subsystem(self, sys, sys_id=None):
+        """Add a step, static or clocked block (or a box of them) under a unique id, and return the id."""
+        sys_id = super().add_subsystem(sys, sys_id)
         self.add_hold_slots()
 
-    def refresh(self):
-        super().refresh()
-        self.add_hold_slots()
+        return sys_id
 
     @property
     def x0(self):
@@ -103,7 +101,26 @@ class SampledDiagramSystem(StepDiagramSystem):
 
         return x_next
 
-    def compile(self, backend="numpy", verbose=False, *, substeps=None, solver=None):
+    def h(self, x, u, k=0, params=None):
+        """
+        Output ``y_k`` of the loop at its tick ``k``, the clock's origin at 0.
+
+        The compiled plan hands each block its own time (seconds or its count),
+        as in :meth:`step`; a loop without a ``y`` port has the empty output.
+        """
+        xp = array_module(x, u)
+
+        if "y" not in self.outputs:
+            return xp.zeros(0)
+
+        backend = "numpy" if xp is np else "jax"
+        ev = self.compile(backend=backend)
+
+        y = ev.outputs(x, u, k, params)["y"]
+
+        return y
+
+    def compile(self, *, backend="numpy", verbose=False, substeps=None, solver=None):
         """
         Compile the sampled diagram into its stateless evaluator, the schedule in its plan.
 
@@ -118,15 +135,37 @@ class SampledDiagramSystem(StepDiagramSystem):
 
         return compile_sampled_diagram(diagram, backend=backend, verbose=verbose)
 
-    def animate(self, traj=None, **options):
+    def animate(
+        self,
+        traj=None,
+        *,
+        speed=1.0,
+        is_3d=False,
+        scene_title: str | None = None,
+        camera=None,
+        overlays=None,
+        renderer="matplotlib",
+        show=True,
+    ):
         """
         Animate the loop's plant on its own run: its states, and the input the loop held on it each period.
 
         The loop's blocks are evaluated once per tick to read the plant's input
         (a pure MPC solves once per tick), never once per frame. A loop with no
-        plant (a computer alone) animates as any diagram. ``options`` are
+        plant (a computer alone) animates as any diagram. The keywords are
         :meth:`~minilink.core.facades.animation.SystemAnimation.animate`'s.
         """
+        # The animation's keywords, handed on unchanged to the plant's animate
+        options = dict(
+            speed=speed,
+            is_3d=is_3d,
+            renderer=renderer,
+            show=show,
+            scene_title=scene_title,
+            camera=camera,
+            overlays=overlays,
+        )
+
         # The run passed, else the last one computed, else a fresh one
         if traj is None:
             traj = self.traj if self.traj is not None else self.compute_trajectory()
@@ -180,12 +219,8 @@ class SampledDiagramSystem(StepDiagramSystem):
         state.dim = start
         state.labels = list(state.labels) + labels
         state.units = list(state.units) + [""] * self.hold_dim
-        state.lower_bound = np.concatenate(
-            [state.lower_bound, np.full(self.hold_dim, -np.inf)]
-        )
-        state.upper_bound = np.concatenate(
-            [state.upper_bound, np.full(self.hold_dim, np.inf)]
-        )
+        state.lower = np.concatenate([state.lower, np.full(self.hold_dim, -np.inf)])
+        state.upper = np.concatenate([state.upper, np.full(self.hold_dim, np.inf)])
         state.nominal_value = np.concatenate(
             [state.nominal_value, np.zeros(self.hold_dim)]
         )
@@ -239,8 +274,8 @@ def diagram_on_clock(diagram, dt):
             nominal_value=port.nominal_value,
             labels=port.labels,
             units=port.units,
-            lower_bound=port.lower_bound,
-            upper_bound=port.upper_bound,
+            lower=port.lower,
+            upper=port.upper,
         )
     clocked.name = f"{diagram.name} % {float(dt):g}"
 
@@ -313,9 +348,9 @@ def plant_run_of(loop, rollout, params=None):
     if op is None:
         return None, None
     plant = getattr(op.system, "source", op.system)
-    if "plant" in rollout.roles:
+    if "plant" in rollout.roles and rollout.roles["plant"]["u"] is not None:
         return plant, rollout.of("plant")
-    t_start = float(rollout.t[0])
+    t0 = float(rollout.t[0])
     n_samples = rollout.t.size
 
     # S = the samples per period of this run: the dense run's substeps, a ticks run's one
@@ -329,7 +364,7 @@ def plant_run_of(loop, rollout, params=None):
         samples = np.flatnonzero(ticks == k)
         first = samples[0]
         u_k = ev.plant_input(
-            rollout.x[:, first], rollout.u[:, first], int(k), params, t_start=t_start
+            rollout.x[:, first], rollout.u[:, first], int(k), params, t0=t0
         )
         u[:, samples] = np.asarray(u_k).reshape(-1, 1)
 

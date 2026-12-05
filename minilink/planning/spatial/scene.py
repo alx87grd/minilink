@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from functools import cached_property
 from typing import TYPE_CHECKING
 
 from minilink.core.backends import array_module
 from minilink.core.geometry import Union
+from minilink.core.params import held_params, member_keys
 from minilink.planning.spatial.collision import CollisionBody
 
 if TYPE_CHECKING:
     from minilink.core.fields import Field
+    from minilink.graphical.common.plot_result import PlotResult
 
 
 ###############################################################################
@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 ###############################################################################
 
 
-@dataclass(frozen=True)
 class Scene:
     """
     Hard ``Shape`` obstacles and soft ``WorkspaceField`` sources on the workspace.
@@ -30,42 +29,41 @@ class Scene:
         X = bounds & scene.clearance_field(body).as_set()
         cost = base + w * scene.cost_field(body).as_cost()
 
-    ``params`` is ``{"obstacles": the union's numbers, "workspace_fields": each
-    field's by position}``: ``params=None`` reads them.
+    ``params`` holds ``{"obstacles": each obstacle's own numbers by class name
+    (a repeat numbered, ``Sphere``, ``Sphere_2``), "workspace_fields": each field's}``:
+    ``params=None`` reads them.
     """
 
-    obstacles: tuple = ()
-    workspace_fields: tuple = ()
+    params = held_params(
+        '``{"obstacles", "workspace_fields"}``: each obstacle\'s and each field\'s numbers by class name, a repeat numbered.'
+    )
 
-    def __post_init__(self) -> None:
-        # The sources, stored as tuples on the frozen dataclass
-        object.__setattr__(self, "obstacles", tuple(self.obstacles))
-        object.__setattr__(self, "workspace_fields", tuple(self.workspace_fields))
-
-    @cached_property
-    def params(self) -> dict:
-        """``{"obstacles", "workspace_fields"}``: the obstacles' numbers by position, each field's."""
-        return {
-            "obstacles": {
-                str(i): shape.params for i, shape in enumerate(self.obstacles)
-            },
+    def __init__(self, obstacles=(), workspace_fields=()):
+        self.obstacles = tuple(obstacles)
+        self.workspace_fields = tuple(workspace_fields)
+        self.params = {
+            "obstacles": dict(
+                zip(member_keys(self.obstacles), (s.params for s in self.obstacles))
+            ),
             "workspace_fields": {
-                str(i): field.params for i, field in enumerate(self.workspace_fields)
+                key: field.params
+                for key, field in zip(
+                    member_keys(self.workspace_fields), self.workspace_fields
+                )
             },
         }
 
-    def with_params(self, params):
-        """The scene with each obstacle and field moved by its entry of ``params``."""
-        obstacles = tuple(
-            shape.with_params(params["obstacles"][str(i)])
-            for i, shape in enumerate(self.obstacles)
-        )
-        fields = tuple(
-            field.with_params(params["workspace_fields"][str(i)])
-            for i, field in enumerate(self.workspace_fields)
-        )
-
-        return replace(self, obstacles=obstacles, workspace_fields=fields)
+    def param_parts(self) -> dict:
+        """The obstacles and the fields by key: the parts an assignment routes to."""
+        return {
+            "obstacles": dict(zip(member_keys(self.obstacles), self.obstacles)),
+            "workspace_fields": {
+                key: field
+                for key, field in zip(
+                    member_keys(self.workspace_fields), self.workspace_fields
+                )
+            },
+        }
 
     def clearance(self, p, t=0.0, params=None):
         """Signed distance from ``p`` to the nearest obstacle."""
@@ -92,9 +90,10 @@ class Scene:
         if not fields:
             density = xp.asarray(0.0)
         else:
-            density = fields[0].density(p, t=t, params=field_params["0"])
-            for i, field in enumerate(fields[1:], start=1):
-                density = density + field.density(p, t=t, params=field_params[str(i)])
+            keys = member_keys(fields)
+            density = fields[0].density(p, t=t, params=field_params[keys[0]])
+            for key, field in zip(keys[1:], fields[1:]):
+                density = density + field.density(p, t=t, params=field_params[key])
 
         return density
 
@@ -114,12 +113,47 @@ class Scene:
 
         return CostDensityField(self, body)
 
-    def plot(self, **kwargs):
-        """Plot obstacles and workspace fields (lazy matplotlib import)."""
+    def plot(
+        self,
+        *,
+        bounds=None,
+        grid_shape=(120, 120),
+        show_obstacles=True,
+        show_density=True,
+        show_clearance_contour=False,
+        body=None,
+        x=None,
+        states=None,
+        t=0.0,
+        params=None,
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """Plot the obstacles and the workspace fields (:func:`~minilink.planning.spatial.plotting.plot_scene`): a ``PlotResult``."""
         # Lazy import: the graphics load on first use, not with the core
         from minilink.planning.spatial.plotting import plot_scene
 
-        return plot_scene(self, **kwargs)
+        return plot_scene(
+            self,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            show_obstacles=show_obstacles,
+            show_density=show_density,
+            show_clearance_contour=show_clearance_contour,
+            body=body,
+            x=x,
+            states=states,
+            t=t,
+            params=params,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
     def as_visualizer(self, **kwargs):
         """Return a time-only overlay that draws this scene's obstacle skin."""

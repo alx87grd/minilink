@@ -1,21 +1,15 @@
 # Native optimizers: the solve as a rollout
 
-Status: written 2026-10-25 from the maintainer's vision (§1), with the state of the code (§2)
-and the agent's read (§3–§4). Lane: research. The rows: the proof of concept (NS-1, NS-2's
-fixed-`K` form, NS-8, NS-9) is [TODO.md](TODO.md) §1.8; the rest is TODO §4. **Landed in the v0.3 run:** NS-1 and NS-2's fixed-`K` form (the
-laws `GradientDescentLaw` and `AdamLaw` in `optimizers/first_order.py`, `Optimizer(...,
-iterations=K)`, `as_step_system`; a traced solve returns its `OptimizationResult` with JAX
-arrays, §4.5's open point); `iterations=None` stays the host loop to a tolerance, its
-`lax.while_loop` form with NS-2's rest.
+Written 2026-10-25 from the maintainer's vision (§1), with the agent's read (§3–§4); its asks
+answered (§6). Lane: research. The design of the native solvers beyond what the code holds: a
+row of [TODO.md](TODO.md) §4 ("Native solvers beyond the proof of concept").
 
 **Choices of 2026-10-27** (the architecture of record since 2026-10-28):
 - the two-layer split of §3: a pure kernel run by `Optimizer`, a step-system view for the
   lesson; §4.1–§4.2's categories and algorithms added only with the first solver that needs them;
-- the fixed-count solve: `Optimizer(program, method=, iterations=K)`, exactly `K` steps in one
-  `lax.scan`; `iterations=None` runs to a tolerance, `maxiter` its cap; a cap and a fixed count
+- the fixed-count solve: `Optimizer(program, method=, n_iterations=K)`, exactly `K` steps in one
+  `lax.scan`; `n_iterations=None` runs to a tolerance, `maxiter` its cap; a cap and a fixed count
   stay two things;
-- the fixed-iteration MPC is a planner under the planner's compiled-face contract
-  (DESIGN §6): this doc holds its solver, DESIGN its tick;
 - programs, parameters and randomness: §7's convention, on one program noun,
   `MathematicalProgram(..., params=None)`.
 
@@ -24,17 +18,11 @@ arrays, §4.5's open point); `iterations=None` stays the host loop to a toleranc
 | Idea | Home |
 | --- | --- |
 | Native solvers as pure laws, program categories, the solve as a rollout, the three ways to differentiate a solve | this doc, §3–§4 |
-| The fixed-iteration MPC's solver (goal 1) | this doc, §4.6, NS-8 |
-| The planner's compiled face, the MPC block and its tick | DESIGN §6 |
-| MPPI, the planner | DESIGN §6; its rest TODO's S72; its tick as a pure planner, this doc §4.6b |
-| Convergence analysed as stability (goal 2), with the discrete step analysis it needs | this doc, §4.7, NS-5 |
-| The program's parameters and one backend table | DESIGN §6 (S76, OPW-1–OPW-5, landed) |
-| The sampled loop as one scan (`SampledDiagramSystem`; the two run verbs) | DESIGN §5 |
-| The differentiable evaluation of a sampled loop (`problem.compile` of a sampled controller) | DESIGN §6, the problem evaluator |
+| The fixed-iteration MPC, MPPI on the face, the planner's compiled face, the program's parameters | DESIGN §6 |
+| Convergence analysed as stability (goal 2) | this doc, §4.7, NS-5 |
+| The sampled loop as one scan; its differentiable evaluation | DESIGN §5 and §6 |
 | A gradient-descent tutorial on the extended `Optimizer` | [TODO.md](TODO.md) §6 |
-| Parametric and stochastic programs in the solvers: seeds, the convention | this doc, §7; randomness in simulation DESIGN §4 |
-
-Contracts in code today: [DESIGN.md](../dev/DESIGN.md) §6 (Planning / NLP).
+| Stochastic programs in the solvers: seeds, the convention | this doc, §7; randomness in simulation DESIGN §4 |
 
 ---
 
@@ -59,25 +47,14 @@ Contracts in code today: [DESIGN.md](../dev/DESIGN.md) §6 (Planning / NLP).
 2. **Long term: analyse the convergence of an optimization process with the control tools**:
    the algorithm as a feedback loop, its convergence as stability.
 
-## 2. What exists today
+## 2. What exists
 
-| Piece | Where | What it does | Traceable end to end? |
-| --- | --- | --- | --- |
-| `MathematicalProgram` | `optimization/mathematical_program.py` | Frozen record of `J(z)`, `h(z) = 0`, `g(z) ≥ 0`, the box, optional derivatives, the native backend | the callables are, if the user writes them so |
-| Program classes | `optimizer.py`, `program_class` | Three, read from the fields: `unconstrained`, `bounded`, `constrained`; `method="auto"` picks the class default (S74, landed 2026-10-24) | n/a |
-| `Optimizer` | `optimizer.py` | A stateful orchestrator: owns the program, its compiled evaluator, `z0`, the method; `solve()` returns an `OptimizationResult` | no |
-| Wrapped backends | `optimizers/scipy_minimize.py`, `optimizers/ipopt.py` | L-BFGS-B, SLSQP, trust-constr; Ipopt through optional `cyipopt` | no (host callbacks) |
-| Native backend | `optimizers/first_order.py` | `gd` and `adam`, projected on the box: a Python `for` loop on NumPy arrays; Adam's update is `jax.jit`-ed, so `adam` needs JAX even on a NumPy program | no |
-| Program evaluators | `optimization/evaluators/` | NumPy and JAX; the JAX one jits `J`, `∇J`, `∇²J`, the Jacobians, then **returns NumPy arrays** to the solver | the derivatives are; the solve is not |
-| Parameters | `planning/trajectory_optimization/parametric_program.py` | `ParametricMathematicalProgram`: only `x0` varies between solves (it folds into `MathematicalProgram(..., params=)`, S76) | partly (the JAX MPC path) |
-| `Adam` | `optimizers/first_order.py` | Optax-style `init` / `update` on a pytree; also the RL learners' optimizer (`sac.py`, `algorithms/base.py`) | **yes**: the RL planner runs its gradient steps in one `lax.scan` (`planner.py`), PPO too |
-| The step model | `core/discrete/step_system.py`, `core/compile/evaluators/discrete.py`, `stepping.py` | `step(x, u, k, params)`; `rollout` is a Python loop on NumPy, one `lax.scan` on JAX; no `rollout_batch` for step systems yet | yes (open point: `DiscreteEvaluator.rollout` returns host NumPy) |
-| Other solvers in disguise | `planning/dynamic_programming/dp_jax.py` (value iteration in a `lax.while_loop`), `learning/.../ppo.py` (scan of minibatch steps), MPPI (planned, S72) | each owns its own loop | yes |
-
-Nothing in the library differentiates *through* a solve today: no `custom_vjp`, no implicit
-differentiation, no traceable optimizer loop outside RL. The problem evaluator's program
-export (`pe.program(wrt=…)`) does give a JAX-traceable `J(z)`, so the inputs a traceable solver
-needs already exist.
+The laws `GradientDescentLaw` and `AdamLaw` (`optimizers/first_order.py`),
+`Optimizer(..., n_iterations=K)` (a native method on a box-bounded JAX program is a pure
+loop: `jit`, `vmap` over starts, `grad` through the solve), `optimizer.as_step_system()`,
+the fixed-iteration MPC on the planner's compiled face and MPPI on the same face, and the
+program's parameters, `MathematicalProgram(..., params=)`: DESIGN §6. Not in the code: the
+`lax.while_loop` form of `n_iterations=None`, and the steps of §5.
 
 ## 3. The agent's read: the optimizer as a step system
 
@@ -106,21 +83,20 @@ nonlinearity, the gradient `∇J`:
   rolled out like any other. Its parameter tree follows the diagram contract, every block
   named: `{"law": {"eta": …}, "oracle": {…problem parameters…}}`.
 
-This already runs today, wired by hand (checked 2026-10-25): a one-state `StepSystem` law
-`z⁺ = z − η u` with `η = 0.1`, a `Gain(2)` as the oracle of `J = z²`, connected in a
-`StepDiagramSystem` and rolled out, gives `z = 1, 0.8, 0.64, 0.512`: the contraction
-`1 − 2η`. Two gaps today: the operators refuse step systems (explicit `connect` only; the step algebra
-`>>`, `+` and `@` is ruled for them), and a step system has `jacobian` but no `linearize` or poles.
+This ran wired by hand (checked 2026-10-25): a one-state `StepSystem` law `z⁺ = z − η u`
+with `η = 0.1`, a `Gain(2)` as the oracle of `J = z²`, connected in a `StepDiagramSystem` and
+rolled out, gives `z = 1, 0.8, 0.64, 0.512`: the contraction `1 − 2η`. The step algebra's
+`>>`, `+` and `@` wire the two, and `linearize` reads a step system in `z` (its poles against
+the unit circle).
 
 What this buys, beyond reuse:
 
 - **Convergence is stability.** Linearize the loop at the optimum `z*`:
   `z_{k+1} − z* = (I − ηH)(z_k − z*)`. The step size is stable when every eigenvalue of
   `I − ηH` is inside the unit circle, and the rate is the spectral radius: a lesson GRO860 and
-  the control courses would get almost for free, once step systems get `linearize` and discrete
-  poles.
-- **The iterates are a `Trajectory`** (`compute_rollout` on the view, once `StepRollout`
-  folds into `Trajectory`): the plot of `J` against `k`, the path of `z` on the contour.
+  the control courses get almost for free.
+- **The iterates are a `Trajectory`** (`compute_rollout` on the view): the plot of `J` against
+  `k`, the path of `z` on the contour.
 - **`vmap` over the start** is a multi-start; over `η`, a step-size sweep; over `p`, a family
   of problems.
 
@@ -129,7 +105,7 @@ What this buys, beyond reuse:
 - **Stopping.** A rollout runs a fixed count; a solver stops on a tolerance. A fixed count is a
   `lax.scan`, traceable in every mode; a tolerance is a `lax.while_loop`, which `jit` and
   `vmap` take but reverse-mode `grad` does not. Both stay, as one structural keyword:
-  `iterations=K` the process, `iterations=None` the answer.
+  `n_iterations=K` the process, `n_iterations=None` the answer.
 - **Differentiating the answer is not differentiating the process.** Two different
   gradients, both useful (§4.3).
 - **Constraints.** A projection on the box fits the step model as is. Equality and inequality
@@ -145,7 +121,7 @@ What this buys, beyond reuse:
 1. **The kernel**: each native method is a pure law, `init(z0, params) -> state` and
    `step(state, params) -> state`, Optax-shaped (as `Adam` already is), on the array module of
    its inputs (one equation path, CONSTITUTION §2 invariant 5). `Optimizer` runs it: a Python
-   loop on NumPy, `lax.scan` (`iterations=K`) or `lax.while_loop` (`iterations=None`) on JAX.
+   loop on NumPy, `lax.scan` (`n_iterations=K`) or `lax.while_loop` (`n_iterations=None`) on JAX.
 2. **The step-system view**: `as_step_system(solver, program)`, reached as
    `optimizer.as_step_system()`, the law as a `StepSystem` update block and the oracle as
    a static block, so a lesson can wire the loop, roll it out and linearize it. A *view* of the
@@ -163,10 +139,10 @@ the first solver that needs it):
 
 | Category | The form | What it unlocks | First consumer |
 | --- | --- | --- | --- |
-| unconstrained / bounded / constrained | as today | the method table of S74 | every program |
+| unconstrained / bounded / constrained | as today | the optimizer's method table | every program |
 | **least squares** | `J(z) = ½‖r(z)‖²`, the residual `r` given | Gauss–Newton, Levenberg–Marquardt (native); `scipy.optimize.least_squares` | identification (C4), inverse kinematics (`Manipulator` calls `scipy.optimize.least_squares` by hand today) |
 | **stochastic** | the seed a leaf of `params` (no `J(z, key)`); comes with the optimizer seed strategies | SGD and Adam on minibatches | the Monte Carlo evaluator's objective, the ML lessons |
-| **parametric** | `J(z, params)`, `h(z, params)`, `g(z, params)` on the one noun | one compile, many solves; `vmap` over `params`; the sensitivity `dz*/dp` | the MPC (S76) |
+| **parametric** | `J(z, params)`, `h(z, params)`, `g(z, params)` on the one noun | one compile, many solves; `vmap` over `params`; the sensitivity `dz*/dp` | the MPC |
 
 A category is read from the program's fields (a `residual` field makes it least squares, as `h`
 makes it constrained today), not from a modelling language: CONSTITUTION §1.4 ("not an
@@ -187,9 +163,9 @@ Optax and Optimistix on breadth. `Adam` already says any Optax-style object can 
 
 | Mode | How | Cost | When |
 | --- | --- | --- | --- |
-| **Unrolled** | `grad` through the `lax.scan` of `iterations=K` | memory grows with `K` | gradients with respect to the method's own parameters (`η`, a learned step size), a fixed small budget, the fixed-iteration MPC (§4.6) |
+| **Unrolled** | `grad` through the `lax.scan` of `n_iterations=K` | memory grows with `K` | gradients with respect to the method's own parameters (`η`, a learned step size), a fixed small budget, the fixed-iteration MPC (§4.6) |
 | **Implicit** | at the answer, `∇_z J(z*, p) = 0`, so `dz*/dp = −H⁻¹ ∂²J/∂z∂p` (the KKT system once there are constraints); a `custom_vjp` around the solve | one linear solve, memory constant | the sensitivity of the answer to the problem: a solve inside a loss, bilevel tuning (later) |
-| **None** | `lax.while_loop` to a tolerance (`iterations=None`) | cheapest | a batch of solves under `jit` and `vmap`, without gradients |
+| **None** | `lax.while_loop` to a tolerance (`n_iterations=None`) | cheapest | a batch of solves under `jit` and `vmap`, without gradients |
 
 The implicit mode needs only the converged `z*` and the program's derivatives, so it can wrap
 any solver whose answer is accurate, a wrapped one included (through `jax.pure_callback`); that
@@ -198,20 +174,21 @@ is a later step.
 ### 4.4 Wrapped backends
 
 Unchanged in contract: an adapter takes a compiled evaluator and `z0` and returns an
-`OptimizationResult`. They stay host code; their improvements are OPW-1–OPW-5 (one backend
-table for the offline and the compiled paths, landed in v0.3).
+`OptimizationResult`. They stay host code, on one backend table for the offline and the
+compiled paths.
 
 ### 4.5 The surface, sketched
 
-`iterations=`, `backend=`, `params=` and `z0=` on the solve and
-`as_step_system` are decided; the other names are placeholders.
+`n_iterations=`, `backend=`, `params=` and `z0=` on the solve and `as_step_system` are in the
+code; the other names (`gradient_loop`, `GradientStep`, `GradientOracle`, `traj.plot`) are
+placeholders.
 
 ```python
 # Today, unchanged: a hand-written program, solved to a tolerance (maxiter its cap)
 result = Optimizer(program, method="adam").solve()
 
 # A native method on JAX, exactly K steps: the whole solve one lax.scan
-opt = Optimizer(program, method="adam", backend="jax", iterations=200)
+opt = Optimizer(program, method="adam", backend="jax", n_iterations=200)
 z_star = opt.solve(params=p, z0=z0).z                       # jit-able, vmap-able, differentiable
 dz_dp = jax.jacobian(lambda p: opt.solve(params=p, z0=z0).z)(p)
 
@@ -221,133 +198,63 @@ traj.plot("J")
 
 # The teaching face: the loop as a step diagram
 loop = gradient_loop(GradientStep(eta=0.1), GradientOracle(program))  # a StepDiagramSystem
-loop.linearize(z_star).poles()                       # the convergence rate (needs step linearize)
+loop.linearize(z_star).poles()                       # the convergence rate
 ```
 
-How a result object traces under `jit` (a record of arrays, or `z` alone on the traced path) is
-settled with NS-2.
+### 4.6 The first target: a fixed-iteration MPC
 
-### 4.6 The first target: a fixed-iteration MPC, compiled end to end
-
-**The shape.** The fixed-iteration MPC is no special block: it is a trajectory-optimization
-planner whose method is native and whose `iterations=K` is forwarded to its `Optimizer`,
-wrapped by `ModelPredictiveController` like any planner. Its compiled face's `pv.solve(params,
-z0)` is `K` iterations of the method from the shifted plan; the tick (shift, solve, command), the
-delay, tick 0 and the bindings are DESIGN §6's MPC. In the solver's
-terms one tick is
+The fixed-iteration MPC is no special block: a trajectory-optimization planner whose method is
+native and whose `n_iterations=K` is forwarded to its `Optimizer`, wrapped by
+`ModelPredictiveController` like any planner; one tick is
 
 ```text
-z_k = S^K( pv.shift(z_{k−1}, t_k) ; P_k )               P_k: the planner's tree, x_start and t_start bound
+z_k = S^K( pv.shift(z_{k−1}, t_k) ; P_k )               P_k: the planner's tree, x0 and t0 bound
 ```
 
-with `S` one iteration of the method (projected fast gradient, Adam). `K` is structural, fixed at
-construction. Every piece is pure array code, so the MPC's `step` is one jitted function
-and the closed loop `(mpc % 0.05) @ plant` is one `lax.scan`.
-
-**Today, for contrast:** `MPCStatefulController` (`planning/trajectory_optimization/mpc/controller.py`)
-already keeps the packed plan as its state, but its `step` is a host solve (SciPy SLSQP)
-through a tick latch with side effects; the compiled face drops the stateful and stateless pair and
-the latch (landed).
-
-**Why a fixed `K` is the right contract here**, not a tolerance:
-- The tick's cost is known in advance: a real-time budget, the same on every tick.
-- `lax.scan` over `K` is traceable in every mode; a tolerance would need `while_loop`, which
-  reverse-mode `grad` refuses.
-- The gradient of the closed-loop cost is then **exact for the controller that runs**,
-  truncation included: tuning sees the truncated solver honestly, not an idealised optimum.
-- With the warm start, the iterations accumulate across ticks: the loop keeps converging while
-  the plant moves (the real-time-iteration idea of Diehl, and the fast-gradient MPC of Richter,
-  Jones and Morari).
-
-**The transcription.** Single shooting first (`shooting.py`, already a `lax.scan` rollout): the
-dynamics leave the program, the input box is the program's box, so the program is box-bounded
-and projected first-order methods solve it with no constraint rows. State constraints come
-second, by penalty or augmented Lagrangian over the same `K` budget (NS-6). Direct collocation,
-whose dynamics are equality rows, stays on Ipopt and SciPy.
-
-**What it unlocks.**
-- The closed loop with an MPC simulates as fast as any compiled diagram, and `vmap` runs a batch
-  of starts or of plant parameters in one call (the Monte Carlo evaluator's trials).
-- `jax.grad` of the closed-loop cost with respect to the MPC's cost weights
-  (`controller.cost.Q`), its terminal weight, or the step size (`controller.method.lr`): MPC
-  tuning by gradient, through the same `problem.compile(controller)` path the PID tuning uses.
-- A first differentiable MPC without implicit differentiation; the implicit mode (§4.3) stays
-  for a solve run to convergence.
-
-**What it needs first.** The parametric program (S76: the solve binds `x_start` and the plant
-without a recompile); NS-1 and NS-2's fixed-`K` form; the planner's compiled face; for the closed loop, the sampled loop as one scan and its
-differentiable evaluation. Today `HybridSimulator` steps the ticks in a Python loop, and the problem evaluator
-refuses a `StepSystem` controller (`require_continuous` in `planning/evaluator.py`). The sampled
-loop's first consumers are a digital PID and a held neural policy, so it is built and checked
-before NS-8. A host-solver MPC (Ipopt, SLSQP) runs the same block on the NumPy face.
-
-### 4.6b MPPI: the same tick, already pure
-
-The path-integral planner (MPPI, S72) fits the same template with a
-derivative-free iteration: a planner under the compiled-face contract, its `z` the nominal
-`U` and `t_start`, its `seed` a leaf of `planner.params` that the MPC draws from the block's seed
-and the tick. The prototype (`experimental/mppi/pendulum_mppi.py`, `racecar_mppi.py`)
-already writes its tick as one jitted pure function `mppi_tick(U, x0, key)`: sample perturbed
-sequences, roll them out in one `vmap`, score, weigh by `exp(−S/λ)`, average. Its receding
-horizon is a hand `for` loop with the key split by hand; the MPC block replaces it. Several MPPI
-iterations per tick (`n_iterations`, structural like `K`) fit the same shape.
-
-Differentiable too: with the seed fixed, `U_new` is a softmax-weighted average of rollouts, a
-smooth function of the cost weights, `λ`, `Σ` and the plant's parameters (the noise enters by
-reparameterisation, `V = U + ε`). The clip to the input box has a zero gradient where it binds,
-as the projection of a projected gradient method does; the gradient is noisy across seeds, so
-tuning averages it over the Monte Carlo evaluator's trials.
-
-**Which fixed-iteration tick comes first:** settled by the maintainer's direction of 2026-10-26,
-the gradient MPC's proof of concept first, in v0.3; MPPI followed in the night run of
-2026-10-29 (TODO §1.8, §4).
+with `S` one iteration of the method. Its contract (the tick, the delay, tick 0, the bindings,
+the closed loop as one scan and its gradient) is DESIGN §6. Why a fixed `K`, not a tolerance:
+the tick's cost is known in advance; `lax.scan` over `K` is traceable in every mode
+(`while_loop` refuses reverse-mode `grad`); the gradient of the closed-loop cost is exact for
+the controller that runs, truncation included; with the warm start the iterations accumulate
+across ticks (Diehl's real-time iteration, the fast-gradient MPC of Richter, Jones and Morari).
+Single shooting is the transcription (the input box the program's box, no constraint rows);
+state constraints come by penalty or augmented Lagrangian over the same `K` budget (NS-6);
+direct collocation stays on Ipopt and SciPy. MPPI fits the same template with a
+derivative-free iteration, its seed a leaf of `planner.params` (DESIGN §6, "Path integral
+control"); the implicit mode (§4.3) stays for a solve run to convergence.
 
 ### 4.7 The long-term target: convergence as stability
 
 §3.1's loop, analysed with the control tools: the step size's stability region from the poles
 of `I − ηH`, heavy ball and Nesterov as second-order linear filters in feedback with `∇J`, and
 later the robust view (the gradient a sector-bounded nonlinearity, the rate certified for a
-whole class of `J`: the integral quadratic constraints of Lessard, Recht and Packard). It needs
-`linearize` and discrete poles on step systems (today `jacobian` only), and the step operators
-to wire the law to the oracle.
+whole class of `J`: the integral quadratic constraints of Lessard, Recht and Packard). Its
+pieces exist: `as_step_system`, `linearize` and the poles in `z` on a step system, and the step
+operators that wire the law to the oracle.
 
 **Ruled 2026-10-25: the slice comes back, later, when solver stability needs it.** The
 2026-10-17 ruling dropped the z-domain
-analysis family (exact `c2d`, the z-plane pole map, discrete Bode and root locus) for GRO501,
-and that stands. Goal 2 needs only the linearization of a step system at a fixed point
-(`A = ∂step/∂x`, from the `jacobian` that exists) and its eigenvalues against the unit circle,
-built with NS-5; the rest of the z tier stays dropped.
+analysis family for GRO501; goal 2 needed only the linearization of a step system at a
+fixed point and its eigenvalues against the unit circle. Since v0.4 the linear tools read a
+step or sampled system in `z` (DESIGN §3, `analysis/`).
 
-## 5. Steps (local ids NS-1–NS-9)
+## 5. Steps left (local ids)
 
-The order and each row's "done when" are TODO §1.8 (the proof of concept) and §4 (the rest).
+The order and each row's "done when" are TODO §4's.
 
-- **NS-1 The kernel**: `init` / `step` laws for `gd` and `adam`, on the array module of their
-  input; the `Optimizer` loop on NumPy unchanged in behaviour (the AGENTS refactor recipe, a
-  byte-identical baseline), and `adam` runs on NumPy without JAX.
-- **NS-2 The traced solve**: `iterations=K` as a `lax.scan` and `iterations=None` as a
-  `lax.while_loop` for the native methods on a JAX program; a batch of starts solves in
-  one `vmap` call and matches the loop.
+- **NS-2's rest, the tolerance form**: `n_iterations=None` as a `lax.while_loop` for the native
+  methods on a JAX program; a batch of starts solves in one `vmap` call and matches the loop.
 - **NS-3 Implicit differentiation** of the unconstrained and box-bounded answer
   (`custom_vjp`); `dz*/dp` matches finite differences on a parametric quadratic and on a small
   least-squares identification.
 - **NS-4 The least-squares category** with Gauss–Newton and Levenberg–Marquardt;
   `Manipulator`'s inverse kinematics can use it in place of its hand SciPy call.
-- **NS-5 The teaching face**: `as_step_system`, the loop rolled out and linearized; one
-  notebook-sized demo (the step-size stability lesson). Brings `linearize` of a step system at a
-  fixed point and its eigenvalues against the unit circle, and nothing more of the z tier.
-- **NS-6 Constraints natively**: augmented Lagrangian over NS-1's kernel, then its implicit
+- **NS-5 The teaching face**: the loop of §3.1 wired from `as_step_system`, rolled out and
+  linearized; one notebook-sized demo (the step-size stability lesson).
+- **NS-6 Constraints natively**: augmented Lagrangian over the native kernel (§3.3), then its implicit
   derivative through the KKT system.
 - **NS-7 The stochastic category**: the optimizer seed strategies, SGD and Adam advancing
   the seed, the problem evaluator's Monte Carlo objective their first consumer.
-- **NS-8 The fixed-iteration planner** (§4.6): single-shooting trajectory optimization with a
-  native method and `iterations=K`, its compiled face (DESIGN §6) pure; one
-  `pv.solve` jits, the MPC on it matches the host SLSQP plan within a tolerance on the pendulum
-  and the cart-pole after enough ticks, and `jax.grad` of one tick's input with respect to a
-  cost weight matches finite differences.
-- **NS-9 The closed loop in one scan** (§4.6): `problem.compile(mpc % Δ)` evaluates the MPC loop
-  as one scan, `vmap`s over starts, and its gradient with respect to the MPC's cost weights tunes
-  a demo by `Optimizer`.
 
 ## 6. The asks (all answered)
 
@@ -355,13 +262,10 @@ The order and each row's "done when" are TODO §1.8 (the proof of concept) and �
    **yes.**
 2. Which categories and native algorithms (§4.1, §4.2): **added with the first solver that
    needs them, minimalist.**
-3. The rung: **answered 2026-10-26** by the maintainer's direction: a proof of concept in v0.3,
-   the rest in v0.4.
-4. The fixed-count keyword: **`iterations=K` on `Optimizer`**; rejected, an `iterate`
-   verb and `solve(iterations=K)`.
-
-Ruled: the discrete step analysis
-comes back with NS-5 (§4.7).
+3. The rung: a proof of concept in v0.3, the rest after v0.4.1.
+4. The fixed-count keyword: **`n_iterations=K` on `Optimizer`**; rejected, an `iterate`
+   verb and `solve(n_iterations=K)`.
+5. The discrete step analysis comes back with NS-5 (§4.7).
 
 ## 7. Parametric and stochastic programs
 
@@ -371,13 +275,13 @@ on one program noun:**
   (`solve(params=...)`) a partial tree is merged once onto the defaults; no `bind` on programs;
 - the seed is an integer leaf found by the `seed` key, as on blocks, policies and sources; integer leaves are allowed in `params` (amending the rule that keeps switches out of `params`) and never enter `wrt`;
   the raw gradient over a whole tree is `jax.grad(f, allow_int=True)`;
-- sizes (the horizon `N`, the iterations `K`, batch sizes) are constructor arguments; only
+- sizes (the horizon `n_steps`, the iterations `K`, batch sizes) are constructor arguments; only
   values live in `params`;
 - the warm start is an argument of the solve (`z0=`), not of the program;
 - sensitivities through a solve come later, with implicit differentiation (§4.3);
 - `J(z, key)` is dropped: the seed lives in `params`.
 
-The core keeps this convention and the sample-average export (`pe.program(wrt, key=,
+The core keeps this convention and the sample-average export (`problem.program(controller, wrt, key=,
 n_trials=)`: a deterministic program whose `J` is the mean over draws realized once). How a
 solver uses the seed (keep it fixed, `vmap` over it, advance it per iteration) is an `Optimizer`
 strategy, taken up with the native solvers beyond the proof of concept (NS-7). The design notes
@@ -397,7 +301,7 @@ one `params` with its seed inside.
 
 | Kind | The objective | Draws | Solvers |
 | --- | --- | --- | --- |
-| **Sample average** (common random numbers) | `J(z) = 1/N Σᵢ J(z, ωᵢ)` | fixed at build, from one seed | any, Ipopt and SciPy included: it is deterministic (today's `pe.program`) |
+| **Sample average** (common random numbers) | `J(z) = 1/N Σᵢ J(z, ωᵢ)` | fixed at build, from one seed | any, Ipopt and SciPy included: it is deterministic (`problem.program`) |
 | **Stochastic approximation** | `E[J(z, ω)]`, estimated per iteration | fresh at every iteration `k` | native first order only (SGD, Adam); L-BFGS and SLSQP break on a noisy `J` |
 | **Risk and chance** | `CVaR`, `P(x ∈ X) ≥ 1 − α` | either | later; the problem's `criterion=` is the hook |
 

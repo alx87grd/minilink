@@ -11,9 +11,26 @@ import numpy as np
 
 from minilink.core.backends import is_jax_key, require_jax
 from minilink.core.costs import CostFunction
-from minilink.core.distributions import Distribution, child_seed, split_keys
-from minilink.core.inspect import inspect_text, repr_pretty
-from minilink.core.params import flatten, lookup, merge_tree, set_leaf, with_leaf
+from minilink.core.distributions import Distribution, child_seed, split_keys, tiled_mean
+from minilink.core.inspect import (
+    body_line,
+    format_inspect,
+    inspect_inline,
+    repr_pretty,
+)
+from minilink.core.options import caller_stacklevel
+from minilink.core.params import (
+    ParamTree,
+    assigned_tree,
+    first_path,
+    flatten,
+    lookup,
+    merge_tree,
+    path_in,
+    require_named_once,
+    set_leaf,
+    with_leaf,
+)
 from minilink.core.sets import (
     BallSet,
     BoxInputSet,
@@ -25,6 +42,9 @@ from minilink.core.sets import (
 )
 from minilink.core.system import System
 from minilink.core.wiring import WiredDiagramMixin
+
+# The problem's own numbers, held in its tree beside the parts' trees
+OWN_LEAVES = ("x0", "t0", "discount_rate")
 
 ###############################################################################
 # Public API
@@ -41,13 +61,15 @@ class PlanningProblem:
     but feasibility/search planners may leave it unset.
 
     The problem is the continuous task: the system, the admissible and boundary
-    sets, the continuous horizon ``tf``, the optional cost. The knot count and
+    sets, the continuous ``horizon``, the optional cost. The knot count and
     the other discretization choices belong to the solvers, not to the problem.
-    The parameters live on the parts; :attr:`params` is their live view by role,
-    as a diagram's are by block.
+    The parameters live on the parts; :attr:`params` holds their trees by role,
+    as a diagram's are by block, and the problem's own numbers (``x0``, ``t0``,
+    ``discount_rate``) beside them. It holds numbers only: the laws over them
+    are :attr:`distributions`.
 
     A problem is stochastic by its parts: where a number goes, a law may
-    go (``x_start=`` a law or a set; ``params=`` laws in the tree's own shape),
+    go (``x0=`` a law or a set; ``distributions=`` laws in the tree's own shape),
     and a disturbance is a source block on a plant port. :meth:`realize`
     draws them into one tree, :meth:`nominal` is the problem without its
     laws (the start at its law's mean, the parts at their own numbers), and
@@ -58,27 +80,27 @@ class PlanningProblem:
     =========== =========================================== =====================================
     dial        meaning                                     default
     =========== =========================================== =====================================
-    ``X0``      the start constraint ``x(0) ∈ X0``          from ``x_start``, else ``sys.x0``
+    ``X0``      the start constraint ``x(0) ∈ X0``          from ``x0``, else ``sys.x0``
     ``Xf``      the terminal constraint ``x(tf) ∈ Xf``      ``None``, a free end
-    ``x_start`` the evaluation start (a point or a law)     from ``X0``
-    ``xbar``    the objective's target, the cost's number   the cost's
+    ``x0``      the evaluation start (a point or a law)     from ``X0``
+    ``x_bar``   the objective's target, the cost's number   the cost's
     =========== =========================================== =====================================
 
     :meth:`goal_point` is the point a heuristic aims at (an initial guess's
     end, RRT's goal bias, a plot's anchor): ``Xf``'s point, else the cost's
-    ``xbar`` inside ``X``, else the start.
+    ``x_bar`` inside ``X``, else the start.
 
     Parameters
     ----------
     sys : System
         Minilink system or diagram to plan for.
-    x_start : array_like, Distribution or Set, optional
+    x0 : array_like, Distribution or Set, optional
         The evaluation start, where runs begin and what :meth:`realize` draws: a
         point, or a law over ``x(0)`` (a set given here is the uniform law on
         it; no randomness unless a law is given). It must belong to ``X0``. By
         default: the point of a singleton ``X0``; for a region, the centre of its
         bounding box when finite and inside, else ``sys.x0`` when inside (a
-        region holding neither is refused: give ``x_start``).
+        region holding neither is refused: give ``x0``).
     cost : CostFunction, optional
         Planning cost. Required by solvers that optimize an objective.
     X : Set, optional
@@ -86,7 +108,7 @@ class PlanningProblem:
         failure. Unconstrained by default (the whole state space); pass
         ``X=sys.state.box`` to constrain the plant to its declared state range,
         or any set (``sys.state.box & free``).
-    U : InputSet, optional
+    U : InputSet or BoxSet, optional
         Input constraint ``u(t) in U(x, t)``: a hard constraint, like ``X``.
         Unconstrained by default; pass ``U=sys.input_box`` to constrain the input
         to its ports' declared range. A planner that needs a finite box (value
@@ -94,28 +116,29 @@ class PlanningProblem:
         an unbounded one.
     X0 : Set or array_like, optional
         The start constraint ``x(0) ∈ X0``, what planners enforce; a vector is
-        the singleton at it. By default from ``x_start``: a point's singleton, a
+        the singleton at it. By default from ``x0``: a point's singleton, a
         law's support; with neither, the singleton at ``sys.x0``.
     Xf : Set or array_like, optional
         The terminal constraint ``x(tf) ∈ Xf``; a vector is the singleton at it
         (a hard terminal equality for collocation and shooting); ``None``
         (default) is a free end.
 
-    tf : float, optional
-        Continuous planning horizon length in seconds. ``None`` means unset
-        (RRT / some DP tasks). ``+inf`` means infinite-horizon. Finite trajopt /
-        MPC grids require a finite ``tf`` — demos should always set it
-        explicitly. Knot count ``N`` lives on transcription options.
-    t_start : float, optional
-        The start time of the horizon, ``[t_start, t_start + tf]``: a run
-        starts at ``t_start``, its costs, sets and references read absolute
+    horizon : float, optional
+        Continuous planning horizon length in seconds, measured from
+        ``t0``. ``None`` means unset (RRT / some DP tasks). ``+inf`` means
+        infinite-horizon. Finite trajopt / MPC grids require a finite
+        ``horizon`` — demos should always set it explicitly. The interval count
+        ``N`` lives on the transcription (``n_steps=``).
+    t0 : float, optional
+        The start time of the horizon, ``[t0, t0 + horizon]``: a run
+        starts at ``t0``, its costs, sets and references read absolute
         time, and the discount counts from it. ``0`` (default) is today's
         horizon; it is a leaf of :attr:`params`, so an MPC binds the time of its
         tick and ``jax.grad`` differentiates it.
     discount_rate : float, optional
         The continuous discount rate ``ρ ≥ 0`` of the objective
-        ``∫ e^{−ρ(t − t_start)} g dt + e^{−ρ tf} h``, applied by every consumer (value
-        iteration's ``α`` and reinforcement learning's ``γ`` are
+        ``∫ e^{−ρ(t − t0)} g dt + e^{−ρ T} h`` (``T`` the horizon), applied by every consumer (value
+        iteration's and reinforcement learning's ``γ`` are
         :meth:`discount_factor` of their step). ``0`` (default) is undiscounted.
     penalize_failure : bool, optional
         Whether an evaluation charges a run that fails (leaves ``X`` or ``U``, or
@@ -126,7 +149,7 @@ class PlanningProblem:
         (default) is :meth:`cost_bound`. Value iteration and the learners always
         charge a failure this cost. A declared cost should exceed the cost-to-go
         of finishing the task from a typical start.
-    params : mapping, optional
+    distributions : mapping, optional
         Laws over the problem's parameters, in the tree's own shape
         (``{"plant": {"m": Uniform([0.9], [1.1])}}``; a block inside a diagram
         plant by its id, ``{"plant": {"plant": {"m": ...}}}``): each leaf a
@@ -147,18 +170,18 @@ class PlanningProblem:
 
     FIELDS = (
         "sys",
-        "x_start",
+        "x0",
         "cost",
         "X",
         "U",
         "X0",
         "Xf",
-        "tf",
-        "t_start",
+        "horizon",
+        "t0",
         "penalize_failure",
         "failure_cost",
         "discount_rate",
-        "params",
+        "distributions",
         "disturbances",
         "criterion",
     )
@@ -169,8 +192,8 @@ class PlanningProblem:
         "U",
         "X0",
         "Xf",
-        "x_start",
-        "t_start",
+        "x0",
+        "t0",
         "discount_rate",
     )
     CRITERIA = ("expectation", "worst_case", "cvar")
@@ -178,53 +201,57 @@ class PlanningProblem:
     def __init__(
         self,
         sys: System,
-        x_start=None,
+        *,
+        x0=None,
         cost: CostFunction | None = None,
         X: Set | None = None,
         U: InputSet | None = None,
         X0: Set | None = None,
         Xf: Set | None = None,
-        tf: float | None = None,
-        t_start: float = 0.0,
+        horizon: float | None = None,
+        t0: float = 0.0,
         penalize_failure: bool = False,
         failure_cost: float | None = None,
         discount_rate: float = 0.0,
-        params: Mapping | None = None,
+        distributions: Mapping | None = None,
         disturbances: Mapping[str, System] | None = None,
         criterion="expectation",
     ):
+        # The problem's own numbers: x0, t0 and the discount rate
+        self.held_params = ParamTree()
+
         # The start: a point, or a law over x(0) (a set is the uniform law on it)
-        self.start_law = start_law_of(x_start)
+        self.start_law = start_law_of(x0)
         if self.start_law is not None:
-            x_start = None
+            x0 = None
             if X0 is None:
                 X0 = self.start_law.support
 
         # The fields as given, coerced below; a vector boundary is its singleton
         self.sys = sys
-        self.start_point = x_start
+        self.held_params["x0"] = x0
         self.cost = cost
         self.X = X
         self.U = U
         self.X0 = boundary_set_of(X0)
         self.Xf = boundary_set_of(Xf)
-        self.tf = tf
-        self.t_start = coerce_start_time(t_start)
+        self.horizon = horizon
+        self.t0 = coerce_start_time(t0)
         self.penalize_failure = penalize_failure
         self.failure_cost = failure_cost
         self.discount_rate = discount_rate
         n = int(self.sys.n)
 
         # The horizon and the discount rate, and the failure's switch and cost
-        tf = self.coerce_tf(self.tf)
+        horizon = coerce_horizon(self.horizon)
         self.discount_rate = coerce_rate(self.discount_rate)
         self.penalize_failure = coerce_switch(self.penalize_failure)
         self.failure_cost = coerce_failure_cost(self.failure_cost)
 
         # The evaluation start: the point given, else the law's mean, else X0's
-        x_start = self.coerce_state(
-            self.default_x_start(),
-            label="x_start",
+        x0 = coerce_state(
+            default_x0_of(self),
+            label="x0",
             required=True,
         )
 
@@ -232,28 +259,30 @@ class PlanningProblem:
         # Xf as given (none by default)
         X = unconstrained(n) if self.X is None else self.X
         U = BoxInputSet(unconstrained(int(self.sys.m))) if self.U is None else self.U
-        X0 = SingletonSet(x_start) if self.X0 is None else self.X0
+        if isinstance(U, Set):
+            U = BoxInputSet(require_input_box(U))
+        X0 = SingletonSet(x0) if self.X0 is None else self.X0
         Xf = self.Xf
 
         # The sets' types
-        self.require_type("X", X, Set)
-        self.require_type("U", U, InputSet)
-        self.require_type("X0", X0, Set)
+        require_type("X", X, Set)
+        require_type("U", U, InputSet)
+        require_type("X0", X0, Set)
         if Xf is not None:
-            self.require_type("Xf", Xf, Set)
+            require_type("Xf", Xf, Set)
 
         # The start: a state of size n inside X0
-        self.check_state_shape("x_start", x_start, n)
-        self.require_member(
+        check_state_shape("x0", x0, n)
+        require_member(
             X0,
-            x_start,
+            x0,
             set_label="X0",
-            point_label="x_start",
+            point_label="x0",
         )
 
         # The coerced fields
-        self.tf = tf
-        self.start_point = x_start
+        self.horizon = horizon
+        self.held_params["x0"] = x0
         self.X = X
         self.U = U
         self.X0 = X0
@@ -262,81 +291,101 @@ class PlanningProblem:
         # The laws over the parameters, the source blocks on the plant's ports, and
         # the criterion over the draws
         self.disturbances = coerce_disturbances(disturbances, self.sys)
-        self.laws = coerce_laws(params, self.parts_view())
+        self.distributions = coerce_laws(distributions, self.parts_view())
         require_criterion(criterion, self.CRITERIA)
         self.criterion = criterion
 
     @property
     def params(self) -> dict:
         """
-        The live view of the problem's parameters, by role, as a diagram's are by block.
+        The problem's numbers, by role, as a diagram's are by block: one tree of numbers.
 
         ``{"plant": sys.params, "cost": cost.params, "X": …, "U": …, "X0": …,
-        "Xf": …, "x_start": x_start, "t_start": t₀, "discount_rate": ρ}``, assembled on each
-        access from the parts, which stay the one home of each number (a set's
-        entry is its own ``params``, ``{}`` for a set without parameters); each
-        disturbance source's ``params`` under its port; a law in place of each
-        number the problem draws (the start's law under ``"x_start"``).
-        Assigning a dictionary routes each entry to its part, so
-        ``problem.params = {"plant": {...}}`` sets the plant's parameters.
+        "Xf": …, "x0": x0, "t0": t₀, "discount_rate": ρ}``. Each part's entry is
+        the part's own tree, its one home (a set's entry is its own ``params``,
+        ``{}`` for a set without parameters; each disturbance source's under its
+        port), read again from the parts at each access; ``x0``, ``t0`` and
+        ``discount_rate`` live here, so ``problem.params["discount_rate"] = 0.5``
+        sets the rate. The laws over the numbers are :attr:`distributions`.
+        Assigning a tree, complete (a copy of this one, edited:
+        ``p = copy.deepcopy(problem.params)``), routes each entry to its part,
+        written into the dicts the parts hold.
         """
-        view = self.parts_view()
-        if self.start_law is not None:
-            view["x_start"] = self.start_law
-        if self.laws:
-            view = merge_tree(view, self.laws)
+        tree = self.held_params
+        parts = part_trees_of(self)
+        own = {key: tree.get(key) for key in OWN_LEAVES}
 
-        return view
+        # The parts' trees, refreshed when a part was replaced, in the roles' order
+        stale = list(tree) != [*parts, *OWN_LEAVES] or any(
+            tree[role] is not entry for role, entry in parts.items()
+        )
+        if stale:
+            tree.clear()
+            tree.update(parts)
+            tree.update(own)
+
+        return tree
 
     @params.setter
     def params(self, value):
-        require_roles(value, self.params)
-
-        # A law in the tree moves the problem's laws; the numbers move the parts
-        value, laws = split_laws(value, self.parts_view())
-        if "x_start" in laws:
-            self.start_law = laws.pop("x_start")
-            value.pop("x_start", None)
-        self.laws = merge_tree(self.laws, laws) if laws else self.laws
+        view = self.params
+        require_roles(value, view)
+        require_numbers(value or {})
+        value = assigned_tree(value, view)
 
         for role, entry in value.items():
             if role == "plant":
                 self.sys.params = entry
             elif role == "cost":
                 self.cost.params = entry
-            elif role == "x_start":
-                self.move_start(entry)
-            elif role == "t_start":
-                self.t_start = coerce_start_time(entry)
+            elif role == "x0":
+                self.x0 = entry
+            elif role == "t0":
+                self.t0 = coerce_start_time(entry)
             elif role == "discount_rate":
                 self.discount_rate = coerce_rate(entry)
-            elif role in self.sources_by_id():
-                self.sources_by_id()[role].params = entry
+            elif role in sources_of(self):
+                sources_of(self)[role].params = entry
             else:
-                setattr(self, role, getattr(self, role).with_params(entry))
+                # A set's numbers in place, its one home
+                getattr(self, role).params = entry
 
     @property
-    def x_start(self) -> np.ndarray:
-        """The evaluation start's point (a law's mean): the one leaf ``params["x_start"]``; assigning it moves a singleton ``X0`` with it (:meth:`move_start`)."""
-        return self.start_point
+    def t0(self) -> float:
+        """The start time of the horizon, the leaf ``params["t0"]``."""
+        return self.held_params["t0"]
 
-    @x_start.setter
-    def x_start(self, value):
-        self.move_start(value)
+    @t0.setter
+    def t0(self, value):
+        self.held_params["t0"] = coerce_start_time(value)
 
-    def move_start(self, x_start):
-        """Set ``x_start``: a singleton ``X0`` moves with it, any other ``X0`` must hold it."""
-        start = self.coerce_state(x_start, label="x_start", required=True)
-        self.check_state_shape("x_start", start, int(self.sys.n))
+    @property
+    def discount_rate(self) -> float:
+        """The continuous discount rate ``ρ``, the leaf ``params["discount_rate"]``."""
+        return self.held_params["discount_rate"]
+
+    @discount_rate.setter
+    def discount_rate(self, value):
+        self.held_params["discount_rate"] = coerce_rate(value)
+
+    @property
+    def x0(self) -> np.ndarray:
+        """The evaluation start's point (a law's mean): the one leaf ``params["x0"]``; assigning it moves a singleton ``X0`` with it, any other ``X0`` must hold it."""
+        return self.held_params.get("x0")
+
+    @x0.setter
+    def x0(self, value):
+        start = coerce_state(value, label="x0", required=True)
+        check_state_shape("x0", start, int(self.sys.n))
         if isinstance(self.X0, SingletonSet):
             self.X0 = SingletonSet(start)
-        self.require_member(self.X0, start, set_label="X0", point_label="x_start")
+        require_member(self.X0, start, set_label="X0", point_label="x0")
 
-        self.start_point = start
+        self.held_params["x0"] = start
 
     def goal_point(self) -> np.ndarray:
         """
-        The point a heuristic aims at: ``Xf``'s point, else the cost's target ``xbar`` inside ``X``, else the start.
+        The point a heuristic aims at: ``Xf``'s point, else the cost's target ``x_bar`` inside ``X``, else the start.
 
         ``Xf``'s point is a singleton's point, a ball's centre, else the centre of
         its bounding box when finite. A target outside the state constraint
@@ -348,58 +397,55 @@ class PlanningProblem:
         if point is not None:
             return point
 
-        xbar = None if self.cost is None else self.cost.params.get("xbar")
-        if xbar is not None:
-            xbar = np.asarray(xbar, dtype=float).reshape(-1).copy()
-            if self.X is None or bool(self.X.contains(xbar, self.t_start)):
-                return xbar
+        x_bar = None if self.cost is None else self.cost.params.get("x_bar")
+        if x_bar is not None:
+            x_bar = np.asarray(x_bar, dtype=float).reshape(-1).copy()
+            if self.X is None or bool(self.X.contains(x_bar, self.t0)):
+                return x_bar
 
-        return self.x_start.copy()
+        return self.x0.copy()
 
-    def realize(self, key=None, n=1):
+    def realize(self, key=None, n_trials=1):
         """
-        ``n`` realizations of the problem's draws from one key: one tree.
+        ``n_trials`` realizations of the problem's draws from one key: one tree.
 
-        The problem's numbers (:meth:`parts_view`), with ``"x_start"`` of shape
-        ``(n, nx)``, each law's leaf drawn ``n`` times in its number's shape
-        (``(n, *shape)``), and each random disturbance source's ``seed`` an
-        integer leaf of shape ``(n,)``; the other leaves are shared. Each
+        The problem's numbers (:meth:`parts_view`), with ``"x0"`` of shape
+        ``(n_trials, nx)``, each law's leaf drawn ``n_trials`` times in its
+        number's shape (``(n_trials, *shape)``), and each random disturbance
+        source's ``seed`` an integer leaf of shape ``(n_trials,)``; the other
+        leaves are shared. Each
         consumer draws from its own stream, named by its path
-        (``child_seed(key, "x_start")``, ``child_seed(key, "plant.m")``; a
+        (``child_seed(key, "x0")``, ``child_seed(key, "plant.m")``; a
         source's seed by its port and the trial): adding a law or a source
         leaves every other draw unchanged. An integer key draws on the host,
         the same values for a NumPy and a JAX run; a JAX key draws
         traceable JAX arrays.
-        :meth:`drawn_paths` names the leaves with a trial axis. A deterministic
+        :meth:`drawn_paths` names the leaves with a run axis. A deterministic
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
-        law at its mean (tiled ``n`` times) and every source's seed ``None``,
-        its mean signal: the tree :meth:`nominal`
-        writes.
+        law at its mean (tiled ``n_trials`` times) and every source's seed
+        ``None``, its mean signal: the tree :meth:`nominal` writes.
         """
-        n = int(n)
+        n = int(n_trials)
         tree = self.parts_view()
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
             require_one_run(n)
-            tree["x_start"] = self.sample_x0(None, n)
+            tree["x0"] = self.sample_x0(None, n)
             return tree
 
-        # x(0) ~ the start's law, n times, from the stream named "x_start"
-        tree["x_start"] = self.sample_x0(stream_of(key, "x_start"), n)
+        # x(0) ~ the start's law, n times, from the stream named "x0"
+        tree["x0"] = self.sample_x0(stream_of(key, "x0"), n)
 
         # Each law's leaf n times, in its number's shape, from the stream named by
         # its path (the tree copied along the path: the parts' dicts stay untouched)
-        for path, law in flatten(self.laws):
-            nominal = np.shape(lookup(tree, path))
-            values = law.sample(stream_of(key, ".".join(path)), n)
-            tree = with_leaf(tree, path, values.reshape((n, *nominal)))
+        tree = with_law_draws(tree, self.distributions, key, n)
 
         # Each random source's seeds, n times, named by its block id and the trial;
         # without a key, every seed None (the mean signal)
-        for sys_id, block in self.sources_by_id().items():
+        for sys_id, block in sources_of(self).items():
             if block.is_random:
                 if key is None:
                     seeds = seeds_of(block, block.realize(None))
@@ -410,10 +456,10 @@ class PlanningProblem:
         return tree
 
     def drawn_paths(self):
-        """The paths of the leaves :meth:`realize` draws with a trial axis."""
-        paths = [("x_start",)]
-        paths.extend(path for path, _ in flatten(self.laws))
-        for sys_id, block in self.sources_by_id().items():
+        """The paths of the leaves :meth:`realize` draws with a run axis."""
+        paths = [("x0",)]
+        paths.extend(path for path, _ in flatten(self.distributions))
+        for sys_id, block in sources_of(self).items():
             if block.is_random:
                 seeds = seeds_of(block, block.realize(0))
                 paths.extend((sys_id, *path) for path, _ in flatten(seeds))
@@ -423,24 +469,14 @@ class PlanningProblem:
     def sample_x0(self, key, n=None):
         """Draw starts from the start's law: ``(nx,)`` for one, ``(n, nx)`` with ``n``."""
         if self.start_law is None:
-            x_start = self.x_start
-            return x_start.copy() if n is None else np.tile(x_start, (int(n), 1))
+            x0 = self.x0
+            return x0.copy() if n is None else np.tile(x0, (int(n), 1))
 
         return self.start_law.sample(key, n)
 
     def sample_params(self, key):
         """One draw of each law, at its path in the problem's tree (empty when nothing is drawn)."""
-        paths = [path for path, _ in flatten(self.laws)]
-        keys = split_keys(key, len(paths))
-        view = self.parts_view()
-
-        draws = {}
-        for path, k in zip(paths, keys):
-            # One draw, in the nominal entry's shape, at its path
-            value = lookup(self.laws, path).sample(k)
-            set_leaf(draws, path, value.reshape(np.shape(lookup(view, path))))
-
-        return draws
+        return law_draws(self.distributions, self.parts_view(), key)
 
     def nominal(self) -> PlanningProblem:
         """
@@ -454,17 +490,18 @@ class PlanningProblem:
         tree = self.realize(None)
 
         # The copy without its laws, the start at its mean
-        nominal = deepcopy(self).replace(x_start=self.x_start, X0=None, params=None)
+        nominal = deepcopy(self).replace(x0=self.x0, X0=None, distributions=None)
 
-        # Each law's mean in the copied part
+        # Each law's mean in the copied part, at its number's first path
         means = {}
-        for path, _ in flatten(self.laws):
-            set_leaf(means, path, lookup(tree, path)[0])
+        view = nominal.parts_view()
+        for path, _ in flatten(self.distributions):
+            set_leaf(means, first_path(view, path), lookup(tree, path)[0])
         if means:
-            nominal.params = merge_tree(nominal.parts_view(), means)
+            nominal.params = merge_tree(view, means)
 
         # Each random source at its mean signal: its seed None
-        for block in nominal.sources_by_id().values():
+        for block in sources_of(nominal).values():
             if block.is_random:
                 block.params = block.realize(None)
 
@@ -473,64 +510,36 @@ class PlanningProblem:
     def replace(self, **changes):
         """A new problem of the same class with the named fields replaced (the others shared)."""
         fields = {name: getattr(self, name) for name in self.FIELDS}
-        fields["params"] = self.laws or None
+        fields["distributions"] = self.distributions or None
         if self.start_law is not None:
-            fields["x_start"] = self.start_law
+            fields["x0"] = self.start_law
         unknown = sorted(set(changes) - set(fields))
         if unknown:
             raise TypeError(f"{type(self).__name__} has no field(s) {unknown}")
         fields.update(changes)
 
         # A new start takes its own singleton X0, unless one is given
-        if "x_start" in changes and "X0" not in changes:
+        if "x0" in changes and "X0" not in changes:
             if isinstance(self.X0, SingletonSet):
                 fields["X0"] = None
 
         # A new start law takes its own support, unless one is given
-        if isinstance(changes.get("x_start"), (Distribution, Set)):
+        if isinstance(changes.get("x0"), (Distribution, Set)):
             if "X0" not in changes:
                 fields["X0"] = None
 
         return type(self)(**fields)
 
     @property
-    def has_goal(self) -> bool:
-        """Return ``True`` when a terminal goal or boundary set is available."""
-        return self.Xf is not None
-
-    @property
-    def has_cost(self) -> bool:
-        """Return ``True`` when the problem has a cost function."""
-        return self.cost is not None
-
-    @property
     def is_stochastic(self) -> bool:
         """``True`` when a part is random: a law on the start or a parameter, a random source."""
         random_source = any(block.is_random for block in self.disturbances.values())
 
-        return self.start_law is not None or bool(self.laws) or random_source
-
-    def sources_by_id(self) -> dict:
-        """The disturbance sources by the id of their block in the evaluated loop (``d`` → ``disturbance``, ``n`` → ``noise``)."""
-        return {source_id(port): block for port, block in self.disturbances.items()}
+        return self.start_law is not None or bool(self.distributions) or random_source
 
     def parts_view(self) -> dict:
-        """The parts' numbers by role, live: :attr:`params` without the laws (the start its point)."""
-        view = {"plant": self.sys.params}
-        if self.cost is not None:
-            view["cost"] = self.cost.params
-        for role in ("X", "U", "X0", "Xf"):
-            set_ = getattr(self, role)
-            if set_ is None or (role == "X0" and isinstance(set_, SingletonSet)):
-                continue  # The start's singleton: its point is x_start, one home
-            view[role] = getattr(set_, "params", None)
-        for port, block in getattr(self, "disturbances", {}).items():
-            view[source_id(port)] = block.params
-        view["x_start"] = self.x_start
-        view["t_start"] = self.t_start
-        view["discount_rate"] = self.discount_rate
-
-        return view
+        """:attr:`params` copied at its top level: the parts' own trees by role and the problem's own numbers, for a caller that sets entries."""
+        return ParamTree(self.params)
 
     def discount_factor(self, dt) -> float:
         """The per-step factor ``γ = e^{−ρ dt}`` of a planner stepping ``dt``."""
@@ -541,27 +550,32 @@ class PlanningProblem:
 
         return float(gamma)
 
-    def cost_bound(self, tf=None, *, discount_rate=None, dt=None, params=None):
+    def cost_bound(self, horizon=None, *, discount_rate=None, dt=None, params=None):
         """
         An upper bound of the cost of any run that stays in the boxes: always finite.
 
         ``g_max ∫₀ᵀ e^{−ρt} dt + e^{−ρT} h_max``, with ``g_max`` and ``h_max`` the
         cost's bounds over the boxes of ``X`` and ``U`` (the declared sets', else
         the plant's declared state and input ranges), ``T`` the run's length
-        (``tf``, default the problem's horizon) and ``ρ`` the problem's rate (or
+        (``horizon``, default the problem's) and ``ρ`` the problem's rate (or
         ``discount_rate``, a planner's own). A stepped tool passes its period
         ``dt``: the integral is then its sum ``Σ_{k<N} γᵏ dt``, ``γ = e^{−ρ dt}``,
         ``N = T / dt``, which is larger. An infinite horizon charges no ``h``; one
         with ``ρ = 0``, or boxes with no finite bound, falls back to ``1e6`` with
         a warning naming ``failure_cost``. ``params`` are the cost's numbers to
         bound (an evaluation's overridden weights); ``None`` reads its own.
+        Without a cost every run costs 0, so the bound is 0: a failure is then
+        charged only a ``failure_cost`` given to the problem.
         """
-        cost = self.require_cost()
+        cost = self.cost
+        if cost is None:
+            return 0.0
+
         rho = self.discount_rate if discount_rate is None else float(discount_rate)
         T = (
-            (self.tf if self.horizon_kind() == "finite" else np.inf)
-            if tf is None
-            else float(tf)
+            (self.horizon if self.horizon_kind() == "finite" else np.inf)
+            if horizon is None
+            else float(horizon)
         )
 
         # The boxes: the declared sets', else the plant's declared ranges
@@ -578,35 +592,173 @@ class PlanningProblem:
 
         # ∫₀ᵀ e^{−ρt} dt = (1 − e^{−ρT}) / ρ, or T when ρ = 0
         if dt is None:
-            horizon = (1.0 - np.exp(-rho * T)) / rho if rho > 0.0 else T
+            discounted_time = (1.0 - np.exp(-rho * T)) / rho if rho > 0.0 else T
 
         # Σ_{k<N} γᵏ dt = dt (1 − γᴺ) / (1 − γ), or N dt when γ = 1
         else:
             dt = float(dt)
             gamma = np.exp(-rho * dt)
             N = max(1, round(T / dt)) if np.isfinite(T) else np.inf
-            horizon = dt * (1.0 - gamma**N) / (1.0 - gamma) if gamma < 1.0 else N * dt
+            discounted_time = (
+                dt * (1.0 - gamma**N) / (1.0 - gamma) if gamma < 1.0 else N * dt
+            )
 
         # J_max = g_max ∫₀ᵀ e^{−ρt} dt + e^{−ρT} h_max
-        bound = g_max * horizon + (np.exp(-rho * T) * h_max if np.isfinite(T) else 0.0)
+        bound = g_max * discounted_time + (
+            np.exp(-rho * T) * h_max if np.isfinite(T) else 0.0
+        )
         if not np.isfinite(bound):
             return fallback_bound("the cost has no finite bound on the boxes")
 
         return float(bound)
 
-    def failure_cost_at(self, tf=None, *, discount_rate=None, dt=None, params=None):
+    def failure_cost_at(
+        self, horizon=None, *, discount_rate=None, dt=None, params=None
+    ):
         """The cost a failure is charged: :attr:`failure_cost` when a number, else :meth:`cost_bound` (its arguments)."""
         failure_cost = self.failure_cost
         if failure_cost is None:
             return self.cost_bound(
-                tf, discount_rate=discount_rate, dt=dt, params=params
+                horizon, discount_rate=discount_rate, dt=dt, params=params
             )
 
         return failure_cost
 
+    def evaluate(
+        self,
+        controller,
+        dt=None,
+        *,
+        n_trials=None,
+        key=0,
+        trajectories=False,
+        solver="rk4",
+        substeps=None,
+        backend="auto",
+        episode_length=None,
+    ):
+        """
+        The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem.
+
+        One run for a deterministic problem, ``n_trials`` draws from ``key`` for
+        a stochastic one, which needs ``n_trials``: the compiled loop of
+        :meth:`compile` at its ``realize(key, n_trials)``. ``controller`` is a
+        block, a built loop, or a planner's answer,
+        ``problem.evaluate(planner.solve())``. A sampled
+        controller (``pid % 0.01``) runs on its own clock, ``dt`` omitted; a
+        continuous controller runs on ``dt``, the period its loop is integrated
+        and recorded on, and with ``dt`` omitted on a solution's own step
+        (the planner's), else on its automatic step.
+        ``trajectories=True`` keeps the runs in
+        :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
+        """
+        J = self.compile(
+            controller,
+            dt,
+            solver=solver,
+            substeps=substeps,
+            backend=backend,
+            episode_length=episode_length,
+        )
+
+        return J.evaluate(J.realize(key, n_trials), trajectories=trajectories)
+
+    def compare(
+        self,
+        *args,
+        dt=None,
+        n_trials=None,
+        key=0,
+        solver="rk4",
+        substeps=None,
+        backend="auto",
+        episode_length=None,
+        **entries,
+    ):
+        """
+        Name the answers to this problem side by side, and score them with one evaluation: a :class:`~minilink.planning.comparison.Comparison`.
+
+        ``problem.compare(PID=pid, VI=vi, dt=0.01)`` (or
+        ``problem.compare({"PID": pid, "VI": vi}, dt=0.01)``) scores every entry
+        by :meth:`evaluate` on the same draws (one ``key``, one backend for all,
+        so the trials are paired): an entry is a
+        :class:`~minilink.planning.results.PlanningSolution`, a controller block,
+        or an :class:`~minilink.planning.evaluation.Evaluation` already computed.
+        ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
+        runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
+        and with ``dt`` omitted on a solution's own step, else on the
+        evaluator's automatic step. The judge's
+        runs are kept, one per trial, so memory grows with ``n_trials`` (a
+        pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
+        17 MB for 4 answers × 100 draws).
+        """
+        # Lazy import: the comparison module imports this module
+        from minilink.planning.comparison import compare as compare_problem
+
+        return compare_problem(
+            self,
+            *args,
+            dt=dt,
+            n_trials=n_trials,
+            key=key,
+            solver=solver,
+            substeps=substeps,
+            backend=backend,
+            episode_length=episode_length,
+            **entries,
+        )
+
+    def program(
+        self,
+        controller,
+        wrt,
+        bounds=None,
+        *,
+        n_trials=None,
+        key=0,
+        dt=None,
+        solver="rk4",
+        substeps=None,
+        backend="auto",
+        episode_length=None,
+    ):
+        """
+        The tuning program of ``controller`` on this problem over the numbers ``wrt``: a :class:`~minilink.optimization.MathematicalProgram`.
+
+        ``min_z J(z)``, ``J`` the objective of :meth:`evaluate` with the leaves
+        named by ``wrt`` (dotted paths into the run's parameter tree, as
+        ``"controller.Kp"``) read from ``z``, over the ``n_trials`` draws of
+        ``key`` on a stochastic problem, fixed in the program; ``bounds`` maps a
+        path to ``(lower, upper)``. An :class:`~minilink.optimization.Optimizer`
+        solves it from its own start ``program.z0``, and ``program.unpack(z)``
+        reads the answer back as the run's tree, an entry of which assigns to
+        its object::
+
+            program = problem.program(pid, ["controller.Kp", "controller.Kd"])
+            best = Optimizer(program).solve()
+            pid.params = program.unpack(best.z)["controller"]
+
+        The other keywords are :meth:`compile`'s: the program is the compiled
+        loop's, ``J.program(wrt, bounds, params=J.realize(key, n_trials))``.
+        """
+        # Lazy import: the engine loads with its first evaluator
+        from minilink.planning.evaluator import paths_of, require_undrawn
+
+        J = self.compile(
+            controller,
+            dt,
+            solver=solver,
+            substeps=substeps,
+            backend=backend,
+            episode_length=episode_length,
+        )
+        require_undrawn(J.params, paths_of(wrt), self.distributions)
+
+        return J.program(wrt, bounds, params=J.realize(key, n_trials))
+
     def compile(
         self,
-        controller=None,
+        controller,
         dt=None,
         *,
         solver="rk4",
@@ -615,28 +767,22 @@ class PlanningProblem:
         episode_length=None,
     ):
         """
-        The :class:`~minilink.planning.evaluator.ProblemEvaluator` of a controller on this problem, or its step face.
+        ``J``, the :class:`~minilink.planning.evaluator.ProblemEvaluator` of a controller on this problem: its performance index ``J(p)``.
 
         The controller closed on the plant (or a built loop with a ``plant`` block),
-        compiled once: ``pe.evaluate()`` scores it, ``pe.params`` holds every
-        parameter of the run, ``pe.program(wrt)`` exports the tuning program.
+        compiled once, structure and numbers only: ``J(p)`` is the objective at
+        the parameter tree ``p``, ``J.params`` holds every parameter of the run
+        (``jax.grad(J)(J.params)`` is the gradient), ``J.evaluate(p)`` the full
+        score, ``J.program(wrt, params=p)`` the tuning program. The draws of a
+        stochastic problem are a tree the caller holds, ``J.realize(key,
+        n_trials)``, given to those verbs as any other tree.
         A sampled controller (``pid % 0.01``) runs the sampled loop on its own
-        clock: ``dt`` omitted reads its base period. With no controller,
-        ``problem.compile(dt=)`` is the step face
-        (:class:`~minilink.planning.step_face.StepFace`):
-        ``transition(x, u, k, params) -> (x_next, c_k)`` on the plant's
-        ``solver`` and ``substeps`` (1 by default). On a sampled loop
+        clock: ``dt`` omitted reads its base period. On a sampled loop
         ``substeps`` is the plant's steps per base period, ``None`` the
-        automatic step (``problem.compile(mpc % 0.2, substeps=20)``).
+        automatic step (``problem.compile(mpc % 0.2, substeps=20)``). The
+        problem on a clock is its discretization, ``problem.discretize(dt)``,
+        whose ``transition`` and ``rollout`` answer its step equations.
         """
-        # No controller: the step face, the problem at its period
-        if controller is None:
-            # Lazy import: the face loads with its first compile
-            from minilink.planning.step_face import StepFace
-
-            substeps = 1 if substeps is None else substeps
-            return StepFace(self, dt=dt, solver=solver, substeps=substeps)
-
         # Lazy import: the engine loads with its first evaluator
         from minilink.planning.evaluator import ProblemEvaluator
 
@@ -655,8 +801,8 @@ class PlanningProblem:
         The problem on its plant sampled at ``dt``: a :class:`~minilink.planning.step_problems.StepPlanningProblem`.
 
         Its cost is the :class:`~minilink.core.costs.SampledCost` of this one,
-        ``N = tf / dt``, ``γ = e^{−ρ dt}``; its face equals
-        ``self.compile(dt=dt, solver=solver, substeps=substeps)``'s.
+        ``N = horizon / dt``, ``γ = e^{−ρ dt}``; it answers its own equations,
+        ``transition(x, u, k, params) -> (x_next, c_k)``, ``terminal`` and ``rollout``.
         """
         # Lazy import: the step problem imports this module
         from minilink.planning.step_problems import discretize_problem
@@ -664,135 +810,26 @@ class PlanningProblem:
         return discretize_problem(self, dt, solver=solver, substeps=substeps)
 
     def horizon_kind(self) -> str:
-        """``"finite"`` when ``tf`` is a finite length (``h`` is charged there), ``"infinite"`` for ``+inf`` or unset."""
-        return "infinite" if self.tf is None or not np.isfinite(self.tf) else "finite"
-
-    def require_cost(self) -> CostFunction:
-        """Refuse a problem without a cost; return the cost."""
-        if self.cost is None:
-            raise ValueError("This planner requires problem.cost")
-
-        return self.cost
-
-    def require_goal(self) -> Set:
-        """Refuse a problem without a terminal set; return it."""
-        if self.Xf is None:
-            raise ValueError(
-                "This planner requires a terminal set: give the problem Xf"
-            )
-
-        return self.Xf
-
-    def require_finite_tf(self) -> float:
-        """Refuse an unset or infinite horizon; return ``tf`` as a float."""
-        if self.tf is None:
-            raise ValueError("This planner requires a finite problem.tf")
-        if not np.isfinite(self.tf):
-            raise ValueError(
-                "This planner requires a finite problem.tf "
-                "(got +inf for infinite-horizon)"
-            )
-
-        return float(self.tf)
+        """``"finite"`` when ``horizon`` is a finite length (``h`` is charged there), ``"infinite"`` for ``+inf`` or unset."""
+        return (
+            "infinite"
+            if self.horizon is None or not np.isfinite(self.horizon)
+            else "finite"
+        )
 
     # Display
 
     def __str__(self):
-        return inspect_text(self)
+        horizon = (
+            f"horizon={planning_horizon_text(self.horizon)}, rho={self.discount_rate:g}"
+        )
+        if self.is_stochastic:
+            return stochastic_problem_text(self, horizon)
+
+        return problem_text(self, horizon)
 
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
-
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
-
-    @staticmethod
-    def coerce_tf(tf: object) -> float | None:
-        """The horizon as a float: positive or ``+inf``, ``None`` when unset."""
-        if tf is None:
-            return None
-
-        value = float(tf)
-        if np.isnan(value) or value <= 0.0:
-            raise ValueError(
-                "tf must be positive, None (unset), or +inf (infinite-horizon)"
-            )
-        if not (np.isfinite(value) or np.isposinf(value)):
-            raise ValueError(
-                "tf must be positive, None (unset), or +inf (infinite-horizon)"
-            )
-
-        return value
-
-    def default_x_start(self):
-        """
-        The start given, else its law's mean, else ``X0``'s: a singleton's point, a region's bounding-box centre when finite and inside, else ``sys.x0``.
-
-        With no ``X0`` the start is ``sys.x0``; a region holding neither its
-        centre nor ``sys.x0`` is refused.
-        """
-        if self.start_point is not None:
-            return self.start_point
-        if self.start_law is not None:
-            return self.start_law.mean
-        X0 = self.X0
-        if X0 is None:
-            return self.sys.x0
-        if isinstance(X0, SingletonSet):
-            return X0.point
-
-        # A region: the centre of its bounding box, else the plant's own start
-        centre = region_centre(X0)
-        if centre is not None and bool(X0.contains(centre)):
-            return centre
-        x0 = np.asarray(self.sys.x0, dtype=float).reshape(-1)
-        if x0.size == int(self.sys.n) and bool(X0.contains(x0)):
-            return x0
-
-        raise ValueError(
-            f"X0 ({type(X0).__name__}) holds neither its bounding box's centre nor "
-            "sys.x0: give x_start, a point of X0 or a law over it"
-        )
-
-    @staticmethod
-    def coerce_state(
-        x: object,
-        *,
-        label: str,
-        required: bool,
-    ) -> np.ndarray | None:
-        """A flat float copy of the point, ``None`` when it is optional and missing."""
-        if x is None:
-            if required:
-                raise ValueError(f"{label} is required")
-            return None
-
-        return np.asarray(x, dtype=float).reshape(-1).copy()
-
-    @staticmethod
-    def require_type(label: str, value: object, expected_type: type) -> None:
-        """Refuse a value that is not an instance of ``expected_type``."""
-        if not isinstance(value, expected_type):
-            raise TypeError(f"{label} must be a {expected_type.__name__} instance")
-
-    @staticmethod
-    def check_state_shape(label: str, x: np.ndarray, n: int) -> None:
-        """Validate a representative point as a flat state of size ``n``."""
-        if x.shape != (n,):
-            raise ValueError(f"{label} must have shape ({n},)")
-
-    @staticmethod
-    def require_member(
-        set_: Set,
-        point: np.ndarray,
-        *,
-        set_label: str,
-        point_label: str,
-    ) -> None:
-        """Refuse a representative point outside its boundary set."""
-        if not set_.contains(point):
-            raise ValueError(f"{point_label} must belong to {set_label}")
 
 
 ###############################################################################
@@ -800,8 +837,138 @@ class PlanningProblem:
 ###############################################################################
 
 
+def coerce_horizon(horizon: object) -> float | None:
+    """The horizon as a float: positive or ``+inf``, ``None`` when unset."""
+    if horizon is None:
+        return None
+
+    value = float(horizon)
+    if np.isnan(value) or value <= 0.0:
+        raise ValueError(
+            "horizon must be positive, None (unset), or +inf (infinite-horizon)"
+        )
+    if not (np.isfinite(value) or np.isposinf(value)):
+        raise ValueError(
+            "horizon must be positive, None (unset), or +inf (infinite-horizon)"
+        )
+
+    return value
+
+
+def coerce_state(
+    x: object,
+    *,
+    label: str,
+    required: bool,
+) -> np.ndarray | None:
+    """A flat float copy of the point, ``None`` when it is optional and missing."""
+    if x is None:
+        if required:
+            raise ValueError(f"{label} is required")
+        return None
+
+    return np.asarray(x, dtype=float).reshape(-1).copy()
+
+
+def require_type(label: str, value: object, expected_type: type) -> None:
+    """Refuse a value that is not an instance of ``expected_type``."""
+    if not isinstance(value, expected_type):
+        raise TypeError(f"{label} must be a {expected_type.__name__} instance")
+
+
+def check_state_shape(label: str, x: np.ndarray, n: int) -> None:
+    """Validate a representative point as a flat state of size ``n``."""
+    if x.shape != (n,):
+        raise ValueError(f"{label} must have shape ({n},)")
+
+
+def require_member(
+    set_: Set,
+    point: np.ndarray,
+    *,
+    set_label: str,
+    point_label: str,
+) -> None:
+    """Refuse a representative point outside its boundary set."""
+    if not set_.contains(point):
+        raise ValueError(f"{point_label} must belong to {set_label}")
+
+
+def default_x0_of(problem):
+    """
+    The start given, else its law's mean, else ``X0``'s: a singleton's point, a region's bounding-box centre when finite and inside, else ``sys.x0``.
+
+    With no ``X0`` the start is ``sys.x0``; a region holding neither its
+    centre nor ``sys.x0`` is refused.
+    """
+    if problem.held_params.get("x0") is not None:
+        return problem.held_params["x0"]
+    if problem.start_law is not None:
+        return problem.start_law.mean
+    X0 = problem.X0
+    if X0 is None:
+        return problem.sys.x0
+    if isinstance(X0, SingletonSet):
+        return X0.point
+
+    # A region: the centre of its bounding box, else the plant's own start
+    centre = region_centre(X0)
+    if centre is not None and bool(X0.contains(centre)):
+        return centre
+    x0 = np.asarray(problem.sys.x0, dtype=float).reshape(-1)
+    if x0.size == int(problem.sys.n) and bool(X0.contains(x0)):
+        return x0
+
+    raise ValueError(
+        f"X0 ({type(X0).__name__}) holds neither its bounding box's centre nor "
+        "sys.x0: give x0, a point of X0 or a law over it"
+    )
+
+
+def part_trees_of(problem) -> dict:
+    """Each part's own tree by role, in the roles' order: the start's singleton left out (its point is ``x0``, one home)."""
+    trees = {"plant": problem.sys.params}
+    if problem.cost is not None:
+        trees["cost"] = problem.cost.params
+    for role in ("X", "U", "X0", "Xf"):
+        set_ = getattr(problem, role)
+        if set_ is None or (role == "X0" and isinstance(set_, SingletonSet)):
+            continue
+        trees[role] = getattr(set_, "params", None)
+    for port, block in getattr(problem, "disturbances", {}).items():
+        trees[source_id(port)] = block.params
+
+    return trees
+
+
+def sources_of(problem) -> dict:
+    """The disturbance sources by the id of their block in the evaluated loop (``d`` → ``disturbance``, ``n`` → ``noise``)."""
+    return {source_id(port): block for port, block in problem.disturbances.items()}
+
+
+def require_cost(problem) -> CostFunction:
+    """Refuse a problem, continuous or step, without a cost; return the cost."""
+    if problem.cost is None:
+        raise ValueError("This planner requires problem.cost")
+
+    return problem.cost
+
+
+def require_finite_horizon(problem) -> float:
+    """Refuse an unset or infinite horizon; return ``horizon`` as a float."""
+    if problem.horizon is None:
+        raise ValueError("This planner requires a finite problem.horizon")
+    if not np.isfinite(problem.horizon):
+        raise ValueError(
+            "This planner requires a finite problem.horizon "
+            "(got +inf for infinite-horizon)"
+        )
+
+    return float(problem.horizon)
+
+
 class SetStart(Distribution):
-    """The uniform law on a start set: a :class:`~minilink.core.sets.Set` given as ``x_start``."""
+    """The uniform law on a start set: a :class:`~minilink.core.sets.Set` given as ``x0``."""
 
     def __init__(self, set_):
         box = set_.bounding_box()
@@ -815,16 +982,16 @@ class SetStart(Distribution):
 
     def sample(self, key, n=None, params=None):
         if key is None:
-            return self.mean_draw(n)
+            return tiled_mean(self.mean, n)
         return self.support.sample(key, n, params)
 
 
-def start_law_of(x_start):
+def start_law_of(x0):
     """The law of a start given as a law or a set, ``None`` for a point."""
-    if isinstance(x_start, Distribution):
-        return x_start
-    if isinstance(x_start, Set):
-        return SetStart(x_start)
+    if isinstance(x0, Distribution):
+        return x0
+    if isinstance(x0, Set):
+        return SetStart(x0)
 
     return None
 
@@ -833,12 +1000,13 @@ def require_samplable_start(set_, box):
     """Refuse a start set that cannot draw: no finite bounding box, or no ``sample`` of its own."""
     if type(set_).sample is Set.sample:
         raise ValueError(
-            f"x_start {type(set_).__name__} cannot draw a start (only a box samples): "
+            f"x0 {type(set_).__name__} cannot draw a start (a box, a ball, an ellipsoid "
+            "and a singleton sample): "
             "give a law (a Distribution), or a box"
         )
     if not is_finite_box(box):
         raise ValueError(
-            f"x_start {type(set_).__name__} has no finite bounding box: give a law "
+            f"x0 {type(set_).__name__} has no finite bounding box: give a law "
             "(a Distribution) or a bounded set"
         )
 
@@ -891,24 +1059,27 @@ def coerce_disturbances(disturbances, sys) -> dict:
 
 
 def coerce_laws(laws, view) -> dict:
-    """The laws over the parameters, in the tree's own shape; refuse a path the tree lacks."""
+    """The laws over the parameters, in the tree's own shape; refuse a path the tree lacks, or two laws on one number."""
     laws = {} if laws is None else dict(laws)
     for path, law in flatten(laws):
         name = ".".join(path)
         if not isinstance(law, Distribution):
-            raise TypeError(f"params[{name!r}] must be a Distribution, got {law!r}")
-        if path[0] == "x_start":
-            raise ValueError("a law over the start is x_start=law, not params=")
+            raise TypeError(
+                f"distributions[{name!r}] must be a Distribution, got {law!r}"
+            )
+        if path[0] == "x0":
+            raise ValueError("a law over the start is x0=law, not distributions=")
         try:
             leaf = lookup(view, path)
         except KeyError:
             raise ValueError(
-                f"params law {name!r} names no leaf of the problem's parameters"
+                f"distributions law {name!r} names no leaf of the problem's parameters"
             ) from None
         if isinstance(leaf, dict):
             raise ValueError(
-                f"params law over {name!r}: a law applies to a number, not to a whole dict"
+                f"distributions law over {name!r}: a law applies to a number, not to a whole dict"
             )
+    require_named_once(view, [path for path, _ in flatten(laws)])
 
     return laws
 
@@ -940,6 +1111,31 @@ def stream_of(key, name):
     return child_seed(int(key), name)
 
 
+def with_law_draws(tree, laws, key, n):
+    """The tree with each law's leaf drawn ``n`` times in its number's shape, from the stream named by its number's first path (:func:`first_path`: one stream wherever the law is written), copied along the path."""
+    for path, law in flatten(laws):
+        nominal = np.shape(lookup(tree, path))
+        name = ".".join(first_path(tree, path))
+        values = law.sample(stream_of(key, name), n)
+        tree = with_leaf(tree, path, values.reshape((n, *nominal)))
+
+    return tree
+
+
+def law_draws(laws, view, key):
+    """One draw of each law, at its path, in the shape of its number in the tree ``view`` (empty when nothing is drawn)."""
+    paths = [path for path, _ in flatten(laws)]
+    keys = split_keys(key, len(paths))
+
+    draws = {}
+    for path, k in zip(paths, keys):
+        # One draw, in the nominal entry's shape, at its path
+        value = lookup(laws, path).sample(k)
+        set_leaf(draws, path, value.reshape(np.shape(lookup(view, path))))
+
+    return draws
+
+
 def source_seeds(block, key, sys_id, n):
     """The seeds of a random source over ``n`` trials, nested like the block: trial ``i`` its realization under ``child_seed(key, "trial i")``."""
     require_integer_key(key)
@@ -949,17 +1145,15 @@ def source_seeds(block, key, sys_id, n):
     return stack_leaves(seeds)
 
 
-def split_laws(value, view):
-    """``(numbers, laws)``: the tree with each law replaced by the part's current number, and the laws alone."""
-    numbers = dict(value)
-    laws = {}
+def require_numbers(value):
+    """Refuse a law in a tree of numbers: the laws over a problem's numbers are its distributions."""
     for path, leaf in flatten(value):
         if isinstance(leaf, Distribution):
-            set_leaf(laws, path, leaf)
-            if path != ("x_start",):
-                numbers = with_leaf(numbers, path, lookup(view, path))
-
-    return numbers, laws
+            name = ".".join(path)
+            raise TypeError(
+                f"params[{name!r}] is a law: params holds numbers; a law over the start "
+                "is problem.replace(x0=law), over a number problem.distributions"
+            )
 
 
 def seeds_of(system, realized):
@@ -995,8 +1189,8 @@ def require_one_run(n):
     """Refuse more than one realization of a deterministic problem."""
     if int(n) != 1:
         raise ValueError(
-            f"a deterministic problem has one realization, got n={n!r}: give the "
-            "problem laws (a law on x_start, laws in params, a random source) to "
+            f"a deterministic problem has one realization, got n_trials={n!r}: give the "
+            "problem laws (a law on x0, laws in params, a random source) to "
             "draw several"
         )
 
@@ -1009,7 +1203,9 @@ def nominal_plant_params(problem):
     is declared on it; the same numbers ``problem.nominal()`` plans with.
     """
     plant = problem.sys.realize(None) if problem.sys.is_random else None
-    means = problem.sample_params(None).get("plant")
+    if not problem.distributions:
+        return plant
+    means = plant_entries(problem.sample_params(None), problem.parts_view())
     if not means:
         return plant
 
@@ -1018,6 +1214,79 @@ def nominal_plant_params(problem):
     design = merge_tree(base, means)
 
     return design
+
+
+def plant_entries(tree, view):
+    """
+    The entries of ``tree`` (a draw, a law: leaves at paths of the problem's ``view``) on the plant's numbers, at their paths under ``"plant"``.
+
+    A number the plant holds is the plant's at any path: a law written at a
+    limit's path of the plant's ``k`` is a law on the plant's ``k``.
+    """
+    entries = {}
+    for path, leaf in flatten(tree):
+        inner = path_in(view, "plant", path)
+        if inner is not None:
+            set_leaf(entries, inner, leaf)
+
+    return entries
+
+
+def design_params(problem):
+    """The problem's tree at its design point (:func:`nominal_plant_params`): a set holding the plant reads it there too, as the plan's dynamics do."""
+    return at_design_point(problem.parts_view(), problem)
+
+
+def planner_view_of(problem):
+    """
+    The problem's part of a planner's tree: the problem's own dicts, the plant a copy with each law on its numbers at its mean.
+
+    A copy wherever a part holds the plant; a random plant's seeds stay its own,
+    so a solve at a copy of the tree draws its noise as the problem does.
+    """
+    view = problem.parts_view()
+    means = (
+        plant_entries(problem.sample_params(None), view)
+        if problem.distributions
+        else {}
+    )
+    if not means:
+        return view
+
+    return merge_tree(view, {"plant": means})
+
+
+def at_design_point(tree, problem):
+    """
+    A tool's tree of the problem's parts with the plant at ``problem``'s design point (:func:`nominal_plant_params`), merged at ``"plant"``.
+
+    The plant's dict is replaced wherever the tree holds it, so a limit on the
+    plant's own output reads the design point too. A plant that draws nothing
+    and has no law keeps the tree as it is.
+    """
+    plant = nominal_plant_params(problem)
+    changed = {} if plant is None else entries_changed(plant, problem.sys.params)
+    if not changed:
+        return ParamTree(tree)
+
+    return merge_tree(tree, {"plant": changed})
+
+
+def entries_changed(design, own):
+    """The entries of the tree ``design`` that are not ``own``'s, at their paths: a design point merged where it differs, so every other dict stays the part's own."""
+    changed = {}
+    for key, entry in design.items():
+        held = own.get(key)
+        if entry is held:
+            continue
+        if isinstance(entry, dict) and isinstance(held, dict):
+            inner = entries_changed(entry, held)
+            if inner:
+                changed[key] = inner
+        else:
+            changed[key] = entry
+
+    return changed
 
 
 def require_roles(value, view):
@@ -1103,20 +1372,21 @@ def finite_box_or(box, fallback):
 def fallback_bound(reason):
     """``1e6``, announced with the reason and the line that sets the failure's cost."""
     warnings.warn(
-        f"{reason}: a failure costs 1e6; set failure_cost on the problem to choose it",
-        stacklevel=4,
+        f"{reason}: a failure costs 1e6; set failure_cost on the problem to choose "
+        "it, or a discount_rate, which bounds the cost of an infinite horizon",
+        stacklevel=caller_stacklevel(),
     )
 
     return 1.0e6
 
 
-def coerce_start_time(t_start) -> float:
+def coerce_start_time(t0) -> float:
     """The start time as a float; refuse one that is not finite."""
-    t_start = float(t_start)
-    if not np.isfinite(t_start):
-        raise ValueError(f"t_start must be finite, got {t_start!r}")
+    t0 = float(t0)
+    if not np.isfinite(t0):
+        raise ValueError(f"t0 must be finite, got {t0!r}")
 
-    return t_start
+    return t0
 
 
 def coerce_rate(rate) -> float:
@@ -1131,3 +1401,75 @@ def coerce_rate(rate) -> float:
 def unconstrained(n):
     """The whole state space as a set: no constraint on ``x``."""
     return BoxSet(np.full(int(n), -np.inf), np.full(int(n), np.inf))
+
+
+def require_input_box(U):
+    """Refuse a state set as ``U`` unless it is a box: the input box is state-independent."""
+    if U.bounding_box() is not U:
+        raise TypeError(
+            "U given as a Set must be a box over the inputs, BoxSet(lower, upper); "
+            "a state-dependent input set is an InputSet"
+        )
+
+    return U
+
+
+def problem_text(problem, horizon):
+    """The print text of a deterministic problem (continuous or step): its headline, ``horizon`` its horizon and discount as printed, its sets and cost."""
+    headline, body = problem_parts(problem, horizon)
+    return format_inspect(headline, body)
+
+
+def stochastic_problem_text(problem, horizon):
+    """The print text of a stochastic problem: the deterministic one with its criterion and laws."""
+    headline, body = problem_parts(problem, horizon)
+    headline = f"{headline}, criterion={criterion_text(problem.criterion)}"
+
+    if problem.start_law is not None:
+        body.append(body_line("x0", inspect_inline(problem.start_law)))
+    if problem.distributions:
+        paths = [".".join(path) for path, _ in flatten(problem.distributions)]
+        body.append(
+            body_line("params", f"{len(paths)} laws ({', '.join(sorted(paths))})")
+        )
+    if problem.disturbances:
+        body.append(body_line("disturbances", ", ".join(sorted(problem.disturbances))))
+
+    return format_inspect(headline, body)
+
+
+def problem_parts(problem, horizon):
+    """``(headline, body)`` shared by both problem texts, ``horizon`` the headline's horizon and discount."""
+    sys = problem.sys
+    name = getattr(sys, "name", type(sys).__name__)
+    headline = f"{type(problem).__name__}, {name}, {horizon}"
+    body = []
+    for label, item in (
+        ("X", problem.X),
+        ("X0", problem.X0),
+        ("Xf", problem.Xf),
+        ("U", problem.U),
+        ("cost", problem.cost),
+    ):
+        if item is not None:
+            body.append(body_line(label, inspect_inline(item)))
+
+    return headline, body
+
+
+def criterion_text(criterion) -> str:
+    """The criterion as printed: ``expectation``, ``worst_case`` or ``cvar, alpha=α``."""
+    if isinstance(criterion, tuple):
+        return f"cvar, alpha={float(criterion[1]):g}"
+
+    return str(criterion)
+
+
+def planning_horizon_text(horizon):
+    """The horizon as printed: ``None``, ``inf`` or its number."""
+    if horizon is None:
+        return "None"
+    if not np.isfinite(horizon):
+        return "inf"
+
+    return f"{horizon:g}"

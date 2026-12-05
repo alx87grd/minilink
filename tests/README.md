@@ -33,18 +33,17 @@ tests/
   run/                   ← human IDE launchers (click Run)
   demo_checks/           ← catalog + demo check scripts
   unittest/              ← contract tests (pytest)
-  experimental/          ← the experimental tier's tests (nightly only, off the merge gate)
   fixtures/              ← graphics/regression fixtures
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
 benchmarks/
   run_regression_check.py   ← regression gates (+ host speed context)
-  run_study.py              ← benchmark study (backend exploration)
+  public_names.py           ← the public-name inventory (a test tool: test_public_names.py)
   host_profiles/*.json      ← recorded timings per machine (context only)
   baselines/*.json          ← committed regression goldens
 ```
 
-Demos stay in `examples/demos/` for teaching; **demo-check runners** that execute them live in `tests/demo_checks/`.
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the eleven examples (the games aside) and three scripts outside `examples/`.
 
 ### Human (IDE — open script, click **Run**)
 
@@ -55,7 +54,6 @@ Demos stay in `examples/demos/` for teaching; **demo-check runners** that execut
 | **After sim/trajopt/MPC/value-iteration work** | [`tests/run/run_regression_gates.py`](run/run_regression_gates.py) |
 | **Demo/catalog sanity** | [`tests/run/run_demo_checks.py`](run/run_demo_checks.py) |
 | **Notebook smoke** | [`tests/run/run_notebook_checks.py`](run/run_notebook_checks.py) |
-| **Backend perf tables** | [`tests/run/run_benchmark_study.py`](run/run_benchmark_study.py) |
 | **Pick one check** | [`tests/run/run_checks.py`](run/run_checks.py) — set `CHECK = "contract_tests"` at top |
 
 Graphics visual checklist (local only): [`tests/demo_checks/run_graphics_visual_check.py`](demo_checks/run_graphics_visual_check.py).
@@ -72,10 +70,10 @@ by its name here.
 | Always before push | `ruff check . && ruff format --check .` (the pre-commit hooks run the same two); fix with `ruff check --fix . && ruff format .` |
 | Docs/markdown only | skip pytest |
 | Narrow module change | `pytest tests/unittest/test_<domain>.py` |
-| Cross-cutting or handoff | `pytest` |
+| Cross-cutting or handoff | `pytest` (the tests marked `slow` are deselected) |
+| Slow tests | `pytest --runslow -m slow`; every test: `pytest --runslow` |
 | Regression gates, CI flags (compile / `Simulator` / trajopt / MPC / value iteration) | `PYTHONPATH=. python benchmarks/run_regression_check.py --suite all --tiny --factor 10 --speed-gate-suffixes solve_s,nlp_s,speedup --speed-slack-s 0.1` |
 | Regression gates, full local (big review pass) | `PYTHONPATH=. python benchmarks/run_regression_check.py --suite all` (per-suite factors from the baseline JSON) |
-| Backend perf exploration | `python benchmarks/run_study.py --list` |
 | Demo-check change | `python tests/demo_checks/run_catalog_checks.py --fast` and/or `run_flagship_demos.py` |
 | Notebook change | `MPLBACKEND=Agg python tests/demo_checks/run_notebook_checks.py` |
 | Docs build (when editing `docs/` or docstrings) | `sphinx-build -W --keep-going -b html docs docs/_build/html` |
@@ -96,40 +94,43 @@ pull requests to the branches its `on:` block lists (`main` and `dev` among them
 
 | Job | Steps |
 | --- | --- |
-| **`test`** | ruff + `pytest` (py 3.10–3.13; demo-check bridge; JAX tests and demos skip); coverage report on py 3.12, no gate; on py 3.12, the `nbstripout` hook over every notebook (committed notebooks carry no outputs and no volatile metadata) |
-| **`laptops`** | Basic tier (`pip install -e ".[dev]"`, no extras) on `windows-latest` and `macos-latest`, py 3.12: `pytest` + **notebook smoke** (notebooks that need an extra skip) |
+| **`test`** | py 3.12, the Basic tier: ruff, the `nbstripout` hook over every notebook (committed notebooks carry no outputs and no volatile metadata), `pytest -n auto` with a coverage report (no gate; JAX tests and demos skip; the slow tests deselected), then the demo-check bridge on its own (catalog and graphics; the flagship demos are slow) |
+| **`regression`** | py 3.12 with the full optional stack: `pytest -n auto` (the JAX tests included; the slow tests are nightly only), the demo-check bridge with `--runslow` (the **flagship demos**, JAX ones included), the regression gates (CI flags above) |
+| **`notebooks`** | **notebook smoke** with the full stack, three notebooks at once (`run_notebook_checks.py --jobs 3`) |
+| **`docs`** | the Sphinx build, warnings as errors (`docs.yml` deploys it from `main`) |
 | **`packaging`** | `python -m build` + wheel/sdist check (no `experimental/`) + `twine check` + install the wheel and `import minilink` |
-| **`regression`** | `pytest` (incl. the JAX tests; the experimental tier's tests are nightly only) + regression gates (CI flags above) + **flagship demos** + **notebook smoke** (py 3.12 + JAX + viz + symbolic) |
+| **`pythons`** | py 3.10, 3.11, 3.13: `pytest -n auto`; on pull requests into `main`, on demand (`workflow_dispatch`), and nightly |
+| **`laptops`** | Basic tier (`pip install -e ".[dev]"`, no extras) on `windows-latest` and `macos-latest`, py 3.12: `pytest -n auto` + **notebook smoke** (notebooks that need an extra skip); when `pythons` runs |
+
+The jobs run side by side, and a newer push to a branch cancels the run it replaces.
 
 Not merge gates: `publish.yml` runs on a `0.*` tag, and its **`check`** job (ruff +
-`pytest`) and **`build`** job (sdist and wheel, checked) must pass before **`publish`**
+`pytest --runslow`) and **`build`** job (sdist and wheel, checked) must pass before **`publish`**
 uploads to PyPI; `nightly.yml` installs the full optional stack (every extra, Ipopt,
-Stable-Baselines3) and runs `pytest` (the Ipopt tests included), the experimental tier's
-tests (`pytest tests/experimental`: the symbolic mechanics and the contact engines), every demo
+Stable-Baselines3) and runs `pytest --runslow` (the Ipopt and slow tests included), the other Pythons and the laptops, every demo
 script, and every notebook (`run_notebook_checks.py --all`: those marked `smoke: false`
 in `notebook_overrides.json` too, except those marked `nightly: false`, run only by name);
-`docs.yml` builds the Sphinx site.
+a scheduled run is `main`'s, and its `branches` job starts the same nightly on `dev` and `dev-alex`, each from its own copy of the workflow, when the branch holds commits `main` lacks;
+`docs.yml` deploys the Sphinx site from `main`.
 
 ### Validation layers
 
 | Layer | Purpose | Human IDE (`tests/run/`) | Agent / CI | CI job |
 | --- | --- | --- | --- | --- |
-| **Contract tests** | API types, shapes, compile/sim/MPC behavior | `run_contract_tests.py` | `pytest` | `test` + `laptops` (Basic tier) + `regression` (w/ JAX) |
+| **Contract tests** | API types, shapes, compile/sim/MPC behavior | `run_contract_tests.py` | `pytest` | `test` (Basic tier) + `regression` (w/ JAX); `pythons` + `laptops` on PRs into `main` |
 | **Regression gates** | Accuracy goldens + guarded NLP/trajopt solve time | `run_regression_gates.py` | `benchmarks/run_regression_check.py` | `regression` |
-| **Benchmark study** | Machine/GPU exploration tables | `run_benchmark_study.py` | `benchmarks/run_study.py` | — |
 | **Graphics contract** | Draw-list + headless PNG checks | (in contract tests) | `test_flagship_graphics_contract.py` (in `pytest`) | `test` |
 | **Graphics visual** | You confirm Meshcat/MPL/Plotly locally | `tests/demo_checks/run_graphics_visual_check.py` | local | — |
 | **Demo checks** | Catalog + flagship demos must not throw | `run_demo_checks.py` | `run_catalog_checks.py`, `run_flagship_demos.py` | `test` (pytest bridge) + `regression` (full flagships w/ JAX) |
-| **Notebook smoke** | Teaching notebooks' code cells must not throw | `run_notebook_checks.py` | `tests/demo_checks/run_notebook_checks.py` | `laptops` (Basic tier) + `regression`; nightly with `--all` |
+| **Notebook smoke** | Teaching notebooks' code cells must not throw | `run_notebook_checks.py` | `tests/demo_checks/run_notebook_checks.py` | `notebooks` (full stack) + `laptops` (Basic tier); nightly with `--all` |
 | **Repo contract** | Doc links resolve, public prose names no other tool, no pseudo-private methods | (in contract tests) | `test_repo_contract.py` (in `pytest`) | `test` |
 | **Pre-push** | Lint and format, then the contract tests | `run_pre_push.py` | ruff + `pytest` | `test` |
 | **Packaging** | Wheel/sdist ship the library (teaching surface and provisional bands), not `experimental/` | — | `python -m build` + `tests/demo_checks/check_wheel.py` | `packaging` |
 
 ### Performance
 
-Regression gates (pass/fail against `benchmarks/baselines/`, run by CI), the benchmark study
-(`run_study.py`, backend tables on your machine) and the recorded host profiles are
-[benchmarks/README.md](../benchmarks/README.md)'s.
+Regression gates (pass/fail against `benchmarks/baselines/`, run by CI) and the recorded
+host profiles are [benchmarks/README.md](../benchmarks/README.md)'s.
 
 ---
 
@@ -158,13 +159,13 @@ regression CI vs local commands and [benchmarks/README.md](../benchmarks/README.
 there). A thin pytest bridge ([`test_demo_check_runners.py`](unittest/test_demo_check_runners.py))
 invokes those runners so the CI ``test`` job covers catalog / non-JAX flagships /
 graphics without re-implementing checks as pytest cases. The CI ``regression``
-job (JAX installed) re-runs ``run_flagship_demos.py`` so JAX flagships are gated,
-and runs ``run_notebook_checks.py`` so teaching notebooks' code cells do not throw; the
-``laptops`` job runs the same smoke on the Basic tier under Windows and macOS.
+job (JAX installed) re-runs ``run_flagship_demos.py`` so JAX flagships are gated; the
+``notebooks`` job runs ``run_notebook_checks.py`` so teaching notebooks' code cells do not
+throw, and the ``laptops`` job runs the same smoke on the Basic tier under Windows and macOS.
 
 Demos and teaching notebooks must **not** branch on smoke/CI env vars — the runner
-only sets headless display knobs. A contract test scans ``examples/tutorial/``, ``examples/teaching/``,
-and ``examples/demos/`` for forbidden harness names (see
+only sets headless display knobs. A contract test scans ``tutorials/``,
+``examples/`` for forbidden harness names (see
 ``test_examples_have_no_smoke_env_hooks``).
 
 The demo and notebook runners are the "Demo-check change" and "Notebook change" rows of the
@@ -204,15 +205,21 @@ SDL_VIDEODRIVER=dummy pytest
 `SDL_VIDEODRIVER=dummy` lets pygame tests initialize in headless CI or
 cloud agent sessions.
 
+`MINILINK_HEADLESS=1` (set by `tests/unittest/conftest.py`, the demo and notebook
+runners and CI) shows no figure, whatever `show=` asks.
+
 ## Marker policy
 
 - `optional`: any test that needs a dependency outside the base package
 - `jax`: tests requiring `jax` / `jaxlib`
-- `symbolic`: tests requiring `sympy`
 - `visualization`: tests requiring `meshcat` or `pygame`
 - `plotting`: tests requiring `plotly`
 - `ipopt`: tests requiring `cyipopt`
 - `rl`: tests requiring `gymnasium`
+- `slow`: a test over ~15 s on a 4-worker run; `tests/unittest/conftest.py` deselects it
+  unless `--runslow` is given, so the per-change runs (`pytest`, CI's `test` and
+  `regression` jobs) skip it and the nightly run, the release check (`publish.yml`) and the
+  `regression` job's demo-check bridge run it
 
 When adding optional behavior, put the import inside a guarded block and add the
 appropriate marker(s). This keeps `pytest -m "not optional"` a dependable

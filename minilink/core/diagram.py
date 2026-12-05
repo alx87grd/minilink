@@ -55,15 +55,17 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         # Wiring tables and the stacked-state layout
         self.init_wiring()
 
-    def add_subsystem(self, sys, sys_id):
-        """Add a continuous or static subsystem under a unique id.
+    def add_subsystem(self, sys, sys_id=None):
+        """Add a continuous or static subsystem under a unique id, and return the id.
 
-        A :class:`StepSystem` has no ``f`` to stack, so it is refused here
-        rather than left out of the state derivative.
+        ``sys_id=None`` takes the operators' default (the block's class name,
+        numbered on a repeat). A :class:`StepSystem` has no ``f`` to stack, so it
+        is refused here rather than left out of the state derivative.
         """
+        sys_id = self.new_subsystem_id(sys, sys_id)
         require_flow_subsystem(sys, sys_id)
 
-        super().add_subsystem(sys, sys_id)
+        return super().add_subsystem(sys, sys_id)
 
     def f(self, x, u, t=0, params=None):
         """
@@ -99,7 +101,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         return dx
 
-    def compile(self, backend="numpy", verbose=False, *, flatten=False):
+    def compile(self, *, backend="numpy", verbose=False, flatten=False):
         """
         Compile the diagram into a stateless evaluator for fast simulation.
 
@@ -125,7 +127,9 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         return compile_diagram(self, backend=backend, verbose=verbose, flatten=flatten)
 
-    def reconstruct_internal_signals(self, traj: Trajectory, ports=None) -> Trajectory:
+    def reconstruct_internal_signals(
+        self, traj: Trajectory, ports=None, params=None
+    ) -> Trajectory:
         """
         Reconstruct subsystem output-port trajectories for this diagram.
 
@@ -134,8 +138,13 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         traj : Trajectory
             State-input trajectory sampled on a time grid.
         ports : sequence of str, optional
-            The signals to compute, ``"sys_id:port_id"``: only those ports and
-            the blocks they read are evaluated. ``None``: every port.
+            The signals to compute, ``"sys_id:port_id"``, an output port or a
+            block's whole input (``"plant:u"``), a nested block by its path
+            (``"plant/arm:u"``): only those and the blocks they read are
+            evaluated. ``None``: every output port.
+        params : dict, optional
+            The tree the run was made with; ``None`` reads the blocks' current
+            numbers, which are the run's only when they were not changed since.
 
         Returns
         -------
@@ -145,7 +154,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         """
         if ports is not None:
             return traj.with_signals(
-                {name: self.port_samples(traj, name) for name in ports}
+                {name: self.port_samples(traj, name, params) for name in ports}
             )
 
         evaluator = self.compile(backend="numpy")
@@ -161,66 +170,60 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         # Every port's value at each sample, from the compiled evaluator
         for i, t in enumerate(traj.t):
             step_signals = evaluator.compute_internal_signals_dict(
-                traj.x[:, i], traj.u[:, i], t
+                traj.x[:, i], traj.u[:, i], t, params
             )
             for key, value in step_signals.items():
                 internal_signals[key][:, i] = value
 
         return traj.with_signals(internal_signals)
 
-    def port_samples(self, traj: Trajectory, name: str) -> np.ndarray:
-        """One port's value at every sample of ``traj``, ``(dim, N)``: the port and the blocks it reads, nothing else."""
-        sys_id, port_id = signal_port_of(self, name)
+    def port_samples(self, traj: Trajectory, name: str, params=None) -> np.ndarray:
+        """
+        One signal's value at every sample of ``traj``, ``(dim, N)``.
 
-        values = [
-            self.compute_subsys_output_port(
-                traj.x[:, i], traj.u[:, i], t, sys_id, port_id
+        ``"block:port"`` is an output port and the blocks it reads; ``"block:u"``
+        on a block without an output port named ``u`` is its whole input, every
+        port stacked; another input port by its name; a nested block by its path
+        (``"plant/arm:u"``), one level at a time. ``params`` is the tree the run
+        was made with (``None``: the blocks' current numbers).
+        """
+        path, _, port_id = name.rpartition(":")
+        outer, _, rest = path.partition("/")
+        if rest:
+            # Down one level: the nested diagram's own run, then its signal
+            sys_id = self.subsystem_id(outer)
+            inner = self.subsystems[sys_id]
+            inner_params = None if params is None else params[sys_id]
+            return inner.port_samples(
+                subsystem_run(self, outer, traj, params),
+                f"{rest}:{port_id}",
+                inner_params,
             )
-            for i, t in enumerate(traj.t)
-        ]
+
+        sys_id, port_id = signal_port_of(self, name)
+        block = self.subsystems[sys_id]
+
+        # An output port's value; else the block's whole input, or one input port
+        if port_id in block.outputs:
+            values = [
+                self.compute_subsystem_output_port(
+                    traj.x[:, i], traj.u[:, i], t, sys_id, port_id, params=params
+                )
+                for i, t in enumerate(traj.t)
+            ]
+        else:
+            whole = port_id == "u"
+            port_slice = slice(None) if whole else block.get_input_port_slice(port_id)
+            values = [
+                self.get_local_input(
+                    traj.x[:, i], traj.u[:, i], t, sys_id, params=params
+                )[port_slice]
+                for i, t in enumerate(traj.t)
+            ]
 
         return np.stack(
             [np.asarray(v, dtype=float).reshape(-1) for v in values], axis=1
         )
-
-    def trajectory_of(self, subsystem, traj=None) -> Trajectory:
-        """
-        The trajectory of one block of this diagram, as that block saw it.
-
-        ``x`` is the block's own state and ``u`` the input it received from
-        the diagram (connected signals, boundary inputs, or nominal values), on
-        the time grid of the diagram trajectory. The input is recomputed from
-        the stored states with the blocks' current ``params``, so change them
-        only after scoring the trajectory they produced. Anything written for
-        the block alone applies to it, such as the cost of the plant inside a
-        closed loop: ``closed_loop.compute_cost(cost, of=plant)``.
-
-        Parameters
-        ----------
-        subsystem : System
-            A block added to this diagram (for a block inside a nested diagram,
-            call ``trajectory_of`` once per level).
-        traj : Trajectory, optional
-            Trajectory of this diagram; defaults to the last one computed.
-
-        Returns
-        -------
-        Trajectory
-            ``t`` of ``traj``, ``x`` with shape ``(subsystem.n, N)`` and ``u``
-            with shape ``(subsystem.m, N)``.
-        """
-        traj = self.traj if traj is None else traj
-        require_trajectory(traj)
-        sys_id = self.subsystem_id(subsystem)
-
-        # The block's own state, and the input the diagram fed it, at each sample
-        x = np.zeros((subsystem.n, traj.n_samples))
-        u = np.zeros((subsystem.m, traj.n_samples))
-        for k, t in enumerate(traj.t):
-            x[:, k] = self.get_local_state(traj.x[:, k], sys_id)
-            u[:, k] = self.get_local_input(traj.x[:, k], traj.u[:, k], t, sys_id)
-
-        return Trajectory(t=traj.t, x=x, u=u)
 
 
 ###############################################################################
@@ -238,10 +241,58 @@ def require_flow_subsystem(sys, sys_id):
         )
 
 
-def require_trajectory(traj):
-    """Refuse a missing trajectory: none was passed and none was computed."""
-    if traj is None:
-        raise ValueError("no trajectory: pass traj or call compute_trajectory()")
+def subsystem_run(diagram, path, traj, params=None) -> Trajectory:
+    """
+    The run of one block of ``diagram`` as the block saw it, reconstructed from the diagram's run.
+
+    ``x`` is the block's own state and ``u`` the input it received from the
+    diagram (connected signals, boundary inputs, or nominal values), at each
+    sample of ``traj``; the input is recomputed from the stored states on
+    ``params``, the tree the run was made with (``None``: the blocks' current
+    numbers). ``path`` is a block id, or ``"a/b"`` for a block inside a nested
+    diagram, one level at a time.
+    """
+    sys_id, _, rest = path.partition("/")
+    sys_id = diagram.subsystem_id(sys_id)
+    subsystem = diagram.subsystems[sys_id]
+
+    # The block's own state, and the input the diagram fed it, at each sample
+    x = np.zeros((subsystem.n, traj.n_samples))
+    u = np.zeros((subsystem.m, traj.n_samples))
+    for k, t in enumerate(traj.t):
+        x[:, k] = diagram.get_local_state(traj.x[:, k], sys_id)
+        u[:, k] = diagram.get_local_input(
+            traj.x[:, k], traj.u[:, k], t, sys_id, params=params
+        )
+    run = Trajectory(t=traj.t, x=x, u=u)
+    inner_params = None if params is None else params[sys_id]
+
+    return run if not rest else subsystem_run(subsystem, rest, run, inner_params)
+
+
+def subsystem_layouts(diagram, recorded=(), offset=0, prefix=""):
+    """
+    Every subsystem's layout in a diagram's run, by id: its state slice, and its recorded input signal or ``None``.
+
+    A subsystem inside a nested diagram is keyed by its path (``"inner/plant"``),
+    its slice offset into the outer state; ``recorded`` names the signals the
+    run kept, the subsystem's input among them as ``"plant:u"``.
+    """
+    layouts = {}
+    for sys_id, subsystem in diagram.subsystems.items():
+        start, end = diagram.state_index[sys_id]
+        path = f"{prefix}{sys_id}"
+        u_name = f"{path}:u"
+        layouts[path] = {
+            "x": (offset + start, offset + end),
+            "u": u_name if u_name in recorded else None,
+        }
+        if hasattr(subsystem, "state_index"):
+            layouts.update(
+                subsystem_layouts(subsystem, recorded, offset + start, f"{path}/")
+            )
+
+    return layouts
 
 
 if __name__ == "__main__":
@@ -264,14 +315,18 @@ if __name__ == "__main__":
 
 
 def signal_port_of(diagram, name):
-    """``(sys_id, port_id)`` of a signal named ``"sys_id:port_id"``, refused unless the diagram has it."""
+    """``(sys_id, port_id)`` of a signal named ``"sys_id:port_id"``, an output or an input port, refused unless the diagram has it."""
     sys_id, _, port_id = name.partition(":")
     subsystem = diagram.subsystems.get(sys_id)
-    if subsystem is None or port_id not in subsystem.outputs:
+    if subsystem is None or (
+        port_id not in subsystem.outputs
+        and port_id not in subsystem.inputs
+        and port_id != "u"
+    ):
         known = [
             f"{block_id}:{port}"
             for block_id, block in diagram.subsystems.items()
-            for port in block.outputs
+            for port in (*block.outputs, *block.inputs)
         ]
         raise KeyError(f"no signal {name!r} in {diagram.name}; its signals are {known}")
 

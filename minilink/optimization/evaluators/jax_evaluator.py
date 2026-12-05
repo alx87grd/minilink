@@ -174,25 +174,25 @@ class JaxMathematicalProgramEvaluator(MathematicalProgramEvaluator):
 
     # The compiled derivatives, as flat NumPy arrays
 
-    def gradient(self, z) -> np.ndarray:
+    def grad_J(self, z) -> np.ndarray:
         value = self.form("grad_J")(self.jax_decision_vector(z))
         return self.as_vector(value, self.n_z, "objective gradient")
 
-    def hessian(self, z) -> np.ndarray:
+    def hess_J(self, z) -> np.ndarray:
         if self._jit_hess_J is None:
-            return super().hessian(z)
+            return super().hess_J(z)
         value = self.form("hess_J")(self.jax_decision_vector(z))
         return self.as_matrix(value, (self.n_z, self.n_z), "objective Hessian")
 
-    def jacobian_h(self, z) -> np.ndarray:
+    def jac_h(self, z) -> np.ndarray:
         if self.n_h == 0 or self._jit_jac_h is None:
-            return super().jacobian_h(z)
+            return super().jac_h(z)
         value = self.form("jac_h")(self.jax_decision_vector(z))
         return self.as_matrix(value, (self.n_h, self.n_z), "equality Jacobian")
 
-    def jacobian_g(self, z) -> np.ndarray:
+    def jac_g(self, z) -> np.ndarray:
         if self.n_g == 0 or self._jit_jac_g is None:
-            return super().jacobian_g(z)
+            return super().jac_g(z)
         value = self.form("jac_g")(self.jax_decision_vector(z))
         return self.as_matrix(value, (self.n_g, self.n_z), "inequality Jacobian")
 
@@ -237,9 +237,14 @@ class JaxMathematicalProgramEvaluator(MathematicalProgramEvaluator):
             if parametric is not None:
                 self.jax.block_until_ready(parametric(z_sample, self.params))
 
+    def bind(self, params=None) -> None:
+        """Bind the next calls' values, and decide their form once: frozen while the bound tree is the compiled defaults."""
+        super().bind(params)
+        self.frozen = self.frozen and tree_digest(self.params) == self.default_digest
+
     def form(self, name):
-        """The compiled ``name`` for the bound tree, a function of ``z``: frozen while the compiled defaults are bound (a later edit of the program's numbers goes parametric), else parametric."""
-        if not self.frozen or tree_digest(self.params) != self.default_digest:
+        """The compiled ``name`` for the bound tree, a function of ``z``: frozen while :meth:`bind` found the compiled defaults, else parametric."""
+        if not self.frozen:
             parametric = getattr(self, f"_jit_{name}")
             return lambda z: parametric(z, self.params)
 
@@ -261,6 +266,7 @@ class JaxMathematicalProgramEvaluator(MathematicalProgramEvaluator):
     def native_tree(self, tree):
         """The bound tree with every numeric leaf a JAX array (``None`` kept): a traced argument of the compiled functions."""
         jnp = self.jnp
+
         return self.jax.tree.map(jnp.asarray, tree)
 
     def require_traceable(self, fn, z_sample, label: str) -> None:

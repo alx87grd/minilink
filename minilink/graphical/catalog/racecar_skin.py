@@ -243,7 +243,7 @@ def ackermann_angles(delta, wheelbase, track):
     angle *delta* (positive = left turn), for a *wheelbase* ``L`` and a *track*
     ``w`` between the steering axes. The inner wheel turns more.
     """
-    xp = array_module(delta)
+    xp = array_module(delta, wheelbase)
 
     L = wheelbase
     w = track
@@ -651,8 +651,10 @@ def join(parent, xyz, rpy=(0.0, 0.0, 0.0), q=None, axis=None):
 
 
 def origin(xyz, rpy=(0.0, 0.0, 0.0)):
-    """4x4 pose of a joint or visual origin."""
-    T = SE3(rpy_matrix(rpy), np.asarray(xyz, dtype=float))
+    """4x4 pose of a joint or visual origin (*xyz* may hold JAX tracers)."""
+    xp = array_module(*xyz)
+
+    T = SE3(rpy_matrix(rpy), xp.asarray(xyz, dtype=float))
 
     return T
 

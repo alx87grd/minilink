@@ -1,13 +1,12 @@
-"""Control-analysis figure style: the titles, labels, colors and axes both backends share."""
+"""Control-analysis figure style: the titles, labels, colours and axes every control figure shares."""
 
 from __future__ import annotations
 
 import numpy as np
 
-# Titles, axis labels and colours follow the MATLAB Control System Toolbox, so
-# the figures read like the ones in the course notes.
-SYSTEM_COLOR = "#0072BD"  # MATLAB blue
-CRITICAL_COLOR = "#A2142F"  # MATLAB red, the -1 point
+# Titles, axis labels and colours of the control figures, one look for every plot.
+SYSTEM_COLOR = "#0072BD"  # The response, a deep blue
+CRITICAL_COLOR = "#A2142F"  # The −1 point, a dark red
 AXIS_COLOR = "#7f7f7f"
 
 BODE_TITLE = "Bode Diagram"
@@ -17,13 +16,18 @@ NYQUIST_TITLE = "Nyquist Diagram"
 LINEAR_STEP_TITLE = "Linear Step Response"  # The system is a linear model
 LINEARIZED_STEP_TITLE = "Linearized Step Response"  # It was linearized first
 
-MAGNITUDE_LABEL = "Magnitude (dB)"
-PHASE_LABEL = "Phase (deg)"
-FREQUENCY_LABEL = "Frequency (rad/s)"
-REAL_LABEL = "Real Axis (seconds⁻¹)"
-IMAG_LABEL = "Imaginary Axis (seconds⁻¹)"
-TIME_LABEL = "Time (seconds)"
+MAGNITUDE_LABEL = "Magnitude [dB]"
+PHASE_LABEL = "Phase [deg]"
+FREQUENCY_LABEL = "Frequency [rad/s]"
+REAL_LABEL = "Real axis [1/s]"
+IMAG_LABEL = "Imaginary axis [1/s]"
+TIME_LABEL = "Time [s]"
 AMPLITUDE_LABEL = "Amplitude"
+DEVIATION_LABEL = "Deviation Δy"  # A linearization's response, from its operating point
+
+# The figure sizes: one panel, and the Bode stack of two at 0.8 of its height each
+PANEL_FIGSIZE = (4.0, 3.0)
+STACK_FIGSIZE = (4.0, 4.8)
 
 
 ###############################################################################

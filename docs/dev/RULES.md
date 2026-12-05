@@ -42,10 +42,10 @@ concrete formatting, ordered by the cost of being wrong:
 ## 2. What Is It in Domain Terms?
 
 - **2.1 Name by diagram role, never by implementation technology.** Class and variable names reflect
-  their functional role in the block diagram (e.g., `Plant`, `Impedance`, `ErrorBlock`),
+  their functional role in the block diagram (e.g., `Plant`, `Impedance`, `Error`),
   not their software mechanism (e.g., avoid names like `JittedVectorizedEvaluatorLeaf`).
 - **2.2 Reserve "Leaf" strictly for diagram roles.** Standalone systems or wrapper classes must use
-  descriptive domain names (e.g., `DiscretizedDynamicSystem`), reserving the term `Leaf` exclusively
+  descriptive domain names (e.g., `SampledSystem`), reserving the term `Leaf` exclusively
   for nodes inside a diagram structure.
 - **2.3 Dual parameter pattern with student tolerance:** All internal library models follow the dual
   parameter pattern: `self.params` provides the default dictionary for high-level teaching, while
@@ -55,28 +55,43 @@ concrete formatting, ordered by the cost of being wrong:
   choices that change which equation or branch runs (`gravity_comp`, `tracking_ref`, `hold`,
   `interpolation`) are fixed at `__init__` (for example by binding a port's compute function
   to `ctl` vs. `ctl_with_gravity`), never stored in `params`.
-  An explicit override on a diagram or evaluator is the complete nested tree (every
-  block id present) or `None` for the compile snapshot; a missing block is an error. Live mutation of one number stays `sys.params["m"] = 4`.
+  A `params` argument, on an equation or on a tool's verb, is `None` or the complete tree
+  (every key, every subsystem); nothing merges, and a one-off tree is a copy of the tool's own,
+  edited. Live mutation of one number stays `sys.params["m"] = 4`.
   The same holds for every core math object: a cost, a set, a distribution, a field
-  have a `params` dict (`{}` when they have none), read when the call passes `None`; a
-  composed object's `params` is its parts' dicts, by a dotted path; every function is
-  deterministic given its parameters, the seed among them. The written exceptions are DESIGN
+  hold a `params` dict (`{}` when they have none), read when the call passes `None`, their
+  named attributes views of it; a composed object's `params` holds its parts' own dicts by
+  key, so a number has one home; every function is deterministic given its parameters, the
+  seed among them. The seven rules: DESIGN §4, 'Parameters'. The written exceptions are DESIGN
   §4's list, and `tests/unittest/test_contract.py` walks every other public core object.
   However, the core framework remains forgiving:
   models where a student hard-codes constants directly into equations must simulate without friction.
-  Costs, sets, fields and shapes owe the same signature; the library ones do not read
-  `params` yet. Override rule and gap: DESIGN §4, 'Parameters'.
-- **2.4 No run state on a System.** A `System` does not store simulation trajectories, solver state,
-  or run history. Exception: `self.traj` is the one daily-use shortcut; a new exception needs a
-  reason of that weight. `StepSystem.rollout` goes with the sampled loop (TODO §1.5).
-- **2.5 Prefer arrays and existing core objects.** New APIs take and return arrays or types
-  students already know (`System`, `Trajectory`, `PlanningProblem`, sets, costs). Do not add
-  request/response dataclasses, option bags, or adapter layers that only wrap those. A new
-  named record is justified when it is a domain noun (a trajectory, a certificate, a plan) —
-  not when it is a programming convenience. Before adding a record, name the object it already
-  is: a `(lower, upper)` pair is a `BoxSet`, a reset rule is a `Distribution`, a sublevel set
-  is a `Set`, a scalar function of the state is a `Field` (`core/fields.py`), a sampled run
-  is a `Trajectory`.
+  Costs, sets, fields and shapes owe the same signature. Override rule and the remaining
+  gap: DESIGN §4, 'Parameters'.
+- **2.4 One last answer, read only by the shortcuts.** A run returns its result, and the result
+  carries its whole account: the answer with its timings, its history and the solver's raw
+  output (`Trajectory`, `PlanningSolution` and its `record`, `OptimizationResult`,
+  `Evaluation`). An object stores no other run state, with one exception: an object whose
+  convenience verbs need a default (plot, animate, `controller`) keeps the last result it
+  returned, once, as the same object, never a copy. That is `sys.traj` on a `System`,
+  `last_solution` on a `Planner` (the grid planners' tables are its record's `J` and `pi`); a new one is
+  named `last_<what the run returns>`. Only those verbs read
+  it, as a default; library code never does. A tool takes the result it needs, or uses the one
+  its run returned (`tests/unittest/test_last_answer.py` lists every reader). An engine that
+  tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
+  state are not run state: what a method learned and reuses on its next run (the RL weights,
+  the tabular `Q`, the RRT tree), and diagnostics of the machinery that no tool reads
+  (`last_program` and `last_optimizer` on trajectory optimization, `Simulator.last_debug`). The
+  Simulator's `last_traj` and `last_solve_time_s` predate the rule (TODO, D1.4). A new
+  exception needs a reason of `sys.traj`'s weight.
+- **2.5 A core object, else arrays, else ask.** A math or control tool returns, in order: a core
+  object that already is the answer (CONSTITUTION §4.6); arrays, or a tuple of arrays named in
+  its docstring; and only then a new object, which is the maintainer's decision, justified by what the
+  caller could not rebuild from arrays. Do not add request/response classes, option bags, or
+  adapter layers. Before proposing a new object, name the one it already is: a pair of bounds
+  is a box set, a reset rule is a distribution, a sublevel set is a set, a scalar function of
+  the state is a field, a sampled run is a trajectory, and a model is a `System`. Graphics and
+  rendering machinery are exempt (CONSTITUTION §6).
 - **2.6 Names are short, and the class name is the name.** A block's display `name` is its
   class name unless the class sets its own, and a composite is named as the expression that
   built it (`PID @ Pendulum`, `Step >> Integrator`, `A + B`, `feedback(G)`). Those names
@@ -89,8 +104,89 @@ concrete formatting, ordered by the cost of being wrong:
 - **2.7 One keyword per kind of choice.** `method=` is the verb's own numerical method (the
   derivative, the optimizer's algorithm, the interpolation, the certificate family); `solver=`
   is the time integration on every tool that integrates (`Simulator`, `compute_trajectory`,
-  `compute_forced`, `evaluate`, `discretize`, the RL planners); `backend=` is the array module, on every tool and facade.
+  `evaluate`, `discretize`, the RL planners); `backend=` is the array module, on every tool and facade;
+  `renderer=` is the drawing library, on every drawing verb (`plot_renderer=` on `game` and the
+  realtime simulator).
   `integrator=` is not used: it names the 1/s block. The flag names of 4.7 follow the same rule.
+  Four words, one meaning each: `cost` is the cost object
+  (`problem.cost`, `cost=`, the parameter tree's `"cost"` key); `J` is a scalar, one run's cost
+  or a program's at `z` (`J*` at the optimum: a record's `.J`, a solve's `status["J"]`, the
+  running signal `"J"` and its rate `"dJ"`); `objective` is the criterion minimized over draws;
+  `cost_to_go` is the function `J(x, t)` (a `Field`; `J*` or `J_π` by its source, not its
+  name; a value-iteration record's `.J` is the DP table, by node). A quantity that is neither keeps a name of its own
+  (`raw_cost`, `path_cost`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
+  `Manipulator.J(q)` is the Jacobian, the robotics textbook's letter; the compiled closed loop
+  `J = problem.compile(controller)` is that scalar as a function of the parameter tree, `J(p)`.
+  The whole vocabulary, one word per idea and one idea per word
+  (`tests/unittest/test_vocabulary.py` refuses the retired words on the public surface):
+
+  | Idea | The word | Not |
+  | --- | --- | --- |
+  | Final time, absolute (a run's end, `Trajectory.tf`) | `tf` | `tf` as a length |
+  | Start time (a run's, a problem's) | `t0` | `t_start` |
+  | A problem's length, from `t0` (`[t0, t0 + horizon]`) | `horizon` | `tf` on a problem |
+  | A system's dimensions, in its constructor (words), and as its attributes (textbook symbols) | `state_dim`, `input_dim`, `output_dim`; `n`, `m`, `p` | `n=` as the constructor's keyword |
+  | A tool's step or period | `dt` | |
+  | A clocked block's own period | `sample_period` | |
+  | Number of time steps, the transitions (a transcription's intervals: `N + 1` knots) | `n_steps` | `N` as a count (the equations keep `N`; `N` the reference gain stays) |
+  | The RL planner's control periods of each rollout per collection, the data of one update | `n_steps_per_update` | `n_steps` (a horizon's transitions) |
+  | Number of time samples on a horizon, endpoints included (`Simulator`, `compute_trajectory`, the frequency and step responses, the LQR gain schedule) | `n_samples` | `n_steps`, `n`, `n_pts` |
+  | Number of sampled rollouts (MPPI, the RL planner's parallel rollouts) | `n_rollouts` | `n_samples` (time samples only), `n_envs` |
+  | Iterations, an exact count (a fixed scan); every count is `n_<thing>` | `n_iterations` | `iterations` as the keyword |
+  | Iterations, a cap | `max_iterations` | |
+  | A training budget, episodes / plant steps (the RL planners' `solve`, their records) | `n_episodes` / `n_timesteps` | `episodes`, `timesteps` |
+  | Operating point, target | `x_bar`, `u_bar`, `y_bar` (keyword, `params` key, attribute) | `xbar`, `ubar`, `ybar` |
+  | Initial state, `x(t0) = x0 ∈ X0`: a system's, a run's, a problem's (a point or a law) | `x0` | `x_start` |
+  | Discount rate ρ (1/s) | `discount_rate` | |
+  | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
+  | A per-call draw | `key` | |
+  | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
+  | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
+  | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
+  | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
+  | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
+  | The optimizer's algorithm, and the implementation it runs (one table keyed `(method, backend)`, `backend=` the array module) | `method="slsqp"`, `"trust-constr"` (SciPy's spellings), `"l-bfgs"`, `"gd"`, `"adam"`, `"ipopt"` | `"scipy_slsqp"`, `"scipy_trust_constr"`, a library in the method's name |
+  | The drawing library of a plot or an animation | `renderer` (`plot_renderer` on `game`) | `backend`, `plot_backend` |
+  | The method's numbers, as keywords (`Optimizer`, trajectory optimization, the RL planner) | `**method_numbers` | `**algorithm_kwargs`, `**method_kwargs` |
+  | A planner's record | `solution.record` | `solution.solver` |
+  | The block the RL planner trains, given and read back (the actor of actor-critic; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
+  | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` and the tabular learner's `solve(n_episodes=)` continue their training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
+  | A grid planner's tables, `J` and `pi` by node | `solution.record.J`, `solution.record.pi` | `DynamicProgrammingResult`, `planner.result`, `ValueTables`, `planner.tables` |
+  | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |
+  | A record's counts: tree nodes, iterations | `n_nodes`, `n_iterations` | `nodes`, `tree_nodes`, `iterations` |
+  | A solve's wall time, on every planner's record (`None` where the solve has no wall clock) | `solve_time_s` | `train_time_s` for a solve's time (the neural learner's `train_time_s` counts every training of the planner) |
+  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`); a search's path cost-to-come, a tree node's, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_cost`, `node.cost_to_come`, `best_path_cost`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `episode_cost`, `best_goal_cost` |
+  | A run's running cost signals (`traj.with_cost`, `plot_cost`, a step problem's `rollout`): the discounted rate, its integral with the terminal cost at the last sample | `"dJ"`, `"J"` | `"cost_rate"`, `"cost"` |
+  | A trajectory-optimization iterate's constraint residuals (as on its record) | `max_equality_violation`, `min_inequality_margin` | `max_eq`, `min_ineq` |
+  | A block's channel count (sources, white noise, routing, saturation, delay, the PID family, the impedance laws) | `dim` | `p`, `dof` (`dof` stays a manipulator's joints) |
+  | The fixed-step time integration of `solver=` (the simulator, as `discretize` and the evaluators) | `"rk4"`, `"euler"` | `"rk4_fixedsteps"`, `"euler_fixedsteps"` |
+  | An author's reads: the input ports' values in `u`, by name; their nominal values, stacked; a recorded signal of a run | `sys.ports(u, "r", "y")`; `sys.u_nominal`; `traj.signal(name)` | `get_port_values_from_u`, `get_u_from_input_ports`, `get_signal` |
+  | A system placed in a diagram (`add_subsystem`, `diagram.subsystems`, the printout's `subsystems:`, `get_subsystem_input_port`); "block" is kept for the standard components of `minilink.blocks` | `subsystem` | `block` for a diagram's member, `subsys` |
+  | A run's trajectories kept by `evaluate` | `trajectories=True` | `record=True` (a record is a planner's account) |
+  | A port a keyword names (a source's output, a run's prescribed input); the run a plot draws | `port=`; `traj=` | `input_port_id=`; `rollout=` |
+  | How samples are read between their times (the step model's rollout, the noise sources, `TrajectorySource`) | `hold="zoh"`, `hold="linear"` | `interpolation=` for a hold between time samples (a grid field's `interpolation=` stays), `"previous"`, `"foh"` |
+  | A drawing in 3-D; a file to write; a plot's two state axes; a plot's box | `is_3d`; `file_name`; `x_axis`, `y_axis`; `bounds` | `show_3d`; `filename`, `save_path`, a path in `save=`; `axes=(i, j)`, `axis_x`, `axis_y`; `limits` |
+  | Playback rate of an animation (simulated seconds per wall second) | `speed` | `time_factor_video` |
+  | An episode's length (`Sys2Gym`) | `episode_length` | `tf` as a length |
+  | An external solver's own knobs (SciPy, Ipopt) | `options=` (a dict) | `optimizer_options`, an options dataclass, a native method's numbers (`max_iterations=`, `tol=`, `learning_rate=` are keywords) |
+  | A planner's numbers (varied per solve, traced) | `planner.params` (`params["method"]`), `solve(params=)` | `planner.settings` |
+  | Print text / draw a figure (and where: `plot_diagram(show="inline" \| "window")`) | `verbose` (default `False`) / `show` | `show_inline`, `show_pdf` |
+  | Finite-difference step / convergence tolerance / a radius | `eps` / `tol` / `radius` | `eps` as a radius |
+  | Cost-to-go and control-law plots, and their sweeps animated | `plot_cost_to_go`, `plot_control_law`; `animate_cost_to_go`, `animate_control_law` | `plot_cost2go`, `plot_policy`, `animate_policy` |
+| A plant's signals: the state's order (a style guideline, not a rule enforced on a user's plant), a rate's label, a unit, a default label | positions, then their rates (`[q; dq]`, all the positions first on a plant of several bodies); `d<position>` (`dtheta`, `dy`) unless the textbook names the rate (`omega`, `yaw_rate`, `vx`); a bare unit (`"Nm"`, `"rad/s"`: the plot adds the brackets); counted from 1 (`q1…`, `dq1…`, `u1…`, `p1…`) | rates first; `"[Nm]"`, `"rad/sec"`; `"Torque 0"`, `"Angle 0"` |
+
+  **A naming pattern, not a hard rule: the controller is the block,
+  the policy the function.** Use it where it fits:
+  - a **policy** (or **control law**) is a pure function, `u = π(x, t)`: arrays in, arrays out,
+    no state (the compiled face's `pv.command(z, x, t)`);
+  - a **controller** is the block, or the diagram of blocks, a loop closes on: it may carry a
+    state and several functions (a PID's integrator, an observer, the MPC box), wired with
+    `controller @ plant` (`solution.controller`, `planner.controller`).
+
+  A controller built on a static policy (a state feedback, a lookup table, a network) is almost
+  the same thing as its policy; the words still keep the two roles apart: the block for the
+  wiring, the policy or control law for the function. Class names may name the law a block
+  implements (`LookupPolicy`, `NeuralPolicy`, `StateFeedback`).
 
 ---
 
@@ -101,11 +197,11 @@ concrete formatting, ordered by the cost of being wrong:
 - **3.1 Placement algorithm.** Is a `System` shelved by its diagram role and a verb by its
   tool band, with plant math under `dynamics/` and never under the `minilink.catalog` alias?
   Algorithm: DESIGN §3, 'Placement algorithm'. Runnable examples, prototypes included,
-  follow examples/README.md; developer benches live under `benchmarks/`.
+  follow the examples tree (`docs/plans/repository-structure.md` §4); developer benches live under `benchmarks/`.
 - **3.2 The dependency law.** Does a library import a peer library or catalog content outside
   the exceptions DESIGN names? Law: DESIGN §3, 'Dependency law'.
 - **3.3 Two lanes.** Which lane does it join, and does it meet that lane's rules? Contract:
-  [ROADMAP.md §2](ROADMAP.md#2-two-lanes); philosophy: CONSTITUTION §3.
+  [DESIGN.md §2, "Two lanes"](DESIGN.md#two-lanes-teaching-surface-vs-research-lane); philosophy: CONSTITUTION §3.
 - **3.4 Clean renaming:** When renaming a component or module, update all call sites across the
   entire repository in the same change. Do not leave deprecated aliases behind.
 - **3.5 Decoupled rendering & headless dynamics:** Classes in `minilink.dynamics` must never import
@@ -115,16 +211,15 @@ concrete formatting, ordered by the cost of being wrong:
 - **3.6 A folder README must earn its keep.** Add one only when it states a policy, how to
   run, or a bucket contract that a directory listing cannot. Do not add a README that
   merely lists the files in that folder. The existing maps (root `README.md`,
-  `examples/README.md`, `tests/README.md`) stay the maps; leaf demo folders do not get
+  the examples map, `tests/README.md`) stay the maps; leaf demo folders do not get
   a second copy. Do not add new markdown guides unless the maintainer asks.
-- **3.7 Intro surfaces stay canonical.** README.md, the three showcase notebooks, and
-  `examples/tutorial/` present the main core tools: `System`, diagrams, simulate,
+- **3.7 Intro surfaces stay canonical.** README.md, the showcase notebook, and
+  `tutorials/` present the main core tools: `System`, diagrams, simulate,
   compile, analysis, planning trajopt, the sampled step path (`StepSystem`,
   `StepDiagramSystem`, `SampledSystem`, `SampledDiagramSystem`), and MPC as its exemplar.
   Do not update them to track every new demo, compare script, or research-lane
-  experiment. New demos land under `examples/`, whose map is `examples/README.md`. Add a
-  row to README's verb table only when a core tool gains its canonical call.
-- **3.8 Notebooks are not a second map.** The catalog is `examples/README.md`, whose Layout
+  experiment. New demos land under `examples/`, whose map is the examples map.
+- **3.8 Notebooks are not a second map.** The catalog is the examples map, whose Layout
   section holds the link policy per notebook kind; a notebook does not duplicate it with See
   also / Where next hubs or peer links.
 
@@ -146,7 +241,7 @@ concrete formatting, ordered by the cost of being wrong:
 - **4.3 Preconditions met by named adapters.** Never ask the user to write a separate model for
   different tools. A tool requiring a linear model accepts any `System` via `linearize()`; a tool
   requiring discrete stepping accepts a continuous system via a discretization adapter; a tool
-  requiring a stochastic problem accepts a deterministic one via `as_stochastic()`. Convert once
+  requiring a deterministic problem accepts a stochastic one via `problem.nominal()`. Convert once
   at the boundary, then use the richer object directly: never probe it with `hasattr` or
   `getattr` defaults inside the math. A tool that needs a box asks the set
   (`X.bounding_box()`); it does not `isinstance` the set. A planner or policy builder that
@@ -154,7 +249,8 @@ concrete formatting, ordered by the cost of being wrong:
   never `sys.state.box` or an input port's `box` behind the problem's back. The one `isinstance` on a set is the
   lowering at the solver boundary: a singleton to an equality residual, a box to decision bounds.
 - **4.4 Parameter override rule.** Does `params is None` resolve to the defaults and any
-  dictionary replace them, never `params or self.params`? Contract: DESIGN §4, 'Parameters'.
+  dictionary replace them whole, never `params or self.params` and never a merge? Does a tool
+  check a tree it takes against its own (`checked`)? Contract: DESIGN §4, 'Parameters'.
 - **4.5 Unconnected input ports are silent.** Does an unwired input read its nominal value
   without a warning or an error? Contract: DESIGN §5.
 - **4.6 Libraries are silent.** Library functions and classes must never `print()`, except when
@@ -170,7 +266,7 @@ concrete formatting, ordered by the cost of being wrong:
   names drive the operators. Contract: DESIGN §4, 'Control laws'.
 - **4.10 Early structural validation:** Diagram connection utilities (`@`, `>>`, `DiagramSystem.connect`)
   validate port existence and dimensional compatibility at wiring time, failing with explicit
-  error messages naming the mismatched ports and blocks; a connected input is rewired only
+  error messages naming the mismatched ports and subsystems; a connected input is rewired only
   through `disconnect`, and an output seen at the compile probe to move with an undeclared
   input is refused. This rule
   covers wiring, not `f`/`h` return-shape checks at ODE time.
@@ -225,7 +321,7 @@ concrete formatting, ordered by the cost of being wrong:
      block 4 (`J11`, `J12`, …), and the matrix is assembled here, row by row (5.5).
   6. **Return** (output). `return` of a name. Never an equation or an array on the
      `return` line; a result object built from named results may be
-     (`return DynamicProgrammingResult(grid=grid, J=J, …)`).
+     (`return PlanningSolution(controller=policy, record=record, …)`).
 
   A delegation, a constant, a dict literal or a frame composition stays the one line it is:
   the blocks are for equations (`tf` returns its frames as one dict literal). A numeric
@@ -390,8 +486,8 @@ concrete formatting, ordered by the cost of being wrong:
   and NumPy docstrings except in equation paths (rule 5.1). Lazy imports follow 5.27. Prefer a low
   helper count in math tools; inline single-use helpers.
 - **5.21 Validation in proportion:** Validate at boundaries, not in every helper. Frozen dataclasses
-  for value objects — a `Trajectory`, a set, a shape, a certificate, a solver record; plain
-  classes with `params` for parametric equation objects — systems, costs. Never dataclasses as
+  for records — a `Trajectory`, a solver record, a solution, an evaluation; plain classes with
+  `params` for every parametric object — systems, costs, sets, fields, laws, shapes. Never dataclasses as
   input/output wrappers around arrays (rule 2.5). Use `ABC` only when enforcement helps.
 - **5.22 Comment only when it is not a copy of the code.** Beat 2 of rule 5.3 is
   the highlighted equation: a blank line, then a named assignment. Add a short
@@ -418,15 +514,15 @@ concrete formatting, ordered by the cost of being wrong:
 - **5.24 Docstrings, comments and messages are timeless.** They state the math and the
   contract as a textbook would. They never name the design process (step ids, audits, dates,
   "decided", "landed", "for now", "currently", "until pipeline B", a ROADMAP or TODO
-  section), the course or its exercises, or what another library refuses; that history
-  lives in `docs/plans/` and the git log. The same holds for test
+  section), the course or its exercises, or another library, as a reason or as a contrast;
+  that history lives in the git history. The same holds for test
   docstrings and comments, and for refusal and warning messages: a refusal says what is
   supported and what to pass instead.
 - **5.25 One verb family per role:** A helper's name says its role.
   - `require_*` raises when a precondition fails; its docstring opens with "Refuse".
   - `check_*` validates and returns nothing.
   - `build_*` constructs a runtime object (an evaluator, a simulator, a computer).
-  - `*_of` resolves an object's options or attributes (`trajopt_options_of`).
+  - `*_of` resolves an object's options or attributes (`method_params_of`).
   - `plot_*` draws.
 
   A check that returns a value is a `require_*` when it refuses, or an `*_of` when it
@@ -464,16 +560,16 @@ concrete formatting, ordered by the cost of being wrong:
 - **6.1 A demo is the API, and nothing else.** *Simplicity is the ultimate sophistication*
   holds for a demo or a teaching notebook as it does for the core: the shortest sequence of
   library verbs that tells the story — build, compose, solve, evaluate, plot, animate — run
-  from the top level, with constants at the top, a one-line title docstring and the story in
+  from the top level, its numbers named as 6.16 says, a one-line title docstring and the story in
   short inline comments (5.22–5.23). Less is better. Reporting goes through the objects
   themselves: their `print` (`__str__`) and their native plots (`plot_trajectory`,
-  `plot_solution`, `plot_control_law`, `plot_cost2go`, `plot_learning_curve`, `plot_tree`,
+  `plot_control_law`, `plot_cost_to_go`, `plot_learning_curve`, `plot_tree`,
   `scene.plot`, ...). That is `print(solution)` or `planner.plot_learning_curve()`, not an
   f-string of fields (6.13). A report the library cannot give is first a library gap — a
   missing `__str__` or `plot_*`, in the agent's plotting lane — and only then a demo cell.
 - **6.2 No test harness code in demos:** Never add test environment branches (`if CI: ...`),
   smoke env vars (`MINILINK_NOTEBOOK_SMOKE`), mock flags, or headless switches inside
-  `examples/demos/`, `examples/tutorial/`, or `examples/teaching/`. Test runners adapt
+  `examples/` or `tutorials/`. Test runners adapt
   from the outside (`MPLBACKEND=Agg`, timeouts, optional-dep skips). Falling back when
   an optional package is missing (Ipopt → SciPy) is user UX, not a test hook.
 - **6.3 Tests only when justified.** Write tests for stable public APIs, TRL milestones,
@@ -492,8 +588,8 @@ concrete formatting, ordered by the cost of being wrong:
   proprietary licenses, or specialized GPU hardware. Keep the main teaching path short; a hard
   wall-clock cap is not the rule (trajopt and RL cells may take longer).
 - **6.8 Demo-gate maturity.** Does it meet the teaching surface's entry rule before it enters?
-  Contract: ROADMAP §2.
-- **6.9 Public-facing prose is foundational, not a bake-off.** README, the three showcases,
+  Contract: DESIGN §2, "Two lanes".
+- **6.9 Public-facing prose is foundational, not a bake-off.** README, the showcase,
   and the docs landing page stay positive about minilink and never name
   other tools. Framing: minilink bridges capabilities that usually live in separate tools.
   No superlatives; speed claims follow DESIGN §5 (batches, never a per-call ratio). The main
@@ -502,8 +598,9 @@ concrete formatting, ordered by the cost of being wrong:
   and use catalog plant framing. The no-other-tool rule
   is enforced by `tests/unittest/test_repo_contract.py`.
 - **6.10 Flat demos.** No functions or classes in a demo or a teaching notebook except the
-  model or cost it is about (its `f`, `h`, `g`) and a step the notebook's text teaches by hand
-  (a hand-written RK4, a policy-gradient update). No wiring, tuning or plotting helpers, no
+  model or cost it is about (its `f`, `h`, `g`, or the script's own planning model, its inputs
+  normalized and its bounds set for its problem) and a step the text teaches by hand (a
+  hand-written RK4, a policy-gradient update, a controller the student writes). No wiring, tuning or plotting helpers, no
   configuration dictionaries feeding them, no `main()`, no `try / except ImportError` around
   plots. A loop over variants is fine; a factory is not.
 - **6.11 Side work is quarantined.** A custom plot or a side analysis that earns its place is
@@ -533,10 +630,10 @@ concrete formatting, ordered by the cost of being wrong:
   draws (`plot_*`, `animate`, `plot_diagram`, `plot_tree`, `scene.plot`, ...) is the only
   statement in that cell. Setup, `solve`, and `compute_trajectory` stay in the cell
   above; the figure cell is one library verb. Two slices
-  (`plot_control_law(..., u_axis=0)` then `u_axis=1`) are two cells. Jupyter displays
-  one figure per cell: a later `plot_*` in the same cell hides, races, or drops an
-  overlay (`show=False` then `plt.show()`, stacked `animate`). A script may still plot
-  after the API in one file. Apply this when writing or editing a notebook; do not
+  (`plot_control_law(..., u_axis=0)` then `u_axis=1`) are two cells. A cell is read as
+  one idea: the student sees which call drew which figure, and can rerun or change that
+  one figure alone. A figure composed of several calls (`ax=`) is one figure, and its
+  calls share a cell. A script may still plot after the API in one file. Apply this when writing or editing a notebook; do not
   restyle an existing dense notebook unless asked.
 - **6.15 Show the mechanism once, then the tool.** Where a library verb hides a mechanism a
   student should understand (a gradient-descent loop behind `Optimizer`, a Riccati iteration behind
@@ -544,7 +641,77 @@ concrete formatting, ordered by the cost of being wrong:
   out in a few lines, then shows the one-line tool doing the same and agreeing with it; every other
   demo and notebook uses the tool. One place per mechanism, named in the doc that owns the tool
   (the closing PID example,
-  `examples/demos/compile/pid_autotuning_jax.py`, for gradient descent).
+  `examples/pendulum_pid_autotuning.py`, for gradient descent).
+- **6.16 A demo's numbers: a few knobs on top, the rest where the story needs them.** A demo
+  reads like a worked example: sections in the order a textbook builds it (the world, the
+  plant, its start, the law, the loop, the run, the look), each a title comment, then the
+  section's named numbers, then the code that builds the object, a blank line between the
+  three. The title comment names the object, and adds its equation in symbols only when the
+  call below hides the math (`# Value iteration: J(x) = min_u [ g dt + J(x + f dt) ]` above
+  `planner.solve()`); never when the code writes the math out or the method's name says it
+  (`# LQR`, not `# LQR: u = -K x`), and never a number. When a demo's sections each run past
+  about five to ten lines, banners may frame them, as guidance rather than rule:
+
+  ```python
+  ####################################
+  ### Kinematic model for planning
+  ####################################
+  ```
+
+  Its numbers are of two kinds, and both can sit in one script:
+  - **Knobs**, the two or three numbers a reader is invited to change and rerun (the final
+    time, the floor's grip, a cruise speed): in capitals at the top, under the imports, each
+    with its unit. At most three; a demo that wants more is a research script.
+  - **The narrative's numbers**, everything else: lowercase in the textbook's symbols (`mu`,
+    `v_0`, the law's own `L_0`, `k_v`), each with its unit, named just before the object it
+    sets. A number used once stays an inline keyword with its meaning in a comment
+    (`compute_trajectory(tf=12.0, dt=0.002)`). The plant's numbers are read once, by symbol,
+    under the plant; geometry and state go through the objects' methods (`path.project`,
+    `path.tangent`) rather than array searches.
+
+  ```python
+  # Good — the circuit, its number and its code, apart:
+  # The circuit: a rounded rectangle, and a lane 0.6 m either side of its line
+
+  width = 8.0  # [m]
+
+  path = from_waypoints(circuit_waypoints(length=12.0, width=width, radius=2.0), closed=True)
+  track = ReferenceTrack(path, half_width=0.6)
+
+  # Bad — a wall of capitals the reader scrolls back to:
+  LENGTH, WIDTH, RADIUS = 12.0, 8.0, 2.0
+  CORRIDOR_HALF_WIDTH = 0.6
+  ```
+
+  Research scripts (benchmarks, prototypes) keep whatever settings block they
+  need. A demo over three knobs is listed in `tests/unittest/demo_knob_allowlist.txt`, which
+  only shrinks (6.12).
+- **6.17 A system is named by the dynamics it is, and every object by its role.** A variable
+  in a demo or a notebook names what the object is, never the scenario it is run on (`lap`,
+  `episode`, `sim`, `run`): the scenario is the run, and the run is the trajectory it returns.
+
+  | Object | Name |
+  | --- | --- |
+  | A system with a loop closed around it, from the script's first line | `plant` |
+  | A system only simulated or analyzed | its domain noun: `pendulum`, `car`, `arm` |
+  | The system a controller or planner is designed on, when it differs from the plant | `model` |
+  | The controller; several, by method | `ctl`; `mpc`, `pid`, `stanley` |
+  | A system with its feedback closed, with or without a source in front, built with `@` or by hand; a loop nested in another | `closed_loop`; `inner_loop` |
+  | An assembly with no feedback loop | `diagram` |
+  | A nominal planned trajectory; a simulated run | `plan`; `traj` |
+  | The problem; the planner; a planner's answer | `problem`; `planner`; `sol` or `solution` |
+  | The cost; the compiled cost | `cost`; `J`, one meaning per script |
+  | `problem.evaluate(...)`; `problem.compare(...)` | `evaluation`; `comparison` |
+
+  Several objects of one role take the role first, then what differs, never a number
+  (`pid_anti_windup` and `pid_saturated`, `sol_rrt` and `sol_rrt_star`, `ctl_speed`).
+  `_loop` names only a system whose feedback is closed, never a controller. One object keeps
+  one name for the whole script. Library functions keep `sys` as their generic parameter.
+
+  ```python
+  closed_loop = (mpc % dt) @ plant  # Good
+  lap = (mpc % dt) @ plant  # Bad: a lap is what the closed loop drives, not what it is
+  ```
 
 ---
 
@@ -566,7 +733,7 @@ concrete formatting, ordered by the cost of being wrong:
   neighborhood; change only what the task requires.
 - **7.6 Cross-link sparingly.** Every link is a maintenance edge: renames and section
   moves break them (`tests/unittest/test_repo_contract.py` checks the links of the
-  governance documents, `README.md`, the `examples/`, `tests/` and
+  governance documents, `README.md`, the `tests/` and
   `benchmarks/` READMEs, and `docs/plans/`). Link on first mention
   only, and only when the reader must open the target to act. Otherwise name the document in
   plain text. Documents meant to be read top to bottom (principle lists, the
@@ -587,3 +754,7 @@ concrete formatting, ordered by the cost of being wrong:
   block reused across the family or the library (`filtered_rate`, `held_integral`,
   `clipped`). No class-attribute aliases (`Cl = Plane2D.Cl`). Copies that differ in behavior
   are not merged by a refactor; name the difference and ask.
+- **7.9 Rules name kinds, not classes.** A rule states its principle with kinds of objects; it
+  names the `System` and the core mathematical objects, and any other class only as an example
+  (CONSTITUTION §6, "One home per fact"). When a rule's section is edited, the class and
+  signature names it does not need leave it; there is no separate sweep.

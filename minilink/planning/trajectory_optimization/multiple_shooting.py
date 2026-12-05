@@ -9,13 +9,12 @@ from minilink.core.backends import (
 )
 from minilink.core.compile.evaluators.stepping import step_body
 from minilink.optimization.mathematical_program import MathematicalProgram
-from minilink.planning.problems import PlanningProblem
+from minilink.planning.problems import PlanningProblem, require_cost
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
 )
 from minilink.planning.trajectory_optimization.transcription import (
     ConstraintFunction,
-    FixedGridOptions,
     dynamics_function,
     native_concatenate,
     program_backend_for_compile,
@@ -28,10 +27,6 @@ from minilink.planning.trajectory_optimization.transcription import (
 ###############################################################################
 
 
-class MultipleShootingOptions(FixedGridOptions):
-    """Grid options for fixed-step multiple shooting."""
-
-
 class MultipleShootingTranscription(DirectCollocationTranscription):
     """
     Fixed-grid multiple-shooting transcription.
@@ -41,29 +36,24 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
     Dynamics are enforced by RK4 shooting defects between neighboring knots.
     """
 
-    # The collocation parametric build assumes collocation defects; multiple
-    # shooting has no parametric (MPC) form.
-    supports_parametric = False
-
     # The transcription's name in a program's metadata
     name = "multiple_shooting"
-
-    def __init__(self, options: MultipleShootingOptions):
-        self.options = options
 
     def transcribe(
         self,
         problem: PlanningProblem,
         *,
         backend: str = BACKEND_NUMPY,
+        dynamics=None,
     ) -> MathematicalProgram:
         """Build the multiple-shooting nonlinear program."""
         # The JAX backend builds the same program, vectorized over the knots
         if normalize_backend(backend, allow_direct=True) == BACKEND_JAX:
             return self.transcribe_jax(problem, backend=backend)
 
-        problem.require_cost()
-        step = self.make_step(problem, backend)
+        require_cost(problem)
+        step = self.make_step(problem, backend, dynamics)
+        params = self.program_params(problem)
 
         # Dynamics: the shooting defect of every interval vanishes
         equalities: list[ConstraintFunction] = [
@@ -74,15 +64,16 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
         # The boundary and path constraints, and the box bounds on the knots
         self.add_boundary_constraints(
             problem,
+            params,
             equalities=equalities,
             inequalities=inequalities,
         )
-        self.add_path_constraints(problem, inequalities=inequalities)
+        self.add_path_constraints(problem, params, inequalities=inequalities)
         lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=lambda z: self.objective(z, problem),
+            J=lambda z: self.objective(z, problem, params),
             h=stack_constraints(equalities),
             g=stack_constraints(inequalities),
             lower=lower,
@@ -92,13 +83,6 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
                 "transcription": "multiple_shooting",
                 "backend": backend,
             },
-        )
-
-    def transcribe_parametric(self, *args, **kwargs):
-        """Refuse: multiple shooting has no parametric (MPC) form."""
-        raise NotImplementedError(
-            "MultipleShootingTranscription has no parametric (MPC) form; use "
-            "transcription='direct_collocation' for compile_parametric_program"
         )
 
     ###########################################################################
@@ -113,9 +97,9 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
         """
         jnp = jax.numpy
 
-        cost = problem.require_cost()
+        cost = require_cost(problem)
         grid = self.knot_offsets(problem, jnp)
-        dt = jnp.asarray(self.options.dt(problem))
+        dt = jnp.asarray(self.dt(problem))
         unpack_jax = self.jax_unpacker(problem)
 
         # One RK4 step between neighbouring knots, the input linear in between
@@ -125,10 +109,10 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
 
             return step_body(f, x_k, u0, u1, t_k, dt, "rk4", 1)
 
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t_start + k dt
+        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t0 + k dt
         def J(z, params):
             x, u = unpack_jax(z)
-            t = params["t_start"] + grid
+            t = params["t0"] + grid
             return trajectory_cost(
                 cost,
                 x,
@@ -137,13 +121,13 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
                 dt,
                 params["cost"],
                 discount_rate=params["discount_rate"],
-                t_start=params["t_start"],
+                t0=params["t0"],
             )
 
         # d_k = x_{k+1} − RK4(x_k, u_k, u_{k+1}), every interval at once
         def dynamics_residual(z, params):
             x, u = unpack_jax(z)
-            t = params["t_start"] + grid
+            t = params["t0"] + grid
             x_next = jax.vmap(rk4_step, in_axes=(1, 1, 1, 0, None), out_axes=1)(
                 x[:, :-1],
                 u[:, :-1],
@@ -156,10 +140,10 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
 
         return unpack_jax, J, dynamics_residual
 
-    def make_step(self, problem: PlanningProblem, backend: str):
+    def make_step(self, problem: PlanningProblem, backend: str, dynamics=None):
         """One RK4 step between knots, ``step(x, u0, u1, t)``, on the grid's ``dt``."""
-        f = dynamics_function(problem, backend, self.plant_evaluator(problem, backend))
-        dt = self.options.dt(problem)
+        f = dynamics_function(problem, backend) if dynamics is None else dynamics
+        dt = self.dt(problem)
 
         def step(x, u0, u1, t):
             return step_body(f, x, u0, u1, t, dt, "rk4", 1)
@@ -169,7 +153,7 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
     def dynamics_residual(self, z: np.ndarray, problem: PlanningProblem, step):
         """Shooting defects of the packed knots, flattened."""
         x, u = self.unpack(z, problem)
-        t = self.options.t(problem)
+        t = self.t(problem)
 
         # d_k = x_{k+1} − RK4(x_k, u_k, u_{k+1}) on every interval
         residuals = []

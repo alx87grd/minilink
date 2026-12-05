@@ -38,7 +38,7 @@ class SampledSignals:
         """Return ``True`` when a named signal is available."""
         return name in {"x", "u"} or name in self.signals
 
-    def get_signal(self, name: str) -> np.ndarray:
+    def signal(self, name: str) -> np.ndarray:
         """Return a sampled signal by name."""
         if name == "x":
             return self.x
@@ -75,7 +75,7 @@ class Trajectory(SampledSignals):
     -----
     The trajectory semantic core is ``(t, x, u)``. Extra signals such as
     outputs, derivatives, or reconstructed internal ports can be attached
-    through :meth:`with_signal` or :meth:`with_signals`. The samples keep their
+    through :meth:`with_signals`. The samples keep their
     array module: NumPy arrays are copied as floats, JAX arrays are kept, and a
     trajectory is a JAX pytree, so ``jit``, ``grad`` and ``vmap`` pass through a
     function that returns one.
@@ -108,31 +108,56 @@ class Trajectory(SampledSignals):
         object.__setattr__(self, "signals", MappingProxyType(signals))
         object.__setattr__(self, "roles", MappingProxyType(dict(self.roles)))
 
-    def with_cost(
-        self, cost, *, discount_rate=0.0, params=None, t_start=0.0
-    ) -> Trajectory:
-        """The trajectory with the signals ``"cost_rate"`` and ``"cost"`` of ``cost`` (shape ``(1, N)``), discounted from ``t_start``."""
-        cost_rate, running = cost.integrate(
-            self, discount_rate=discount_rate, params=params, t_start=t_start
+    def __reduce__(self):
+        """Pickled and copied by its fields: the record rebuilt by its constructor, its signals read-only again."""
+        return (
+            type(self),
+            (self.t, self.x, self.u, dict(self.signals), dict(self.roles)),
         )
 
-        return self.with_signals(
-            {"cost_rate": cost_rate.reshape(1, -1), "cost": running.reshape(1, -1)}
-        )
+    def with_cost(self, cost, *, discount_rate=0.0, params=None, t0=0.0) -> Trajectory:
+        """
+        The trajectory with the signals ``"dJ"`` and ``"J"`` of ``cost`` (shape ``(1, N)``), discounted from ``t0``.
+
+        ``"dJ"`` is the discounted running cost ``e^{−ρ (t_k − t0)} g(x_k, u_k, t_k)``,
+        ``"J"`` its integral from ``t0`` (the trapezoid of
+        :meth:`~minilink.core.costs.CostFunction.integrate`) with the discounted
+        terminal cost ``e^{−ρ (t_N − t0)} h(x_N, t_N)`` added at the last sample: its
+        last value is the run's ``J``, an evaluation's ``raw_cost`` on the same run.
+        """
+        xp = array_module(self.x)
+        h = cost.h
+        rho = discount_rate
+        t_N = self.t[-1]
+        x_N = self.x[:, -1]
+
+        # dJ_k = e^{−ρ (t_k − t0)} g_k, and its trapezoid ∫_{t0}^{t_k} dJ dτ
+        dJ, running = cost.integrate(self, discount_rate=rho, params=params, t0=t0)
+
+        # J(t_k) = ∫_{t0}^{t_k} dJ dτ, the terminal e^{−ρ (t_N − t0)} h(x_N, t_N) added at t_N
+        h_N = xp.exp(-rho * (t_N - t0)) * h(x_N, t_N, params)
+        J = xp.concatenate([running[:-1], running[-1:] + h_N])
+
+        return self.with_signals({"dJ": dJ.reshape(1, -1), "J": J.reshape(1, -1)})
 
     def of(self, role: str) -> Trajectory:
         """
-        The run of one block of a loop: its state slice and its recorded input.
+        The run of one block of a diagram: its state slice and its recorded input.
 
-        ``traj.of("plant")`` indexes the loop's samples by the static layout in
-        :attr:`roles`, so it traces under JAX like any slice.
+        ``traj.of("plant")`` indexes the diagram's samples by the static layout in
+        :attr:`roles`, so it traces under JAX like any slice; a block inside a
+        nested diagram is a path, ``traj.of("inner/plant")``. A diagram's run
+        records every block's state slice and, by default, the plant's input
+        ``"plant:u"``; another block's input is there when the run named it
+        (``record=("controller:u",)``), else empty, ``(0, N)`` (a run made with
+        ``record=None`` keeps no input at all).
         """
         require_role(self, role)
         start, stop = self.roles[role]["x"]
         u_name = self.roles[role]["u"]
 
         x = self.x[start:stop]
-        u = self.signals[u_name]
+        u = self.signals[u_name] if u_name else np.zeros((0, self.t.shape[0]))
 
         return Trajectory(t=self.t, x=x, u=u)
 
@@ -151,32 +176,7 @@ class Trajectory(SampledSignals):
         """Final time."""
         return float(self.t[-1])
 
-    @property
-    def time_duration(self) -> float:
-        """Total covered time span ``tf - t0``."""
-        return float(self.tf - self.t0)
-
     # Signals
-
-    def with_signal(self, name: str, values: np.ndarray) -> Trajectory:
-        """
-        Return a new trajectory with one additional sampled signal.
-
-        Parameters
-        ----------
-        name : str
-            Signal name. Cannot be ``"x"`` or ``"u"``.
-        values : np.ndarray
-            Signal samples with shape ``(dim, N)``.
-        """
-        require_extra_channel(name)
-
-        new_signals = dict(self.signals)
-        new_signals[name] = values
-
-        return Trajectory(
-            t=self.t, x=self.x, u=self.u, signals=new_signals, roles=self.roles
-        )
 
     def with_signals(self, values: dict[str, np.ndarray]) -> Trajectory:
         """Return a new trajectory with multiple additional sampled signals."""
@@ -189,32 +189,23 @@ class Trajectory(SampledSignals):
             t=self.t, x=self.x, u=self.u, signals=new_signals, roles=self.roles
         )
 
-    # Samples at a time
+    # A value at a time
 
-    def sample(self, name: str, t: float) -> np.ndarray:
-        """Sample a signal by nearest time index."""
-        i = self.nearest_index(t)
-        return self.get_signal(name)[:, i]
+    def at(self, t, name="x"):
+        """
+        The value of one channel at time ``t``: ``traj.at(2.5)``, ``traj.at(2.5, "u")``, ``traj.at(2.5, "plant:u")``.
 
-    def t2x(self, t: float) -> np.ndarray:
-        """Return the state sample nearest to time ``t``."""
-        return self.sample("x", t)
+        Linear between the samples and held outside them, shape ``(dim,)``;
+        ``name`` is ``"x"``, ``"u"`` or a recorded signal.
+        """
+        values = self.signal(name)
+        xp = array_module(values)
 
-    def t2u(self, t: float) -> np.ndarray:
-        """Return the input sample nearest to time ``t``."""
-        return self.sample("u", t)
+        value = interpolate_schedule(xp, self.t, values.T, t)
 
-    # Copies and files
+        return value
 
-    def copy(self) -> Trajectory:
-        """Return a deep copy of the trajectory."""
-        return Trajectory(
-            t=self.t.copy(),
-            x=self.x.copy(),
-            u=self.u.copy(),
-            signals={name: values.copy() for name, values in self.signals.items()},
-            roles=self.roles,
-        )
+    # Files
 
     def save(self, path) -> None:
         """Save the sampled trajectory to an ``.npz`` file, its role layout with it."""
@@ -295,15 +286,6 @@ class Trajectory(SampledSignals):
     ###########################################################################
     # Internal machinery
     ###########################################################################
-
-    def nearest_index(self, t: float) -> int:
-        """Index of the time sample nearest to ``t``."""
-        t_samples = self.t
-
-        # i = argminₖ |t_k − t|
-        i = np.abs(t_samples - t).argmin()
-
-        return int(i)
 
 
 def interpolate_schedule(xp, t_samples, values, t):
@@ -412,8 +394,8 @@ def require_role(traj, role):
     if role not in traj.roles:
         recorded = ", ".join(traj.roles) or "none"
         raise ValueError(
-            f"this trajectory records no {role!r} role (roles: {recorded}); a loop's "
-            "run from problem.compile(...).trajectory() records its plant"
+            f"this trajectory records no {role!r} role (roles: {recorded}); a "
+            "diagram's run records every block's state slice under its id"
         )
 
 

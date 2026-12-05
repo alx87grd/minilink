@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-import operator
 from dataclasses import dataclass
 
 import numpy as np
 
-from minilink.core.roles import block_roles, plot_space_of, require_command
-from minilink.graphical.common import PlotResult
+from minilink.core.roles import plot_space_of, require_command, subsystem_roles
+from minilink.graphical.common.labels import label_with_unit
+from minilink.graphical.common.matplotlib_style import FIGSIZE_BASE
+from minilink.graphical.common.plot_result import PlotResult
+from minilink.graphical.figure import FigureSpec, Heatmap, Panel, Surface, Trace, draw
 from minilink.graphical.phase_plane.phase_plane import (
-    format_axis_label,
+    require_axis,
     require_grid_shape,
 )
 
@@ -33,20 +35,22 @@ def plot_input_output_map(
     out_axis=0,
     bounds=None,
     grid_shape=(101, 101),
-    show_3d=False,
+    is_3d=False,
     params=None,
     t=0.0,
     title=None,
     cmap="bwr",
     vmin=None,
     vmax=None,
-    ax=None,
+    figsize=None,
+    renderer="matplotlib",
     show=True,
+    ax=None,
 ) -> PlotResult:
     """Plot one output component of ``block`` over swept input components.
 
     Sweeps one component of an input port (a line) or two (a heatmap, or a
-    3-D surface with ``show_3d=True``) through the output port's ordinary
+    3-D surface with ``is_3d=True``) through the output port's ordinary
     ``compute``: no special block API is required.
 
     Parameters
@@ -63,12 +67,14 @@ def plot_input_output_map(
     bounds : optional
         Sweep ranges: ``(lo, hi)`` for a line, ``((xlo, xhi), (ylo, yhi))``
         for a surface. Defaults to the port bounds when finite, else ±10.
-    show_3d : bool, optional
+    is_3d : bool, optional
         ``True`` draws a 3-D surface instead of a heatmap.
     params : dict, optional
         Alternative parameter set passed through to the port compute.
-    ax : matplotlib axes, optional
-        Draw into an existing subplot (side-by-side comparisons).
+    renderer, show, ax : optional
+        Those of every plot (:func:`~minilink.graphical.figure.draw`): the
+        drawing library, whether the figure is shown, and matplotlib axes to
+        draw on.
 
     Returns
     -------
@@ -84,7 +90,7 @@ def plot_input_output_map(
 
     # The swept input components, each over its port bounds unless overridden
     def input_axis(component):
-        component = require_axis(component, port.dim, "axis")
+        component = require_axis(component, port.dim, "axis", "component index")
         return SweepAxis(
             "u",
             start + component,
@@ -100,8 +106,8 @@ def plot_input_output_map(
 
     # The output component, swept over the axes with every other input pinned
     output = block.outputs[out_port]
-    out_axis = require_axis(out_axis, output.dim, "out_axis")
-    spec = build_spec(
+    out_axis = require_axis(out_axis, output.dim, "out_axis", "component index")
+    spec = port_map_figure(
         block,
         output,
         out_axis,
@@ -112,11 +118,11 @@ def plot_input_output_map(
         title=title or f"{block.name}: {output.labels[out_axis]} map",
         vmin=vmin,
         vmax=vmax,
+        is_3d=is_3d,
+        cmap=cmap,
     )
 
-    return render_port_map_matplotlib(
-        spec, show_3d=show_3d, cmap=cmap, ax=ax, show=show
-    )
+    return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 def plot_control_law(
@@ -129,20 +135,22 @@ def plot_control_law(
     space=None,
     bounds=None,
     grid_shape=(101, 101),
-    show_3d=False,
+    is_3d=False,
     params=None,
     t=0.0,
     title=None,
     cmap="bwr",
     vmin=None,
     vmax=None,
-    ax=None,
+    figsize=None,
+    renderer="matplotlib",
     show=True,
+    ax=None,
 ) -> PlotResult:
     """Plot the textbook slice of a controller block's control law.
 
     The block's port names say what it reads
-    (:func:`minilink.core.roles.block_roles`): the measurement ``y`` or
+    (:func:`minilink.core.roles.subsystem_roles`): the measurement ``y`` or
     ``x``, or the error entry of a compensator. The zero-argument call picks
     the sweep space (:func:`minilink.core.roles.plot_space_of`: error
     space for error-driven laws, absolute measurement/state otherwise),
@@ -173,10 +181,12 @@ def plot_control_law(
         block's ``plot_space``.
     bounds : optional
         Sweep ranges, as in :func:`plot_input_output_map`.
-    show_3d : bool, optional
+    is_3d : bool, optional
         ``True`` draws a 3-D surface instead of a heatmap.
     params : dict, optional
         Alternative parameter set (gain sweeps, trained vs. untrained).
+    renderer, show, ax : optional
+        As in :func:`plot_input_output_map`.
 
     Returns
     -------
@@ -195,23 +205,23 @@ def plot_control_law(
 
     # The swept coordinates: the textbook pair unless named
     x_axis, y_axis = default_law_axes(x_axis, y_axis, space, len(meas_axes))
-    x_axis = require_axis(x_axis, len(axes_all), "x_axis")
+    x_axis = require_axis(x_axis, len(axes_all), "x_axis", "component index")
     swept = [axes_all[x_axis]]
     if y_axis is not None:
-        y_axis = require_axis(y_axis, len(axes_all), "y_axis")
+        y_axis = require_axis(y_axis, len(axes_all), "y_axis", "component index")
         require_distinct_axes(x_axis, y_axis)
         swept.append(axes_all[y_axis])
     swept = apply_bounds_override(swept, bounds)
 
     # The command component, with every input at its nominal value and r pinned
     output = block.outputs[roles.control]
-    u_axis = require_axis(u_axis, output.dim, "u_axis")
-    u_base = block.get_u_from_input_ports().astype(float)
+    u_axis = require_axis(u_axis, output.dim, "u_axis", "component index")
+    u_base = block.u_nominal.astype(float)
     if roles.ref is not None:
         u_base[block.get_input_port_slice(roles.ref)] = rbar
 
     # The law, swept over the chosen coordinates
-    spec = build_spec(
+    spec = port_map_figure(
         block,
         output,
         u_axis,
@@ -222,12 +232,12 @@ def plot_control_law(
         title=title or f"{block.name}: control law",
         vmin=vmin,
         vmax=vmax,
+        is_3d=is_3d,
+        cmap=cmap,
         u_base=u_base,
     )
 
-    return render_port_map_matplotlib(
-        spec, show_3d=show_3d, cmap=cmap, ax=ax, show=show
-    )
+    return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
 @dataclass(frozen=True)
@@ -249,123 +259,6 @@ class SweepAxis:
     sign: float = 1.0
 
 
-@dataclass(frozen=True)
-class PortMapSpec:
-    """Backend-neutral input-output map plot request."""
-
-    title: str
-    x_values: np.ndarray
-    y_values: np.ndarray | None
-    U: np.ndarray
-    x_label: str
-    x_unit: str
-    y_label: str | None
-    y_unit: str | None
-    out_label: str
-    out_unit: str
-    vmin: float | None
-    vmax: float | None
-
-
-def render_port_map_matplotlib(
-    spec: PortMapSpec,
-    *,
-    show_3d: bool = False,
-    cmap: str = "bwr",
-    ax=None,
-    show: bool = True,
-    figsize=None,
-    dpi=None,
-    block: bool | None = None,
-    pause: float = 0.0,
-) -> PlotResult:
-    """Render a port-map specification with matplotlib."""
-    import matplotlib
-    import matplotlib.pyplot as plt
-
-    # Lazy import: the graphics load on first use, not with the core
-    from minilink.graphical.common.environment import is_blocking_needed
-    from minilink.graphical.common.matplotlib_style import (
-        DPI_FIGURE,
-        FIGSIZE_BASE,
-        FONT_SIZE,
-    )
-
-    # TrueType (Type 42) fonts in PDF and PostScript exports: their text stays editable
-    matplotlib.rcParams["pdf.fonttype"] = 42
-    matplotlib.rcParams["ps.fonttype"] = 42
-
-    # A new figure, 3-D for a surface, or the one that holds the given axes
-    surface = spec.y_values is not None and show_3d
-    owns_figure = ax is None
-    if owns_figure:
-        fig = plt.figure(
-            figsize=FIGSIZE_BASE if figsize is None else figsize,
-            dpi=DPI_FIGURE if dpi is None else dpi,
-        )
-        ax = fig.add_subplot(projection="3d") if surface else fig.add_subplot()
-    else:
-        fig = ax.figure
-
-    # The window's title, when the canvas has a window
-    manager = getattr(fig.canvas, "manager", None)
-    set_window_title = getattr(manager, "set_window_title", None)
-    if callable(set_window_title):
-        set_window_title(spec.title)
-
-    x_label = format_axis_label(spec.x_label, spec.x_unit)
-    out_label = format_axis_label(spec.out_label, spec.out_unit)
-
-    if spec.y_values is None:
-        # One swept axis: a line, within the output's limits when both are known
-        ax.plot(spec.x_values, spec.U)
-        ax.set_ylabel(out_label, fontsize=FONT_SIZE)
-        ax.grid(True, alpha=0.3)
-        if spec.vmin is not None and spec.vmax is not None:
-            ax.set_ylim(spec.vmin, spec.vmax)
-    else:
-        # Two swept axes: a surface, or a heatmap with its colorbar
-        y_label = format_axis_label(spec.y_label, spec.y_unit)
-        if surface:
-            X, Y = np.meshgrid(spec.x_values, spec.y_values)
-            ax.plot_surface(X, Y, spec.U, cmap=cmap, vmin=spec.vmin, vmax=spec.vmax)
-            ax.set_ylabel(y_label, fontsize=FONT_SIZE)
-            ax.set_zlabel(out_label, fontsize=FONT_SIZE)
-        else:
-            mesh = ax.pcolormesh(
-                spec.x_values,
-                spec.y_values,
-                spec.U,
-                shading="auto",
-                cmap=cmap,
-                vmin=spec.vmin,
-                vmax=spec.vmax,
-            )
-            fig.colorbar(mesh, ax=ax, label=out_label)
-            ax.set_ylabel(y_label, fontsize=FONT_SIZE)
-
-    # The axis label and the title; the layout only on a figure of its own
-    ax.set_xlabel(x_label, fontsize=FONT_SIZE)
-    ax.set_title(spec.title, fontsize=FONT_SIZE)
-    if owns_figure:
-        fig.tight_layout()
-
-    # A window, unless the backend draws off screen
-    if show and plt.get_backend().lower() != "agg":
-        if block is None:
-            block = is_blocking_needed()
-        plt.show(block=block)
-        if pause > 0.0:
-            plt.pause(pause)
-
-    return PlotResult(
-        backend="matplotlib",
-        payload=(fig, ax),
-        figure=fig,
-        axes=ax,
-    )
-
-
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -384,23 +277,10 @@ def require_io_ports(block):
         )
 
 
-def require_axis(axis, dim, name) -> int:
-    """Refuse a component index that is not an integer in ``[0, dim - 1]``; return it as an int."""
-    if isinstance(axis, (bool, np.bool_)):
-        raise ValueError(f"{name} must be an integer component index")
-    try:
-        axis_int = operator.index(axis)
-    except TypeError as exc:
-        raise ValueError(f"{name} must be an integer component index") from exc
-    if axis_int < 0 or axis_int >= dim:
-        raise ValueError(f"{name} must be in [0, {dim - 1}], got {axis_int}")
-    return axis_int
-
-
 def component_bounds(signal, i, fallback=_DEFAULT_BOUNDS) -> tuple[float, float]:
     """The bounds of component ``i`` when finite and ordered, else ``fallback``."""
-    lo = float(signal.lower_bound[i])
-    hi = float(signal.upper_bound[i])
+    lo = float(signal.lower[i])
+    hi = float(signal.upper[i])
     if np.isfinite(lo) and np.isfinite(hi) and lo < hi:
         return lo, hi
     return fallback
@@ -444,7 +324,7 @@ def apply_bounds_override(axes, bounds) -> list[SweepAxis]:
     ]
 
 
-def build_spec(
+def port_map_figure(
     block,
     output,
     out_axis,
@@ -456,11 +336,13 @@ def build_spec(
     title,
     vmin,
     vmax,
+    is_3d,
+    cmap,
     u_base=None,
-) -> PortMapSpec:
-    """The spec of ``output[out_axis]`` swept over ``axes``, with its labels and limits."""
+) -> FigureSpec:
+    """``output[out_axis]`` swept over ``axes``: a line, a heatmap or a surface, as a description."""
     # The pinned point: the nominal inputs (or u_base) and the block's x0
-    u_base = block.get_u_from_input_ports().astype(float) if u_base is None else u_base
+    u_base = block.u_nominal.astype(float) if u_base is None else u_base
     x_base = np.asarray(block.x0, dtype=float).copy()
 
     x_values, y_values, U = evaluate_axes(
@@ -476,30 +358,55 @@ def build_spec(
     )
 
     # The color limits: the output's finite bounds, unless given
-    if vmin is None and np.isfinite(output.lower_bound[out_axis]):
-        vmin = float(output.lower_bound[out_axis])
-    if vmax is None and np.isfinite(output.upper_bound[out_axis]):
-        vmax = float(output.upper_bound[out_axis])
+    if vmin is None and np.isfinite(output.lower[out_axis]):
+        vmin = float(output.lower[out_axis])
+    if vmax is None and np.isfinite(output.upper[out_axis]):
+        vmax = float(output.upper[out_axis])
 
-    # The second axis' label and unit, on a two-axis sweep only
-    y_axis = axes[1] if len(axes) == 2 else None
-    y_label = None if y_axis is None else y_axis.label
-    y_unit = None if y_axis is None else y_axis.unit
+    x_label = label_with_unit(axes[0].label, axes[0].unit)
+    out_label = label_with_unit(output.labels[out_axis], output.units[out_axis])
 
-    return PortMapSpec(
+    # One swept axis: a line, within the output's limits when both are known
+    if y_values is None:
+        has_limits = vmin is not None and vmax is not None
+        panel = Panel(
+            layers=(Trace(x_values, U),),
+            title=title,
+            x_label=x_label,
+            y_label=out_label,
+            y_lim=(vmin, vmax) if has_limits else None,
+            legend=True,
+        )
+        return FigureSpec(panels=(panel,), figsize=FIGSIZE_BASE)
+
+    # Two swept axes: a surface, or a heatmap with its colour bar
+    y_label = label_with_unit(axes[1].label, axes[1].unit)
+    if is_3d:
+        layer = Surface(
+            x=x_values, y=y_values, z=U, cmap=cmap, vmin=vmin, vmax=vmax, colorbar=None
+        )
+    else:
+        layer = Heatmap(
+            x=x_values,
+            y=y_values,
+            z=U,
+            cmap=cmap,
+            vmin=vmin,
+            vmax=vmax,
+            shading="cells",
+            colorbar=out_label,
+        )
+    panel = Panel(
+        layers=(layer,),
         title=title,
-        x_values=x_values,
-        y_values=y_values,
-        U=U,
-        x_label=axes[0].label,
-        x_unit=axes[0].unit,
+        x_label=x_label,
         y_label=y_label,
-        y_unit=y_unit,
-        out_label=output.labels[out_axis],
-        out_unit=output.units[out_axis],
-        vmin=vmin,
-        vmax=vmax,
+        z_label=out_label if is_3d else "",
+        is_3d=is_3d,
+        legend=True,
     )
+
+    return FigureSpec(panels=(panel,), figsize=FIGSIZE_BASE)
 
 
 def evaluate_axes(
@@ -548,7 +455,7 @@ def evaluate_axes(
 
 
 @dataclass(frozen=True)
-class _LawRoles:
+class LawRoles:
     """The ports a control-law sweep reads: the swept input, the pinned reference, the command."""
 
     measurement: str
@@ -558,13 +465,13 @@ class _LawRoles:
 
 def law_roles_of(block):
     """The swept port (a measurement, else a compensator's entry), the reference and the command."""
-    roles = block_roles(block)
+    roles = subsystem_roles(block)
     measurement = roles.measurement or roles.entry
     outputs = list(getattr(block, "outputs", {}))
     if measurement is None or not outputs:
         return None
     control = require_command(block) or outputs[0]
-    return _LawRoles(measurement, roles.reference, control)
+    return LawRoles(measurement, roles.reference, control)
 
 
 def require_law_roles(block, roles):
@@ -701,8 +608,8 @@ def indexed_label(stem, i, dim) -> str:
 
 def error_bounds(port, i, base, fallback=_DEFAULT_BOUNDS) -> tuple[float, float]:
     """Error range implied by the measurement bounds: e = base - y."""
-    lo = float(port.lower_bound[i])
-    hi = float(port.upper_bound[i])
+    lo = float(port.lower[i])
+    hi = float(port.upper[i])
     if np.isfinite(lo) and np.isfinite(hi) and lo < hi:
         return base - hi, base - lo
     return fallback

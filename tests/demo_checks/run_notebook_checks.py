@@ -1,9 +1,6 @@
-"""Execute teaching notebooks via nbclient (demo-check layer).
+"""Execute the tutorial notebooks via nbclient (demo-check layer).
 
-Auto-discovers ``.ipynb`` under mature tutorial/teaching trees:
-
-* ``examples/tutorial/``
-* ``examples/teaching/``
+Auto-discovers ``.ipynb`` under ``tutorials/``.
 
 Code cells must not raise; outputs are discarded. Uses ``MPLBACKEND=Agg``.
 A cell that starts a live keyboard session (``.game(``) is left out: it runs
@@ -11,9 +8,7 @@ until the user quits, as ``run_all_demos.py`` skips the interactive scripts.
 Defaults: ``timeout=180``, ``requires=[]``. Overrides in
 ``notebook_overrides.json`` (``smoke: false`` drops a long notebook from the
 default suite; ``--all`` keeps it; ``nightly: false`` drops it from ``--all``
-too, so it runs only when named with ``--notebook``). Not run: ``projects/`` and
-``experimental/``. Performance benchmarks live under ``benchmarks/`` (run via
-``benchmarks/run_study.py`` or ``benchmarks/ode_solver_benchmark.ipynb``).
+too, so it runs only when named with ``--notebook``).
 
 Usage (from repo root)::
 
@@ -31,16 +26,14 @@ import json
 import os
 import re
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _CHECKS_DIR = Path(__file__).resolve().parent
 OVERRIDES_PATH = _CHECKS_DIR / "notebook_overrides.json"
-NOTEBOOK_ROOTS = (
-    REPO_ROOT / "examples" / "tutorial",
-    REPO_ROOT / "examples" / "teaching",
-)
+NOTEBOOK_ROOTS = (REPO_ROOT / "tutorials",)
 DEFAULT_TIMEOUT = 180.0
 # A live keyboard session hangs until the user quits; the cell calling it is not run.
 INTERACTIVE_CALL = re.compile(r"^[^#\n]*\.game\(", re.MULTILINE)
@@ -56,29 +49,26 @@ class NotebookRow:
 def _notebook_id(rel_path: str) -> str:
     """Stable short id for CLI ``--notebook`` filters."""
     stem = Path(rel_path).stem
-    if "/tutorial/" in rel_path:
+    if rel_path.startswith("tutorials/"):
         if stem.startswith("showcase_"):
             return stem
         return f"tutorial_{stem}"
-    if "/teaching/" in rel_path:
-        return f"teaching_{stem}"
     return "_".join(Path(rel_path).with_suffix("").parts[-2:])
 
 
 def notebook_ids(rel_paths: list[str]) -> dict[str, str]:
     """Unique id per notebook: its short id, or its path when two share one.
 
-    ``courses/udes_gro860/drone_ppo`` and ``topics/reinforcement_learning/
-    drone_ppo`` both shorten to ``teaching_drone_ppo``; each then takes its
-    path under ``examples/`` joined by ``_``
-    (``teaching_courses_udes_gro860_drone_ppo``).
+    Two notebooks of one name in two folders (``basics/x`` and ``core/x``)
+    both shorten to ``tutorial_x``; each then takes its path under
+    ``tutorials/`` joined by ``_`` (``tutorial_basics_x``).
     """
     short = {rel: _notebook_id(rel) for rel in rel_paths}
     counts = Counter(short.values())
     ids = {}
     for rel, notebook_id in short.items():
         if counts[notebook_id] > 1:
-            notebook_id = "_".join(Path(rel).with_suffix("").parts[1:])
+            notebook_id = "_".join(("tutorial", *Path(rel).with_suffix("").parts[1:]))
         ids[rel] = notebook_id
     return ids
 
@@ -93,7 +83,7 @@ def _load_overrides() -> dict[str, dict]:
 
 
 def _discover_notebooks() -> list[str]:
-    """Repo-relative paths of smoked teaching / tooling notebooks."""
+    """Repo-relative paths of the smoked notebooks."""
     found: list[str] = []
     for root in NOTEBOOK_ROOTS:
         if not root.is_dir():
@@ -113,6 +103,7 @@ def _execute_notebook(path: Path, *, timeout: float) -> tuple[str, str]:
 
     os.environ.setdefault("PYTHONPATH", str(REPO_ROOT))
     os.environ["MPLBACKEND"] = "Agg"
+    os.environ["MINILINK_HEADLESS"] = "1"
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 
     try:
@@ -145,9 +136,12 @@ def run_notebook_checks(
     notebook_filter: str | None = None,
     timeout_override: float | None = None,
     all_notebooks: bool = False,
+    jobs: int = 1,
 ) -> list[NotebookRow]:
+    """Each notebook's row, in discovery order; ``jobs`` notebooks run at once, one kernel each."""
     overrides = _load_overrides()
-    rows: list[NotebookRow] = []
+    rows: list[NotebookRow | None] = []
+    pending: list[tuple[int, str, Path, float]] = []
 
     ids = notebook_ids(_discover_notebooks())
     for rel, notebook_id in ids.items():
@@ -181,8 +175,26 @@ def run_notebook_checks(
             if timeout_override is not None
             else float(entry.get("timeout", DEFAULT_TIMEOUT))
         )
-        status, message = _execute_notebook(path, timeout=timeout)
-        rows.append(NotebookRow(notebook_id, status, message))
+        pending.append((len(rows), notebook_id, path, timeout))
+        rows.append(None)
+
+    # The executions: one after another, or a pool of worker processes
+    if jobs <= 1:
+        for index, notebook_id, path, timeout in pending:
+            status, message = _execute_notebook(path, timeout=timeout)
+            rows[index] = NotebookRow(notebook_id, status, message)
+    else:
+        with ProcessPoolExecutor(max_workers=jobs) as pool:
+            futures = {
+                pool.submit(_execute_notebook, path, timeout=timeout): (
+                    index,
+                    notebook_id,
+                )
+                for index, notebook_id, path, timeout in pending
+            }
+            for future, (index, notebook_id) in futures.items():
+                status, message = future.result()
+                rows[index] = NotebookRow(notebook_id, status, message)
     return rows
 
 
@@ -209,20 +221,26 @@ def _close_ids(name: str, ids: list[str]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Notebook smoke checks: execute each teaching notebook's code cells "
+            "Notebook smoke checks: execute each tutorial notebook's code cells "
             "(outputs discarded; fail on error)"
         )
     )
     parser.add_argument(
         "--notebook",
         default=None,
-        help="Run one notebook id (e.g. showcase_minilink, tutorial_00_core)",
+        help="Run one notebook id (e.g. showcase_minilink, tutorial_01_minilink)",
     )
     parser.add_argument(
         "--timeout",
         type=float,
         default=None,
         help="Override per-notebook timeout seconds (default: override or 180)",
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="Notebooks run at once, one kernel each (default: 1)",
     )
     parser.add_argument(
         "--all",
@@ -240,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         notebook_filter=args.notebook,
         timeout_override=args.timeout,
         all_notebooks=args.all,
+        jobs=args.jobs,
     )
     return _print_report(rows)
 

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import operator
-from dataclasses import dataclass
 
 import numpy as np
 
-from minilink.graphical.common import PlotResult
+from minilink.graphical.common.labels import state_axis_label
+from minilink.graphical.common.matplotlib_style import FIGSIZE_BASE
+from minilink.graphical.common.plot_result import PlotResult
+from minilink.graphical.figure import Arrows, FigureSpec, Panel, Trace, draw
 
 ###############################################################################
 # Public API
@@ -27,25 +29,31 @@ def plot_phase_plane(
     grid_shape: tuple[int, int] = (21, 21),
     params=None,
     title: str | None = None,
-    backend: str = "matplotlib",
     streamplot: bool = False,
-    show: bool = True,
-    **kwargs,
+    figsize=None,
+    renderer: str = "matplotlib",
+    show=True,
+    ax=None,
 ) -> PlotResult:
     """Plot a phase-plane vector field with an optional trajectory overlay.
+
+    The keywords not listed here are those of :func:`phase_plane_figure`.
 
     Parameters
     ----------
     sys : DynamicSystem
         Continuous-time model whose ``f`` defines the vector field (leaf
         subclass or wired diagram with stacked ``f``).
+    streamplot : bool, optional
+        Streamlines through the field instead of one arrow per grid node.
+    figsize : tuple, optional
+        The figure's size in inches.
+    renderer, show, ax : optional
+        Those of every plot (:func:`~minilink.graphical.figure.draw`): the
+        drawing library, whether the figure is shown, and matplotlib axes to
+        draw on.
     """
-    backend_key = plot_backend_of(backend)
-    require_plot_backend(backend_key, backend)
-    require_renderer_keywords(backend_key, kwargs)
-
-    # The field on its grid, then the figure on the chosen backend
-    spec = build_phase_plane_spec(
+    spec = phase_plane_figure(
         sys,
         traj,
         x_axis=x_axis,
@@ -57,17 +65,14 @@ def plot_phase_plane(
         grid_shape=grid_shape,
         params=params,
         title=title,
+        streamplot=streamplot,
+        figsize=figsize,
     )
 
-    if backend_key == "plotly":
-        return render_phase_plane_plotly(spec, streamplot=streamplot, show=show)
-
-    return render_phase_plane_matplotlib(
-        spec, streamplot=streamplot, show=show, **kwargs
-    )
+    return draw(spec, renderer=renderer, show=show, ax=ax)
 
 
-def build_phase_plane_spec(
+def phase_plane_figure(
     sys,
     traj=None,
     *,
@@ -80,9 +85,11 @@ def build_phase_plane_spec(
     grid_shape: tuple[int, int] = (21, 21),
     params=None,
     title: str | None = None,
-) -> PhasePlaneSpec:
+    streamplot: bool = False,
+    figsize=None,
+) -> FigureSpec:
     """
-    Build a phase-plane vector-field specification.
+    The phase plane of ``sys`` as a description: its vector field on a grid, the trajectory over it.
 
     The selected state coordinates vary over the plot grid. All other state
     components are held at ``x_ref`` and the input is held at ``u``.
@@ -102,13 +109,13 @@ def build_phase_plane_spec(
     t_float = float(t)
 
     # The trajectory on the two coordinates, and the plotted window
-    overlay = trajectory_overlay(traj, x_axis, y_axis) if traj is not None else None
+    path = trajectory_path(traj, x_axis, y_axis) if traj is not None else None
     x_bounds, y_bounds = phase_bounds_of(
         sys,
         x_axis=x_axis,
         y_axis=y_axis,
         bounds=bounds,
-        overlay=overlay,
+        path=path,
     )
 
     # The grid over the two plotted coordinates
@@ -135,304 +142,30 @@ def build_phase_plane_spec(
             V[row, col] = dx[x_axis]
             W[row, col] = dx[y_axis]
 
-    # The title, and the axis labels: the state's own, else x[i]
-    title = title or f"Phase plane for {sys.name}"
-    x_label = label_for_axis(sys, x_axis)
-    y_label = label_for_axis(sys, y_axis)
-    x_unit = unit_for_axis(sys, x_axis)
-    y_unit = unit_for_axis(sys, y_axis)
+    # The field, then the trajectory, its start (a dot) and its end (a cross)
+    field = Arrows(
+        X, Y, V, W, style="stream" if streamplot else "quiver", color="#1f77b4"
+    )
+    layers = (field,) if path is None else (field, *path_layers(*path))
 
-    return PhasePlaneSpec(
-        title=title,
-        X=X,
-        Y=Y,
-        V=V,
-        W=W,
-        x_axis=x_axis,
-        y_axis=y_axis,
-        x_label=x_label,
-        y_label=y_label,
-        x_unit=x_unit,
-        y_unit=y_unit,
-        x_bounds=x_bounds,
-        y_bounds=y_bounds,
-        trajectory=overlay,
+    # The title, and the axis labels: the state's own, else x[i], with their units
+    panel = Panel(
+        layers=layers,
+        title=title or f"Phase plane for {sys.name}",
+        x_label=state_axis_label(sys, x_axis),
+        y_label=state_axis_label(sys, y_axis),
+        x_lim=x_bounds,
+        y_lim=y_bounds,
     )
 
-
-@dataclass(frozen=True)
-class PhasePlaneSpec:
-    """Backend-neutral phase-plane plot request."""
-
-    title: str
-    X: np.ndarray
-    Y: np.ndarray
-    V: np.ndarray
-    W: np.ndarray
-    x_axis: int
-    y_axis: int
-    x_label: str
-    y_label: str
-    x_unit: str
-    y_unit: str
-    x_bounds: tuple[float, float]
-    y_bounds: tuple[float, float]
-    trajectory: PhasePlaneTrajectoryOverlay | None = None
-
-
-@dataclass(frozen=True)
-class PhasePlaneTrajectoryOverlay:
-    """Trajectory data projected onto two phase-plane axes."""
-
-    x: np.ndarray
-    y: np.ndarray
-
-
-def render_phase_plane_matplotlib(
-    spec: PhasePlaneSpec,
-    *,
-    streamplot: bool = False,
-    show: bool = True,
-    ax=None,
-    figsize=None,
-    dpi=None,
-    vector_color: str = "C0",
-    trajectory_color: str = "C1",
-    vector_kwargs=None,
-    trajectory_kwargs=None,
-    start_kwargs=None,
-    end_kwargs=None,
-    block: bool | None = None,
-    pause: float = 0.0,
-) -> PlotResult:
-    """Render a phase-plane specification with matplotlib."""
-    import matplotlib
-    import matplotlib.pyplot as plt
-
-    # Lazy import: the graphics load on first use, not with the core
-    from minilink.graphical.common.environment import is_blocking_needed
-    from minilink.graphical.common.matplotlib_style import (
-        DPI_FIGURE,
-        FIGSIZE_BASE,
-        FONT_SIZE,
-        style_trajectory_subplot,
+    return FigureSpec(
+        panels=(panel,), figsize=FIGSIZE_BASE if figsize is None else figsize
     )
-
-    # TrueType (Type 42) fonts in PDF and PostScript exports: their text stays editable
-    matplotlib.rcParams["pdf.fonttype"] = 42
-    matplotlib.rcParams["ps.fonttype"] = 42
-
-    # A new figure, or the one that holds the given axes
-    if ax is None:
-        fig, ax = plt.subplots(
-            figsize=FIGSIZE_BASE if figsize is None else figsize,
-            dpi=DPI_FIGURE if dpi is None else dpi,
-            frameon=True,
-        )
-    else:
-        fig = ax.figure
-
-    # The window's title, when the canvas has a window
-    manager = getattr(fig.canvas, "manager", None)
-    set_window_title = getattr(manager, "set_window_title", None)
-    if callable(set_window_title):
-        set_window_title(spec.title)
-
-    # The vector field: streamlines, or one arrow per grid node
-    vector_kwargs = {} if vector_kwargs is None else dict(vector_kwargs)
-    if streamplot:
-        ax.streamplot(
-            spec.X, spec.Y, spec.V, spec.W, color=vector_color, **vector_kwargs
-        )
-    else:
-        ax.quiver(spec.X, spec.Y, spec.V, spec.W, color=vector_color, **vector_kwargs)
-
-    # The trajectory, its start (a dot) and its end (a cross)
-    if spec.trajectory is not None:
-        trajectory_kwargs = (
-            {"linewidth": 1.5, "alpha": 0.85}
-            if trajectory_kwargs is None
-            else dict(trajectory_kwargs)
-        )
-        start_kwargs = (
-            {"marker": "o", "color": "black", "linestyle": "None"}
-            if start_kwargs is None
-            else dict(start_kwargs)
-        )
-        end_kwargs = (
-            {"marker": "x", "color": "red", "linestyle": "None"}
-            if end_kwargs is None
-            else dict(end_kwargs)
-        )
-
-        (path_line,) = ax.plot(
-            spec.trajectory.x,
-            spec.trajectory.y,
-            color=trajectory_color,
-            label="trajectory",
-            **trajectory_kwargs,
-        )
-        (start_line,) = ax.plot(
-            [spec.trajectory.x[0]],
-            [spec.trajectory.y[0]],
-            label="start",
-            **start_kwargs,
-        )
-        (end_line,) = ax.plot(
-            [spec.trajectory.x[-1]],
-            [spec.trajectory.y[-1]],
-            label="end",
-            **end_kwargs,
-        )
-        ax.legend(handles=[path_line, start_line, end_line], loc="best")
-
-    # The title, the axis labels with their units, and the plotted window
-    ax.set_title(spec.title, fontsize=FONT_SIZE)
-    ax.set_xlabel(format_axis_label(spec.x_label, spec.x_unit), fontsize=FONT_SIZE)
-    ax.set_ylabel(format_axis_label(spec.y_label, spec.y_unit), fontsize=FONT_SIZE)
-    ax.set_xlim(spec.x_bounds)
-    ax.set_ylim(spec.y_bounds)
-    style_trajectory_subplot(ax)
-    fig.tight_layout()
-
-    # A window, unless the backend draws off screen
-    if show and plt.get_backend().lower() != "agg":
-        if block is None:
-            block = is_blocking_needed()
-        plt.show(block=block)
-        if pause > 0.0:
-            plt.pause(pause)
-
-    return PlotResult(backend="matplotlib", payload=(fig, ax), figure=fig, axes=ax)
-
-
-def render_phase_plane_plotly(
-    spec: PhasePlaneSpec,
-    *,
-    streamplot: bool = False,
-    show: bool = True,
-) -> PlotResult:
-    """Render a phase-plane specification with Plotly (quiver or streamlines)."""
-    ff, go = require_plotly()
-
-    # Lazy import: the graphics load on first use, not with the core
-    from minilink.graphical.common.plotly_style import (
-        PLOTLY_2D_MARGIN,
-        PLOTLY_FIG_WIDTH,
-        PLOTLY_TEMPLATE,
-    )
-
-    # The vector field: streamlines, or arrows whose longest spans 0.9 of the finest
-    # grid cell (its length floored at 10⁻¹²)
-    x_values = spec.X[0, :]
-    y_values = spec.Y[:, 0]
-    if streamplot:
-        fig = ff.create_streamline(
-            x_values,
-            y_values,
-            spec.V,
-            spec.W,
-            density=1.2,
-            line={"color": "#1f77b4", "width": 1},
-        )
-    else:
-        cell = min(np.diff(x_values).min(), np.diff(y_values).min())
-        longest = max(float(np.hypot(spec.V, spec.W).max()), 1e-12)
-        fig = ff.create_quiver(
-            spec.X,
-            spec.Y,
-            spec.V,
-            spec.W,
-            scale=0.9 * cell / longest,
-            arrow_scale=0.3,
-            line={"color": "#1f77b4", "width": 1},
-        )
-    fig.data[0].name = "vector field"
-
-    # The trajectory, its start (a dot) and its end (a cross)
-    if spec.trajectory is not None:
-        path = spec.trajectory
-        fig.add_trace(
-            go.Scatter(
-                x=path.x,
-                y=path.y,
-                mode="lines",
-                name="trajectory",
-                line={"color": "#ff7f0e", "width": 2},
-            )
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=[path.x[0]],
-                y=[path.y[0]],
-                mode="markers",
-                name="start",
-                marker={"color": "black", "size": 9},
-            )
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=[path.x[-1]],
-                y=[path.y[-1]],
-                mode="markers",
-                name="end",
-                marker={"color": "red", "symbol": "x", "size": 9},
-            )
-        )
-
-    # The title, the axis labels with their units, and the plotted window
-    fig.update_layout(
-        title=spec.title,
-        xaxis={
-            "title_text": format_axis_label(spec.x_label, spec.x_unit),
-            "range": list(spec.x_bounds),
-        },
-        yaxis={
-            "title_text": format_axis_label(spec.y_label, spec.y_unit),
-            "range": list(spec.y_bounds),
-        },
-        width=PLOTLY_FIG_WIDTH,
-        height=480,
-        showlegend=spec.trajectory is not None,
-        margin=dict(PLOTLY_2D_MARGIN),
-        template=PLOTLY_TEMPLATE,
-    )
-
-    if show:
-        fig.show()
-
-    return PlotResult(backend="plotly", payload=fig, figure=fig)
 
 
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def plot_backend_of(backend: str) -> str:
-    """The backend's key, lowercase; ``"mpl"`` is matplotlib."""
-    key = str(backend).lower()
-    if key in {"matplotlib", "mpl"}:
-        return "matplotlib"
-    return key
-
-
-def require_plot_backend(key, backend):
-    """Refuse a backend other than matplotlib and plotly."""
-    if key not in ("matplotlib", "plotly"):
-        raise ValueError(
-            f"Unknown plot backend {backend!r}. Expected 'matplotlib' or 'plotly'."
-        )
-
-
-def require_renderer_keywords(key, kwargs):
-    """Refuse keywords the plotly renderer does not take (matplotlib's renderer checks its own)."""
-    if key == "plotly" and kwargs:
-        names = ", ".join(sorted(kwargs))
-        raise TypeError(
-            f"plot_phase_plane(backend='plotly') got keyword arguments the plotly "
-            f"renderer does not take: {names}"
-        )
 
 
 def require_state(n):
@@ -441,14 +174,14 @@ def require_state(n):
         raise ValueError("Phase-plane plots require a system with at least one state")
 
 
-def require_axis(axis, n: int, name: str) -> int:
-    """Refuse a state index that is not an integer in ``[0, n - 1]``; return it as an int."""
+def require_axis(axis, n: int, name: str, what: str = "state index") -> int:
+    """Refuse an index (``what`` names its kind) that is not an integer in ``[0, n - 1]``; return it as an int."""
     if isinstance(axis, (bool, np.bool_)):
-        raise ValueError(f"{name} must be an integer state index")
+        raise ValueError(f"{name} must be an integer {what}")
     try:
         axis_int = operator.index(axis)
     except TypeError as exc:
-        raise ValueError(f"{name} must be an integer state index") from exc
+        raise ValueError(f"{name} must be an integer {what}") from exc
     if axis_int < 0 or axis_int >= n:
         raise ValueError(f"{name} must be in [0, {n - 1}], got {axis_int}")
     return axis_int
@@ -494,7 +227,7 @@ def x_ref_of(sys, x_ref) -> np.ndarray:
 def u_of(sys, u) -> np.ndarray:
     """The held input: ``u``, else the input ports' values."""
     if u is None:
-        value = sys.get_u_from_input_ports()
+        value = sys.u_nominal
     else:
         value = u
     arr = np.asarray(value, dtype=float).reshape(-1)
@@ -503,8 +236,8 @@ def u_of(sys, u) -> np.ndarray:
     return arr.copy()
 
 
-def trajectory_overlay(traj, x_axis: int, y_axis: int) -> PhasePlaneTrajectoryOverlay:
-    """The rows ``x_axis`` and ``y_axis`` of ``traj.x``, copied."""
+def trajectory_path(traj, x_axis: int, y_axis: int):
+    """The rows ``x_axis`` and ``y_axis`` of ``traj.x``, copied: ``(x, y)``."""
     x = np.asarray(traj.x, dtype=float)
     if x.ndim != 2:
         raise ValueError("traj.x must have shape (n, N)")
@@ -515,9 +248,23 @@ def trajectory_overlay(traj, x_axis: int, y_axis: int) -> PhasePlaneTrajectoryOv
         )
     if x.shape[1] < 1:
         raise ValueError("traj must contain at least one sample")
-    return PhasePlaneTrajectoryOverlay(
-        x=x[x_axis, :].copy(),
-        y=x[y_axis, :].copy(),
+    return x[x_axis, :].copy(), x[y_axis, :].copy()
+
+
+def path_layers(x, y, labels=("trajectory", "start", "end")):
+    """A trajectory's path, its start (a green dot) and its end (a red star), as layers: the look of a run over a field."""
+    return (
+        Trace(x, y, color="black", width=2.0, label=labels[0]),
+        Trace(x[:1], y[:1], color="green", mode="markers", label=labels[1]),
+        Trace(
+            x[-1:],
+            y[-1:],
+            color="red",
+            mode="markers",
+            marker="*",
+            size=12.0,
+            label=labels[2],
+        ),
     )
 
 
@@ -527,7 +274,7 @@ def phase_bounds_of(
     x_axis: int,
     y_axis: int,
     bounds,
-    overlay: PhasePlaneTrajectoryOverlay | None,
+    path,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     """The plotted window: ``bounds``, else each axis's own (see ``bounds_from_state_or_overlay``)."""
     if bounds is not None:
@@ -538,20 +285,20 @@ def phase_bounds_of(
         y_bounds = require_ordered_bounds(arr[1], "y bounds")
         return x_bounds, y_bounds
 
-    lower = sys.state.lower_bound
-    upper = sys.state.upper_bound
+    lower = sys.state.lower
+    upper = sys.state.upper
 
     x_bounds = bounds_from_state_or_overlay(
         lower,
         upper,
         axis=x_axis,
-        values=None if overlay is None else overlay.x,
+        values=None if path is None else path[0],
     )
     y_bounds = bounds_from_state_or_overlay(
         lower,
         upper,
         axis=y_axis,
-        values=None if overlay is None else overlay.y,
+        values=None if path is None else path[1],
     )
     return x_bounds, y_bounds
 
@@ -574,7 +321,7 @@ def bounds_from_state_or_overlay(
     axis: int,
     values,
 ) -> tuple[float, float]:
-    """The state's bounds on ``axis`` when finite, else the overlay's span, else ±10."""
+    """The state's bounds on ``axis`` when finite, else the trajectory's span, else ±10."""
     if lower is not None and upper is not None:
         lo = float(np.asarray(lower, dtype=float).reshape(-1)[axis])
         hi = float(np.asarray(upper, dtype=float).reshape(-1)[axis])
@@ -609,41 +356,3 @@ def require_field_shape(dx, n):
     """Refuse a vector field ``f`` that does not return ``n`` state rates."""
     if dx.shape != (n,):
         raise ValueError(f"sys.f must return shape ({n},), got {dx.shape}")
-
-
-def label_for_axis(sys, axis: int) -> str:
-    """The state's label of ``axis``, else ``x[axis]``."""
-    labels = list(sys.state.labels)
-    if len(labels) > axis:
-        return str(labels[axis])
-    return f"x[{axis}]"
-
-
-def unit_for_axis(sys, axis: int) -> str:
-    """The state's unit of ``axis``, else none."""
-    units = list(sys.state.units)
-    if len(units) > axis:
-        return str(units[axis])
-    return ""
-
-
-def format_axis_label(label: str, unit: str) -> str:
-    """The label with its unit in brackets: ``[m]`` stays ``[m]``."""
-    if unit:
-        if unit.startswith("[") and unit.endswith("]"):
-            return f"{label} {unit}"
-        return f"{label} [{unit}]"
-    return label
-
-
-def require_plotly():
-    """Refuse to draw without Plotly; return ``(ff, go)``."""
-    try:
-        import plotly.figure_factory as ff
-        import plotly.graph_objects as go
-    except ImportError as exc:
-        raise ImportError(
-            "Plotly phase-plane plots require Plotly. Install with: pip install plotly"
-        ) from exc
-
-    return ff, go

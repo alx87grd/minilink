@@ -1,6 +1,10 @@
 """Simulation shortcuts: compile a system, simulate it, score the run."""
 
+import warnings
+
 import numpy as np
+
+from minilink.core.options import caller_stacklevel
 
 ###############################################################################
 # Public API
@@ -14,13 +18,12 @@ class SystemSimulation:
     Relies on attributes defined by :class:`~minilink.core.system.System`
     (``n``, ``m``, ``x0``, ``traj``). The latest rollout is cached on
     :attr:`traj` as a convenience only; library code never reads it as an
-    input. On a static ``System`` (``n=0``), :meth:`compute_trajectory` and
-    :meth:`compute_forced` use
+    input. On a static ``System`` (``n=0``), :meth:`compute_trajectory` uses
     :class:`~minilink.simulation.static_simulator.StaticSimulator`;
-    :class:`DynamicSimulation` and :class:`StepSimulation` override them.
+    :class:`DynamicSimulation` and :class:`StepSimulation` override it.
     """
 
-    def compile(self, backend="numpy", verbose=False):
+    def compile(self, *, backend="numpy", verbose=False):
         """
         Convenience shortcut to compile the system into a backend evaluator.
 
@@ -33,34 +36,43 @@ class SystemSimulation:
 
     def compute_trajectory(
         self,
-        t_start=0,
         tf=10,
-        n_steps=None,
+        u=None,
+        *,
+        port=None,
+        t0=0,
+        n_samples=None,
         dt=None,
         solver=None,
         show=False,
         x0=None,
         backend="numpy",
-        verbose=True,
+        verbose=False,
     ):
         """
-        Convenience shortcut to sample boundary IO on a time grid.
+        Convenience shortcut to sample boundary IO on a time grid, under the nominal input or ``u``.
 
         On static ``System`` leaves (``n=0``), this uses
-        :class:`~minilink.simulation.static_simulator.StaticSimulator` — not ODE
-        integration. Continuous systems override via
-        :class:`DynamicSimulation`.
+        :class:`~minilink.simulation.static_simulator.StaticSimulator`, not ODE
+        integration. Continuous systems override via :class:`DynamicSimulation`.
 
         Parameters
         ----------
+        u : array_like or callable, optional
+            The prescribed input: a sampled matrix ``(m, N)`` (a column per
+            sample, the layout of ``traj.u``), a function ``u(t)`` of the full
+            input, a constant vector, or a scalar on a one-input system; ``None``
+            is the nominal input. With ``port`` it describes that one
+            port, the others at their nominal values.
+        n_samples : int, optional
+            Number of time samples on ``[t0, tf]``, endpoints included.
         backend : str
             Passed to the simulator (default ``"numpy"``).
-            Use ``backend="auto"`` (see :data:`~minilink.simulation.COMPILE_BACKEND_AUTO`)
+            Use ``backend="auto"`` (see :data:`~minilink.core.backends.BACKEND_AUTO`)
             to try JAX then fall back to NumPy.
         verbose : bool
             Print simulator setup (solver, ``dt``, compile backend). Default
-            ``True`` for interactive ``compute_trajectory`` calls; library
-            helpers pass ``verbose=False``.
+            ``False``: the run is silent unless asked.
 
         Returns
         -------
@@ -73,85 +85,15 @@ class SystemSimulation:
         sim = StaticSimulator(
             self,
             x0=x0,
-            t_start=t_start,
+            t0=t0,
             tf=tf,
-            n_steps=n_steps,
+            n_samples=n_samples,
             dt=dt,
             solver=solver,
             backend=backend,
             verbose=verbose,
         )
-        traj = sim.solve()
-
-        if show:
-            # A real cycle through minilink.core.system
-            from minilink.graphical.signals import plot_time_signals
-
-            plot_time_signals(self, traj)
-
-        self.traj = traj
-
-        return traj
-
-    def compute_forced(
-        self,
-        u,
-        input_port_id=None,
-        t_start=0,
-        tf=10,
-        n_steps=None,
-        dt=None,
-        solver=None,
-        show=False,
-        x0=None,
-        backend="numpy",
-        verbose=True,
-    ):
-        """
-        Convenience shortcut to sample boundary IO under a prescribed input.
-
-        On static ``System`` leaves, uses
-        :meth:`~minilink.simulation.static_simulator.StaticSimulator.solve_forced`.
-
-        Parameters
-        ----------
-        u : np.ndarray or callable
-            Forced input description:
-
-            - If ``input_port_id is None``: either a full input trajectory with
-              shape ``(m, n_pts)`` or a callable ``u(t)`` returning the full
-              input vector.
-            - If ``input_port_id`` is provided: either a trajectory for that
-              port only with shape ``(port_dim, n_pts)`` or a callable
-              returning that port signal. Other ports stay at their default
-              values.
-        input_port_id : str, optional
-            Named input port to force while keeping the others at default
-            values.
-        verbose : bool
-            Print simulator setup. Default ``True``; pass ``False`` from library
-            helpers.
-
-        Returns
-        -------
-        Trajectory
-            Sampled state-input trajectory.
-        """
-        # A real cycle through minilink.core.system
-        from minilink.simulation.static_simulator import StaticSimulator
-
-        sim = StaticSimulator(
-            self,
-            x0=x0,
-            t_start=t_start,
-            tf=tf,
-            n_steps=n_steps,
-            dt=dt,
-            solver=solver,
-            backend=backend,
-            verbose=verbose,
-        )
-        traj = sim.solve_forced(u, input_port_id=input_port_id)
+        traj = sim.solve(u=u, port=port)
 
         if show:
             # A real cycle through minilink.core.system
@@ -175,10 +117,12 @@ class SystemSimulation:
         ----------
         cost : CostFunction
             Cost written for the system that is scored.
-        of : System, optional
-            On a diagram, the block to score, as it ran inside the diagram
-            (:meth:`~minilink.core.diagram.DiagramSystem.trajectory_of`).
-            ``None`` scores this whole system in its own ``(x, u)``.
+        of : System or str, optional
+            On a diagram, the block to score, as it ran inside the diagram: the
+            block or its id, ``of="plant"``: its recorded run, ``traj.of`` (a
+            default run records the plant's input), else its input rebuilt from
+            the diagram's states with the blocks' current numbers. ``None``
+            scores this whole system in its own ``(x, u)``.
         traj : Trajectory, optional
             Trajectory of this system; defaults to the last one computed.
 
@@ -203,20 +147,23 @@ class DynamicSimulation:
 
     def compute_trajectory(
         self,
-        t_start=0,
         tf=10,
-        n_steps=None,
+        u=None,
+        *,
+        port=None,
+        t0=0,
+        n_samples=None,
         dt=None,
         solver=None,
         show=False,
         x0=None,
         backend="numpy",
-        verbose=True,
+        verbose=False,
         solver_warnings="warn",
-        record=None,
+        record="plant",
     ):
         """
-        Convenience shortcut to simulate the system and return a trajectory.
+        Convenience shortcut to simulate the system, under its nominal input or ``u``, and return a trajectory.
 
         This method is a façade over :class:`~minilink.simulation.simulator.Simulator`.
         It uses model defaults such as :attr:`x0` and stores the resulting
@@ -224,21 +171,39 @@ class DynamicSimulation:
 
         Parameters
         ----------
+        u : array_like or callable, optional
+            The prescribed input: a sampled matrix ``(m, N)`` (a column per
+            sample, the layout of ``traj.u``, so ``compute_trajectory(tf, u=run.u)``
+            replays a run), a function ``u(t)`` of the full input, a constant
+            vector, or a scalar on a one-input system; ``None`` is the nominal
+            input. A sampled input is held over each sample period and a function
+            of time is read where the solver evaluates ``f``, on every solver.
+        port : str, optional
+            The one input port ``u`` describes, the others kept at their nominal
+            values.
+        n_samples : int, optional
+            Number of time samples on ``[t0, tf]``, endpoints included.
         backend : str
             Passed to :class:`~minilink.simulation.simulator.Simulator` (default ``"numpy"``).
-            Use ``backend="auto"`` (see :data:`~minilink.simulation.COMPILE_BACKEND_AUTO`)
+            Use ``backend="auto"`` (see :data:`~minilink.core.backends.BACKEND_AUTO`)
             to try JAX then fall back to NumPy.
         verbose : bool
             Print solver selection, time grid, and compile backend (default
-            ``True`` for interactive use).
+            ``False``).
         solver_warnings : str
             ``"warn"`` (default), ``"error"``, or ``"ignore"`` for discontinuous-loop
             warnings (see :mod:`minilink.simulation.solver_warnings`).
-        record : sequence of str, optional
-            A diagram's signals to keep in the trajectory's ``signals``,
-            ``"sys_id:port_id"``: each port and the blocks it reads, evaluated
-            once per sample after the run (the adaptive solver has no fixed
-            samples to record inside the run).
+        record : "plant", None, sequence of str or "all"
+            A diagram's signals kept in the trajectory's ``signals``, from the
+            run itself on the run's numbers: ``"plant"`` (the default) the
+            plant's whole input ``"plant:u"`` when the diagram has a ``plant``
+            block, so ``traj.of("plant")`` is the plant's complete run; ``None``
+            nothing (the fastest run); names, ``"block:port"``, a block's whole
+            input ``"block:u"``, a nested block by its path; ``"all"`` every
+            output port of every block. A fixed-step run reads them off each
+            step's own first stage; an adaptive run computes them at the saved
+            samples after the run. A lone block records nothing (its ``x`` and
+            ``u`` are the trajectory) and refuses names.
 
         Returns
         -------
@@ -246,24 +211,32 @@ class DynamicSimulation:
             The simulated trajectory, also stored in :attr:`traj`.
         """
         # A real cycle through minilink.core.system
+        from minilink.core.diagram import subsystem_layouts
+        from minilink.core.trajectory import Trajectory
         from minilink.simulation.simulator import Simulator
 
         sim = Simulator(
             self,
             x0=x0,
-            t_start=t_start,
+            t0=t0,
             tf=tf,
-            n_steps=n_steps,
+            n_samples=n_samples,
             dt=dt,
             solver=solver,
             backend=backend,
             verbose=verbose,
             solver_warnings=solver_warnings,
         )
-        traj = sim.solve()
-        if record:
-            require_signals_to_record(self)
-            traj = self.reconstruct_internal_signals(traj, ports=tuple(record))
+        traj = sim.solve(u=u, port=port, record=recorded_names_of(self, record))
+        if hasattr(self, "state_index"):
+            # A diagram's run: every block's state slice, the inputs recorded
+            traj = Trajectory(
+                t=traj.t,
+                x=traj.x,
+                u=traj.u,
+                signals=traj.signals,
+                roles=subsystem_layouts(self, traj.signal_names),
+            )
 
         if show:
             # A real cycle through minilink.core.system
@@ -275,79 +248,71 @@ class DynamicSimulation:
 
         return traj
 
-    def compute_forced(
+    def rollout_batch(
         self,
-        u,
-        input_port_id=None,
-        t_start=0,
-        tf=10,
-        n_steps=None,
+        x0,
+        tf=None,
+        u=None,
+        *,
+        t0=0.0,
         dt=None,
-        solver=None,
-        show=False,
-        x0=None,
-        backend="numpy",
-        verbose=True,
-        solver_warnings="warn",
+        n_steps=None,
+        params=None,
+        solver="rk4",
+        backend="auto",
     ):
         """
-        Convenience shortcut to simulate the system under a prescribed input.
+        Roll out a batch of trajectories from initial states ``x0`` (shape ``(B, n)``).
 
-        This method is a façade over
-        :meth:`~minilink.simulation.simulator.Simulator.solve_forced`.
+        One run per start, on the compiled form of the system: one ``jax.vmap``
+        on JAX, a loop on NumPy (``backend="auto"``: JAX when it imports and
+        the system traces).
 
         Parameters
         ----------
-        u : np.ndarray or callable
-            Forced input description:
-
-            - If ``input_port_id is None``: either a full input trajectory with
-              shape ``(m, n_pts)`` or a callable ``u(t)`` returning the full
-              input vector.
-            - If ``input_port_id`` is provided: either a trajectory for that
-              port only with shape ``(port_dim, n_pts)`` or a callable
-              returning that port signal. Other ports stay at their default
-              values.
-        input_port_id : str, optional
-            Named input port to force while keeping the others at default
-            values.
-        verbose : bool
-            Print solver selection and time grid (default ``True``).
-        solver_warnings : str
-            ``"warn"`` (default), ``"error"``, or ``"ignore"`` for discontinuous-loop
-            warnings (see :mod:`minilink.simulation.solver_warnings`).
+        x0 : array_like, shape ``(B, n)``
+            One initial state per rollout in the batch.
+        tf : float, optional
+            End time in seconds (defaults to ``10.0`` when neither ``tf``,
+            ``n_steps``, nor ``u`` is given). Mutually exclusive with
+            ``n_steps``.
+        u : array_like, optional
+            Held inputs per step: ``None`` (nominal input), ``(N, m)`` shared
+            by every member, or ``(B, N, m)`` one sequence per member.
+        t0 : float
+            Start time in seconds (default ``0.0``).
+        dt : float, optional
+            Integration step in seconds; defaults to the system's automatic
+            step (``AUTO_DT_SCALE * smallest_time_constant``).
+        n_steps : int, optional
+            Number of integration steps (mutually exclusive with ``tf``).
+        params : dict, optional
+            Parameter tree; any leaf with one more leading dimension than the
+            system's own (leading axis ``B``) is swept across the batch.
+        solver : {"rk4", "euler"}
+            Fixed-step integration formula (default ``"rk4"``).
+        backend : {"auto", "jax", "numpy"}
+            Array backend: ``"auto"`` (default) tries JAX ``vmap`` and falls
+            back to NumPy.
 
         Returns
         -------
-        Trajectory
-            Simulated state-input trajectory.
+        t : np.ndarray, shape ``(N + 1,)``
+            Sample times from ``t0`` to ``t0 + N * dt``.
+        xs : np.ndarray, shape ``(B, N + 1, n)``
+            Sampled states, ``xs[member, sample, state]``; one run is
+            :meth:`compute_trajectory`.
         """
         # A real cycle through minilink.core.system
-        from minilink.simulation.simulator import Simulator
+        from minilink.core.compile.compiler import build_on_auto
 
-        sim = Simulator(
-            self,
-            x0=x0,
-            t_start=t_start,
-            tf=tf,
-            n_steps=n_steps,
-            dt=dt,
-            solver=solver,
-            backend=backend,
-            verbose=verbose,
-            solver_warnings=solver_warnings,
+        t, dt_step, steps = batch_time_grid(self, tf, t0, dt, n_steps, u)
+        _, ev = build_on_auto(lambda b: self.compile(backend=b), backend=backend)
+        xs = ev.rollout_batch(
+            x0, u, t0=t0, dt=dt_step, n_steps=steps, params=params, solver=solver
         )
-        traj = sim.solve_forced(u, input_port_id=input_port_id)
 
-        if show:
-            # A real cycle through minilink.core.system
-            from minilink.graphical.signals import plot_time_signals
-
-            plot_time_signals(self, traj)
-
-        self.traj = traj
-
-        return traj
+        return t, np.asarray(xs)
 
 
 class StepSimulation:
@@ -367,16 +332,16 @@ class StepSimulation:
         u=None,
         *,
         x0=None,
-        t_start=0.0,
+        t0=0.0,
         dt=None,
         solver=None,
         backend="numpy",
-        record=None,
+        record="plant",
         show=False,
         verbose=False,
     ):
         """
-        The run with the continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t_start, tf]``.
+        The run with the continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
 
         The same scan as :meth:`compute_rollout`, its value at each tick the tick
         value bit for bit; inside each period the plant shows its substep ends
@@ -389,12 +354,13 @@ class StepSimulation:
         Parameters
         ----------
         tf : float
-            End of the run in seconds; the run takes ``round((tf - t_start) / Δ)`` ticks.
+            End of the run in seconds; the run takes ``round((tf - t0) / Δ)`` ticks,
+            and warns when it so ends at another time than ``tf``.
         u : array, sequence, callable, or None, optional
             The input of each tick, as for :meth:`compute_rollout`.
         x0 : array, optional
             Initial state; defaults to :attr:`x0`.
-        t_start : float
+        t0 : float
             The clock's origin.
         dt : float, optional
             The plant's integration step, ``⌈Δ / dt⌉`` steps per period (a loop
@@ -404,12 +370,14 @@ class StepSimulation:
             ``None``: the scan with the plant's own formula (RK4); ``"rk4"`` or
             ``"euler"``: the scan with that formula; ``"scipy"``: the host clock
             runner.
-        record : sequence of str, optional
+        record : "plant", None, sequence of str or "all"
             Signals kept from the run's own signal pass, in the trajectory's
-            ``signals``: ``"path/block:port"`` (a block's output) or ``"plant:u"``.
-            A loop with a plant always records ``"plant:u"`` and its ``plant`` role,
-            so ``traj.of("plant")`` and the read-backs (plots, animation, overlays)
-            compute nothing again. The scan only (``solver=None``).
+            ``signals``: ``"plant"`` (the default) the plant's input
+            ``"plant:u"`` when the loop has a plant, so ``traj.of("plant")`` and
+            the read-backs (plots, animation, overlays) compute nothing again;
+            ``None`` nothing; names, ``"path/block:port"`` (a block's output) or
+            ``"plant:u"``; ``"all"`` every block output and the plant's input.
+            The host clock runner (``solver="scipy"``) records nothing.
         """
         # A real cycle through minilink.core.system
         from minilink.core.compile.plan import PLANT_INPUT
@@ -418,7 +386,8 @@ class StepSimulation:
         require_continuous_underneath(self)
         require_run_solver(solver)
         h = self.sample_period
-        n_steps = int(round((float(tf) - float(t_start)) / h))
+        n_steps = int(round((float(tf) - float(t0)) / h))
+        warn_off_tick_end(tf, t0, h, n_steps)
         host = solver == "scipy"
         run = stepped_view(self, dt, None if host else solver)
         ev = run.compile(backend="numpy" if host else backend, verbose=verbose)
@@ -429,7 +398,7 @@ class StepSimulation:
 
         # What the run records: the named signals, and a loop's plant input
         plant_op = plant_op_of(ev)
-        record = recorded_names(record, plant_op, host)
+        record = recorded_names(record, ev, host)
         signals = {}
         roles = {}
 
@@ -440,34 +409,34 @@ class StepSimulation:
                 u_steps,
                 ev.call_params(),
                 n_steps=n_steps,
-                t_start=t_start,
+                t0=t0,
                 record=record,
             )
             signals = {
                 name: np.asarray(v, dtype=float).T for name, v in signals.items()
             }
         elif not host:
-            xs = ev.rollout_dense(
-                x0, u_steps, ev.call_params(), n_steps=n_steps, t_start=t_start
-            )
+            xs = ev.rollout_dense(x0, u_steps, ev.call_params(), n_steps=n_steps, t0=t0)
         else:
             # Tools import core (DESIGN §3): the host runner loads on first use
             from minilink.simulation.discrete.clock_runner import run_on_the_clock
 
-            xs = run_on_the_clock(run, u_steps, x0=x0, t_start=t_start, points=S)
+            xs = run_on_the_clock(run, u_steps, x0=x0, t0=t0, points=S)
 
-        # t = t_start + (k + j/S) Δ, the input held over each period
-        t = t_start + h * np.arange(n_steps * S + 1) / S
+        # t = t0 + (k + j/S) Δ, the input held over each period
+        t = t0 + h * np.arange(n_steps * S + 1) / S
         u_dense = np.repeat(u_samples[:, :n_steps], S, axis=1)
         u_dense = np.concatenate([u_dense, u_samples[:, -1:]], axis=1)
 
-        # The plant role: its state slice and its recorded input
-        if PLANT_INPUT in signals:
+        # The plant role: its state slice and its recorded input, and the
+        # blocks inside a plant that is itself a diagram
+        if plant_op is not None:
             plant_slice = plant_op.local_x_slice
             roles["plant"] = {
                 "x": (plant_slice.start, plant_slice.stop),
-                "u": PLANT_INPUT,
+                "u": PLANT_INPUT if PLANT_INPUT in signals else None,
             }
+            roles.update(plant_subsystem_layouts(plant_op, plant_slice.start))
 
         traj = Trajectory(
             t=t,
@@ -483,24 +452,15 @@ class StepSimulation:
 
         return traj
 
-    def compute_forced(self, *args, **kwargs):
-        """Refuse: a step system rolls out with :meth:`compute_rollout`."""
-        raise TypeError(
-            f"{type(self).__name__} is a StepSystem — use compute_rollout(...), "
-            "not compute_forced. Continuous-time simulation belongs on "
-            "DynamicSystem; a sampled loop (block % dt @ plant) runs with "
-            "compute_rollout or compute_trajectory."
-        )
-
     def compute_rollout(
         self,
         n_steps,
         u=None,
         *,
         x0=None,
-        t_start=0.0,
+        t0=0.0,
         dt=None,
-        record=None,
+        record="plant",
         backend="numpy",
         show=False,
         verbose=False,
@@ -508,26 +468,26 @@ class StepSimulation:
         """
         Convenience shortcut to roll out a discrete-time step system: its ticks, a :class:`~minilink.core.trajectory.Trajectory`.
 
-        The samples sit at ``t = k`` on a tick law, at ``t = t_start + k·Δ``
+        The samples sit at ``t = k`` on a tick law, at ``t = t0 + k·Δ``
         seconds on a system on a clock of period ``Δ``.
 
         Parameters
         ----------
         n_steps : int
-            Number of step transitions to apply.
+            Number of step transitions to apply: ``n_steps + 1`` samples.
         u : array, sequence, callable, or None, optional
             The input of each step: ``None`` (the nominal input), a constant
-            vector, an ``(n_steps, m)`` sequence, or ``u(k)``.
+            vector, an ``(m, n_steps)`` sequence (a column per step, the layout
+            of ``traj.u``), or ``u(k)``.
         x0 : array, optional
             Initial state; defaults to :attr:`x0`.
-        t_start : float
+        t0 : float
             The clock's origin, the time of the first tick (a system on a clock).
         dt : float, optional
             The continuous plant's integration step, as for :meth:`compute_trajectory`.
-        record : sequence of str, optional
+        record : "plant", None, sequence of str or "all"
             Signals kept at the ticks from the run's own signal pass, as for
-            :meth:`compute_trajectory`; a loop with a plant always records
-            ``"plant:u"`` and its ``plant`` role.
+            :meth:`compute_trajectory`: the plant's input by default.
         backend : str
             Backend passed to :meth:`compile`.
         show : bool
@@ -550,9 +510,9 @@ class StepSimulation:
 
         # What the run records: the named signals, and a loop's plant input
         plant_op = plant_op_of(ev)
-        if record:
+        if record is not None and record != "plant":
             require_clocked_signals_to_record(self)
-        record = recorded_names(record, plant_op, False)
+        record = recorded_names(record, ev, False)
         signals = {}
         roles = {}
 
@@ -565,7 +525,7 @@ class StepSimulation:
                 u_steps,
                 ev.call_params(),
                 n_steps=n_steps,
-                t_start=t_start,
+                t0=t0,
                 record=record,
             )
             xs = np.asarray(xs)[::S]
@@ -573,19 +533,19 @@ class StepSimulation:
                 name: np.asarray(v, dtype=float)[::S].T for name, v in dense.items()
             }
         else:
-            xs = ev.rollout(
-                x0, u_steps, ev.call_params(), n_steps=n_steps, t_start=t_start
-            )
+            xs = ev.rollout(x0, u_steps, ev.call_params(), n_steps=n_steps, t0=t0)
         k = np.arange(n_steps + 1, dtype=float)
-        t = k if self.sample_period is None else t_start + k * self.sample_period
+        t = k if self.sample_period is None else t0 + k * self.sample_period
 
-        # The plant role: its state slice and its recorded input
-        if PLANT_INPUT in signals:
+        # The plant role: its state slice and its recorded input, and the
+        # blocks inside a plant that is itself a diagram
+        if plant_op is not None:
             plant_slice = plant_op.local_x_slice
             roles["plant"] = {
                 "x": (plant_slice.start, plant_slice.stop),
-                "u": PLANT_INPUT,
+                "u": PLANT_INPUT if PLANT_INPUT in signals else None,
             }
+            roles.update(plant_subsystem_layouts(plant_op, plant_slice.start))
 
         traj = Trajectory(
             t=t,
@@ -607,6 +567,21 @@ class StepSimulation:
 ###############################################################################
 
 
+def warn_off_tick_end(tf, t0, h, n_steps):
+    """Warn when a run of whole ticks ends at another time than the ``tf`` asked for."""
+    t_end = float(t0) + n_steps * h
+    gap = abs(t_end - float(tf))
+
+    # A loop on a clock stops on a tick: the end it reaches is announced
+    if gap > 1e-9 * max(1.0, abs(float(tf))):
+        warnings.warn(
+            f"tf={float(tf):g} is not a whole number of ticks of {h:g} s from "
+            f"t0={float(t0):g}: the run takes {n_steps} ticks and ends at "
+            f"{t_end:g} s",
+            stacklevel=caller_stacklevel(),
+        )
+
+
 def require_continuous_underneath(system):
     """Refuse the dense run of a system with no continuous time underneath: a tick law counts, it has no seconds."""
     # A real cycle through minilink.core.system
@@ -618,7 +593,7 @@ def require_continuous_underneath(system):
         not on_a_clock
         or system.sample_period is None
         or isinstance(system, SampledSystem)
-        and system.counts
+        and system.is_tick_law
     ):
         raise TypeError(
             f"{type(system).__name__} {system.name!r} counts its ticks: it has no continuous "
@@ -649,7 +624,7 @@ def stepped_view(system, dt=None, solver=None):
         return system
     if isinstance(system, SampledDiagramSystem):
         return with_plant_steps(system, **plant_steps_of(system, dt, solver))
-    if system.resolves:
+    if system.is_integrated:
         substeps = None if dt is None else steps_per_period(system.sample_period, dt)
         return system.with_steps(substeps=substeps, solver=solver)
 
@@ -671,6 +646,36 @@ def require_clocked_signals_to_record(system):
         )
 
 
+def recorded_names_of(system, record):
+    """The names a run records: ``"plant"`` the plant's input when there is one, ``None`` nothing, ``"all"`` every output port, else the names given."""
+    diagram = hasattr(system, "state_index")
+    if record is None:
+        return ()
+    if isinstance(record, str) and record == "plant":
+        return ("plant:u",) if diagram and "plant" in system.subsystems else ()
+    if isinstance(record, str) and record == "all":
+        if not diagram:
+            return ()
+        return tuple(
+            f"{sys_id}:{port_id}"
+            for sys_id, block in system.subsystems.items()
+            for port_id in block.outputs
+        )
+    require_record_names(record)
+    require_signals_to_record(system)
+
+    return tuple(record)
+
+
+def require_record_names(record):
+    """Refuse a record that is not ``"plant"``, ``"all"``, ``None`` or a sequence of names."""
+    if isinstance(record, str):
+        raise ValueError(
+            f"record={record!r}: pass 'plant', 'all', None, or a sequence of names "
+            f"such as ({record!r},)"
+        )
+
+
 def require_signals_to_record(system):
     """Refuse a record on a leaf: its signals are its state and input, already in the trajectory."""
     if not hasattr(system, "reconstruct_internal_signals"):
@@ -680,19 +685,43 @@ def require_signals_to_record(system):
         )
 
 
-def recorded_names(record, plant_op, host) -> tuple:
-    """The signals a dense run records: the names asked, and a loop's plant input first; none on the host runner."""
+def recorded_names(record, ev, host) -> tuple:
+    """
+    The signals a sampled loop's dense run records.
+
+    ``"plant"`` the plant's input when the loop has a plant; ``None`` nothing;
+    ``"all"`` every block output and the plant's input; else the names given.
+    The host clock runner records nothing, and refuses names.
+    """
     # A real cycle: the plan imports the diagrams, which import these facades
     from minilink.core.compile.plan import PLANT_INPUT
 
-    names = tuple(record or ())
+    plant_op = plant_op_of(ev)
+    if record is None or (host and record == "plant"):
+        return ()
+    if isinstance(record, str) and record == "plant":
+        return (PLANT_INPUT,) if plant_op is not None else ()
+    if isinstance(record, str) and record == "all":
+        names = all_output_names(ev) + ((PLANT_INPUT,) if plant_op is not None else ())
+    else:
+        require_record_names(record)
+        names = tuple(record)
     if host:
         require_no_record(names)
-        return ()
-    if plant_op is not None and PLANT_INPUT not in names:
-        names = (PLANT_INPUT, *names)
 
     return names
+
+
+def all_output_names(ev) -> tuple:
+    """Every block output of a compiled sampled loop, ``"path/block:port"``."""
+    plan = getattr(ev, "plan", None)
+    if plan is None or not hasattr(plan, "paths"):
+        return ()
+    paths = plan.paths
+
+    return tuple(
+        f"{'/'.join(paths[sys_id])}:{port_id}" for sys_id, port_id in plan.output_slices
+    )
 
 
 def require_no_record(names):
@@ -717,13 +746,13 @@ def dense_points_of(system, ev):
     if plan is not None:
         return plan.dense_points
 
-    return system.substeps if system.resolves else 1
+    return system.substeps if system.is_integrated else 1
 
 
 def scored_trajectory(system, of, traj):
-    """The trajectory a cost shortcut scores: the system's own, or one block's inside it."""
+    """The trajectory a cost shortcut scores: the system's own, or one block's inside it (its recorded run, else reconstructed)."""
     # A real cycle through minilink.core.system
-    from minilink.core.diagram import DiagramSystem
+    from minilink.core.diagram import DiagramSystem, subsystem_run
 
     traj = system.traj if traj is None else traj
     if traj is None:
@@ -732,8 +761,66 @@ def scored_trajectory(system, of, traj):
         )
     if of is None:
         return traj
-    if not isinstance(system, DiagramSystem):
+    if not hasattr(system, "subsystem_id"):
         raise ValueError(
             f"of= names a block inside a diagram; {system.name!r} is not a diagram"
         )
-    return system.trajectory_of(of, traj)
+
+    # The block's run as recorded (its input among the signals), else rebuilt
+    # from the diagram's states on a continuous diagram
+    path = of if isinstance(of, str) else system.subsystem_id(of)
+    recorded = traj.roles.get(path)
+    if recorded is not None and recorded["u"] is not None:
+        return traj.of(path)
+    if not isinstance(system, DiagramSystem):
+        raise ValueError(
+            f"this run records no input for {path!r}: record=({path + ':u'!r},)"
+        )
+
+    return subsystem_run(system, path, traj)
+
+
+def plant_subsystem_layouts(plant_op, offset):
+    """The blocks inside a loop's plant when it is itself a diagram, by path ``"plant/<id>"``, their slices offset into the loop's state."""
+    # A real cycle through minilink.core.system
+    from minilink.core.diagram import subsystem_layouts
+
+    plant = getattr(plant_op.system, "source", plant_op.system)
+    if not hasattr(plant, "state_index"):
+        return {}
+
+    return subsystem_layouts(plant, (), offset, "plant/")
+
+
+def batch_time_grid(system, tf, t0, dt, n_steps, u):
+    """Resolve ``(t, dt, n_steps)`` for :meth:`DynamicSimulation.rollout_batch`."""
+    # A real cycle through minilink.core.system
+    from minilink.core.system import automatic_step_of
+
+    if tf is not None and n_steps is not None:
+        raise ValueError("pass tf or n_steps, not both")
+
+    t0 = float(t0)
+    dt_step = automatic_step_of(system.solver_info) if dt is None else float(dt)
+    if dt_step <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt_step}")
+
+    if n_steps is None:
+        if tf is None and u is not None:
+            steps = int(np.asarray(u).shape[-2])
+        else:
+            end = 10.0 if tf is None else float(tf)
+            duration = end - t0
+            if duration < 0.0:
+                raise ValueError(f"tf ({end}) must be >= t0 ({t0})")
+            steps = 0 if duration == 0.0 else max(1, int(round(duration / dt_step)))
+            if steps > 0:
+                dt_step = duration / steps
+    else:
+        steps = int(n_steps)
+        if steps < 0:
+            raise ValueError(f"n_steps must be non-negative, got {steps}")
+
+    t = np.linspace(t0, t0 + steps * dt_step, steps + 1)
+
+    return t, dt_step, steps

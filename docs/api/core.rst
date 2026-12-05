@@ -32,6 +32,12 @@ Core
    :members:
    :undoc-members:
 
+.. automodule:: minilink.core.discrete.sampled_system
+   :members:
+
+.. automodule:: minilink.core.discrete.sampled_diagram
+   :members:
+
 .. automodule:: minilink.core.operators
    :members:
 
@@ -59,5 +65,8 @@ Core
 .. automodule:: minilink.core.distributions
    :members:
 
-.. automodule:: minilink.core.geometry
+.. automodule:: minilink.core.geometry.shapes
+   :members:
+
+.. automodule:: minilink.core.geometry.paths
    :members:

@@ -1,6 +1,8 @@
 import copy
 
 import numpy as np
+
+from tests.unittest.planning_helpers import edited
 import pytest
 from minilink.core.costs import (
     CostFunction,
@@ -13,7 +15,7 @@ from minilink.core.trajectory import Trajectory
 
 
 def test_time_cost_is_unity_off_target_zero_on_target():
-    cost = TimeCost(xbar=np.zeros(2), eps=0.1)
+    cost = TimeCost(x_bar=np.zeros(2), radius=0.1)
     assert cost.g(np.array([1.0, 0.0]), np.zeros(1)) == 1.0
     assert cost.g(np.array([0.02, 0.0]), np.zeros(1)) == 0.0
     assert cost.h(np.array([1.0, 0.0])) == 0.0
@@ -22,21 +24,21 @@ def test_time_cost_is_unity_off_target_zero_on_target():
 def test_time_cost_from_system_targets_the_nominal_state():
     from minilink.core.system import DynamicSystem
 
-    sys = DynamicSystem(n=2, input_dim=1)
+    sys = DynamicSystem(state_dim=2, input_dim=1)
     sys.state.nominal_value = np.array([np.pi, 0.0])
-    cost = TimeCost.from_system(sys, eps=0.1)
-    np.testing.assert_array_equal(cost.xbar, [np.pi, 0.0])
+    cost = TimeCost.from_system(sys, radius=0.1)
+    np.testing.assert_array_equal(cost.x_bar, [np.pi, 0.0])
     assert cost.g(np.array([np.pi, 0.0]), np.zeros(1)) == 0.0
     assert cost.g(np.zeros(2), np.zeros(1)) == 1.0
-    target = TimeCost.from_system(sys, xbar=[1.0, 2.0])
-    np.testing.assert_array_equal(target.xbar, [1.0, 2.0])
+    target = TimeCost.from_system(sys, x_bar=[1.0, 2.0])
+    np.testing.assert_array_equal(target.x_bar, [1.0, 2.0])
 
 
 def test_time_cost_jax_matches_numpy():
     jax = pytest.importorskip("jax")
     import jax.numpy as jnp
 
-    cost = TimeCost(xbar=np.zeros(2), eps=0.1)
+    cost = TimeCost(x_bar=np.zeros(2), radius=0.1)
     states = jnp.array([[1.0, 0.0], [0.02, 0.0], [0.0, 0.0]])
     u = jnp.zeros(1)
 
@@ -50,7 +52,11 @@ def test_time_cost_jax_matches_numpy():
 
 def make_quadratic(n: int = 2, m: int = 1) -> QuadraticCost:
     return QuadraticCost(
-        Q=np.eye(n), R=np.eye(m), S=np.zeros((n, n)), xbar=np.zeros(n), ubar=np.zeros(m)
+        Q=np.eye(n),
+        R=np.eye(m),
+        S=np.zeros((n, n)),
+        x_bar=np.zeros(n),
+        u_bar=np.zeros(m),
     )
 
 
@@ -148,7 +154,11 @@ def total(cost, traj, discount_rate=0.0):
 
 def test_scaled_and_summed_costs_take_the_discount_as_an_argument():
     d = QuadraticCost(
-        Q=np.eye(2), R=np.eye(1), S=np.zeros((2, 2)), xbar=np.zeros(2), ubar=np.zeros(1)
+        Q=np.eye(2),
+        R=np.eye(1),
+        S=np.zeros((2, 2)),
+        x_bar=np.zeros(2),
+        u_bar=np.zeros(1),
     )
     t = np.linspace(0.0, 2.0, 21)
     traj = Trajectory(t=t, x=np.ones((2, t.size)), u=np.ones((1, t.size)))
@@ -166,9 +176,13 @@ def test_params_reach_each_term_by_its_id():
     u = np.array([3.0])
     base = make_quadratic().g(x, u)
     assert list(s.terms) == ["QuadraticCost", "_ParamCost"]
-    assert s.g(x, u, params={"_ParamCost": {"w": 5.0}}) == pytest.approx(base + 5.0)
+    assert s.g(
+        x, u, params=edited(s.params, {"_ParamCost": {"w": 5.0}})
+    ) == pytest.approx(base + 5.0)
     scaled = 3.0 * _ParamCost()
-    assert scaled.g(x, u, params={"cost": {"w": 2.0}}) == pytest.approx(6.0)
+    assert scaled.g(x, u, params={"weight": 3.0, "cost": {"w": 2.0}}) == pytest.approx(
+        6.0
+    )
     with pytest.raises(ValueError, match="unknown cost term"):
         s.g(x, u, params={"w": 5.0})  # a flat dictionary names no term
 
@@ -176,7 +190,7 @@ def test_params_reach_each_term_by_its_id():
 def test_a_composite_cost_nests_its_terms_params_like_a_diagram():
     q = make_quadratic()
     other = make_quadratic()
-    obstacle = 5.0 * TimeCost(xbar=np.zeros(2))
+    obstacle = 5.0 * TimeCost(x_bar=np.zeros(2))
     cost = q + obstacle + other
     x, u = np.array([1.0, 2.0]), np.array([1.0])
 
@@ -184,16 +198,17 @@ def test_a_composite_cost_nests_its_terms_params_like_a_diagram():
     assert list(cost.terms) == ["QuadraticCost", "TimeCost", "QuadraticCost2"]
     assert cost.params["TimeCost"] == {
         "weight": 5.0,
-        "cost": {"xbar": obstacle.cost.xbar, "eps": obstacle.cost.eps},
+        "cost": {"x_bar": obstacle.cost.x_bar, "radius": obstacle.cost.radius},
     }
 
-    # A partial override changes its term only; the attributes are views
-    assert cost.g(x, u, params={"TimeCost": {"weight": 0.0}}) == pytest.approx(
+    # A tree with one term moved changes that term only; the attributes are views
+    zero_obstacle = edited(cost.params, {"TimeCost": {"weight": 0.0}})
+    assert cost.g(x, u, params=zero_obstacle) == pytest.approx(
         q.g(x, u) + other.g(x, u)
     )
     q.R[0, 0] = 3.0
     assert cost.g(x, u) == pytest.approx(q.g(x, u) + 5.0 + other.g(x, u))
-    cost.params = {"TimeCost": {"weight": 2.0}}
+    cost.params = edited(cost.params, {"TimeCost": {"weight": 2.0}})
     assert obstacle.weight == 2.0
 
     # Named terms keep their names; sum() flattens like +
@@ -211,7 +226,7 @@ def test_the_gradient_reaches_every_cost_weight():
     import jax
     import jax.numpy as jnp
 
-    cost = make_quadratic() + 5.0 * TimeCost(xbar=np.zeros(2))
+    cost = make_quadratic() + 5.0 * TimeCost(x_bar=np.zeros(2))
     x, u = jnp.array([1.0, 2.0]), jnp.array([1.0])
     params = jax.tree_util.tree_map(jnp.asarray, cost.params)
     grad = jax.grad(lambda p: cost.g(x, u, params=p))(params)
@@ -246,10 +261,16 @@ def test_compute_cost_scores_a_system_or_a_block_inside_a_diagram():
 
     # Closed loop: the plant as it ran inside the loop, last or given trajectory
     loop = StateFeedback(K=[[5.0, 1.0]]) @ plant
-    loop_traj = loop.compute_trajectory(tf=1.0, dt=0.05, verbose=False)
-    J = total(cost, loop.trajectory_of(plant, loop_traj))
+    loop_traj = loop.compute_trajectory(
+        tf=1.0, dt=0.05, record=("plant:u",), verbose=False
+    )
+    J = total(cost, loop_traj.of("plant"))
     assert loop.compute_cost(cost, of=plant) == pytest.approx(J)
-    assert loop.compute_cost(cost, of=plant, traj=loop_traj) == pytest.approx(J)
+    assert loop.compute_cost(cost, of="plant", traj=loop_traj) == pytest.approx(J)
+
+    # A run without the plant's input recorded: the cost rebuilds it from the states
+    bare = loop.compute_trajectory(tf=1.0, dt=0.05, verbose=False)
+    assert loop.compute_cost(cost, of="plant", traj=bare) == pytest.approx(J)
 
     # of=None scores the loop in its own (x, u): here x = plant state, u = r
     loop_cost = QuadraticCost.from_system(loop, S=np.eye(2))
@@ -264,11 +285,38 @@ def test_a_quadratic_cost_targets_the_operating_point_by_default():
     from minilink import Pendulum
 
     plant = Pendulum()
-    plant.state.set_nominal_value(np.array([np.pi, 0.0]))
-    plant.inputs["u"].set_nominal_value(np.array([0.2]))
+    plant.state.nominal_value = np.array([np.pi, 0.0])
+    plant.inputs["u"].nominal_value = np.array([0.2])
     cost = QuadraticCost.from_system(plant)
-    np.testing.assert_allclose(cost.xbar, [np.pi, 0.0])
-    np.testing.assert_allclose(cost.ubar, [0.2])
+    np.testing.assert_allclose(cost.x_bar, [np.pi, 0.0])
+    np.testing.assert_allclose(cost.u_bar, [0.2])
+
+
+def test_a_quadratic_cost_of_two_weights_regulates_the_origin():
+    """``QuadraticCost(Q, R)``: ``S``, ``x_bar``, ``u_bar`` zero, sized by ``Q`` and ``R``."""
+    Q = np.diag([2.0, 1.0])
+    R = np.array([[0.5]])
+    cost = QuadraticCost(Q, R)
+    np.testing.assert_array_equal(cost.S, np.zeros((2, 2)))
+    np.testing.assert_array_equal(cost.x_bar, np.zeros(2))
+    np.testing.assert_array_equal(cost.u_bar, np.zeros(1))
+    x = np.array([1.0, -2.0])
+    u = np.array([3.0])
+    # g = xᵀ Q x + uᵀ R u = 2 + 4 + 4.5, h = 0
+    assert cost.g(x, u) == 10.5
+    assert cost.h(x) == 0.0
+    full = QuadraticCost(Q, R, np.zeros((2, 2)), np.zeros(2), np.zeros(1))
+    assert cost.g(x, u) == full.g(x, u)
+
+
+def test_a_quadratic_cost_of_two_weights_on_jax():
+    pytest.importorskip("jax")
+    import jax.numpy as jnp
+
+    cost = QuadraticCost(np.diag([2.0, 1.0]), np.array([[0.5]]))
+    g = cost.g(jnp.array([1.0, -2.0]), jnp.array([3.0]))
+    assert isinstance(g, jnp.ndarray)
+    assert float(g) == 10.5
 
 
 def test_compute_cost_needs_a_trajectory_and_a_diagram_for_of():
@@ -311,28 +359,15 @@ def _quadratic_program() -> MathematicalProgram:
     return MathematicalProgram(n_z=1, J=J, grad_J=grad_J)
 
 
-def test_scipy_minimize_record_solve_time_default_none():
+def test_a_solve_always_records_the_backend_solves_wall_time():
     prog = _quadratic_program()
     opt = Optimizer(
         prog,
         z0=np.array([1.0]),
-        method="scipy_slsqp",
+        method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
     out = opt.solve()
-    assert out.solve_time_s is None
-
-
-def test_scipy_minimize_record_solve_time_sets_duration():
-    prog = _quadratic_program()
-    opt = Optimizer(
-        prog,
-        z0=np.array([1.0]),
-        method="scipy_slsqp",
-        options={"disp": False, "maxiter": 50},
-    )
-    out = opt.solve(record_solve_time=True)
-    assert out.solve_time_s is not None
     assert isinstance(out.solve_time_s, float)
     assert out.solve_time_s >= 0.0
     assert out.success
@@ -343,7 +378,7 @@ def test_scipy_minimize_disp_prints_report(capsys):
     opt = Optimizer(
         prog,
         z0=np.array([1.0]),
-        method="scipy_slsqp",
+        method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
     out = opt.solve(verbose=True)
@@ -363,7 +398,7 @@ def test_scipy_minimize_progress_callback_z_J_t():
     opt = Optimizer(
         prog,
         z0=np.array([1.0]),
-        method="scipy_slsqp",
+        method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
 
@@ -381,12 +416,27 @@ def test_scipy_minimize_progress_callback_z_J_t():
     assert times == sorted(times)
 
 
+def test_the_optimizer_takes_a_list_of_callbacks():
+    opt = Optimizer(
+        _quadratic_program(),
+        z0=np.array([1.0]),
+        method="slsqp",
+        options={"disp": False, "maxiter": 50},
+    )
+    first, second = [], []
+    opt.solve(
+        callback=[lambda z, J, t: first.append(J), lambda z, J, t: second.append(J)]
+    )
+    assert len(first) >= 1
+    assert first == second
+
+
 def test_solve_accepts_one_off_initial_guess_without_recompiling():
     prog = _quadratic_program()
     opt = Optimizer(
         prog,
         z0=np.array([1.0]),
-        method="scipy_slsqp",
+        method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
     program_evaluator = opt.program_evaluator
@@ -425,7 +475,7 @@ def test_ipopt_unconstrained_quadratic():
     out = Optimizer(prog, z0=np.zeros(2), method="ipopt", options=_IPOPT_QUIET).solve()
     assert out.success
     assert np.allclose(out.z, [1.0, 2.0], atol=1e-06)
-    assert out.cost is not None and out.cost < 1e-10
+    assert out.J is not None and out.J < 1e-10
 
 
 @pytest.mark.ipopt
@@ -505,7 +555,7 @@ def test_ipopt_inequality_with_bounds():
 
 
 @pytest.mark.ipopt
-def test_ipopt_record_solve_time():
+def test_ipopt_records_the_solve_time():
     pytest.importorskip("cyipopt")
 
     def J(z: np.ndarray):
@@ -516,7 +566,7 @@ def test_ipopt_record_solve_time():
 
     prog = MathematicalProgram(n_z=1, J=J, grad_J=grad_J)
     opt = Optimizer(prog, z0=np.array([1.0]), method="ipopt", options=_IPOPT_QUIET)
-    out = opt.solve(record_solve_time=True)
+    out = opt.solve()
     assert out.success
     assert out.solve_time_s is not None and out.solve_time_s >= 0.0
 
@@ -557,7 +607,7 @@ def quadratic_program(**fields):
 
 
 def test_the_program_class_is_read_from_its_fields():
-    from minilink.optimization.optimizer import program_class
+    from minilink.optimization.mathematical_program import program_class
 
     assert program_class(quadratic_program()) == "unconstrained"
     assert program_class(quadratic_program(lower=[0.0, -np.inf])) == "bounded"
@@ -572,7 +622,7 @@ def test_auto_picks_by_class_and_a_method_the_class_refuses_is_refused():
         Optimizer(quadratic_program(), z0=np.zeros(2), method="auto").method == "l-bfgs"
     )
     constrained = quadratic_program(g=lambda z: z)
-    assert Optimizer(constrained, z0=np.zeros(2), method="auto").method == "scipy_slsqp"
+    assert Optimizer(constrained, z0=np.zeros(2), method="auto").method == "slsqp"
     with pytest.raises(ValueError, match="constrained"):
         Optimizer(constrained, z0=np.zeros(2), method="gd")
     with pytest.raises(ValueError, match="Unknown optimizer method"):
@@ -585,11 +635,10 @@ def test_auto_picks_by_class_and_a_method_the_class_refuses_is_refused():
 def test_each_method_reaches_the_minimum(method):
     from minilink.optimization.optimizer import Optimizer
 
-    options = (
-        {"learning_rate": 0.1, "maxiter": 2000} if method in ("gd", "adam") else {}
-    )
+    native = method in ("gd", "adam")
+    numbers = {"max_iterations": 2000, "learning_rate": 0.1} if native else {}
     result = Optimizer(
-        quadratic_program(), z0=np.zeros(2), method=method, options=options
+        quadratic_program(), z0=np.zeros(2), method=method, **numbers
     ).solve()
     np.testing.assert_allclose(result.z, [1.0, -2.0], atol=1e-4)
 
@@ -598,11 +647,9 @@ def test_gradient_descent_is_projected_on_the_box():
     from minilink.optimization.optimizer import Optimizer
 
     program = quadratic_program(lower=[-np.inf, 0.0])
-    result = Optimizer(
-        program, z0=np.ones(2), method="gd", options={"learning_rate": 0.1}
-    ).solve()
+    result = Optimizer(program, z0=np.ones(2), method="gd", learning_rate=0.1).solve()
     np.testing.assert_allclose(result.z, [1.0, 0.0], atol=1e-6)
-    assert result.stats["algorithm"] == "gd"
+    assert result.stats["method"] == "gd"
 
     # The optimum on the face z₂ = 0: stationary on the box, though ∇J ≠ 0 there
     assert result.success and result.stats["nit"] < 1000
@@ -615,9 +662,10 @@ def test_gradient_descent_at_its_floating_point_fixed_point_is_a_success():
         quadratic_program(),
         z0=np.zeros(2),
         method="gd",
-        options={"learning_rate": 0.1, "maxiter": 3000},
+        max_iterations=3000,
+        learning_rate=0.1,
     ).solve()
-    assert result.success and result.stats["nit"] < 3000
+    assert result.success and result.n_iterations == result.stats["nit"] < 3000
     np.testing.assert_allclose(result.z, [1.0, -2.0], atol=1e-12)
 
 
@@ -628,7 +676,8 @@ def test_gradient_descent_out_of_steps_is_not_a_success():
         quadratic_program(),
         z0=np.zeros(2),
         method="gd",
-        options={"learning_rate": 0.1, "maxiter": 5},
+        max_iterations=5,
+        learning_rate=0.1,
     ).solve()
     assert not result.success
     np.testing.assert_allclose(
@@ -648,7 +697,8 @@ def test_gradient_descent_steps_like_the_hand_loop():
         quadratic_program(),
         z0=np.zeros(2),
         method="gd",
-        options={"learning_rate": 0.1, "maxiter": 5},
+        max_iterations=5,
+        learning_rate=0.1,
     ).solve()
     np.testing.assert_allclose(result.z, z, rtol=1e-12)
 
@@ -665,7 +715,7 @@ def test_a_first_order_method_needs_a_gradient():
 def test_the_start_defaults_to_the_programs_own():
     from minilink.optimization.optimizer import Optimizer
 
-    program = quadratic_program(metadata={"z0": np.array([3.0, 3.0])})
+    program = quadratic_program(z0=np.array([3.0, 3.0]))
     assert Optimizer(program).z0.tolist() == [3.0, 3.0]
     with pytest.raises(ValueError, match="z0"):
         Optimizer(quadratic_program())
@@ -680,7 +730,7 @@ def test_an_optimizer_returns_the_optimum_its_cost_and_its_record():
     # z*, J(z*), the verdict and the solver's own record
     assert isinstance(result, OptimizationResult)
     np.testing.assert_allclose(result.z, [1.0, -2.0], atol=1e-6)
-    assert result.success and result.cost == pytest.approx(0.0, abs=1e-10)
+    assert result.success and result.J == pytest.approx(0.0, abs=1e-10)
     assert isinstance(result.message, str) and isinstance(result.stats, dict)
 
 
@@ -689,7 +739,7 @@ def test_one_method_table_builds_every_solve_paths_adapter():
     from minilink.optimization.optimizers.first_order import FirstOrderOptimizer
     from minilink.optimization.optimizers.scipy_minimize import ScipyMinimizeOptimizer
 
-    slsqp = make_optimizer_backend("scipy_slsqp", options={"maxiter": 7})
+    slsqp = make_optimizer_backend("slsqp", options={"maxiter": 7})
     assert isinstance(slsqp, ScipyMinimizeOptimizer)
     assert slsqp.options == {
         "disp": False,
@@ -731,10 +781,14 @@ def test_one_program_with_parameters_solves_for_each_value(backend):
     opt = Optimizer(program, z0=[0.0, 0.0], method="l-bfgs")
 
     np.testing.assert_allclose(opt.solve().z, [1.0, 2.0], atol=1e-6)
-    moved = opt.solve(params={"target": {"c": np.array([-3.0, 0.5])}})
+    moved = opt.solve(
+        params=edited(opt.params, {"target": {"c": np.array([-3.0, 0.5])}})
+    )
     np.testing.assert_allclose(moved.z, [-3.0, 0.5], atol=1e-6)
     n_traces = len(traces)  # the frozen form and the parametric one, each traced once
-    again = opt.solve(params={"target": {"c": np.array([0.5, -1.0])}})
+    again = opt.solve(
+        params=edited(opt.params, {"target": {"c": np.array([0.5, -1.0])}})
+    )
     np.testing.assert_allclose(again.z, [0.5, -1.0], atol=1e-6)
     np.testing.assert_allclose(
         opt.solve().z, [1.0, 2.0], atol=1e-6
@@ -742,11 +796,11 @@ def test_one_program_with_parameters_solves_for_each_value(backend):
     if backend == "jax":
         assert len(traces) == n_traces  # a new value never retraces
 
-    # The one merge at the boundary: an unknown path, a new shape
+    # The one check at the boundary: an unknown path, a new shape
     with pytest.raises(ValueError, match="known entries are"):
-        opt.solve(params={"target": {"d": 1.0}})
+        opt.solve(params=edited(opt.params, {"target": {"d": 1.0}}))
     with pytest.raises(ValueError, match="shape"):
-        opt.solve(params={"target": {"c": np.zeros(3)}})
+        opt.solve(params=edited(opt.params, {"target": {"c": np.zeros(3)}}))
 
 
 def test_a_program_without_parameters_refuses_values():
@@ -754,7 +808,7 @@ def test_a_program_without_parameters_refuses_values():
 
     program = MathematicalProgram(n_z=1, J=lambda z: z @ z)
     opt = Optimizer(program, z0=[1.0], method="l-bfgs")
-    assert abs(opt.solve(params={}).z[0]) < 1e-6
+    assert abs(opt.solve(params=opt.params).z[0]) < 1e-6
     with pytest.raises(ValueError, match="declares no parameters"):
         opt.solve(params={"c": 1.0})
     with pytest.raises(TypeError, match="must be a dict"):
@@ -789,9 +843,8 @@ def test_a_fixed_count_solve_is_one_pure_scan_with_a_gradient(method):
     import jax.numpy as jnp
 
     program = parametric_quadratic("jax")
-    options = {"learning_rate": 0.05}
     opt = Optimizer(
-        program, z0=[0.0, 0.0], method=method, options=options, iterations=40
+        program, z0=[0.0, 0.0], method=method, learning_rate=0.05, n_iterations=40
     )
 
     # Exactly K steps: the iterates of the step-system view end where the solve does
@@ -804,7 +857,7 @@ def test_a_fixed_count_solve_is_one_pure_scan_with_a_gradient(method):
 
     # d z_K / d c through the K steps, against a central difference
     def z_of(c):
-        return opt.solve(params={"c": c}).z
+        return opt.solve(params=edited(opt.params, {"c": c})).z
 
     c = jnp.asarray([1.0, -0.5])
     jacobian = np.asarray(jax.jacobian(z_of)(c))
@@ -830,18 +883,24 @@ def test_a_fixed_count_solve_on_numpy_takes_the_same_steps(method):
 
     program = parametric_quadratic("numpy")
     program = type(program)(**{**program.__dict__, "grad_J": grad})
-    options = {"learning_rate": 0.05, "maxiter": 25}
     fixed = Optimizer(
-        program, z0=[0.0, 0.0], method=method, options=options, iterations=25
+        program,
+        z0=[0.0, 0.0],
+        method=method,
+        max_iterations=25,
+        learning_rate=0.05,
+        n_iterations=25,
     )
-    loop = Optimizer(program, z0=[0.0, 0.0], method=method, options=options)
+    loop = Optimizer(
+        program, z0=[0.0, 0.0], method=method, max_iterations=25, learning_rate=0.05
+    )
     np.testing.assert_allclose(fixed.solve().z, loop.solve().z, rtol=1e-12)
 
     # A count is for the native methods, and a whole number
     with pytest.raises(ValueError, match="native methods"):
-        Optimizer(program, z0=[0.0, 0.0], method="l-bfgs", iterations=10)
+        Optimizer(program, z0=[0.0, 0.0], method="l-bfgs", n_iterations=10)
     with pytest.raises(ValueError, match="positive whole number"):
-        Optimizer(program, z0=[0.0, 0.0], method=method, iterations=0)
+        Optimizer(program, z0=[0.0, 0.0], method=method, n_iterations=0)
 
 
 @pytest.mark.jax
@@ -864,12 +923,37 @@ def test_adams_fixed_count_gradient_is_finite_at_a_zero_gradient_entry():
             program,
             z0=[0.0, 0.0],  # a list: the start is checked as on the host path
             method="adam",
-            iterations=20,
-            options={"max_grad_norm": max_grad_norm},
+            n_iterations=20,
+            max_grad_norm=max_grad_norm,
         )
-        jacobian = jax.jacobian(lambda c: opt.solve(params={"c": c}).z)(
-            jnp.asarray([0.0, 2.0])
-        )
+        jacobian = jax.jacobian(
+            lambda c: opt.solve(params=edited(opt.params, {"c": c})).z
+        )(jnp.asarray([0.0, 2.0]))
         assert np.all(np.isfinite(np.asarray(jacobian)))
     with pytest.raises(ValueError, match="shape"):
         opt.solve(z0=[0.0, 0.0, 0.0])
+
+
+class _RunningOnly(CostFunction):
+    """A running cost that writes ``g`` only: ``h`` is the base's zero."""
+
+    def g(self, x, u, t=0.0, params=None):
+        return x @ x + u @ u
+
+
+def test_a_running_cost_alone_charges_no_terminal_cost():
+    cost = _RunningOnly()
+    h = cost.h(np.array([1.0, 2.0]))
+    assert isinstance(h, np.ndarray) and h.shape == () and h == 0.0
+    assert cost.g(np.array([1.0, 2.0]), np.array([1.0])) == 6.0
+
+
+def test_the_default_terminal_cost_traces_on_jax():
+    jax = pytest.importorskip("jax")
+    import jax.numpy as jnp
+
+    cost = _RunningOnly()
+    h = jax.jit(cost.h)(jnp.array([1.0, 2.0]))
+    assert isinstance(h, jnp.ndarray) and float(h) == 0.0
+    grad = jax.grad(lambda x: cost.g(x, jnp.zeros(1)) + cost.h(x))(jnp.ones(2))
+    np.testing.assert_allclose(np.asarray(grad), [2.0, 2.0])

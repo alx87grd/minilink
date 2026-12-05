@@ -8,10 +8,17 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.base import assigned
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.params import merge_known
+from minilink.core.params import checked
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import OptimizationResult
 from minilink.planning.initial_guess import default_initial_trajectory
+from minilink.planning.planner import (
+    host_copy,
+    host_tree,
+    open_loop_controller_of,
+    planner_tree_parts,
+    problem_with,
+)
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
@@ -27,14 +34,14 @@ class CompiledTrajectoryPlanner:
     The pure face of a trajectory-optimization planner: its solve as functions of ``(params, z)``.
 
     ``z`` is the planner's solution vector: the transcription's decision vector
-    (the knots, ``(rows, N)`` row after row: collocation's states then inputs,
-    shooting's inputs) with the origin ``t_start`` it was solved from appended,
+    (the knots, ``(rows, N + 1)`` row after row: collocation's states then inputs,
+    shooting's inputs) with the origin ``t0`` it was solved from appended,
     ``n_z`` entries. ``params`` is the planner's tree: the program's leaves
-    (``x_start``, ``t_start``, the plant's, the cost's, the discount and the
+    (``x0``, ``t0``, the plant's, the cost's, the discount and the
     sets read as constraints), the method's numbers under ``"method"`` and
     ``"seed"``. :meth:`solve`, :meth:`shift`, :meth:`command` and
     :meth:`prediction` are pure wherever the method is (a native method with
-    ``iterations=K`` on JAX traces under ``jit``, ``vmap`` and ``grad``); SLSQP
+    ``n_iterations=K`` on JAX traces under ``jit``, ``vmap`` and ``grad``); SLSQP
     and Ipopt run on the host. :meth:`solution` rebuilds the rich
     :class:`~minilink.planning.results.PlanningSolution` on the host. The face
     keeps no last solution: every answer is a function of its arguments.
@@ -49,13 +56,13 @@ class CompiledTrajectoryPlanner:
         self.problem = problem
         self.transcription = transcription
         self.backend = backend
-        self.offsets = np.asarray(transcription.options.offsets(problem))
+        self.offsets = np.asarray(transcription.offsets(problem))
         self.n = int(problem.sys.n)
         self.m = int(problem.sys.m)
 
         # The tree the program is compiled with: a later edit of the problem is not the
         # face's (compile again to take it)
-        self.defaults = copy.deepcopy(planner.params)
+        self.defaults = planner.params
 
         # The program, compiled once with its optimizer at the default guess
         self.program = transcription.transcribe(problem, backend=backend)
@@ -91,8 +98,8 @@ class CompiledTrajectoryPlanner:
         The default guess in ``z`` form (``default_initial_trajectory``, packed), at ``params``.
 
         On the host the guess is built at ``params`` (the defaults when none).
-        Under a trace it is a function of the traced ``x_start`` and
-        ``t_start``: the guess is affine in its start (a straight line or a
+        Under a trace it is a function of the traced ``x0`` and
+        ``t0``: the guess is affine in its start (a straight line or a
         cubic from it), ``z(x̂) = z(x̄) + M (x̂ − x̄)``, ``M`` read once on the
         host, so a traced loop's first plan starts from the same guess as the
         host's; the tree's other numbers are taken at the compiled defaults.
@@ -102,13 +109,13 @@ class CompiledTrajectoryPlanner:
 
         P = self.merged(params)
         z_default, sensitivity, x_default = self.start_sensitivity
-        xp = array_module(P["x_start"], P["t_start"])
+        xp = array_module(P["x0"], P["t0"])
 
-        # z(x̂) = z(x̄) + M (x̂ − x̄), the origin t_start appended
-        x_hat = xp.reshape(xp.asarray(P["x_start"], dtype=float), (-1,))
+        # z(x̂) = z(x̄) + M (x̂ − x̄), the origin t0 appended
+        x_hat = xp.reshape(xp.asarray(P["x0"], dtype=float), (-1,))
         z_dec = z_default[:-1] + sensitivity @ (x_hat - x_default)
-        t_start = xp.reshape(xp.asarray(P["t_start"], dtype=float), (1,))
-        z = xp.concatenate([z_dec, t_start])
+        t0 = xp.reshape(xp.asarray(P["t0"], dtype=float), (1,))
+        z = xp.concatenate([z_dec, t0])
 
         return z
 
@@ -121,12 +128,12 @@ class CompiledTrajectoryPlanner:
         )
         z_dec = self.transcription.pack_initial_guess(problem, guess)
 
-        return np.concatenate([z_dec, [problem.t_start]])
+        return np.concatenate([z_dec, [problem.t0]])
 
     @cached_property
     def start_sensitivity(self):
         """``(z(x̄), M, x̄)``: the default guess at the compiled start and its derivative in the start, one column per state (the guess is affine in it)."""
-        x_default = np.asarray(self.defaults["x_start"], dtype=float).reshape(-1)
+        x_default = np.asarray(self.defaults["x0"], dtype=float).reshape(-1)
         z_default = self.host_initial(self.defaults)
 
         # M e_i = z(x̄ + e_i) − z(x̄): exact for a guess affine in its start
@@ -134,7 +141,7 @@ class CompiledTrajectoryPlanner:
         for i in range(x_default.size):
             x_i = x_default.copy()
             x_i[i] += 1.0
-            z_i = self.host_initial({**self.defaults, "x_start": x_i})
+            z_i = self.host_initial({**self.defaults, "x0": x_i})
             columns.append(z_i[:-1] - z_default[:-1])
         sensitivity = np.stack(columns, axis=1) if columns else np.zeros((0, 0))
 
@@ -144,43 +151,43 @@ class CompiledTrajectoryPlanner:
         """
         The solve as a function: ``(z, status)`` from the guess ``z0`` (``None``: :meth:`initial`) on ``params``.
 
-        ``params`` is a partial tree merged once onto the defaults; the
-        solution records its origin ``params["t_start"]``. ``status`` is
-        ``{"success", "iterations", "cost"}``. A NumPy program has no
+        ``params`` is ``None`` (the defaults) or :attr:`params` edited, checked once; the
+        solution records its origin ``params["t0"]``. ``status`` is
+        ``{"success", "n_iterations", "J"}``. A NumPy program has no
         parameters: the values rebuild it on a copy of the problem.
         """
         tree = self.merged(params)
-        problem_params, _ = planner_parts(params)
+        problem_params, _, _ = planner_tree_parts(tree)
         numbers = {"method": tree["method"]}
         z_start = self.initial(params) if z0 is None else z0
         z_dec0 = z_start[:-1]
 
         # z* = argmin J(z; p) from the guess, by the planner's method on its numbers
         if self.program.params is None:
-            optimizer = self.optimizer_at(problem_params, z_dec0)
+            optimizer = self.optimizer_at(params, z_dec0)
             result = optimizer.solve(params=numbers, z0=z_dec0)
         else:
             result = self.optimizer.solve(
-                params={**(problem_params or {}), **numbers}, z0=z_dec0
+                params={**problem_params, **numbers}, z0=z_dec0
             )
 
-        # z = [z*, t_start]: the decision vector and the origin it was solved from
-        xp = array_module(result.z, tree["t_start"])
-        t_start = xp.reshape(xp.asarray(tree["t_start"], dtype=float), (1,))
-        z = xp.concatenate([result.z, t_start])
+        # z = [z*, t0]: the decision vector and the origin it was solved from
+        xp = array_module(result.z, tree["t0"])
+        t0 = xp.reshape(xp.asarray(tree["t0"], dtype=float), (1,))
+        z = xp.concatenate([result.z, t0])
         status = {
             "success": result.success,
-            "iterations": result.stats.get("nit"),
-            "cost": result.cost,
+            "n_iterations": result.n_iterations,
+            "J": result.J,
         }
 
         return z, status
 
-    def shift(self, z, t, x_start=None):
+    def shift(self, z, t, x0=None):
         """
         The plan rebased to the absolute time ``t``: each knot row re-read at ``t + offset``, the tail held.
 
-        With ``x_start`` (a plan that carries its states), the first state knot
+        With ``x0`` (a plan that carries its states), the first state knot
         is pinned at it: the warm start of a solve from that measured start.
         """
         xp = array_module(z, t)
@@ -197,12 +204,12 @@ class CompiledTrajectoryPlanner:
         z_shifted = xp.concatenate(
             [xp.reshape(shifted, (-1,)), xp.reshape(xp.asarray(t, dtype=float), (1,))]
         )
-        if x_start is None or not self.predicts:
+        if x0 is None or not self.predicts:
             return z_shifted
 
         # x_i(t) = x̂_i: the state rows come first in z, N knots each, x_i's first at i·N
         first_knots = xp.arange(self.n) * offsets.size
-        x_hat = xp.reshape(xp.asarray(x_start, dtype=float), (self.n,))
+        x_hat = xp.reshape(xp.asarray(x0, dtype=float), (self.n,))
         z_pinned = assigned(xp, z_shifted, first_knots, x_hat)
 
         return z_pinned
@@ -274,15 +281,15 @@ class CompiledTrajectoryPlanner:
         status = {} if status is None else status
         problem = self.problem_at(params)
         z_dec = np.asarray(z[:-1], dtype=float)
-        cost = status.get("cost")
+        J = status.get("J")
 
         result = OptimizationResult(
             z=z_dec,
             success=bool(status.get("success", True)),
-            cost=None if cost is None else float(cost),
+            J=None if J is None else float(J),
             stats={}
-            if status.get("iterations") is None
-            else {"nit": status["iterations"]},
+            if status.get("n_iterations") is None
+            else {"nit": status["n_iterations"]},
         )
         trajectory = self.transcription.reconstruct_result(
             result, problem=problem, backend=self.backend
@@ -294,9 +301,10 @@ class CompiledTrajectoryPlanner:
             evaluator = self.optimizer_at(params, z_dec).program_evaluator
         else:
             evaluator = self.optimizer.program_evaluator
-            evaluator.bind(planner_parts(params)[0])
+            tree = None if params is None else self.merged(params)
+            evaluator.bind(planner_tree_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)
-        tol = float(self.planner.options.feasibility_tol)
+        tol = float(self.planner.feasibility_tol)
         feasible = bool(
             max_eq <= tol
             and (min_ineq is None or min_ineq >= -tol)
@@ -304,10 +312,10 @@ class CompiledTrajectoryPlanner:
         )
 
         record = TrajectoryOptimizationRecord(
-            cost=result.cost,
-            solver_success=result.success,
+            J=result.J,
+            optimizer_success=result.success,
             message="",
-            iterations=status.get("iterations"),
+            n_iterations=status.get("n_iterations"),
             solve_time_s=None,
             feasibility_tol=tol,
             max_equality_violation=float(max_eq),
@@ -315,10 +323,18 @@ class CompiledTrajectoryPlanner:
             max_bound_violation=float(max_bound),
             feasible=feasible,
             stats=dict(result.stats),
+            optimization_result=result,
         )
-        policy = self.planner.open_loop_policy(trajectory)
+        controller = open_loop_controller_of(trajectory, self.planner.problem.sys)
 
-        return PlanningSolution(problem, policy, record, trajectory, None)
+        return PlanningSolution(
+            problem=problem,
+            controller=controller,
+            record=record,
+            trajectory=trajectory,
+            dt=float(trajectory.t[1] - trajectory.t[0]),
+            params=host_copy(self.merged(params)),
+        )
 
     def pack(self, guess, params=None):
         """A guess in ``z`` form: a :class:`~minilink.core.trajectory.Trajectory` or a :class:`~minilink.planning.results.PlanningSolution` resampled on the knots."""
@@ -327,23 +343,19 @@ class CompiledTrajectoryPlanner:
 
         z_dec = self.transcription.pack_initial_guess(problem, trajectory)
 
-        return np.concatenate([z_dec, [problem.t_start]])
+        return np.concatenate([z_dec, [problem.t0]])
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
     def merged(self, params):
-        """The defaults with ``params`` merged over them, checked against the tree."""
-        if not params:
-            return self.params
-
-        return merge_known(self.params, params)
+        """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
+        return checked(params, self.defaults)
 
     def optimizer_at(self, params, z_dec):
-        """The optimizer of a NumPy program at ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""
-        params, _ = planner_parts(params)
-        if not params:
+        """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""
+        if params is None:
             return self.optimizer
 
         program = self.transcription.transcribe(
@@ -353,22 +365,16 @@ class CompiledTrajectoryPlanner:
         return self.planner.build_optimizer(program, np.asarray(z_dec, dtype=float))
 
     def rows(self, z):
-        """The knot rows of ``z``'s decision vector, ``(rows, N)``."""
-        n_steps = self.offsets.size
+        """The knot rows of ``z``'s decision vector, ``(rows, N + 1)``."""
+        n_knots = self.offsets.size
 
-        return z[:-1].reshape(-1, n_steps)
+        return z[:-1].reshape(-1, n_knots)
 
     def problem_at(self, params):
         """A copy of the problem holding the compiled tree with ``params`` merged over it (its parts copied): the face's values, never a later edit of the problem's."""
-        # Lazy import: the planner module imports this one
-        from minilink.planning.trajectory_optimization.planner import (
-            host_tree,
-            problem_with,
-        )
+        problem_params, _, _ = planner_tree_parts(self.merged(params))
 
-        problem_params, _ = planner_parts(self.merged(params))
-
-        return problem_with(self.problem, host_tree(problem_params))
+        return problem_with(self.problem, problem_params, self.defaults)
 
 
 ###############################################################################
@@ -376,19 +382,8 @@ class CompiledTrajectoryPlanner:
 ###############################################################################
 
 
-def planner_parts(params):
-    """``(problem, method)``: a planner's tree split into the problem's leaves and the method's numbers (the planner's :func:`~minilink.planning.trajectory_optimization.planner.planner_parts`)."""
-    # Lazy import: the planner module imports this one
-    from minilink.planning.trajectory_optimization import planner
-
-    return planner.planner_parts(params)
-
-
 def has_values(tree) -> bool:
     """Whether every leaf of a tree has a value (none is a tracer)."""
-    # Lazy import: the planner module imports this one
-    from minilink.planning.trajectory_optimization.planner import host_tree
-
     if not tree:
         return False
     try:

@@ -11,6 +11,7 @@ from minilink.graphical.animation import Animator
 
 def configure_headless() -> None:
     os.environ.setdefault("MPLBACKEND", "Agg")
+    os.environ.setdefault("MINILINK_HEADLESS", "1")
 
 
 def check_dynamics_f(system) -> None:
@@ -18,7 +19,7 @@ def check_dynamics_f(system) -> None:
     x = np.asarray(system.x0, dtype=float)
     if x.shape != (system.n,):
         x = np.zeros(system.n)
-    u = system.get_u_from_input_ports()
+    u = system.u_nominal
     dx = np.asarray(system.f(x, u, 0.0), dtype=float)
     if dx.shape != (system.n,):
         raise ValueError(
@@ -33,7 +34,7 @@ def check_geometry_frame(system, x=None, u=None, t=0.0) -> None:
     x = np.asarray(system.x0 if x is None else x, dtype=float)
     if x.shape != (system.n,):
         x = np.zeros(system.n)
-    u = system.get_u_from_input_ports() if u is None else np.asarray(u, dtype=float)
+    u = system.u_nominal if u is None else np.asarray(u, dtype=float)
     animator = Animator(system)
     kinematic = system.get_kinematic_geometry()
     frame = animator.resolve_frame(x, u, t, kinematic=kinematic)
@@ -49,7 +50,7 @@ def check_short_simulation(system, *, tf: float = 0.03, dt: float = 0.01) -> Non
     """Three-step Euler integration (continuous plants only)."""
     from minilink.simulation.simulator import Simulator
 
-    traj = Simulator(system, t_start=0.0, tf=tf, solver="euler", dt=dt).solve()
+    traj = Simulator(system, t0=0.0, tf=tf, solver="euler", dt=dt).solve()
     if not np.all(np.isfinite(traj.x)):
         raise ValueError(f"{system.name}: simulation state non-finite")
 

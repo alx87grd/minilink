@@ -86,7 +86,8 @@ def test_a_policy_vmaps_over_seeds_on_both_backends():
     on_jax = jax.vmap(
         lambda s: pi.h(jnp.zeros(0), jnp.asarray(x), 0.07, dict(pi.params, seed=s))
     )(jnp.asarray(seeds))
-    np.testing.assert_array_equal(np.asarray(on_jax), on_numpy)
+    # The same draws, to the rounding of each library's log and cos
+    np.testing.assert_allclose(np.asarray(on_jax), on_numpy, rtol=1e-14)
     assert len(set(on_numpy.ravel())) == 8
 
     # The pathwise gradient through the fixed ε reaches the mean's gain
@@ -103,12 +104,12 @@ def test_an_evaluation_draws_the_policys_seed_per_trial():
     problem = PlanningProblem(
         plant,
         cost=QuadraticCost.from_system(plant),
-        x_start=Uniform([0.1, -0.1], [0.3, 0.1]),
-        tf=1.0,
+        x0=Uniform([0.1, -0.1], [0.3, 0.1]),
+        horizon=1.0,
     )
     feedback = StateFeedback(np.array([[2.0, 1.0]]))
     pi = GaussianPolicy(feedback, np.log([0.5]), sample_period=DT, seed=3)
-    runs = problem.compile(pi, dt=DT, backend="numpy").evaluate(n_trials=3, key=0)
-    mean_only = problem.compile(feedback, dt=DT, backend="numpy")
+    runs = problem.evaluate(pi, dt=DT, backend="numpy", n_trials=3, key=0)
+    mean_only = problem.evaluate(feedback, dt=DT, backend="numpy", n_trials=3, key=0)
     assert pi.realize(1)["seed"] != pi.realize(2)["seed"]
-    assert not np.allclose(runs.J, mean_only.evaluate(n_trials=3, key=0).J)
+    assert not np.allclose(runs.J, mean_only.J)

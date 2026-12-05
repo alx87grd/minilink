@@ -1,3 +1,5 @@
+import os
+import shutil
 import unittest
 import pytest
 from minilink.blocks.basic import Integrator
@@ -10,6 +12,13 @@ from minilink.graphical.diagrams import (
     get_system_block_html,
     plot_diagram,
 )
+
+
+def require_dot():
+    """Skip a test that renders a diagram without Graphviz: its Python package and its ``dot`` program."""
+    pytest.importorskip("graphviz")
+    if shutil.which("dot") is None:
+        pytest.skip("the Graphviz program (dot) is not installed")
 
 
 class TestDiagrams(unittest.TestCase):
@@ -109,70 +118,84 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn("input:out_v:e -> integ:in_u:w", source)
         self.assertIn("integ:out_y:e -> output:in__v:w", source)
 
-    def test_plot_diagram_no_display_returns_graph(self):
+    def test_plot_diagram_no_display_returns_a_record_of_the_graph(self):
         pytest.importorskip("graphviz")
-        graph = plot_diagram(
-            Integrator(), show=False, show_inline=False, show_pdf=False
-        )
-        self.assertIsNotNone(graph)
-        self.assertIn("Integrator", graph.source)
+        result = plot_diagram(Integrator(), show=False)
+        self.assertEqual(result.renderer, "graphviz")
+        self.assertIn("Integrator", result.figure.source)
 
-    def test_plot_diagram_matplotlib_path_with_agg(self):
-        pytest.importorskip("graphviz")
-        import matplotlib
+    def test_a_window_opens_the_vector_pdf_in_the_viewer(self):
+        require_dot()
+        from unittest import mock
 
-        matplotlib.use("Agg", force=True)
+        from minilink.graphical.common import environment
         from minilink.graphical.common.environment import override_env
+        from minilink.graphical.diagrams import dot as dot_module
 
         override_env("script")
         try:
-            graph = plot_diagram(Integrator(), show=True, show_inline=False)
+            with (
+                mock.patch.dict(os.environ, {"MINILINK_HEADLESS": ""}),
+                mock.patch.object(environment, "has_display", return_value=True),
+                mock.patch.object(dot_module, "open_in_viewer") as viewer,
+            ):
+                result = plot_diagram(Integrator(), show="window")
         finally:
             override_env(None)
-        self.assertIsNotNone(graph)
-        self.assertIn("Integrator", graph.source)
+        (path,) = viewer.call_args.args
+        self.assertEqual(path.suffix, ".pdf")
+        self.assertTrue(path.read_bytes().startswith(b"%PDF"))
+        self.assertIn("Integrator", result.figure.source)
 
-    def test_inline_plot_diagram_does_not_call_ipython_display(self):
-        """Notebook cells auto-display the returned graph; display() would draw twice."""
+    def test_inline_plot_diagram_displays_once_at_the_call(self):
+        """The diagram shows at the line that draws it, and the record displays nothing more."""
         from unittest import mock
 
         graphviz = pytest.importorskip("graphviz")
+        pytest.importorskip("IPython")
+        from minilink.graphical.common.environment import override_env
+
+        override_env("jupyter")
         try:
-            import IPython.display  # noqa: F401
-        except ImportError:
-            self.skipTest("IPython not installed")
+            with (
+                mock.patch.dict(os.environ, {"MINILINK_HEADLESS": ""}),
+                mock.patch.object(graphviz.Digraph, "pipe", return_value=b"<svg/>"),
+                mock.patch("IPython.display.display") as display,
+            ):
+                result = plot_diagram(Integrator(), show="inline")
+        finally:
+            override_env(None)
+        display.assert_called_once()
+        self.assertIsNone(result._ipython_display_())
+        self.assertIn("Integrator", result.figure.source)
 
-        # dot renders (the binary itself is not needed here), so the graph comes back
-        with (
-            mock.patch.object(graphviz.Digraph, "pipe", return_value=b"<svg/>"),
-            mock.patch("IPython.display.display") as display,
-        ):
-            graph = plot_diagram(
-                Integrator(), show=True, show_inline=True, show_pdf=False
+    def test_save_writes_the_format_of_the_extension(self):
+        require_dot()
+        import tempfile
+        from pathlib import Path
+
+        result = plot_diagram(Integrator(), show=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            svg = result.save(Path(tmp) / "loop.svg")
+            pdf = result.save(Path(tmp) / "loop")
+            self.assertIn(b"<svg", svg.read_bytes())
+            self.assertEqual(pdf.name, "loop.pdf")
+            self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
+            self.assertEqual(
+                sorted(p.name for p in Path(tmp).iterdir()), ["loop.pdf", "loop.svg"]
             )
-        display.assert_not_called()
-        self.assertIsNotNone(graph)
-        self.assertIn("Integrator", graph.source)
 
-    def test_a_hidden_graph_is_written_only_to_a_requested_file(self):
-        from minilink.graphical.diagrams.dot import render_diagram_graph
+    def test_the_viewer_file_is_portable_and_named_by_its_source(self):
+        pytest.importorskip("graphviz")
+        from minilink.graphical.diagrams.dot import viewer_path_of
 
-        class RecordedGraph:
-            name = "recorded"
-
-            def __init__(self):
-                self.renders = []
-
-            def render(self, filename=None, view=False):
-                self.renders.append((filename, view))
-
-        graph = RecordedGraph()
-        render_diagram_graph(graph, show=False, show_inline=False, show_pdf=True)
-        self.assertEqual(graph.renders, [])
-        render_diagram_graph(
-            graph, show=False, show_inline=False, show_pdf=True, filename="out.gv"
-        )
-        self.assertEqual(graph.renders, [("out.gv", False)])
+        first = get_diagram(Integrator())
+        first.name = "Step >> PID @ Plant"
+        path = viewer_path_of(first)
+        self.assertRegex(path.name, r"^Step_PID_Plant-[0-9a-f]{8}\.pdf$")
+        other = get_diagram(self._make_diagram())
+        other.name = first.name
+        self.assertNotEqual(viewer_path_of(other), path)
 
     def test_plot_diagram_without_graphviz_warns_once_and_skips(self):
         import sys
@@ -181,8 +204,8 @@ class TestDiagrams(unittest.TestCase):
         # Diagrams are optional: a missing graphviz wrapper skips the figure.
         with mock.patch.dict(sys.modules, {"graphviz": None}):
             with pytest.warns(UserWarning, match="pip install graphviz") as record:
-                graph = plot_diagram(self._make_diagram(), show=False)
-        self.assertIsNone(graph)
+                result = plot_diagram(self._make_diagram(), show=False)
+        self.assertIsNone(result.figure)
         self.assertEqual(len(record), 1)
 
     def test_topology_builder_contains_ports_and_edges(self):
@@ -257,13 +280,12 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn("n=1", text)
         self.assertIn("inputs: r (1)", text)
         self.assertIn("outputs: y_meas (1)", text)
-        self.assertIn("blocks: controller, plant", text)
+        self.assertIn("subsystems: controller, plant", text)
 
     @staticmethod
     def _make_case_diagrams():
         # A subsystem with an input ``v``, an output ``V`` and an input ``v_d``.
         inner = DiagramSystem()
-        inner.connection_verbose = False
         inner.add_subsystem(Integrator(), "integ")
         inner.add_input_port("v")
         inner.add_input_port("v_d")
@@ -271,7 +293,6 @@ class TestDiagrams(unittest.TestCase):
         inner.connect_new_output_port("integ", "y", "V")
 
         outer = DiagramSystem()
-        outer.connection_verbose = False
         outer.add_subsystem(Integrator(), "racecar")
         outer.add_subsystem(inner, "arduino")
         outer.add_input_port("r")
@@ -284,7 +305,6 @@ class TestDiagrams(unittest.TestCase):
     @staticmethod
     def _make_diagram():
         diagram = DiagramSystem()
-        diagram.connection_verbose = False
         diagram.add_subsystem(P(ports="reference"), "controller")
         diagram.add_subsystem(Integrator(), "plant")
         diagram.add_input_port("r")
@@ -466,13 +486,25 @@ class TestNestedDiagramPlot(unittest.TestCase):
         self.assertIn("Controller::controller", source)
         self.assertRegex(source, r"ref:\w+:e -> controller:\w+:w")
         self.assertRegex(source, r"controller:\w+:e -> plant:\w+:w")
-        self.assertEqual(source, loop.plot_diagram(show=False, expand=False).source)
+        self.assertEqual(
+            source, loop.plot_diagram(show=False, expand=False).figure.source
+        )
         topology = build_diagram_topology(loop)
         self.assertEqual(
             [node.id for node in topology.nodes],
             ["ref", "controller", "plant", "output"],
         )
         self.assertEqual(topology.clusters, ())
+
+    def test_a_name_holding_markup_characters_is_drawn(self):
+        require_dot()
+        series = P(2.0) >> Integrator()
+        self.assertIn(">>", series.name)
+        loop = P(1.0) @ (series >> Integrator())
+        for expand in (True, False):
+            graph = get_diagram(loop, expand=expand)
+            self.assertIn("&gt;&gt;", graph.source)
+            self.assertIn(b"<svg", graph.pipe(format="svg"))
 
     def test_expand_nested_diagram_inside_sampled_system(self):
         pytest.importorskip("graphviz")
@@ -494,7 +526,6 @@ from minilink.graphical.diagrams import build_diagram_topology
 
 def _build_closed_loop():
     diagram = DiagramSystem()
-    diagram.connection_verbose = False
     diagram.add_subsystem(P(2.5, ports="reference"), "controller")
     diagram.add_subsystem(Integrator(), "plant")
     diagram.add_input_port("r")
@@ -555,7 +586,6 @@ def _build_feedthrough_loop():
             return u * 2
 
     diagram = DiagramSystem()
-    diagram.connection_verbose = False
     diagram.add_subsystem(FeedthroughSystem("A"), "A")
     diagram.add_subsystem(FeedthroughSystem("B"), "B")
     diagram.add_subsystem(FeedthroughSystem("C"), "C")
@@ -597,8 +627,8 @@ class TestWiringMixin(unittest.TestCase):
         x = np.array([0.25])
         u = np.array([1.0])
         t = 0.5
-        plant_y = diagram.compute_subsys_output_port(x, u, t, "plant", "y")
-        ctl_u = diagram.compute_subsys_output_port(x, u, t, "controller", "u")
+        plant_y = diagram.compute_subsystem_output_port(x, u, t, "plant", "y")
+        ctl_u = diagram.compute_subsystem_output_port(x, u, t, "controller", "u")
         np.testing.assert_allclose(plant_y, np.array([0.25]))
         np.testing.assert_allclose(ctl_u, np.array([2.5 * (1.0 - 0.25)]))
         local_u = diagram.get_local_input(x, u, t, "controller")
@@ -716,34 +746,38 @@ class TestWiringMixin(unittest.TestCase):
             atol=1e-12,
         )
 
-    def test_trajectory_of_is_the_block_seen_from_its_ports(self):
-        """State slice and received input match the reconstructed internal signals."""
+    def test_a_diagram_run_selects_a_block_by_its_id(self):
+        """A run carries every block's state slice; the input it fed a block is recorded on request."""
         nested, flat = _nested_and_flat_outer_loops()
         mass = flat.subsystems["plant"]
-        traj = flat.compute_trajectory(tf=1.0, dt=0.01, verbose=False)
+        traj = flat.compute_trajectory(
+            tf=1.0, dt=0.01, record=("plant:u",), verbose=False
+        )
         signals = flat.reconstruct_internal_signals(traj).signals
 
-        mass_traj = flat.trajectory_of(mass)
+        mass_traj = traj.of("plant")
         np.testing.assert_array_equal(mass_traj.t, traj.t)
         np.testing.assert_allclose(mass_traj.x, signals["plant:x"])
         np.testing.assert_allclose(mass_traj.u, signals["controller:u"])
+        self.assertIs(flat.of("plant"), mass)
+        self.assertEqual(flat.subsystem_id("plant"), flat.subsystem_id(mass))
 
-        # A block inside a nested loop: one call per level
-        inner = nested.subsystems["inner"]
-        inner_traj = nested.trajectory_of(
-            inner, nested.compute_trajectory(tf=1.0, dt=0.01, verbose=False)
-        )
-        mass_traj_nested = inner.trajectory_of(mass, inner_traj)
-        np.testing.assert_allclose(mass_traj_nested.x, mass_traj.x, atol=1e-10)
-        np.testing.assert_allclose(mass_traj_nested.u, mass_traj.u, atol=1e-8)
+        # A block inside a nested loop: its path; its input empty unless recorded
+        nested_traj = nested.compute_trajectory(tf=1.0, dt=0.01, verbose=False)
+        mass_nested = nested_traj.of("inner/plant")
+        np.testing.assert_allclose(mass_nested.x, mass_traj.x, atol=1e-10)
+        self.assertEqual(mass_nested.u.shape, (0, nested_traj.n_samples))
+        self.assertIs(nested.of("inner/plant"), mass)
 
-    def test_trajectory_of_needs_a_trajectory_and_a_member_block(self):
+    def test_a_block_selector_refuses_an_unknown_id(self):
         diagram = _build_closed_loop()
+        traj = diagram.compute_trajectory(tf=0.1, dt=0.05, verbose=False)
         with self.assertRaises(ValueError):
-            diagram.trajectory_of(diagram.subsystems["plant"])
-        diagram.compute_trajectory(tf=0.1, dt=0.05, verbose=False)
+            traj.of("motor")
         with self.assertRaises(ValueError):
-            diagram.trajectory_of(Integrator())
+            diagram.subsystem_id(Integrator())
+        with self.assertRaises(ValueError):
+            diagram.of("motor")
 
     def test_closed_loop_euler_trajectory_matches_compiled_f(self):
         """Reference ``diagram.f`` and compiled evaluator stay aligned over rollout."""
@@ -783,7 +817,7 @@ from minilink.simulation.static_simulator import StaticSimulator
 
 class _Counter(StepSystem):
     def __init__(self):
-        super().__init__(n=1)
+        super().__init__(state_dim=1)
 
 
 def _unity_feedback_diagram():
@@ -837,17 +871,17 @@ class TestSimBoundaries(unittest.TestCase):
     def test_static_leaf_rejects_simulator(self):
         gain = Gain(K=1.0, dim=1)
         with self.assertRaises(TypeError):
-            Simulator(gain, t_start=0, tf=1, n_steps=3)
+            Simulator(gain, t0=0, tf=1, n_samples=3)
 
     def test_static_simulator_accepts_gain(self):
         gain = Gain(K=1.0, dim=1)
-        sim = StaticSimulator(gain, t_start=0, tf=1, n_steps=3)
+        sim = StaticSimulator(gain, t0=0, tf=1, n_samples=3)
         self.assertIsInstance(sim, StaticSimulator)
 
     def test_static_simulator_rejects_diagram(self):
         diagram = _unity_feedback_diagram()
         with self.assertRaises(TypeError):
-            StaticSimulator(diagram, t_start=0, tf=1, n_steps=3)
+            StaticSimulator(diagram, t0=0, tf=1, n_samples=3)
 
 
 class TestCompileTypes(unittest.TestCase):
@@ -886,7 +920,7 @@ class TestFeedbackMissingPortMessage(unittest.TestCase):
 
         class NoOutput(DynamicSystem):
             def __init__(self):
-                super().__init__(n=2, input_dim=1, expose_state=True)
+                super().__init__(state_dim=2, input_dim=1, expose_state=True)
 
             def f(self, x, u, t=0, params=None):
                 return np.array([x[1], u[0] - x[0]])
@@ -921,25 +955,32 @@ class TestDiagramRenderWithoutDot(unittest.TestCase):
         ):
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                dot_module.render_diagram_graph(graph, show=True, show_inline=True)
+                dot_module.present_diagram(graph, "inline")
         self.assertTrue(any("Graphviz binary" in str(w.message) for w in caught))
 
-    def test_plot_diagram_returns_nothing_for_the_cell_to_render(self):
-        """A notebook auto-displays the returned graph, which would call ``dot`` and raise."""
+    def test_plot_diagram_in_a_notebook_without_dot_warns_and_returns_the_graph(self):
         import warnings
         from unittest import mock
 
         graphviz = pytest.importorskip("graphviz")
         from minilink.control.impedance import Impedance
         from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+        from minilink.graphical.common.environment import override_env
 
         loop = Impedance() @ Pendulum()
         missing_dot = RuntimeError("failed to execute PosixPath('dot')")
-        with mock.patch.object(graphviz.Digraph, "pipe", side_effect=missing_dot):
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
-                graph = loop.plot_diagram(show=True, show_inline=True)
-        self.assertIsNone(graph)
+        override_env("jupyter")
+        try:
+            with (
+                mock.patch.dict(os.environ, {"MINILINK_HEADLESS": ""}),
+                mock.patch.object(graphviz.Digraph, "pipe", side_effect=missing_dot),
+            ):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    result = loop.plot_diagram(show="inline")
+        finally:
+            override_env(None)
+        self.assertEqual(result.renderer, "graphviz")
         self.assertTrue(any("Graphviz binary" in str(w.message) for w in caught))
 
 
@@ -959,7 +1000,7 @@ def test_record_keeps_a_diagrams_signals_equal_to_the_reconstruction():
     traj = loop.compute_trajectory(tf=1.0, record=("controller:u",), verbose=False)
     full = loop.reconstruct_internal_signals(traj)
     np.testing.assert_array_equal(
-        traj.get_signal("controller:u"), full.get_signal("controller:u")
+        traj.signal("controller:u"), full.signal("controller:u")
     )
 
 
@@ -982,3 +1023,52 @@ def test_a_selective_reconstruction_evaluates_only_what_the_port_reads():
     assert calls == []  # the plant's output reads its state, not the controller
     with pytest.raises(KeyError, match="no signal"):
         loop.reconstruct_internal_signals(traj, ports=["controller:nope"])
+
+
+def test_a_nested_blocks_signal_is_recorded_by_its_path():
+    from minilink import PID, Pendulum
+
+    inner = PID(Kp=10.0, Kd=1.0) @ Pendulum()
+    outer = PID(Kp=1.0) @ inner
+    traj = outer.compute_trajectory(tf=0.5, dt=0.01, record=("plant/plant:u",))
+
+    # The input recorded under the role's path, equal to the inner loop's own read-back
+    run = traj.of("plant/plant")
+    assert run.u.shape == (1, traj.n_samples)
+    expected = inner.reconstruct_internal_signals(
+        _inner_run(outer, traj), ports=("plant:u",)
+    ).signal("plant:u")
+    np.testing.assert_allclose(run.u, expected, atol=1e-12)
+
+
+def test_a_sampled_loops_nested_block_is_selected_by_the_id_it_was_added_under():
+    """A hand-built plant diagram: its leaf's path is the id it carries there, not "plant"."""
+    from minilink import PID, Demux, Pendulum
+
+    pendulum = Pendulum()
+    pendulum.x0 = np.array([0.4, 0.0])
+    inner = DiagramSystem()
+    inner.add_subsystem(pendulum, "car")
+    inner.add_subsystem(Demux((1, 1), port="y"), "angle")
+    inner.add_input_port("u", dim=1)
+    inner.connect("input", "u", "car", "u")
+    inner.connect("car", "y", "angle", "y")
+    inner.connect_new_output_port("angle", "y[0]", "y")
+    loop = (PID(Kp=8.0, Kd=1.0) % 0.05) @ inner
+    traj = loop.compute_trajectory(tf=0.5, dt=0.01, verbose=False)
+
+    # The leaf's run under "<loop id>/<its id>": the inner diagram's only state
+    car = traj.of("plant/car")
+    assert car.x.shape == (2, traj.n_samples)
+    np.testing.assert_array_equal(car.x, traj.of("plant").x)
+    assert np.abs(car.x[0] - 0.4).max() > 1e-3  # the loop actually moves it
+
+    # The loop's role name repeated is no path: the refusal lists the recorded ones
+    with pytest.raises(ValueError, match="plant/car"):
+        traj.of("plant/plant")
+
+
+def _inner_run(outer, traj):
+    from minilink.core.diagram import subsystem_run
+
+    return subsystem_run(outer, "plant", traj)

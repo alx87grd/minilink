@@ -23,11 +23,9 @@ from minilink.core.sets import SingletonSet
 from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
-    DirectCollocationOptions,
     DirectCollocationTranscription,
 )
 from minilink.planning.trajectory_optimization.planner import (
-    TrajectoryOptimizationOptions,
     TrajectoryOptimizationPlanner,
 )
 
@@ -67,7 +65,7 @@ def _optimizer_nlp_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRecord]:
     cases = tuple(c for c in STANDARD_OPTIMIZATION_CASES if c.id in NLP_CASE_IDS)
     variant = OptimizerBenchmarkVariant(
         name="scipy-SLSQP",
-        method="scipy_slsqp",
+        method="slsqp",
         options={
             "maxiter": 200 if not cfg.tiny else 80,
             "ftol": 1e-8,
@@ -78,7 +76,7 @@ def _optimizer_nlp_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRecord]:
     result = benchmark_optimizer_backends(cases, (variant,), n_runs=n_runs)
     metrics: list[MetricRecord] = []
     for row in result.rows:
-        prefix = f"optimizer.{row.case_id}.scipy_slsqp"
+        prefix = f"optimizer.{row.case_id}.slsqp"
         metrics.append(
             MetricRecord(
                 id=f"{prefix}.solve_s",
@@ -107,22 +105,22 @@ def _pendulum_numpy_trajopt_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRe
     n_runs = 1 if cfg.tiny else cfg.n_runs
 
     sys = Pendulum()
-    sys.inputs["u"].lower_bound[0] = -PENDULUM_TAU_MAX
-    sys.inputs["u"].upper_bound[0] = PENDULUM_TAU_MAX
+    sys.inputs["u"].lower[0] = -PENDULUM_TAU_MAX
+    sys.inputs["u"].upper[0] = PENDULUM_TAU_MAX
 
-    x_start = np.array([0.0, 0.0])
+    x0 = np.array([0.0, 0.0])
     x_goal = np.array([np.pi, 0.0])
     cost = QuadraticCost.from_system(
         sys,
         Q=np.diag([1.0, 0.1]),
         R=np.array([[0.01]]),
         S=np.diag([10.0, 1.0]),
-        xbar=x_goal,
+        x_bar=x_goal,
     )
     problem = PlanningProblem(
         sys=sys,
-        tf=PENDULUM_TF,
-        x_start=x_start,
+        horizon=PENDULUM_TF,
+        x0=x0,
         Xf=SingletonSet(x_goal),
         cost=cost,
         X=sys.state.box,
@@ -130,20 +128,14 @@ def _pendulum_numpy_trajopt_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRe
     )
     planner = TrajectoryOptimizationPlanner(
         problem,
-        transcription=DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=PENDULUM_N_STEPS)
-        ),
-        options=TrajectoryOptimizationOptions(
-            backend="numpy",
-            method="scipy_slsqp",
-            optimizer_options={
-                "maxiter": PENDULUM_MAXITER,
-                "ftol": PENDULUM_FTOL,
-                "disp": False,
-            },
-            record_solve_time=True,
-            verbose=False,
-        ),
+        transcription=DirectCollocationTranscription(n_steps=PENDULUM_N_STEPS),
+        backend="numpy",
+        method="slsqp",
+        options={
+            "maxiter": PENDULUM_MAXITER,
+            "ftol": PENDULUM_FTOL,
+            "disp": False,
+        },
     )
 
     total_times: list[float] = []
@@ -155,7 +147,7 @@ def _pendulum_numpy_trajopt_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRe
         t0 = time.perf_counter()
         traj = planner.solve().trajectory
         total_times.append(time.perf_counter() - t0)
-        optimization_result = planner.last_optimization_result
+        optimization_result = planner.last_solution.record.optimization_result
         if optimization_result is None:
             raise RuntimeError("pendulum numpy trajopt did not store a solution")
         solve_times.append(float(optimization_result.solve_time_s))
@@ -174,7 +166,7 @@ def _pendulum_numpy_trajopt_metrics(cfg: SolveSpeedSuiteConfig) -> list[MetricRe
             unit="s",
             notes=(
                 f"catalog Pendulum swing-up, backend=numpy, "
-                f"n_steps={PENDULUM_N_STEPS}, scipy_slsqp"
+                f"n_steps={PENDULUM_N_STEPS}, slsqp"
             ),
         ),
         MetricRecord(

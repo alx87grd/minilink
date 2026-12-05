@@ -1,13 +1,29 @@
-"""Matplotlib views of a dynamic-programming cost-to-go and policy."""
+"""Views of a dynamic-programming cost-to-go and policy: heatmaps, surfaces and sweep animations."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.planning.plotting import maybe_show
+from minilink.graphical.common.animation_result import require_matplotlib_animation
+from minilink.graphical.common.labels import state_axis_label
+from minilink.graphical.figure import (
+    FigureSpec,
+    Heatmap,
+    Panel,
+    Surface,
+    draw,
+    side_by_side,
+)
+from minilink.graphical.phase_plane.phase_plane import path_layers
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 # The value-iteration result is a node-indexed field over the state grid: these
-# views reshape it, take a 2-D slice when n > 2, and draw it as a heatmap, a 3-D
-# surface or an animation over the recorded sweeps. Matplotlib is imported inside
-# each view, so the planning layer stays importable without a backend.
+# views reshape it, take a 2-D slice when n > 2, and describe it as a heatmap or
+# a 3-D surface that a renderer draws, or animate it over the recorded sweeps.
 
 
 ###############################################################################
@@ -15,352 +31,228 @@ from minilink.planning.plotting import maybe_show
 ###############################################################################
 
 
-def plot_cost2go(
-    result,
-    *,
-    jmax=None,
-    axes=(0, 1),
-    anchor=None,
-    vmin=0.0,
-    show_3d=False,
-    trajectory=None,
-    overlay_labels=("closed loop", "start", "end"),
-    cmap="YlOrRd",
-    ax=None,
-    title="Cost-to-go",
-    show=True,
-):
-    """
-    Draw cost-to-go heatmap(s) from a :class:`~minilink.planning.dynamic_programming.dp.DynamicProgrammingResult`.
-
-    ``axes`` may be ``(i, j)`` for one slice or a list of pairs for several.
-    """
-    require_single_slice(trajectory, axes)
-
-    # Several slices: one heatmap per pair, without the overlay
-    if is_batch_axes(axes):
-        return [
-            plot_cost2go(
-                result,
-                jmax=jmax,
-                axes=pair,
-                anchor=anchor,
-                vmin=vmin,
-                show_3d=show_3d,
-                trajectory=None,
-                cmap=cmap,
-                title=title,
-                show=show,
-            )
-            for pair in axes
-        ]
-
-    require_flat_overlay(show_3d, trajectory)
-
-    grid = result.grid
-    J = result.J
-    defer_show = trajectory is not None
-
-    # The heatmap, shown now unless the surface or the overlay comes after it
-    fig, ax = plot_value(
-        grid,
-        J,
-        axes=axes,
-        anchor=anchor,
-        vmin=vmin,
-        vmax=jmax,
-        cmap=cmap,
-        ax=ax,
-        title=title,
-        show=show and not show_3d and not defer_show,
-    )
-
-    # The 3-D surface of J, clipped to 0 ≤ J (≤ jmax when given)
-    if show_3d:
-        J_plot = J if jmax is None else np.clip(J, 0.0, jmax)
-        plot_value_3d(
-            grid,
-            np.clip(J_plot, 0.0, np.inf),
-            axes=axes,
-            anchor=anchor,
-            cmap=cmap,
-            title=title,
-            show=show,
-        )
-
-    # The closed-loop trajectory over the heatmap, then the deferred show
-    if trajectory is not None:
-        overlay_trajectory(ax, trajectory, axes, overlay_labels)
-        if show and not show_3d:
-            import matplotlib.pyplot as plt
-
-            maybe_show(plt, show)
-
-    return fig, ax
-
-
-def plot_policy(
-    grid_or_result,
-    pi=None,
-    *,
-    axis=0,
-    axes=(0, 1),
-    anchor=None,
-    trajectory=None,
-    overlay_labels=("closed loop", "start", "end"),
-    cmap="bwr",
-    ax=None,
-    show=True,
-):
-    """
-    Draw a policy heatmap on the state grid.
-
-    Grid form: ``plot_policy(grid, pi, ...)`` for a raw policy table.
-    Result form: ``plot_policy(result, ...)`` from value iteration.
-
-    ``axes`` may be ``(i, j)`` or a list of pairs; ``axis`` may be an int or a
-    list aligned with batch ``axes``.
-    """
-    # Grid form: the raw table on its grid
-    if pi is not None:
-        return plot_policy_field(
-            grid_or_result,
-            pi,
-            axis=axis,
-            axes=axes,
-            anchor=anchor,
-            cmap=cmap,
-            ax=ax,
-            show=show,
-        )
-
-    # Result form
-    result = grid_or_result
-    require_single_slice(trajectory, axes)
-
-    # Several slices: one heatmap per pair, each with its own input axis
-    if is_batch_axes(axes):
-        axis_list = axis_list_of(axis, axes)
-        return [
-            plot_policy(
-                result,
-                axis=axis_k,
-                axes=axes_k,
-                anchor=anchor,
-                trajectory=None,
-                cmap=cmap,
-                show=show,
-            )
-            for axes_k, axis_k in zip(axes, axis_list)
-        ]
-
-    # The heatmap, shown now unless the overlay comes after it
-    fig, ax = plot_policy_field(
-        result.grid,
-        result.pi,
-        axis=axis,
-        axes=axes,
-        anchor=anchor,
-        cmap=cmap,
-        ax=ax,
-        show=show and trajectory is None,
-    )
-
-    # The closed-loop trajectory over the heatmap, then the deferred show
-    if trajectory is not None:
-        overlay_trajectory(ax, trajectory, axes, overlay_labels)
-        if show:
-            import matplotlib.pyplot as plt
-
-            maybe_show(plt, show)
-
-    return fig, ax
-
-
-def animate_cost2go(
-    result,
-    *,
-    axes=(0, 1),
-    jmax=None,
-    anchor=None,
-    interval=60,
-    save_path=None,
-    show=True,
-):
-    """
-    Animate cost-to-go sweeps recorded on ``result.history``.
-
-    The colours span ``[0, jmax]``; without ``jmax``, the range of the last
-    sweep's slice.
-    """
-    require_history(result)
-
-    return animate(
-        result.grid,
-        result.history,
-        kind="value",
-        axes=axes,
-        anchor=anchor,
-        vmax=jmax,
-        interval=interval,
-        show=show,
-        save_path=save_path,
-    )
-
-
-def animate_policy(
-    result,
-    *,
-    axis=0,
-    axes=(0, 1),
-    anchor=None,
-    interval=60,
-    save_path=None,
-    show=True,
-):
-    """Animate policy sweeps recorded on ``result.history``."""
-    require_history(result)
-
-    return animate(
-        result.grid,
-        result.history,
-        kind="policy",
-        axis=axis,
-        axes=axes,
-        anchor=anchor,
-        interval=interval,
-        show=show,
-        save_path=save_path,
-    )
-
-
-def plot_value(
+def plot_cost_to_go(
     grid,
     J,
     *,
-    axes=(0, 1),
+    jmax=None,
+    x_axis=0,
+    y_axis=1,
     anchor=None,
     vmin=0.0,
-    vmax=None,
+    is_3d=False,
+    trajectory=None,
+    overlay_labels=("trajectory", "start", "end"),
     cmap="YlOrRd",
-    ax=None,
     title="Cost-to-go",
+    figsize=None,
+    renderer="matplotlib",
     show=True,
-):
-    """Draw a 2-D heatmap of a node-indexed value field ``J``."""
-    return plot_field(
+    ax=None,
+) -> PlotResult:
+    """
+    Draw cost-to-go heatmap(s) of a node-indexed table ``J`` on the state grid.
+
+    ``J`` is by grid node: value iteration's ``solution.record.J``, or a
+    policy's ``J^π``. ``x_axis`` and ``y_axis`` are the two state axes of the
+    slice, integers, or two lists of one length for several slices, drawn side by side on
+    one figure. ``is_3d`` draws the surface of ``J`` instead of the heatmap.
+    """
+    require_single_slice(trajectory, x_axis, y_axis)
+
+    # Several slices: one panel per pair, side by side, without the overlay
+    if is_batch(x_axis, y_axis):
+        panels = [
+            plot_cost_to_go(
+                grid,
+                J,
+                jmax=jmax,
+                x_axis=x_k,
+                y_axis=y_k,
+                anchor=anchor,
+                vmin=vmin,
+                is_3d=is_3d,
+                cmap=cmap,
+                title=title,
+                renderer=None,
+            ).spec.panels[0]
+            for x_k, y_k in slices_of(x_axis, y_axis)
+        ]
+        return draw(
+            side_by_side(panels), figsize=figsize, renderer=renderer, show=show, ax=ax
+        )
+
+    require_flat_overlay(is_3d, trajectory)
+
+    # The 3-D surface of J, clipped to 0 ≤ J (≤ jmax when given)
+    if is_3d:
+        J_plot = np.clip(J, 0.0, np.inf if jmax is None else jmax)
+        surface = value_surface_figure(
+            grid,
+            J_plot,
+            x_axis=x_axis,
+            y_axis=y_axis,
+            anchor=anchor,
+            cmap=cmap,
+            title=title,
+        )
+        return draw(surface, figsize=figsize, renderer=renderer, show=show, ax=ax)
+
+    # The heatmap with the closed-loop trajectory over it
+    heatmap = field_figure(
         grid,
         J,
-        axes=axes,
+        x_axis=x_axis,
+        y_axis=y_axis,
         anchor=anchor,
         vmin=vmin,
-        vmax=vmax,
+        vmax=jmax,
         cmap=cmap,
-        ax=ax,
         title=title,
-        show=show,
+        overlay=trajectory_layers(trajectory, x_axis, y_axis, overlay_labels),
     )
 
-
-def plot_value_3d(
-    grid, J, *, axes=(0, 1), anchor=None, cmap="YlOrRd", title="Cost-to-go", show=True
-):
-    """Draw a 3-D surface of a node-indexed value field ``J``."""
-    import matplotlib.pyplot as plt
-
-    # The 2-D slice of the field, over the mesh of its two state levels
-    Z = grid.slice_2d(grid.grid_from_array(J), axes[0], axes[1], anchor=anchor)
-    x_level = grid.x_levels[axes[0]]
-    y_level = grid.x_levels[axes[1]]
-    mesh_x, mesh_y = np.meshgrid(x_level, y_level)
-
-    fig = plt.figure()
-    ax = fig.add_subplot(projection="3d")
-    surf = ax.plot_surface(
-        mesh_x, mesh_y, Z.T, cmap=cmap, linewidth=0, antialiased=False
-    )
-    label_axes(ax, grid, axes)
-    ax.set_zlabel("J")
-    ax.set_title(title)
-    fig.colorbar(surf, ax=ax, shrink=0.6)
-
-    maybe_show(plt, show)
-
-    return fig, ax
+    return draw(heatmap, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
 
-def animate(
+def plot_control_law(
     grid,
-    history,
+    pi,
     *,
-    kind="value",
-    axis=0,
-    axes=(0, 1),
+    u_axis=0,
+    x_axis=0,
+    y_axis=1,
     anchor=None,
-    vmax=None,
-    interval=60,
+    trajectory=None,
+    overlay_labels=("trajectory", "start", "end"),
+    cmap="bwr",
+    title=None,
+    figsize=None,
+    renderer="matplotlib",
     show=True,
-    save_path=None,
+    ax=None,
+) -> PlotResult:
+    """
+    Draw a control-law heatmap of a node-indexed table ``pi`` (action ids) on the state grid.
+
+    ``pi`` is by grid node: value iteration's ``solution.record.pi``.
+    ``x_axis`` and ``y_axis`` are the two state axes of the slice, integers,
+    or two lists of one length for several slices; ``u_axis`` (the input
+    component) may be an int or a list aligned with them. ``title`` replaces
+    the title ``Control law u[i]``.
+    """
+    require_single_slice(trajectory, x_axis, y_axis)
+
+    # Several slices: one panel per pair, side by side, each with its own input axis
+    if is_batch(x_axis, y_axis):
+        slices = slices_of(x_axis, y_axis)
+        panels = [
+            plot_control_law(
+                grid,
+                pi,
+                u_axis=u_k,
+                x_axis=x_k,
+                y_axis=y_k,
+                anchor=anchor,
+                cmap=cmap,
+                title=title,
+                renderer=None,
+            ).spec.panels[0]
+            for (x_k, y_k), u_k in zip(slices, u_axes_of(u_axis, slices))
+        ]
+        return draw(
+            side_by_side(panels), figsize=figsize, renderer=renderer, show=show, ax=ax
+        )
+
+    # The heatmap with the closed-loop trajectory over it
+    return plot_control_law_field(
+        grid,
+        pi,
+        u_axis=u_axis,
+        x_axis=x_axis,
+        y_axis=y_axis,
+        anchor=anchor,
+        cmap=cmap,
+        title=title,
+        overlay=trajectory_layers(trajectory, x_axis, y_axis, overlay_labels),
+        figsize=figsize,
+        renderer=renderer,
+        show=show,
+        ax=ax,
+    )
+
+
+def animate_cost_to_go(
+    grid,
+    record,
+    *,
+    x_axis=0,
+    y_axis=1,
+    jmax=None,
+    anchor=None,
+    interval=60,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
 ):
     """
-    Animate a recorded value or policy field over the sweeps of ``history``.
+    Animate the cost-to-go sweeps a solve recorded on ``record.history``, on ``grid``.
 
-    ``kind`` is ``"value"`` (the cost-to-go ``J``) or ``"policy"`` (input
-    ``axis`` of the greedy law); ``history`` is the ``(t, J, pi)`` list from a
-    solve. A value is coloured on ``[0, vmax]``, by default up to the largest
-    value of the last sweep's slice.
+    The colours span ``[0, jmax]``; without ``jmax``, the range of the last
+    sweep's slice. Drawn with matplotlib, on a new figure or on ``ax``, whose figure is then
+    its owner's to show; ``show=False`` builds it without playing it.
     """
-    import matplotlib.animation as animation
-    import matplotlib.pyplot as plt
+    require_matplotlib_animation(renderer)
+    require_history(record)
 
-    def frame_field(entry):
-        _, J, pi = entry
-        if kind == "policy":
-            return grid.input_from_policy(pi)[:, axis]
-        return J
-
-    # The first sweep's slice, drawn once
-    fig, ax = plt.subplots()
-    x_level = grid.x_levels[axes[0]]
-    y_level = grid.x_levels[axes[1]]
-    Z = grid.slice_2d(
-        grid.grid_from_array(frame_field(history[0])),
-        axes[0],
-        axes[1],
+    return animate_field(
+        grid,
+        record.history,
+        kind="value",
+        x_axis=x_axis,
+        y_axis=y_axis,
         anchor=anchor,
+        vmax=jmax,
+        interval=interval,
+        show=show,
+        ax=ax,
     )
-    cmap = "bwr" if kind == "policy" else "YlOrRd"
-    mesh = ax.pcolormesh(x_level, y_level, Z.T, shading="gouraud", cmap=cmap)
 
-    # A value's colours span [0, vmax], the last sweep's largest value by default,
-    # so every frame shares one scale
-    if kind == "value":
-        mesh.set_clim(vmin=0.0, vmax=last_sweep_max(grid, history, axes, anchor, vmax))
 
-    label_axes(ax, grid, axes)
-    fig.colorbar(mesh, ax=ax)
+def animate_control_law(
+    grid,
+    record,
+    *,
+    u_axis=0,
+    x_axis=0,
+    y_axis=1,
+    anchor=None,
+    interval=60,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
+):
+    """
+    Animate the control-law sweeps a solve recorded on ``record.history``, on ``grid``.
 
-    # Each frame swaps sweep i's slice into the same mesh
-    def update(i):
-        Z = grid.slice_2d(
-            grid.grid_from_array(frame_field(history[i])),
-            axes[0],
-            axes[1],
-            anchor=anchor,
-        )
-        mesh.set_array(Z.T.ravel())
-        ax.set_title(f"sweep {i}  t={history[i][0]:.2f}")
-        return (mesh,)
+    Drawn with matplotlib, on a new figure or on ``ax``, whose figure is then
+    its owner's to show; ``show=False`` builds it without playing it.
+    """
+    require_matplotlib_animation(renderer)
+    require_history(record)
 
-    ani = animation.FuncAnimation(
-        fig, update, len(history), interval=interval, blit=False
+    return animate_field(
+        grid,
+        record.history,
+        kind="policy",
+        axis=u_axis,
+        x_axis=x_axis,
+        y_axis=y_axis,
+        anchor=anchor,
+        interval=interval,
+        show=show,
+        ax=ax,
     )
-    if save_path is not None:
-        ani.save(save_path, writer="pillow", fps=max(1, int(1000 / interval)))
-
-    maybe_show(plt, show)
-
-    return ani
 
 
 def cost_scale_limit(failure_cost):
@@ -369,7 +261,7 @@ def cost_scale_limit(failure_cost):
 
     States that must leave saturate at that cost, so clipping there keeps the
     feasible states readable. A callable ``failure_cost(x, t)`` has no single level and
-    an infinite one is no limit: both leave the scale to Matplotlib (``None``).
+    an infinite one is no limit: both leave the scale to the renderer (``None``).
     """
     if failure_cost is None or callable(failure_cost) or not np.isfinite(failure_cost):
         return None
@@ -377,130 +269,248 @@ def cost_scale_limit(failure_cost):
     return float(failure_cost)
 
 
-def get_controller(result, *, interpolation="linear"):
-    """Build a :class:`~minilink.planning.dynamic_programming.lookup_policy.LookupPolicy`."""
-    # Lazy import: the lookup law loads on first use, not with the plots
-    from minilink.planning.dynamic_programming.lookup_policy import (
-        LookupPolicy,
-    )
-
-    return LookupPolicy(result.grid, result.pi, interpolation=interpolation)
-
-
 ###############################################################################
 # Internal machinery
 ###############################################################################
 
 
-def require_single_slice(trajectory, axes):
-    """Refuse a trajectory overlay on a batch of slices."""
-    if trajectory is not None and is_batch_axes(axes):
-        raise ValueError("trajectory overlay requires a single-slice axes=(i, j) call")
+def animate_field(
+    grid,
+    history,
+    *,
+    kind="value",
+    axis=0,
+    x_axis=0,
+    y_axis=1,
+    anchor=None,
+    vmax=None,
+    interval=60,
+    show=True,
+    ax=None,
+):
+    """
+    Animate a recorded value or policy field over the sweeps of ``history``.
 
+    ``kind`` is ``"value"`` (the cost-to-go ``J``) or ``"policy"`` (input
+    ``axis`` of the greedy law); ``history`` is the ``(t, J, pi)`` list from a
+    solve. A value is coloured on ``[0, vmax]``, by default up to the largest
+    value of the last sweep's slice; a policy on the grid's bounds of its
+    input. Drawn with matplotlib.
+    """
+    # Lazy import: the graphics load on first use, not with the planning layer
+    from minilink.graphical.animation.grid_animations import animate_heatmap
 
-def is_batch_axes(axes):
-    """``axes`` lists several ``(i, j)`` pairs rather than being one."""
-    return len(axes) > 0 and isinstance(axes[0], (tuple, list))
+    # Sweep i's slice of the value, or of the policy's input axis
+    def frame_of(i):
+        _, J, pi = history[i]
+        values = grid.input_from_policy(pi)[:, axis] if kind == "policy" else J
+        Z = grid.slice_2d(grid.grid_from_array(values), x_axis, y_axis, anchor=anchor)
+        return Z.T
 
+    # Every frame shares one colour scale: a value's spans [0, vmax], the last
+    # sweep's largest value by default; a policy's spans its input's bounds
+    is_value = kind == "value"
+    if is_value:
+        bottom = 0.0
+        top = last_sweep_max(grid, history, x_axis, y_axis, anchor, vmax)
+    else:
+        bottom = grid.u_lb[axis]
+        top = grid.u_ub[axis]
 
-def require_flat_overlay(show_3d, trajectory):
-    """Refuse a trajectory overlay together with the 3-D surface."""
-    if show_3d and trajectory is not None:
-        raise ValueError("show_3d and trajectory cannot be used together")
-
-
-def overlay_trajectory(ax, trajectory, axes, labels):
-    """Draw a trajectory's path, start and end on the ``axes`` slice."""
-    x = trajectory.x
-    ax.plot(x[axes[0]], x[axes[1]], "k-", linewidth=2, label=labels[0])
-    ax.plot(x[axes[0], 0], x[axes[1], 0], "go", label=labels[1])
-    ax.plot(x[axes[0], -1], x[axes[1], -1], "r*", markersize=12, label=labels[2])
-    ax.legend(loc="upper right", fontsize=8)
-
-
-def plot_policy_field(grid, pi, *, axis, axes, anchor, cmap, ax, show):
-    """Heatmap of input ``axis`` of a policy table, scaled to that input's bounds."""
-    u_axis = grid.input_from_policy(pi)[:, axis]
-
-    return plot_field(
-        grid,
-        u_axis,
-        axes=axes,
-        anchor=anchor,
-        vmin=grid.u_lb[axis],
-        vmax=grid.u_ub[axis],
-        cmap=cmap,
-        ax=ax,
-        title=f"Policy u[{axis}]",
+    return animate_heatmap(
+        grid.x_levels[x_axis],
+        grid.x_levels[y_axis],
+        frame_of,
+        len(history),
+        title_of=lambda i: f"sweep {i}  t={history[i][0]:.2f}",
+        cmap="YlOrRd" if is_value else "bwr",
+        vmin=bottom,
+        vmax=top,
+        x_label=state_axis_label(grid.sys, x_axis),
+        y_label=state_axis_label(grid.sys, y_axis),
+        interval=interval,
         show=show,
+        ax=ax,
     )
 
 
-def axis_list_of(axis, axes):
-    """One input axis per slice: the list given, or ``axis`` repeated."""
-    if isinstance(axis, (list, tuple)):
-        if len(axis) != len(axes):
-            raise ValueError("axis list must match axes list length")
-        return axis
-
-    return [axis] * len(axes)
+def require_single_slice(trajectory, x_axis, y_axis):
+    """Refuse a trajectory overlay on a batch of slices."""
+    if trajectory is not None and is_batch(x_axis, y_axis):
+        raise ValueError(
+            "trajectory overlay requires one slice: x_axis and y_axis as integers"
+        )
 
 
-def last_sweep_max(grid, history, axes, anchor, vmax):
+def is_batch(x_axis, y_axis):
+    """``x_axis`` and ``y_axis`` list several slices rather than naming one."""
+    return isinstance(x_axis, (tuple, list)) or isinstance(y_axis, (tuple, list))
+
+
+def slices_of(x_axis, y_axis):
+    """The ``(x_axis, y_axis)`` pairs of a batch: the two lists side by side, of one length."""
+    if len(x_axis) != len(y_axis):
+        raise ValueError("x_axis and y_axis lists must have the same length")
+
+    return list(zip(x_axis, y_axis))
+
+
+def require_flat_overlay(is_3d, trajectory):
+    """Refuse a trajectory overlay together with the 3-D surface."""
+    if is_3d and trajectory is not None:
+        raise ValueError("is_3d and trajectory cannot be used together")
+
+
+def plot_control_law_field(
+    grid,
+    pi,
+    *,
+    u_axis,
+    x_axis,
+    y_axis,
+    anchor,
+    cmap,
+    title=None,
+    overlay=(),
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
+) -> PlotResult:
+    """Heatmap of input ``u_axis`` of a control-law table, scaled to that input's bounds."""
+    u = grid.input_from_policy(pi)[:, u_axis]
+
+    return plot_field(
+        grid,
+        u,
+        x_axis=x_axis,
+        y_axis=y_axis,
+        anchor=anchor,
+        vmin=grid.u_lb[u_axis],
+        vmax=grid.u_ub[u_axis],
+        cmap=cmap,
+        title=f"Control law u[{u_axis}]" if title is None else title,
+        overlay=overlay,
+        figsize=figsize,
+        renderer=renderer,
+        show=show,
+        ax=ax,
+    )
+
+
+def u_axes_of(u_axis, slices):
+    """One input axis per slice: the list given, or ``u_axis`` repeated."""
+    if isinstance(u_axis, (list, tuple)):
+        if len(u_axis) != len(slices):
+            raise ValueError(
+                "u_axis list must match the x_axis and y_axis lists' length"
+            )
+        return u_axis
+
+    return [u_axis] * len(slices)
+
+
+def last_sweep_max(grid, history, x_axis, y_axis, anchor, vmax):
     """The colour limit ``vmax`` as given, else the largest value of the last sweep's slice."""
     if vmax is not None:
         return vmax
 
     _, J_last, _ = history[-1]
-    Z = grid.slice_2d(grid.grid_from_array(J_last), axes[0], axes[1], anchor=anchor)
+    Z = grid.slice_2d(grid.grid_from_array(J_last), x_axis, y_axis, anchor=anchor)
 
     return float(np.max(Z))
 
 
-def require_history(result):
-    """Refuse an animation of a result that recorded no sweeps."""
-    if not result.history:
+def require_history(record):
+    """Refuse an animation of a solve that recorded no sweeps."""
+    if not record.history:
         raise ValueError(
-            "result.history is empty; re-run with record_history=True to animate"
+            "record.history is empty; re-run with record_history=True to animate"
         )
 
 
-def plot_field(grid, values, *, axes, anchor, vmin, vmax, cmap, ax, title, show):
-    """Heatmap of a node-indexed field on a 2-D slice of the grid."""
-    import matplotlib.pyplot as plt
+def plot_field(
+    grid,
+    values,
+    *,
+    x_axis,
+    y_axis,
+    anchor,
+    vmin,
+    vmax,
+    cmap,
+    title,
+    overlay=(),
+    figsize=None,
+    renderer="matplotlib",
+    show=True,
+    ax=None,
+) -> PlotResult:
+    """Heatmap of a node-indexed field on a 2-D slice of the grid, ``overlay`` layers over it."""
+    spec = field_figure(
+        grid,
+        values,
+        x_axis=x_axis,
+        y_axis=y_axis,
+        anchor=anchor,
+        vmin=vmin,
+        vmax=vmax,
+        cmap=cmap,
+        title=title,
+        overlay=overlay,
+    )
 
+    return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
+
+
+def field_figure(
+    grid, values, *, x_axis, y_axis, anchor, vmin, vmax, cmap, title, overlay=()
+):
+    """The heatmap of a node-indexed field on a 2-D slice of the grid, as a description."""
     # The 2-D slice of the field, over its two state levels
-    Z = grid.slice_2d(grid.grid_from_array(values), axes[0], axes[1], anchor=anchor)
-    x_level = grid.x_levels[axes[0]]
-    y_level = grid.x_levels[axes[1]]
+    Z = grid.slice_2d(grid.grid_from_array(values), x_axis, y_axis, anchor=anchor)
+    heatmap = Heatmap(
+        x=grid.x_levels[x_axis],
+        y=grid.x_levels[y_axis],
+        z=Z.T,
+        cmap=cmap,
+        vmin=vmin,
+        vmax=vmax,
+    )
+    panel = Panel(
+        layers=(heatmap, *overlay),
+        title=title,
+        x_label=state_axis_label(grid.sys, x_axis),
+        y_label=state_axis_label(grid.sys, y_axis),
+        legend=True,
+    )
 
-    # A new figure, or the one that holds the given axes
-    if ax is None:
-        fig, ax = plt.subplots()
-    else:
-        fig = ax.figure
-
-    mesh = ax.pcolormesh(x_level, y_level, Z.T, shading="gouraud", cmap=cmap)
-    mesh.set_clim(vmin=vmin, vmax=vmax)
-    fig.colorbar(mesh, ax=ax)
-    label_axes(ax, grid, axes)
-    ax.set_title(title)
-    ax.grid(True, alpha=0.3)
-
-    maybe_show(plt, show)
-
-    return fig, ax
+    return FigureSpec(panels=(panel,))
 
 
-def label_axes(ax, grid, axes):
-    """Name the two sliced state axes by their labels and units, ``x[i]`` without labels."""
-    labels = getattr(grid.sys.state, "labels", None)
-    units = getattr(grid.sys.state, "units", None)
+def value_surface_figure(grid, J, *, x_axis, y_axis, anchor, cmap, title):
+    """The 3-D surface of a node-indexed field on a 2-D slice of the grid, as a description."""
+    # The 2-D slice of the field, over its two state levels
+    Z = grid.slice_2d(grid.grid_from_array(J), x_axis, y_axis, anchor=anchor)
+    surface = Surface(
+        x=grid.x_levels[x_axis], y=grid.x_levels[y_axis], z=Z.T, cmap=cmap
+    )
+    panel = Panel(
+        layers=(surface,),
+        title=title,
+        x_label=state_axis_label(grid.sys, x_axis),
+        y_label=state_axis_label(grid.sys, y_axis),
+        z_label="J",
+        is_3d=True,
+    )
 
-    def name(i):
-        base = labels[i] if labels else f"x[{i}]"
-        unit = f" [{units[i]}]" if units and units[i] else ""
-        return base + unit
+    return FigureSpec(panels=(panel,))
 
-    ax.set_xlabel(name(axes[0]))
-    ax.set_ylabel(name(axes[1]))
+
+def trajectory_layers(trajectory, x_axis, y_axis, labels):
+    """A trajectory's path, start and end on the ``(x_axis, y_axis)`` slice, as layers."""
+    if trajectory is None:
+        return ()
+    x = trajectory.x
+
+    return path_layers(x[x_axis], x[y_axis], labels)

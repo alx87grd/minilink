@@ -17,8 +17,6 @@ class TestWheelConfig(unittest.TestCase):
         text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
         self.assertIn('"minilink/experimental/**"', text)
         self.assertIn('"/minilink/experimental"', text)
-        self.assertIn('"/experimental"', text)
-        self.assertIn('"/examples/projects"', text)
 
     def test_full_extra_is_declared(self):
         text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
@@ -29,7 +27,6 @@ class TestWheelConfig(unittest.TestCase):
             "plotly",
             "meshcat",
             "pygame",
-            "sympy",
             "gymnasium",
         ):
             self.assertIn(f'"{package}', full)

@@ -2,275 +2,39 @@
 
 **Write the equations once. Simulate, analyze, control, plan, optimize, learn.**
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/alx87grd/minilink/blob/main/examples/tutorial/showcase_minilink.ipynb)
-[![Notebooks](https://img.shields.io/badge/notebooks-examples%2Ftutorial-F37626?logo=jupyter&logoColor=white)](https://github.com/alx87grd/minilink/tree/main/examples/tutorial)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/alx87grd/minilink/blob/main/tutorials/showcase_minilink.ipynb)
+[![Notebooks](https://img.shields.io/badge/notebooks-tutorials-F37626?logo=jupyter&logoColor=white)](https://github.com/alx87grd/minilink/tree/main/tutorials)
 [![PyPI](https://img.shields.io/pypi/v/minilink)](https://pypi.org/project/minilink/)
 [![API](https://img.shields.io/badge/API-alx87grd.github.io%2Fminilink-2563eb)](https://alx87grd.github.io/minilink/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](https://github.com/alx87grd/minilink/blob/main/LICENSE)
 
 <table>
   <tr>
-    <td width="25%" align="center" valign="bottom">
-      <img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/cartpole_swingup.gif" alt="trajectory optimization" width="100%"/>
-    </td>
-    <td width="25%" align="center" valign="bottom">
-      <img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/ur5_meshcat.gif" alt="task-space impedance control" width="100%"/>
-    </td>
-    <td width="25%" align="center" valign="bottom">
-      <img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/racecar_mpc.gif" alt="model predictive control" width="100%"/>
-    </td>
-    <td width="25%" align="center" valign="bottom">
-      <img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/rocket_landing.gif" alt="reinforcement learning" width="100%"/>
-    </td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/cartpole_swingup.gif" alt="Cart-pole swing-up, trajectory optimization" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/ur5_meshcat.gif" alt="UR5 arm, task-space impedance control" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/racecar_mpc.gif" alt="Racecar, model predictive control" width="100%"/></td>
+<td width="25%" align="center" valign="bottom"><img src="https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/rocket_landing.gif" alt="Rocket landing, reinforcement learning" width="100%"/></td>
   </tr>
   <tr>
-    <td width="25%" align="center" valign="top">
-      trajectory optimization
-    </td>
-    <td width="25%" align="center" valign="top">
-      impedance control<br/>
-      <a href="https://alx87grd.github.io/minilink/_static/showcase/ur5_impedance.html">interactive 3-D</a>
-    </td>
-    <td width="25%" align="center" valign="top">
-      model predictive control<br/>
-      <a href="https://alx87grd.github.io/minilink/_static/showcase/racecar_mpc.html">interactive 3-D</a>
-    </td>
-    <td width="25%" align="center" valign="top">
-      reinforcement learning
-    </td>
+<td width="25%" align="center" valign="top">Cart-pole swing-up, trajectory optimization</td>
+<td width="25%" align="center" valign="top">UR5 arm, task-space impedance control<br/><a href="https://alx87grd.github.io/minilink/_static/showcase/ur5_impedance.html">interactive 3-D</a></td>
+<td width="25%" align="center" valign="top">Racecar, model predictive control<br/><a href="https://alx87grd.github.io/minilink/_static/showcase/racecar_mpc.html">interactive 3-D</a></td>
+<td width="25%" align="center" valign="top">Rocket landing, reinforcement learning</td>
   </tr>
 </table>
 
 Minilink is an open-source Python framework for dynamical systems, control, optimization, and learning.
-Write a physical model once in pure textbook ODE equations as the core object in Minilink: a System. Compose models and blocks into complex block diagrams, which are also just new Systems. This unified System is the standard interface to all tools: classical and modern control, optimal control (MPC, MPPI), machine learning (neural networks, reinforcement learning), and parameter optimization.
-All core equation paths are pure functions—arrays in, arrays out—allowing the exact same code to work with either a minimalist NumPy/SciPy/Matplotlib setup or a high-performance JAX backend to compile, batch, and autodifferentiate the same equations.
-
----
-
-## 1. The Minilink Backbone
-
-Three mathematical foundations hold the framework together:
-1. **The Model (`System`):** Continuous differential equations $\dot{x} = f(x, u, t; p)$ and observations $y = h(x, u, t; p)$.
-2. **The Task (`PlanningProblem`):** The model paired with boundary sets $\mathcal{X}, \mathcal{U}, \mathcal{X}_f$, cost $J$, and time horizon $t_f$.
-3. **The Solver Boundary (`MathematicalProgram` & `Optimizer`):** Standard non-linear program $\min_z J(z) \text{ s.t. } g(z) \le 0, h(z) = 0$ connecting problems to plug-and-play numerical solvers.
-
-One differentiable path connects modeling, analytical control, trajectory optimization, and learning:
-
-![The Minilink Backbone](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/pipeline_map.png)
-
-*Full pipeline reference: [docs/pipelines.md](https://github.com/alx87grd/minilink/blob/main/docs/pipelines.md).*
-
----
-
-## 2. Continuous Core & Functional Purity
-
-A physical model is defined by three pure mathematical mappings:
-
-$$\dot{x} = f(x, u, t; p) \quad \text{(dynamics)}$$
-$$y = h(x, u, t; p) \quad \text{(outputs, default } y = x\text{)}$$
-$$T = \mathrm{tf}(x, u, t; p) \quad \text{(body poses for 3D animation)}$$
-
-**Functional purity** means equations are stateless: arrays in, arrays out. No simulation time or state is mutated on `self`.
-This purity allows precise numerical integration, reproducible experiments, exact linear analysis, arbitrary composition into nested systems, parallel GPU rollouts, and automatic differentiation.
-
-```python
-import numpy as np
-from minilink import DynamicSystem
-
-
-class MassSpringDamper(DynamicSystem):
-    def __init__(self):
-        super().__init__(n=2, input_dim=1, output_dim=1)
-
-    def f(self, x, u, t=0, params=None):
-        m, k, b = 1.0, 4.0, 0.3
-        p, v = x
-        a = (u[0] - b * v - k * p) / m
-        return np.array([v, a])
-
-    def h(self, x, u, t=0, params=None):
-        return np.array([x[0]])  # sensor measures position only
-
-
-plant = MassSpringDamper()
-plant.x0[0] = 1.0
-plant.compute_trajectory(tf=10.0)
-plant.plot_trajectory()
-```
----
-
-## 3. Compositional Closure: Diagrams as Code
-
-Code is the single source of truth. Minilink replaces GUI wiring and opaque binary files with pure, version-controlled Python expressions:
-
-- **Algebraic Shortcuts:** `ctrl @ plant` (feedback loop), `a >> b` (series), `a + b` (parallel), `sys % Δ` (zero-order hold digital clock sampling).
-- **Explicit 1-Line Wiring:** `diag.connect("controller", "u", "plant", "u")` connects arbitrary multi-loop networks with immediate port checks.
-- **Auto-Generated Diagrams:** `loop.plot_diagram()` generates clean, read-only visual inspection diagrams directly from code.
-
-```python
-from minilink import PID, MassSpringDamper
-
-plant = MassSpringDamper()
-ctrl = PID(kp=10.0, ki=1.0, kd=2.0)
-
-# Feedback composition: loop is itself a pure DynamicSystem
-loop = ctrl @ plant
-
-loop.plot_diagram()
-```
-
-![closed-loop diagram](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/diagram_closed_loop.png)
-
-Because a composite diagram is itself a `DynamicSystem`, **every analysis verb works identically on closed loops**: `loop.linearize()`, `loop.bode()`, `loop.nyquist()`, `loop.root_locus()`, `loop.pzmap()`, `loop.step_response()`, and `loop.kalman()`.
-
----
-
-## 4. Interactive Play & 3D Visualization
-
-- **Real-Time Wall-Clock Play:** `plant.game()` drives plants with keyboard or gamepad (via Pygame).
-- **Decoupled Geometry:** Body poses $T = \mathrm{tf}(x, u, t; p)$ describe kinematics without cluttering the differential equations with rendering code.
-- **Hardware-Accelerated 3D WebGL:** `plant.animate(traj, renderer="meshcat")` opens an interactive 3D browser viewer with orbit, pan, and playback controls.
-- **Multi-DoF Robotics Catalog:** Built-in kinematic and dynamic models for robot arms (`UR5Manipulator`), ground vehicles (`KinematicBicycle`, `UdeSRacecar`), quadrotors (`Drone2D`, `Drone3D`), and aerospace vehicles (`Rocket`).
-
-```python
-from minilink import UR5Manipulator
-
-robot = UR5Manipulator()
-traj = robot.compute_trajectory(tf=5.0)
-robot.animate(traj, renderer="meshcat")  # interactive 3D WebGL in browser
-```
-
-*Live interactive 3D demos:* [UR-5 Impedance Control](https://alx87grd.github.io/minilink/_static/showcase/ur5_impedance.html) • [Racecar MPC](https://alx87grd.github.io/minilink/_static/showcase/racecar_mpc.html).
-
----
-
-## 5. Differentiable & Accelerated with JAX
-
-The exact same equation $f(x, u, t; p)$ traces under JAX without rewriting physics:
-
-- **Exact Machine-Precision Sensitivities:** Analytical Jacobians:
-  $$A = \frac{\partial f}{\partial x}, \quad B = \frac{\partial f}{\partial u}, \quad S_p = \frac{\partial f}{\partial p}$$
-- **Parallel GPU-Batched Rollouts:** Vectorized simulation across parameter sweeps via JAX `vmap` (1,000 rollouts in 27 ms vs. 32 s in pure Python).
-- **Plant & Controller Co-Design:** Compute closed-loop objective gradients $\nabla_\theta J$ to optimize control gains and physical parameters simultaneously.
-- **Opt-In Acceleration:** Pure NumPy remains the default classroom engine; JAX is activated with a single flag (`backend="jax"`).
-
-```python
-import jax
-import numpy as np
-from minilink import PID, Optimizer, Pendulum, PlanningProblem, QuadraticCost
-
-plant = Pendulum()
-
-# Exact machine-precision Jacobians
-A = plant.jacobian("f", "x", x_eq)
-S = plant.jacobian("f", "params", x_eq)
-
-# Vectorized rollouts over 1,000 rod lengths in a single call
-ev = plant.compile(backend="jax")
-x0s = np.tile([1.0, 0.0], (1000, 1))
-lengths = np.linspace(0.5, 2.0, 1000)
-xs = ev.rollout_batch(x0s, n_steps=1000, dt=0.005, params=dict(plant.params, l=lengths))
-
-# Closed-loop gradient descent on gains and physical parameters
-tuning = PlanningProblem(plant, x_start=[1.0, 0.0], cost=QuadraticCost.from_system(plant), tf=4.0)
-pe = tuning.compile(PID(2.0, 0.5, 1.0), dt=0.02)
-dJ = jax.grad(lambda p: pe.evaluate(p).objective)(pe.params)
-best = Optimizer(pe.program(wrt=["controller.Kp", "plant.l"])).solve()
-```
-
----
-
-## 6. The Unified Optimization Boundary
-
-All transcriptions lower late to a single, canonical mathematical program:
-
-$$\min_z J(z; p) \quad \text{s.t.} \quad g(z; p) \le 0, \quad h(z; p) = 0$$
-
-- **Lego-Block Decoupling:** Trajectory collocation, parameter tuning, and policy search all lower to `MathematicalProgram`.
-- **Pluggable Solvers:** Decoupled interfaces allow any optimizer to run on any program:
-  - First-order autodiff: `gd`, `adam`, `l-bfgs` (via JAX).
-  - Constrained non-linear programming: SciPy (`SLSQP`), Ipopt (interior-point).
-  - Custom user algorithms and native fixed-step solvers.
-
-```python
-from minilink import Optimizer
-
-# Solvers plug into any problem definition
-prog = pe.program(wrt=["controller.Kp", "controller.Ki", "controller.Kd"])
-opt = Optimizer(prog, method="l-bfgs")  # or method="ipopt", "slsqp", "adam"
-sol = opt.solve()
-```
-
----
-
-## 7. One Problem, Every Planner
-
-A `PlanningProblem` bundles the physical plant, boundary sets ($\mathcal{X}, \mathcal{U}, \mathcal{X}_f$), cost function $J$, and horizon $t_f$.
-The identical problem definition is handed to completely different solver paradigms:
-
-- **Dynamic Programming (VI):** Global value iteration on state/action grids.
-- **Tree Search (RRT):** Kinodynamic motion planning with obstacle collision checking.
-- **Trajectory Optimization (TrajOpt):** Direct collocation and multiple shooting NLP.
-- **Reinforcement Learning (RL):** PPO / SAC neural policy optimization.
-
-Every planner returns a `PlanningSolution` whose policy is itself a `System` that closes the loop via `policy @ plant`:
-
-```python
-import numpy as np
-from minilink import (
-    BallSet, DynamicProgrammingPlanner, Pendulum, PlanningProblem,
-    QuadraticCost, RRTPlanner, TrajectoryOptimizationPlanner, compare,
-)
-
-plant = Pendulum()
-x_down, x_up = np.array([0.0, 0.0]), np.array([np.pi, 0.0])
-
-problem = PlanningProblem(
-    sys=plant, x_start=x_down, Xf=BallSet(x_up, 0.2), tf=4.0,
-    cost=QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1), xbar=x_up),
-    X=plant.state.box, U=plant.input_box,
-)
-
-vi = DynamicProgrammingPlanner(problem, x_grid=(101, 101), u_grid=(11,), dt=0.05)
-rrt = RRTPlanner(problem, seed=0)
-opt = TrajectoryOptimizationPlanner(problem, n_steps=40, transcription="direct_collocation")
-
-vi_sol  = vi.solve()   # policy is a lookup controller
-rrt_sol = rrt.solve()  # kinodynamic trajectory
-opt_sol = opt.solve()  # continuous trajectory solution
-
-# Closed-loop composition: policy is a standard System
-loop = vi_sol.policy @ plant
-
-# Objective benchmark across solver paradigms
-print(compare(problem, VI=vi_sol, RRT=rrt_sol, TrajOpt=opt_sol, dt=0.05))
-```
-
----
-
-## 8. What Minilink is NOT
- 
-1. **Not a Heavy Multibody Contact Engine:** For complex contact or high-DoF meshes, wrap an external multibody simulator as a `System` leaf. Minilink focuses on control architecture, analytical derivatives, and trajectory optimization.
-2. **Not a 100+ Knot Sparse NLP Modeling Language:** Minilink programs and solvers do not exploit sparse Jacobian structure, unlike dedicated sparse modeling packages.
-3. **Continuous-Time is Primary:** Dynamics $f$ represent instantaneous rates ($\dot{x} = dx/dt$), not discrete next-step maps.
- 
----
- 
-## 9. Key Advantages
- 
-| Advantage | What It Solves |
-| --- | --- |
-| **One Model Across All Domains** | Define physics once ($\dot{x} = f$); seamlessly move between frequency analysis, LQR, TrajOpt, and RL without rewriting models. |
-| **Zero-Friction Install** | Pure NumPy/SciPy baseline; runs immediately in 1-click Google Colab with zero compilation. |
-| **Git-Native Diagrams as Code** | Pure Python operators (`>>`, `+`, `@`, `%`) replace opaque binary files with clear, reviewable pull request diffs. |
-| **Hardware-Accelerated with JAX** | Machine-precision autodiff sensitivities, GPU `vmap` rollouts, and exact plant-controller co-design ($\nabla_\theta J$). |
-| **Unified Optimization Boundary** | Standardized `MathematicalProgram` and `PlanningProblem` decouple formulations from plug-and-play numerical solvers. |
-
----
+Write a physical model once in pure textbook ODE equations as the core object in Minilink: a `System`. Compose models and blocks into block diagrams, which are also just new Systems. This unified `System` is the standard interface to all tools: classical and modern control, optimal control (MPC, MPPI), machine learning (neural networks, reinforcement learning), and parameter optimization.
+All core equation paths are pure functions—arrays in, arrays out—allowing the exact same code to work with either a minimalist NumPy/SciPy/Matplotlib setup or a JAX backend to compile, batch, and autodifferentiate the same equations.
 
 ## Install
 
-Python 3.10+. **Recommended: conda**, everything included (JAX, Graphviz, Ipopt, 3-D animation, Jupyter):
+```bash
+pip install minilink          # core: NumPy, SciPy, Matplotlib
+pip install "minilink[full]"  # + JAX, Plotly, Meshcat, Pygame, Gymnasium
+```
+
+Conda is recommended to also install binaries for Graphviz and Ipopt.
 
 ```bash
 git clone https://github.com/alx87grd/minilink.git && cd minilink
@@ -278,30 +42,209 @@ conda env create -f environment.yml && conda activate minilink
 conda env config vars set PYTHONPATH="$PWD" && conda deactivate && conda activate minilink
 ```
 
-**Colab**: open any notebook with "Open in Colab", or start yours with:
+## 1. Block diagrams as code
+
+A block is its equations:
+
+$$
+\dot{x} = f(x, u, t; p)
+$$
+
+$$
+y = h(x, u, t; p)
+$$
+
+Pure functions, arrays in and arrays out. Define `f` and `h`, and `@` closes the loop.
 
 ```python
-!git clone https://github.com/alx87grd/minilink
-import sys; sys.path.insert(0, "/content/minilink")
+import numpy as np
+from minilink import PID, DynamicSystem
+
+
+class SimplePendulum(DynamicSystem):
+    def __init__(self):
+        super().__init__(state_dim=2, input_dim=1, output_dim=1)
+
+    def f(self, x, u, t=0, params=None):
+        theta, dtheta = x
+        return np.array([dtheta, u[0] - 9.81 * np.sin(theta)])
+
+    def h(self, x, u, t=0, params=None):
+        return x[:1]  # the sensor reads the angle
+
+
+pid = PID(Kp=10.0, Ki=1.0, Kd=2.0)
+diagram = pid @ SimplePendulum()
+diagram.plot_diagram()
 ```
 
-**pip**:
-- `pip install minilink` runs simulation, plots, LQR, and value iteration on standard NumPy, SciPy, and Matplotlib.
-- `pip install "minilink[full]"` adds JAX, Plotly, MeshCat, Pygame, SymPy, and Gymnasium.
+![closed-loop diagram](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/diagram_closed_loop.png)
 
-*Optional system dependencies:*
-- `plot_diagram()` requires Graphviz ([download](https://graphviz.org/download/), then `pip install graphviz`).
-- Ipopt solver: `conda install -c conda-forge cyipopt` (trajectory optimization runs on SciPy without it).
+## 2. Simulation, design and analysis from the same code
 
----
+Example with a pendulum: its frequency response, the root locus of $u = -k\,(\theta - \pi)$ at the upright, and a simulation.
 
-## Learn More & Tutorials
+```python
+from minilink import Pendulum
 
-- [Interactive Pitch Deck](https://alx87grd.github.io/minilink/presentation.html) — self-contained 14-slide executive, academic, and industrial presentation deck.
-- [Showcase Notebook](https://github.com/alx87grd/minilink/blob/main/examples/tutorial/showcase_minilink.ipynb) — the complete tool ladder demonstrated on real plants.
-- [JAX Showcase](https://github.com/alx87grd/minilink/blob/main/examples/tutorial/showcase_jax.ipynb) — write $f$ once, get exact derivatives and batched GPU rollouts.
-- [From RL to Bode Showcase](https://github.com/alx87grd/minilink/blob/main/examples/tutorial/showcase_from_rl_to_bode.ipynb) — 6-axis robot, impedance loop, neural policy, and frequency response.
-- [Tutorial Series 00–11](https://github.com/alx87grd/minilink/tree/main/examples/tutorial) — 12 guided notebooks covering core dynamics through reinforcement learning.
-- [Teaching Notebooks](https://github.com/alx87grd/minilink/tree/main/examples/teaching) — swing-up control, dynamic programming, and PPO.
+plant = Pendulum()
+up = np.array([np.pi, 0.0])
+
+plant.plot_bode()
+plant.plot_root_locus(x_bar=up)
+plant.compute_trajectory(tf=6.0, x0=[2.0, 0.0])
+plant.plot_trajectory()
+```
+
+Here an LQR designs a controller that balances it at the upright, and its Lyapunov function bounds a region of attraction, $V(x) = (x - \bar{x})^\top P (x - \bar{x}) \le c$.
+
+```python
+from minilink import lqr
+from minilink.analysis import plot_region_of_attraction, region_of_attraction
+
+balance = lqr(plant, Q=np.eye(2), R=np.eye(1), x_bar=up) @ plant
+region = region_of_attraction(balance, x_bar=up)
+plot_region_of_attraction(balance, region)
+```
+
+Each tool either works directly on the nonlinear `f` or linearizes it around a nominal point.
+
+![Frequency response, root locus, simulation and Lyapunov region of attraction](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/tool_analysis.png)
+
+## 3. A unified planning pipeline, from MPC to RL
+
+All planning tools (LQR, MPC, VI, RRT, RL) work from a unified task description: the plant, constraint sets and a cost function over the horizon $t_f$,
+
+$$J = \int_0^{t_f} g(x, u, t)\, dt + h\big(x(t_f), t_f\big)$$
+
+$$\dot{x} = f(x, u, t), \qquad x(0) = x_0, \qquad x(t) \in \mathcal{X}, \qquad u(t) \in \mathcal{U}, \qquad x(t_f) \in \mathcal{X}_f$$
+
+```python
+from minilink import BallSet, PlanningProblem, QuadraticCost
+
+cost = QuadraticCost.from_system(plant, x_bar=up, S=100 * np.eye(2))
+swing_up = PlanningProblem(
+    plant,
+    x0=[0.0, 0.0],
+    Xf=BallSet(up, 0.2),
+    horizon=6.0,
+    cost=cost,
+    X=plant.state_box,
+    U=plant.input_box,
+)
+```
+
+Every planner returns a `PlanningSolution` whose `.controller` is a `System` block ready to drop into a block diagram.
+
+```python
+from minilink import (
+    DynamicProgrammingPlanner,
+    RRTPlanner,
+    ReinforcementLearningPlanner,
+    TrajectoryOptimizationPlanner,
+)
+
+opt = TrajectoryOptimizationPlanner(swing_up, n_steps=60).solve(live_plot=True)
+vi = DynamicProgrammingPlanner(swing_up, x_grid=(101, 101), u_grid=(11,), dt=0.05).solve()
+rrt = RRTPlanner(swing_up, seed=0).solve()
+ppo = ReinforcementLearningPlanner(swing_up, dt=0.05, gamma=0.99).solve(n_timesteps=100_000)  # needs JAX
+```
+
+MPC runs on a receding-horizon version of the problem: every 0.1 s it solves a 2 s look-ahead again from the measured state.
+
+```python
+from minilink.control import ModelPredictiveController
+
+look_ahead = swing_up.replace(horizon=2.0, Xf=None)
+mpc_planner = TrajectoryOptimizationPlanner(look_ahead, n_steps=20, backend="jax")
+mpc = ModelPredictiveController(mpc_planner) % 0.1
+```
+
+The task description can be stochastic, with parameters drawn from a distribution.
+`problem.compare` evaluates multiple controllers on the same task; if the problem is stochastic, the trials run in parallel with JAX (`jax.vmap`).
+
+$$\mathbb{E}_{p \sim \mathcal{P}}\big[J(p)\big]$$
+
+```python
+from minilink import Uniform
+
+uncertain = swing_up.replace(distributions={"plant": {"m": Uniform(0.8, 1.2)}})
+comparison = uncertain.compare(VI=vi, RRT=rrt, TrajOpt=opt, MPC=mpc, n_trials=20)
+comparison.plot_simulated_trajectory()
+```
+
+![Trajectory optimization, reinforcement learning and the Monte Carlo evaluation](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/tool_planning.png)
+
+## 4. Optimization with respect to any parameter
+
+Evaluating a controller on a task defines a function $J(p)$ of the whole parameter tree—plant, controller, and cost—that can be differentiated through the simulation. For example, an impedance law bringing the pendulum to rest under an uncertain mass $m$:
+
+$$\dot{x} = f(x, u, t; p), \qquad u = -K_p\, \theta - K_d\, \dot{\theta}$$
+
+$$J(p) = \int_0^{t_f} \left(x^\top Q\, x + u^\top R\, u\right) dt$$
+
+Compiled on JAX, `J` is that function: at a tree `runs` that holds 20 draws of the mass, `J(runs)` is the expected cost over them, and `jax.grad` gives its gradient with respect to every parameter in the tree:
+
+$$\mathbb{E}_m\big[J(p)\big], \qquad \nabla_p\, \mathbb{E}_m\big[J(p)\big]$$
+
+```python
+import jax
+from minilink import Impedance
+
+rest_cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
+rest = PlanningProblem(plant, x0=[2.0, 0.0], horizon=5.0, cost=rest_cost)
+task = rest.replace(distributions={"plant": {"m": Uniform(0.8, 1.2)}})
+J = task.compile(Impedance(Kp=1.0, Kd=1.0), backend="jax")  # J(p) of the closed loop
+runs = J.realize(key=0, n_trials=20)  # the parameter tree, the mass 20 draws deep
+
+gradient = jax.grad(J)(runs)
+```
+
+The gains, named by their paths in the tree, become the decision variables $z = (K_p, K_d)$ of a program; an `Optimizer` solves it:
+
+$$\min_{z = (K_p,\, K_d)} \ \mathbb{E}_m\big[J(z; p)\big] \quad \text{s.t.} \quad z_{\text{lower}} \le z \le z_{\text{upper}}$$
+
+```python
+from minilink import Optimizer
+
+gains = ["controller.Kp", "controller.Kd"]
+bounds = {"controller.Kp": (0.0, 50.0), "controller.Kd": (0.0, 20.0)}
+program = J.program(gains, bounds=bounds, params=runs)
+best = Optimizer(program).solve()  # Kp = 0.78, Kd = 3.54; expected cost 19.3 → 11.0
+```
+
+This program is a `MathematicalProgram`, the one shape every transcription lowers to (collocation, a tuning task, a policy search); the `Optimizer` solves it with the chosen method (`l-bfgs`, `gd`, `adam`; with constraints, `slsqp`, `trust-constr`, or `ipopt`):
+
+$$\min_{z} \ J(z; p) \quad \text{s.t.} \quad h(z; p) = 0, \quad g(z; p) \ge 0, \quad z_{\text{lower}} \le z \le z_{\text{upper}}$$
+
+## 5. Compiled, differentiated, batched
+
+With `backend="jax"`, catalog plants—and any custom `f` written with `array_module(x, u)` (`from minilink.core import array_module`)—compile to pure JAX functions: `jax.jit`, `jax.grad`, and `jax.vmap` apply directly, and the tools above use them under the hood. A thousand pendulums, released from a thousand angles, in one call:
+
+```python
+starts = np.column_stack([np.linspace(-3.0, 3.0, 1000), np.zeros(1000)])
+t, swings = plant.rollout_batch(starts, tf=5.0, dt=0.005, backend="jax")  # 1000 runs × 1000 RK4 steps
+```
+
+Each call compiles the batch first; for repeated batches, hold the compiled form, `ev = plant.compile(backend="jax")`, and call `ev.rollout_batch(starts, dt=0.005, n_steps=1000)`.
+
+## The Minilink backbone
+
+Three objects hold it together: the model (`System`), the task (`PlanningProblem`) and the solver (`MathematicalProgram` and `Optimizer`).
+
+![The Minilink Backbone](https://raw.githubusercontent.com/alx87grd/minilink/main/docs/_static/pipeline_map.png)
+
+## What Minilink is not
+
+- Not a multibody contact engine: wrap one as a `System` leaf.
+- Not a sparse NLP modeling language.
+- Not discrete-time first: `f` is a rate, and `%` puts a block on a clock.
+
+## Learn more
+
+- [Showcase notebook](https://github.com/alx87grd/minilink/blob/main/tutorials/showcase_minilink.ipynb): this page with its plots and animations.
+- [Tutorials](https://github.com/alx87grd/minilink/tree/main/tutorials): `basics/`, `core/`, `advanced/`.
+- [Teaching notebooks](https://github.com/alx87grd/teaching): control, dynamic programming, LQR, MPC, reinforcement learning.
+- [API reference](https://alx87grd.github.io/minilink/) · [Pipelines](https://github.com/alx87grd/minilink/blob/main/docs/pipelines.md)
 
 Minilink is the successor of [pyro](https://github.com/SherbyRobotics/pyro).

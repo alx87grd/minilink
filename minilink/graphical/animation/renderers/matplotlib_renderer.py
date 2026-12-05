@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from itertools import product
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import matplotlib.animation as animation
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 
 from minilink.graphical.animation.primitives import (
     Arrow,
@@ -23,6 +25,13 @@ from minilink.graphical.animation.primitives import (
     TorqueArrow,
     world_to_camera,
 )
+from minilink.graphical.animation.renderers.matplotlib_frames import (
+    ClipPaletteWriter,
+    LayeredFFMpegWriter,
+    LayeredFrames,
+    LayeredHTMLWriter,
+    LayeredPillowWriter,
+)
 from minilink.graphical.animation.renderers.renderer import (
     AnimationRenderer,
     axis_label_from_column,
@@ -36,18 +45,7 @@ from minilink.graphical.common.matplotlib_style import (
     FONT_SIZE,
     style_animation_axes,
 )
-
-
-def gif_export_path(file_name) -> Path:
-    """Destination of ``animate(save=True)`` with ``renderer="matplotlib"``.
-
-    ``Animation`` becomes ``Animation.gif``. A name that already ends in
-    ``.gif`` is left as written.
-    """
-    path = Path(file_name)
-    if path.suffix.lower() != ".gif":
-        path = Path(str(file_name) + ".gif")
-    return path
+from minilink.graphical.common.show import hold_back, show_in_window
 
 
 def _camera_3d_view_init(camera):
@@ -413,6 +411,10 @@ class MatplotlibRenderer(AnimationRenderer):
         self.fig = None
         self.ax = None
         self.canvas = None
+        # The frames drawn in layers, flat views only: a live scene's, and a clip's
+        self.layers = None
+        self.clip_layers = None
+        self.window_shown = False  # A live scene's window has had its first draw
 
     def _apply_camera(self, ax, camera, is_3d):
         """Apply view limits, labels, and (3D) view orientation from *camera*."""
@@ -462,13 +464,15 @@ class MatplotlibRenderer(AnimationRenderer):
     ) -> None:
         self.fig, self.ax = self._create_figure_and_ax(is_3d, camera)
         self.canvas = MatplotlibCanvas(self.ax, is_3d=is_3d)
+        self.layers = None if is_3d else LayeredFrames(self.fig, self.ax, self.canvas)
+        self.window_shown = False
         if title:
             self.ax.set_title(title, fontsize=FONT_SIZE)
 
     def draw_frame(self, primitives, transforms, t: float, camera) -> None:
         self.canvas.clear()
         # Normal 2D XY views keep geometry in world coordinates and move only the
-        # axis limits, matching Pyro's dynamic-domain behavior. Other 2D axis
+        # axis limits, so the scene scrolls under a fixed drawing. Other 2D axis
         # pairs still project onto the selected camera plane.
         # 3D matplotlib keeps world coordinates; limits and ``view_init`` come from the
         # camera once at ``open_scene``, then the interactive UI owns the viewpoint.
@@ -493,7 +497,24 @@ class MatplotlibRenderer(AnimationRenderer):
             if is_blocking_needed():
                 plt.show(block=True)
             return
+        window = self.fig.canvas
+        if (
+            self.window_shown
+            and self.layers is not None
+            and isinstance(window, FigureCanvasAgg)
+        ):
+            # The frame in layers, pushed to the window, then the window's events.
+            # A frame on a new view is the window's own full draw.
+            self.layers.draw_on(window)
+            window.blit(self.fig.bbox)
+            if interval_s is None:
+                window.flush_events()
+            else:
+                window.start_event_loop(interval_s)
+            return
+        # The first frame opens the window, with a full draw
         plt.pause(0.001 if interval_s is None else interval_s)
+        self.window_shown = True
 
     def poll_events(self) -> dict[str, bool]:
         if self.fig is None:
@@ -506,6 +527,8 @@ class MatplotlibRenderer(AnimationRenderer):
         self.fig = None
         self.ax = None
         self.canvas = None
+        self.layers = None
+        self.window_shown = False
 
     def _build_animation(
         self,
@@ -545,82 +568,136 @@ class MatplotlibRenderer(AnimationRenderer):
             interval=schedule.interval_ms,
             blit=False,
         )
+
+        # The first frame is on the figure before the animation plays
+        update(0)
+        self.clip_layers = None if is_3d else LayeredFrames(fig, ax, canvas)
+
         return fig, ani
 
-    def render_inline_animation(self, primitives, frames, schedule, *, is_3d: bool):
-        fig, ani = self._build_animation(
-            primitives,
-            frames,
-            schedule,
-            is_3d=is_3d,
-        )
-        plt.close(fig)
-        try:
-            from IPython.display import HTML
-
-            return HTML(ani.to_jshtml())
-        except ImportError:
-            return ani
-
-    def export_animation(
-        self, primitives, frames, schedule, file_name: str, *, is_3d: bool = False
-    ) -> None:
-        fig, ani = self._build_animation(primitives, frames, schedule, is_3d=is_3d)
-        path = gif_export_path(file_name)
-        print(f"Saving animation to {path} ...")
-        ani.save(
-            str(path),
-            writer="pillow",
-            fps=schedule.target_fps,
-            dpi=DPI_EXPORT,
-        )
-        plt.close(fig)
-
-    def play_native(
-        self,
-        primitives,
-        frames,
-        schedule,
-        *,
-        is_3d: bool,
-        scene_title: str | None = None,
+    def build_clip(
+        self, primitives, frames, schedule, *, is_3d=False, scene_title=None
     ):
-        """
-        Drive playback through ``matplotlib.animation.FuncAnimation`` instead
-        of a Python frame loop.
-
-        Only the window path lands here: Colab and Jupyter-with-non-interactive
-        backend are routed to ``render_inline_animation`` upstream via
-        :func:`minilink.graphical.common.environment.prefers_inline_animation`.
-
-        - Bare script (``is_blocking_needed() is True``): block until the user
-          closes the window, then clean up.
-        - IPython terminal REPL or Jupyter with an interactive backend
-          (``qt`` / ``widget`` / ``macosx`` / ``tk`` / ``nbagg``): show the
-          window non-blocking and intentionally retain strong references to
-          the figure and ``FuncAnimation`` on ``self`` so the backend event
-          loop can drive playback without ``FuncAnimation`` being garbage
-          collected.
-        """
-        fig, ani = self._build_animation(
-            primitives,
-            frames,
-            schedule,
-            is_3d=is_3d,
-            scene_title=scene_title,
+        """The trajectory as a ``FuncAnimation`` on a figure of its own: ``(fig, ani)``."""
+        return self._build_animation(
+            primitives, frames, schedule, is_3d=is_3d, scene_title=scene_title
         )
-        self.fig = fig
-        self.ax = fig.axes[0] if fig.axes else None
-        self.canvas = None
-        self._native_animation = ani
 
-        if is_blocking_needed():
-            plt.show(block=True)
-            plt.close(fig)
-            self.fig = None
-            self.ax = None
-            self._native_animation = None
+    def show_clip(self, clip, place):
+        """Play the clip inline (an HTML player) or in its window."""
+        fig, ani = clip.built()
+        show_matplotlib_clip(
+            fig,
+            ani,
+            place,
+            layers=self.clip_layers,
+            fps=1000.0 / clip.schedule.interval_ms,
+        )
+
+    def save_clip(self, clip, path):
+        """A ``.gif`` (the default) or a video through ffmpeg (``.mp4``); a clip of one frame also as an image (``.png``, ``.pdf``, ``.svg``, …)."""
+        path = Path(path)
+        is_still = len(clip.frames) == 1 and path.suffix.lower() not in CLIP_SUFFIXES
+        if not is_still:
+            require_clip_suffix(path)
+        fig, ani = clip.built()
+        if is_still:
+            fig.savefig(path, bbox_inches="tight")
+            written = path
+
+            # The still is the clip's output: matplotlib then holds no warning
+            # for an animation never played
+            ani._draw_was_started = True
         else:
-            plt.show(block=False)
+            written = save_matplotlib_clip(
+                ani, path, clip.schedule.target_fps, layers=self.clip_layers
+            )
 
-        return ani
+        # A figure built for the file alone is not left for the notebook to show
+        hold_back(fig, "matplotlib")
+
+        return written
+
+
+# Playing and saving a clip
+
+# The files a matplotlib animation saves as: a GIF (also without a suffix), a video
+CLIP_SUFFIXES = ("", ".gif", ".mp4")
+
+# The animations playing in a window: a FuncAnimation stops when nothing holds it,
+# so each is kept here until its window closes
+PLAYING = set()
+
+
+def show_matplotlib_clip(fig, ani, place, *, layers=None, fps=None):
+    """
+    Play ``ani`` inline, as an HTML player displayed now, or in its window.
+
+    With ``layers`` (and the clip's ``fps``), the player's frames are drawn in
+    layers: the same images, without a full draw of the figure for each.
+    """
+    if place == "inline":
+        # Lazy import: IPython is optional, needed only in a notebook
+        from IPython.display import HTML, display
+
+        display(HTML(player_html(ani, layers=layers, fps=fps)))
+        plt.close(fig)
+        return
+
+    # A window, alone: held until it closes; a bare script blocks on it
+    PLAYING.add(ani)
+    fig.canvas.mpl_connect("close_event", lambda event: PLAYING.discard(ani))
+    show_in_window(fig)
+
+
+def player_html(ani, *, layers=None, fps=None) -> str:
+    """The HTML player of ``ani``, its frames embedded."""
+    if layers is None or fps is None:
+        return ani.to_jshtml()
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder, "player.html")
+        writer = LayeredHTMLWriter(
+            layers, fps=fps, embed_frames=True, default_mode="loop"
+        )
+        ani.save(str(path), writer=writer)
+        html = path.read_text()
+
+    return html
+
+
+def save_matplotlib_clip(ani, path, fps, *, layers=None):
+    """
+    Write ``ani`` to ``path``: a GIF without a suffix or with ``.gif``, an ``.mp4`` video through ffmpeg.
+
+    With ``layers``, the frames are drawn in layers: the same images, without
+    a full draw of the figure for each.
+    """
+    path = Path(path)
+    require_clip_suffix(path)
+    if not path.suffix:
+        path = path.with_suffix(".gif")
+    is_gif = path.suffix.lower() == ".gif"
+    if is_gif:
+        writer = (
+            ClipPaletteWriter(fps=fps)
+            if layers is None
+            else LayeredPillowWriter(layers, fps=fps)
+        )
+        ani.save(str(path), writer=writer, dpi=DPI_EXPORT)
+    elif layers is None or not animation.writers.is_available("ffmpeg"):
+        ani.save(str(path), writer="ffmpeg", fps=fps, dpi=DPI_EXPORT)
+    else:
+        writer = LayeredFFMpegWriter(layers, fps=fps)
+        ani.save(str(path), writer=writer, dpi=DPI_EXPORT)
+
+    return path
+
+
+def require_clip_suffix(path):
+    """Refuse a file a matplotlib animation cannot be: only ``.gif`` and ``.mp4`` (a GIF without a suffix)."""
+    if path.suffix.lower() not in CLIP_SUFFIXES:
+        raise ValueError(
+            "a matplotlib animation saves as a .gif or an .mp4 video, "
+            f"got {path.name!r}; pass a file name ending in .gif or .mp4"
+        )

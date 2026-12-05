@@ -7,16 +7,10 @@ Simulation
 .. automodule:: minilink.simulation.static_simulator
    :members:
 
-.. automodule:: minilink.simulation.input_interpolation
-   :members:
-
 .. automodule:: minilink.simulation.solvers.solver
    :members:
 
 .. automodule:: minilink.simulation.solvers.scipy_ivp
-   :members:
-
-.. automodule:: minilink.simulation.solvers.euler
    :members:
 
 .. automodule:: minilink.simulation.solvers.euler_fixed

@@ -102,8 +102,7 @@ TRUTH_SIMULATION_VARIANT = SimulationBenchmarkVariant("scipy_ultra", "numpy")
 
 DEFAULT_SOLVERS: tuple[str, ...] = (
     "euler",
-    "euler_fixedsteps",
-    "rk4_fixedsteps",
+    "rk4",
     "scipy",
     "scipy_stiff",
     "scipy_lsoda",
@@ -130,9 +129,7 @@ def integration_method_for_solver_mode(solver_mode: str) -> str:
     }
     if solver_mode == "euler":
         return "euler"
-    if solver_mode == "euler_fixedsteps":
-        return "euler"
-    if solver_mode == "rk4_fixedsteps":
+    if solver_mode == "rk4":
         return "RK4"
     if solver_mode in scipy_methods:
         return scipy_methods[solver_mode]
@@ -362,9 +359,9 @@ def _pendulum_long() -> Any:
 
 
 def _spheres_short() -> Any:
-    from benchmarks.systems.engine import make_physics_many_spheres
+    from minilink.catalog import BouncingSpheres
 
-    return make_physics_many_spheres(nx=6, ny=4)
+    return BouncingSpheres(n_x=6, n_y=4)
 
 
 def _diagram_dense() -> Any:
@@ -384,7 +381,7 @@ STANDARD_SIMULATION_CASES: tuple[SimulationBenchmarkCase, ...] = (
     ),
     SimulationBenchmarkCase(
         "spheres_short",
-        "ManySpheres (short)",
+        "Bouncing spheres (short)",
         0.0,
         1.0,
         0.01,
@@ -571,7 +568,7 @@ def _new_timed_sim(
     evaluator_cache: dict[tuple[int, str], Any] | None = None,
 ) -> _TimedSimulator:
     kwargs = dict(
-        t_start=t0,
+        t0=t0,
         tf=tf,
         dt=dt,
         solver=variant.solver,

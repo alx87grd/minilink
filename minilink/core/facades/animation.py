@@ -1,5 +1,6 @@
 """Animation shortcuts: a system drawn, played back, or played live."""
 
+from importlib.util import find_spec
 
 ###############################################################################
 # Public API
@@ -16,13 +17,15 @@ class SystemAnimation:
         x,
         u,
         t,
+        *,
         is_3d=False,
-        renderer="matplotlib",
         camera=None,
         overlays=None,
+        renderer="matplotlib",
+        show=True,
     ):
         """
-        Convenience shortcut rendering a single frame of the system.
+        Draw one frame of the system at ``(x, u, t)``: an :class:`AnimationResult` of one frame.
 
         ``camera`` accepts an optional override: a constant 4x4 or a
         ``camera(frames, x, u, t)`` callable.
@@ -30,14 +33,13 @@ class SystemAnimation:
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.animation import Animator
 
-        animator = Animator(self)
-
-        return animator.show(
+        return Animator(self).render_frame(
             x,
             u,
             t,
             is_3d=is_3d,
             renderer=renderer,
+            show=show,
             camera=camera,
             overlays=overlays,
         )
@@ -45,41 +47,29 @@ class SystemAnimation:
     def animate(
         self,
         traj=None,
-        time_factor_video=1.0,
+        *,
+        speed=1.0,
         is_3d=False,
-        html: bool | None = None,
-        renderer="matplotlib",
-        native: bool = True,
         scene_title: str | None = None,
-        show: bool = True,
-        save: bool = False,
-        file_name: str = "Animation",
         camera=None,
         overlays=None,
+        renderer="matplotlib",
+        show=True,
     ):
         """
-        Convenience shortcut to animate a trajectory of this system.
+        Animate a trajectory of this system: an :class:`AnimationResult`.
 
-        ``html=None`` auto-resolves via
-        :func:`minilink.graphical.common.environment.prefers_inline_animation`:
-        ``True`` in Colab and in local Jupyter with a non-interactive
-        matplotlib backend (``inline`` / ``agg``); ``False`` for bare
-        script, IPython REPL, and Jupyter with an interactive backend
-        (``qt`` / ``widget`` / ``macosx`` / ``tk`` / ``nbagg``).
-        ``native=True`` (default) drives each backend's own animation
-        engine (matplotlib ``FuncAnimation`` / meshcat ``Animation``).
-        Pass ``native=False`` to fall back to the per-frame Python-loop
-        playback (useful for debugging; see ``DESIGN.md`` §4.7). ``camera``
+        ``speed`` is the playback rate, in simulated seconds per wall-clock
+        second: ``2.0`` plays twice as fast as real time. ``show=True`` plays it
+        where the session puts it: inline in a notebook, in a window or a
+        browser viewer elsewhere; ``"inline"`` or ``"window"`` names the place,
+        ``False`` builds it only. The record saves it: ``.save("swing.gif")``
+        on matplotlib, ``.save("lap.html")`` on Meshcat and Plotly. ``camera``
         accepts an optional override (a constant 4x4 or a
-        ``camera(frames, x, u, t)`` callable). ``save=True`` writes the backend's file: a Pillow GIF
-        for ``renderer="matplotlib"`` (``{file_name}.gif`` when the name has
-        no ``.gif`` suffix), or a self-contained HTML page of the native
-        Meshcat animation for ``renderer="meshcat"`` (``{file_name}.html``
-        when the name has no suffix).
+        ``camera(frames, x, u, t)`` callable).
         """
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.animation import Animator
-        from minilink.graphical.common.environment import prefers_inline_animation
 
         # The trajectory passed, else the last one computed, else a fresh one
         if traj is None:
@@ -88,29 +78,16 @@ class SystemAnimation:
             else:
                 traj = self.compute_trajectory(verbose=False)
 
-        resolved_html = prefers_inline_animation() if html is None else html
-
-        animator = Animator(self)
-        show_plot = show and not resolved_html
-        ani_obj = animator.animate_simulation(
+        return Animator(self).animate_simulation(
             traj,
-            time_factor_video=time_factor_video,
+            speed=speed,
             is_3d=is_3d,
-            html=resolved_html,
-            show=show_plot,
-            save=save,
-            file_name=file_name,
             renderer=renderer,
-            native=native,
+            show=show,
             scene_title=scene_title,
             camera=camera,
             overlays=overlays,
         )
-
-        # For html output, return the IPython.display.HTML object and let the
-        # notebook auto-display it via the standard last-expression rule.
-        # Calling display.display() *and* returning the object renders twice.
-        return ani_obj
 
 
 class DynamicAnimation:
@@ -130,13 +107,11 @@ class DynamicAnimation:
         eps=1e-6,
         amplitude=1.0,
         tf=None,
-        n_steps=2001,
-        time_factor_video=3.0,
-        renderer="matplotlib",
+        n_samples=2001,
+        speed=3.0,
         is_3d=False,
+        renderer="matplotlib",
         show=True,
-        html=None,
-        native=True,
     ):
         """Linearize, excite the selected mode(s), and animate them on this system.
 
@@ -156,13 +131,11 @@ class DynamicAnimation:
             eps=eps,
             amplitude=amplitude,
             tf=tf,
-            n_steps=n_steps,
-            time_factor_video=time_factor_video,
+            n_samples=n_samples,
+            speed=speed,
             renderer=renderer,
             is_3d=is_3d,
             show=show,
-            html=html,
-            native=native,
         )
 
     def game(
@@ -177,13 +150,13 @@ class DynamicAnimation:
         joystick_axes=None,
         camera_axes=((3, -1.0), (4, -1.0)),
         plot=False,
-        plot_backend="matplotlib",
+        plot_renderer=None,
         sync="locked",
         backend=None,
         max_steps=None,
         tf=None,
         x0=None,
-        t_start=0.0,
+        t0=0.0,
         verbose=False,
     ):
         """
@@ -207,7 +180,10 @@ class DynamicAnimation:
         a :class:`~minilink.simulation.realtime.RealtimeOutput` via
         ``output=`` receives every frame). Pass ``plot=True``, or the signals
         to show (``plot=("slip", "grip")``), to open a live rolling-window
-        time-signal plot alongside the scene, on ``plot_backend``.
+        time-signal plot alongside the scene, on ``plot_renderer``:
+        ``"plotly"``, a browser page that draws the plot itself, or
+        ``"matplotlib"``, a window the session redraws. Left out, it is Plotly
+        when Plotly is installed, else matplotlib.
 
         ``backend=None`` (default) tries JAX when available and
         compatible, otherwise NumPy — preferred for live sessions where speed
@@ -230,7 +206,7 @@ class DynamicAnimation:
             renderer=renderer,
             is_3d=is_3d,
             plot=plot,
-            plot_backend=plot_backend,
+            plot_renderer=live_plot_renderer_of(plot_renderer),
             input=input,
             output=output,
             backend=backend,
@@ -238,8 +214,21 @@ class DynamicAnimation:
             tf=tf,
             verbose=verbose,
         )
-        traj = rt_sim.run(x0=x0, t_start=t_start)
+        traj = rt_sim.run(x0=x0, t0=t0)
 
         self.traj = traj
 
         return traj
+
+
+###############################################################################
+# Internal machinery
+###############################################################################
+
+
+def live_plot_renderer_of(plot_renderer):
+    """The drawing library of a live session's signal plot: the one named, else Plotly when installed, else matplotlib."""
+    if plot_renderer is not None:
+        return plot_renderer
+
+    return "plotly" if find_spec("plotly") is not None else "matplotlib"

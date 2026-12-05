@@ -7,6 +7,8 @@ from unittest import mock
 
 import matplotlib
 import numpy as np
+
+from tests.unittest.planning_helpers import edited
 import pytest
 
 matplotlib.use("Agg")
@@ -17,26 +19,20 @@ from minilink.core.system import DynamicSystem
 from minilink.planning.initial_guess import default_initial_trajectory
 from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
-    DirectCollocationOptions,
     DirectCollocationTranscription,
 )
+from minilink.control import ModelPredictiveController, PlanFollower
 from minilink.planning.trajectory_optimization.mpc import (
-    ModelPredictiveController,
-    PlanFollower,
     mpc_animation_overlays,
     mpc_plans_from_rollout,
     plant_run,
 )
 from minilink.core.compile.plan import nested_layout
-from minilink.planning.trajectory_optimization.mpc.predictive import (
-    PredictiveController,
-    warm_guess,
-)
+from minilink.planning.trajectory_optimization.mpc.predictive import warm_guess
 from minilink.planning.trajectory_optimization.compiled import (
     CompiledTrajectoryPlanner,
 )
 from minilink.planning.trajectory_optimization.planner import (
-    TrajectoryOptimizationOptions,
     TrajectoryOptimizationPlanner,
     TrajectoryOptimizationRecord,
 )
@@ -46,11 +42,11 @@ DT = 0.2  # the MPC's period in the loop tests
 
 class JaxSingleIntegrator(DynamicSystem):
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
-        self.state.lower_bound = np.array([-10.0])
-        self.state.upper_bound = np.array([10.0])
-        self.inputs["u"].lower_bound = np.array([-10.0])
-        self.inputs["u"].upper_bound = np.array([10.0])
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
+        self.state.lower = np.array([-10.0])
+        self.state.upper = np.array([10.0])
+        self.inputs["u"].lower = np.array([-10.0])
+        self.inputs["u"].upper = np.array([10.0])
 
     def f(self, x, u, t=0, params=None):
         jnp = require_jax_numpy()
@@ -62,210 +58,102 @@ class JaxSingleIntegrator(DynamicSystem):
 
 @pytest.mark.optional
 @pytest.mark.jax
-@pytest.mark.optional
-@pytest.mark.jax
-class TestTrajectoryOptimizationPlanner(unittest.TestCase):
+class TestTwoReplanningRoutes(unittest.TestCase):
+    """Offline, ``planner.solve(params=)`` with the new start in the tree; in real time, the compiled face."""
+
     def setUp(self):
         configure_jax(enable_x64=True)
 
-    def make_problem(self, x_start=0.0):
+    def make_problem(self, x0=0.0):
         sys = JaxSingleIntegrator()
         cost = QuadraticCost.from_system(
             sys, Q=np.zeros((1, 1)), R=np.eye(1), S=np.zeros((1, 1))
         )
         return PlanningProblem(
-            sys=sys, tf=1.0, x_start=np.array([x_start]), cost=cost, U=sys.input_box
+            sys=sys,
+            horizon=1.0,
+            x0=np.array([x0]),
+            cost=cost,
+            U=sys.input_box,
         )
 
     def make_planner(self, problem):
-        transcription = DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=5)
-        )
-        planner = TrajectoryOptimizationPlanner(
+        transcription = DirectCollocationTranscription(n_steps=5)
+        return TrajectoryOptimizationPlanner(
             problem,
             transcription=transcription,
-            options=TrajectoryOptimizationOptions(
-                backend="jax",
-                record_solve_time=True,
-                optimizer_options={"maxiter": 50, "ftol": 0.0001},
-            ),
+            backend="jax",
+            options={"maxiter": 50, "ftol": 0.0001},
         )
-        planner.compile_parametric_program()
-        return planner
 
-    def test_step_smoke(self):
-        planner = self.make_planner(self.make_problem(0.0))
-        traj = planner.step(np.array([0.0]))
-        self.assertEqual(traj.x.shape, (1, 5))
-        self.assertEqual(traj.u.shape, (1, 5))
-        self.assertIsNotNone(planner.last_optimization_result)
-        traj2 = planner.step(np.array([0.2]))
-        self.assertEqual(traj2.x.shape, (1, 5))
+    def test_the_face_solves_from_a_new_start_and_reads_the_plan_back(self):
+        pv = self.make_planner(self.make_problem(0.0)).compile()
+        tree = edited(pv.params, {"x0": np.array([0.35])})
+        z, status = pv.solve(tree)
+        traj = pv.solution(z, params=tree, status=status).trajectory
+        self.assertEqual(traj.x.shape, (1, 6))
+        self.assertEqual(traj.u.shape, (1, 6))
+        np.testing.assert_allclose(traj.x[:, 0], [0.35], atol=1e-05)
 
-    def test_compile_once_per_planner(self):
-        planner = self.make_planner(self.make_problem(0.0))
-        compile_s = planner.compile_time_s
-        self.assertIsNotNone(compile_s)
-        self.assertGreater(compile_s, 0.0)
-        planner.step(np.array([0.0]))
-        first_step_s = planner.last_step_time_s
-        planner.step(np.array([0.15]))
-        second_step_s = planner.last_step_time_s
-        self.assertIsNotNone(first_step_s)
-        self.assertIsNotNone(second_step_s)
-        self.assertLess(second_step_s, first_step_s)
-        self.assertLess(second_step_s, 0.5 * compile_s)
+        # The next tick from the last plan, a new start
+        z2, _ = pv.solve(edited(pv.params, {"x0": np.array([0.2])}), z)
+        self.assertEqual(np.asarray(z2).shape, np.asarray(z).shape)
 
-    def test_initial_boundary_satisfied(self):
-        x_start = np.array([0.35])
-        planner = self.make_planner(self.make_problem(float(x_start[0])))
-        traj = planner.step(x_start)
-        np.testing.assert_allclose(traj.x[:, 0], x_start, atol=1e-05)
-
-    def test_solve_returns_trajectory_plan(self):
-        problem = self.make_problem(0.1)
+    def test_the_two_routes_agree_on_a_new_start(self):
+        problem = self.make_problem(0.0)
         planner = self.make_planner(problem)
-        plan = planner.solve()
-        traj = plan.trajectory
-        np.testing.assert_allclose(traj.x[:, 0], problem.x_start, atol=1e-05)
-        self.assertIs(planner.last_solution, plan)
-        self.assertIsInstance(plan.solver, TrajectoryOptimizationRecord)
-
-
-from minilink.planning.initial_guess import default_initial_trajectory
-
-
-@pytest.mark.optional
-@pytest.mark.jax
-class TestMPCSolveTrajectoryFrom(unittest.TestCase):
-    def setUp(self):
-        configure_jax(enable_x64=True)
-
-    def make_problem(self, x_start=0.0):
-        sys = JaxSingleIntegrator()
-        cost = QuadraticCost.from_system(
-            sys, Q=np.zeros((1, 1)), R=np.eye(1), S=np.zeros((1, 1))
-        )
-        return PlanningProblem(
-            sys=sys, tf=1.0, x_start=np.array([x_start]), cost=cost, U=sys.input_box
-        )
-
-    def make_planner(self, problem):
-        transcription = DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=5)
-        )
-        planner = TrajectoryOptimizationPlanner(
-            problem,
-            transcription=transcription,
-            options=TrajectoryOptimizationOptions(
-                backend="jax",
-                record_solve_time=True,
-                optimizer_options={"maxiter": 50, "ftol": 0.0001},
-            ),
-        )
-        planner.compile_parametric_program()
-        return planner
-
-    def test_parity_with_step(self):
         x0 = np.array([0.2])
-        planner_step = self.make_planner(self.make_problem(0.0))
-        traj = planner_step.step(x0)
-        planner_from = self.make_planner(self.make_problem(0.0))
-        plan = planner_from.solve_trajectory_from(x0)
-        np.testing.assert_allclose(plan.trajectory.x, traj.x, atol=1e-08)
-        np.testing.assert_allclose(plan.trajectory.u, traj.u, atol=1e-08)
-        np.testing.assert_allclose(
-            planner_from.last_optimization_result.z,
-            planner_step.last_optimization_result.z,
-            atol=1e-08,
-        )
-        self.assertIs(planner_from.last_solution, plan)
 
-    def test_solver_record_present(self):
-        planner = self.make_planner(self.make_problem(0.1))
-        plan = planner.solve_trajectory_from(np.array([0.1]))
-        self.assertIsInstance(plan.success, bool)
-        self.assertIsNotNone(plan.solver.message)
-        self.assertIsNone(plan.solver.feasible)  # an online tick runs no residual check
-        self.assertEqual(plan.success, plan.solver.solver_success)
-        self.assertIsNone(plan.evaluation)  # not asked
-        self.assertIsNotNone(planner.last_optimization_result.z)
+        offline = planner.solve(params=edited(planner.params, {"x0": x0}))
+        pv = planner.compile()
+        tree = edited(pv.params, {"x0": x0})
+        z, status = pv.solve(tree)
+        online = pv.solution(z, params=tree, status=status)
 
-    def test_params_none_and_empty_ok(self):
-        planner = self.make_planner(self.make_problem(0.0))
-        x0 = np.array([0.0])
-        plan_none = planner.solve_trajectory_from(x0, params=None)
-        plan_empty = planner.solve_trajectory_from(x0, params={})
-        np.testing.assert_allclose(plan_none.trajectory.x[:, 0], x0, atol=1e-05)
-        np.testing.assert_allclose(plan_empty.trajectory.x[:, 0], x0, atol=1e-05)
+        np.testing.assert_allclose(online.trajectory.x, offline.trajectory.x, atol=1e-6)
+        np.testing.assert_allclose(online.trajectory.u, offline.trajectory.u, atol=1e-6)
+        np.testing.assert_allclose(offline.trajectory.x[:, 0], x0, atol=1e-05)
+        self.assertIs(planner.last_solution, offline)  # the face keeps no solution
+        self.assertIsInstance(online.record, TrajectoryOptimizationRecord)
+        np.testing.assert_allclose(problem.x0, [0.0])  # the caller's problem as it was
 
-    def test_params_scene_not_implemented(self):
-        planner = self.make_planner(self.make_problem(0.0))
-        with self.assertRaises(NotImplementedError):
-            planner.solve_trajectory_from(np.array([0.0]), params={"scene": {}})
-
-    def test_params_unknown_keys_rejected(self):
-        planner = self.make_planner(self.make_problem(0.0))
+    def test_params_none_or_the_planners_tree(self):
+        pv = self.make_planner(self.make_problem(0.0)).compile()
+        z_none, _ = pv.solve(None)
+        z_tree, _ = pv.solve(pv.params)
+        np.testing.assert_allclose(np.asarray(z_none), np.asarray(z_tree), atol=1e-8)
+        with self.assertRaises(ValueError):  # an empty tree is no tree: None
+            pv.solve({})
         with self.assertRaises(ValueError):
-            planner.solve_trajectory_from(np.array([0.0]), params={"foo": 1})
-
-    def test_solve_trajectory_rebuild_and_from_compiled(self):
-        """Offline rebuild and compiled from-solve both honor ``x_start``."""
-        problem = self.make_problem(0.15)
-        planner_from = self.make_planner(problem)
-        plan_from = planner_from.solve_trajectory_from(problem.x_start)
-        np.testing.assert_allclose(
-            plan_from.trajectory.x[:, 0], problem.x_start, atol=1e-05
-        )
-        planner_off = TrajectoryOptimizationPlanner(
-            problem,
-            transcription=DirectCollocationTranscription(
-                DirectCollocationOptions(n_steps=5)
-            ),
-            options=TrajectoryOptimizationOptions(
-                backend="jax",
-                record_solve_time=True,
-                optimizer_options={"maxiter": 50, "ftol": 0.0001},
-            ),
-        )
-        plan_off = planner_off.solve_trajectory()
-        np.testing.assert_allclose(
-            plan_off.trajectory.x[:, 0], problem.x_start, atol=1e-05
-        )
+            pv.solve({"foo": 1})
 
     def test_a_set_and_the_start_time_bind_like_a_rebuild(self):
         from minilink.core.sets import BallSet
 
-        def problem_of(radius, t_start=0.0):
+        def problem_of(radius, t0=0.0):
             sys = JaxSingleIntegrator()
             cost = QuadraticCost.from_system(
-                sys, Q=np.eye(1), R=0.1 * np.eye(1), xbar=np.array([2.0])
+                sys, Q=np.eye(1), R=0.1 * np.eye(1), x_bar=np.array([2.0])
             )
             return PlanningProblem(
                 sys=sys,
-                tf=1.0,
-                t_start=t_start,
-                x_start=np.array([0.0]),
+                horizon=1.0,
+                t0=t0,
+                x0=np.array([0.0]),
                 cost=cost,
                 X=BallSet(np.zeros(1), radius),
                 U=sys.input_box,
             )
 
-        planner = self.make_planner(problem_of(1.0))
-        self.assertIn("X", planner.program.params)  # a set read as margins is a leaf
-        x0 = np.array([0.0])
-        plan = planner.solve_trajectory_from(
-            x0, params={"X": {"radius": 0.5}, "t_start": 3.0}
-        )
-        rebuilt = self.make_planner(problem_of(0.5, t_start=3.0)).solve_trajectory_from(
-            x0
-        )
+        pv = self.make_planner(problem_of(1.0)).compile()
+        self.assertIn("X", pv.params)  # a set read as margins is a leaf
+        tree = edited(pv.params, {"X": {"radius": 0.5}, "t0": 3.0})
+        z, status = pv.solve(tree)
+        plan = pv.solution(z, params=tree, status=status)
+        rebuilt = self.make_planner(problem_of(0.5, t0=3.0)).solve()
         np.testing.assert_allclose(plan.trajectory.x, rebuilt.trajectory.x, atol=1e-6)
-        np.testing.assert_allclose(plan.trajectory.t, 3.0 + np.linspace(0.0, 1.0, 5))
+        np.testing.assert_allclose(plan.trajectory.t, 3.0 + np.linspace(0.0, 1.0, 6))
         self.assertLessEqual(plan.trajectory.x.max(), 0.5 + 1e-6)
-
-        # A box lowered to the decision bounds is structure, not a leaf
-        self.assertNotIn("U", planner.program.params)
 
         # A moved ball takes its own bounds: none of the compile-time box stays
         def moved(center):
@@ -274,52 +162,28 @@ class TestMPCSolveTrajectoryFrom(unittest.TestCase):
             return problem
 
         start = np.array([1.5])
-        plan = planner.solve_trajectory_from(start, params={"X": {"center": [1.0]}})
-        rebuilt = self.make_planner(moved(1.0)).solve_trajectory_from(start)
+        tree = edited(pv.params, {"X": {"center": [1.0]}, "x0": start})
+        z, status = pv.solve(tree)
+        plan = pv.solution(z, params=tree, status=status)
+        rebuilt = self.make_planner(moved(1.0)).solve(
+            params=edited(self.make_planner(moved(1.0)).params, {"x0": start})
+        )
         self.assertTrue(plan.success)
         np.testing.assert_allclose(plan.trajectory.x, rebuilt.trajectory.x, atol=1e-6)
 
-    def test_the_compiled_ticks_evaluation_is_the_ticks_problem(self):
-        sys = JaxSingleIntegrator()
-        cost = QuadraticCost.from_system(sys, Q=np.eye(1), R=0.1 * np.eye(1))
-        problem = PlanningProblem(
-            sys=sys, tf=1.0, x_start=np.array([0.0]), cost=cost, U=sys.input_box
-        )
-        values = {"t_start": 3.0, "cost": {"Q": 4.0 * np.eye(1)}}
-        x0 = np.array([0.3])
-        compiled = self.make_planner(problem).solve_trajectory_from(
-            x0, params=values, evaluate=True
-        )
-        rebuild = TrajectoryOptimizationPlanner(
-            problem,
-            transcription=DirectCollocationTranscription(
-                DirectCollocationOptions(n_steps=5)
-            ),
-            options=TrajectoryOptimizationOptions(
-                backend="numpy", optimizer_options={"maxiter": 50, "ftol": 0.0001}
-            ),
-        ).solve_trajectory_from(x0, params=values, evaluate=True)
-        self.assertEqual(compiled.problem.t_start, 3.0)
-        np.testing.assert_allclose(compiled.problem.x_start, x0)
-        np.testing.assert_allclose(
-            compiled.evaluation.J, rebuild.evaluation.J, rtol=1e-3
-        )
-        self.assertEqual(problem.t_start, 0.0)  # the caller's problem as it was
-
-    def test_the_compiled_tick_solves_with_ipopt(self):
+    def test_the_compiled_face_solves_with_ipopt(self):
         pytest.importorskip("cyipopt")
-        problem = self.make_problem(0.0)
         planner = TrajectoryOptimizationPlanner(
-            problem,
-            transcription=DirectCollocationTranscription(
-                DirectCollocationOptions(n_steps=5)
-            ),
-            options=TrajectoryOptimizationOptions(
-                backend="jax", method="ipopt", optimizer_options={"max_iter": 100}
-            ),
+            self.make_problem(0.0),
+            transcription=DirectCollocationTranscription(n_steps=5),
+            backend="jax",
+            method="ipopt",
+            options={"max_iter": 100},
         )
-        planner.compile_parametric_program()
-        plan = planner.solve_trajectory_from(np.array([0.2]))
+        pv = planner.compile()
+        tree = edited(pv.params, {"x0": np.array([0.2])})
+        z, status = pv.solve(tree)
+        plan = pv.solution(z, params=tree, status=status)
         self.assertTrue(plan.success)
         np.testing.assert_allclose(plan.trajectory.x[:, 0], [0.2], atol=1e-6)
 
@@ -327,24 +191,26 @@ class TestMPCSolveTrajectoryFrom(unittest.TestCase):
         np.testing.assert_allclose(plan.trajectory.u, 0.0, atol=1e-6)
         np.testing.assert_allclose(plan.trajectory.x, 0.2, atol=1e-6)
 
-    def test_initial_guess_accepted(self):
+    def test_a_guess_seeds_the_face(self):
         problem = self.make_problem(0.0)
-        planner = self.make_planner(problem)
+        pv = self.make_planner(problem).compile()
         guess = default_initial_trajectory(
-            problem, planner.transcription.initial_guess_time_grid(problem)
+            problem, pv.planner.transcription.initial_guess_time_grid(problem)
         )
-        plan = planner.solve_trajectory_from(np.array([0.05]), guess=guess)
+        tree = edited(pv.params, {"x0": np.array([0.05])})
+        z, status = pv.solve(tree, pv.pack(guess, tree))
+        plan = pv.solution(z, params=tree, status=status)
         np.testing.assert_allclose(plan.trajectory.x[:, 0], [0.05], atol=1e-05)
-        self.assertIsNotNone(planner.last_optimization_result.z)
+        self.assertIsNotNone(plan.record.optimization_result.z)
 
 
 class SingleIntegrator(DynamicSystem):
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
-        self.state.lower_bound = np.array([-10.0])
-        self.state.upper_bound = np.array([10.0])
-        self.inputs["u"].lower_bound = np.array([-10.0])
-        self.inputs["u"].upper_bound = np.array([10.0])
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
+        self.state.lower = np.array([-10.0])
+        self.state.upper = np.array([10.0])
+        self.inputs["u"].lower = np.array([-10.0])
+        self.inputs["u"].upper = np.array([10.0])
 
     def f(self, x, u, t=0, params=None):
         return np.array([u[0]])
@@ -353,40 +219,40 @@ class SingleIntegrator(DynamicSystem):
         return x
 
 
-def _make_numpy_planner(x_start=0.0):
+def _make_numpy_planner(x0=0.0):
     sys = SingleIntegrator()
     cost = QuadraticCost.from_system(
         sys, Q=np.zeros((1, 1)), R=np.eye(1), S=np.zeros((1, 1))
     )
     problem = PlanningProblem(
-        sys=sys, x_start=np.array([x_start]), cost=cost, tf=1.0, U=sys.input_box
+        sys=sys, x0=np.array([x0]), cost=cost, horizon=1.0, U=sys.input_box
     )
     return TrajectoryOptimizationPlanner(
         problem,
         n_steps=5,
         transcription="direct_collocation",
         backend="numpy",
-        optimizer_options={"maxiter": 50, "ftol": 0.0001},
+        options={"maxiter": 50, "ftol": 0.0001},
     )
 
 
-def integrator_planner(x_start=0.5, goal=2.0, backend="jax"):
+def integrator_planner(x0=0.5, goal=2.0, backend="jax"):
     """The single integrator brought to ``goal`` over 1 s on 6 collocation knots (5 periods of 0.2 s)."""
     if backend == "jax":
         configure_jax(enable_x64=True)
     sys = JaxSingleIntegrator() if backend == "jax" else SingleIntegrator()
     cost = QuadraticCost.from_system(
-        sys, Q=np.eye(1), R=0.1 * np.eye(1), xbar=np.array([goal])
+        sys, Q=np.eye(1), R=0.1 * np.eye(1), x_bar=np.array([goal])
     )
     problem = PlanningProblem(
-        sys=sys, tf=1.0, x_start=np.array([x_start]), cost=cost, U=sys.input_box
+        sys=sys, horizon=1.0, x0=np.array([x0]), cost=cost, U=sys.input_box
     )
     return TrajectoryOptimizationPlanner(
         problem,
         n_steps=5,
         transcription="direct_collocation",
         backend=backend,
-        optimizer_options={"maxiter": 100, "ftol": 1e-10},
+        options={"maxiter": 100, "ftol": 1e-10},
     )
 
 
@@ -399,7 +265,7 @@ class TestTheDelayedMPC(unittest.TestCase):
 
     def test_the_delay_is_a_visible_unit_delay_before_the_command(self):
         mpc, pv = self.mpc, self.pv
-        assert isinstance(mpc, PredictiveController)
+        assert isinstance(mpc, ModelPredictiveController)
         assert list(mpc.subsystems) == ["solve", "command", "memory", "delay"]
         assert list(mpc.inputs) == ["y"]
         assert list(mpc.outputs) == ["u", "z", "x_ref", "u_ref"]
@@ -408,7 +274,7 @@ class TestTheDelayedMPC(unittest.TestCase):
         assert mpc.sample_period is None
         clocked = mpc % DT
         assert clocked.sample_period == DT and mpc.sample_period is None
-        assert set(mpc.params["solve"]) >= {"x_start", "t_start", "plant", "cost"}
+        assert set(mpc.params["solve"]) >= {"x0", "t0", "plant", "cost"}
 
     def test_the_loop_applies_each_plan_one_period_late(self):
         mpc = self.mpc
@@ -426,9 +292,7 @@ class TestTheDelayedMPC(unittest.TestCase):
 
     def test_a_bound_leaf_reads_its_port(self):
         planner = integrator_planner()
-        mpc = ModelPredictiveController(
-            planner, inputs={"x_start": "y", "cost.xbar": "r"}
-        )
+        mpc = ModelPredictiveController(planner, inputs={"x0": "y", "cost.x_bar": "r"})
         assert list(mpc.inputs) == ["y", "r"] and mpc.inputs["r"].dim == 1
         pv = mpc.pv
         solve = mpc.subsystems["solve"]
@@ -440,9 +304,7 @@ class TestTheDelayedMPC(unittest.TestCase):
 
         assert command_at(3.0)[0] > command_at(0.6)[0]
         with pytest.raises(ValueError, match="its own port"):
-            ModelPredictiveController(
-                planner, inputs={"x_start": "y", "cost.xbar": "y"}
-            )
+            ModelPredictiveController(planner, inputs={"x0": "y", "cost.x_bar": "y"})
 
     def test_the_face_predicts_the_start_for_a_users_compensation(self):
         pv = self.pv
@@ -466,9 +328,9 @@ class TestTheDelayedMPC(unittest.TestCase):
             mpc_plans_from_rollout(run, mpc)
 
 
-def tree_at(pv, x_start, t_start):
+def tree_at(pv, x0, t0):
     """The planner's tree with the measured start and the plan's origin, as a tick binds them."""
-    return {**pv.params, "x_start": x_start, "t_start": t_start}
+    return {**pv.params, "x0": x0, "t0": t0}
 
 
 @pytest.mark.jax
@@ -480,7 +342,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
 
     def test_it_is_a_solve_a_command_and_a_memory_holding_the_plan(self):
         mpc, pv = self.mpc, self.pv
-        assert isinstance(mpc, PredictiveController)
+        assert isinstance(mpc, ModelPredictiveController)
         assert list(mpc.subsystems) == ["solve", "command", "memory"]
         assert list(mpc.inputs) == ["y"]
         assert list(mpc.outputs) == ["u", "z", "x_ref", "u_ref"]
@@ -496,13 +358,13 @@ class TestTheWarmStartedMPC(unittest.TestCase):
         self,
     ):
         pv = self.pv
-        z, _ = pv.solve({"x_start": np.array([0.5]), "t_start": 0.0})
+        z, _ = pv.solve(edited(pv.params, {"x0": np.array([0.5]), "t0": 0.0}))
         y = np.array([0.9])
         guess = warm_guess(pv, z, y, tree_at(pv, y, DT), pv.initial())
         shifted = pv.shift(z, DT)
         assert guess[0] == 0.9 and guess[-1] == DT
         np.testing.assert_array_equal(guess[1:], shifted[1:])
-        np.testing.assert_array_equal(guess, pv.shift(z, DT, x_start=y))
+        np.testing.assert_array_equal(guess, pv.shift(z, DT, x0=y))
 
     def test_the_first_guess_is_the_default_guess_from_the_measured_start(self):
         pv = self.pv
@@ -515,11 +377,11 @@ class TestTheWarmStartedMPC(unittest.TestCase):
     def test_the_solve_block_solves_from_the_measurement_warm_started(self):
         pv = self.pv
         solve = self.mpc.subsystems["solve"]
-        z, _ = pv.solve({"x_start": np.array([0.5]), "t_start": 0.2})
+        z, _ = pv.solve(edited(pv.params, {"x0": np.array([0.5]), "t0": 0.2}))
         y = np.array([0.8])
         z_star = solve.compute_z(np.zeros(0), np.concatenate([y, z]), 0.4)
         expected, _ = pv.solve(
-            {"x_start": y, "t_start": 0.4},
+            edited(pv.params, {"x0": y, "t0": 0.4}),
             z0=warm_guess(pv, z, y, tree_at(pv, y, 0.4), pv.initial()),
         )
         np.testing.assert_allclose(z_star, expected, atol=1e-12)
@@ -549,7 +411,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
         for k in range(5):
             t_k = k * DT
             z, _ = pv.solve(
-                {"x_start": x, "t_start": t_k},
+                edited(pv.params, {"x0": x, "t0": t_k}),
                 z0=warm_guess(pv, z, x, tree_at(pv, x, t_k), pv.initial()),
             )
             u_k = pv.command(z, x, t_k)
@@ -582,7 +444,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
             plant_run(run, loop)
             mpc_plans_from_rollout(run, self.mpc, loop=loop)
             mpc_animation_overlays(run, self.mpc, loop=loop)
-            loop.animate(run, show=False, html=False)
+            loop.animate(run, show=False)
             solves = solve.call_count
         assert solves == 0
 
@@ -593,8 +455,8 @@ class TestTheWarmStartedMPC(unittest.TestCase):
         boxed = PlanningProblem(
             sys=problem.sys,
             cost=problem.cost,
-            tf=problem.tf,
-            x_start=np.array([0.5]),
+            horizon=problem.horizon,
+            x0=np.array([0.5]),
             X0=BoxSet(np.array([0.4]), np.array([0.6])),
             U=problem.U,
         )
@@ -607,10 +469,10 @@ class TestTheWarmStartedMPC(unittest.TestCase):
     def test_a_failed_solve_keeps_the_last_plan(self):
         pv = self.pv
         solve = self.mpc.subsystems["solve"]
-        z, _ = pv.solve({"x_start": np.array([0.5]), "t_start": 0.0})
+        z, _ = pv.solve(edited(pv.params, {"x0": np.array([0.5]), "t0": 0.0}))
 
         def failing(params=None, z0=None):
-            return z0 + 1.0, {"success": False, "iterations": 0, "cost": np.nan}
+            return z0 + 1.0, {"success": False, "n_iterations": 0, "J": np.nan}
 
         pv.solve = failing
         z_star = solve.compute_z(np.zeros(0), np.concatenate([[0.8], z]), 0.2)
@@ -631,36 +493,35 @@ class TestTheWarmStartedMPC(unittest.TestCase):
 def test_the_zero_delay_form_traces_on_a_native_planner():
     jax = pytest.importorskip("jax")
     from minilink.planning.trajectory_optimization.shooting import (
-        ShootingOptions,
         ShootingTranscription,
     )
 
     configure_jax(enable_x64=True)
     sys = JaxSingleIntegrator()
     cost = QuadraticCost.from_system(
-        sys, Q=np.eye(1), R=0.1 * np.eye(1), xbar=np.array([2.0])
+        sys, Q=np.eye(1), R=0.1 * np.eye(1), x_bar=np.array([2.0])
     )
     problem = PlanningProblem(
-        sys=sys, tf=1.0, x_start=np.array([0.5]), cost=cost, U=sys.input_box
+        sys=sys, horizon=1.0, x0=np.array([0.5]), cost=cost, U=sys.input_box
     )
     planner = TrajectoryOptimizationPlanner(
         problem,
-        transcription=ShootingTranscription(ShootingOptions(n_steps=6)),
+        transcription=ShootingTranscription(n_steps=6),
         backend="jax",
         method="adam",
-        iterations=20,
-        optimizer_options={"learning_rate": 0.05},
+        n_iterations=20,
+        learning_rate=0.05,
     )
     mpc = ModelPredictiveController(planner, delay=False)
     pe = problem.compile(mpc % DT, backend="jax")
     params = pe.params
 
     # The closed loop is one traced scan: its J and its gradient in the start
-    def J_of(x_start):
-        return pe.evaluate({**params, "x_start": x_start}).objective
+    def J_of(x0):
+        return pe.evaluate({**params, "x0": x0}).objective
 
-    J = J_of(params["x_start"])
-    g = jax.grad(J_of)(params["x_start"])
+    J = J_of(params["x0"])
+    g = jax.grad(J_of)(params["x0"])
     assert np.isfinite(J) and np.all(np.isfinite(g))
 
     # A verbose block prints on the host only: the traced run stays silent and traceable
@@ -680,7 +541,7 @@ class TestThePureMPCAndTheFollower(unittest.TestCase):
         pv = mpc.pv
         solve = mpc.subsystems["solve"]
         y = np.array([0.8])
-        z_prev, _ = pv.solve({"x_start": np.array([0.5]), "t_start": 0.2})
+        z_prev, _ = pv.solve(edited(pv.params, {"x0": np.array([0.5]), "t0": 0.2}))
         P, z0 = solve.solve_inputs(np.zeros(0), np.concatenate([y, z_prev]), 0.4)
         np.testing.assert_array_equal(z0, pv.initial(tree_at(pv, y, 0.4)))
         with pytest.raises(TypeError, match="clock"):
@@ -701,7 +562,7 @@ class TestThePureMPCAndTheFollower(unittest.TestCase):
         assert computer.sample_period == 0.05
         pe = planner.problem.compile(computer, backend="numpy")
         run = pe.trajectory()
-        u = run.get_signal("plant:u")[0]
+        u = run.signal("plant:u")[0]
 
         # The first slow period applies the guess (zero input); the plan solved at
         # t = 0 arrives at t = 0.2 and is read at the fast ticks
@@ -712,7 +573,7 @@ class TestThePureMPCAndTheFollower(unittest.TestCase):
         from minilink import Uniform
 
         planner = integrator_planner()
-        problem = planner.problem.replace(x_start=Uniform([0.0], [1.0]))
+        problem = planner.problem.replace(x0=Uniform([0.0], [1.0]))
         planner = TrajectoryOptimizationPlanner(
             problem, n_steps=5, transcription="direct_collocation", backend="jax"
         )
@@ -736,13 +597,13 @@ class TestTheMPCOnANumPyPlanner(unittest.TestCase):
         # planner.compile() is a build: a later edit of the problem is not the face's
         planner = integrator_planner(backend="numpy")
         pv = planner.compile()
-        planner.problem.params = {**planner.problem.params, "t_start": 5.0}
-        assert pv.params["t_start"] == 0.0 and pv.initial()[-1] == 0.0
+        planner.problem.params = {**planner.problem.params, "t0": 5.0}
+        assert pv.params["t0"] == 0.0 and pv.initial()[-1] == 0.0
         z, _ = pv.solve()
         assert z[-1] == 0.0
 
-        # A partial tree merges onto the compiled one, not onto the edited problem
-        partial = {"x_start": np.array([0.3])}
+        # A tree at other numbers is the compiled one edited, not the edited problem's
+        partial = edited(pv.params, {"x0": np.array([0.3])})
         z_partial, _ = pv.solve(partial)
         assert z_partial[-1] == 0.0 and pv.initial(partial)[-1] == 0.0
         assert pv.solution(z_partial, partial).trajectory.t[0] == 0.0
@@ -799,19 +660,17 @@ class TestTheMPCsSeamFixes(unittest.TestCase):
         assert not np.array_equal(block.compute_z(np.zeros(0), u, 0.2), z)
 
         def diverged(params=None, z0=None):
-            return z0 * np.nan, {"success": False, "iterations": 1, "cost": np.nan}
+            return z0 * np.nan, {"success": False, "n_iterations": 1, "J": np.nan}
 
         pv.solve = diverged
         np.testing.assert_array_equal(block.compute_z(np.zeros(0), u, 0.2), z)
 
     def test_an_unwired_bound_port_reads_the_trees_value(self):
         planner = integrator_planner()
-        mpc = ModelPredictiveController(
-            planner, inputs={"x_start": "y", "cost.xbar": "r"}
-        )
+        mpc = ModelPredictiveController(planner, inputs={"x0": "y", "cost.x_bar": "r"})
         np.testing.assert_array_equal(mpc.inputs["r"].nominal_value, [2.0])
-        with pytest.raises(ValueError, match="subtree"):
-            ModelPredictiveController(planner, inputs={"x_start": "y", "cost": "c"})
+        with pytest.raises(ValueError, match="'cost' names a part"):
+            ModelPredictiveController(planner, inputs={"x0": "y", "cost": "c"})
 
     def test_the_controllers_tree_is_its_own(self):
         planner = integrator_planner()
@@ -884,9 +743,7 @@ def test_plant_run_reads_open_ports_boxes_and_a_late_clock():
 
     # A clock started late: the tick of a sample is its index
     late = (P(2.0) % 1e-3) @ Integrator()
-    run = late.compute_trajectory(
-        tf=1e5 + 0.01, u=np.array([1.0]), t_start=1e5, dt=1e-3
-    )
+    run = late.compute_trajectory(tf=1e5 + 0.01, u=np.array([1.0]), t0=1e5, dt=1e-3)
     plant = plant_run(run, late)
     np.testing.assert_allclose(
         plant.u[0, :-1], 2.0 * (1.0 - plant.x[0, :-1]), atol=1e-12
@@ -903,8 +760,8 @@ def test_the_traced_default_guess_follows_the_traced_start():
     pv = integrator_planner().compile()
     P = tree_at(pv, np.array([1.3]), 0.4)
     host = pv.initial(P)
-    traced = jax.jit(
-        lambda x, t: pv.initial({**pv.params, "x_start": x, "t_start": t})
-    )(np.array([1.3]), 0.4)
+    traced = jax.jit(lambda x, t: pv.initial(edited(pv.params, {"x0": x, "t0": t})))(
+        np.array([1.3]), 0.4
+    )
     np.testing.assert_allclose(np.asarray(traced), host, rtol=0, atol=1e-12)
     assert host[0] == 1.3 and host[-1] == 0.4

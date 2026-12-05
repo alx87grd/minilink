@@ -25,6 +25,7 @@ from minilink import (  # noqa: E402
     lqr,
 )
 from minilink.core.backends import configure_jax  # noqa: E402
+from tests.unittest.planning_helpers import edited  # noqa: E402
 
 configure_jax(enable_x64=True)
 
@@ -37,7 +38,7 @@ jax.monitoring.register_event_duration_secs_listener(
     )
 )
 
-SIM = dict(tf=2.0, n_steps=201, solver="rk4_fixedsteps", verbose=False, backend="jax")
+SIM = dict(tf=2.0, n_samples=201, solver="rk4", verbose=False, backend="jax")
 X0 = np.array([0.1, 0.2, 0.0, 0.0])
 
 
@@ -59,7 +60,7 @@ def pendulum_problem(tf=2.0):
     plant = Pendulum()
     cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
     return PlanningProblem(
-        plant, cost=cost, x_start=np.array([0.5, 0.0]), tf=tf, U=plant.input_box
+        plant, cost=cost, x0=np.array([0.5, 0.0]), horizon=tf, U=plant.input_box
     )
 
 
@@ -70,7 +71,7 @@ def test_a_held_simulation_compiles_nothing_on_a_repeat():
     plant = cartpole()
     loop = lqr(plant, np.eye(4), np.eye(1)) @ plant
     sampled = (P(2.0) % 0.05) @ Integrator()
-    options = dict(tf=2.0, n_steps=201, solver="rk4_fixedsteps", backend="jax")
+    options = dict(tf=2.0, n_samples=201, solver="rk4", backend="jax")
     held = [
         Simulator(plant, **options),
         Simulator(plant, tf=2.0, solver="scipy", backend="jax"),
@@ -107,37 +108,36 @@ def test_a_repeated_evaluation_and_its_trajectory_compile_nothing():
         assert compiles(run)[0] == 0
 
 
-def test_a_repeated_solve_compiles_nothing():
+def test_a_repeated_compiled_solve_compiles_nothing():
+    # planner.solve builds each call (DESIGN §4 rule 6): the held compiled planner repeats
     plant = cartpole()
     problem = PlanningProblem(
         plant,
         cost=QuadraticCost.from_system(plant),
-        x_start=np.array([0.0, np.pi - 0.5, 0.0, 0.0]),
-        tf=2.0,
+        x0=np.array([0.0, np.pi - 0.5, 0.0, 0.0]),
+        horizon=2.0,
     )
-    planner = TrajectoryOptimizationPlanner(
+    collocation = TrajectoryOptimizationPlanner(
         problem,
         n_steps=20,
         transcription="direct_collocation",
         backend="jax",
-        method="scipy_slsqp",
-        optimizer_options={"maxiter": 20},
-    )
+        method="slsqp",
+        options={"maxiter": 20},
+    ).compile()
     native = TrajectoryOptimizationPlanner(
         pendulum_problem(tf=1.0),
         n_steps=10,
         transcription="single_shooting",
         backend="jax",
         method="adam",
-        iterations=20,
-        optimizer_options={"learning_rate": 0.05},
-    )
-    pv = native.compile()
-    start = {"x_start": np.array([0.5, 0.0]), "t_start": 0.0}
+        n_iterations=20,
+        learning_rate=0.05,
+    ).compile()
+    start = edited(native.params, {"x0": np.array([0.5, 0.0]), "t0": 0.0})
     for run in (
-        lambda: planner.solve(evaluate=False).trajectory.x,
-        lambda: native.solve(evaluate=False).trajectory.x,
-        lambda: pv.solve(start, z0=pv.initial())[0],
+        lambda: collocation.solve()[0],
+        lambda: native.solve(start, z0=native.initial())[0],
     ):
         first = run()
         n, again = compiles(run)
@@ -174,10 +174,11 @@ def test_a_leaf_given_as_any_number_type_shares_one_trace():
 def test_an_evaluation_override_of_any_number_type_shares_one_trace():
     law = StateFeedback(np.array([[2.0, 0.5]]))
     pe = pendulum_problem().compile(law, dt=0.01, backend="jax")
-    pe.evaluate({"x_start": np.array([0.4, 0.0])}).objective
+    pe.evaluate(edited(pe.params, {"x0": np.array([0.4, 0.0])})).objective
     for value in (0.3, np.float64(0.3), 0, [0.3, 0.0]):
         start = value if isinstance(value, list) else np.array([value, 0.0])
-        assert compiles(lambda: pe.evaluate({"x_start": start}).objective)[0] == 0
+        tree = edited(pe.params, {"x0": start})
+        assert compiles(lambda: pe.evaluate(tree).objective)[0] == 0
 
 
 def test_a_parameter_sweep_through_a_held_evaluator_compiles_once_and_reads_each_value():
@@ -206,16 +207,14 @@ def test_a_repeated_gradient_through_a_compiled_method_never_reuses_a_tracer():
         return ev.rollout(np.zeros(1), u, 0.0, 0.1, p)[-1, 0]
 
     grad = jax.grad(last)
-    for _ in range(50):
-        grad(dict(ev.params))
+    grads = [grad(dict(ev.params)) for _ in range(50)]
     jax.vmap(lambda k: last({**ev.params, "k": k}))(np.ones(3))
-    assert ev.on_device.entry is None
+    assert all(np.isfinite(np.asarray(g["k"])) for g in grads)
 
-    # A host tree put on the device inside an outer jit is traced too: never kept
+    # A host tree read inside an outer jit is traced too; a later host call reads it
     host = {"k": np.array(2.0)}
     batch = jax.jit(jax.vmap(lambda x0: ev.rollout(x0, u, 0.0, 0.1, host)[-1]))
     batch(np.zeros((3, 1)))
-    assert ev.on_device.entry is None
     np.testing.assert_allclose(ev.rollout(np.zeros(1), u, 0.0, 0.1, host)[-1], [1.0])
 
 
@@ -223,7 +222,7 @@ class Decay(DynamicSystem):
     """``dx = −a x``, ``a`` written as an integer, as a student writes it."""
 
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1)
+        super().__init__(state_dim=1, input_dim=1, output_dim=1)
         self.params = {"a": 1}
         self.x0 = np.array([1.0])
 
@@ -234,7 +233,7 @@ class Decay(DynamicSystem):
 
 def test_a_float_for_an_integer_default_is_never_truncated():
     plant = Decay()
-    run = dict(tf=1.0, n_steps=11, solver="rk4_fixedsteps", verbose=False)
+    run = dict(tf=1.0, n_samples=11, solver="rk4", verbose=False)
     plant.compute_trajectory(**run, backend="jax")
     plant.params["a"] = 2.5
     jax_x = plant.compute_trajectory(**run, backend="jax").x[0, -1]
@@ -257,7 +256,7 @@ class Weighted(DynamicSystem):
     """``dx = −x + mean(w) u``: a block with a large parameter, as a network's weights."""
 
     def __init__(self):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
         self.params = {"w": np.ones(5_000)}
 
     def f(self, x, u, t=0.0, params=None):
@@ -304,7 +303,7 @@ class Leak(DynamicSystem):
 
 
 def final(sys, backend):
-    run = dict(SIM, backend=backend, tf=1.0, n_steps=101)
+    run = dict(SIM, backend=backend, tf=1.0, n_samples=101)
     return float(np.asarray(sys.compute_trajectory(**run).x)[0, -1])
 
 
@@ -347,7 +346,7 @@ def test_an_embedded_models_numbers_are_seen_by_the_next_call():
     plant.x0 = np.array([0.5, 0.0])
     law = ComputedTorque(plant, tracking_ref=False)
     loop = law @ plant
-    run = dict(tf=1.0, n_steps=101, solver="rk4_fixedsteps", verbose=False)
+    run = dict(tf=1.0, n_samples=101, solver="rk4", verbose=False)
     loop.compute_trajectory(**run, backend="jax")
     law.params["model"]["m"] = 3.0 * np.asarray(law.params["model"]["m"])
     np.testing.assert_allclose(
@@ -374,7 +373,7 @@ def test_a_parameter_edit_runs_on_a_diagram_holding_a_sink():
     diagram.add_subsystem(plant, "plant")
     diagram.add_subsystem(Sink(), "sink")
     diagram.connect("plant", "y", "sink", "u")
-    run = dict(tf=1.0, n_steps=11, solver="rk4_fixedsteps", verbose=False)
+    run = dict(tf=1.0, n_samples=11, solver="rk4", verbose=False)
     diagram.compute_trajectory(**run, backend="jax")
     plant.params["k"] = 2.0
     np.testing.assert_allclose(
@@ -391,12 +390,12 @@ def test_a_new_horizon_before_a_solve_is_a_new_program():
         n_steps=10,
         transcription="direct_collocation",
         backend="jax",
-        method="scipy_slsqp",
-        optimizer_options={"maxiter": 10},
+        method="slsqp",
+        options={"maxiter": 10},
     )
-    assert planner.solve(evaluate=False).trajectory.t[-1] == pytest.approx(1.0)
-    problem.tf = 2.0
-    assert planner.solve(evaluate=False).trajectory.t[-1] == pytest.approx(2.0)
+    assert planner.solve().trajectory.t[-1] == pytest.approx(1.0)
+    problem.horizon = 2.0
+    assert planner.solve().trajectory.t[-1] == pytest.approx(2.0)
 
 
 def test_a_bound_tree_is_what_the_program_reads():
@@ -415,16 +414,6 @@ def test_a_bound_tree_is_what_the_program_reads():
     assert float(evaluator.J(z)) == 9.0
     n, _ = compiles(lambda: (evaluator.bind({"c": 2.0}), evaluator.J(z))[1])
     assert n == 0 and float(evaluator.J(z)) == 4.0
-
-
-def test_a_certificate_verifies_twice_on_one_compile():
-    from minilink.analysis.lyapunov import region_of_attraction
-
-    plant = Pendulum()
-    plant.params["d"] = 0.5
-    roa = region_of_attraction(plant)
-    roa.verify(n=20)
-    assert compiles(lambda: roa.verify(n=20).converged)[0] == 0
 
 
 def test_an_edit_of_the_programs_numbers_reaches_the_frozen_form():
@@ -448,7 +437,7 @@ def test_an_edit_of_the_programs_numbers_reaches_the_frozen_form():
 def test_a_list_leaf_runs_on_jax_like_an_array():
     class Decay(DynamicSystem):
         def __init__(self):
-            super().__init__(n=1, input_dim=0, output_dim=1)
+            super().__init__(state_dim=1, input_dim=0, output_dim=1)
             self.params = {"k": [1.0]}
             self.x0 = np.array([1.0])
 

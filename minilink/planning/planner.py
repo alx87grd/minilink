@@ -1,17 +1,35 @@
 """The planner base: a planner solves a declarative problem into a stored solution."""
 
+from __future__ import annotations
+
 import warnings
 from abc import ABC
+from copy import deepcopy
+from typing import TYPE_CHECKING
+
+import numpy as np
 
 from minilink.blocks.sources import TrajectorySource
-from minilink.core.costs import CostFunction
+from minilink.core.params import (
+    ParamTree,
+    checked,
+    first_path,
+    flatten,
+    holds_path,
+    lookup,
+    map_leaves,
+    merge_known,
+    set_leaf,
+)
 from minilink.core.roles import command_port
-from minilink.core.sets import Set
-from minilink.core.trajectory import Trajectory
-from minilink.planning.evaluation import Evaluation
-from minilink.planning.evaluator import evaluate, policy_of
-from minilink.planning.problems import PlanningProblem
-from minilink.planning.results import PlanningSolution
+from minilink.planning.problems import PlanningProblem, planner_view_of
+from minilink.planning.results import (
+    PlanningSolution,
+    require_cost_to_go,
+)
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 ###############################################################################
 # Public API
@@ -23,8 +41,9 @@ class Planner(ABC):
     Base class for planners.
 
     Concrete planners live in family subpackages: ``trajectory_optimization/``,
-    ``search/`` (RRT family), ``dynamic_programming/`` (dynamic programming) and
-    ``reinforcement_learning/``. Every ``solve`` returns a
+    ``search/`` (RRT family) and ``dynamic_programming/`` (dynamic programming)
+    here, and ``minilink.learning``'s ``reinforcement_learning/`` (the neural
+    and the tabular learners). Every ``solve`` returns a
     :class:`~minilink.planning.results.PlanningSolution` and stores it as
     :attr:`last_solution`; the :class:`~minilink.planning.problems.PlanningProblem`
     stays declarative and does not solve itself.
@@ -37,24 +56,29 @@ class Planner(ABC):
     Notes
     -----
     Offline entry is :meth:`solve`, which returns and stores the
-    :class:`~minilink.planning.results.PlanningSolution`; :meth:`get_controller`
-    is its policy, :meth:`plot_solution` and :meth:`animate_solution` its
-    trajectory, :meth:`plot_control_law` and :meth:`plot_cost_to_go` its law
-    and cost-to-go.
+    :class:`~minilink.planning.results.PlanningSolution`, and mirrors it:
+    :attr:`controller` is its block, :meth:`cost_to_go` its cost-to-go at a
+    state, :meth:`plot_trajectory`, :meth:`animate` and :meth:`plot_cost` its
+    plan or its controller's run (integrated on the planner's :attr:`dt`, the
+    step its solution carries), :meth:`plot_control_law` and
+    :meth:`plot_cost_to_go` its law and cost-to-go.
     """
 
     #: Planners that read the uncertainty of a stochastic problem set this;
-    #: the others read its start set ``X0`` and its ``x_start``, and warn.
+    #: the others read its start set ``X0`` and its ``x0``, and warn.
     accepts_stochastic = False
 
-    #: Planners whose feedback law runs on the grid of its ``dt`` (value
-    #: iteration, the learners) score it held over each period; a planner whose
-    #: law is continuous (the LQR) clears this and scores the continuous loop.
-    holds_policy = True
+    #: The constructor keywords that are the method's numbers, ``params["method"]``
+    number_names: tuple = ()
+
+    #: The planner's own step: the step its solution carries (its score's) and of its
+    #: views' run of a feedback law (``None``: none, the evaluator's automatic step)
+    dt = None
 
     def __init__(self, problem: PlanningProblem) -> None:
-        # The declarative problem
+        # The declarative problem, and the seed of a planner that draws (None: none)
         self.problem = problem
+        self.seed = None
 
         # Memory
         self.last_solution: PlanningSolution | None = None
@@ -64,11 +88,39 @@ class Planner(ABC):
             warnings.warn(
                 f"{type(self).__name__} is a deterministic planner: it reads the "
                 "start set X0 of this stochastic problem (the support of its start "
-                "law) and its x_start, and plans on its parameters' means with its "
+                "law) and its x0, and plans on its parameters' means with its "
                 "random sources at their mean. Pass problem.nominal() to plan from "
                 "the mean start alone.",
                 stacklevel=2,
             )
+
+    @property
+    def params(self) -> dict:
+        """
+        The planner's tree: the problem's leaves by role, ``"method"`` its numbers, ``"seed"`` its seed.
+
+        A copy, read from the problem at each access: the tree a caller edits
+        and passes to ``solve(params=)``, which solves on the planner rebuilt
+        there (:func:`planner_at`) and leaves the problem as it is. ``solve()``
+        reads the live problem, so an edit meant for every later solve is
+        written on the problem (``problem.params["plant"]["m"] = 2.0``). On a
+        problem with a law on the plant, the plant is at its design point
+        (each law at its mean), wherever a part holds it, the numbers the
+        planner plans with; the seed is ``None`` for a planner that draws
+        nothing.
+        """
+        method = {name: getattr(self, name) for name in self.number_names}
+        problem = planner_view_of(self.problem)
+
+        return deepcopy(ParamTree({**problem, "method": method, "seed": self.seed}))
+
+    def build_kwargs(self) -> dict:
+        """The keywords that rebuild this planner on another problem: its structure and the numbers it was given, never a display (the workflow is the verb's)."""
+        raise NotImplementedError(f"{type(self).__name__} has no build_kwargs")
+
+    def rebuilt_on(self, problem, kwargs) -> Planner:
+        """A planner of this kind on ``problem`` from ``kwargs`` (:meth:`build_kwargs`, the changed numbers in): what :func:`planner_at` solves with."""
+        return type(self)(problem, **kwargs)
 
     # Solve entries: each family overrides its own
 
@@ -76,104 +128,164 @@ class Planner(ABC):
         """
         Offline solve entry: the planner's verb, each planner's own solve.
 
-        A trajectory planner's ``solve`` runs :meth:`solve_trajectory`. A policy
-        planner's ``solve`` is the solve itself, and :meth:`solve_policy`, the
-        family name every policy planner answers, calls it.
+        Every planner answers ``solve``, the one offline entry of the family.
         """
         raise NotImplementedError(f"{type(self).__name__}.solve is not implemented")
 
-    def solve_trajectory(self, **kwargs) -> PlanningSolution:
-        """Fixed (offline) traj-family solve."""
-        raise NotImplementedError(f"{type(self).__name__} has no trajectory solve")
+    # The latest solution's controller and cost-to-go
 
-    def solve_trajectory_from(self, x0, **kwargs) -> PlanningSolution:
-        """Online traj-family solve from measured ``x0``."""
-        raise NotImplementedError(f"{type(self).__name__} has no solve_trajectory_from")
+    @property
+    def controller(self):
+        """The latest solution's controller: a feedback block, or the open-loop source of a trajectory planner."""
+        return require_solution(self).controller
 
-    def solve_policy(self, **kwargs) -> PlanningSolution:
-        """Fixed (offline) policy-family solve."""
-        raise NotImplementedError(f"{type(self).__name__} has no policy solve")
+    def cost_to_go(self, x, t=None) -> float:
+        """The latest solution's cost-to-go field read at ``x`` (at ``t`` when given), a ``float``."""
+        solution = require_solution(self)
+        J = require_cost_to_go(solution, type(self).__name__)
+        x = np.asarray(x, dtype=float)
 
-    # The latest solution, and the parts of the problem a solver needs
+        # J(x), or J(x, t) on a field that reads the time
+        if t is None:
+            value = J(x)
+        else:
+            value = J(x, t=t)
 
-    def require_solution(self) -> PlanningSolution:
-        """Refuse a planner with no solution yet; return the latest one."""
-        if self.last_solution is None:
-            raise ValueError("No solution has been computed yet")
-
-        return self.last_solution
-
-    def get_controller(self):
-        """The solution's policy: a feedback block, or the open-loop source of a trajectory planner."""
-        return self.require_solution().policy
-
-    def nominal_trajectory(self, tf=None) -> Trajectory:
-        """The solution's policy from the problem's start on the planner's grid (feedback planners)."""
-        raise NotImplementedError(f"{type(self).__name__} has no nominal_trajectory")
-
-    def require_cost(self) -> CostFunction:
-        """Refuse a problem without a cost; return ``problem.cost``."""
-        return self.problem.require_cost()
-
-    def require_goal(self) -> Set:
-        """Refuse a problem without a goal set; return ``problem.Xf``."""
-        return self.problem.require_goal()
+        return float(value)
 
     # Views of the latest solution
 
-    def plot_solution(self, *, signals=("x", "u"), backend="matplotlib"):
-        """Plot the latest solution's trajectory with the problem system."""
-        return self.problem.sys.plot_trajectory(
-            self.solution_trajectory(), signals=signals, backend=backend
+    def plot_trajectory(
+        self,
+        *,
+        dt=None,
+        signals=("x", "u"),
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_trajectory`)."""
+        return require_solution(self).plot_trajectory(
+            dt=self.dt if dt is None else dt,
+            signals=signals,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
         )
 
-    def animate_solution(self, **kwargs):
-        """Animate the latest solution's trajectory with the problem system."""
-        return self.problem.sys.animate(self.solution_trajectory(), **kwargs)
+    def animate(
+        self,
+        *,
+        dt=None,
+        speed=1.0,
+        is_3d=False,
+        scene_title=None,
+        camera=None,
+        overlays=None,
+        renderer="matplotlib",
+        show=True,
+    ):
+        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's, animated (:meth:`PlanningSolution.animate`)."""
+        return require_solution(self).animate(
+            dt=self.dt if dt is None else dt,
+            speed=speed,
+            is_3d=is_3d,
+            scene_title=scene_title,
+            camera=camera,
+            overlays=overlays,
+            renderer=renderer,
+            show=show,
+        )
 
-    def plot_control_law(self, **kwargs):
-        """The latest solution's law over the problem's box (:meth:`PlanningSolution.plot_control_law`)."""
-        return self.require_solution().plot_control_law(**kwargs)
+    def plot_cost(
+        self, *, dt=None, figsize=None, renderer="matplotlib", show=True, ax=None
+    ) -> PlotResult:
+        """The running cost along the latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_cost`)."""
+        return require_solution(self).plot_cost(
+            dt=self.dt if dt is None else dt,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
-    def plot_cost_to_go(self, **kwargs):
-        """The latest solution's cost-to-go field (:meth:`PlanningSolution.plot_cost_to_go`)."""
-        return self.require_solution().plot_cost_to_go(**kwargs)
+    def plot_control_law(
+        self,
+        *,
+        x_axis=None,
+        y_axis=None,
+        u_axis=0,
+        anchor=None,
+        bounds=None,
+        grid_shape=(101, 101),
+        t=0.0,
+        is_3d=False,
+        trajectory=None,
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """The latest solution's law (:meth:`PlanningSolution.plot_control_law`, the same keywords): a ``PlotResult``."""
+        return require_solution(self).plot_control_law(
+            x_axis=x_axis,
+            y_axis=y_axis,
+            u_axis=u_axis,
+            anchor=anchor,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            t=t,
+            is_3d=is_3d,
+            trajectory=trajectory,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
+
+    def plot_cost_to_go(
+        self,
+        *,
+        x_axis=0,
+        y_axis=1,
+        anchor=None,
+        bounds=None,
+        grid_shape=(51, 51),
+        t=0.0,
+        jmax=None,
+        is_3d=False,
+        trajectory=None,
+        title=None,
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
+        """The latest solution's cost-to-go field (:meth:`PlanningSolution.plot_cost_to_go`, the same keywords): a ``PlotResult``."""
+        return require_solution(self).plot_cost_to_go(
+            x_axis=x_axis,
+            y_axis=y_axis,
+            anchor=anchor,
+            bounds=bounds,
+            grid_shape=grid_shape,
+            t=t,
+            jmax=jmax,
+            is_3d=is_3d,
+            trajectory=trajectory,
+            title=title,
+            figsize=figsize,
+            renderer=renderer,
+            show=show,
+            ax=ax,
+        )
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
-
-    def solution_trajectory(self) -> Trajectory:
-        """The latest solution's trajectory, rolled out on demand for a feedback law."""
-        solution = self.require_solution()
-
-        # The planned trajectory, else the feedback law rolled out from the start
-        if solution.trajectory is not None:
-            return solution.trajectory
-
-        return self.nominal_trajectory()
-
-    # What a family's solve builds its solution from
-
-    def open_loop_policy(
-        self, trajectory, *, interpolation="linear"
-    ) -> TrajectorySource:
-        """
-        The trajectory's input as a source block ``u = pi(t)``: ``policy >> plant``.
-
-        The source carries the plant's action port (``u``, or its single
-        input) so that series wiring and the evaluator feed it as the plant
-        expects; a plant with several named ports and no ``u`` gets the
-        stacked input vector, to wire by hand.
-        """
-        sys = self.problem.sys
-        u = trajectory.u
-
-        # The command port's values, when the plant has a u port or a single input
-        if "u" in sys.inputs or len(sys.inputs) == 1:
-            u = sys.get_port_values_from_u(u, command_port(sys))
-
-        return TrajectorySource(trajectory.t, u, interpolation=interpolation)
 
     def store_solution(self, solution: PlanningSolution) -> PlanningSolution:
         """Keep ``solution`` as :attr:`last_solution`, and return it."""
@@ -186,56 +298,155 @@ class Planner(ABC):
 ###############################################################################
 
 
-def planner_evidence(
-    planner, policy, *, dt, n_trials=50, tf=None, backend="numpy", problem=None
-) -> Evaluation | None:
+def require_solution(planner) -> PlanningSolution:
+    """Refuse a planner with no solution yet; return the latest one."""
+    if planner.last_solution is None:
+        raise ValueError("No solution has been computed yet")
+
+    return planner.last_solution
+
+
+def open_loop_controller_of(trajectory, sys, *, hold="linear") -> TrajectorySource:
     """
-    The evidence a planner's ``solve(evaluate=True)`` records: its law scored on the real plant.
+    The trajectory's input as a source block ``u = pi(t)`` for the plant ``sys``: ``controller >> sys``.
 
-    The :func:`~minilink.planning.evaluator.evaluate` of ``policy`` on the
-    planner's problem (or ``problem``): one run when nothing is random,
-    ``n_trials`` draws from key 0 otherwise; ``None`` when the problem declares
-    no cost (a search without one). A feedback law with no clock of its own
-    is held over each period of ``dt`` (``policy % dt``), the loop its planner
-    designs for, and the plant is integrated at the automatic step; an
-    open-loop source keeps the interpolation its planner states. The public
-    way to score a law is the problem's evaluator,
-    ``problem.compile(ctl % dt).evaluate()``, with ``substeps=`` for the
-    planner's own physics.
+    The source carries the plant's action port (``u``, or its single
+    input) so that series wiring and the evaluator feed it as the plant
+    expects; a plant with several named ports and no ``u`` gets the
+    stacked input vector, to wire by hand.
     """
-    problem = planner.problem if problem is None else problem
+    u = trajectory.u
 
-    # A problem without a cost has nothing to score
-    if problem.cost is None:
-        return None
+    # The command port's values, when the plant has a u port or a single input
+    if "u" in sys.inputs or len(sys.inputs) == 1:
+        u = sys.ports(u, command_port(sys))
 
-    # One run when nothing is random, n_trials draws otherwise
-    trials = int(n_trials) if problem.is_stochastic else None
+    return TrajectorySource(trajectory.t, u, hold=hold)
 
-    # The law the run holds: a feedback law on the clock of dt, when the
-    # planner designs it on that grid
-    law = held_feedback(policy, dt) if planner.holds_policy else policy
 
-    return evaluate(
-        problem,
-        law,
-        dt=dt,
-        n_trials=trials,
-        key=0,
-        backend=backend,
-        episode_length=tf,
+def planner_at(planner, params) -> Planner:
+    """
+    A planner of the same kind at the complete tree ``params`` of ``planner.params``: what ``solve(params=)`` solves with.
+
+    A new planner, built from the planner's keywords (the numbers it was
+    given, never the defaults it derived, so a changed problem derives its
+    own) on a copy of its problem holding the tree; the planner is unchanged.
+    It inherits no display: the caller's ``solve`` hands its own workflow
+    keywords (``verbose``, ``callback``, ...) to the rebuilt planner's.
+    A method number the tree leaves at the planner's value is not given: it
+    is derived again on the new problem (the discount factor follows a new
+    rate); a number the tree changes is given. The host planners solve
+    through it (value iteration, tabular learning, LQR, RRT, RRT*); a planner
+    with a compiled face (trajectory optimization, MPPI) solves at a tree
+    through the face.
+    """
+    require_known_numbers(planner, (params or {}).get("method"))
+    reference = planner.params
+    params = checked(params, reference)
+    problem_leaves, method, seed = planner_tree_parts(params)
+    problem = problem_with(planner.problem, problem_leaves, reference)
+
+    # The numbers the tree changes: the others stay derived (or given) as they were
+    own = reference["method"]
+    changed = {
+        name: value
+        for name, value in (method or {}).items()
+        if not np.array_equal(np.asarray(value), np.asarray(own[name]))
+    }
+    kwargs = {**planner.build_kwargs(), **changed}
+    if seed is not None:
+        kwargs["seed"] = seed
+
+    return planner.rebuilt_on(problem, kwargs)
+
+
+def given_numbers(**numbers) -> dict:
+    """The numbers the caller gave (``None``: derived from the problem, left out)."""
+    return {name: value for name, value in numbers.items() if value is not None}
+
+
+def planner_tree_parts(params):
+    """``(problem, method, seed)``: a planner's tree split into the problem's leaves, the method's numbers and the seed."""
+    if not params:
+        return None, None, None
+    problem = ParamTree(
+        {key: value for key, value in params.items() if key not in ("method", "seed")}
     )
 
+    return problem, params.get("method"), params.get("seed")
 
-def held_feedback(policy, dt):
-    """A feedback law with no clock of its own on the clock of ``dt`` (``policy % dt``); a source, a tick law or a clocked law as given."""
-    # Lazy import: the step system loads with the compile chain
-    from minilink.core.discrete.step_system import StepSystem
 
-    policy = policy_of(policy)
-    reads_input = int(policy.m) > 0
-    tick_or_clocked = isinstance(policy, StepSystem)
-    if reads_input and not tick_or_clocked:
-        return policy % float(dt)
+def require_known_numbers(planner, method):
+    """Refuse a number the planner's method does not have."""
+    unknown = sorted(set(method or {}) - set(planner.number_names))
+    if unknown:
+        raise ValueError(
+            f"{type(planner).__name__} has no number(s) {unknown} under "
+            f'params["method"]; its numbers are {list(planner.number_names)}'
+        )
 
-    return policy
+
+def host_copy(tree):
+    """A copy of a planner's complete tree for its solution, every leaf on the host (:func:`host_tree`)."""
+    return host_tree(deepcopy(tree))
+
+
+def host_tree(tree):
+    """A tree with every leaf a NumPy value (``None`` kept, an empty subtree kept empty), or ``None`` for none."""
+    if not tree:
+        return None
+    if not isinstance(tree, dict):
+        return tree
+
+    return map_leaves(host_leaf, tree)
+
+
+def host_leaf(value):
+    """One leaf on the host: a NumPy value, ``None`` kept."""
+    return None if value is None else np.asarray(value)
+
+
+def problem_with(problem, params, reference):
+    """
+    The problem itself for no values, else a copy holding them: its parts copied, so the caller's stay as they are.
+
+    ``reference`` is the tree ``params`` was edited from (the tool's own). A law
+    whose number ``params`` changes is dropped: that number is the one given. A
+    law whose number is as in ``reference`` stays, so the copy draws it as the
+    problem does.
+    """
+    if not params:
+        return problem
+    params = host_tree(params)
+
+    merged = merge_known(problem.parts_view(), params)
+    copy = deepcopy(problem)
+    copy.params = merged
+    copy.distributions = laws_kept(
+        problem.distributions, params, reference, problem.parts_view()
+    )
+
+    return copy
+
+
+def laws_kept(laws, params, reference, view):
+    """
+    The laws whose number ``params`` leaves as it is in ``reference``: a number set by hand is not drawn.
+
+    A law's number is read at its first path in the problem's ``view`` (the
+    plant's, for a law written at a limit's path); a number the tool's tree does
+    not hold (a box lowered to the program's bounds) is not set by it, and its
+    law stays.
+    """
+    kept = {}
+    for path, law in flatten(laws):
+        number = first_path(view, path)
+        if not holds_path(params, number):
+            set_leaf(kept, path, law)
+            continue
+        given = np.asarray(lookup(params, number))
+        own = np.asarray(lookup(reference, number))
+        if given.shape == own.shape and np.array_equal(given, own):
+            set_leaf(kept, path, law)
+
+    return kept

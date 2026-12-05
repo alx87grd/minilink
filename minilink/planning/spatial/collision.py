@@ -34,8 +34,15 @@ class CollisionBody(ABC):
 
     Subclasses expose :attr:`shapes` (static, one per rigid part) and
     :meth:`body_poses` (one homogeneous transform per part, aligned with
-    ``shapes``), or override :meth:`iter_placed_parts` directly.
+    ``shapes``), or override :meth:`iter_placed_parts` directly. A body placed
+    by a system's kinematics names it as :attr:`system`, whose ``params`` the
+    poses read.
     """
+
+    @property
+    def system(self):
+        """The system whose kinematics place the parts; ``None`` for a body that places them itself."""
+        return None
 
     @property
     @abstractmethod
@@ -134,8 +141,10 @@ def iter_probes(body, x, u=None, t=0.0, params=None):
     Yield ``(world_center, radius)`` for each body-frame collision sphere.
 
     The spheres come from :func:`collision_spheres`, placed in the world by
-    :func:`~minilink.core.kinematics.apply`.
+    :func:`~minilink.core.kinematics.apply`. ``params`` is the numbers of the
+    body's system; a body that places itself reads its own.
     """
+    params = None if body.system is None else params
     for transform, shape in body.iter_placed_parts(x, u, t, params):
         for center, radius in collision_spheres(shape):
             # c_world = T c_body
@@ -176,6 +185,11 @@ class BoundCollisionBody(CollisionBody):
     def __init__(self, sys, bindings):
         self._sys = sys
         self._bindings = bindings
+
+    @property
+    def system(self):
+        """The system it is mounted on, whose ``tf`` places the parts."""
+        return self._sys
 
     @property
     def shapes(self) -> tuple[Shape, ...]:

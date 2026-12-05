@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -116,20 +115,8 @@ def inline_diagram(
     return id_map
 
 
-@dataclass(frozen=True)
-class FlattenReport:
-    """How :func:`flatten_diagram` renamed nested blocks.
-
-    ``id_map`` keys every leaf block by its nested path, joined with ``/`` at every
-    level (``"loop/inner/plant"``), to its flat id (``"loop__inner__plant"``, or a
-    numbered id when that name was taken).
-    """
-
-    id_map: dict[str, str]
-
-
-def flatten_diagram(diagram: DiagramSystem) -> tuple[DiagramSystem, FlattenReport]:
-    """Return a single-level copy of ``diagram`` with nested boxes inlined.
+def flatten_diagram(diagram: DiagramSystem) -> tuple[DiagramSystem, dict[str, str]]:
+    """Return ``(flat, id_map)``: a single-level copy of ``diagram`` with nested boxes inlined, and how its blocks were renamed.
 
     Nested block ids join with ``__`` (``inner__plant``), matching topology
     expand. The stacked state ``x = [x_1; x_2; \\ldots]`` (block order from
@@ -138,7 +125,9 @@ def flatten_diagram(diagram: DiagramSystem) -> tuple[DiagramSystem, FlattenRepor
     them all at its one level, so the sampled plan reads its slices from the
     nested layout
     (:func:`~minilink.core.compile.plan.nested_layout`). The input diagram is
-    not modified.
+    not modified. ``id_map`` keys every leaf block by its nested path, joined
+    with ``/`` at every level (``"loop/inner/plant"``), to its flat id
+    (``"loop__inner__plant"``, or a numbered id when that name was taken).
     """
     if not is_box(diagram):
         raise TypeError(
@@ -152,9 +141,9 @@ def flatten_diagram(diagram: DiagramSystem) -> tuple[DiagramSystem, FlattenRepor
         nested_id = first_nested_subsystem_id(flat)
         if nested_id is None:
             break
-        inner_flat, inner_report = flatten_diagram(flat.subsystems[nested_id])
+        inner_flat, inner_map = flatten_diagram(flat.subsystems[nested_id])
         local_map = replace_nested_subsystem(flat, nested_id, inner_flat)
-        for inner_path, inner_id in inner_report.id_map.items():
+        for inner_path, inner_id in inner_map.items():
             id_map[f"{nested_id}/{inner_path}"] = local_map[inner_id]
 
     # The top-level leaves keep their ids
@@ -162,7 +151,7 @@ def flatten_diagram(diagram: DiagramSystem) -> tuple[DiagramSystem, FlattenRepor
         if not is_box(subsystem):
             id_map[sys_id] = sys_id
 
-    return flat, FlattenReport(id_map=id_map)
+    return flat, id_map
 
 
 def remap_params_nested_to_flat(diagram: DiagramSystem, params) -> dict | None:
@@ -171,10 +160,9 @@ def remap_params_nested_to_flat(diagram: DiagramSystem, params) -> dict | None:
         return None
 
     check_diagram_params(params, diagram.subsystems)
-    flat, report = flatten_diagram(diagram)
+    flat, id_map = flatten_diagram(diagram)
     remapped = {
-        report.id_map[path]: piece
-        for path, piece in nested_params_by_path(diagram, params)
+        id_map[path]: piece for path, piece in nested_params_by_path(diagram, params)
     }
     check_diagram_params(remapped, flat.subsystems)
     return remapped
@@ -404,8 +392,8 @@ def add_input_port_like(diagram, port_id: str, port) -> None:
         nominal_value=port.nominal_value,
         labels=port.labels,
         units=port.units,
-        lower_bound=port.lower_bound,
-        upper_bound=port.upper_bound,
+        lower=port.lower,
+        upper=port.upper,
     )
 
 
@@ -424,8 +412,8 @@ def connect_new_output_port_like(
         nominal_value=output_port.nominal_value,
         labels=output_port.labels,
         units=output_port.units,
-        lower_bound=output_port.lower_bound,
-        upper_bound=output_port.upper_bound,
+        lower=output_port.lower,
+        upper=output_port.upper,
     )
 
 
@@ -517,7 +505,8 @@ def animated_geometry_source(obj):
     """First drawable in *obj* (or its subsystems) with static kinematic geometry."""
     if is_box(obj):
         for sub in obj.subsystems.values():
-            if sub.get_kinematic_geometry():
+            # A subsystem that is itself a diagram gives no camera
+            if not is_box(sub) and sub.get_kinematic_geometry():
                 return sub
         return None
 
@@ -541,22 +530,30 @@ def copy_animation_camera_hints(diagram, animated):
 def namespaced_camera_follow_frame(
     diagram: DiagramSystem, animated: System, follow: str | None
 ) -> str | None:
-    """The follow frame as ``sys_id:frame`` when ``animated`` is a block of ``diagram``; else as given."""
+    """The follow frame under ``animated``'s path in ``diagram`` (``path:frame``); else as given.
+
+    A follow frame names a frame of the block that holds it, so each diagram that wraps the
+    block adds the block's path, as its ``tf`` does to the frames.
+    """
     if follow is None:
         return None
-    if ":" in follow:
+
+    path = block_path(diagram, animated)
+    if path is None:
         return follow
 
-    sys_id = subsystem_id_for_leaf(diagram, animated)
-    if sys_id is None:
-        return follow
-
-    return f"{sys_id}:{follow}"
+    return f"{path}:{follow}"
 
 
-def subsystem_id_for_leaf(diagram: DiagramSystem, leaf: System) -> str | None:
-    """Return ``sys_id`` when *leaf* is a direct subsystem of *diagram*."""
+def block_path(diagram: DiagramSystem, block: System) -> str | None:
+    """The ids from *diagram* down to *block* (``plant:car``), or None when it is not inside."""
     for sys_id, subsystem in diagram.subsystems.items():
-        if subsystem is leaf:
+        if subsystem is block:
             return sys_id
+
+        if is_box(subsystem):
+            inner = block_path(subsystem, block)
+            if inner is not None:
+                return f"{sys_id}:{inner}"
+
     return None

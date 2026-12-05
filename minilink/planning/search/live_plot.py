@@ -2,13 +2,108 @@
 
 from dataclasses import dataclass
 
+from minilink.planning.search.plotting import (
+    best_path_states,
+    edge_traces,
+    path_trace,
+    search_frame,
+    search_title,
+)
+
+__all__ = ["LiveSearchPlot", "TreeSearchIteration"]
+
 ###############################################################################
 # Public API
 ###############################################################################
 
 
+class LiveSearchPlot:
+    """
+    Live figure of an RRT-family search, a callback of the planner's ``solve``.
+
+    Redraws the current tree (RRT* rewiring included) and the best path as the
+    search grows::
+
+        planner.solve(callback=LiveSearchPlot(every=10, after_goal_only=True))
+
+    It filters the extensions for itself: a callback beside it in the same
+    ``solve(callback=[...])`` still sees every extension.
+
+    Parameters
+    ----------
+    every : int
+        Redraw every ``every`` successful extensions.
+    pause : float
+        ``plt.pause`` duration after each redraw (matplotlib only).
+    after_goal_only : bool
+        When ``True``, skip redraws until the first goal connection (RRT*
+        convergence phase only if ``optimize_after_goal`` is also set).
+    ax : matplotlib Axes, optional
+        Axes to draw on. When omitted, a new figure is opened on the first redraw.
+    x_axis, y_axis : int
+        State indices for the phase-plane projection.
+    """
+
+    def __init__(
+        self,
+        every: int = 1,
+        pause: float = 0.001,
+        after_goal_only: bool = False,
+        ax=None,
+        *,
+        x_axis: int = 0,
+        y_axis: int = 1,
+    ) -> None:
+        # When to redraw
+        self.every = max(1, int(every))
+        self.pause = float(pause)
+        self.after_goal_only = bool(after_goal_only)
+
+        # The axes to draw on, and the state projection
+        self.ax = ax
+        self.x_axis = int(x_axis)
+        self.y_axis = int(y_axis)
+
+        # Memory: the figure, and the artists of the latest redraw (the tree under
+        # the endpoints, the best path over them)
+        self.fig = None
+        self.under_lines: list = []
+        self.over_lines: list = []
+        self.title = None
+        self.framed = False
+
+    @property
+    def lines(self):
+        """Tree edge line artists from the latest redraw."""
+        return list(self.under_lines)
+
+    def __call__(self, step) -> None:
+        # One redraw every few extensions, and none before the goal when asked
+        if step.iteration % self.every != 0:
+            return
+        if self.after_goal_only and not step.reached_goal:
+            return
+
+        # Lazy import: the graphics load with the first redraw
+        from minilink.graphical.live_plots import redraw_lines
+
+        # The frame on the first redraw; the tree as it stands, and the best path
+        planner = step.planner
+        i = self.x_axis
+        j = self.y_axis
+        frame = None if self.framed else search_frame(planner, i, j)
+        edges = [
+            node.edge.states for node in planner.tree.nodes if node.parent is not None
+        ]
+        under = edge_traces(edges, i, j, width=0.35)
+        path = best_path_states(planner, step.reached_goal)
+        over = () if path is None else (path_trace(path, i, j),)
+
+        redraw_lines(self, frame, under, over, search_title(step))
+
+
 @dataclass
-class RRSearchIteration:
+class TreeSearchIteration:
     """
     One successful tree extension during a search solve.
 
@@ -21,9 +116,9 @@ class RRSearchIteration:
         RRT* convergence after the first goal connection.
     reached_goal : bool
         Whether a goal-region node exists in the tree.
-    best_cost : float or None
+    best_cost_to_come : float or None
         Best goal cost-to-come when ``reached_goal``; otherwise ``None``.
-    tree_nodes : int
+    n_nodes : int
         Current tree size.
     planner : RRTPlanner
         Planner whose ``tree`` and ``solution_node`` reflect the live state.
@@ -32,131 +127,6 @@ class RRSearchIteration:
     iteration: int
     phase: str
     reached_goal: bool
-    best_cost: float | None
-    tree_nodes: int
+    best_cost_to_come: float | None
+    n_nodes: int
     planner: object
-
-
-class LiveSearchPlotCallback:
-    """
-    Matplotlib live updater for the RRT family search loop.
-
-    Redraws the current tree (including RRT* rewiring) on each successful
-    extension, mirroring pyro's live RRT display and
-    :class:`~minilink.planning.trajectory_optimization.live_plot.LiveTrajectoryPlotCallback`.
-
-    Parameters
-    ----------
-    planner : RRTPlanner
-        Planner being solved; read on each callback invocation.
-    ax : matplotlib Axes, optional
-        Axes to draw on. When omitted, a new figure is opened on the first update.
-    x_axis, y_axis : int
-        State indices for the phase-plane projection.
-    every : int
-        Update every ``every`` successful extensions.
-    pause : float
-        ``plt.pause`` duration after each redraw (matplotlib only).
-    after_goal_only : bool
-        When ``True``, skip updates until the first goal connection (RRT*
-        convergence phase only if ``optimize_after_goal`` is also set).
-    tree_color, path_color : str
-        Edge and best-path colours.
-    """
-
-    def __init__(
-        self,
-        planner,
-        *,
-        ax=None,
-        x_axis: int = 0,
-        y_axis: int = 1,
-        every: int = 1,
-        pause: float = 0.001,
-        after_goal_only: bool = False,
-        tree_color="0.75",
-        path_color="tab:blue",
-    ) -> None:
-        # The planner, and the axes to draw on
-        self.planner = planner
-        self.ax = ax
-
-        # The state projection
-        self.x_axis = int(x_axis)
-        self.y_axis = int(y_axis)
-
-        # When to redraw
-        self.every = max(1, int(every))
-        self.pause = float(pause)
-        self.after_goal_only = bool(after_goal_only)
-
-        # Graphics
-        self.tree_color = tree_color
-        self.path_color = path_color
-
-        # Memory: the figure, and the artists of the latest redraw
-        self.fig = None
-        self._tree_lines: list = []
-        self._path_line = None
-        self._title = None
-        self._limits_set = False
-
-    @property
-    def lines(self):
-        """Tree edge line artists from the latest redraw."""
-        return list(self._tree_lines)
-
-    def __call__(self, step: RRSearchIteration) -> None:
-        # One redraw every few extensions, and none before the goal when asked
-        if step.iteration % self.every != 0:
-            return
-        if self.after_goal_only and not step.reached_goal:
-            return
-
-        import matplotlib.pyplot as plt
-
-        # Lazy import: the graphics load on first use, not with the core
-        from minilink.planning.search.plotting import (
-            clear_search_artists,
-            draw_search_state,
-            label_axes,
-            mark_endpoints,
-            search_title,
-            set_limits,
-        )
-
-        # A new figure on the first update, or the one that holds the given axes
-        if self.ax is None:
-            self.fig, self.ax = plt.subplots(figsize=(7.0, 6.0), frameon=True)
-        else:
-            self.fig = self.ax.figure
-
-        # The frame, set once: the limits, labels and endpoints stay fixed
-        if not self._limits_set:
-            set_limits(self.ax, self.planner, self.x_axis, self.y_axis)
-            label_axes(self.ax, self.planner.problem.sys, self.x_axis, self.y_axis)
-            mark_endpoints(self.ax, self.planner, self.x_axis, self.y_axis)
-            self._limits_set = True
-
-        # The tree and the best path, redrawn in place of the previous ones
-        clear_search_artists(self._tree_lines, self._path_line)
-        self._path_line = None
-        self._tree_lines, self._path_line = draw_search_state(
-            self.ax,
-            self.planner,
-            x_axis=self.x_axis,
-            y_axis=self.y_axis,
-            tree_color=self.tree_color,
-            path_color=self.path_color,
-        )
-
-        # The title reports the search's progress
-        title = search_title(step)
-        if self._title is None:
-            self._title = self.ax.set_title(title)
-        else:
-            self._title.set_text(title)
-
-        # A short pause lets the figure redraw
-        if self.pause > 0.0:
-            plt.pause(self.pause)

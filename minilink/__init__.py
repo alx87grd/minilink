@@ -5,7 +5,7 @@ from __future__ import annotations
 from minilink.catalog import __all__ as _CATALOG_NAMES
 from minilink.core.exports import lazy_facade
 
-# The root package exports the teaching surface (ROADMAP §2): every name a student
+# The root package exports the teaching surface (DESIGN §2, "Two lanes"): every name a student
 # meets, so a script or notebook needs one import line, e.g.
 #
 #     from minilink import Pendulum, Impedance, lqr
@@ -31,6 +31,8 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "QuadraticCost": ("minilink.core.costs", "QuadraticCost"),
     "BoxSet": ("minilink.core.sets", "BoxSet"),
     "BoxInputSet": ("minilink.core.sets", "BoxInputSet"),
+    "QuadraticField": ("minilink.core.fields", "QuadraticField"),
+    "GridField": ("minilink.core.fields", "GridField"),
     # Blocks
     "Integrator": ("minilink.blocks.basic", "Integrator"),
     "Step": ("minilink.blocks.sources", "Step"),
@@ -56,6 +58,9 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     ),
     "PID": ("minilink.control.siso", "PID"),
     "PurePursuit": ("minilink.control.geometric", "PurePursuit"),
+    "Stanley": ("minilink.control.geometric", "Stanley"),
+    "LineOfSight": ("minilink.control.geometric", "LineOfSight"),
+    "HeadingController": ("minilink.control.geometric", "HeadingController"),
     "PI": ("minilink.control.siso", "PI"),
     "PD": ("minilink.control.siso", "PD"),
     "Impedance": ("minilink.control.impedance", "Impedance"),
@@ -71,7 +76,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "lqr": ("minilink.control.design", "lqr"),
     "lqr_gain": ("minilink.control.design", "lqr_gain"),
     "lqr_finite_horizon": ("minilink.control.design", "lqr_finite_horizon"),
-    "trajectory_lqr": ("minilink.control.design", "trajectory_lqr"),
+    "lqr_trajectory": ("minilink.control.design", "lqr_trajectory"),
     "place": ("minilink.control.design", "place"),
     "place_gain": ("minilink.control.design", "place_gain"),
     "lqg": ("minilink.control.design", "lqg"),
@@ -104,11 +109,23 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "root_locus": ("minilink.analysis.frequency", "root_locus"),
     "plot_root_locus": ("minilink.analysis.frequency", "plot_root_locus"),
     "step_response": ("minilink.analysis.time_response", "step_response"),
+    "step_info": ("minilink.analysis.time_response", "step_info"),
     "plot_step_response": ("minilink.analysis.time_response", "plot_step_response"),
     "modal_analysis": ("minilink.analysis.modal", "modal_analysis"),
+    "poles": ("minilink.analysis.modal", "poles"),
     "controllability": ("minilink.analysis.structural", "controllability"),
     "observability": ("minilink.analysis.structural", "observability"),
     "find_equilibrium": ("minilink.analysis.equilibria", "find_equilibrium"),
+    # Dynamics: the model families a student builds on
+    "LTISystem": ("minilink.dynamics.abstraction.state_space", "LTISystem"),
+    "LinearizedSystem": (
+        "minilink.dynamics.abstraction.state_space",
+        "LinearizedSystem",
+    ),
+    "MechanicalSystem": (
+        "minilink.dynamics.abstraction.mechanical",
+        "MechanicalSystem",
+    ),
     # Simulation
     "Simulator": ("minilink.simulation.simulator", "Simulator"),
     "StaticSimulator": ("minilink.simulation.static_simulator", "StaticSimulator"),
@@ -116,8 +133,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "PlanningProblem": ("minilink.planning.problems", "PlanningProblem"),
     "PlanningSolution": ("minilink.planning.results", "PlanningSolution"),
     "LQRPlanner": ("minilink.planning.dynamic_programming.lqr", "LQRPlanner"),
-    "compare": ("minilink.planning.comparison", "compare"),
-    "evaluate": ("minilink.planning.evaluator", "evaluate"),
     "TrajectoryOptimizationPlanner": (
         "minilink.planning.trajectory_optimization.planner",
         "TrajectoryOptimizationPlanner",
@@ -146,10 +161,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.planning.dynamic_programming.approximation",
         "LinearApproximator",
     ),
-    "PolicyEvaluator": (
-        "minilink.planning.dynamic_programming.policy_eval",
-        "PolicyEvaluator",
-    ),
     "Gaussian": ("minilink.core.distributions", "Gaussian"),
     "Uniform": ("minilink.core.distributions", "Uniform"),
     "ReinforcementLearningPlanner": (
@@ -162,7 +173,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     ),
     "Evaluation": ("minilink.planning.evaluation", "Evaluation"),
     "RRTPlanner": ("minilink.planning.search.rrt", "RRTPlanner"),
-    "RRTOptions": ("minilink.planning.search.rrt", "RRTOptions"),
     "KinodynamicExtender": (
         "minilink.planning.search.extenders",
         "KinodynamicExtender",

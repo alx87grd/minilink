@@ -5,24 +5,24 @@ import time
 import numpy as np
 
 from minilink.core.backends import (
-    BACKEND_AUTO,
     BACKEND_JAX,
     BACKEND_NUMPY,
 )
-from minilink.core.inspect import inspect_text
+from minilink.core.compile.compiler import build_on_auto
+from minilink.core.inspect import body_line, format_inspect, inspect_inline
+from minilink.core.params import checked
 from minilink.core.system import DynamicSystem, automatic_step_of
 from minilink.core.trajectory import Trajectory
-from minilink.simulation.compile_backend import resolve_auto_backend
 from minilink.simulation.input_coercion import coerce_forced_input, require_x0
 from minilink.simulation.sim_reporting import (
     print_simulation_preamble,
     print_simulation_report,
 )
 from minilink.simulation.solver_warnings import emit_discontinuous_solver_warnings
-from minilink.simulation.solvers.euler import EulerSolverBackend
 from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
 from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
 from minilink.simulation.solvers.scipy_ivp import SciPySolverBackend
+from minilink.simulation.solvers.solver import fixed_steps_of
 from minilink.simulation.time_grid import build_time_grid
 
 # User-facing solver labels: (solver backend key, options)
@@ -38,7 +38,12 @@ _USER_SOLVER_MODES: dict[str, tuple[str, dict]] = {
     ),
     "scipy_stiff": (
         "scipy",
-        {"method": "Radau", "use_jac": True},
+        {
+            "method": "Radau",
+            "rtol": 1e-4,
+            "atol": 1e-7,
+            "use_jac": True,
+        },
     ),
     "scipy_max": (
         "scipy",
@@ -68,8 +73,7 @@ _USER_SOLVER_MODES: dict[str, tuple[str, dict]] = {
         },
     ),
     "euler": ("euler", {}),
-    "euler_fixedsteps": ("euler_fixed", {}),
-    "rk4_fixedsteps": ("rk4", {}),
+    "rk4": ("rk4", {}),
 }
 
 # Long *explicit* uniform rollouts can use fixed-step RK4 (JIT) instead of
@@ -79,16 +83,10 @@ RK4_AUTO_MIN_TIME_POINTS = 10_000
 
 # Solvers that integrate on the output grid itself (every non-SciPy backend):
 # their automatic dt comes from the plant time constant instead of
-# DEFAULT_N_STEPS.
+# DEFAULT_N_SAMPLES.
 FIXED_STEP_SOLVERS = tuple(
     label for label, (backend, _) in _USER_SOLVER_MODES.items() if backend != "scipy"
 )
-
-# Pass ``backend=COMPILE_BACKEND_AUTO`` to try JAX first, then NumPy.
-# Re-exported from :mod:`minilink.core.backends` so legacy callers
-# importing it from the simulator keep working.
-COMPILE_BACKEND_AUTO = BACKEND_AUTO
-
 
 ###############################################################################
 # Public API
@@ -100,7 +98,7 @@ class Simulator:
     Integrate a compiled system along a discrete time grid.
 
     The dynamics follow ``dx/dt = f(x, u, t)``. Inputs are nominal for
-    :meth:`solve`; :meth:`solve_forced` accepts callables, constants, or sampled
+    :meth:`solve`, whose ``u=`` accepts callables, constants, or sampled
     input trajectories and converts them to the solver's sampled input matrix.
     The system has state dimension ``n`` and input dimension ``m`` (from
     ``sys.n`` and ``sys.m``). ``compute_trajectory`` is the facade; use the class
@@ -112,25 +110,24 @@ class Simulator:
         Model to simulate; compiled with ``backend`` as below.
     x0 : array_like, optional
         Initial state in :math:`\\mathbb{R}^n`. If ``None``, uses ``sys.x0``.
-    t_start, tf : float
+    t0, tf : float
         Start and end time.
-    n_steps : int, optional
+    n_samples : int, optional
         Number of time samples (including endpoints) when ``dt`` is not set.
     dt : float, optional
-        Step size when ``n_steps`` is not set. The grid ends at ``tf`` when
-        ``dt`` divides ``tf - t_start``; otherwise its last sample is the first
-        step past ``tf``.
+        Step size when ``n_samples`` is not set. The grid ends at ``tf``: when
+        ``dt`` does not divide ``tf - t0``, its last step is shorter.
     solver : str, optional
-        Solver mode; if ``None``, chosen by :meth:`select_solver`. Use
-        ``"euler"`` for variable ``dt`` per output knot, or
-        ``"euler_fixedsteps"`` for uniform grids via compiled Euler rollouts
-        (same pattern as ``"rk4_fixedsteps"``).
+        Solver mode; if ``None``, chosen by :meth:`select_solver`. ``"rk4"`` and
+        ``"euler"`` step at the grid's fixed ``dt`` (compiled rollouts, a
+        uniform grid whose last step may be shorter); ``"scipy"`` and its presets (``"scipy_stiff"``,
+        ``"scipy_max"``, ``"scipy_ultra"``, ``"scipy_lsoda"``) are adaptive.
     verbose : bool
         Print setup information (default quiet).
     backend : str
         Name passed as ``backend`` to :meth:`~minilink.core.system.System.compile`.
-        Typical values are ``numpy`` (default) or ``jax``. Use :data:`COMPILE_BACKEND_AUTO`
-        (the string ``auto``) to try JAX if importable, then fall back to NumPy.
+        Typical values are ``numpy`` (default) or ``jax``. Use ``"auto"``
+        (:data:`~minilink.core.backends.BACKEND_AUTO`) to try JAX if importable, then fall back to NumPy.
     solver_warnings : str
         ``"warn"`` (default), ``"error"``, or ``"ignore"`` for discontinuous-loop
         :class:`UserWarning` messages from :mod:`minilink.simulation.solver_warnings`.
@@ -139,10 +136,11 @@ class Simulator:
     def __init__(
         self,
         sys,
-        x0=None,  # Initial state; sys.x0 when None
-        t_start=0,
         tf=10,
-        n_steps=None,
+        *,
+        x0=None,  # Initial state; sys.x0 when None
+        t0=0,
+        n_samples=None,
         dt=None,
         solver=None,
         verbose=False,
@@ -156,12 +154,12 @@ class Simulator:
         self.sys = sys
         self.user_solver = solver
         self.user_specified_dt = dt is not None
-        self.auto_time_grid = n_steps is None and dt is None
+        self.auto_time_grid = n_samples is None and dt is None
         self.solver_warnings = solver_warnings
-        self.t_start = float(t_start)
+        self.t0 = float(t0)
         self.tf = float(tf)
 
-        # The latest run, filled by solve and solve_forced
+        # The latest run, filled by solve
         self.last_solve_time_s = None
         self.last_traj = None
         self.last_debug = None
@@ -169,26 +167,25 @@ class Simulator:
         # The initial state, checked
         self.x0 = require_x0(sys.x0 if x0 is None else x0, sys.n)
 
-        # Compile the system; the parameters it runs on
-        # (None while they are the compiled ones)
+        # Compile the system: its numbers, taken now, are what a solve runs on unless
+        # it is given a tree (solve(params=...))
         self.backend, self.evaluator = self.resolve_and_build_evaluator(sys, backend)
-        self.params = self.evaluator.call_params()
 
         # Solver and time grid. With an automatic grid the solver is chosen
         # first and the grid is sized to it; with an explicit grid the solver
         # may still be chosen from the grid (JAX auto-RK4 on long uniform grids).
         self.t = None
-        self.n_pts = None
+        self.n_samples = None
         self.solver_mode = None
         if self.auto_time_grid:
             self.solver_mode = self.select_solver(sys, solver)
-            self.t, dt, n_steps = self.select_time_vector(
-                t_start, tf, None, None, sys, solver_mode=self.solver_mode
+            self.t, dt, n_samples = self.select_time_vector(
+                t0, tf, None, None, sys, solver_mode=self.solver_mode
             )
-            self.n_pts = len(self.t)
+            self.n_samples = len(self.t)
         else:
-            self.t, dt, n_steps = self.select_time_vector(t_start, tf, n_steps, dt, sys)
-            self.n_pts = len(self.t)
+            self.t, dt, n_samples = self.select_time_vector(t0, tf, n_samples, dt, sys)
+            self.n_samples = len(self.t)
             self.solver_mode = self.select_solver(sys, solver)
 
         # The solver backend and its options
@@ -214,102 +211,116 @@ class Simulator:
             print_setup_panel(self, setup_notes)
 
     def __str__(self):
-        return inspect_text(self)
+        return simulator_text(self)
 
-    def solve(self):
+    def solve(self, *, u=None, port=None, params=None, record=()):
         """
-        Run the simulation over ``self.t`` with the **nominal** input.
+        Run the simulation over ``self.t``: the nominal input, or ``u`` prescribed.
 
-        The input is the constant :math:`\\bar{u}` of the compiled evaluator.
+        ``u`` is ``None`` for the constant :math:`\\bar{u}` of the compiled
+        evaluator; else a sampled matrix ``(m, n_samples)``, a function ``u(t)``, a
+        constant vector, or a scalar for a one-input system. A sampled input is
+        held over each sample period and a function of time is read where the
+        solver evaluates ``f``, on every solver; ``port`` prescribes one
+        port and keeps the others at their nominal values. ``params=None`` runs
+        on the numbers taken when the simulator was built (the compiled form); a
+        tree, the system's complete tree at other numbers (``p = sim.params``, a
+        copy, edited), runs on those without a recompile: a sweep on one
+        simulator compiles once.
+
+        ``record`` names a diagram's signals to keep in the trajectory's
+        ``signals`` (``"block:port"``, a block's whole input ``"block:u"``, a
+        nested block by its path): a fixed-step run reads them off each step's
+        own first stage, any other run computes them at the saved samples after
+        the run, both on the numbers the run was made with.
 
         Returns
         -------
         Trajectory
-            State and input time series, ``(n, n_pts)`` and ``(m, n_pts)``.
+            State and input time series, ``(n, n_samples)`` and ``(m, n_samples)``.
         """
-        # Integrate with the selected solver backend, timed when verbose
-        time_solve = self.verbose
-        if time_solve:
-            t_start = time.perf_counter()
-
-        x_traj = self.solver_backend.integrate(
-            self.evaluator,
-            self.t,
-            self.x0,
-            args=self.solver_backend_options,
-            params=self.params,
-        )
-
-        if time_solve:
-            self.last_solve_time_s = time.perf_counter() - t_start
-
-        # The nominal input ū, held over the whole grid
-        m = self.sys.m
-        u_traj = np.zeros((m, self.n_pts))
-        if m > 0:
-            u_bar = self.evaluator._u_nominal
-            u_traj[:, :] = u_bar.reshape(m, 1)
-
-        # The trajectory, kept with the solver's debug record
-        return self.store_trajectory(x_traj, u_traj)
-
-    def solve_forced(self, u, input_port_id=None):
-        """
-        Run simulation with a prescribed input.
-
-        ``u`` may be a full sampled input matrix, a callable ``u(t)``, a constant
-        vector, or a scalar for one-dimensional inputs. If ``input_port_id`` is
-        given, ``u`` describes only that port and the other ports use nominal
-        values.
-
-        Returns
-        -------
-        Trajectory
-            State and input time series.
-        """
-        # The input sampled on the grid
-        u_traj = coerce_forced_input(self.sys, self.t, u, input_port_id=input_port_id)
-        self.require_forced_mode()
+        params = self.tree_of(params)
+        local, nested = split_record(record)
+        from_pass = bool(local) and self.solver_backend.records_from_pass
+        records = None
 
         # Integrate with the selected solver backend, timed when verbose
         time_solve = self.verbose
         if time_solve:
-            t_start = time.perf_counter()
+            t0 = time.perf_counter()
 
-        # A function of time read where the solver needs it (RK4: at its stage times);
-        # a sampled input held over each sample period
-        if callable(u) and self.solver_backend.reads_input_at_stages:
+        if u is None:
+            # The nominal input ū, held over the whole grid
+            x_traj = self.solver_backend.integrate(
+                self.evaluator,
+                self.t,
+                self.x0,
+                args=self.solver_backend_options,
+                params=params,
+                **({"record": local} if from_pass else {}),
+            )
+            m = self.sys.m
+            u_traj = np.zeros((m, self.n_samples))
+            if m > 0:
+                u_bar = self.evaluator._u_nominal
+                u_traj[:, :] = u_bar.reshape(m, 1)
+        elif callable(u):
+            # A function of time, read where the solver evaluates f: recorded after
+            from_pass = False
             sys = self.sys
 
             def u_of_t(t):
-                return coerce_forced_input(sys, np.array([t]), u, input_port_id)[:, 0]
+                return coerce_forced_input(sys, np.array([t]), u, port)[:, 0]
 
             x_traj = self.solver_backend.integrate_input(
-                self.evaluator, self.t, u_of_t, self.x0, params=self.params
+                self.evaluator,
+                self.t,
+                u_of_t,
+                self.x0,
+                args=self.solver_backend_options,
+                params=params,
             )
+            u_traj = coerce_forced_input(self.sys, self.t, u, port=port)
         else:
+            # A sampled input, each sample held over its period
+            u_traj = coerce_forced_input(self.sys, self.t, u, port=port)
             x_traj = self.solver_backend.integrate_forced(
                 self.evaluator,
                 self.t,
                 u_traj,
                 self.x0,
                 args=self.solver_backend_options,
-                params=self.params,
+                params=params,
+                **({"record": local} if from_pass else {}),
             )
+        if from_pass:
+            x_traj, records = x_traj
+
+        # The named signals: off the steps' own pass, or at the saved samples
+        signals = self.recorded_signals(x_traj, u_traj, params, local, nested, records)
 
         if time_solve:
-            self.last_solve_time_s = time.perf_counter() - t_start
+            self.last_solve_time_s = time.perf_counter() - t0
 
         # The trajectory, kept with the solver's debug record
-        return self.store_trajectory(x_traj, u_traj)
+        return self.store_trajectory(x_traj, u_traj, signals)
+
+    @property
+    def params(self) -> dict:
+        """The numbers the simulator runs on, taken at its build: a copy, the tree ``solve(params=)`` takes edited."""
+        return self.evaluator.params
+
+    def tree_of(self, params):
+        """The tree a run takes: ``None`` (the compiled numbers), or ``params`` checked complete against them."""
+        return None if params is None else checked(params, self.evaluator.params)
 
     # Solver and time-grid selection
 
-    def select_time_vector(self, t_start, tf, n_steps, dt, sys, solver_mode=None):
+    def select_time_vector(self, t0, tf, n_samples, dt, sys, solver_mode=None):
         """
-        Build time samples on [t_start, tf] and return (time_vector, dt, len).
+        Build time samples on [t0, tf] and return (time_vector, dt, len).
 
-        Explicit ``n_steps`` or ``dt`` win (``n_steps`` if both are set, with a
+        Explicit ``n_samples`` or ``dt`` win (``n_samples`` if both are set, with a
         logged warning). With neither, the automatic grid depends on the
         solver: fixed-step solvers (:data:`FIXED_STEP_SOLVERS`) integrate on
         the grid, so ``dt`` is :func:`~minilink.core.system.automatic_step_of`:
@@ -317,9 +328,9 @@ class Simulator:
         :data:`~minilink.core.system.AUTO_DT_SCALE`, rounded down to a divisor
         of the sample period when a block holds a signal; adaptive solvers pick
         their own steps, so the grid is only a reporting resolution with
-        :data:`~minilink.simulation.time_grid.DEFAULT_N_STEPS` points.
+        :data:`~minilink.simulation.time_grid.DEFAULT_N_SAMPLES` points.
         """
-        # An adaptive solver picks its own steps: the DEFAULT_N_STEPS reporting grid
+        # An adaptive solver picks its own steps: the DEFAULT_N_SAMPLES reporting grid
         default_dt = None
 
         # A fixed-step solver steps on the grid: Δt = 0.1 τ_min, dividing the hold period
@@ -327,7 +338,7 @@ class Simulator:
             default_dt = automatic_step_of(sys.solver_info)
 
         return build_time_grid(
-            t_start, tf, n_steps=n_steps, dt=dt, default_dt=default_dt
+            t0, tf, n_samples=n_samples, dt=dt, default_dt=default_dt
         )
 
     def select_solver(self, sys, user_solver=None):
@@ -337,11 +348,11 @@ class Simulator:
         - If the user has specified a solver, return it.
         - If the system has discontinuous behavior, return ``"euler"``.
         - If a block holds a signal over a sample period (``solver_info
-          ["sample_period"]``, a noise source), return ``"rk4_fixedsteps"``:
+          ["sample_period"]``, a noise source), return ``"rk4"``:
           the automatic grid then steps at a divisor of that period.
         - If the time grid was given explicitly, ``backend`` is
-          ``"jax"``, the grid is uniform, and it has at least
-          :data:`RK4_AUTO_MIN_TIME_POINTS` points, return ``"rk4_fixedsteps"``
+          ``"jax"``, the grid is uniform (its last step may be shorter), and it has at least
+          :data:`RK4_AUTO_MIN_TIME_POINTS` points, return ``"rk4"``
           (fast JIT rollout). The automatic grid never triggers this rule.
         - Otherwise, return ``"scipy"``.
         """
@@ -350,14 +361,14 @@ class Simulator:
         if sys.solver_info.get("discontinuous_behavior", False):
             return "euler"
         if sys.solver_info.get("sample_period") is not None:
-            return "rk4_fixedsteps"
+            return "rk4"
         if (
             not self.auto_time_grid
             and self.backend == BACKEND_JAX
-            and self.n_pts >= RK4_AUTO_MIN_TIME_POINTS
-            and time_grid_is_uniform(self.t)
+            and self.n_samples >= RK4_AUTO_MIN_TIME_POINTS
+            and fixed_steps_of(self.t) is not None
         ):
-            return "rk4_fixedsteps"
+            return "rk4"
         return "scipy"
 
     ###########################################################################
@@ -365,8 +376,8 @@ class Simulator:
     ###########################################################################
 
     def resolve_and_build_evaluator(self, sys, backend):
-        """``(backend, evaluator)``: ``sys`` compiled with ``backend``, or JAX then NumPy on :data:`COMPILE_BACKEND_AUTO`."""
-        return resolve_auto_backend(
+        """``(backend, evaluator)``: ``sys`` compiled with ``backend``, or JAX then NumPy on ``"auto"``."""
+        return build_on_auto(
             lambda backend: self.build_evaluator(sys, backend), backend
         )
 
@@ -375,26 +386,66 @@ class Simulator:
         return sys.compile(backend=backend)
 
     def parse_solver(self, solver):
-        """``(backend key, options)`` of a solver label."""
+        """``(backend key, options)`` of a solver label, the options a copy of the preset's."""
         if solver not in _USER_SOLVER_MODES:
-            raise ValueError(f"Unknown solver '{solver}'")
-        return _USER_SOLVER_MODES[solver]
+            raise ValueError(
+                f"Unknown solver {solver!r}; expected one of {list(_USER_SOLVER_MODES)!r}."
+            )
+        key, options = _USER_SOLVER_MODES[solver]
+
+        return key, dict(options)
 
     def select_backend(self, solver_backend_key):
         """A fresh solver backend for its key."""
         if solver_backend_key == "scipy":
             return SciPySolverBackend()
         if solver_backend_key == "euler":
-            return EulerSolverBackend()
-        if solver_backend_key == "euler_fixed":
             return EulerFixedStepSolverBackend()
         if solver_backend_key == "rk4":
             return RK4SolverBackend()
         raise ValueError(f"Unknown solver '{solver_backend_key}'")
 
-    def store_trajectory(self, x_traj, u_traj):
+    def recorded_signals(self, x_traj, u_traj, params, local, nested, records):
+        """
+        The run's named signals by name, ``(dim, n_samples)`` each, on the run's numbers.
+
+        ``records`` are the fixed-step run's own, at the start of each step, the
+        last sample one more signal pass; without them every saved sample takes
+        one pass (vectorized on JAX). A nested block's signal is read one level at
+        a time by the diagram.
+        """
+        signals = {}
+        if local:
+            ev = self.evaluator
+            layout = ev.record_layout(local)
+            xs = np.asarray(x_traj, dtype=float).T
+            us = np.asarray(u_traj, dtype=float).T
+            if records is None:
+                values = values_at_samples(ev, layout, xs, us, self.t, params)
+            else:
+                last = ev.record_at(xs[-1], us[-1], self.t[-1], params, layout)
+                values = np.concatenate(
+                    [np.asarray(records, dtype=float), np.asarray(last)[None, :]]
+                )
+
+            # Each name's columns of the stacked record
+            start = 0
+            for name, sl, op in layout:
+                dim = (sl.stop - sl.start) if op is None else int(op.u_dim)
+                signals[name] = values[:, start : start + dim].T
+                start += dim
+
+        if nested:
+            tree = self.evaluator.params if params is None else params
+            run = Trajectory(t=self.t, x=x_traj, u=u_traj)
+            for name in nested:
+                signals[name] = self.sys.port_samples(run, name, tree)
+
+        return signals
+
+    def store_trajectory(self, x_traj, u_traj, signals=None):
         """The run's trajectory, kept as ``last_traj`` with the solver's debug record."""
-        traj = Trajectory(t=self.t, x=x_traj, u=u_traj)
+        traj = Trajectory(t=self.t, x=x_traj, u=u_traj, signals=signals or {})
         self.last_debug = self.solver_backend.last_debug
         self.last_traj = traj
 
@@ -408,21 +459,33 @@ class Simulator:
 
         return traj
 
-    def require_forced_mode(self):
-        """Refuse a forced run on a solver that cannot take a prescribed input."""
-        if not self.supports_forced_mode():
-            raise ValueError(
-                f"Solver '{self.solver_mode}' does not support forced simulations"
-            )
-
-    def supports_forced_mode(self):
-        """Every solver backend integrates a prescribed input."""
-        return True
-
 
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def split_record(record):
+    """``(local, nested)``: the names a run's own signal pass reads, and those of a block inside a nested diagram."""
+    names = tuple(record or ())
+    local = tuple(name for name in names if "/" not in name.rpartition(":")[0])
+    nested = tuple(name for name in names if name not in local)
+
+    return local, nested
+
+
+def values_at_samples(ev, layout, xs, us, ts, params):
+    """The recorded values at every saved sample, ``(n_samples, r)``: one signal pass each, one ``vmap`` on JAX."""
+    if ev.backend == "jax":
+        jax = ev.jax
+        at = jax.vmap(
+            lambda x, u, t: ev.record_at(x, u, t, params, layout), in_axes=(0, 0, 0)
+        )
+        return np.asarray(jax.jit(at)(xs, us, ts))
+
+    return np.stack(
+        [ev.record_at(x, u, t, params, layout) for x, u, t in zip(xs, us, ts)]
+    )
 
 
 def require_dynamic_system(sys) -> None:
@@ -439,14 +502,6 @@ def require_dynamic_system(sys) -> None:
         )
 
 
-def time_grid_is_uniform(times: np.ndarray) -> bool:
-    """True if ``times`` are evenly spaced (required for :class:`RK4SolverBackend`)."""
-    if times.size < 2:
-        return True
-    d = np.diff(times)
-    return bool(np.allclose(d, d[0], atol=0.0))
-
-
 def print_setup_panel(sim: Simulator, notes: list[str]) -> None:
     """The verbose setup panel: model, grid, solver, backend and the advisories."""
     print_simulation_preamble(
@@ -455,9 +510,9 @@ def print_setup_panel(sim: Simulator, notes: list[str]) -> None:
         n=sim.sys.n,
         m=sim.sys.m,
         x0=sim.x0,
-        t_start=sim.t_start,
+        t0=sim.t0,
         tf=sim.tf,
-        n_pts=sim.n_pts,
+        n_samples=sim.n_samples,
         dt=sim.dt,
         solver_mode=sim.solver_mode,
         user_solver=sim.user_solver,
@@ -466,3 +521,13 @@ def print_setup_panel(sim: Simulator, notes: list[str]) -> None:
         solver_options=sim.solver_backend_options or None,
         notes=notes or None,
     )
+
+
+def simulator_text(sim):
+    """The print text of a simulator: its solver, step and grid, and the system."""
+    headline = (
+        f"Simulator, solver={sim.solver_mode!r}, dt={sim.dt:g}, N={sim.n_samples}"
+    )
+    body = [body_line("sys", inspect_inline(sim.sys))]
+
+    return format_inspect(headline, body)

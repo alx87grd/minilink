@@ -181,6 +181,9 @@ class ExecutionPlan:
         :attr:`~minilink.core.diagram.DiagramSystem.outputs` on the diagram) to
         the slice in the internal buffer that holds the connected source
         subsystem port's signal. Empty when the diagram has no external outputs.
+    params : dict
+        Every block's ``params`` as compiled, by block id (:func:`params_snapshot`):
+        the operations' bound trees, and a block with none (a sink) beside them.
     """
 
     state_dim: int
@@ -189,6 +192,7 @@ class ExecutionPlan:
     state_ops: tuple[StateOperation, ...]
     output_slices: dict[tuple[str, str], slice]
     external_output_slices: dict[str, slice]
+    params: dict
 
 
 @dataclass(frozen=True)
@@ -224,6 +228,7 @@ class StepExecutionPlan:
     step_ops: tuple[StepOperation, ...]
     output_slices: dict[tuple[str, str], slice]
     external_output_slices: dict[str, slice]
+    params: dict
 
 
 def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
@@ -235,7 +240,7 @@ def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
        :func:`~minilink.core.topology.evaluation_order_of`.
     2. Assigns each output port a slice in the flat signal buffer.
     3. Builds the gather-source recipes for each port and state operation, each
-       with its block's ``params`` as compiled (one deep copy per block).
+       with its block's ``params`` as compiled (one deep copy of the whole tree).
     4. Returns a frozen :class:`ExecutionPlan`.
 
     Parameters
@@ -286,6 +291,7 @@ def execution_plan_from_order(
         state_ops=state_ops,
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(diagram, output_slices),
+        params=snapshot,
     )
 
 
@@ -313,6 +319,7 @@ def step_execution_plan_from_order(
         step_ops=step_ops,
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(diagram, output_slices),
+        params=snapshot,
     )
 
 
@@ -335,10 +342,10 @@ def signal_layout(diagram):
 
 
 def params_snapshot(diagram):
-    """Every block's ``params`` as compiled: one deep copy per block, by block id."""
-    return {
-        sys_id: copy.deepcopy(sys.params) for sys_id, sys in diagram.subsystems.items()
-    }
+    """Every block's ``params`` as compiled, by block id: one deep copy of the whole tree, so a part two blocks hold stays one dict."""
+    return copy.deepcopy(
+        {sys_id: sys.params for sys_id, sys in diagram.subsystems.items()}
+    )
 
 
 def port_operations(diagram, port_execution_order, output_slices, stateful, snapshot):
@@ -408,6 +415,7 @@ def gather_sources_of(
     sys_id: str,
     output_slices: dict[tuple[str, str], slice],
     dependencies="all",
+    edge_inputs=None,
 ) -> tuple[list[tuple[int, object, int]], int]:
     """Build the gather-source recipe for a subsystem's input ports.
 
@@ -420,6 +428,10 @@ def gather_sources_of(
         Pre-computed ``(sys_id, port_id) → slice`` map.
     dependencies : list or ``"all"``
         Which input ports are required.  ``"all"`` means every input port.
+    edge_inputs : dict, optional
+        The edge inputs the run's ``u`` carries, in order (default: the diagram's).
+        An edge input of the diagram beyond them, a nested box's unwired input
+        that flattening brought to the edge, reads its nominal value.
 
     Returns
     -------
@@ -429,6 +441,7 @@ def gather_sources_of(
         Total dimension of the assembled local input vector.
     """
     sys = diagram.subsystems[sys_id]
+    edge_inputs = diagram.inputs if edge_inputs is None else edge_inputs
     gather_sources: list[tuple[int, object, int]] = []
     u_dim = 0
 
@@ -440,10 +453,14 @@ def gather_sources_of(
         if source is None or not is_dependency:
             source_type = NOMINAL
             source_val = in_port.nominal_value
+        elif source[0] == "input" and source[1] not in edge_inputs:
+            # An edge input the run does not carry: its nominal value
+            source_type = NOMINAL
+            source_val = diagram.inputs[source[1]].nominal_value
         elif source[0] == "input":
             source_type = EXTERNAL_INPUT
             u_idx = 0
-            for input_port_id, input_port in diagram.inputs.items():
+            for input_port_id, input_port in edge_inputs.items():
                 if input_port_id == source[1]:
                     source_val = slice(u_idx, u_idx + input_port.dim)
                     break
@@ -571,9 +588,9 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
     require_tick_laws_on_their_box_clock(diagram, base)
 
     # The wiring of one flat level; the slices of the nested layout
-    flat, report = flatten_diagram(diagram)
+    flat, id_map = flatten_diagram(diagram)
     layout = nested_layout(diagram)
-    paths = {flat_id: tuple(path.split("/")) for path, flat_id in report.id_map.items()}
+    paths = {flat_id: tuple(path.split("/")) for path, flat_id in id_map.items()}
     order = evaluation_order_of(flat)
     output_slices, signal_dim = signal_layout(flat)
     snapshot = params_snapshot(flat)
@@ -584,7 +601,11 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
         path = paths[sys_id]
         x_slice, holds = layout[path]
         gather_sources, u_dim = gather_sources_of(
-            flat, sys_id, output_slices, dependencies=sys.outputs[port_id].dependencies
+            flat,
+            sys_id,
+            output_slices,
+            dependencies=sys.outputs[port_id].dependencies,
+            edge_inputs=diagram.inputs,
         )
         port_ops.append(
             SampledPortOperation(
@@ -611,7 +632,7 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
         path = paths[sys_id]
         face = face_of(sys, SampledSystem)
         gather_sources, u_dim = gather_sources_of(
-            flat, sys_id, output_slices, dependencies="all"
+            flat, sys_id, output_slices, dependencies="all", edge_inputs=diagram.inputs
         )
         step_ops.append(
             SampledStepOperation(
@@ -675,7 +696,7 @@ def require_tick_laws_on_their_box_clock(diagram, base, prefix=()):
 def face_of(sys, sampled_kind) -> str:
     """What the block reads as time in a sampled plan: ``"seconds"``, ``"count"`` or ``"base"``."""
     if isinstance(sys, sampled_kind):
-        return "count" if sys.counts else "seconds"
+        return "count" if sys.is_tick_law else "seconds"
     if isinstance(sys, StepSystem):
         return "base"
 

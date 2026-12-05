@@ -44,7 +44,7 @@ Homepage = "https://github.com/alx87grd/minilink"
 Repository = "https://github.com/alx87grd/minilink"
 Documentation = "https://alx87grd.github.io/minilink/"
 Issues = "https://github.com/alx87grd/minilink/issues"
-Changelog = "https://github.com/alx87grd/minilink/blob/main/docs/dev/ROADMAP.md"
+Changelog = "https://github.com/alx87grd/minilink/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
@@ -52,6 +52,7 @@ dev = [
     "nbstripout",
     "pytest",
     "pytest-cov",
+    "pytest-xdist",
     "ruff",
     "build",
     "twine",
@@ -69,7 +70,6 @@ full = [
     "plotly",
     "meshcat",
     "pygame",
-    "sympy>=1.12",
     "gymnasium",
 ]
 
@@ -102,7 +102,6 @@ ignore = ["E501", "E741"]
 "tests/unittest/test_costs_optimizer.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_diagrams.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_dynamics_catalog.py" = ["E402", "F811", "I001"]
-"tests/experimental/test_engine_jax.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_graphics.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_hybrid.py" = ["E402", "F811", "I001", "F401"]
 "tests/unittest/test_jax_planning.py" = ["E402", "F811", "I001"]
@@ -111,6 +110,7 @@ ignore = ["E501", "E741"]
 "tests/unittest/test_planning.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_simulation.py" = ["E402", "F811", "I001", "F401"]
 "tests/unittest/test_step_discrete.py" = ["E402", "F811", "I001", "F401"]
+"benchmarks/manual/*.py" = ["E402"]
 
 [tool.pytest.ini_options]
 minversion = "6.0"
@@ -122,11 +122,11 @@ pythonpath = "."
 markers = [
     "optional: tests that require an optional library",
     "jax: tests that require JAX",
-    "symbolic: tests that require SymPy",
     "visualization: tests that require meshcat or pygame",
     "plotting: tests that require Plotly",
     "ipopt: tests that require cyipopt",
     "rl: tests that require Gymnasium",
+    "slow: tests over ~15 s, deselected unless --runslow (nightly and release runs)",
 ]
 
 [tool.hatch.version]
@@ -140,15 +140,13 @@ git_describe_command = "git describe --dirty --tags --long --match '0.*'"
 [tool.hatch.build.targets.sdist]
 exclude = [
     "/minilink/experimental",
-    "/experimental",
-    "/examples/projects",
-    "/docs/_static/showcase",
+    "/docs/_static/showcase/*.html",
 ]
 
 [tool.hatch.build.targets.wheel]
 # Only the library ships; tests/ and benchmarks/ stay repo-only. The
 # provisional bands ship; the experimental tier is excluded from the published
-# wheel (ROADMAP §2).
+# wheel (DESIGN §2, "Two lanes").
 packages = ["minilink"]
 exclude = [
     "minilink/experimental/**",

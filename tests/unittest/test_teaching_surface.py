@@ -1,4 +1,4 @@
-"""The teaching surface is a contract (ROADMAP §2).
+"""The teaching surface is a contract (DESIGN §2, "Two lanes").
 
 One explicit list of the names students meet, tested as a set: every name
 resolves through its band facade, carries a docstring, and lives in a
@@ -18,7 +18,7 @@ import sys
 import types
 import unittest
 
-# band -> names.  Adding a name here is the "entry gate" of ROADMAP §2 (soft
+# band -> names.  Adding a name here is the "entry gate" of DESIGN §2 (soft
 # rule: a demo or notebook, a both-backends test where it defines dynamics,
 # and a docstring).  Removing one is a deprecation.
 TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
@@ -43,11 +43,16 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "ReinforcementLearningPlanner",
         "TabularLearningPlanner",
         "NeuralPolicy",
-        "evaluate",
-        "compare",
         "Evaluation",
         "Gaussian",
         "Uniform",
+        "QuadraticField",
+        "GridField",
+        "LTISystem",
+        "LinearizedSystem",
+        "MechanicalSystem",
+        "step_info",
+        "poles",
     ),
     "minilink.estimation": ("StateObserver", "kalman", "luenberger"),
     "minilink.core": (
@@ -64,6 +69,21 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "StepDiagramSystem",
         "Gaussian",
         "Uniform",
+        "MarginField",
+        "OutputField",
+        "GridField",
+        "CallableSet",
+        "IntersectionSet",
+        "IntersectionInputSet",
+        "SumCost",
+        "ScaledCost",
+        "SampledSystem",
+        "SampledDiagramSystem",
+        "quadratic_hinge",
+        "quadratic_excess",
+        "inverse_barrier",
+        "occupancy",
+        "array_module",
     ),
     "minilink.blocks": (
         "Integrator",
@@ -90,6 +110,9 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "TrajectoryFeedback",
         "PID",
         "PurePursuit",
+        "Stanley",
+        "LineOfSight",
+        "HeadingController",
         "PI",
         "PD",
         "Impedance",
@@ -120,36 +143,35 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "step_response",
         "plot_step_response",
         "modal_analysis",
+        "poles",
         "controllability",
         "observability",
         "find_equilibrium",
         "linearize",
         "discretize",
+        "step_info",
     ),
     "minilink.simulation": ("Simulator", "StaticSimulator"),
     "minilink.optimization": ("MathematicalProgram", "Optimizer"),
     "minilink.planning": (
         "PlanningProblem",
         "PlanningSolution",
-        "compare",
         "LQRPlanner",
         "TrajectoryOptimizationPlanner",
         "StateSpaceGrid",
         "DynamicProgrammingPlanner",
         "LookupPolicy",
-        "PolicyEvaluator",
         "QuadraticFeatures",
         "RadialBasisFeatures",
         "LinearApproximator",
         "Gaussian",
         "Uniform",
-        "evaluate",
         "evaluate_trajectory",
+        "least_margins",
         "Evaluation",
         "ProblemEvaluator",
         "RRTPlanner",
         "RRTStarPlanner",
-        "RRTOptions",
         "KinodynamicExtender",
         "SteeringExtender",
     ),
@@ -159,6 +181,9 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "Manipulator",
         "StateSpaceSystem",
         "LTISystem",
+        "DiscreteLTISystem",
+        "LinearizedSystem",
+        "LinearizedStepSystem",
     ),
     "minilink.learning": (
         "ReinforcementLearningPlanner",
@@ -173,7 +198,7 @@ TEACHING_MODULE_FUNCTIONS = (
     ("minilink.control.design", "lqr"),
     ("minilink.control.design", "lqr_gain"),
     ("minilink.control.design", "lqr_finite_horizon"),
-    ("minilink.control.design", "trajectory_lqr"),
+    ("minilink.control.design", "lqr_trajectory"),
     ("minilink.control.design", "place"),
     ("minilink.control.design", "place_gain"),
     ("minilink.control.design", "lqg"),
@@ -360,7 +385,7 @@ class TestApiPages(unittest.TestCase):
 _BASIC_TIER_PROBE = r"""
 import builtins, sys, warnings
 warnings.filterwarnings("ignore")
-BLOCKED = {"graphviz", "jax", "jaxlib", "meshcat", "plotly", "pygame", "sympy",
+BLOCKED = {"graphviz", "jax", "jaxlib", "meshcat", "plotly", "pygame",
            "gymnasium", "cyipopt", "torch", "stable_baselines3"}
 _real_import = builtins.__import__
 def _guard(name, *args, **kwargs):
@@ -390,9 +415,9 @@ lti = linearize(plant, x_bar=[0.0, 0.0])
 lqr(lti, np.eye(2), np.eye(1))
 goal = np.array([np.pi, 0.0])
 problem = PlanningProblem(plant, U=plant.input_box,
-    cost=QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1), xbar=goal))
-grid = StateSpaceGrid(problem, x_grid_shape=(21, 21), u_grid_shape=(3,), dt=0.05)
-DynamicProgrammingPlanner(problem, grid=grid, max_iterations=20, verbose=False).solve()
+    cost=QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1), x_bar=goal))
+grid = StateSpaceGrid(problem, x_grid=(21, 21), u_grid=(3,), dt=0.05)
+DynamicProgrammingPlanner(problem, grid=grid, max_iterations=20).solve()
 print("BASIC-TIER-OK", traj.n_samples)
 """
 

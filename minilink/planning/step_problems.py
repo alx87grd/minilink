@@ -5,12 +5,27 @@ from __future__ import annotations
 import numpy as np
 
 from minilink.core.costs import SampledCost, StepCost, box_samples
-from minilink.core.inspect import inspect_text, repr_pretty
-from minilink.core.params import merge_tree
+from minilink.core.distributions import Distribution
+from minilink.core.inspect import repr_pretty
+from minilink.core.params import ParamTree, assigned_tree
+from minilink.core.sets import Set, SingletonSet
+from minilink.core.trajectory import Trajectory
+from minilink.planning.evaluation import Evaluation
 from minilink.planning.problems import (
     PlanningProblem,
+    coerce_laws,
     fallback_bound,
     finite_box_or,
+    law_draws,
+    planning_horizon_text,
+    problem_text,
+    require_cost,
+    require_numbers,
+    require_one_run,
+    require_roles,
+    stochastic_problem_text,
+    stream_of,
+    with_law_draws,
 )
 
 ###############################################################################
@@ -23,68 +38,75 @@ class StepPlanningProblem:
     A planning problem on a step system: ``x_{k+1} = step(x_k, u_k, k)``, ``N`` ticks, a discount ``γ`` per tick.
 
     The objective is ``J = Σ_{k<N} γᵏ c(x_k, u_k, k) + γᴺ h(x_N, N)``, ``c`` and
-    ``h`` a :class:`~minilink.core.costs.StepCost`. ``N=None`` is the infinite
-    horizon (no ``h``). The start, the sets and the laws are a
+    ``h`` a :class:`~minilink.core.costs.StepCost`, with ``N`` the ``n_steps``
+    ticks. ``n_steps=None`` is the infinite
+    horizon (no ``h``). The start and the sets are a
     :class:`~minilink.planning.problems.PlanningProblem`'s, shared by
-    composition (:attr:`parts`). ``t_start`` is the tick offset, an integer,
-    for a native step problem; a discretized problem
-    (:meth:`PlanningProblem.discretize`) keeps ``(dt, t_start)`` in seconds, its plant a :class:`~minilink.core.discrete.sampled_system.SampledSystem`
-    and its cost a :class:`~minilink.core.costs.SampledCost`. ``compile()``
-    gives the step face (:class:`~minilink.planning.step_face.StepFace`), the
-    one face value iteration, the RL environment and the judge read.
+    composition (:attr:`parts`); the laws (``x0=`` a law, ``distributions=``)
+    are over the problem's own tree (:attr:`params`), which :meth:`realize`
+    draws. ``t0`` is the tick offset, an integer, for a native step problem:
+    tick ``k`` of a run is ``t0 + k``, its stage cost ``c(x_k, u_k, t0 + k)``
+    discounted by ``γᵏ``; a discretized problem
+    (:meth:`PlanningProblem.discretize`) keeps ``(dt, t0)`` in seconds, its plant a :class:`~minilink.core.discrete.sampled_system.SampledSystem`
+    and its cost a :class:`~minilink.core.costs.SampledCost`. The problem
+    answers its own equations: :meth:`transition` (``x_{k+1}``, ``c_k``),
+    :meth:`terminal` (``h``), :meth:`rollout` (the trajectory and ``J`` under a controller),
+    :meth:`cost_bound` and :meth:`failure_cost_at`.
     """
 
     def __init__(
         self,
         sys,
         *,
-        N=None,
+        n_steps=None,
         cost: StepCost | None = None,
         gamma: float = 1.0,
-        x_start=None,
+        x0=None,
         X=None,
         U=None,
         X0=None,
         Xf=None,
-        t_start=0,
+        t0=0,
         dt=None,
         penalize_failure=False,
         failure_cost=None,
-        params=None,
+        distributions=None,
         criterion="expectation",
     ):
         require_step_cost(cost)
 
         # The task: the step system, its horizon, its cost and discount per tick
         self.sys = sys
-        self.N = coerce_horizon(N)
+        self.n_steps = coerce_n_steps(n_steps)
         self.cost = cost
         self.gamma = coerce_gamma(gamma)
         self.dt = None if dt is None else float(dt)
-        self.t_start = coerce_tick_offset(t_start, self.dt)
+        self.t0 = coerce_tick_offset(t0, self.dt)
 
         # The continuous problem it samples, for a discretized one (problem.discretize)
         self.origin = None
 
-        # The start, the sets and the laws, shared with the continuous problem
+        # The start and the sets, shared with the continuous problem
         self.parts = PlanningProblem(
             sys,
-            x_start=x_start,
+            x0=x0,
             X=X,
             U=U,
             X0=X0,
             Xf=Xf,
             penalize_failure=penalize_failure,
             failure_cost=failure_cost,
-            params=params,
             criterion=criterion,
         )
+
+        # The laws over the problem's own tree, the cost's numbers among them
+        self.distributions = coerce_laws(distributions, self.parts_view())
 
     # The shared parts
 
     @property
-    def x_start(self):
-        return self.parts.x_start
+    def x0(self):
+        return self.parts.x0
 
     @property
     def start_law(self):
@@ -107,10 +129,6 @@ class StepPlanningProblem:
         return self.parts.Xf
 
     @property
-    def laws(self):
-        return self.parts.laws
-
-    @property
     def penalize_failure(self):
         return self.parts.penalize_failure
 
@@ -123,28 +141,84 @@ class StepPlanningProblem:
         return self.parts.criterion
 
     @property
+    def disturbances(self) -> dict:
+        """The source blocks on the plant's ports: none, a step problem feeds no source."""
+        return {}
+
+    @property
     def is_stochastic(self) -> bool:
-        return self.parts.is_stochastic
+        """``True`` when a part is random: a law on the start or on a number of the tree."""
+        return self.start_law is not None or bool(self.distributions)
 
     def sample_x0(self, key, n=None):
         """Draw starts from the start's law (the shared parts')."""
         return self.parts.sample_x0(key, n)
 
+    def replace(self, **changes):
+        """A new problem of the same class with the named fields replaced (the others shared), as on a continuous problem.
+
+        A discretized problem keeps the continuous problem it samples (its
+        cost bound and its design point) when only the start, the failure's
+        price or the criterion change; any other change makes the new problem
+        a native step problem, its bound read on its own boxes.
+        """
+        fields = {name: getattr(self, name) for name in STEP_FIELDS}
+        fields["distributions"] = self.distributions or None
+        if self.start_law is not None:
+            fields["x0"] = self.start_law
+        unknown = sorted(set(changes) - set(fields))
+        if unknown:
+            raise TypeError(f"{type(self).__name__} has no field(s) {unknown}")
+        fields.update(changes)
+
+        # A new start takes its own singleton X0, or its own law's support, unless one is given
+        if "x0" in changes and "X0" not in changes:
+            if isinstance(self.X0, SingletonSet) or self.start_law is not None:
+                fields["X0"] = None
+            if isinstance(changes["x0"], (Distribution, Set)):
+                fields["X0"] = None
+
+        problem = type(self)(**fields)
+
+        # The continuous problem it samples, while the change leaves it the same task
+        if set(changes) <= KEEPS_ORIGIN:
+            problem.origin = self.origin
+
+        return problem
+
     @property
     def params(self) -> dict:
         """
-        The live view of the problem's numbers, by role: ``plant``, ``cost``, the sets', ``x_start``, ``t_start``, ``gamma``.
+        The live view of the problem's numbers, by role: ``plant``, ``cost``, the sets', ``x0``, ``t0``, ``gamma``.
 
-        A law stands in place of each number the problem draws, as on
-        :class:`~minilink.planning.problems.PlanningProblem`.
+        Numbers only, as on :class:`~minilink.planning.problems.PlanningProblem`:
+        the laws over them are :attr:`distributions`, and :meth:`realize`
+        draws them into this tree. Assigning a complete tree routes each entry
+        to its part, as on a continuous problem.
         """
-        view = self.parts_view()
-        if self.start_law is not None:
-            view["x_start"] = self.start_law
-        if self.laws:
-            view = merge_tree(view, self.laws)
+        return self.parts_view()
 
-        return view
+    @params.setter
+    def params(self, value):
+        view = self.parts_view()
+        require_roles(value, view)
+        require_numbers(value or {})
+        value = assigned_tree(value, view)
+
+        for role, entry in value.items():
+            if role == "plant":
+                self.sys.params = entry
+            elif role == "cost":
+                self.cost.params = entry
+            elif role == "x0":
+                self.parts.x0 = entry
+            elif role == "t0":
+                self.t0 = coerce_tick_offset(entry, self.dt)
+            elif role == "gamma":
+                self.gamma = coerce_gamma(entry)
+            else:
+                # A set's numbers in place, its one home
+                getattr(self, role).params = entry
 
     def parts_view(self) -> dict:
         """The parts' numbers by role: :attr:`params` without the laws."""
@@ -155,48 +229,134 @@ class StepPlanningProblem:
         for role in ("X", "U", "X0", "Xf"):
             if role in parts:
                 view[role] = parts[role]
-        view["x_start"] = self.x_start
-        view["t_start"] = self.t_start
+        view["x0"] = self.x0
+        view["t0"] = self.t0
         view["gamma"] = self.gamma
 
-        return view
+        return ParamTree(view)
 
-    def compile(self, controller=None):
-        """The step face (:class:`~minilink.planning.step_face.StepFace`): ``transition(x, u, k, params) -> (x_next, c_k)``."""
-        require_no_controller(controller)
+    def realize(self, key=None, n_trials=1):
+        """
+        ``n_trials`` realizations of the problem's draws from one key: its own tree.
 
-        # Lazy import: the face imports this module
-        from minilink.planning.step_face import StepFace
+        The problem's numbers (:attr:`params`, its tick offset ``t0`` and its
+        ``gamma`` among them), with ``"x0"`` of shape ``(n_trials, nx)`` and each
+        law's leaf drawn ``n_trials`` times in its number's shape, each from the
+        stream named by its path, as
+        :meth:`PlanningProblem.realize <minilink.planning.problems.PlanningProblem.realize>`
+        draws them; the other leaves are shared. A deterministic problem has
+        one realization, its own start; ``key=None`` draws every law at its mean.
+        """
+        n = int(n_trials)
+        tree = self.parts_view()
 
-        return StepFace(self)
+        # A deterministic problem: its one start, the shared numbers
+        if not self.is_stochastic:
+            require_one_run(n)
+            tree["x0"] = self.sample_x0(None, n)
+            return tree
 
-    def require_cost(self) -> StepCost:
-        """Refuse a problem without a cost; return the cost."""
-        if self.cost is None:
-            raise ValueError("This planner requires problem.cost")
+        # x(0) ~ the start's law, n times, from the stream named "x0"
+        tree["x0"] = self.sample_x0(stream_of(key, "x0"), n)
 
-        return self.cost
+        # Each law's leaf n times, in its number's shape, from the stream named by its
+        # path
+        tree = with_law_draws(tree, self.distributions, key, n)
+
+        return tree
+
+    def sample_params(self, key):
+        """One draw of each law, at its path in the problem's tree (empty when nothing is drawn)."""
+        return law_draws(self.distributions, self.parts_view(), key)
+
+    def transition(self, x, u, k, params=None):
+        """
+        ``(x_{k+1}, c_k)``: tick ``k`` of the plant from ``x_k`` under ``u_k``, and its stage cost.
+
+        ``x_{k+1} = F(x_k, u_k)`` is the system's step at the time of tick
+        ``k`` (``t0 + k dt`` seconds for a discretized problem, the tick
+        ``t0 + k`` for a native one), ``c_k`` the cost's ``c`` there.
+        ``params`` is the tree of numbers (``plant``, ``cost``, ``t0``;
+        ``None``: the problem's, a random plant at its mean).
+        """
+        model = build_step_model(self)
+
+        return model.transition(x, u, k, params)
+
+    def terminal(self, x, t=None, params=None):
+        """The terminal cost ``h(x_N)`` at the horizon's end (or at the time ``t``); ``0`` on an infinite horizon."""
+        model = build_step_model(self)
+
+        return model.terminal(x, t, params)
+
+    def evaluate(
+        self, controller, *, n_trials=None, key=0, episode_length=None
+    ) -> Evaluation:
+        """
+        The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem: its model's rollouts, scored.
+
+        One run for a deterministic problem, ``n_trials`` draws of
+        ``realize(key, n_trials)`` for a stochastic one, which needs
+        ``n_trials``; each run is the model's ``J = Σ γᵏ c_k + γᴺ h`` over its
+        horizon (an infinite one over ``episode_length``, 10 by default, in
+        the problem's time), with its margins to ``X``, ``U`` and ``Xf`` and
+        the failure cost when ``penalize_failure`` is on. ``controller`` is a
+        controller block, a law ``u = policy(x, t)``, or a planner's answer,
+        ``problem.evaluate(planner.solve())``.
+        """
+        # A real cycle: the step model imports this module, and the engine the step model
+        from minilink.planning.evaluator import controller_of
+        from minilink.planning.step_model import step_evaluation
+
+        if self.is_stochastic and n_trials is None:
+            raise ValueError("a stochastic problem needs n_trials, the number of draws")
+
+        return step_evaluation(
+            self,
+            controller_of(controller),
+            n_trials,
+            key=key,
+            episode_length=episode_length,
+        )
+
+    def rollout(self, controller, x0=None, params=None, n_steps=None) -> Trajectory:
+        """
+        The rollout under ``controller``: a :class:`~minilink.core.trajectory.Trajectory` on the ticks, its running cost the signal ``"J"``.
+
+        ``controller`` is a controller block (its state on its measurement
+        port, its other inputs at their nominal values) or a law
+        ``u = policy(x, t)``. From ``x0`` (``None``: the problem's start) over
+        ``N = n_steps`` ticks (``None``: :attr:`n_steps`; an infinite horizon
+        needs it). The samples sit at ``t0 + k dt`` (``t0 + k`` on a native
+        problem), ``x`` ``(n, N + 1)`` and ``u`` ``(m, N + 1)``, the last
+        input held; ``traj.signals["J"]`` ``(1, N + 1)`` is
+        ``J_k = Σ_{j<k} γʲ c_j`` with ``γᴺ h(x_N)`` added at the last sample,
+        so ``J = Σ_{k<N} γᵏ c_k + γᴺ h(x_N)`` is its last value.
+        """
+        model = build_step_model(self)
+
+        return model.rollout(controller, x0, params, n_steps)
 
     def horizon_kind(self) -> str:
         """``"finite"`` with a horizon ``N`` (``h`` is charged there), ``"infinite"`` without."""
-        return "infinite" if self.N is None else "finite"
+        return "infinite" if self.n_steps is None else "finite"
 
-    def cost_bound(self, N=None, *, gamma=None, params=None):
+    def cost_bound(self, n_steps=None, *, gamma=None, params=None):
         """
         An upper bound of the cost of any run that stays in the boxes: ``Σ_{k<N} γᵏ c_max + γᴺ h_max``.
 
         ``c_max`` and ``h_max`` are the stage and terminal costs' largest values
         on a quasi-random sample of the boxes of ``X`` and ``U`` (the declared
-        sets', else the plant's ranges); the infinite horizon is
-        ``c_max / (1 − γ)``. With ``γ = 1`` on an infinite horizon, or boxes
+        sets', else the plant's ranges), read at the tick offset ``t0``; the
+        infinite horizon is ``c_max / (1 − γ)``. With ``γ = 1`` on an infinite horizon, or boxes
         with no finite bound, it falls back to ``1e6`` with a warning naming
         ``failure_cost``. A discretized problem's bound is the continuous
-        problem's on its own sum at ``dt`` (the face's one number):
+        problem's on its own sum at ``dt`` (one number with the continuous problem):
         ``g_max dt Σ_{k<N} γᵏ + γᴺ h_max``.
         """
-        cost = self.require_cost()
+        cost = require_cost(self)
         gamma = self.gamma if gamma is None else float(gamma)
-        N = self.N if N is None else N
+        N = self.n_steps if n_steps is None else n_steps
 
         # A discretized problem: the continuous problem's sum at dt, γ = e^{−ρ dt}
         if self.origin is not None:
@@ -210,10 +370,12 @@ class StepPlanningProblem:
         if N is None and gamma >= 1.0:
             return fallback_bound("an infinite undiscounted horizon has no cost bound")
 
-        # c_max and h_max: the largest stage and terminal cost on the sampled boxes
+        # c_max and h_max: the largest stage and terminal cost on the sampled boxes,
+        # read at the tick offset k₀ (a problem started at k₀ bounds as from 0)
+        k0 = self.t0
         xs, us = box_samples(X_box, U_box)
-        c_max = max(float(cost.c(x, u, 0, params)) for x, u in zip(xs, us))
-        h_max = max(float(cost.h(x, 0, params)) for x in xs) if N is not None else 0.0
+        c_max = max(float(cost.c(x, u, k0, params)) for x, u in zip(xs, us))
+        h_max = max(float(cost.h(x, k0, params)) for x in xs) if N is not None else 0.0
 
         # Σ_{k<N} γᵏ = (1 − γᴺ) / (1 − γ), or N when γ = 1; 1 / (1 − γ) when N = ∞
         if N is None:
@@ -230,16 +392,22 @@ class StepPlanningProblem:
 
         return float(bound)
 
-    def failure_cost_at(self, N=None, *, gamma=None, params=None):
+    def failure_cost_at(self, n_steps=None, *, gamma=None, params=None):
         """The cost a failure is charged: :attr:`failure_cost` when a number, else :meth:`cost_bound` (its arguments)."""
         failure_cost = self.failure_cost
         if failure_cost is None:
-            return self.cost_bound(N, gamma=gamma, params=params)
+            return self.cost_bound(n_steps, gamma=gamma, params=params)
 
         return failure_cost
 
+    # Display
+
     def __str__(self):
-        return inspect_text(self)
+        horizon = f"n_steps={planning_horizon_text(self.n_steps)}, gamma={self.gamma:g}"
+        if self.is_stochastic:
+            return stochastic_problem_text(self, horizon)
+
+        return problem_text(self, horizon)
 
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
@@ -252,9 +420,9 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
     The plant becomes its :class:`~minilink.core.discrete.sampled_system.SampledSystem`,
     the cost a :class:`~minilink.core.costs.SampledCost` (the one-period
     integral of ``e^{−ρτ} g``), ``N = tf / dt``, ``γ = e^{−ρ dt}``,
-    ``(dt, t_start)`` in seconds; the start, the sets and the laws as
-    they are. Its face equals ``problem.compile(dt=dt, solver=, substeps=)``'s
-    to the bit, its cost bound the continuous problem's on the same sum. A problem
+    ``(dt, t0)`` in seconds; the start, the sets and the laws as
+    they are. Its transitions equal the continuous problem's step model at
+    ``dt`` to the bit, its cost bound the continuous problem's on the same sum. A problem
     with disturbance sources is refused: the step problem feeds no source.
     """
     require_no_sources(problem)
@@ -263,17 +431,17 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
     from minilink.core.discrete.sampled_system import SampledSystem
     from minilink.planning.evaluator import steps_of
 
-    cost = problem.require_cost()
+    cost = require_cost(problem)
     dt = float(dt)
     rho = problem.discount_rate
-    N = steps_of(problem.tf, dt) if problem.horizon_kind() == "finite" else None
+    N = steps_of(problem.horizon, dt) if problem.horizon_kind() == "finite" else None
 
     # γ = e^{−ρ dt}, the discount of one period
     gamma = float(np.exp(-rho * dt))
 
     step = StepPlanningProblem(
         SampledSystem(problem.sys, dt, solver=solver, substeps=substeps),
-        N=N,
+        n_steps=N,
         cost=SampledCost(
             cost,
             problem.sys,
@@ -281,23 +449,23 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
             solver=solver,
             substeps=substeps,
             discount_rate=rho,
-            t_start=problem.t_start,
+            t0=problem.t0,
         ),
         gamma=gamma,
-        x_start=problem.start_law if problem.start_law is not None else problem.x_start,
+        x0=problem.start_law if problem.start_law is not None else problem.x0,
         X=problem.X,
         U=problem.U,
         X0=None if problem.start_law is not None else problem.X0,
         Xf=problem.Xf,
-        t_start=problem.t_start,
+        t0=problem.t0,
         dt=dt,
         penalize_failure=problem.penalize_failure,
         failure_cost=problem.failure_cost,
-        params=problem.laws or None,
+        distributions=problem.distributions or None,
         criterion=problem.criterion,
     )
 
-    # The continuous description it samples: its cost bound is the face's
+    # The continuous description it samples: its cost bound is the step model's
     step.origin = problem
 
     return step
@@ -306,6 +474,27 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+# The fields a step problem is built from, and those a change of which keeps the
+# continuous problem a discretized one samples
+STEP_FIELDS = (
+    "sys",
+    "n_steps",
+    "cost",
+    "gamma",
+    "x0",
+    "X",
+    "U",
+    "X0",
+    "Xf",
+    "t0",
+    "dt",
+    "penalize_failure",
+    "failure_cost",
+    "distributions",
+    "criterion",
+)
+KEEPS_ORIGIN = {"x0", "X0", "penalize_failure", "failure_cost", "criterion"}
 
 
 def sampled_cost_bound(problem, N, gamma, dt, params=None):
@@ -329,13 +518,21 @@ def sampled_cost_bound(problem, N, gamma, dt, params=None):
     return problem.cost_bound(tf, discount_rate=rho, dt=dt, params=params)
 
 
-def coerce_horizon(N):
+def build_step_model(problem):
+    """Build the step model a step problem's equations delegate to, on each call (nothing cached)."""
+    # A real cycle: the step model imports this module
+    from minilink.planning.step_model import StepModel
+
+    return StepModel(problem)
+
+
+def coerce_n_steps(N):
     """The horizon: ``None`` (infinite), or a positive whole number of ticks."""
     if N is None:
         return None
     if isinstance(N, bool) or int(N) != N or N < 1:
         raise ValueError(
-            f"N must be a positive whole number of ticks or None, got {N!r}"
+            f"n_steps must be a positive whole number of ticks or None, got {N!r}"
         )
 
     return int(N)
@@ -350,16 +547,16 @@ def coerce_gamma(gamma) -> float:
     return gamma
 
 
-def coerce_tick_offset(t_start, dt):
+def coerce_tick_offset(t0, dt):
     """The start: a whole tick offset for a native problem, seconds for a discretized one."""
     if dt is not None:
-        return float(t_start)
-    if int(t_start) != t_start:
+        return float(t0)
+    if int(t0) != t0:
         raise ValueError(
-            f"a native step problem's t_start is a tick offset, a whole number; got {t_start!r}"
+            f"a native step problem's t0 is a tick offset, a whole number; got {t0!r}"
         )
 
-    return int(t_start)
+    return int(t0)
 
 
 def require_step_cost(cost):
@@ -372,12 +569,12 @@ def require_step_cost(cost):
         )
 
 
-def require_no_controller(controller):
-    """Refuse a controller on a step problem's compile: the step face scores a policy itself."""
-    if controller is not None:
-        raise NotImplementedError(
-            "StepPlanningProblem.compile() takes no controller: it gives the step face; "
-            "score a policy with face.run(policy, x_start)"
+def require_no_period_on_ticks(problem, dt):
+    """Refuse a ``dt`` for a step problem: it ticks on its own clock."""
+    if isinstance(problem, StepPlanningProblem) and dt is not None:
+        raise ValueError(
+            "a step problem ticks on its own clock: omit dt (its period, if it has "
+            "one, is the problem's dt)"
         )
 
 

@@ -10,6 +10,7 @@ of a continuous evaluator (``step``, ``rollout``, ``rollout_batch``) lives here.
 from __future__ import annotations
 
 import copy
+import functools
 
 import numpy as np
 
@@ -33,10 +34,15 @@ from minilink.core.compile.plan import (
     NOMINAL,
 )
 from minilink.core.params import (
-    DeviceTree,
+    ParamTree,
     canonical_tree,
     flat_leaves,
+    flatten,
+    held_twice,
     is_tracer,
+    lookup,
+    map_leaves,
+    require_held_once,
     tree_digest,
 )
 
@@ -79,14 +85,19 @@ class Evaluator(JacobianMixin):
         self._u_nominal = self.xp.array(np.asarray(u_nominal, dtype=float))
         self._frozen_params = None
         self.params_reader = None
-        self.on_device = DeviceTree()
         self.frozen_on_device = None
         self.frozen_large = None
 
     @property
     def params(self):
-        """The parameters taken at compile: ``params=None`` reads these."""
-        return self._frozen_params
+        """
+        The parameters taken at compile, a copy: ``params=None`` runs on them.
+
+        A tool's snapshot never changes after its build (its frozen form compiled
+        them as constants), so reading it gives a fresh copy, the tree a call at
+        other numbers edits: ``p = ev.params; p["m"] = 2.0; ev.f(x, u, 0.0, p)``.
+        """
+        return copy.deepcopy(self._frozen_params)
 
     def call_params(self):
         """``None`` when the system's parameters still equal the compiled ones (the frozen form), else the live tree."""
@@ -101,9 +112,10 @@ class Evaluator(JacobianMixin):
 
         ``None`` stays ``None`` (the compiled values constants of the trace), unless
         a leaf is large (network weights), where the frozen tree is passed as an
-        argument instead, so the executable carries no copy. A tree is put on the
-        device in its compiled dtypes and shapes, kept there while its values
-        repeat: every value of every number type is then one trace.
+        argument instead, so the executable carries no copy. A tree is made the
+        compiled dtypes and shapes, so every value of every number type is one
+        trace, and passed as it is: no cache and no digest per call (a caller who
+        repeats a value holds it on the device, ``jax.device_put(tree)``).
         """
         frozen = self._frozen_params
         if params is None:
@@ -121,11 +133,11 @@ class Evaluator(JacobianMixin):
                 self.frozen_on_device = on_device
             return on_device
 
-        # The tree in its compiled types, on the device: put there once and kept
-        # while its values repeat (a host loop's calls transfer nothing)
-        return self.on_device.get(
-            params, lambda tree: canonical_tree(tree, frozen), self.jax.device_put
-        )
+        # The tree checked, in its compiled types, passed as the traced argument: a host
+        # leaf is transferred by the call, a device leaf in its types is passed as is
+        self.require_parts_once(params)
+
+        return canonical_tree(params, frozen)
 
     @property
     def nominal_input(self):
@@ -140,50 +152,59 @@ class Evaluator(JacobianMixin):
         """Every boundary output port at ``(x, u, t)``; ``params=None`` reads the compiled ones."""
         raise NotImplementedError
 
+    def h(self, x, u=None, t=0.0, params=None):
+        """
+        The output map ``y = h(x, u, t; p)``: the ``"y"`` port, as ``sys.h``; empty when there is none.
+
+        ``u=None`` holds the nominal input; on a discrete evaluator ``t`` is
+        the tick ``k``. The other ports are :meth:`outputs`'.
+        """
+        xp = self.xp
+        u = self.nominal_input if u is None else u
+
+        # Every output port at (x, u, t), then the y port among them
+        outputs = self.outputs(x, u, t, params)
+        if "y" not in outputs:
+            return xp.zeros(0)
+        y = outputs["y"]
+
+        return y
+
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
-    def batched_rollout(self, run, x0s, u_sequences, n_steps, params, *shared):
+    @functools.cached_property
+    def pairs_held_twice(self) -> list:
+        """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`): the compiled tree is frozen, so they are read once."""
+        return held_twice(self._frozen_params)
+
+    def require_parts_once(self, params):
+        """Refuse a tree given to a verb that holds as two dicts a part the compiled tree holds once (``None`` passes)."""
+        if params is not None and self.pairs_held_twice:
+            require_held_once(params, self.pairs_held_twice)
+
+    def batched_rollout(self, run, x0s, u_sequences, n_steps, params, *shared, tag=()):
         """``run(x0, u, p, *shared)`` over a family in one jitted ``jax.vmap`` (JAX).
 
         The family is the starts ``x0s`` ``(B, n)``, the inputs (the nominal one
         for ``n_steps``, one ``(N, m)`` sequence shared, or ``(B, N, m)``) and the
         parameter leaves with one more dimension than the compiled value; the
-        ``shared`` arguments are the same for every member.
+        ``shared`` arguments are the same for every member. ``tag`` names what
+        ``run`` closes over (a solver), so each keeps its own compiled form.
         """
         require_jax_evaluator(self, "rollout_batch")
-        jax, jnp = self.jax, self.jnp
-        x0s = jnp.asarray(x0s, dtype=float)
-        if x0s.ndim != 2 or x0s.shape[1] != self.n:
-            raise ValueError(f"x0s must have shape (B, {self.n}); got {x0s.shape}")
-        batch = int(x0s.shape[0])
-
-        if u_sequences is None:
-            if n_steps is None:
-                raise ValueError("n_steps is required when u_sequences is None")
-            u_seq = jnp.broadcast_to(self._u_nominal, (int(n_steps), self.m))
-            u_axis = None
-        else:
-            u_seq = jnp.asarray(u_sequences, dtype=float)
-            if u_seq.ndim == 2:
-                u_axis = None
-            elif u_seq.ndim == 3 and u_seq.shape[0] == batch:
-                u_axis = 0
-            else:
-                raise ValueError(
-                    f"u_sequences must have shape (N, {self.m}) or "
-                    f"({batch}, N, {self.m}); got {u_seq.shape}"
-                )
-            if n_steps is not None and u_seq.shape[-2] != int(n_steps):
-                raise ValueError("n_steps disagrees with u_sequences")
+        jax = self.jax
+        x0s, batch, u_seq, u_axis = self.family_inputs_of(
+            self.jnp, x0s, u_sequences, n_steps
+        )
         shared_axes = (None,) * len(shared)
 
         # One jitted vmap per (input layout, family layout): repeated sweeps
         # with the same shapes reuse the compiled rollout instead of re-tracing.
         cache = self.compiled_forms.setdefault("rollout_batch", {})
         if params is None:
-            key = (u_axis, None)
+            key = (tag, u_axis, None)
             fn = cache.get(key)
             if fn is None:
                 fn = jax.jit(
@@ -194,9 +215,12 @@ class Evaluator(JacobianMixin):
                 )
                 cache[key] = fn
             return fn(x0s, u_seq, *shared)
-        axes = self.params_batch_axes(params, batch)
+        # A ParamTree, as the axes tree map_leaves builds: in_axes matches its type
+        if not isinstance(params, ParamTree):
+            params = ParamTree(params)
+        axes = batch_axes_of(params, self._frozen_params)
         leaves, treedef = jax.tree_util.tree_flatten(axes, is_leaf=lambda a: a is None)
-        key = (u_axis, str(treedef), tuple(leaves))
+        key = (tag, u_axis, str(treedef), tuple(leaves))
         fn = cache.get(key)
         if fn is None:
             fn = jax.jit(
@@ -208,25 +232,55 @@ class Evaluator(JacobianMixin):
             cache[key] = fn
         return fn(x0s, u_seq, params, *shared)
 
-    def params_batch_axes(self, params, batch):
-        """``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
+    def looped_rollout(self, run, x0s, u_sequences, n_steps, params, *shared):
+        """``run(x0, u, p, *shared)`` over a family, one member after another (NumPy).
 
-        A leaf is a family when it has one more dimension than the compiled
-        value at the same path.
+        The family is the one :meth:`batched_rollout` maps; returns ``(B, N + 1, n)``.
         """
-        tree_util = self.jax.tree_util
-        reference = {
-            tree_util.keystr(path): np.ndim(leaf)
-            for path, leaf in tree_util.tree_leaves_with_path(self._frozen_params)
-        }
+        x0s, batch, u_seq, u_axis = self.family_inputs_of(np, x0s, u_sequences, n_steps)
+        require_family_size(params, self._frozen_params, batch)
 
-        def axis(path, leaf):
-            ref_ndim = reference.get(tree_util.keystr(path))
-            if ref_ndim is None:
-                return None
-            return 0 if np.ndim(leaf) == ref_ndim + 1 else None
+        runs = [
+            run(
+                x0s[i],
+                u_seq if u_axis is None else u_seq[i],
+                member_params(params, self._frozen_params, i),
+                *shared,
+            )
+            for i in range(batch)
+        ]
 
-        return tree_util.tree_map_with_path(axis, params)
+        return np.stack(runs, axis=0)
+
+    def family_inputs_of(self, xp, x0s, u_sequences, n_steps):
+        """``(x0s, B, u_seq, u_axis)``: the starts, their number, the inputs (the nominal one held for ``n_steps``) and the axis that carries one sequence per member (``None``: shared)."""
+        x0s = xp.asarray(x0s, dtype=float)
+        if x0s.ndim != 2 or x0s.shape[1] != self.n:
+            raise ValueError(f"x0s must have shape (B, {self.n}); got {x0s.shape}")
+        batch = int(x0s.shape[0])
+
+        if u_sequences is None:
+            if n_steps is None:
+                raise ValueError("n_steps is required when u_sequences is None")
+            u_seq = xp.broadcast_to(
+                xp.asarray(self._u_nominal, dtype=float), (int(n_steps), self.m)
+            )
+            return x0s, batch, u_seq, None
+
+        u_seq = xp.asarray(u_sequences, dtype=float)
+        if u_seq.ndim == 2:
+            u_axis = None
+        elif u_seq.ndim == 3 and u_seq.shape[0] == batch:
+            u_axis = 0
+        else:
+            raise ValueError(
+                f"u_sequences must have shape (N, {self.m}) or "
+                f"({batch}, N, {self.m}); got {u_seq.shape}"
+            )
+        if n_steps is not None and u_seq.shape[-2] != int(n_steps):
+            raise ValueError("n_steps disagrees with u_sequences")
+
+        return x0s, batch, u_seq, u_axis
 
 
 class ContinuousEvaluator(Evaluator):
@@ -250,12 +304,12 @@ class ContinuousEvaluator(Evaluator):
 
         return x_next
 
-    @compiled(static=("solver", "substeps", "hold", "n_steps"))
+    @compiled(static=("solver", "substeps", "hold", "n_steps", "record"))
     def rollout(
         self,
         x0,
         u_seq,
-        t_start,
+        t0,
         dt,
         params=None,
         *,
@@ -263,12 +317,18 @@ class ContinuousEvaluator(Evaluator):
         substeps=1,
         hold="zoh",
         n_steps=None,
+        record=(),
     ):
         """``[x_0, …, x_N]``, shape ``(N + 1, n)``: the step model run over ``u_seq``.
 
         ``hold="zoh"`` holds each row of ``u_seq`` (shape ``(N, m)``) over its
-        period; ``hold="foh"`` reads ``u_seq`` as ``N + 1`` knots, linear between
+        period; ``hold="linear"`` reads ``u_seq`` as ``N + 1`` knots, linear between
         them. ``u_seq=None`` holds the nominal input for ``n_steps`` periods.
+        ``record`` (a diagram's) names signals kept from each step's own first
+        stage, ``"block:port"`` or a block's input ``"block:u"``: the run then
+        returns ``(x_samples, records)``, ``records`` ``(N, r)`` at the start of
+        each period, the names' values stacked (:meth:`record_layout`); the
+        states are the unrecorded run's, bit for bit.
         """
         xp = self.xp
         require_step_knobs(solver, substeps, hold)
@@ -279,18 +339,51 @@ class ContinuousEvaluator(Evaluator):
         u_start, u_end = held_inputs(u_seq, hold)
         ks = self.indices(u_start.shape[0])
 
-        # x_{k+1} = Φ(x_k, u_k, t_k), t_k = t_start + k dt
-        def period(x, k, ua, ub):
-            return step_body(f, x, ua, ub, t_start + k * dt, dt, solver, substeps)
+        # x_{k+1} = Φ(x_k, u_k, t_k), t_k = t0 + k dt
+        if not record:
 
-        x_samples = iterate(self, period, x0, (ks, u_start, u_end))
+            def period(x, k, ua, ub):
+                return step_body(f, x, ua, ub, t0 + k * dt, dt, solver, substeps)
 
-        return x_samples
+            x_samples = iterate(self, period, x0, (ks, u_start, u_end))
+
+            return x_samples
+
+        # The same step, its first stage k₁ = f(x_k, u_k, t_k) read off the signal
+        # pass that also gives the record
+        layout = self.record_layout(record)
+
+        def recorded_period(x, k, ua, ub):
+            t_k = t0 + k * dt
+            k1, values = self.first_stage(x, ua, t_k, params, layout)
+            x_next = step_body(f, x, ua, ub, t_k, dt, solver, substeps, k1)
+            return x_next, values
+
+        x_samples, records = iterate(
+            self, recorded_period, x0, (ks, u_start, u_end), records=True
+        )
+
+        return x_samples, records
+
+    def record_layout(self, record):
+        """Refuse a record on a lone block: its signals are its ``x`` and ``u``, already in the run."""
+        raise TypeError(
+            "a lone block's run holds its x and u: record= names the internal "
+            "signals of a diagram"
+        )
 
     def rollout_batch(
-        self, x0s, u_sequences=None, *, t_start=0.0, dt, n_steps=None, params=None
+        self,
+        x0s,
+        u_sequences=None,
+        *,
+        t0=0.0,
+        dt,
+        n_steps=None,
+        params=None,
+        solver="rk4",
     ):
-        """Roll out a family of RK4 / ZOH trajectories in one ``jax.vmap`` call (JAX).
+        """Roll out a family of held-input trajectories: one ``jax.vmap`` on JAX, a loop on NumPy.
 
         Parameters
         ----------
@@ -299,30 +392,38 @@ class ContinuousEvaluator(Evaluator):
         u_sequences : None, ``(N, m)``, or ``(B, N, m)``
             Held inputs per step: the compiled nominal input (``n_steps``
             required), one sequence shared by the batch, or one per member.
-        t_start, dt : float
+        t0, dt : float
             Start time and step, shared by the batch.
+        n_steps : int, optional
+            Number of periods: ``n_steps + 1`` samples per member (required
+            with the nominal input, else read off ``u_sequences``).
         params : None or pytree
             ``None`` uses the compiled values. Otherwise a params pytree whose
             leaves are either shared by the batch or carry a leading axis of
             size ``B`` — a leaf with one more dimension than the compiled value
-            is a family (``{"l": jnp.linspace(0.5, 2.0, B)}`` sweeps a length).
+            is a family (``{"l": np.linspace(0.5, 2.0, B)}`` sweeps a length).
+        solver : {"rk4", "euler"}
+            Integration formula of one step.
 
         Returns
         -------
-        jax.Array, shape ``(B, N + 1, n)``
+        array, shape ``(B, N + 1, n)``
             Sampled states, ``x0`` first, for every member of the family.
         """
-        t_start = self.jnp.asarray(t_start, dtype=float)
+
+        def run(x0, u, p, t0, dt):
+            return self.rollout(x0, u, t0, dt, p, solver=solver)
+
+        if self.backend != BACKEND_JAX:
+            return self.looped_rollout(
+                run, x0s, u_sequences, n_steps, params, float(t0), float(dt)
+            )
+
+        t0 = self.jnp.asarray(t0, dtype=float)
         dt = self.jnp.asarray(dt, dtype=float)
 
         return self.batched_rollout(
-            lambda x0, u, p, t_start, dt: self.rollout(x0, u, t_start, dt, p),
-            x0s,
-            u_sequences,
-            n_steps,
-            params,
-            t_start,
-            dt,
+            run, x0s, u_sequences, n_steps, params, t0, dt, tag=(solver,)
         )
 
     ###########################################################################
@@ -339,7 +440,7 @@ class ContinuousEvaluator(Evaluator):
         """The input sequence as a ``(rows, m)`` array; the nominal input repeated when None."""
         xp = self.xp
         if u_seq is None:
-            rows = int(n_steps) + (1 if hold == "foh" else 0)
+            rows = int(n_steps) + (1 if hold == "linear" else 0)
             return xp.tile(xp.asarray(self._u_nominal, dtype=float), (rows, 1))
 
         u_seq = xp.asarray(u_seq, dtype=float)
@@ -349,18 +450,21 @@ class ContinuousEvaluator(Evaluator):
         return u_seq
 
 
-def blocks_params(diagram, frozen):
+def subsystems_params(diagram, frozen):
     """A diagram's parameters now, by the block ids its compiled tree holds."""
-    return {sys_id: diagram.subsystems[sys_id].params for sys_id in frozen}
+    return ParamTree({sys_id: diagram.subsystems[sys_id].params for sys_id in frozen})
 
 
-def every_block(frozen, diagram):
-    """``frozen`` naming every block of ``diagram``: one with no operation (a sink) its parameters copied."""
-    for sys_id, sub in diagram.subsystems.items():
-        if sys_id not in frozen:
-            frozen[sys_id] = copy.deepcopy(sub.params)
+def compiled_tree(plan, ops):
+    """
+    The compiled tree of a diagram: each block's numbers as compiled (``plan.params``), the blocks of ``ops`` first, in their order, then the others (a sink).
 
-    return frozen
+    Every entry is a dict of the plan's one snapshot, so a part two blocks
+    hold is one dict.
+    """
+    ids = dict.fromkeys([op.sys_id for op in ops if op.sys_id] + list(plan.params))
+
+    return ParamTree({sys_id: plan.params[sys_id] for sys_id in ids})
 
 
 def has_large_leaf(tree) -> bool:
@@ -444,22 +548,70 @@ def added(xp, buffer, where, value):
     return buffer.at[where].add(value)
 
 
+def batch_axes_of(params, reference):
+    """
+    ``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
+
+    A leaf is a family when it has one more dimension than the value at the
+    same path of ``reference``, the tree of one run; a ``None`` there (a seed at
+    its mean) is a scalar.
+    """
+    return map_leaves(
+        lambda leaf, own: 0 if np.ndim(leaf) == np.ndim(own) + 1 else None,
+        params,
+        reference,
+    )
+
+
+def member_params(params, reference, index):
+    """Member ``index`` of a parameter family: each leaf with the family axis (:func:`batch_axes_of`) indexed, the others shared."""
+    if params is None:
+        return None
+    axes = batch_axes_of(params, reference)
+
+    return map_leaves(lambda leaf, axis: member_leaf(leaf, axis, index), params, axes)
+
+
+def member_leaf(leaf, axis, index):
+    """One leaf of member ``index``: indexed when it carries the family axis, else shared."""
+    if axis is None:
+        return leaf
+    if isinstance(leaf, (list, tuple)):
+        return np.asarray(leaf)[index]
+
+    return leaf[index]
+
+
+def require_family_size(params, reference, batch):
+    """Refuse a parameter family whose leading axis is not the batch's size ``B``."""
+    if params is None:
+        return
+    for path, axis in flatten(batch_axes_of(params, reference)):
+        size = None if axis is None else np.shape(lookup(params, path))[0]
+        if size not in (None, batch):
+            raise ValueError(
+                f"a parameter family has leading axis {size}; the batch has {batch} starts"
+            )
+
+
 def require_jax_evaluator(evaluator, verb):
     """Refuse a JAX-only verb on a NumPy evaluator."""
     if evaluator.backend != BACKEND_JAX:
         raise TypeError(f"{verb} needs a JAX evaluator: compile(backend='jax')")
 
 
-def check_jax_compatible(func, label, dummy_x, dummy_u, dummy_t, params, jax):
-    """Refuse a block function that does not trace (``jax.make_jaxpr``)."""
-    from jax.errors import ConcretizationTypeError
+class NotTraceableError(RuntimeError):
+    """A block function that JAX cannot trace: the verdict on which an automatic backend falls back to NumPy."""
 
+
+def require_jax_traceable(func, label, dummy_x, dummy_u, dummy_t, params, jax):
+    """Refuse a block function that does not trace (``jax.make_jaxpr``), with a :class:`NotTraceableError`."""
     try:
         jax.make_jaxpr(lambda x, u, t: func(x, u, t, params))(dummy_x, dummy_u, dummy_t)
-    except (ConcretizationTypeError, TypeError, Exception) as e:
-        raise RuntimeError(
+    except Exception as e:
+        raise NotTraceableError(
             f"\n\nBlock '{label}' is not JAX-traceable.\n"
-            f"Its f()/compute() likely performs in-place array mutation "
+            f"Its f()/h() likely performs in-place array mutation "
             f"(e.g., x[0] = ...)\n"
             f"or uses Python control flow on traced values "
             f"(e.g., if t < threshold).\n"

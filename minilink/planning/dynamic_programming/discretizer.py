@@ -1,12 +1,16 @@
 """State-space grid for value iteration: states, inputs, Euler successors and interpolation."""
 
+from __future__ import annotations
+
 import time
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
 from minilink.core.backends import BACKEND_JAX, BACKEND_NUMPY, ensure_jax_x64
 from minilink.core.compile.evaluators.stepping import require_step_knobs
+from minilink.core.fields import GridField, require_grid_method
 from minilink.core.sets import BoxInputSet, BoxSet, is_finite_box
 from minilink.planning.dynamic_programming.progress import (
     maybe_print_build_progress,
@@ -14,6 +18,10 @@ from minilink.planning.dynamic_programming.progress import (
     progress,
 )
 from minilink.planning.problems import PlanningProblem
+from minilink.planning.step_model import is_continuous, step_model_of
+
+if TYPE_CHECKING:
+    from minilink.graphical.common.plot_result import PlotResult
 
 #: Node-action pairs evaluated per JAX chunk when building tables on device.
 PAIR_CHUNK_SIZE = 50_000
@@ -33,10 +41,12 @@ class StateSpaceGrid:
     problem : PlanningProblem
         Source of the system, the state set ``X`` (grid extent and state
         validity), and the input set ``U`` (grid extent and input validity).
-    x_grid_shape : sequence of int
-        Number of levels per state axis, length ``n``.
-    u_grid_shape : sequence of int
-        Number of levels per input axis, length ``m``.
+    x_grid : sequence of int
+        Number of levels per state axis, length ``n`` (kept as
+        :attr:`x_grid_shape`).
+    u_grid : sequence of int
+        Number of levels per input axis, length ``m`` (kept as
+        :attr:`u_grid_shape`).
     dt : float
         Sample period of the successor map, the input held over it.
     solver : {"euler", "rk4"}, optional
@@ -61,9 +71,9 @@ class StateSpaceGrid:
     Attributes
     ----------
     states : np.ndarray
-        Grid states, shape ``(nodes_n, n)``.
+        Grid states, shape ``(n_nodes, n)``.
     inputs : np.ndarray
-        Grid inputs, shape ``(actions_n, m)``.
+        Grid inputs, shape ``(n_actions, m)``.
     x_next, action_ok, x_next_ok : np.ndarray or None
         Successor and validity tables, built at construction when ``precompute``
         is set (or by :meth:`ensure_jax_transition` and :meth:`load`); ``None``
@@ -74,28 +84,28 @@ class StateSpaceGrid:
         self,
         problem: PlanningProblem,
         *,
-        x_grid_shape,
-        u_grid_shape,
+        x_grid,
+        u_grid,
         dt: float,
         solver: str = "euler",
         precompute: bool = True,
         precompute_backend: str = BACKEND_NUMPY,
         verbose: bool = False,
     ) -> None:
-        # The problem, its system's dimensions and its step face: one period
-        # of the plant and its stage cost, the one face value iteration reads
+        # The problem, its system's dimensions and its step model: one period
+        # of the plant and its stage cost, the one model value iteration reads
         require_step_knobs(solver, 1)
         self.problem = problem
         self.sys = problem.sys
         self.n = int(self.sys.n)
         self.m = int(self.sys.m)
-        self.face = face_of(problem, dt, solver)
-        self.dt = 1.0 if self.face.dt is None else float(self.face.dt)
+        self.model = step_model_of(problem, dt, solver=solver)
+        self.dt = self.model.period
         self.solver = solver
 
         # Levels per axis, and the box they span
-        self.x_grid_shape = self.coerce_shape(x_grid_shape, self.n, "x_grid_shape")
-        self.u_grid_shape = self.coerce_shape(u_grid_shape, self.m, "u_grid_shape")
+        self.x_grid_shape = self.coerce_shape(x_grid, self.n, "x_grid")
+        self.u_grid_shape = self.coerce_shape(u_grid, self.m, "u_grid")
 
         x_lb, x_ub = self.state_bounds(problem)
         u_lb, u_ub = self.input_bounds(problem)
@@ -117,10 +127,11 @@ class StateSpaceGrid:
         # The nodes and the actions: every combination of levels, one per row
         self.states = self.grid_points(self.x_levels)
         self.inputs = self.grid_points(self.u_levels)
-        self.nodes_n = self.states.shape[0]
-        self.actions_n = self.inputs.shape[0]
+        self.n_nodes = self.states.shape[0]
+        self.n_actions = self.inputs.shape[0]
 
-        # Table build options
+        # Table build options, as given (a rebuilt grid keeps them)
+        self.precompute = bool(precompute)
         self.precompute_backend = precompute_backend
         self.verbose = bool(verbose)
         self._jax_transition = False
@@ -138,6 +149,21 @@ class StateSpaceGrid:
             if precompute_backend == BACKEND_JAX:
                 self._jax_transition = True
 
+    def rebuilt_on(self, problem) -> StateSpaceGrid:
+        """The same grid on ``problem``: its shapes, its period (none for a step problem, on its own clock), its scheme and its table options."""
+        dt = self.dt if is_continuous(problem) else None
+
+        return StateSpaceGrid(
+            problem,
+            x_grid=self.x_grid_shape,
+            u_grid=self.u_grid_shape,
+            dt=dt,
+            solver=self.solver,
+            precompute=self.precompute,
+            precompute_backend=self.precompute_backend,
+            verbose=self.verbose,
+        )
+
     @property
     def X(self) -> BoxSet:
         """The state box the grid spans, ``x_lb ≤ x ≤ x_ub``."""
@@ -146,7 +172,7 @@ class StateSpaceGrid:
     @property
     def U(self) -> BoxInputSet:
         """The input box the grid's actions span, ``u_lb ≤ u ≤ u_ub``."""
-        return BoxInputSet.from_bounds(self.u_lb, self.u_ub)
+        return BoxInputSet(BoxSet(self.u_lb, self.u_ub))
 
     # Dynamics and validity
 
@@ -163,7 +189,7 @@ class StateSpaceGrid:
         return self.build_transition(t)
 
     def successors(self, t: float = 0.0) -> np.ndarray:
-        """Return the successor states ``x_next`` of shape ``(nodes_n, actions_n, n)``."""
+        """Return the successor states ``x_next`` of shape ``(n_nodes, n_actions, n)``."""
         if self.precomputed:
             return self.x_next
 
@@ -193,9 +219,12 @@ class StateSpaceGrid:
         if self.verbose and not self.precomputed:
             self.print_mesh_summary()
 
-        # The tables traced on device; a plant JAX cannot trace is refused
+        # The tables traced on device; a plant JAX cannot trace is refused (JAX missing
+        # says so itself)
         try:
             self.x_next, self.action_ok, self.x_next_ok = self.compute_transition_jax(t)
+        except ImportError:
+            raise
         except Exception as exc:
             raise ValueError(
                 "JAX grid precompute requires a JAX-traceable plant f and BoxSet X"
@@ -207,29 +236,31 @@ class StateSpaceGrid:
     # The successor map
 
     def successor(self, x, u, t, params=None):
-        """``x_{k+1}``: the plant one period after ``x``, ``u`` held: the step face's step (``params``: the plant's numbers)."""
-        return self.face.step_at(x, u, t, params)
+        """``x_{k+1}``: the plant one period after ``x``, ``u`` held: the step model's step (``params``: the plant's numbers)."""
+        return self.model.step_at(x, u, t, params)
 
     def stage_cost(self, x, u, t, params=None):
-        """``c``: the stage cost of the period starting at ``t`` from ``x`` under ``u``, the step face's (``g dt`` under Euler); ``params`` its tree, read once by a table's caller."""
-        return self.face.stage_cost_at(x, u, t, params)
+        """``c``: the stage cost of the period starting at ``t`` from ``x`` under ``u``, the step model's (``g dt`` under Euler); ``params`` its tree, read once by a table's caller."""
+        return self.model.stage_cost_at(x, u, t, params)
 
     def stage_cost_law(self, t, params=None):
         """``c(x, u)``: :meth:`stage_cost` of the period starting at ``t`` as a function of the pair, built once for a table."""
-        return self.face.stage_cost_law(t, params)
+        return self.model.stage_cost_law(t, params)
 
     # The successor tables
 
     def compute_transition_numpy(self, t):
-        """Build the successors of the step face and the input/state validity masks."""
+        """Build the successors of the step model and the input/state validity masks."""
         X = self.problem.X
         U = self.problem.U
-        sys_params = self.face.params["plant"]
-        set_params = None
+        tree = self.model.params
+        sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
         states = self.states
         inputs = self.inputs
-        N = self.nodes_n
-        A = self.actions_n
+        N = self.n_nodes
+        A = self.n_actions
         n = self.n
         verbose = self.verbose
 
@@ -255,8 +286,8 @@ class StateSpaceGrid:
 
                 # Admissible input, and a successor in X and on the grid (the table's
                 # domain)
-                action_ok[s, a] = U.contains(u, x, t, set_params)
-                x_next_ok[s, a] = X.contains(xnext, t, set_params) and bool(
+                action_ok[s, a] = U.contains(u, x, t, U_params)
+                x_next_ok[s, a] = X.contains(xnext, t, X_params) and bool(
                     self.on_grid(xnext)
                 )
 
@@ -267,13 +298,15 @@ class StateSpaceGrid:
         jax = ensure_jax_x64()
         jnp = jax.numpy
 
-        N = self.nodes_n
-        A = self.actions_n
+        N = self.n_nodes
+        A = self.n_actions
         n = self.n
-        sys_params = self.face.params["plant"]
+        tree = self.model.params
+        sys_params = tree["plant"]
+        X_params = tree["X"]
+        U_params = tree["U"]
         X = self.problem.X
         U = self.problem.U
-        set_params = None
         verbose = self.verbose
 
         # The nodes, the actions and the grid's box, on device
@@ -296,8 +329,8 @@ class StateSpaceGrid:
 
             # Validity from the problem's sets and the grid: u ∈ U(x, t), x_next ∈ X(t)
             # and on the grid (the table's domain; off the grid is infeasible)
-            action_ok = jnp.all(U.margin(u, x, t, set_params) >= 0.0)
-            x_next_ok = jnp.all(X.margin(xnext, t, set_params) >= 0.0) & jnp.all(
+            action_ok = jnp.all(U.margin(u, x, t, U_params) >= 0.0)
+            x_next_ok = jnp.all(X.margin(xnext, t, X_params) >= 0.0) & jnp.all(
                 grid_box.margin(xnext) >= 0.0
             )
 
@@ -316,12 +349,12 @@ class StateSpaceGrid:
         """
         Return a regular-grid interpolator callable for a node-indexed field.
 
-        ``method`` is one of ``{"linear", "nearest", "cubic", "quintic"}``;
-        ``"spline"`` is accepted as an alias for ``"cubic"``. Out-of-bounds
-        queries return 0. Spline methods are smoother but ring across the
-        infeasibility penalty, so they suit fields without large cliffs.
+        ``method`` is one of ``{"linear", "nearest", "cubic", "quintic"}``
+        (``"cubic"`` the cubic spline). Out-of-bounds queries return 0. Spline
+        methods are smoother but ring across the infeasibility penalty, so they
+        suit fields without large cliffs.
         """
-        method = "cubic" if method == "spline" else method
+        require_grid_method(method, GridField.METHODS)
         grid = values.reshape(self.x_grid_shape)
 
         return RegularGridInterpolator(
@@ -338,12 +371,29 @@ class StateSpaceGrid:
 
         return interp(np.asarray(queries, dtype=float))
 
+    def field(self, values, t=None, *, method="linear", outside=None) -> GridField:
+        """
+        A node-indexed table ``(n_nodes,)`` as a :class:`~minilink.core.fields.GridField` on this grid's levels.
+
+        With times ``t`` ``(T,)``, ``values`` is ``(T, n_nodes)``, one table per
+        time. ``method`` is the reading rule, one of
+        :attr:`~minilink.core.fields.GridField.METHODS`; ``outside`` the value
+        past the grid (the edge held for ``None``).
+        """
+        require_grid_method(method, GridField.METHODS)
+        values = np.asarray(values, dtype=float)
+        shape = tuple(self.x_grid_shape) if t is None else (-1, *self.x_grid_shape)
+
+        return GridField(
+            self.x_levels, values.reshape(shape), t, method=method, outside=outside
+        )
+
     def grid_from_array(self, values) -> np.ndarray:
-        """Reshape a node-indexed array ``(nodes_n,)`` into the state grid shape."""
+        """Reshape a node-indexed array ``(n_nodes,)`` into the state grid shape."""
         return np.asarray(values).reshape(self.x_grid_shape)
 
     def input_from_policy(self, pi) -> np.ndarray:
-        """Map a policy of action ids ``(nodes_n,)`` to inputs ``(nodes_n, m)``."""
+        """Map a policy of action ids ``(n_nodes,)`` to inputs ``(n_nodes, m)``."""
         return self.inputs[np.asarray(pi, dtype=int)]
 
     # Grid lookups
@@ -360,16 +410,16 @@ class StateSpaceGrid:
 
         return int(np.ravel_multi_index(index, self.u_grid_shape))
 
-    def slice_2d(self, grid_nd, axis_x: int = 0, axis_y: int = 1, anchor=None):
+    def slice_2d(self, grid_nd, x_axis: int = 0, y_axis: int = 1, anchor=None):
         """
-        Take a 2-D ``(axis_x, axis_y)`` slice of an ``n``-D grid array.
+        Take a 2-D ``(x_axis, y_axis)`` slice of an ``n``-D grid array.
 
         Other axes are pinned to the grid node nearest ``anchor`` (defaulting to
         the problem goal when available, otherwise the grid centre).
         """
         grid_nd = np.asarray(grid_nd)
         if self.n == 2:
-            return grid_nd
+            return grid_nd if x_axis < y_axis else grid_nd.T
 
         # The other axes pinned at the node nearest the anchor
         anchor = self.default_anchor() if anchor is None else np.asarray(anchor)
@@ -377,43 +427,74 @@ class StateSpaceGrid:
             self.nearest_index(anchor, self.x_lb, self.x_step, self.x_grid_shape)
         )
 
-        # The (axis_x, axis_y) plane through that node
-        nx = self.x_grid_shape[axis_x]
-        ny = self.x_grid_shape[axis_y]
+        # The (x_axis, y_axis) plane through that node
+        nx = self.x_grid_shape[x_axis]
+        ny = self.x_grid_shape[y_axis]
         out = np.empty((nx, ny), dtype=float)
         for i in range(nx):
             for j in range(ny):
-                index[axis_x] = i
-                index[axis_y] = j
+                index[x_axis] = i
+                index[y_axis] = j
                 out[i, j] = grid_nd[tuple(index)]
 
         return out
 
     # Plotting
 
-    def plot_value(self, values, *, show_3d=False, **kwargs):
+    def plot_cost_to_go(
+        self,
+        values,
+        *,
+        is_3d=False,
+        x_axis=0,
+        y_axis=1,
+        anchor=None,
+        vmin=None,
+        vmax=None,
+        cmap="YlOrRd",
+        title="Cost-to-go",
+        figsize=None,
+        renderer="matplotlib",
+        show=True,
+        ax=None,
+    ) -> PlotResult:
         """
-        Draw a node-indexed field on this grid: a heatmap, or a surface with ``show_3d``.
+        Draw a node-indexed field on this grid: a heatmap, or a surface with ``is_3d``.
 
-        ``values`` has shape ``(nodes_n,)`` — a cost-to-go, a policy's value, a
-        fitted approximation. Options (``axes``, ``anchor``, ``vmin``, ``vmax``,
-        ``title``, ``show``) are those of
-        :func:`~minilink.planning.dynamic_programming.plotting.plot_value`.
+        ``values`` has shape ``(n_nodes,)`` — a cost-to-go, a policy's value, a
+        fitted approximation. The heatmap's colours span ``[vmin, vmax]``,
+        ``vmin`` 0 by default; the surface is the field clipped to the limits
+        given. ``x_axis``, ``y_axis`` and ``anchor`` pick the slice, as in
+        :func:`~minilink.planning.dynamic_programming.plotting.plot_cost_to_go`.
         """
         # Lazy import: the graphics load on first use, not with the core
+        from minilink.graphical.figure import draw
         from minilink.planning.dynamic_programming import plotting
 
         values = np.asarray(values, dtype=float)
+        slice_of = dict(x_axis=x_axis, y_axis=y_axis, anchor=anchor)
 
         # A surface takes no colour limits: the field itself is clipped to [vmin, vmax]
-        if show_3d:
-            vmin = kwargs.pop("vmin", None)
-            vmax = kwargs.pop("vmax", None)
+        if is_3d:
             if vmin is not None or vmax is not None:
                 values = np.clip(values, vmin, vmax)
-            return plotting.plot_value_3d(self, values, **kwargs)
+            spec = plotting.value_surface_figure(
+                self, values, **slice_of, cmap=cmap, title=title
+            )
+            return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
-        return plotting.plot_value(self, values, **kwargs)
+        # The heatmap, its colours over [vmin, vmax], vmin 0 by default
+        spec = plotting.field_figure(
+            self,
+            values,
+            **slice_of,
+            vmin=0.0 if vmin is None else vmin,
+            vmax=vmax,
+            cmap=cmap,
+            title=title,
+        )
+
+        return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
     # Persistence
 
@@ -505,8 +586,8 @@ class StateSpaceGrid:
         print(f"\nGenerating mesh for: {name}")
         print("---------------------------------------------------")
         print(f"State space dimensions: {self.n}  Input space dimension: {self.m}")
-        print(f"Number of nodes: {self.nodes_n}  Number of actions: {self.actions_n}")
-        print(f"Number of node-action pairs: {self.nodes_n * self.actions_n}")
+        print(f"Number of nodes: {self.n_nodes}  Number of actions: {self.n_actions}")
+        print(f"Number of node-action pairs: {self.n_nodes * self.n_actions}")
         print("---------------------------------------------------")
 
     def build_transition(self, t):
@@ -587,19 +668,8 @@ class StateSpaceGrid:
         return index
 
     def default_anchor(self):
-        """The problem's goal point (``Xf``'s point, else the cost's ``xbar``, else the start)."""
+        """The problem's goal point (``Xf``'s point, else the cost's ``x_bar``, else the start)."""
         return self.problem.goal_point()
-
-
-def face_of(problem, dt, solver):
-    """The problem's step face: a continuous problem at ``dt`` on ``solver``, a step problem's own (``dt`` its tick)."""
-    # Lazy import: the step problem loads with the first grid on one
-    from minilink.planning.step_problems import StepPlanningProblem
-
-    if isinstance(problem, StepPlanningProblem):
-        return problem.compile()
-
-    return problem.compile(dt=dt, solver=solver)
 
 
 if __name__ == "__main__":
@@ -607,17 +677,17 @@ if __name__ == "__main__":
 
     class DoubleIntegrator(DynamicSystem):
         def __init__(self):
-            super().__init__(n=2, input_dim=1, output_dim=2)
-            self.state.lower_bound = np.array([-2.0, -2.0])
-            self.state.upper_bound = np.array([2.0, 2.0])
-            self.inputs["u"].lower_bound = np.array([-1.0])
-            self.inputs["u"].upper_bound = np.array([1.0])
+            super().__init__(state_dim=2, input_dim=1, output_dim=2)
+            self.state.lower = np.array([-2.0, -2.0])
+            self.state.upper = np.array([2.0, 2.0])
+            self.inputs["u"].lower = np.array([-1.0])
+            self.inputs["u"].upper = np.array([1.0])
 
         def f(self, x, u, t=0, params=None):
             return np.array([x[1], u[0]])
 
     plant = DoubleIntegrator()
     problem = PlanningProblem(plant, U=plant.input_box)
-    grid = StateSpaceGrid(problem, x_grid_shape=(11, 11), u_grid_shape=(3,), dt=0.1)
-    print("nodes:", grid.nodes_n, "actions:", grid.actions_n)
+    grid = StateSpaceGrid(problem, x_grid=(11, 11), u_grid=(3,), dt=0.1)
+    print("nodes:", grid.n_nodes, "actions:", grid.n_actions)
     print("x_next shape:", grid.successors().shape)

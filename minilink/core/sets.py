@@ -1,9 +1,7 @@
 """Allowable sets: ``x(t) in X(t)``, ``u(t) in U(x, t)`` and boundary sets ``x(tf) in Xf``."""
 
-import copy
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -13,8 +11,14 @@ from minilink.core.backends import (
     numpy_generator,
     require_jax,
 )
-from minilink.core.inspect import inspect_text, repr_pretty
-from minilink.core.params import own_params
+from minilink.core.inspect import inspect_text, repr_line, repr_pretty
+from minilink.core.params import (
+    delegated_params,
+    held_params,
+    member_keys,
+    own_params,
+    param_view,
+)
 
 ###############################################################################
 # Public API
@@ -34,9 +38,10 @@ class Set(ABC):
     :class:`~minilink.core.distributions.Distribution`.
 
     ``params`` is the set's own numbers (``{}`` for a set without any), by
-    name: ``params=None`` in :meth:`margin` and :meth:`sample` reads them, and
-    a tree passed instead moves the set (``{"lower": ..., "upper": ...}`` on a
-    box), so a set's numbers are parameters like a plant's.
+    name, held as a plant holds its own: ``X.params["upper"] = ...`` moves the
+    set, ``params=None`` in :meth:`margin` and :meth:`sample` reads them, and a
+    tree passed instead is read in their place. A set's named attributes
+    (``X.lower``) are views of its tree.
     """
 
     params = own_params()
@@ -78,16 +83,6 @@ class Set(ABC):
         """The tightest :class:`BoxSet` containing the set, or ``None`` when it has none."""
         return None
 
-    def with_params(self, params):
-        """The set with its numbers replaced by ``params``: a copy holding them (a set without numbers refuses any)."""
-        if not params and not self.params:
-            return self
-        if not self.params:
-            raise TypeError(f"{type(self).__name__} holds no parameters")
-        moved = copy.copy(self)
-        moved.params = params
-        return moved
-
     def as_cost(self, *, weight: float = 1.0, shaping: Callable | None = None):
         """
         The running cost of leaving the set: ``g = weight · shaping(V(x))``, ``V(x) = minᵢ mᵢ(x)``.
@@ -113,6 +108,9 @@ class Set(ABC):
 
     def __str__(self):
         return inspect_text(self)
+
+    def __repr__(self):
+        return repr_line(self)
 
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
@@ -163,29 +161,25 @@ class InputSet(ABC):
         """The tightest :class:`BoxSet` of inputs containing the set, or ``None`` when it has none."""
         return None
 
-    def with_params(self, params):
-        """The input set with its numbers replaced by ``params`` (as :meth:`Set.with_params`)."""
-        if not params and not self.params:
-            return self
-        if not self.params:
-            raise TypeError(f"{type(self).__name__} holds no parameters")
-        moved = copy.copy(self)
-        moved.params = params
-        return moved
+    def __and__(self, other: "InputSet") -> "IntersectionInputSet":
+        """Return the intersection ``self & other`` of two input sets."""
+        return IntersectionInputSet.of(self, other)
 
     # Display
 
     def __str__(self):
         return inspect_text(self)
 
+    def __repr__(self):
+        return repr_line(self)
+
     def _repr_pretty_(self, p, cycle):
         repr_pretty(self, p, cycle)
 
 
-@dataclass(frozen=True)
 class BoxSet(Set):
     """
-    Axis-aligned box ``lower <= z <= upper``.
+    Axis-aligned box ``lower <= z <= upper``; ``params`` is ``{"lower", "upper"}``.
 
     Parameters
     ----------
@@ -193,32 +187,21 @@ class BoxSet(Set):
         Lower and upper bounds with shape ``(n,)``.
     """
 
-    lower: np.ndarray
-    upper: np.ndarray
-
-    def __post_init__(self) -> None:
+    def __init__(self, lower, upper):
         # The bounds as flat float copies, checked before they are stored
-        lower = np.asarray(self.lower, dtype=float).reshape(-1).copy()
-        upper = np.asarray(self.upper, dtype=float).reshape(-1).copy()
+        lower = np.asarray(lower, dtype=float).reshape(-1).copy()
+        upper = np.asarray(upper, dtype=float).reshape(-1).copy()
         require_box_bounds(lower, upper)
 
-        object.__setattr__(self, "lower", lower)
-        object.__setattr__(self, "upper", upper)
+        self.params = {"lower": lower, "upper": upper}
+
+    lower = param_view("lower")
+    upper = param_view("upper")
 
     @property
     def dim(self) -> int:
         """Dimension of the boxed vector."""
-        return int(self.lower.size)
-
-    @property
-    def params(self) -> dict:
-        """``{"lower", "upper"}``, the box's bounds."""
-        return {"lower": self.lower, "upper": self.upper}
-
-    @classmethod
-    def from_system_state(cls, sys) -> "BoxSet":
-        """The state box of ``sys``: its state bounds (``sys.state.box``)."""
-        return sys.state.box
+        return int(np.size(self.lower))
 
     def margin(self, z, t=0.0, params=None):
         """Return the margins to the lower and upper faces, shape ``(2n,)``."""
@@ -227,6 +210,7 @@ class BoxSet(Set):
 
         lower = params["lower"]
         upper = params["upper"]
+        require_member_size(z, lower, "the box holds vectors")
 
         # lower ≤ z ≤ upper ⇔ [z − lower; upper − z] ≥ 0
         margin = xp.concatenate((z - lower, upper - z))
@@ -234,7 +218,7 @@ class BoxSet(Set):
         return margin
 
     def sample(self, key, n=None, params=None):
-        """Draw uniformly from a finite box: ``(dim,)`` for one point, ``(n, dim)`` with ``n``."""
+        """Draw uniformly from a finite box: ``(dim,)`` for one point, ``(n, dim)`` with ``n``; the center with no key."""
         params = self.params if params is None else params
 
         lower = params["lower"]
@@ -247,7 +231,16 @@ class BoxSet(Set):
         shape = (dim,) if n is None else (int(n), dim)
 
         # A real cycle: the distributions build on the sets
-        from minilink.core.distributions import is_counter_key, standard_uniform
+        from minilink.core.distributions import (
+            is_counter_key,
+            standard_uniform,
+            tiled_mean,
+        )
+
+        # No key, no draw: the box's center, (lower + upper) / 2
+        if key is None:
+            center = 0.5 * (lower + upper)
+            return tiled_mean(center, n)
 
         # z ~ U(lower, upper), drawn on the key's backend (a counter key by the cipher)
         if is_counter_key(key):
@@ -265,36 +258,31 @@ class BoxSet(Set):
         """A box is its own bounding box."""
         return self
 
-    def with_params(self, params):
-        return replace(self, **params)
 
-
-@dataclass(frozen=True)
 class BoxInputSet(InputSet):
     """
-    State-independent input box ``lower <= u <= upper``.
+    State-independent input box ``lower <= u <= upper``; ``params`` is its box's ``{"lower", "upper"}``.
     """
 
-    box: BoxSet
+    params = delegated_params("box", "The input box's bounds: its box's numbers.")
+
+    def __init__(self, box: BoxSet):
+        self.box = box
 
     @property
-    def params(self) -> dict:
-        """``{"lower", "upper"}``, the input box's bounds."""
-        return self.box.params
+    def lower(self):
+        """The lower bound ``(m,)``, its box's."""
+        return self.box.lower
 
-    @classmethod
-    def from_bounds(cls, lower: np.ndarray, upper: np.ndarray) -> "BoxInputSet":
-        """Create an input box from lower and upper arrays."""
-        return cls(BoxSet(lower, upper))
+    @property
+    def upper(self):
+        """The upper bound ``(m,)``, its box's."""
+        return self.box.upper
 
-    @classmethod
-    def from_system_inputs(cls, sys) -> "BoxInputSet":
-        """The input box of ``sys``: its input ports' bounds, stacked in port order."""
-        boxes = [port.box for port in sys.inputs.values()]
-        lower = np.concatenate([box.lower for box in boxes]) if boxes else np.zeros(0)
-        upper = np.concatenate([box.upper for box in boxes]) if boxes else np.zeros(0)
-
-        return cls(BoxSet(lower, upper))
+    @property
+    def dim(self) -> int:
+        """Dimension of the input vector."""
+        return self.box.dim
 
     def margin(self, u, x=None, t=0.0, params=None):
         """Return the margins to the input box faces, shape ``(2m,)``."""
@@ -308,11 +296,7 @@ class BoxInputSet(InputSet):
         """The input box itself."""
         return self.box
 
-    def with_params(self, params):
-        return replace(self, box=self.box.with_params(params))
 
-
-@dataclass(frozen=True)
 class SingletonSet(Set):
     """
     Singleton boundary set ``z == point``.
@@ -322,21 +306,17 @@ class SingletonSet(Set):
     constraints should use :meth:`residual` directly.
     """
 
-    point: np.ndarray
+    def __init__(self, point):
+        point = np.asarray(point, dtype=float).reshape(-1).copy()
 
-    def __post_init__(self) -> None:
-        point = np.asarray(self.point, dtype=float).reshape(-1).copy()
-        object.__setattr__(self, "point", point)
+        self.params = {"point": point}
 
-    @property
-    def params(self) -> dict:
-        """``{"point"}``."""
-        return {"point": self.point}
+    point = param_view("point")
 
     @property
     def dim(self) -> int:
         """Dimension of the singleton point."""
-        return int(self.point.size)
+        return int(np.size(self.point))
 
     def margin(self, z, t=0.0, params=None):
         """Return zero only when ``z`` equals the singleton point."""
@@ -354,46 +334,50 @@ class SingletonSet(Set):
         params = self.params if params is None else params
 
         point = params["point"]
+        require_member_size(z, point, "the singleton holds a vector")
 
         residual = z - point
 
         return residual
 
+    def sample(self, key, n=None, params=None):
+        """The point itself, whatever the key: ``(dim,)``, or ``(n, dim)`` with ``n``."""
+        params = self.params if params is None else params
+        require_sample_count(n)
+
+        # A real cycle: the distributions build on the sets
+        from minilink.core.distributions import tiled_mean
+
+        # Every draw of {p} is p
+        point = params["point"]
+
+        return tiled_mean(point, n)
+
     def bounding_box(self):
         """The degenerate box ``point <= z <= point``."""
         return BoxSet(self.point, self.point)
 
-    def with_params(self, params):
-        return replace(self, **params)
 
-
-@dataclass(frozen=True)
 class BallSet(Set):
     """
-    Euclidean ball ``||z - center|| <= radius``.
+    Euclidean ball ``||z - center|| <= radius``; ``params`` is ``{"center", "radius"}``.
     """
 
-    center: np.ndarray
-    radius: float
-
-    def __post_init__(self) -> None:
+    def __init__(self, center, radius):
         # The center and the radius as floats, checked before they are stored
-        center = np.asarray(self.center, dtype=float).reshape(-1).copy()
-        radius = float(self.radius)
+        center = np.asarray(center, dtype=float).reshape(-1).copy()
+        radius = float(radius)
         require_nonnegative_radius(radius)
 
-        object.__setattr__(self, "center", center)
-        object.__setattr__(self, "radius", radius)
+        self.params = {"center": center, "radius": radius}
 
-    @property
-    def params(self) -> dict:
-        """``{"center", "radius"}``."""
-        return {"center": self.center, "radius": self.radius}
+    center = param_view("center")
+    radius = param_view("radius")
 
     @property
     def dim(self) -> int:
         """Dimension of the ball center."""
-        return int(self.center.size)
+        return int(np.size(self.center))
 
     def margin(self, z, t=0.0, params=None):
         """Return the signed distance to the ball boundary, shape ``(1,)``."""
@@ -402,12 +386,51 @@ class BallSet(Set):
 
         center = params["center"]
         radius = params["radius"]
+        require_member_size(z, center, "the ball holds vectors")
 
         # r − ‖z − c‖ ≥ 0 inside the ball, as a margin vector of one entry
         signed_distance = radius - xp.linalg.norm(z - center)
         margin = xp.reshape(signed_distance, (1,))
 
         return margin
+
+    def sample(self, key, n=None, params=None):
+        """Draw uniformly inside the ball: ``(dim,)`` for one point, ``(n, dim)`` with ``n``; the center with no key.
+
+        ``key`` is a NumPy generator, an integer seed or a JAX key (JAX arrays
+        out, traceable), as an ellipsoid draws; a counter key is refused.
+        """
+        params = self.params if params is None else params
+
+        center = params["center"]
+        radius = params["radius"]
+        dim = self.dim
+        require_sample_count(n)
+        count = 1 if n is None else int(n)
+
+        # A real cycle: the fields and the distributions build on the sets
+        from minilink.core.distributions import tiled_mean
+        from minilink.core.fields import (
+            gaussian_and_uniform,
+            require_ellipsoid_key,
+            triangular_solver_of,
+        )
+
+        # No key, no draw: the ball's center
+        if key is None:
+            return tiled_mean(center, n)
+
+        require_ellipsoid_key(key)
+        xp, _ = triangular_solver_of(key)
+        g, s = gaussian_and_uniform(key, count, dim)
+
+        # z = c + r s^(1/n) g/‖g‖: a Gaussian direction, a radius whose n-th power is uniform
+        direction = g / xp.linalg.norm(g, axis=1, keepdims=True)
+        points = center + radius * s ** (1.0 / dim) * direction
+
+        sample = points[0] if n is None else points
+
+        return sample
 
     def bounding_box(self):
         """The box of half-width ``radius`` about the center."""
@@ -420,76 +443,69 @@ class BallSet(Set):
 
         return BoxSet(lower, upper)
 
-    def with_params(self, params):
-        return replace(self, **params)
 
-
-@dataclass(frozen=True)
 class CallableSet(Set):
     """
-    Set backed by user callables.
+    Set backed by a user margin, ``Z(t) = {z : margin(z, t, params) ≥ 0}``.
 
     Parameters
     ----------
-    margin_fn : callable, optional
-        Function ``margin_fn(z, t, params) -> array``.
-    contains_fn : callable, optional
-        Function ``contains_fn(z, t, params) -> bool``.
+    margin : callable
+        Function ``margin(z, t, params) -> array``, nonnegative inside; a set
+        is its margin, so membership is derived from it (:meth:`Set.contains`,
+        every entry ``≥ 0``).
     params : dict, optional
-        The numbers the functions read, handed to them when a call passes none.
+        The numbers the function reads, handed to it when a call passes none.
     """
 
-    margin_fn: Callable | None = None
-    contains_fn: Callable | None = None
-    params: dict = field(default_factory=dict)
+    def __init__(self, margin: Callable, params: dict | None = None):
+        require_margin_function(margin)
 
-    def __post_init__(self) -> None:
-        require_margin_or_contains(self.margin_fn, self.contains_fn)
+        self.margin_fn = margin
+        self.params = {} if params is None else params
 
     def margin(self, z, t=0.0, params=None):
         """Evaluate the user-supplied margin function."""
         params = self.params if params is None else params
         margin_fn = self.margin_fn
-        require_margin_fn(margin_fn)
 
         margin = margin_fn(z, t, params)
 
         return margin
 
-    def contains(
-        self,
-        z: np.ndarray,
-        t: float = 0.0,
-        params=None,
-    ) -> bool:
-        """Evaluate membership through the supplied callable when present, on a flat ``z``."""
-        params = self.params if params is None else params
-        contains_fn = self.contains_fn
-        if contains_fn is not None:
-            return bool(contains_fn(np.asarray(z, dtype=float).reshape(-1), t, params))
 
-        return super().contains(z, t=t, params=params)
-
-    def with_params(self, params):
-        return replace(self, params=params)
-
-
-@dataclass(frozen=True)
 class IntersectionSet(Set):
     """
     Intersection of several sets, ``z in Z_1 and z in Z_2 and ...``.
 
     Built by the ``&`` operator on :class:`Set`; ``a & b & c`` is one flat
-    intersection of three members.
+    intersection of three members. ``params`` holds the members' own trees by
+    class name (a repeat numbered, ``{"BoxSet": ..., "BallSet": ...}``): an edit of a member's numbers is the
+    intersection's, and an assignment routes each entry to its member.
     """
 
-    sets: tuple
+    params = held_params(
+        'The members\' numbers by class name: ``{"BoxSet": ..., "BallSet": ...}``, a repeat numbered.'
+    )
 
-    def __post_init__(self) -> None:
-        sets = tuple(self.sets)
+    def __init__(self, sets):
+        sets = tuple(sets)
         require_members(sets)
 
-        object.__setattr__(self, "sets", sets)
+        self.sets = sets
+        self.params = {key: set_.params for key, set_ in zip(member_keys(sets), sets)}
+
+    def param_parts(self) -> dict:
+        """The members by key: the parts an assignment routes to."""
+        return dict(zip(member_keys(self.sets), self.sets))
+
+    @property
+    def dim(self) -> int:
+        """Dimension of the members' vector, read off the first member that states one."""
+        for set_ in self.sets:
+            if hasattr(set_, "dim"):
+                return set_.dim
+        raise AttributeError("no member of this intersection states its dimension")
 
     @classmethod
     def of(cls, *sets: Set) -> "IntersectionSet":
@@ -503,11 +519,6 @@ class IntersectionSet(Set):
 
         return cls(tuple(members))
 
-    @property
-    def params(self) -> dict:
-        """The members' ``params`` by position: ``{"0": ..., "1": ...}``."""
-        return {str(i): set_.params for i, set_ in enumerate(self.sets)}
-
     def margin(self, z, t=0.0, params=None):
         """Concatenate the margins of all member sets (a scalar margin counts as one)."""
         params = self.params if params is None else params
@@ -517,8 +528,8 @@ class IntersectionSet(Set):
 
         # Each member's margins as a vector, a scalar margin as one entry
         margins = [
-            xp.reshape(xp.asarray(set_.margin(z, t=t, params=params[str(i)])), (-1,))
-            for i, set_ in enumerate(sets)
+            xp.reshape(xp.asarray(set_.margin(z, t=t, params=params[key])), (-1,))
+            for key, set_ in zip(member_keys(sets), sets)
         ]
 
         # z ∈ Z₁ ∩ Z₂ ∩ … ⇔ every member's margins ≥ 0
@@ -526,37 +537,84 @@ class IntersectionSet(Set):
 
         return margin
 
-    def with_params(self, params):
-        """The intersection with its members moved by ``params``: a member left out keeps its numbers."""
-        ids = [str(i) for i in range(len(self.sets))]
-        unknown = sorted(set(params) - set(ids))
-        if unknown:
-            raise ValueError(f"unknown member(s) {unknown}; the members are {ids}")
-        members = tuple(
-            set_.with_params(params[str(i)]) if str(i) in params else set_
-            for i, set_ in enumerate(self.sets)
-        )
-        return replace(self, sets=members)
+    def bounding_box(self):
+        """The intersection of the members' boxes; ``None`` when no member has one.
+
+        Members whose boxes do not intersect make the set empty, which is refused.
+        """
+        return boxes_meet(self.sets)
+
+
+class IntersectionInputSet(InputSet):
+    """
+    Intersection of several input sets, ``u in U_1(x, t) and u in U_2(x, t) and ...``.
+
+    Built by the ``&`` operator on :class:`InputSet`, the mirror of
+    :class:`IntersectionSet`: ``car.input_box & a.as_input_set(upper=1.0)`` holds an
+    actuator box and a limit that reads the input in one ``U``. Its margin stacks the
+    members' rows, one row for each limit; ``params`` holds the members' own trees
+    by class name, a repeat numbered.
+    """
+
+    params = held_params(
+        'The members\' numbers by class name: ``{"BoxInputSet": ..., "FieldInputSet": ...}``, a repeat numbered.'
+    )
+
+    def __init__(self, sets):
+        sets = tuple(sets)
+        require_members(sets)
+
+        self.sets = sets
+        self.params = {key: set_.params for key, set_ in zip(member_keys(sets), sets)}
+
+    def param_parts(self) -> dict:
+        """The members by key: the parts an assignment routes to."""
+        return dict(zip(member_keys(self.sets), self.sets))
+
+    @property
+    def dim(self) -> int:
+        """Dimension of the input vector, read off the first member that states one."""
+        for set_ in self.sets:
+            if hasattr(set_, "dim"):
+                return set_.dim
+        raise AttributeError("no member of this intersection states its dimension")
+
+    @classmethod
+    def of(cls, *sets: InputSet) -> "IntersectionInputSet":
+        """Build an intersection, flattening nested intersections into one member list."""
+        members: list[InputSet] = []
+        for set_ in sets:
+            if isinstance(set_, IntersectionInputSet):
+                members.extend(set_.sets)
+            else:
+                members.append(set_)
+
+        return cls(tuple(members))
+
+    def margin(self, u, x=None, t=0.0, params=None):
+        """Concatenate the margins of all member sets at ``(x, t)`` (a scalar margin counts as one)."""
+        params = self.params if params is None else params
+        xp = array_module(u)
+
+        sets = self.sets
+
+        # Each member's margins as a vector, a scalar margin as one entry
+        margins = [
+            xp.reshape(xp.asarray(set_.margin(u, x=x, t=t, params=params[key])), (-1,))
+            for key, set_ in zip(member_keys(sets), sets)
+        ]
+
+        # u ∈ U₁(x, t) ∩ U₂(x, t) ∩ … ⇔ every member's margins ≥ 0
+        margin = xp.concatenate(margins)
+
+        return margin
 
     def bounding_box(self):
         """The intersection of the members' boxes; ``None`` when no member has one.
 
         Members whose boxes do not intersect make the set empty, which is refused.
         """
-        boxes = [
-            box
-            for box in (set_.bounding_box() for set_ in self.sets)
-            if box is not None
-        ]
-        if not boxes:
-            return None
-
-        # The boxes meet in max lowerᵢ ≤ z ≤ min upperᵢ
-        lower = np.max([box.lower for box in boxes], axis=0)
-        upper = np.min([box.upper for box in boxes], axis=0)
-        require_nonempty_intersection(lower, upper)
-
-        return BoxSet(lower, upper)
+        return boxes_meet(self.sets)
 
 
 def is_finite_box(box) -> bool:
@@ -566,8 +624,8 @@ def is_finite_box(box) -> bool:
     )
 
 
-def is_bounded(box) -> bool:
-    """Whether a set's bounding box has any finite face (``None``, no box, counts as bounded: a general set)."""
+def has_finite_face(box) -> bool:
+    """Whether a set's bounding box has a finite face (``None``, no box, counts as having one: a general set)."""
     if box is None:
         return True
 
@@ -577,6 +635,38 @@ def is_bounded(box) -> bool:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def boxes_meet(sets):
+    """The box the members' boxes meet in, ``max lowerᵢ ≤ z ≤ min upperᵢ``; ``None`` when no member has one."""
+    boxes = [box for box in (set_.bounding_box() for set_ in sets) if box is not None]
+    if not boxes:
+        return None
+
+    # The boxes meet in max lowerᵢ ≤ z ≤ min upperᵢ
+    lower = np.max([box.lower for box in boxes], axis=0)
+    upper = np.min([box.upper for box in boxes], axis=0)
+    require_nonempty_intersection(lower, upper)
+
+    return BoxSet(lower, upper)
+
+
+def require_member_size(z, bound, what):
+    """Refuse a member whose size is not its bound's: a set's ``margin`` takes its member first.
+
+    The sizes are static shapes, so the check costs nothing under ``jit``; a
+    scalar or a list member is left to broadcasting.
+    """
+    try:
+        size, dim = z.shape[-1], bound.shape[-1]
+    except (AttributeError, IndexError):
+        return
+    if size != dim:
+        raise ValueError(
+            f"{what}, of size {dim}; got a vector of size {size}: a set's margin "
+            "takes its member first, margin(u, x, t) on an input set, margin(x, t) on "
+            "a state set"
+        )
 
 
 def require_box_bounds(lower, upper):
@@ -611,16 +701,13 @@ def require_nonnegative_radius(radius):
         raise ValueError("radius must be nonnegative")
 
 
-def require_margin_or_contains(margin_fn, contains_fn):
-    """Refuse a callable set given neither a margin nor a membership function."""
-    if margin_fn is None and contains_fn is None:
-        raise ValueError("Provide at least one of margin_fn or contains_fn")
-
-
-def require_margin_fn(margin_fn):
-    """Refuse a margin query on a callable set built from a membership function only."""
-    if margin_fn is None:
-        raise NotImplementedError("This CallableSet has no margin function")
+def require_margin_function(margin):
+    """Refuse a callable set without a margin function: membership is derived from it."""
+    if not callable(margin):
+        raise TypeError(
+            "CallableSet(margin) takes a function margin(z, t, params) -> array, "
+            "nonnegative inside; membership is margin >= 0"
+        )
 
 
 def require_members(sets):

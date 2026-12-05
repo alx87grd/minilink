@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 from scipy import linalg
 from scipy.optimize import brentq, linear_sum_assignment
@@ -13,6 +11,7 @@ from minilink.analysis.structural import (
     controllability_matrix,
     observability_matrix,
 )
+from minilink.dynamics.abstraction.state_space import require_arrays
 
 # A pencil eigenvalue with |β| below this fraction of |α| is infinite, not a zero:
 # rounding turns the pencil's infinite eigenvalues into finite ones near 1e15
@@ -29,6 +28,7 @@ _INFINITE_ZERO_RATIO = 1e-8
 
 def poles(A):
     """Eigenvalues of ``A``."""
+    require_arrays(A=A)
     A = np.asarray(A, dtype=float)
 
     # A static channel has no pole
@@ -188,19 +188,12 @@ def minreal(A, B, C, D, *, tol=RANK_TOL):
 # Margins
 
 
-@dataclass(frozen=True)
-class Margins:
-    """Gain and phase margins of a loop transfer function ``L(jw)``."""
-
-    gain_margin_db: float  # Infinite when the phase never crosses −180°
-    phase_margin_deg: float  # Infinite when the magnitude never crosses 0 dB
-    w_gain_crossover: float  # Where |L| = 1 (rad/s): the phase margin is read here
-    w_phase_crossover: float  # Where ∠L = −180° (rad/s): the gain margin is read here
-
-
 def margins(w, G, response=None):
-    """Margins from a sampled response ``G = L(jw)``; crossings found by interpolation.
+    """Margins ``(gm, pm, w_pc, w_gc)`` from a sampled response ``G = L(jw)``; crossings found by interpolation.
 
+    ``gm`` is the gain margin as a ratio, ``1 / |L(jWcg)|`` at the phase
+    crossover ``w_pc``; ``pm`` the phase margin in degrees at the gain
+    crossover ``w_gc`` (rad/s); ``inf`` where a crossover does not exist.
     With ``response``, a callable ``w -> L(jw)``, each bracketed crossing is
     solved exactly on it (Brent's method), so the margins do not depend on
     the grid, which only has to bracket them.
@@ -221,13 +214,16 @@ def margins(w, G, response=None):
     w_pc, magnitude_pc = phase_crossovers(w, magnitude_db, phase_deg, response)
 
     # GM = −|L(jω_pc)| in dB
-    gm = -magnitude_pc
+    gm_db = -magnitude_pc
 
     # The loop is as robust as its smallest margin of each kind
     pm, w_gc = smallest_margin(pm, w_gc)
-    gm, w_pc = smallest_margin(gm, w_pc)
+    gm_db, w_pc = smallest_margin(gm_db, w_pc)
 
-    return Margins(float(gm), float(pm), float(w_gc), float(w_pc))
+    # gm = 1 / |L(jω_pc)| = 10^(GM_dB / 20), a ratio
+    gm = 10.0 ** (gm_db / 20.0)
+
+    return float(gm), float(pm), float(w_pc), float(w_gc)
 
 
 # Root locus
@@ -280,22 +276,30 @@ def root_locus(A, B, C, D, gains=None, *, n_gains=400):
 # Time response
 
 
-def step_response(A, B, C, D, t):
+def step_response(A, B, C, D, t, period=None):
     """Unit-step response from rest, exact on a uniform time grid ``t``.
 
     One matrix exponential gives the zero-order-hold pair ``(A_d, B_d)``; the
-    state is then marched exactly.
+    state is then marched exactly. With ``period``, ``(A, B, C, D)`` is a
+    difference equation and ``t`` its tick times ``k Δ``: the state is marched
+    on its own pair, one tick per sample.
     """
     A, B, C, D = as_siso_matrices(A, B, C, D)
     t = np.asarray(t, dtype=float).reshape(-1)
-    dt = uniform_step(t)
 
     n, m = B.shape
 
     # expm([[A, B], [0, 0]] Δt) = [[A_d, B_d], [0, I]]
-    hold = linalg.expm(np.block([[A, B], [np.zeros((m, n + m))]]) * dt)
-    A_d = hold[:n, :n]
-    B_d = hold[:n, n:]
+    if period is None:
+        dt = uniform_step(t)
+        hold = linalg.expm(np.block([[A, B], [np.zeros((m, n + m))]]) * dt)
+        A_d = hold[:n, :n]
+        B_d = hold[:n, n:]
+
+    # A difference equation marches on its own pair
+    else:
+        A_d = A
+        B_d = B
 
     # y_k = C x_k + D u,   x_{k+1} = A_d x_k + B_d u,   from x_0 = 0 under u = 1
     u = np.ones(m)
@@ -308,18 +312,37 @@ def step_response(A, B, C, D, t):
     return y
 
 
-def settling_horizon(A):
-    """Default step-response horizon: eight times the slowest stable time constant."""
+def settling_horizon(A, period=None):
+    """Default step-response horizon: eight times the slowest stable time constant.
+
+    With ``period``, ``A`` is a difference equation's and its poles are in ``z``;
+    its horizon spans at least ``n + 1`` ticks, so a deadbeat system (every pole
+    at the origin, settled in ``n`` ticks) shows its whole response.
+    """
+    p = poles(A)
+    n = p.size
+
     # The decay rates σ = −Re p of the stable poles (σ > 10⁻⁹)
-    decay = -np.real(poles(A))
+    if period is None:
+        decay = -np.real(p)
+
+    # In z, σ = −ln|z| / Δ; a pole at the origin dies in one tick (σ = ∞)
+    else:
+        with np.errstate(divide="ignore"):
+            decay = -np.log(np.abs(p)) / period
+
     decay = decay[decay > 1e-9]
 
     # No stable pole: a ten-second horizon
     if decay.size == 0:
         return 10.0
 
-    # Eight times the slowest time constant 1/σ
+    # Eight times the slowest time constant 1/σ (0 when every pole dies in one tick)
     horizon = float(8.0 / decay.min())
+
+    # A difference equation: at least n + 1 ticks
+    if period is not None:
+        horizon = max(horizon, (n + 1) * float(period))
 
     return horizon
 
@@ -331,6 +354,7 @@ def settling_horizon(A):
 
 def as_matrices(A, B, C, D):
     """The four matrices as 2-D float arrays; a static channel's empty ``B`` and ``C`` take their shapes from ``D``."""
+    require_arrays(A=A, B=B, C=C, D=D)
     A = np.atleast_2d(np.asarray(A, dtype=float))
     B = np.atleast_2d(np.asarray(B, dtype=float))
     C = np.atleast_2d(np.asarray(C, dtype=float))

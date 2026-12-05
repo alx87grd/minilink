@@ -25,11 +25,9 @@ from minilink.core.sets import SingletonSet
 from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
-    DirectCollocationOptions,
     DirectCollocationTranscription,
 )
 from minilink.planning.trajectory_optimization.planner import (
-    TrajectoryOptimizationOptions,
     TrajectoryOptimizationPlanner,
 )
 
@@ -81,7 +79,7 @@ def run_cartpole_rebuild(
     return _metrics_from_result(
         prefix="e4.cartpole_rebuild",
         result=result,
-        notes="CartPole TOP.solve, scipy_slsqp, backend=jax",
+        notes="CartPole TOP.solve, slsqp, backend=jax",
     )
 
 
@@ -98,22 +96,22 @@ def run_pendulum_rebuild(*, n_runs: int = 1, tiny: bool = False) -> list[MetricR
 
     configure_jax(enable_x64=True)
     sys = Pendulum()
-    sys.inputs["u"].lower_bound[0] = -PENDULUM_TAU_MAX
-    sys.inputs["u"].upper_bound[0] = PENDULUM_TAU_MAX
+    sys.inputs["u"].lower[0] = -PENDULUM_TAU_MAX
+    sys.inputs["u"].upper[0] = PENDULUM_TAU_MAX
 
-    x_start = np.array([0.0, 0.0])
+    x0 = np.array([0.0, 0.0])
     x_goal = np.array([np.pi, 0.0])
     cost = QuadraticCost.from_system(
         sys,
         Q=np.diag([1.0, 0.1]),
         R=np.array([[0.01]]),
         S=np.diag([10.0, 1.0]),
-        xbar=x_goal,
+        x_bar=x_goal,
     )
     problem = PlanningProblem(
         sys=sys,
-        tf=PENDULUM_TF,
-        x_start=x_start,
+        horizon=PENDULUM_TF,
+        x0=x0,
         Xf=SingletonSet(x_goal),
         cost=cost,
         X=sys.state.box,
@@ -121,20 +119,14 @@ def run_pendulum_rebuild(*, n_runs: int = 1, tiny: bool = False) -> list[MetricR
     )
     planner = TrajectoryOptimizationPlanner(
         problem,
-        transcription=DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=n_steps)
-        ),
-        options=TrajectoryOptimizationOptions(
-            backend="jax",
-            method="scipy_slsqp",
-            optimizer_options={
-                "maxiter": maxiter,
-                "ftol": PENDULUM_FTOL,
-                "disp": False,
-            },
-            record_solve_time=True,
-            verbose=False,
-        ),
+        transcription=DirectCollocationTranscription(n_steps=n_steps),
+        backend="jax",
+        method="slsqp",
+        options={
+            "maxiter": maxiter,
+            "ftol": PENDULUM_FTOL,
+            "disp": False,
+        },
     )
 
     total_times: list[float] = []
@@ -146,7 +138,7 @@ def run_pendulum_rebuild(*, n_runs: int = 1, tiny: bool = False) -> list[MetricR
         t0 = time.perf_counter()
         traj = planner.solve().trajectory
         total_times.append(time.perf_counter() - t0)
-        optimization_result = planner.last_optimization_result
+        optimization_result = planner.last_solution.record.optimization_result
         if optimization_result is None:
             raise RuntimeError("pendulum trajopt did not store a solution")
         solve_times.append(float(optimization_result.solve_time_s))
@@ -159,7 +151,7 @@ def run_pendulum_rebuild(*, n_runs: int = 1, tiny: bool = False) -> list[MetricR
         checkpoint_times=PENDULUM_CHECKPOINTS,
         checkpoint_x={t: [float(v) for v in samples[t]] for t in PENDULUM_CHECKPOINTS},
         x_tf=[float(v) for v in traj.x[:, -1].reshape(-1)],
-        cost=float(optimization_result.cost),
+        cost=float(optimization_result.J),
         eq_inf=0.0,
         success=bool(optimization_result.success),
         total_s=float(np.mean(total_times)),
@@ -179,7 +171,7 @@ def run_pendulum_rebuild(*, n_runs: int = 1, tiny: bool = False) -> list[MetricR
 def run_bicycle_parametric(
     *, n_runs: int = 1, tiny: bool = False
 ) -> list[MetricRecord]:
-    """Small rate-bicycle MPC tick via current TrajectoryOptimizationPlanner.solve_trajectory_from."""
+    """Small rate-bicycle MPC tick on the planner's compiled face, ``pv.solve(params, z0)``."""
     del tiny  # accuracy goldens require full iteration budget
     if not jax_trajopt_available():
         raise ModuleNotFoundError(
@@ -191,14 +183,14 @@ def run_bicycle_parametric(
 
     configure_jax(enable_x64=True)
     sys = BicycleDynRate(named_ports=True)
-    sys.state.lower_bound[6] = 0.0
-    sys.state.upper_bound[6] = BICYCLE_W_REAR_MAX
-    sys.state.lower_bound[7] = -BICYCLE_DELTA_MAX
-    sys.state.upper_bound[7] = BICYCLE_DELTA_MAX
-    sys.inputs["w_rear_dot"].lower_bound[0] = -BICYCLE_W_REAR_DOT_MAX
-    sys.inputs["w_rear_dot"].upper_bound[0] = BICYCLE_W_REAR_DOT_MAX
-    sys.inputs["delta_dot"].lower_bound[0] = -BICYCLE_DELTA_DOT_MAX
-    sys.inputs["delta_dot"].upper_bound[0] = BICYCLE_DELTA_DOT_MAX
+    sys.state.lower[6] = 0.0
+    sys.state.upper[6] = BICYCLE_W_REAR_MAX
+    sys.state.lower[7] = -BICYCLE_DELTA_MAX
+    sys.state.upper[7] = BICYCLE_DELTA_MAX
+    sys.inputs["w_rear_dot"].lower[0] = -BICYCLE_W_REAR_DOT_MAX
+    sys.inputs["w_rear_dot"].upper[0] = BICYCLE_W_REAR_DOT_MAX
+    sys.inputs["delta_dot"].lower[0] = -BICYCLE_DELTA_DOT_MAX
+    sys.inputs["delta_dot"].upper[0] = BICYCLE_DELTA_DOT_MAX
 
     r_r = float(sys.params["r_r"])
     w_rear_ref = BICYCLE_U_TARGET / r_r
@@ -208,10 +200,10 @@ def run_bicycle_parametric(
         Q=np.diag([0.0, 12.0, 18.0, 0.5, 4.0, 6.0, 0.1, 100.0]),
         R=np.diag([1.0, 25.0]),
         S=np.diag([0.0, 30.0, 40.0, 2.0, 12.0, 18.0, 0.1, 100.0]),
-        xbar=x_ref,
-        ubar=np.zeros(2),
+        x_bar=x_ref,
+        u_bar=np.zeros(2),
     )
-    x_start = np.array(
+    x0 = np.array(
         [
             0.0,
             1.0,
@@ -225,29 +217,27 @@ def run_bicycle_parametric(
     )
     problem = PlanningProblem(
         sys=sys,
-        x_start=x_start,
+        x0=x0,
         cost=cost,
-        tf=BICYCLE_TF,
+        horizon=BICYCLE_TF,
         X=sys.state.box,
         U=sys.input_box,
     )
     planner = TrajectoryOptimizationPlanner(
         problem,
-        transcription=DirectCollocationTranscription(
-            DirectCollocationOptions(n_steps=n_steps)
-        ),
-        options=TrajectoryOptimizationOptions(
-            backend="jax",
-            method="scipy_slsqp",
-            record_solve_time=True,
-            optimizer_options={
-                "maxiter": maxiter,
-                "ftol": BICYCLE_FTOL,
-                "disp": False,
-            },
-        ),
+        transcription=DirectCollocationTranscription(n_steps=n_steps),
+        backend="jax",
+        method="slsqp",
+        options={
+            "maxiter": maxiter,
+            "ftol": BICYCLE_FTOL,
+            "disp": False,
+        },
     )
-    planner.compile_parametric_program()
+    pv = planner.compile()
+    tree = pv.params
+    tree["x0"] = np.asarray(x0, dtype=float)
+    pv.solve(tree)  # the face compiles at its first call, once; the ticks are timed
 
     total_times: list[float] = []
     solve_times: list[float] = []
@@ -257,17 +247,13 @@ def run_bicycle_parametric(
 
     for _ in range(n_runs):
         t0 = time.perf_counter()
-        plan = planner.solve_trajectory_from(x_start)
+        z, status = pv.solve(tree)
+        solve_times.append(time.perf_counter() - t0)
+        plan = pv.solution(z, params=tree, status=status)
         total_times.append(time.perf_counter() - t0)
         traj = plan.trajectory
-        cost_val = float(plan.solver.cost)
-        success = bool(plan.success)
-        if planner.last_solve_time_s is not None:
-            solve_times.append(float(planner.last_solve_time_s))
-        elif plan.solver.solve_time_s is not None:
-            solve_times.append(float(plan.solver.solve_time_s))
-        else:
-            solve_times.append(float(total_times[-1]))
+        cost_val = float(plan.record.J)
+        success = bool(status["success"])  # the solver's flag, as a tick reports it
 
     assert traj is not None
     assert_simulation_finite(traj)
@@ -287,7 +273,7 @@ def run_bicycle_parametric(
         prefix="e4.bicycle_parametric",
         result=result,
         notes=(
-            "BicycleDynRate(named_ports=True) TrajectoryOptimizationPlanner.solve_trajectory_from, "
+            "BicycleDynRate(named_ports=True) TrajectoryOptimizationPlanner.compile().solve, "
             f"tf={BICYCLE_TF}, n_steps={n_steps}, jax+slsqp"
         ),
     )

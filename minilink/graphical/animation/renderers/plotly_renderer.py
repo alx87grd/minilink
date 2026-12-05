@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import types
-
 import matplotlib.colors as mcolors
 import numpy as np
 
@@ -59,56 +57,6 @@ def _import_plotly():
             "Plotly rendering requires Plotly. Install with: pip install plotly",
         ) from exc
     return go
-
-
-def _attach_plotly_animation_ipython_display(fig) -> None:
-    """
-    Attach IPython display logic so framed animations autoplay per figure.
-
-    JupyterLab / VS Code default to the ``plotly_mimetype`` renderer, which serializes
-    JSON only and never runs Plotly's HTML ``auto_play`` bootstrap. When that renderer
-    is active, force ``notebook_connected`` (HTML + CDN Plotly.js) with
-    ``auto_play=True``. Classic notebook stacks use ``pio.show(..., auto_play=True)``
-    on the default renderer chain instead.
-
-    ``fig._minilink_plotly_animation_opts`` must be set before calling this function so
-    autoplay uses the same frame timing as the Play control (Plotly's default
-    ``Plotly.animate(..., null)`` pacing is much slower).
-    """
-
-    def _ipython_display_(self):
-        import plotly.io as pio
-
-        if not (pio.renderers.render_on_display and pio.renderers.default):
-            print(repr(self))
-            return
-
-        default = (pio.renderers.default or "").strip()
-        tokens = [s.strip() for s in default.split("+") if s.strip()] if default else []
-
-        uses_plotly_mimetype = False
-        for name in tokens:
-            try:
-                renderer = pio.renderers[name]
-            except Exception:
-                continue
-            if type(renderer).__name__ == "PlotlyRenderer":
-                uses_plotly_mimetype = True
-                break
-
-        anim_opts = getattr(self, "_minilink_plotly_animation_opts", None)
-
-        if uses_plotly_mimetype:
-            pio.show(
-                self,
-                renderer="notebook_connected",
-                auto_play=True,
-                animation_opts=anim_opts,
-            )
-        else:
-            pio.show(self, auto_play=True, animation_opts=anim_opts)
-
-    fig._ipython_display_ = types.MethodType(_ipython_display_, fig)
 
 
 def _plotly_color(color: str) -> str:
@@ -241,54 +189,77 @@ def _plane_vertices(primitive: Plane) -> np.ndarray:
     )
 
 
-def _line_trace(go, *, x, y, z=None, color, width, dash, name, is_3d, opacity=1.0):
+# A trace is the plain description Plotly reads, a dict: a clip holds one per
+# primitive per frame, and the figure checks each once, as it takes it.
+
+
+def _line_trace(*, x, y, z=None, color, width, dash, name, is_3d, opacity=1.0):
     if is_3d:
-        return go.Scatter3d(
-            x=x,
-            y=y,
-            z=z,
-            mode="lines",
-            line={"color": color, "width": width},
-            name=name,
-            showlegend=False,
-            opacity=opacity,
-        )
-    return go.Scatter(
-        x=x,
-        y=y,
-        mode="lines",
-        line={"color": color, "width": width, "dash": dash},
-        name=name,
-        showlegend=False,
-        opacity=opacity,
-    )
+        return {
+            "type": "scatter3d",
+            "x": x,
+            "y": y,
+            "z": z,
+            "mode": "lines",
+            "line": {"color": color, "width": width},
+            "name": name,
+            "showlegend": False,
+            "opacity": opacity,
+        }
+    return {
+        "type": "scatter",
+        "x": x,
+        "y": y,
+        "mode": "lines",
+        "line": {"color": color, "width": width, "dash": dash},
+        "name": name,
+        "showlegend": False,
+        "opacity": opacity,
+    }
 
 
-def _marker_trace(go, *, x, y, z=None, color, size, symbol, name, is_3d):
+def _marker_trace(*, x, y, z=None, color, size, symbol, name, is_3d):
     if is_3d:
-        return go.Scatter3d(
-            x=x,
-            y=y,
-            z=z,
-            mode="markers",
-            marker={"color": color, "size": size},
-            name=name,
-            showlegend=False,
-        )
-    return go.Scatter(
-        x=x,
-        y=y,
-        mode="markers",
-        marker={"color": color, "size": size, "symbol": symbol},
-        name=name,
-        showlegend=False,
-    )
+        return {
+            "type": "scatter3d",
+            "x": x,
+            "y": y,
+            "z": z,
+            "mode": "markers",
+            "marker": {"color": color, "size": size},
+            "name": name,
+            "showlegend": False,
+        }
+    return {
+        "type": "scatter",
+        "x": x,
+        "y": y,
+        "mode": "markers",
+        "marker": {"color": color, "size": size, "symbol": symbol},
+        "name": name,
+        "showlegend": False,
+    }
 
 
-def _empty_trace(go, *, is_3d, name="unsupported"):
+def _empty_trace(*, is_3d, name="unsupported"):
     if is_3d:
-        return go.Scatter3d(x=[], y=[], z=[], mode="lines", name=name, showlegend=False)
-    return go.Scatter(x=[], y=[], mode="lines", name=name, showlegend=False)
+        return {
+            "type": "scatter3d",
+            "x": [],
+            "y": [],
+            "z": [],
+            "mode": "lines",
+            "name": name,
+            "showlegend": False,
+        }
+    return {
+        "type": "scatter",
+        "x": [],
+        "y": [],
+        "mode": "lines",
+        "name": name,
+        "showlegend": False,
+    }
 
 
 class PlotlyRenderer(AnimationRenderer):
@@ -308,6 +279,9 @@ class PlotlyRenderer(AnimationRenderer):
         self.is_3d = False
         self.show = True
         self.title = None
+
+        # The play options of the latest clip: frame timing for autoplay and the page
+        self.animation_opts = None
 
     def open_scene(
         self,
@@ -339,30 +313,44 @@ class PlotlyRenderer(AnimationRenderer):
     def close_scene(self) -> None:
         self.fig = None
 
-    def render_inline_animation(self, primitives, frames, schedule, *, is_3d: bool):
-        self.is_3d = is_3d
-        return self._build_animation_figure(primitives, frames, schedule)
-
-    def play_native(
-        self,
-        primitives,
-        frames,
-        schedule,
-        *,
-        is_3d: bool,
-        scene_title: str | None = None,
+    def build_clip(
+        self, primitives, frames, schedule, *, is_3d=False, scene_title=None
     ):
+        """The trajectory as a Plotly figure with frames and a play control: ``(fig, None)``."""
         self.is_3d = is_3d
         fig = self._build_animation_figure(primitives, frames, schedule)
-        fig.show(
-            auto_play=True,
-            animation_opts=getattr(fig, "_minilink_plotly_animation_opts", None),
-        )
-        self.fig = fig
-        return fig
+        if scene_title:
+            fig.update_layout(title=scene_title)
+
+        return fig, None
+
+    def show_clip(self, clip, place):
+        """Play the figure inline, displayed now and playing, or in a browser tab."""
+        fig = clip.built()[0]
+        if place == "inline":
+            # Lazy import: Plotly's display chain loads with the first inline clip
+            import plotly.io as pio
+
+            pio.show(
+                fig,
+                renderer=inline_renderer_of(pio.renderers),
+                auto_play=True,
+                animation_opts=self.animation_opts,
+            )
+            return
+
+        fig.show(renderer="browser", auto_play=True, animation_opts=self.animation_opts)
+
+    def save_clip(self, clip, path):
+        """A self-contained ``.html`` page that plays the frames."""
+        require_html_path(path)
+        path = path if path.suffix else path.with_suffix(".html")
+        fig = clip.built()[0]
+        fig.write_html(path, auto_play=True, animation_opts=self.animation_opts)
+
+        return path
 
     def _build_animation_figure(self, primitives, frames, schedule):
-        go = _import_plotly()
         if not frames:
             raise ValueError("Cannot animate an empty frame list.")
 
@@ -388,13 +376,16 @@ class PlotlyRenderer(AnimationRenderer):
         plotly_frames = []
         for i, traces in enumerate(frame_traces):
             layout = self._xy_layout(frames[i]["camera"]) if dynamic_xy_layout else None
-            plotly_frames.append(go.Frame(data=traces, layout=layout, name=str(i)))
-        fig.frames = tuple(plotly_frames)
+            frame = {"data": traces, "name": str(i)}
+            if layout is not None:
+                frame["layout"] = layout
+            plotly_frames.append(frame)
+        fig.frames = plotly_frames
 
         frame_duration = max(1, int(round(schedule.interval_ms)))
         # Plotly HTML autoplay calls Plotly.animate(gd, null, opts). Without opts,
         # plotly.js uses a slow default step duration; match the Play button / FuncAnimation pacing.
-        fig._minilink_plotly_animation_opts = {
+        self.animation_opts = {
             "frame": {"duration": frame_duration, "redraw": True},
             "fromcurrent": True,
             "transition": {"duration": 0},
@@ -466,7 +457,6 @@ class PlotlyRenderer(AnimationRenderer):
                 }
             ],
         )
-        _attach_plotly_animation_ipython_display(fig)
         return fig
 
     def _build_figure(self, traces, camera, *, title: str):
@@ -573,18 +563,17 @@ class PlotlyRenderer(AnimationRenderer):
         }
 
     def _traces_for_frame(self, primitives, transforms, camera):
-        go = _import_plotly()
         if self.is_3d or camera_is_world_xy(camera):
             draw_transforms = transforms
         else:
             W = world_to_camera(camera)
             draw_transforms = [W @ T for T in transforms]
         return [
-            self._trace_for_primitive(go, prim, T, i)
+            self._trace_for_primitive(prim, T, i)
             for i, (prim, T) in enumerate(zip(primitives, draw_transforms))
         ]
 
-    def _trace_for_primitive(self, go, primitive, T, index: int):
+    def _trace_for_primitive(self, primitive, T, index: int):
         color = _plotly_color(getattr(primitive, "color", "black"))
         width = max(1.0, float(getattr(primitive, "linewidth", 1.0)))
         dash = _plotly_dash(getattr(primitive, "style", "-"))
@@ -593,7 +582,6 @@ class PlotlyRenderer(AnimationRenderer):
         if isinstance(primitive, Point):
             pts = _transform_points(primitive.pt, T)
             return _marker_trace(
-                go,
                 x=pts[:, 0],
                 y=pts[:, 1],
                 z=pts[:, 2] if self.is_3d else None,
@@ -607,7 +595,6 @@ class PlotlyRenderer(AnimationRenderer):
         if isinstance(primitive, (CustomLine, Arrow, TorqueArrow)):
             pts = _transform_points(primitive.pts, T)
             return _line_trace(
-                go,
                 x=pts[:, 0],
                 y=pts[:, 1],
                 z=pts[:, 2] if self.is_3d else None,
@@ -629,7 +616,6 @@ class PlotlyRenderer(AnimationRenderer):
                 center = _transform_points(primitive.center, T)[0]
                 pts = _circle_points(primitive.radius, center)
             trace = _line_trace(
-                go,
                 x=pts[:, 0],
                 y=pts[:, 1],
                 z=pts[:, 2] if self.is_3d else None,
@@ -640,15 +626,14 @@ class PlotlyRenderer(AnimationRenderer):
                 is_3d=self.is_3d,
             )
             if not self.is_3d and bool(primitive.fill):
-                trace.fill = "toself"
-                trace.fillcolor = color
+                trace["fill"] = "toself"
+                trace["fillcolor"] = color
             return trace
 
         if isinstance(primitive, Sphere):
             center = _transform_points(primitive.center, T)[0]
             if self.is_3d:
                 return _marker_trace(
-                    go,
                     x=[center[0]],
                     y=[center[1]],
                     z=[center[2]],
@@ -660,7 +645,6 @@ class PlotlyRenderer(AnimationRenderer):
                 )
             pts = _circle_points(primitive.radius, center)
             trace = _line_trace(
-                go,
                 x=pts[:, 0],
                 y=pts[:, 1],
                 color=color,
@@ -669,16 +653,15 @@ class PlotlyRenderer(AnimationRenderer):
                 name=name,
                 is_3d=False,
             )
-            trace.fill = "toself"
-            trace.fillcolor = color
-            trace.opacity = float(np.clip(primitive.opacity, 0.0, 1.0))
+            trace["fill"] = "toself"
+            trace["fillcolor"] = color
+            trace["opacity"] = float(np.clip(primitive.opacity, 0.0, 1.0))
             return trace
 
         if isinstance(primitive, Rod):
             local = np.array([[0.0, 0.0, 0.0], [0.0, -primitive.length, 0.0]])
             pts = _transform_points(local, T)
             return _line_trace(
-                go,
                 x=pts[:, 0],
                 y=pts[:, 1],
                 z=pts[:, 2] if self.is_3d else None,
@@ -695,7 +678,6 @@ class PlotlyRenderer(AnimationRenderer):
                 vertices, ((0, 1), (1, 3), (3, 2), (2, 0))
             )
             return _line_trace(
-                go,
                 x=x,
                 y=y,
                 z=z if self.is_3d else None,
@@ -710,7 +692,6 @@ class PlotlyRenderer(AnimationRenderer):
             vertices = _transform_points(_box_vertices(primitive), T)
             x, y, z = _line_arrays_from_edges(vertices, _BOX_EDGES)
             return _line_trace(
-                go,
                 x=x,
                 y=y,
                 z=z if self.is_3d else None,
@@ -725,7 +706,6 @@ class PlotlyRenderer(AnimationRenderer):
             vertices = _transform_points(primitive.vertices_local(), T)
             x, y, z = _line_arrays_from_edges(vertices, primitive.edges())
             return _line_trace(
-                go,
                 x=x,
                 y=y,
                 z=z if self.is_3d else None,
@@ -736,4 +716,26 @@ class PlotlyRenderer(AnimationRenderer):
                 is_3d=self.is_3d,
             )
 
-        return _empty_trace(go, is_3d=self.is_3d, name=name)
+        return _empty_trace(is_3d=self.is_3d, name=name)
+
+
+def inline_renderer_of(renderers):
+    """
+    The notebook renderer that plays a clip: ``"notebook_connected"`` where the
+    default chain holds the JSON-only mimetype renderer, which never runs the
+    autoplay, else ``None`` (the default chain).
+    """
+    names = [name.strip() for name in (renderers.default or "").split("+")]
+    for name in names:
+        if name in renderers and type(renderers[name]).__name__ == "PlotlyRenderer":
+            return "notebook_connected"
+
+    return None
+
+
+def require_html_path(path):
+    """Refuse a file an animation page cannot be: only ``.html`` (or no suffix)."""
+    if path.suffix and path.suffix.lower() not in (".html", ".htm"):
+        raise ValueError(
+            f"an animation drawn with this renderer saves as a .html page, got {path.name!r}"
+        )

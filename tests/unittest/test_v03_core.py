@@ -21,13 +21,14 @@ from minilink import (
 from minilink.analysis import discretize
 from minilink.core.backends import array_module
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
+from tests.unittest.planning_helpers import edited
 
 
 class LowPass(StepSystem):
     """``z_{k+1} = α z_k + (1 − α) u_k``, ``y = z``."""
 
     def __init__(self, alpha=0.6):
-        super().__init__(n=1, input_dim=1, output_dim=1, y_dependencies=())
+        super().__init__(state_dim=1, input_dim=1, output_dim=1, y_dependencies=())
         self.params = {"alpha": float(alpha)}
 
     def step(self, x, u, k=0, params=None):
@@ -55,8 +56,8 @@ class FastPendulum(Pendulum):
 def digital_pid_problem():
     """A digital PID on the pendulum, its setpoint 1 rad, scored over 2 s."""
     plant = FastPendulum()
-    cost = QuadraticCost.from_system(plant, xbar=np.array([1.0, 0.0]))
-    problem = PlanningProblem(plant, cost=cost, x_start=np.zeros(2), tf=2.0)
+    cost = QuadraticCost.from_system(plant, x_bar=np.array([1.0, 0.0]))
+    problem = PlanningProblem(plant, cost=cost, x0=np.zeros(2), horizon=2.0)
     pid = PID(Kp=8.0, Ki=1.0, Kd=2.0)
     pid.inputs["e"].nominal_value = np.zeros(1)
     return problem, pid
@@ -89,8 +90,8 @@ def lqg_problem():
     problem = PlanningProblem(
         plant,
         cost=cost,
-        x_start=np.zeros(2),
-        tf=LQG_TF,
+        x0=np.zeros(2),
+        horizon=LQG_TF,
         disturbances={
             "d": WhiteNoise(1, psd=PROCESS_PSD, sample_period=LQG_DT, seed=1),
             "n": NoiseSource(
@@ -148,18 +149,16 @@ def test_script_01_objects_an_lqg_loop_scores_its_covariance_prediction():
     expected = predicted_cost(problem.sys, box, Q, r, V)
 
     # The Monte Carlo mean within the sampling error of the prediction (3 standard errors)
-    runs = problem.compile(box, dt=LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    runs = problem.evaluate(box, dt=LQG_DT, backend="jax", n_trials=400, key=1)
     J = np.asarray(runs.J)
     assert abs(J.mean() - expected) < 3.0 * J.std(ddof=1) / np.sqrt(J.size)
 
     # One key, the same draws on NumPy and JAX
-    on_numpy = problem.compile(box, dt=LQG_DT, backend="numpy").evaluate(
-        n_trials=4, key=1
-    )
+    on_numpy = problem.evaluate(box, dt=LQG_DT, backend="numpy", n_trials=4, key=1)
     np.testing.assert_allclose(np.asarray(on_numpy.J), J[:4], rtol=1e-9)
 
     # The computer sampled: its noise blocks realized per trial, the same prediction
-    sampled = problem.compile(box % LQG_DT, backend="jax").evaluate(n_trials=400, key=1)
+    sampled = problem.evaluate(box % LQG_DT, backend="jax", n_trials=400, key=1)
     J_s = np.asarray(sampled.J)
     assert len(set(J_s[:10])) == 10
     assert abs(J_s.mean() - expected) < 3.0 * J_s.std(ddof=1) / np.sqrt(J_s.size)
@@ -170,6 +169,7 @@ def test_script_01_objects_an_lqg_loop_scores_its_covariance_prediction():
 
 @pytest.mark.optional
 @pytest.mark.jax
+@pytest.mark.slow
 def test_script_02_loop_a_digital_pid_has_a_gradient():
     jax = pytest.importorskip("jax")
     problem, pid = digital_pid_problem()
@@ -221,7 +221,7 @@ def multi_rate_loop():
     return closed_loop(
         P(10.0, ports="reference") % 0.1,
         discretize(Integrator(), 0.01, substeps=5),
-        reference=Step(np.array([1.0]), np.array([0.0]), step_time=1.0),
+        reference=Step(np.array([0.0]), np.array([1.0]), step_time=1.0),
         filter=LowPass(alpha=0.6) % 0.01,
     )
 
@@ -286,9 +286,7 @@ def test_script_11_loop_a_bare_reference_reads_seconds():
     draws = [ev.signals(ticks.x[:, k], np.zeros(0), k)[0] for k in range(40)]
     t = dt * np.arange(40)
     np.testing.assert_array_equal(draws, [noise.h(None, None, tk)[0] for tk in t])
-    traj = continuous.compute_trajectory(
-        tf=0.4, dt=dt, solver="euler_fixedsteps", verbose=False
-    )
+    traj = continuous.compute_trajectory(tf=0.4, dt=dt, solver="euler", verbose=False)
     np.testing.assert_allclose(ticks.x[0], traj.x[0], rtol=1e-12, atol=1e-15)
 
 
@@ -326,14 +324,14 @@ class SineTracking(CostFunction):
         return e**2
 
 
-def tracking_problem(t_start, phase):
+def tracking_problem(t0, phase):
     plant = Pendulum()
     return PlanningProblem(
         plant,
-        x_start=[0.2, 0.0],
+        x0=[0.2, 0.0],
         cost=SineTracking(phase),
-        tf=2.0,
-        t_start=t_start,
+        horizon=2.0,
+        t0=t0,
         discount_rate=0.3,
     )
 
@@ -356,7 +354,7 @@ def test_script_12_program_a_loop_started_at_100_scores_as_from_0_shifted(
     J_early = float(early.evaluate().J[0])
     assert J_late == pytest.approx(J_early, rel=1e-9)
 
-    # The run is stamped in absolute time, and the discount counts from t_start
+    # The run is stamped in absolute time, and the discount counts from t0
     traj = late.trajectory()
     assert traj.t[0] == 100.0 and traj.t[-1] == pytest.approx(102.0)
     undiscounted = tracking_problem(100.0, 0.0).replace(discount_rate=0.0)
@@ -367,20 +365,24 @@ def test_script_12_program_a_loop_started_at_100_scores_as_from_0_shifted(
 
 
 @pytest.mark.jax
-def test_script_12_program_the_gradient_in_t_start_matches_a_central_difference():
+def test_script_12_program_the_gradient_in_t0_matches_a_central_difference():
     import jax
 
     pe = tracking_problem(100.0, 0.0).compile(
         PID(Kp=8.0, Kd=2.0), dt=0.01, backend="jax"
     )
-    params = pe.merged({})
+    params = pe.merged(None)
     grad = jax.grad(lambda p: pe.evaluate(p).objective)(params)
 
     h = 1e-5
-    J_plus = float(pe.evaluate(pe.merged({"t_start": 100.0 + h})).objective)
-    J_minus = float(pe.evaluate(pe.merged({"t_start": 100.0 - h})).objective)
+    J_plus = float(
+        pe.evaluate(pe.merged(edited(pe.params, {"t0": 100.0 + h}))).objective
+    )
+    J_minus = float(
+        pe.evaluate(pe.merged(edited(pe.params, {"t0": 100.0 - h}))).objective
+    )
     central = (J_plus - J_minus) / (2 * h)
-    assert float(grad["t_start"]) == pytest.approx(central, rel=1e-5)
+    assert float(grad["t0"]) == pytest.approx(central, rel=1e-5)
     assert abs(central) > 1e-3  # the reference moves under the run
 
 
@@ -391,36 +393,36 @@ def test_script_12_program_the_gradient_in_t_start_matches_a_central_difference(
 def test_script_12_program_a_plan_from_100_tracks_as_from_0(backend, transcription):
     from minilink.planning import TrajectoryOptimizationPlanner
 
-    def plan(t_start, phase):
-        problem = tracking_problem(t_start, phase).replace(discount_rate=0.0)
+    def plan(t0, phase):
+        problem = tracking_problem(t0, phase).replace(discount_rate=0.0)
         planner = TrajectoryOptimizationPlanner(
             problem,
             n_steps=11,
             transcription=transcription,
             backend=backend,
-            optimizer_options={"maxiter": 100},
+            options={"maxiter": 100},
         )
         return planner.solve()
 
     late, early = plan(100.0, 0.0), plan(0.0, 200.0)
     np.testing.assert_allclose(late.trajectory.t, 100.0 + early.trajectory.t)
     np.testing.assert_allclose(late.trajectory.u, early.trajectory.u, atol=1e-6)
-    assert late.solver.cost == pytest.approx(early.solver.cost, rel=1e-6)
+    assert late.record.J == pytest.approx(early.record.J, rel=1e-6)
 
 
-def bicycle_planner(mu=1.0, target_y=0.0, *, method="scipy_slsqp", backend="jax"):
+def bicycle_planner(mu=1.0, target_y=0.0, *, method="slsqp", backend="jax"):
     """The rate bicycle's lane-keeping MPC (the e4 parity scenario), its friction and its lane given."""
     from minilink import BicycleDynRate
     from minilink.planning import TrajectoryOptimizationPlanner
 
     sys = BicycleDynRate(named_ports=True)
     sys.params["mu"] = mu
-    sys.state.lower_bound[6], sys.state.upper_bound[6] = 0.0, 40.0
-    sys.state.lower_bound[7], sys.state.upper_bound[7] = -0.5, 0.5
-    sys.inputs["w_rear_dot"].lower_bound[0] = -60.0
-    sys.inputs["w_rear_dot"].upper_bound[0] = 60.0
-    sys.inputs["delta_dot"].lower_bound[0] = -1.5
-    sys.inputs["delta_dot"].upper_bound[0] = 1.5
+    sys.state.lower[6], sys.state.upper[6] = 0.0, 40.0
+    sys.state.lower[7], sys.state.upper[7] = -0.5, 0.5
+    sys.inputs["w_rear_dot"].lower[0] = -60.0
+    sys.inputs["w_rear_dot"].upper[0] = 60.0
+    sys.inputs["delta_dot"].lower[0] = -1.5
+    sys.inputs["delta_dot"].upper[0] = 1.5
     r_r = float(sys.params["r_r"])
     speed = 6.0
     target = np.array([0.0, target_y, 0.0, speed, 0.0, 0.0, speed / r_r, 0.0])
@@ -429,12 +431,12 @@ def bicycle_planner(mu=1.0, target_y=0.0, *, method="scipy_slsqp", backend="jax"
         Q=np.diag([0.0, 12.0, 18.0, 0.5, 4.0, 6.0, 0.1, 100.0]),
         R=np.diag([1.0, 25.0]),
         S=np.diag([0.0, 30.0, 40.0, 2.0, 12.0, 18.0, 0.1, 100.0]),
-        xbar=target,
-        ubar=np.zeros(2),
+        x_bar=target,
+        u_bar=np.zeros(2),
     )
-    x_start = np.array([0.0, 1.0, 0.0, 0.9 * speed, 0.0, 0.0, 0.9 * speed / r_r, 0.0])
+    x0 = np.array([0.0, 1.0, 0.0, 0.9 * speed, 0.0, 0.0, 0.9 * speed / r_r, 0.0])
     problem = PlanningProblem(
-        sys, x_start=x_start, cost=cost, tf=1.0, X=sys.state.box, U=sys.input_box
+        sys, x0=x0, cost=cost, horizon=1.0, X=sys.state.box, U=sys.input_box
     )
     options = (
         {"max_iter": 300, "tol": 1e-10}
@@ -447,49 +449,46 @@ def bicycle_planner(mu=1.0, target_y=0.0, *, method="scipy_slsqp", backend="jax"
         transcription="direct_collocation",
         backend=backend,
         method=method,
-        optimizer_options=options,
+        options=options,
     )
 
 
 @pytest.mark.jax
-def test_script_04_program_one_compiled_mpc_program_rebinds_like_the_rebuilds():
-    compiled = bicycle_planner()
-    compiled.compile_parametric_program()
-    x_start = compiled.problem.x_start
+@pytest.mark.slow
+def test_script_04_program_the_compiled_face_rebinds_like_the_rebuilds():
+    planner = bicycle_planner()
+    pv = planner.compile()
 
     plans = {}
     for mu, target_y in ((1.0, 0.0), (0.4, 0.0), (0.4, 0.6)):
         values = {
             "plant": {"mu": np.asarray(mu)},
-            "cost": {"xbar": bicycle_planner(target_y=target_y).problem.cost.xbar},
+            "cost": {"x_bar": bicycle_planner(target_y=target_y).problem.cost.x_bar},
         }
-        plan = compiled.solve_trajectory_from(x_start, params=values)
+        tree = edited(pv.params, values)
+        z, status = pv.solve(tree)
+        plan = pv.solution(z, params=tree, status=status)
         rebuilt = bicycle_planner(mu, target_y).solve()
         np.testing.assert_allclose(plan.trajectory.x, rebuilt.trajectory.x, atol=1e-6)
         np.testing.assert_allclose(plan.trajectory.u, rebuilt.trajectory.u, atol=1e-5)
         plans[mu, target_y] = plan.trajectory
 
-        # The NumPy rebuild path answers the same values on the same API
-        numpy_plan = bicycle_planner(backend="numpy").solve_trajectory_from(
-            x_start, params=values
-        )
-        # (SLSQP on finite differences: the same optimum on a flat valley)
-        assert numpy_plan.solver.cost == pytest.approx(plan.solver.cost, rel=1e-6)
-        np.testing.assert_allclose(
-            numpy_plan.trajectory.x, plan.trajectory.x, atol=1e-3
-        )
+        # The offline route at the same tree answers the same plan
+        offline = planner.solve(params=edited(planner.params, values))
+        assert offline.record.J == pytest.approx(plan.record.J, rel=1e-6)
+        np.testing.assert_allclose(offline.trajectory.x, plan.trajectory.x, atol=1e-3)
 
     # The friction and the target change the plan, and the user's plant keeps its mu
     assert not np.allclose(plans[1.0, 0.0].x, plans[0.4, 0.0].x, atol=1e-3)
     assert not np.allclose(plans[0.4, 0.0].x, plans[0.4, 0.6].x, atol=1e-3)
-    assert compiled.problem.sys.params["mu"] == 1.0
+    assert planner.problem.sys.params["mu"] == 1.0
 
     # An unknown path raises, naming the known ones
     with pytest.raises(ValueError, match="known entries"):
-        compiled.solve_trajectory_from(x_start, params={"plant": {"nu": 1.0}})
+        pv.solve(edited(pv.params, {"plant": {"nu": 1.0}}))
 
 
-def pendulum_planner(m=1.0, *, method="scipy_slsqp"):
+def pendulum_planner(m=1.0, *, method="slsqp"):
     """The pendulum brought back from 0.5 rad on 11 collocation knots, its mass given."""
     from minilink.planning import TrajectoryOptimizationPlanner
 
@@ -497,8 +496,8 @@ def pendulum_planner(m=1.0, *, method="scipy_slsqp"):
     plant.params["m"] = m
     problem = PlanningProblem(
         plant,
-        tf=2.0,
-        x_start=np.array([0.5, 0.0]),
+        horizon=2.0,
+        x0=np.array([0.5, 0.0]),
         cost=QuadraticCost.from_system(plant, R=0.1 * np.eye(1)),
         U=plant.input_box,
     )
@@ -513,25 +512,24 @@ def pendulum_planner(m=1.0, *, method="scipy_slsqp"):
         transcription="direct_collocation",
         backend="jax",
         method=method,
-        optimizer_options=options,
+        options=options,
     )
 
 
 @pytest.mark.jax
 def test_script_04_program_ipopt_solves_the_compiled_program():
-    # The adapter's quasi-Newton (no Lagrangian Hessian, the plan's §6) needs
-    # thousands of iterations on the stiff bicycle: the clause runs on the
-    # pendulum's compiled program, rebound with a new mass (the run log, §4)
+    # The adapter's quasi-Newton (no Lagrangian Hessian) needs thousands of
+    # iterations on the stiff bicycle: the clause runs on the pendulum's compiled
+    # face, rebound with a new mass
     pytest.importorskip("cyipopt")
-    compiled = pendulum_planner(method="ipopt")
-    compiled.compile_parametric_program()
-    plan = compiled.solve_trajectory_from(
-        compiled.problem.x_start, params={"plant": {"m": np.asarray(1.3)}}
-    )
+    pv = pendulum_planner(method="ipopt").compile()
+    tree = edited(pv.params, {"plant": {"m": np.asarray(1.3)}})
+    z, status = pv.solve(tree)
+    plan = pv.solution(z, params=tree, status=status)
     reference = pendulum_planner(1.3).solve()
     assert plan.success
     np.testing.assert_allclose(plan.trajectory.x, reference.trajectory.x, atol=1e-4)
-    assert plan.solver.cost == pytest.approx(reference.solver.cost, rel=1e-6)
+    assert plan.record.J == pytest.approx(reference.record.J, rel=1e-6)
 
 
 # Script 6
@@ -542,25 +540,24 @@ def test_script_06_join_a_grid_world_solves_by_value_iteration_on_transition():
     from tests.unittest.test_step_problems import grid_world
 
     problem = grid_world()
-    face = problem.compile()
     vi = DynamicProgrammingPlanner(
         problem, x_grid=(7, 7), u_grid=(3, 3), tol=1e-9, max_iterations=50
     )
     vi.solve()
 
-    # J(x) = the moves to the goal, the face's c summed: the Chebyshev distance
-    J = vi.result.J.reshape(7, 7)
+    # J(x) = the moves to the goal, the problem's c summed: the Chebyshev distance
+    J = vi.last_solution.record.J.reshape(7, 7)
     cells = np.arange(7.0)
     np.testing.assert_array_equal(
         J, np.maximum.outer(np.abs(cells - 5.0), np.abs(cells - 3.0))
     )
 
-    # The greedy walk from the start, rolled out on the face, pays J(x_start)
-    law = vi.get_controller()
-    walk = face.run(
+    # The greedy walk from the start, rolled out by the problem, pays J(x0)
+    law = vi.controller
+    walk = problem.rollout(
         lambda x, k: np.asarray(law.outputs["u"].compute(None, x, k)), n_steps=8
     )
-    assert walk[3] == J[0, 0] == 5.0
+    assert walk.signals["J"][0, -1] == J[0, 0] == 5.0
 
 
 def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_one_j():
@@ -573,8 +570,8 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     problem = PlanningProblem(
         plant,
         cost=QuadraticCost.from_system(plant, S=10.0 * np.eye(2)),
-        x_start=np.array([0.5, 0.0]),
-        tf=3.0,
+        x0=np.array([0.5, 0.0]),
+        horizon=3.0,
         U=plant.input_box,
         discount_rate=0.5,
     )
@@ -582,15 +579,15 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     vi = DynamicProgrammingPlanner(
         problem, x_grid=(41, 41), u_grid=(11,), dt=dt, solver="rk4"
     )
-    solution = vi.solve(evaluate=True)
-    law = vi.get_controller()
+    solution = vi.solve()
+    law = vi.controller
 
     def policy(x, t):
         return np.asarray(law.outputs["u"].compute(None, x, t)).reshape(-1)
 
-    # The step tool's sum on the face value iteration backs up: Σ γᵏ c_k + γᴺ h
-    face = problem.compile(dt=dt, solver="rk4")
-    J_face = face.run(policy)[3]
+    # The step tool's sum on the discretization value iteration backs up: Σ γᵏ c_k + γᴺ h
+    step_problem = problem.discretize(dt, solver="rk4")
+    J_step = step_problem.rollout(policy).signals["J"][0, -1]
 
     # The judge, the lookup law sampled at dt on the continuous plant
     J_judge = problem.compile(law % dt, backend="numpy").evaluate().objective
@@ -598,25 +595,30 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     # The RL environment's discounted return of the same law, on the stage reward
     # (the score's; its training default −g dt is a modified copy)
     env = RolloutEnvironment(problem, dt=dt, backend="numpy", reward="stage")
-    x, t, J_env = problem.x_start, 0.0, 0.0
+    x, t, J_env = problem.x0, 0.0, 0.0
     for k in range(env.n_steps_per_episode):
-        x, t, reward, terminated, _ = env.step(x, t, policy(x, t), None)
-        J_env += face.gamma**k * -float(reward)
+        x, t, reward, terminated, _ = env.step(x, policy(x, t), t, None)
+        J_env += step_problem.gamma**k * -float(reward)
     assert bool(terminated)
 
-    # One J, the planner's own score among them (the law held over each period): the
-    # environment's on the face's model to the bit; the judge integrates the plant at
-    # the continuous simulator's step, the face in one RK4 step a period
-    J_planner = float(np.squeeze(solution.evaluation.J))
-    assert J_judge == J_planner
-    np.testing.assert_allclose(J_env, J_face, rtol=1e-14, atol=0.0)
-    np.testing.assert_allclose(J_judge, J_face, rtol=1e-3)
+    # One J of the law held over each period: the environment's on the step problem's
+    # to the bit; the judge integrates the plant at the continuous simulator's step,
+    # the step problem in one RK4 step a period
+    np.testing.assert_allclose(J_env, J_step, rtol=1e-14, atol=0.0)
+    np.testing.assert_allclose(J_judge, J_step, rtol=1e-3)
     J_stepped = problem.compile(law % dt, substeps=1, backend="numpy").evaluate()
-    np.testing.assert_allclose(J_stepped.objective, J_face, rtol=1e-14, atol=0.0)
+    np.testing.assert_allclose(J_stepped.objective, J_step, rtol=1e-14, atol=0.0)
 
-    # The planner's evidence is the same held loop on the face
-    evidence = vi.nominal_trajectory()
-    np.testing.assert_array_equal(evidence.x.T, face.run(policy)[0])
+    # The held loop on the step problem's step runs its own states
+    held = problem.compile(law % dt, substeps=1, backend="numpy").trajectory()
+    np.testing.assert_array_equal(held.of("plant").x, step_problem.rollout(policy).x)
+
+    # The solution's score is the law it hands out, as it is: the continuous
+    # loop integrated on the planner's dt, a different controller than the held one
+    assert solution.dt == vi.dt
+    J_planner = float(np.squeeze(problem.evaluate(solution).J))
+    assert J_planner == float(problem.compile(law, vi.dt).evaluate().objective)
+    np.testing.assert_allclose(J_planner, J_step, rtol=1e-2)
 
 
 # Script 5
@@ -626,31 +628,31 @@ def native_mpc_problem():
     """The pendulum regulated from 0.5 rad over 2 s, and a native fixed-iteration planner on it (single shooting, Adam)."""
     from minilink.planning import TrajectoryOptimizationPlanner
     from minilink.planning.trajectory_optimization.shooting import (
-        ShootingOptions,
         ShootingTranscription,
     )
 
     plant = Pendulum()
     problem = PlanningProblem(
         plant,
-        tf=2.0,
-        x_start=np.array([0.5, 0.0]),
+        horizon=2.0,
+        x0=np.array([0.5, 0.0]),
         cost=QuadraticCost.from_system(plant, R=0.1 * np.eye(1)),
         U=plant.input_box,
     )
     planner = TrajectoryOptimizationPlanner(
         problem,
-        transcription=ShootingTranscription(ShootingOptions(n_steps=11)),
+        transcription=ShootingTranscription(n_steps=11),
         backend="jax",
         method="adam",
-        iterations=30,
-        optimizer_options={"learning_rate": 0.05},
+        n_iterations=30,
+        learning_rate=0.05,
     )
     return problem, planner
 
 
 @pytest.mark.optional
 @pytest.mark.jax
+@pytest.mark.slow
 def test_script_05_join_the_native_mpcs_closed_loop_is_one_scan_tuned_by_gradient():
     jax = pytest.importorskip("jax")
     import jax.numpy as jnp
@@ -670,10 +672,10 @@ def test_script_05_join_the_native_mpcs_closed_loop_is_one_scan_tuned_by_gradien
 
     # vmap over starts: one closed loop per start, the same J as one by one
     starts = jnp.asarray([[0.5, 0.0], [0.3, 0.2]])
-    batch = jax.vmap(lambda x: objective({**params, "x_start": x}))(starts)
+    batch = jax.vmap(lambda x: objective({**params, "x0": x}))(starts)
     np.testing.assert_allclose(batch[0], J, rtol=1e-10)
     np.testing.assert_allclose(
-        batch[1], objective({**params, "x_start": np.asarray(starts[1])}), rtol=1e-10
+        batch[1], objective({**params, "x0": np.asarray(starts[1])}), rtol=1e-10
     )
 
     # The gradient in the controller's effort weight R, against a central difference
@@ -708,13 +710,13 @@ def test_script_05_join_the_dual_rate_form_gives_the_plan_one_slow_period_late()
     late.x0 = mpc.pv.initial()
     computer = (mpc % 0.05) >> (late % 0.05) >> (PlanFollower(planner) % 0.01)
     pe = problem.compile(computer, backend="jax")
-    u = np.asarray(pe.trajectory().get_signal("plant:u"))[0]
+    u = np.asarray(pe.trajectory().signal("plant:u"))[0]
 
     # The first slow period applies the guess (zero); the plan solved at t = 0 from
     # x(0) arrives at t = 0.05 and is read at the fast ticks
     np.testing.assert_array_equal(u[:5], 0.0)
     pv = mpc.pv
-    z0, _ = pv.solve({"x_start": problem.x_start, "t_start": 0.0}, z0=pv.initial())
+    z0, _ = pv.solve(edited(pv.params, {"x0": problem.x0, "t0": 0.0}), z0=pv.initial())
     expected = [float(pv.command(z0, None, 0.01 * k)[0]) for k in range(5, 10)]
     np.testing.assert_allclose(u[5:10], expected, rtol=1e-10)
 
@@ -722,27 +724,29 @@ def test_script_05_join_the_dual_rate_form_gives_the_plan_one_slow_period_late()
 # Script 7
 
 
-def test_script_07_fields_the_certificates_v_is_a_quadratic_field():
+def test_script_07_fields_the_region_of_attraction_is_a_quadratic_sublevel_set():
     from minilink.analysis.lyapunov import region_of_attraction
     from minilink.core.fields import EllipsoidSet, QuadraticField
 
     plant = Pendulum()
     plant.params["d"] = 0.5
-    roa = region_of_attraction(plant)
-    X = roa.x_bar + np.random.default_rng(0).normal(scale=0.3, size=(20, 2))
-    d = X - roa.x_bar
+    region = region_of_attraction(plant)
+    x_bar = region.params["center"]
+    P = region.params["P"]
+    X = x_bar + np.random.default_rng(0).normal(scale=0.3, size=(20, 2))
+    d = X - x_bar
 
-    # V = (x − x̄)ᵀ P (x − x̄), its sublevel set the certified region
-    assert isinstance(roa.V, QuadraticField)
-    np.testing.assert_array_equal(roa.V(X), np.einsum("ij,jk,ik->i", d, roa.P, d))
-    assert isinstance(roa.region, EllipsoidSet)
+    # V = (x − x̄)ᵀ P (x − x̄), the region its sublevel set {V ≤ c}
+    assert isinstance(region, EllipsoidSet)
+    assert isinstance(region.field, QuadraticField)
+    np.testing.assert_array_equal(region.field(X), np.einsum("ij,jk,ik->i", d, P, d))
     np.testing.assert_array_equal(
-        roa.contains(X), [bool(roa.region.contains(x)) for x in X]
+        [bool(region.contains(x)) for x in X], region.field(X) <= region.level
     )
 
     # The same field is a terminal cost: h(x) = V(x)
-    h = roa.V.as_terminal_cost()
-    assert h.h(X[0]) == roa.V(X[0])
+    h = region.field.as_terminal_cost()
+    assert h.h(X[0]) == region.field(X[0])
 
 
 @pytest.mark.optional
@@ -759,25 +763,21 @@ def test_script_07_fields_the_lqr_value_ends_a_short_mpc():
     plant = InvertedPendulum()
     Q = np.diag([10.0, 1.0])
     R = 0.1 * np.eye(1)
-    x_start = np.array([0.4, 0.0])
+    x0 = np.array([0.4, 0.0])
     score = QuadraticCost.from_system(plant, Q=Q, R=R)
-    problem = PlanningProblem(
-        plant, cost=score, x_start=x_start, tf=4.0, U=plant.input_box
-    )
+    problem = PlanningProblem(plant, cost=score, x0=x0, horizon=4.0, U=plant.input_box)
     model = linearize(plant)
-    V = QuadraticField(model.xbar, solve_continuous_are(model.A(), model.B(), Q, R))
+    V = QuadraticField(model.x_bar, solve_continuous_are(model.A(), model.B(), Q, R))
 
     def J_of(cost):
         planner = TrajectoryOptimizationPlanner(
-            PlanningProblem(
-                plant, cost=cost, x_start=x_start, tf=0.3, U=plant.input_box
-            ),
+            PlanningProblem(plant, cost=cost, x0=x0, horizon=0.3, U=plant.input_box),
             n_steps=3,
             transcription="single_shooting",
             backend="jax",
             method="adam",
-            iterations=40,
-            optimizer_options={"learning_rate": 0.2},
+            n_iterations=40,
+            learning_rate=0.2,
         )
         mpc = ModelPredictiveController(planner, delay=True)
         pe = problem.compile(mpc % 0.1, backend="jax")
@@ -789,7 +789,7 @@ def test_script_07_fields_the_lqr_value_ends_a_short_mpc():
     assert J_ended < 0.1 * J_short
 
 
-def test_a_planners_evidence_scores_on_the_faces_own_sum():
+def test_a_held_loops_run_scores_on_the_step_problems_own_sum():
     from minilink.planning import DynamicProgrammingPlanner
     from minilink.planning.evaluation import evaluate_trajectory
 
@@ -797,20 +797,21 @@ def test_a_planners_evidence_scores_on_the_faces_own_sum():
     problem = PlanningProblem(
         plant,
         cost=QuadraticCost.from_system(plant, S=10.0 * np.eye(2)),
-        x_start=np.array([0.5, 0.0]),
-        tf=3.0,
+        x0=np.array([0.5, 0.0]),
+        horizon=3.0,
         U=plant.input_box,
         discount_rate=0.5,
     )
     vi = DynamicProgrammingPlanner(problem, x_grid=(21, 21), u_grid=(5,), dt=0.1)
     vi.solve()
-    law = vi.get_controller()
+    law = vi.controller
 
     def policy(x, t):
         return np.asarray(law.outputs["u"].compute(None, x, t)).reshape(-1)
 
-    # The evidence carries the running cost: its score is J = Σ γᵏ c_k + γᴺ h
-    evidence = vi.nominal_trajectory()
-    J_face = problem.compile(dt=0.1).run(policy)[3]
-    J = float(np.squeeze(evaluate_trajectory(problem, evidence).cost))
-    np.testing.assert_allclose(J, J_face, rtol=1e-12)
+    # The law held over each period on the step problem's own step: the run carries the
+    # running cost, so its score is J = Σ γᵏ c_k + γᴺ h
+    held = problem.compile(law % 0.1, substeps=1, backend="numpy").trajectory()
+    J_step = problem.discretize(0.1).rollout(policy).signals["J"][0, -1]
+    J = float(np.squeeze(evaluate_trajectory(problem, held).raw_cost))
+    np.testing.assert_allclose(J, J_step, rtol=1e-12)

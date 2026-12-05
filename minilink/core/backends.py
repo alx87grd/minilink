@@ -1,4 +1,4 @@
-"""NumPy/JAX backend policy: the backend strings, ``array_module``, and the lazy JAX imports."""
+"""NumPy/JAX backend policy: the backend strings, ``array_module``, the guarded norm, and the lazy JAX imports."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import os
 import types
 
 import numpy as np
+
+from minilink.core.params import register_with_loaded_jax
 
 # Minilink is NumPy-first; JAX is optional (``pip install jax jaxlib``) and always imported
 # lazily. The backend strings are validated by ``normalize_backend``.
@@ -114,6 +116,25 @@ def array_module(*values) -> types.ModuleType:
     return np
 
 
+def guarded_norm(v, axis=-1):
+    """``|v| = √(Σ vᵢ²)`` along ``axis``, its derivative taken as zero at ``v = 0``.
+
+    The Euclidean norm has no derivative at ``v = 0``, and autodiff gives NaN there
+    (``0 / 0``). A distance, a speed or a used grip that reaches zero, and every
+    minimum over the samples of a run that holds that zero, then has a NaN gradient.
+    Zero is a subgradient of the norm at the origin, so it is taken there; the value
+    is the norm everywhere.
+    """
+    xp = array_module(v)
+
+    # |v|² = Σ vᵢ²; the inner where keeps √ off zero, so no 0 · ∞ reaches the gradient
+    v_sq = xp.sum(v**2, axis=axis)
+    v_sq_safe = xp.where(v_sq > 0.0, v_sq, 1.0)
+    norm = xp.where(v_sq > 0.0, xp.sqrt(v_sq_safe), 0.0)
+
+    return norm
+
+
 # The lazy JAX imports
 
 
@@ -185,13 +206,20 @@ def ensure_jax_x64() -> types.ModuleType:
 
 
 def configure_jax(*, enable_x64: bool | None = None) -> types.ModuleType:
-    """Configure process-wide JAX options used by Minilink JAX code paths."""
+    """
+    Configure process-wide JAX options used by Minilink JAX code paths.
+
+    ``enable_x64`` sets the precision policy itself (``MINILINK_JAX_X64``), the
+    one switch :func:`ensure_jax_x64` reads, so the evaluators built afterwards
+    keep the choice instead of restoring the default.
+    """
     try:
         import jax
     except ImportError as e:
         raise ImportError(_JAX_REQUIRED) from e
 
     if enable_x64 is not None:
+        os.environ["MINILINK_JAX_X64"] = "1" if enable_x64 else "0"
         jax.config.update("jax_enable_x64", bool(enable_x64))
 
     return jax
@@ -215,7 +243,7 @@ def numpy_generator(key) -> np.random.Generator:
 
 @functools.lru_cache(maxsize=1)
 def register_jax_pytrees() -> None:
-    """Register the core records (:class:`~minilink.core.trajectory.Trajectory`) as JAX pytrees, once."""
+    """Register the core records (:class:`~minilink.core.trajectory.Trajectory`, :class:`~minilink.core.params.ParamTree`) as JAX pytrees, once."""
     # JAX imported here, not through require_jax: this runs inside its first call
     import jax
 
@@ -223,3 +251,4 @@ def register_jax_pytrees() -> None:
     from minilink.core.trajectory import register_trajectory_pytree
 
     register_trajectory_pytree(jax)
+    register_with_loaded_jax()

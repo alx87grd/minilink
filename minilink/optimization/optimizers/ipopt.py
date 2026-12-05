@@ -50,28 +50,28 @@ class IpoptOptimizer(OptimizerBackend):
         raw_result = minimize_ipopt(
             program_evaluator.objective,
             np.asarray(z0, dtype=float).reshape(program_evaluator.n_z),
-            jac=program_evaluator.gradient if program_evaluator.has_gradient else None,
-            hess=program_evaluator.hessian if program_evaluator.has_hessian else None,
+            jac=program_evaluator.grad_J if program_evaluator.has_gradient else None,
+            hess=program_evaluator.hess_J if program_evaluator.has_hessian else None,
             bounds=program_evaluator.scipy_bounds(),
             constraints=constraints,
             tol=self.tol,
             options=dict(self.options),
         )
 
-        # The counters and the status the solver reports, and the final cost
+        # The counters and the status the solver reports, and the final J
         stats = {}
         for name in ("nit", "nfev", "njev", "status"):
             if hasattr(raw_result, name):
                 stats[name] = getattr(raw_result, name)
 
-        cost = None
+        J = None
         if getattr(raw_result, "fun", None) is not None:
-            cost = float(raw_result.fun)
+            J = float(raw_result.fun)
 
         return OptimizationResult(
             z=np.asarray(raw_result.x, dtype=float),
             success=bool(raw_result.success),
-            cost=cost,
+            J=J,
             message=str(raw_result.message),
             stats=stats,
             raw_result=raw_result,
@@ -89,7 +89,7 @@ def require_no_callback(callback):
         raise NotImplementedError(
             "IpoptOptimizer does not support solve(callback=...): cyipopt's "
             "native Ipopt path does not run a Python callback each iteration. "
-            "Use a SciPy optimizer method (e.g. 'scipy_slsqp') or omit callback."
+            "Use a SciPy optimizer method (e.g. 'slsqp') or omit callback."
         )
 
 

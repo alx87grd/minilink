@@ -11,11 +11,11 @@ from minilink.core.compile.evaluators.base import (
     ContinuousEvaluator,
     added,
     assigned,
-    blocks_params,
-    check_jax_compatible,
-    every_block,
+    compiled_tree,
     gather_u,
     gathered_on_host,
+    require_jax_traceable,
+    subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import compiled
 from minilink.core.compile.evaluators.stepping import held_inputs, iterate, step_body
@@ -36,23 +36,14 @@ class DiagramEvaluator(ContinuousEvaluator):
 
     def __init__(self, plan: ExecutionPlan, diagram, backend="numpy", verbose=False):
         p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
-        super().__init__(
-            plan.state_dim, diagram.m, p, backend, diagram.get_u_from_input_ports()
-        )
+        super().__init__(plan.state_dim, diagram.m, p, backend, diagram.u_nominal)
         self.plan = plan
-        self._frozen_params = every_block(
-            {
-                op.sys_id: op.bound_params
-                for op in (*plan.port_ops, *plan.state_ops)
-                if op.sys_id
-            },
-            diagram,
-        )
-        self.params_reader = lambda: blocks_params(diagram, self._frozen_params)
+        self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.state_ops))
+        self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
         self._subsystem_ids = tuple(diagram.subsystems)
 
         if backend == BACKEND_JAX:
-            check_blocks_trace(self, diagram, verbose)
+            check_subsystems_trace(self, diagram, verbose)
 
         self._jac_setup(diagram, "dynamic", state_fn=None, outputs_fn=None, plan=plan)
 
@@ -81,7 +72,51 @@ class DiagramEvaluator(ContinuousEvaluator):
         dtype = self.dtype_of(x, u)
         return self.port_signals(x, u, t, dtype, params)
 
-    def f_and_block(self, x, u, t, params, sys_id):
+    def record_layout(self, record):
+        """
+        ``((name, slice, op), …)`` of the named signals, in the buffer: an output port's slice, or a block's whole input (its state operation's gather).
+
+        ``"block:port"`` is an output port when the block has one by that name;
+        ``"block:u"`` otherwise is the input the diagram feeds the block, every
+        port stacked in port order. A block inside a nested diagram has no slice
+        here (the run reads it after, one level at a time).
+        """
+        outputs = self.plan.output_slices
+        inputs = {op.sys_id: op for op in self.plan.state_ops}
+
+        layout = []
+        for name in record:
+            sys_id, _, port_id = name.partition(":")
+            if (sys_id, port_id) in outputs:
+                layout.append((name, outputs[(sys_id, port_id)], None))
+            elif port_id == "u" and sys_id in inputs:
+                layout.append((name, None, inputs[sys_id]))
+            else:
+                known = [f"{b}:{p}" for b, p in outputs] + [f"{b}:u" for b in inputs]
+                raise KeyError(f"no signal {name!r} to record; the signals are {known}")
+
+        return tuple(layout)
+
+    def first_stage(self, x, u, t, params, layout):
+        """``(k₁, record)``: ``f(x, u, t)`` and the recorded values, from one signal pass."""
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+
+        k1 = self.dx_from_signals(x, u, t, dtype, params, signals)
+        values = self.recorded_values(layout, signals, u, dtype)
+
+        return k1, values
+
+    def record_at(self, x, u, t, params, layout):
+        """The recorded values at one point ``(x, u, t)``, stacked: the signal pass alone."""
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+
+        values = self.recorded_values(layout, signals, u, dtype)
+
+        return values
+
+    def f_and_subsystem(self, x, u, t, params, sys_id):
         """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass."""
         self.require_params(params)
         xp = self.xp
@@ -101,7 +136,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         xp = self.xp
 
         def f_aug(z, u, t):
-            dx, x_b, u_b = self.f_and_block(z[:-1], u, t, params, sys_id)
+            dx, x_b, u_b = self.f_and_subsystem(z[:-1], u, t, params, sys_id)
             c_dot = xp.reshape(rate(x_b, u_b, t), (1,))
             z_dot = xp.concatenate([dx, c_dot])
             return z_dot
@@ -112,7 +147,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         self,
         x0,
         u_seq,
-        t_start,
+        t0,
         dt,
         params,
         rate,
@@ -125,7 +160,7 @@ class DiagramEvaluator(ContinuousEvaluator):
         """
         ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the running stage cost of one block integrated beside the state.
 
-        ``C(t) = ∫_{t_start}^t rate(x_b, u_b, τ) dτ``, ``x_b`` and ``u_b`` the
+        ``C(t) = ∫_{t0}^t rate(x_b, u_b, τ) dτ``, ``x_b`` and ``u_b`` the
         block's own state and input at every stage of the same scheme and
         substeps (one signal pass per stage), the input held; the states are
         :meth:`rollout`'s.
@@ -139,9 +174,9 @@ class DiagramEvaluator(ContinuousEvaluator):
         u_start, u_end = held_inputs(u_seq, "zoh")
         ks = self.indices(u_start.shape[0])
 
-        # z_{k+1} = Φ(z_k, u_k, t_k) for z = [x; C], t_k = t_start + k dt
+        # z_{k+1} = Φ(z_k, u_k, t_k) for z = [x; C], t_k = t0 + k dt
         def period(z, k, ua, ub):
-            return step_body(f_aug, z, ua, ub, t_start + k * dt, dt, solver, substeps)
+            return step_body(f_aug, z, ua, ub, t0 + k * dt, dt, solver, substeps)
 
         z0 = xp.concatenate([x0, xp.zeros(1)])
         z_samples = iterate(self, period, z0, (ks, u_start, u_end))
@@ -203,6 +238,29 @@ class DiagramEvaluator(ContinuousEvaluator):
                 signals = added(xp, signals, op.out_slice, inject[1])
         return signals
 
+    def recorded_values(self, layout, signals, u, dtype):
+        """The record of one signal pass: each named port's slice or block input, stacked."""
+        xp = self.xp
+
+        # NumPy: the pieces gathered in place, as the hot path gathers a block's input
+        if xp is np:
+            pieces = [
+                signals[sl]
+                if op is None
+                else gathered_on_host(op.gather_sources, op.u_dim, signals, u, dtype)
+                for _, sl, op in layout
+            ]
+            return np.concatenate(pieces)
+
+        pieces = [
+            signals[sl]
+            if op is None
+            else gather_u(op.gather_sources, op.u_dim, signals, u, xp, dtype)
+            for _, sl, op in layout
+        ]
+
+        return xp.concatenate([xp.reshape(piece, (-1,)) for piece in pieces])
+
     def dx_from_signals(self, x, u, t, dtype, params, signals):
         """Every block's ``dx`` from the filled signal buffer."""
         xp = self.xp
@@ -263,14 +321,14 @@ class DiagramEvaluator(ContinuousEvaluator):
 ###############################################################################
 
 
-def check_blocks_trace(evaluator, diagram, verbose):
+def check_subsystems_trace(evaluator, diagram, verbose):
     """Refuse a diagram holding a block whose ``f`` or an output port does not trace."""
     jax, jnp = evaluator.jax, evaluator.jnp
     if verbose:
         t0 = time.perf_counter()
-        n_blocks = len(diagram.subsystems)
+        n_subsystems = len(diagram.subsystems)
         print(
-            f"[compile] Checking JAX compatibility of {n_blocks} blocks...",
+            f"[compile] Checking JAX compatibility of {n_subsystems} subsystems...",
             end="",
             flush=True,
         )
@@ -281,10 +339,10 @@ def check_blocks_trace(evaluator, diagram, verbose):
         params = sys.params
         if isinstance(sys, DynamicSystem):
             label = f"{sys_id} ({sys.name})"
-            check_jax_compatible(sys.f, label, dummy_x, dummy_u, 0.0, params, jax)
+            require_jax_traceable(sys.f, label, dummy_x, dummy_u, 0.0, params, jax)
         for port_id, port in sys.outputs.items():
             label = f"{sys_id}:{port_id} ({sys.name})"
-            check_jax_compatible(
+            require_jax_traceable(
                 port.compute, label, dummy_x, dummy_u, 0.0, params, jax
             )
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from minilink.optimization.reporting import (
+from minilink.core.reporting import (
     DISP_RULE_DIV,
     DISP_RULE_MAIN,
     preview_vector,
@@ -20,9 +20,9 @@ def print_simulation_preamble(
     n: int,
     m: int,
     x0,
-    t_start: float,
+    t0: float,
     tf: float,
-    n_pts: int,
+    n_samples: int,
     dt: float,
     solver_mode: str,
     user_solver: str | None,
@@ -42,9 +42,9 @@ def print_simulation_preamble(
     print(f"system: {system_name!r}")
     print(f"n={n}, m={m}")
     print(f"x0: {preview_vector(x0)}")
-    print(f"interval: [{t_start:g}, {tf:g}]")
+    print(f"interval: [{t0:g}, {tf:g}]")
     grid_note = " (auto grid)" if auto_time_grid else ""
-    print(f"n_pts={n_pts}, dt={dt:g}{grid_note}")
+    print(f"n_samples={n_samples}, dt={dt:g}{grid_note}")
 
     # The solver, auto-selected or the user's, and how the model was compiled
     if user_solver is None:
@@ -101,7 +101,7 @@ def print_realtime_preamble(
     n: int,
     m: int,
     x0,
-    t_start: float,
+    t0: float,
     frame_dt: float,
     sim_dt: float,
     sim_dt_auto: bool,
@@ -127,7 +127,7 @@ def print_realtime_preamble(
     print(f"system: {system_name!r}")
     print(f"n={n}, m={m}")
     print(f"x0: {preview_vector(x0)}")
-    print(f"t_start: {t_start:g}")
+    print(f"t0: {t0:g}")
     if tf is not None:
         print(f"tf: {tf:g}")
     if max_steps is not None:

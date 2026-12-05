@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-import io
+import getpass
+import hashlib
+import re
 import tempfile
 import warnings
 from dataclasses import replace
+from html import escape
+from pathlib import Path
 
+from minilink.graphical.common.plot_result import NoAxes, PlotResult
+from minilink.graphical.common.show import show_figure
 from minilink.graphical.diagrams.export import (
     TopologyExporter,
     export_diagram_topology,
@@ -62,36 +68,20 @@ class GraphvizTopologyExporter(TopologyExporter):
         return graph
 
 
-# A system's diagram, drawn or returned
-
-
-def plot_diagram(
-    sys_or_diagram,
-    filename=None,
-    show=True,
-    show_inline=None,
-    show_pdf=None,
-    *,
-    expand=True,
-):
-    """Render a system or assembled diagram.
+def plot_diagram(sys_or_diagram, *, expand=True, show=True) -> PlotResult:
+    """Draw a system's or an assembled diagram's blocks and wires: a :class:`PlotResult`.
 
     ``expand=True`` draws the blocks of every nested diagram inside a labelled
-    box; ``expand=False`` draws a nested diagram as one block. Returns the
-    Graphviz object, or ``None`` when the figure cannot be drawn, so that a
-    notebook cell without the Graphviz binary shows the warning and no error.
+    box; ``expand=False`` draws a nested diagram as one block. ``show=True``
+    shows it where the session puts it: an SVG under the notebook cell, the
+    vector PDF in the system's viewer elsewhere; ``"inline"`` or ``"window"``
+    names the place. ``.save("loop.svg")`` writes it in the format of the
+    extension. Without Graphviz the figure is skipped with a warning.
     """
     graph = get_diagram(sys_or_diagram, expand=expand)
-    drawn = render_diagram_graph(
-        graph,
-        show=show,
-        show_inline=show_inline,
-        show_pdf=show_pdf,
-        filename=filename,
-    )
+    show_figure(graph, "graphviz", show)
 
-    # Nothing for the notebook cell to render when the figure could not be drawn
-    return graph if drawn else None
+    return PlotResult(renderer="graphviz", figure=graph, axes=NoAxes("graphviz"))
 
 
 def get_diagram(sys_or_diagram, *, expand=True):
@@ -135,8 +125,9 @@ def block_html(node):
     if node.kind in ("external_input", "external_output"):
         return boundary_html(node)
 
-    # The title row: the block's name and id, a step system marked as such
-    title = f"{node.name}::{node.display_id}"
+    # The title row: the block's name and id, a step system marked as such; a name
+    # may hold the label's own markup characters (a series is named "a >> b")
+    title = escape(f"{node.name}::{node.display_id}", quote=False)
     if node.kind == "step_system":
         title = f"Step: {title}"
     html = (
@@ -267,7 +258,7 @@ def render_cluster(graph, cluster, nodes):
 def box_attrs(title):
     """The Graphviz attributes of a box around a nested diagram: a grey container, its title top-left."""
     return dict(
-        label=f"<<B>{title}</B>>",
+        label=f"<<B>{escape(title, quote=False)}</B>>",
         labeljust="l",
         fontname=FONT,
         fontsize="12",
@@ -296,117 +287,41 @@ def escape_port_char(char):
     return "_"
 
 
-def render_diagram_graph(
-    graph, show=True, show_inline=None, show_pdf=None, filename=None
-):
-    """
-    Display a Graphviz object.
-
-    ``show_inline=None`` defaults to inline SVG in Jupyter / Colab.
-    Outside notebooks, ``show=True`` opens a Matplotlib window with the
-    Graphviz PNG (same blocking policy as trajectory plots). Pass
-    ``show_pdf=True`` for the legacy OS PDF viewer; pass ``filename`` to
-    write Graphviz output to disk. ``show=False`` builds/returns only.
-
-    Returns ``False`` when the figure cannot be drawn (no graphviz wrapper, or
-    no ``dot`` binary for the inline SVG), ``True`` otherwise.
-    """
-    # No graph: get_diagram already warned that graphviz is missing
-    if graph is None:
-        return False
-
-    # Lazy import: the graphics load on first use, not with the core
-    from minilink.graphical.common.environment import (
-        is_blocking_needed,
-        is_inline_capable,
-    )
-
-    # The channel: inline SVG in a notebook, else a Matplotlib window or the PDF viewer
-    inline_env = is_inline_capable()
-    if show_inline is None:
-        show_inline = inline_env
-    if show_pdf is None:
-        show_pdf = False
-
-    # Inline SVG in a notebook
-    drawn = True
-    if show and show_inline:
-        # Probe Graphviz here so a missing ``dot`` binary warns instead of
-        # raising. Do not IPython.display the graph: plot_diagram returns it,
-        # and the notebook auto-displays that last expression. Calling
-        # display() *and* returning the object renders the figure twice
-        # (same rule as SystemAnimation.animate).
-        try:
-            graph.pipe(format="svg")
-        except Exception as exc:
-            # The graphviz wrapper raises ExecutableNotFound when the ``dot``
-            # binary is missing (a bare Colab runtime, or a pip install without
-            # the system package). The notebook keeps running; the diagram is
-            # simply not drawn, and nothing is returned for the cell to render.
-            drawn = False
-            warnings.warn(
-                "Could not render the diagram inline. Is the Graphviz binary "
-                "installed? (conda install graphviz / apt install graphviz / "
-                f"brew install graphviz). Error: {exc}",
-                stacklevel=2,
-            )
-
-    # A Matplotlib window showing the Graphviz PNG
-    show_mpl = show and (not show_inline) and (not show_pdf)
-    if show_mpl:
-        try:
-            import matplotlib.pyplot as plt
-
-            # Graphviz default DPI is ~96; bump for a sharper Matplotlib window.
-            prev_dpi = graph.graph_attr.get("dpi")
-            graph.graph_attr["dpi"] = "200"
-            try:
-                png = graph.pipe(format="png")
-            finally:
-                if prev_dpi is None:
-                    graph.graph_attr.pop("dpi", None)
-                else:
-                    graph.graph_attr["dpi"] = prev_dpi
-
-            img = plt.imread(io.BytesIO(png), format="png")
-            height, width = img.shape[:2]
-            fig_dpi = 100.0
-            # High-res PNG; shrink the window a bit vs 1:1 pixel mapping.
-            scale = 0.65
-            fig, ax = plt.subplots(
-                figsize=(scale * width / fig_dpi, scale * height / fig_dpi),
-                dpi=fig_dpi,
-            )
-            ax.imshow(img)
-            ax.axis("off")
-            fig.tight_layout(pad=0)
-            if plt.get_backend().lower() != "agg":
-                plt.show(block=is_blocking_needed())
-        except Exception as exc:
-            warnings.warn(
-                f"Could not show diagram in Matplotlib. "
-                f"Is Graphviz installed? Error: {exc}",
-                stacklevel=2,
-            )
-
-    # To disk: the requested file, or a temporary one for the PDF viewer when shown
-    need_disk = (show and show_pdf) or filename is not None
-    if not need_disk:
-        return drawn
-
-    if filename is None:
-        with tempfile.NamedTemporaryFile(
-            suffix="_" + graph.name + ".gv",
-            delete=False,
-        ) as tmp:
-            filename = tmp.name
-
+def present_diagram(graph, place):
+    """Show ``graph``: its SVG under the notebook cell, or its vector PDF in the system's viewer."""
     try:
-        graph.render(filename=filename, view=bool(show and show_pdf))
+        if place == "inline":
+            # Lazy import: IPython is optional, needed only in a notebook
+            from IPython.display import SVG, display
+
+            display(SVG(graph.pipe(format="svg")))
+            return
+
+        # The viewer's file: one per diagram, named by its name and its source
+        path = viewer_path_of(graph)
+        path.write_bytes(graph.pipe(format="pdf"))
+        open_in_viewer(path)
     except Exception as exc:
+        # The graphviz wrapper raises ExecutableNotFound without the ``dot`` binary
         warnings.warn(
-            f"Could not render graph. Is Graphviz installed? Error: {exc}",
-            stacklevel=2,
+            "Could not draw the diagram. Is the Graphviz binary installed? "
+            "(conda install graphviz / apt install graphviz / brew install graphviz). "
+            f"Error: {exc}",
+            stacklevel=3,
         )
 
-    return drawn
+
+def viewer_path_of(graph):
+    """A per-user temporary PDF for ``graph``: its name made portable, and a hash of its source."""
+    folder = Path(tempfile.gettempdir()) / f"minilink-{getpass.getuser()}"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", graph.name or "diagram").strip("_")[:60]
+    digest = hashlib.sha1(graph.source.encode("utf-8")).hexdigest()[:8]
+
+    return folder / f"{name or 'diagram'}-{digest}.pdf"
+
+
+def open_in_viewer(path):
+    """Open ``path`` in the system's viewer for its type."""
+    graphviz = require_graphviz()
+    graphviz.view(str(path))

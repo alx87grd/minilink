@@ -25,11 +25,12 @@ class Boat2D(GeneralizedMechanicalSystem):
     def __init__(self):
         super().__init__(dof=3, pos=3, actuators=2)
 
-        # The plant's own range: positions and velocities within ±10, forces within ±5
-        self.state.lower_bound = np.full(self.n, -10.0)
-        self.state.upper_bound = np.full(self.n, 10.0)
-        self.inputs["u"].lower_bound = np.full(self.inputs["u"].dim, -5.0)
-        self.inputs["u"].upper_bound = np.full(self.inputs["u"].dim, 5.0)
+        # The plant's own range: the positions and velocities, and the thrusters' surge
+        # and sway limits
+        self.state.lower = np.full(self.n, -10.0)
+        self.state.upper = np.full(self.n, 10.0)
+        self.inputs["u"].lower = np.array([-10000.0, -1000.0])  # [N]
+        self.inputs["u"].upper = np.array([10000.0, 1000.0])  # [N]
 
         # Parameters: the hull's areas and length scale with the thruster lever arm
         l_t = 3.0
@@ -57,8 +58,7 @@ class Boat2D(GeneralizedMechanicalSystem):
         self.outputs["y"].units = list(self.state.units)
 
         # Graphics (not part of the equations of motion): the hull's size, a camera
-        # that follows it, and the top-view skin (``boat_skin_3d`` is the hull on the
-        # water)
+        # that follows it, and the top-view skin
         self.body_length = 2.0 * l_t
         self.body_width = self.params["Afc"]
         self.camera_scale = 3.0 * self.params["loa"]
@@ -150,22 +150,26 @@ class Boat2D(GeneralizedMechanicalSystem):
         Afc = params["Afc"]
         Alc = params["Alc"]
         loa = params["loa"]
+        Cx_max = params["Cx_max"]
+        Cy_max = params["Cy_max"]
+        Cm_max = params["Cm_max"]
         N_max = params["N_max"]
 
-        # The relative flow: its squared speed V² and attack angle α
         vr = relative_velocity
-        speed_squared = vr[0] ** 2 + vr[1] ** 2
-        alpha = -xp.arctan2(vr[1], vr[0])
-        Cx, Cy, Cm = self.current_coefficients(alpha, params)
+        u_r = vr[0]
+        v_r = vr[1]
+        r = vr[2]
 
         # Linear damping D ν_r, plus the quadratic current loads (Fossen 6.7):
         # X = −½ ρ A_FC C_X V², Y = −½ ρ A_LC C_Y V², and
-        # N = −½ ρ A_LC L_oa C_N V² + N_max ρ A_LC L_oa |r| r
+        # N = −½ ρ A_LC L_oa C_N V² + N_max ρ A_LC L_oa |r| r, with the coefficients of
+        # current_coefficients; α = −atan2(v_r, u_r) drops out of each product:
+        # V² cos α |cos α| = u_r |u_r|, V² sin α |sin α| = −v_r |v_r|, V² sin 2α = −2 u_r v_r
         d_linear = damping_coef * vr
-        fx = -0.5 * rho * Afc * Cx * speed_squared
-        fy = -0.5 * rho * Alc * Cy * speed_squared
-        mz = -0.5 * rho * Alc * loa * Cm * speed_squared
-        mz += N_max * rho * Alc * loa * xp.abs(vr[2]) * vr[2]
+        fx = 0.5 * rho * Afc * Cx_max * u_r * xp.abs(u_r)
+        fy = 0.5 * rho * Alc * Cy_max * v_r * xp.abs(v_r)
+        mz = rho * Alc * loa * Cm_max * u_r * v_r
+        mz += N_max * rho * Alc * loa * xp.abs(r) * r
         d = d_linear + xp.array([fx, fy, mz])
 
         return d
@@ -353,8 +357,8 @@ if __name__ == "__main__":
     sys.show_hydrodynamic_forces = True
 
     sys.x0 = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-    sys.compute_forced(
-        lambda t: np.array([10000.0, 5000.0 * np.sin(0.5 * t)]),
+    sys.compute_trajectory(
+        u=lambda t: np.array([10000.0, 5000.0 * np.sin(0.5 * t)]),
         tf=10.0,
     )
     sys.animate()

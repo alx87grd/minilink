@@ -8,7 +8,7 @@ from minilink.core.exports import lazy_facade
 #
 #     from minilink.planning import PlanningProblem, TrajectoryOptimizationPlanner
 #     from minilink.planning import StateSpaceGrid, DynamicProgrammingPlanner, LQRPlanner
-#     from minilink.planning import compare
+#     from minilink.planning import Uniform, Evaluation
 #     from minilink.planning import QuadraticFeatures, LinearApproximator
 #
 # The defining modules stay importable (``minilink.planning.problems``, ...). Each
@@ -21,7 +21,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "Uniform": ("minilink.core.distributions", "Uniform"),
     "Particles": ("minilink.core.distributions", "Particles"),
     "PlanningSolution": ("minilink.planning.results", "PlanningSolution"),
-    "compare": ("minilink.planning.comparison", "compare"),
     "Comparison": ("minilink.planning.comparison", "Comparison"),
     # Linear-quadratic regulator
     "LQRPlanner": ("minilink.planning.dynamic_programming.lqr", "LQRPlanner"),
@@ -29,10 +28,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "TrajectoryOptimizationPlanner": (
         "minilink.planning.trajectory_optimization.planner",
         "TrajectoryOptimizationPlanner",
-    ),
-    "TrajectoryOptimizationOptions": (
-        "minilink.planning.trajectory_optimization.planner",
-        "TrajectoryOptimizationOptions",
     ),
     # Path integral control (MPPI)
     "MPPIPlanner": (
@@ -52,17 +47,9 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.planning.dynamic_programming.dp",
         "DynamicProgrammingPlanner",
     ),
-    "DynamicProgrammingOptions": (
-        "minilink.planning.dynamic_programming.dp",
-        "DynamicProgrammingOptions",
-    ),
     "LookupPolicy": (
         "minilink.planning.dynamic_programming.lookup_policy",
         "LookupPolicy",
-    ),
-    "PolicyEvaluator": (
-        "minilink.planning.dynamic_programming.policy_eval",
-        "PolicyEvaluator",
     ),
     # Function approximation (cost-to-go fits, approximate dynamic programming)
     "QuadraticFeatures": (
@@ -78,17 +65,17 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "LinearApproximator",
     ),
     # Evaluation: a controller on a problem, one run or the problem's draws
-    "evaluate": ("minilink.planning.evaluator", "evaluate"),
     "evaluate_trajectory": ("minilink.planning.evaluation", "evaluate_trajectory"),
+    "least_margins": ("minilink.planning.evaluation", "least_margins"),
     "Evaluation": ("minilink.planning.evaluation", "Evaluation"),
     "ProblemEvaluator": ("minilink.planning.evaluator", "ProblemEvaluator"),
     # Spatial scene: tracks, collision geometry, cost shaping
     "ReferenceTrack": ("minilink.planning.spatial.track", "ReferenceTrack"),
     "circuit_waypoints": (
-        "minilink.planning.spatial.paths",
+        "minilink.core.geometry.paths",
         "circuit_waypoints",
     ),
-    "from_waypoints": ("minilink.planning.spatial.paths", "from_waypoints"),
+    "from_waypoints": ("minilink.core.geometry.paths", "from_waypoints"),
     "Sphere": ("minilink.core.geometry", "Sphere"),
     "Scene": ("minilink.planning.spatial.scene", "Scene"),
     "mount": ("minilink.planning.spatial.collision", "mount"),
@@ -105,12 +92,13 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     # Search
     "RRTPlanner": ("minilink.planning.search.rrt", "RRTPlanner"),
     "RRTStarPlanner": ("minilink.planning.search.rrt_star", "RRTStarPlanner"),
-    "RRTOptions": ("minilink.planning.search.rrt", "RRTOptions"),
     "KinodynamicExtender": (
         "minilink.planning.search.extenders",
         "KinodynamicExtender",
     ),
     "SteeringExtender": ("minilink.planning.search.extenders", "SteeringExtender"),
+    "LiveSearchPlot": ("minilink.planning.search.live_plot", "LiveSearchPlot"),
+    "live_plot": ("minilink.planning.plotting", "live_plot"),
 }
 
 __all__, __getattr__, __dir__ = lazy_facade(globals(), _EXPORTS)
