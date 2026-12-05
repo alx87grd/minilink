@@ -1,48 +1,72 @@
-# History rewrite: notebook outputs out of git
+# History rewrite: past outputs out of git
 
 **Where it sits:** a one-time clean-up of this repository's history, run by the maintainer from a
-local machine before the `0.4.0` tag (TODO §1.10). It changes no file of the current tree.
+local machine before the `0.4.0` tag (TODO §1.10). It changes no file of any branch as it
+stands today.
 
-Notebook outputs were committed by mistake between March and May 2026. They make up four
-fifths of the history a clone downloads. This plan strips them from every past version of every
-notebook and leaves everything else as it is.
+Notebook outputs were committed by mistake between March and May 2026: they make up four
+fifths of the history a clone downloads. Old versions of generated pictures and result files
+make up half of the rest. This plan removes both from the past and keeps the whole history of
+the code and the docs:
+
+- every past version of a notebook loses its outputs;
+- every past version of a generated file (a GIF, a PNG, an SVG, an HTML page, a result array)
+  that no branch holds today is dropped;
+- one notebook version that is a cut-off save, not a readable notebook, is dropped.
 
 ## 1. What was measured
 
-On 2026-12-05, on a full clone (Linux, git 2.x, `git cat-file --batch-check` on-disk sizes):
+On 2026-12-05, on a full clone (Linux, `git cat-file --batch-check` on-disk sizes):
 
 | | Size |
 | --- | --- |
 | A full clone, every branch | 278 MiB |
-| The release history: `main`, `dev`, the version tags | 177 MB |
+| The release history: `main`, `dev`, `dev-alex`, the tags | 177 MB |
 | of which notebook files (1,318 versions) | 143 MB |
 | The 18 notebooks of `dev` today | 0.3 MB |
 
-By month of the commit: 34 MB in 2026-03, 50 MB in 2026-04, 57 MB in 2026-05, under 1 MB in
-every other month. The largest are saves of `examples/notebooks/demo.ipynb`,
-`demo_animations.ipynb` and `demo_colab.ipynb`, up to 20 MB a version.
+By month of the commit, the notebooks weigh 34 MB in 2026-03, 50 MB in 2026-04, 57 MB in
+2026-05, and under 1 MB in every other month. The largest are saves of
+`examples/notebooks/demo.ipynb`, `demo_animations.ipynb` and `demo_colab.ipynb`, up to 20 MB a
+version.
 
-Dry runs of §4's commands, as written, on scratch copies (`main`, `dev`, `dev-alex` and the
-tags, then a fresh mirror of GitHub with every branch); nothing was pushed:
+The release history after each step, each a real run on a scratch copy, `git gc --aggressive`
+done, nothing pushed:
 
-- the history is **35 MiB** after `git gc --aggressive`, from 177 MB (132 MiB with every branch
-  of 2026-12-05 kept, `claude/cleanroom-run`'s run data being the difference);
-- the rewrite takes 15 seconds;
-- the trees of `main`, `dev`, `dev-alex` and of the tags `0.0.2` to `0.3.0` are identical before
-  and after (the same tree hash); `0.0.1`'s differs, in its notebooks only;
-- about 3,100 commits get a new hash, and §4's script updates the cited ones in 14 files.
+| | Size |
+| --- | --- |
+| Today | 177 MB |
+| Notebook outputs stripped | 35 MiB |
+| and the old generated files and the cut-off notebook dropped (**this plan**) | **22 MiB** |
+| For scale: no history at all, one commit of today's `dev` | 7 MiB |
+
+What is left in the 35 MiB, before the second step: GIFs 9.5 MB (2.0 in `dev` today, 7.4 old
+versions), PNGs 6.9 MB (1.0 and 5.9), notebooks 4.6 MB (0.1 today; 3.8 is the cut-off save of
+`examples/notebooks/animation_colab.ipynb`, 8 MiB of text that is not valid JSON), Python
+4.4 MB, Markdown 4.2 MB, HTML 2.3 MB (all of it in `dev` today), commits and trees 3.0 MB. The
+old pictures are mostly `examples/scripts/trajectory_optimization/outputs/*.gif` and about ten
+past versions of `docs/_static/pipeline_map.png`.
+
+§4's commands were run as written on a fresh mirror of GitHub (`main`, `dev`, `dev-alex` and
+the tags): 113 versions dropped, 22.5 MiB, the three branches unchanged file for file, 14 files
+updated by the cited-hashes script. The rewrite takes under 30 seconds. About 3,100 commits get
+a new hash.
 
 ## 2. What it costs
 
 - **Every commit hash changes,** and the tags move to the new commits. The PyPI releases are
   built files and do not change.
+- **Three old tags lose files when checked out:** `0.1.0` and `0.1.1` lose the six README
+  pictures of `docs/_static/` that were replaced since (broken images in that README), and
+  `0.0.1`'s notebook has no outputs. `0.0.2`, `0.0.3`, `0.2.0` and `0.3.0` are unchanged, and
+  every branch keeps exactly the files it has today.
 - **Hashes cited in text go stale:** 135 distinct commits are cited 341 times in 13 files of
   this repository, nearly all in `docs/plans/cleanroom/round2/`. §4 rewrites them from the
   tool's old-to-new map. Another repository that cites a minilink commit is updated from the
   same map, by hand.
 - **138 signed commits lose their signature** (the merge commits made on GitHub).
 - **Every clone is thrown away and cloned again.** One push from an old clone, or one merge of
-  a branch that still has the old history, puts the 140 MB back.
+  a branch that still has the old history, puts the 150 MB back.
 - **Every branch that stays is rewritten in the same pass.** A branch left out keeps the old
   history alive.
 - **Pull request #99** comes from a fork on the old history: it cannot be merged afterwards.
@@ -59,16 +83,16 @@ tags, then a fresh mirror of GitHub with every branch); nothing was pushed:
 2. Pull request #99 is closed, or its author told to redo it on the new history.
 3. The branches that will not stay are deleted (TODO §1.10, the branches step). What is left is
    the list §4 rewrites: `main`, `dev`, `dev-alex`, and `claude/cleanroom-run` if it stays.
-4. **`claude/cleanroom-run` [ask]:** it holds 104 MB of run data (`.npz` files) that this
-   rewrite does not touch, some of it produced from private repositories. Options: (a) take
-   its reports into `dev` as plain files and delete the branch before the rewrite
-   (recommended); (b) keep the branch and rewrite it too, with its run data removed in the
-   same pass (`--path-glob 'cleanroom/**/*.npz' --invert-paths` added to §4's command).
-   Either way its run data never merges into `dev`.
+4. **`claude/cleanroom-run` [ask]:** it holds 104 MB of run data (`.npz` files), some of it
+   produced from private repositories. §4 keeps what a branch holds today, so the data stays
+   as long as the branch does. Options: (a) take its reports into `dev` as plain files and
+   delete the branch before the rewrite (recommended); (b) keep the branch and remove its run
+   data in the same pass (`--path-glob 'cleanroom/**/*.npz' --invert-paths` added to §4's
+   command). Either way its run data never merges into `dev`.
 5. Nothing is pushed by anyone, agent sessions included, from here to the end of §5.
 6. A backup: `git clone --mirror https://github.com/alx87grd/minilink minilink-before-rewrite.git`,
    kept outside the working folders (a tarball, or a private repository). It is the only place
-   where an old hash can still be looked up.
+   where an old hash, or an old picture, can still be looked up.
 
 ## 4. The rewrite
 
@@ -77,6 +101,9 @@ It needs `git-filter-repo` (`pip install git-filter-repo`). Run it in a new, emp
 ```bash
 git clone --mirror https://github.com/alx87grd/minilink minilink-rewrite.git
 cd minilink-rewrite.git
+
+# The pull requests' refs are GitHub's own and cannot be pushed back: leave them out
+git for-each-ref --format='delete %(refname)' refs/pull | git update-ref --stdin
 
 # The state to compare with afterwards: every file of each branch and tag
 mkdir ../before
@@ -91,7 +118,39 @@ done < ../refs.txt
 git cat-file blob c4a92e88cb7f5619b3c2653d124ab47c856e8b84 > ../todo_clean.md
 ```
 
-The callback, saved as `../strip_outputs.py`:
+**The versions to drop**, listed by `../list_dropped.py` into `../drop_ids.txt`: every version
+of a generated file that no branch holds today, and the cut-off notebook.
+
+```python
+import os
+import subprocess
+
+GENERATED = {".gif", ".png", ".svg", ".html", ".npz", ".jpg", ".jpeg", ".mp4", ".pdf"}
+# examples/notebooks/animation_colab.ipynb, the save cut off at 8 MiB
+CUT_OFF_NOTEBOOK = "2baa4a449cddeea8f132cbb4fad158d7421f9734"
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+
+
+# What a branch holds today stays
+kept = set()
+for branch in git("for-each-ref", "--format=%(refname)", "refs/heads").split():
+    kept.update(line.split()[2] for line in git("ls-tree", "-r", branch).splitlines())
+
+dropped = {CUT_OFF_NOTEBOOK}
+for line in git("rev-list", "--objects", "--all").splitlines():
+    blob, _, path = line.partition(" ")
+    if os.path.splitext(path)[1].lower() in GENERATED and blob not in kept:
+        dropped.add(blob)
+
+with open("../drop_ids.txt", "w") as out:
+    out.write("\n".join(sorted(dropped)) + "\n")
+print(len(dropped), "versions to drop")
+```
+
+**The callback**, saved as `../strip_outputs.py`: the outputs out of every notebook version.
 
 ```python
 import json
@@ -121,30 +180,37 @@ if b'"nbformat"' in data and b'"cells"' in data:
 ```
 
 ```bash
-git filter-repo --force --blob-callback "$(cat ../strip_outputs.py)"
+python ../list_dropped.py
+git filter-repo --force \
+  --strip-blobs-with-ids ../drop_ids.txt \
+  --blob-callback "$(cat ../strip_outputs.py)"
 git reflog expire --expire=now --all && git gc --prune=now --aggressive
-git count-objects -vH        # size-pack: about 35 MiB without claude/cleanroom-run
+git count-objects -vH        # size-pack: about 22 MiB without claude/cleanroom-run
 ```
 
-**The check.** Every branch and tag holds the files it held, or differs in notebooks only:
+**The check.** Every branch holds the files it held; a tag differs in notebooks and dropped
+generated files only:
 
 ```bash
 while read ref; do
   changed=$(git ls-tree -r "$ref" | sort | diff - "../before/$(echo "$ref" | tr / _).txt" | grep '^[<>]')
-  echo "$(echo "$changed" | grep -c .) lines differ, $(echo "$changed" | grep . | grep -vc '\.ipynb$') outside notebooks: $ref"
+  other=$(echo "$changed" | grep . | grep -Evc '\.(ipynb|gif|png|svg|html|npz|jpg|jpeg|mp4|pdf)$')
+  echo "$(echo "$changed" | grep -c .) lines differ, $other in other files: $ref"
 done < ../refs.txt
 ```
 
-The rewrite is good when `main`, `dev` and `dev-alex` read `0 lines differ`, and every other
-line reads `0 outside notebooks` (an old tag or branch whose tip still held outputs). Stop, and
-push nothing, if a line reads otherwise.
+The rewrite is good when every branch (`refs/heads/…`) reads `0 lines differ` and every tag
+reads `0 in other files`. Stop, and push nothing, if a line reads otherwise.
 
 **The cited hashes.** `filter-repo/commit-map` in the rewritten folder lists `old new` for
 every commit. In a working clone of the rewritten `dev`, each cited hash is replaced by the new
-one, cut to the length it was cited at:
+one, cut to the length it was cited at (`python update_hashes.py path/to/commit-map`):
 
 ```python
-import pathlib, re, subprocess, sys
+import pathlib
+import re
+import subprocess
+import sys
 
 commit_map = dict(
     line.split() for line in open(sys.argv[1]) if not line.startswith("old")
@@ -161,7 +227,10 @@ for name in files:
     def renamed(match):
         cited = match.group(0)
         found = [new for old, new in commit_map.items() if old.startswith(cited)]
-        return found[0][: len(cited)] if len(found) == 1 else cited
+        # A commit the rewrite emptied has no new hash (all zeros): its citation stays
+        if len(found) != 1 or not found[0].strip("0"):
+            return cited
+        return found[0][: len(cited)]
 
     moved = re.sub(r"(?<![0-9a-zA-Z_./-])[0-9a-f]{7,40}(?![0-9a-zA-Z_])", renamed, text)
     if moved != text:
