@@ -3,14 +3,14 @@
   "suite": "dp_speed",
   "description": "Value-iteration backward-sweep wall-time gates (numpy table + jax device loop).",
   "regression_factor": 4.0,
-  "recorded_at": "2026-09-18",
+  "recorded_at": "2026-12-04",
   "host_hint": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
   "metrics": [
     {
       "id": "dp.pendulum.grid.build_s",
       "gate": "speed",
       "direction": "lower_better",
-      "value": 1.5639229580001484,
+      "value": 1.7335971669999708,
       "unit": "s",
       "notes": "pendulum swing-up, (101, 101)x(11,), 40 sweeps; shared grid and transition-table build"
     },
@@ -18,7 +18,7 @@
       "id": "dp.pendulum.numpy.solve_s",
       "gate": "speed",
       "direction": "lower_better",
-      "value": 0.10252629200022056,
+      "value": 0.4300840839996454,
       "unit": "s",
       "notes": "pendulum swing-up, (101, 101)x(11,), 40 sweeps; steady-state backward sweeps"
     },
@@ -26,7 +26,7 @@
       "id": "dp.pendulum.jax.solve_s",
       "gate": "speed",
       "direction": "lower_better",
-      "value": 0.006284250000135216,
+      "value": 0.03690654100046231,
       "unit": "s",
       "notes": "pendulum swing-up, (101, 101)x(11,), 40 sweeps; steady-state backward sweeps"
     },
@@ -52,7 +52,7 @@
       "id": "dp.pendulum.jax.speedup_vs_numpy",
       "gate": "speed",
       "direction": "higher_better",
-      "value": 16.314801606876642,
+      "value": 11.653329527528951,
       "unit": "ratio",
       "notes": "steady-state solve speedup; collapses if the path stops being jitted"
     }
