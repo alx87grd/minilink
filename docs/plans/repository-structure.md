@@ -2,12 +2,12 @@
 
 **What it is:** the target tree of the user-facing folders (`tutorials/`, `examples/`,
 `benchmarks/`; agreed with the maintainer 2026-11-26, the demo split still open), the
-repositories the other material lives in (ruled 2026-11-13; what is left of the move), and how
+repositories the other material lives in (ruled 2026-11-13; the move is done, §2), and how
 each of them follows minilink: its branches, its pin, and how a fix reaches a course during a
-term (§3, planned 2026-11-20, not set up).  
+term (§3, planned 2026-11-20, in place since the `0.4.0` release).  
 **Lane:** maintainer-owned (student-facing paths and public names; AGENTS.md "Ask first").  
 **Where it sits:** the decision "Where the course material and the projects live" (step K5
-of [TODO.md](TODO.md), and the teaching repository's switch, K6, in the v0.4 release); the pinned Colab cell waits in step V6. The examples
+of [TODO.md](TODO.md)); the pinned Colab cell waits in step V6. The examples
 tree is agreed (§4.1) and the demos are sorted into it.
 
 ## 1. The repositories (ruled 2026-11-13)
@@ -32,24 +32,20 @@ CI runs every notebook (`tests/run_notebooks.py`: one job per course on every pu
 notebook each night); the cost of leaving the library's CI is that a rename here no longer
 fails on a course notebook.
 
-## 2. What is left of the move
+## 2. The move (done with `0.4.0`)
 
-All at once, after the fall term:
+The course material left minilink with the `0.4.0` release (2026-12-05), all at once:
 
-1. `dev` merged into `main` and `0.4.0` tagged. Until then the teaching notebooks clone
-   minilink's `dev`, and nothing links to the teaching repository; the course links and Colab
-   badges point at `main` (`…/minilink/blob/main/examples/teaching/…`), which is the tag
-   `0.3.0` plus one README commit, so students see nothing until `main` moves.
-2. Every notebook pinned to `0.4.0` (§3).
-3. The links of the course PDFs and pages moved to the teaching repository.
+1. minilink `dev` merged into `main` and `0.4.0` tagged and published.
+2. Every teaching notebook pinned to `0.4.0` on teaching `main` (§3).
+3. The links of the course notes, their PDFs and the web pages opened on the teaching
+   repository's `main`; no public link names a notebook in minilink but its own tutorials.
 
 ## 3. Branches, pins and fixes
 
-Planned with the maintainer on 2026-11-20. It starts with the move (§2): until then the course
-links point at minilink `main` (`examples/teaching/`), and teaching `main` plays the `dev` role,
-unpinned, following minilink's twin branches. At the move, minilink publishes the release,
-teaching `dev` is created from `main`, `main` is pinned, and the course links move to it. The
-tooling is in place (§3.6); the branches and the pins wait for the move.
+Planned with the maintainer on 2026-11-20, in place since the move (§2): minilink published
+`0.4.0`, teaching `dev` was created from `main`, `main` is pinned to the release, and the course
+links point at it.
 
 ### 3.1 Three levels of stability
 
@@ -144,10 +140,11 @@ outside the active course moves ahead. Kept in reserve.
 
 ### 3.6 The setup, in order
 
-1. **Written down:** a "Branches and pins" section in each repository's README; in minilink, the
+1. **Written down:** a "Branches and pins" section in each repository (the teaching
+   repository's is in its `MAINTAINING.md`, its README being the students' page); in minilink, the
    release and patch rules in ROADMAP and the term rule in AGENTS.md.
-2. **minilink, at the move:** the first teaching release (a `0.4.0b1` or `0.4.0`, the
-   maintainer's call); `main` is the latest release; the publish workflow runs on a tag.
+2. **minilink:** `0.4.0` is the first teaching release; `main` is the latest release; the
+   publish workflow runs on a tag.
 3. **teaching:** `tests/set_minilink.py` and a CI test that every notebook's pin matches
    `requirements.txt`; the Colab cells from `git clone -b dev-consolidation` to `%pip install`
    at the pin; `dev` created from `main` and `main` pinned to the release; CI on `main` and

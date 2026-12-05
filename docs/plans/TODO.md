@@ -16,7 +16,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 | Section | Release |
 | --- | --- |
-| [§1](#1-v04--the-new-vocabulary-released-then-the-simplified-core) | v0.4: `0.4.0`, `dev` released once checked; `0.4.1`, the simplified core |
+| [§1](#1-v04--the-new-vocabulary-released-then-the-simplified-core) | v0.4: `0.4.0`, shipped; `0.4.1`, the simplified core |
 | [§2](#2-v04--the-clean-up-lane) | v0.4 — the clean-up lane |
 | [§3](#3-standing-work--textbook-code-minimal-demos-consolidation-the-plotting-lane) | Standing work |
 | [§4](#4-features-on-the-core) | Features on the core, after v0.4.1, in the order the maintainer picks |
@@ -29,11 +29,10 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 **The plan** (the maintainer, 2026-12-04). Two releases, in this order:
 
-1. **`0.4.0`: `dev` released as it is, once everything is checked** (§1.10, "The 0.4.0
-   release"). The new vocabulary (PR #139 and the API settlement since `0.3.0`) is done, and
-   the teaching repository's `dev-alex` and jaxnet already run on it. Nothing that
-   changes a public name or a number lands before the tag; the release adds only its checks and
-   its chores.
+1. **`0.4.0`: shipped** (tagged and on PyPI, 2026-12-05): `dev` as it was, the new vocabulary
+   (PR #139 and the API settlement since `0.3.0`). The teaching repository, the workbench and
+   jaxnet pin it on their `main`, and the course notes and pages link to the teaching
+   repository.
 2. **`0.4.1`: the simplified core** (its number is decided once the cut is known: `0.5.0` if it
    removes enough public names, the maintainer, 2026-12-04). The maintainer's pass over the features (§1.12), the core
    cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
@@ -46,8 +45,8 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    is deleted before the pass**, and every removal candidate on this board waits for it.
 
 **How the work flows.**
-- **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
-  the clean surface's own rows.
+- **Status:** `0.4.0` shipped (2026-12-05), `0.3.0` before it (2026-10-30); §1.1 to §1.10 are
+  the v0.3 core's leftovers, by workstream, §1.11 to §1.13 the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
 - **Reaching `main`:** `dev` reaches `main` at each release (§1.10), on the maintainer's go.
 
@@ -146,59 +145,18 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
 
 ### 1.10 Hardening and the release
 
-- [ ] **The 0.4.0 release**, `dev` as it is. Status on 2026-12-04, and what is left, in order
-  (an agent picking this up starts at step 1 and checks the remotes first, AGENTS "Before you
-  start"):
-  - **Where it stands.** Three pull requests from `dev` to `main` are open and none is merged:
-    minilink [#150](https://github.com/alx87grd/minilink/pull/150), teaching
-    [#1](https://github.com/alx87grd/teaching/pull/1), and the workbench's own. No `0.4.0` tag
-    exists.
-  - **Checked, all green, on minilink `dev` `2e07d9ef`** (or its parents, the same library
-    code; the commit after it changes this file only): every job of `test.yml` on the pull request (the `pythons` and `laptops` legs
-    included); the nightly (the whole suite with Ipopt and Stable-Baselines3, every example
-    script, every notebook with `--all`); the regression gates with CI's flags; the docs build;
-    a local `pytest -n 4`. The teaching repository on that minilink: its CI on `dev`
-    `a7f3b5a` and its nightly with the long notebooks. Three independent reviews of the changes
-    since `dev` `e7e1c3db` (code, docs and release, teaching and workbench): their small
-    findings are fixed on `dev`, the rest are the **[ask]** rows below. The regression gates
-    ran with CI's flags only (step 3).
-  - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
-    it.
-  - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
-    CHANGELOG's `0.4.0` entry read over; the CHANGELOG's shape (below) is chosen here.
-  - **Step 3, the checks left:** CI and the nightly green on `dev` as it stands (the history
-    was rewritten after the checks above, with every file unchanged); jaxnet on minilink
-    `dev`; the regression gates' "full local" row.
-  - **`claude/cleanroom-run` stays as it is and is never merged** (the maintainer,
-    2026-12-04): a read-only prototype and the ideas for the simplified core, deleted once
-    that work is done, which brings a clone back to about 22 MiB. Nothing of it is merged or
-    cherry-picked into another branch; a report `dev` should keep is copied as a plain file.
-  - **Step 4, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is
-    done.
-  - **Step 5, the tag and the publish [maintainer].** The version comes from the tag
-    (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
-    tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
-    merge: `git tag 0.4.0 && git push origin 0.4.0`. Done when `pip install minilink==0.4.0`
-    in a fresh environment runs the README's first block.
-  - **Step 6, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
-    `python tests/set_minilink.py 0.4.0` (every notebook's install cell and
-    `requirements.txt`), the documents that cite a notebook updated to its topic path; its CI
-    green on the pin, then teaching #1 merged. Done when every link to a notebook resolves and
-    the teaching repository's CI passes on the pin.
-  - **Step 7, jaxnet:** pinned on `0.4.0`; its own step is in its repository.
-  - **The CHANGELOG's shape [ask]:** the `0.4.0` entry lists the changes in the order they were
-    made (about 590 lines), so a reader meets names that no longer exist; a list at its head
-    gives what stands at the release. Options: (a) leave it; (b) add a short table of the
-    headline renames from `0.3.0` to `0.4.0` above the list (recommended, at step 2);
-    (c) rewrite the entry by area, each name checked against the code.
-  - **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
-    spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
-    invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
-    benchmark's numbers move), or the comment corrected.
-  - **Smaller findings of the review, not fixed:** `Boat2D`'s own `__main__` drives sway at
-    5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py` run
-    their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
-    diagram's label (`graphical/diagrams/dot.py`).
+- [ ] **`claude/cleanroom-run` stays as it is and is never merged** (the maintainer,
+  2026-12-04): a read-only prototype and the ideas for the simplified core, deleted once
+  that work is done, which brings a clone back to about 22 MiB. Nothing of it is merged or
+  cherry-picked into another branch; a report `dev` should keep is copied as a plain file.
+- [ ] **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
+  spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
+  invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
+  benchmark's numbers move), or the comment corrected.
+- [ ] **Smaller findings of the `0.4.0` review, not fixed:** `Boat2D`'s own `__main__` drives
+  sway at 5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py`
+  run their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
+  diagram's label (`graphical/diagrams/dot.py`).
 - [ ] **The 0.4.1 release**, the simplified core (§1's plan):
   - `Pendulum`'s default inertia `I = 0`, the textbook point mass (`ω = √(g/l)`, 3.13 rad/s for
     `m = l = 1`; today `I = 1` gives 2.21), with the re-pin and not before (the maintainer's
@@ -207,7 +165,11 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     figures of `docs/pipeline_figures.py`, the README's table; the regression baselines moved
     with each change, §1's gates);
   - its CHANGELOG entry ("Removed": each name the cut drops; the pendulum's number);
-  - the same checks as `0.4.0`, the PR, the tag, the teaching repository and jaxnet re-pinned.
+  - the checks of a release, all green on the commit that is merged: CI on the pull request,
+    the nightly, the regression gates' "full local" row, the docs build, jaxnet's tests on
+    minilink `dev`; then the PR, the tag (the version comes from it, and pushing a tag `0.*`
+    is the PyPI publish, which cannot be replaced), and the teaching repository, the workbench
+    and jaxnet re-pinned (`python tests/set_minilink.py 0.4.1` in teaching).
 
 ### 1.11 The core API proposals
 
@@ -832,7 +794,7 @@ each plan states.
   imports of the examples tree keep working) instead of `git clone main`;
   `COLAB_CLONE` in `tests/unittest/test_repo_contract.py` follows.
   The form of the pin is [repository-structure.md](repository-structure.md) §3; the teaching
-  repository's own pin is K6.
+  repository sets its own with its `tests/set_minilink.py`.
   Done when every notebook carries the pinned cell and runs in Colab.
 - [ ] **`MinilinkError` family** (S70): `WiringError(ValueError)`,
   `ShapeError(ValueError)`, `SolverError(RuntimeError)`, subclassing what is raised today (no caller breaks);
