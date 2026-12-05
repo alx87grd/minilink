@@ -31,7 +31,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 1. **`0.4.0`: `dev` released as it is, once everything is checked** (§1.10, "The 0.4.0
    release"). The new vocabulary (PR #139 and the API settlement since `0.3.0`) is done, and
-   the teaching repository's `dev-alex` and jaxnet's `dev` already run on it. Nothing that
+   the teaching repository's `dev-alex` and jaxnet already run on it. Nothing that
    changes a public name or a number lands before the tag; the release adds only its checks and
    its chores.
 2. **`0.4.1`: the simplified core** (its number is decided once the cut is known: `0.5.0` if it
@@ -160,43 +160,53 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     a local `pytest -n 4`. The teaching repository on that minilink: its CI on `dev`
     `a7f3b5a` and its nightly with the long notebooks. Three independent reviews of the changes
     since `dev` `6c4f1bd7` (code, docs and release, teaching and workbench): their small
-    findings are fixed on `dev`, the rest are the **[ask]** rows below. Not checked: jaxnet's
-    `dev` on this commit, and the regression gates' "full local" row (the CI flags ran).
+    findings are fixed on `dev`, the rest are the **[ask]** rows below. The regression gates
+    ran with CI's flags only (step 3).
   - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
     it.
-  - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
-    CHANGELOG's `0.4.0` entry read over.
-  - **Step 3, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is done.
-  - **Step 3b, the history rewrite [maintainer]:** the notebook outputs committed in spring
+  - **Step 2, the maintainer's look and the choices the rewrite waits for [maintainer]:** the
+    demos and tutorials on `dev`, and the CHANGELOG's `0.4.0` entry read over. Two choices
+    are taken here, because the history rewrite keeps every file a branch holds on that day:
+    the orphan pages and the CHANGELOG's shape (both below).
+  - **Step 3, the two checks not run yet:** jaxnet on minilink `dev`, and the regression
+    gates' "full local" row.
+  - **Step 4, the branches:** before the rewrite, which rewrites every branch that stays and
+    is undone by one that is left out. `dev-alex` brought up to `dev` in minilink and teaching
+    (it is behind, with nothing of its own); the merged agent branches deleted from the
+    maintainer's machine (a cloud session cannot delete a remote branch): in minilink
+    `claude/minilink-api-tensions-ebqcd9`, `claude/nice-lovelace-3kd8py` and
+    `claude/intelligent-dijkstra-ypsvy8`; in teaching `claude/inspiring-mayer-ks1ito` and
+    `claude/intelligent-dijkstra-ypsvy8`. Minilink's `claude/inspiring-mayer-ks1ito` goes too:
+    the clean-room review's third-round plan it holds (`docs/plans/cleanroom-round3.md`) is
+    also on `claude/cleanroom-run`. **`claude/cleanroom-run` stays as it is and is never
+    merged** (the maintainer, 2026-12-04): a read-only prototype and the ideas for the
+    simplified core, deleted once that work is done. Nothing of it is merged or cherry-picked
+    into another branch; a report `dev` should keep is copied as a plain file.
+  - **Step 5, the history rewrite [maintainer]:** the notebook outputs committed in spring
     2026 and the old versions of generated pictures removed from the whole history (a clone
     goes from 177 MB to 22 MiB, every commit hash changes, every branch keeps today's files),
-    before the tag and run from the maintainer's machine:
+    run from the maintainer's machine with minilink #150 still open:
     [history-rewrite.md](history-rewrite.md) holds the measures, the cost, the commands and the
-    check. Its open choice is what becomes of `claude/cleanroom-run` (its §3).
-  - **Step 4, the tag and the publish [maintainer].** The version comes from the tag
+    check. Its last commit on `dev` updates the cited hashes and deletes the plan, so `main`
+    receives both at the merge. Done when CI and the nightly are green on the new `dev`: the
+    checks above were run on hashes that no longer exist.
+  - **Step 6, the merges [maintainer]:** minilink #150 (its diff checked against the one before
+    the rewrite), then the workbench's once step 1 is done.
+  - **Step 7, the tag and the publish [maintainer].** The version comes from the tag
     (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
     tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
     merge: `git tag 0.4.0 && git push origin 0.4.0`. Done when `pip install minilink==0.4.0`
     in a fresh environment runs the README's first block.
-  - **Step 5, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
+  - **Step 8, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
     `python tests/set_minilink.py 0.4.0` (every notebook's install cell and
     `requirements.txt`), the documents that cite a notebook updated to its topic path; its CI
     green on the pin, then teaching #1 merged. Done when every link to a notebook resolves and
     the teaching repository's CI passes on the pin.
-  - **Step 6, jaxnet:** its `dev` (two markdown cells of `demos/minirig_analysis.ipynb` still
-    name `compute_forced`) checked on `0.4.0`, pinned on it, and moved to its `main`.
-  - **Step 7, the branches:** `dev-alex` brought up to `dev` in minilink and teaching (it is
-    behind, with nothing of its own); the merged agent branches deleted from the maintainer's
-    machine (a cloud session cannot delete a remote branch): in minilink
-    `claude/minilink-api-tensions-ebqcd9`, `claude/nice-lovelace-3kd8py`,
-    `claude/inspiring-mayer-ks1ito` and `claude/intelligent-dijkstra-ypsvy8`; in teaching
-    `claude/inspiring-mayer-ks1ito` and `claude/intelligent-dijkstra-ypsvy8`.
-    `claude/cleanroom-run` stays: it is the
-    preparation of `0.4.1`.
+  - **Step 9, jaxnet:** pinned on `0.4.0`; its own step is in its repository.
   - **The CHANGELOG's shape [ask]:** the `0.4.0` entry lists the changes in the order they were
     made (about 590 lines), so a reader meets names that no longer exist; a list at its head
     gives what stands at the release. Options: (a) leave it; (b) add a short table of the
-    headline renames from `0.3.0` to `0.4.0` above the list (recommended, before the tag);
+    headline renames from `0.3.0` to `0.4.0` above the list (recommended, at step 2);
     (c) rewrite the entry by area, each name checked against the code.
   - **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
     spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
@@ -204,7 +214,8 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     benchmark's numbers move), or the comment corrected.
   - **Orphan pages [ask]:** `docs/presentation.html` and `docs/_static/showcase/ancf_tire.html`
     (4.7 MB) and `fishing_net_placeholder.html` are linked from nowhere but each other, and the
-    docs site publishes the two showcase pages. Delete the three, or keep them.
+    docs site publishes the two showcase pages. Delete the three, or keep them; decided at
+    step 2, since a page deleted after the rewrite stays in the history.
   - **Smaller findings of the review, not fixed:** `Boat2D`'s own `__main__` drives sway at
     5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py` run
     their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
@@ -365,7 +376,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   `actuators=`, a count. The proposal on the table:
   `GeneralizedMechanicalSystem` a child of `MechanicalSystem` beside `Manipulator`; `H` the one
   mass-matrix name (`M` renamed in the class, the boat, the plane, `DynamicBicycle.M` read by
-  the racecar and `BicycleDynRate`, and the workbench's `car_trajopt` ladder); `qv2x` /
+  the racecar and `BicycleDynRate`, and the workbench's car ladder); `qv2x` /
   `x2qv` aligned; the model-based controllers accepting every mechanical plant; `DynamicBicycle`
   on the generalized child (scan: dynamics#5), although its named ports and its subclasses'
   extra states do not fit `[q; v]` (the reviewers' recommendation: the rename only; the car
@@ -623,7 +634,7 @@ pillar names it.
 - [ ] **The workbench's prototype on minilink's own input sets** (workbench side, not from a
   minilink session): `InputSet.__and__` and `IntersectionInputSet` are in `dev` (DESIGN §4,
   "Sets"), with `OutputField`, `least_margins`, `resample` and every bicycle's `x` port, so
-  the workbench's `prototypes/dynamic_supervisor/minilink_proto/` can be deleted and the
+  the workbench's copy of them can be deleted and the
   prototype import minilink instead (`least_margins`, `OutputField`, `resample`,
   `from_waypoints`, `&` on its input sets; `OffRoadBicycle` its numbers and look on
   `DrivetrainBicycle`, whose `ltr`, `h_cg`, `track` and lifted body it then inherits;
@@ -685,9 +696,8 @@ each plan states.
   choice). Useful to GMC714, not required: the labs need no second arm description
   (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
   stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
-  package archived in the workbench (`log/2026/12-03_symbolic_mechanics/`, pinned on minilink
-  `fccbd315`): its extraction of `H`, `C`, `g` from the energies (`derivation.py`) and its
-  export to a numeric plant (`export.py`) carry over; its own frame model and DH chain
+  package archived in the workbench: its extraction of `H`, `C`, `g` from the energies and its
+  export to a numeric plant carry over; its own frame model and DH chain
   (`model.py`) give way to the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
@@ -726,10 +736,9 @@ each plan states.
     reachability demo (pyro's `pendulum_reachability.py`) runs on it.
   - [ ] **The constant-speed kinematic car** (S80), ruled 2026-12-04: a catalog plant beside
     `KinematicBicycle`, state `[x, y, θ]`, the steering its one input, the speed a parameter
-    (from the workbench copy, `log/2026/11-18_car_trajopt/vehicles/extras.py`). The GMC714
+    (from the workbench copy). The GMC714
     lateral-control lab writes its law on a single-input plant. Done when the two GMC714
-    lateral scripts (workbench `courses/gmc714/constant_speed_car_with_global_lateral_controller_*`)
-    run on it.
+    lateral scripts of the workbench run on it.
   - [ ] **The plane's lift curve** (S81), ruled 2026-12-04: `Plane2D.plot_lift_curve()`, the
     lift coefficient `C_l(α)` against the angle of attack from the plant's own `Cl`, on the one
     plotting contract. The details are decided when it is built. Done when pyro's
@@ -995,7 +1004,7 @@ One line each; open a plan doc only when a design needs a writeup.
   `u + d` as the plant's command, a known limit).
 - Vehicle view ports (`pose` / `bodyvel` on `DynamicBicycle` for impedance / PID).
 - **[ask]** Simon's curve speed scaler in the path-tracking project: `PathTracking` in
-  the path-tracking project (`bicycle_los_v2/path_tracking.py`, in workbench) holds `vx_ref` constant;
+  the path-tracking project (in the workbench) holds `vx_ref` constant;
   Simon's LOS caps it by the heading change ahead along the path (the weighted sum of
   `|Δψ|` over a look-ahead window, mapped to a speed limit through lookup tables). Source:
   PR #99, `minilink/control/guidance_los_coupled.py` (`compute_curve_demand_norm`,

@@ -78,17 +78,18 @@ a new hash.
 
 ## 3. Before the rewrite
 
-1. The pull request from `dev` to `main` is merged, or the maintainer decides to rewrite with
-   it open (it survives a force-push of both branches; check its diff afterwards).
+1. The pull request from `dev` to `main` stays open: it survives a force-push of both
+   branches, and merging after §4's cited-hashes commit gives `main` the updated hashes (check
+   its diff afterwards).
 2. Pull request #99 is closed, or its author told to redo it on the new history.
 3. The branches that will not stay are deleted (TODO §1.10, the branches step). What is left is
-   the list §4 rewrites: `main`, `dev`, `dev-alex`, and `claude/cleanroom-run` if it stays.
-4. **`claude/cleanroom-run` [ask]:** it holds 104 MB of run data (`.npz` files), some of it
-   produced from private repositories. §4 keeps what a branch holds today, so the data stays
-   as long as the branch does. Options: (a) take its reports into `dev` as plain files and
-   delete the branch before the rewrite (recommended); (b) keep the branch and remove its run
-   data in the same pass (`--path-glob 'cleanroom/**/*.npz' --invert-paths` added to §4's
-   command). Either way its run data never merges into `dev`.
+   the list §4 rewrites: `main`, `dev`, `dev-alex` and `claude/cleanroom-run`.
+4. **`claude/cleanroom-run` stays, with its files as they are** (the maintainer, 2026-12-04):
+   it is never merged, and it is deleted once the simplified core is done (TODO §1.10). It
+   holds 104 MB of run data (`.npz` files), some of it produced from private repositories. §4
+   rewrites it with the other branches, because it grows out of `dev`'s history, and keeps
+   what it holds today: a clone carries that data until the branch is deleted, and no second
+   rewrite is needed then.
 5. Nothing is pushed by anyone, agent sessions included, from here to the end of §5.
 6. A backup: `git clone --mirror https://github.com/alx87grd/minilink minilink-before-rewrite.git`,
    kept outside the working folders (a tarball, or a private repository). It is the only place
@@ -185,7 +186,7 @@ git filter-repo --force \
   --strip-blobs-with-ids ../drop_ids.txt \
   --blob-callback "$(cat ../strip_outputs.py)"
 git reflog expire --expire=now --all && git gc --prune=now --aggressive
-git count-objects -vH        # size-pack: about 22 MiB without claude/cleanroom-run
+git count-objects -vH        # size-pack: about 22 MiB, plus about 104 MB for claude/cleanroom-run
 ```
 
 **The check.** Every branch holds the files it held; a tag differs in notebooks and dropped
@@ -254,7 +255,8 @@ git push --force origin 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
 1. Every local clone is deleted and cloned again, on every machine. No old clone pushes again.
 2. CI is run on the new `dev` (a push of the cited-hashes commit starts it) and the nightly
    once (`workflow_dispatch`).
-3. The pull request to `main`, if it was open, is checked: same diff as before.
+3. The pull request to `main` is checked (same diff as before, plus the cited-hashes commit),
+   then merged.
 4. The teaching repository and any other that names a minilink commit (not a branch or a
    release) is updated from the map.
 5. Optional: GitHub support is asked to purge the unreachable objects and the cached views of
