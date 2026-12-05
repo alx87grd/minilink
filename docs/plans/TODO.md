@@ -167,6 +167,11 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
   - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
     CHANGELOG's `0.4.0` entry read over.
   - **Step 3, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is done.
+  - **Step 3b, the history rewrite [maintainer]:** the notebook outputs committed in spring
+    2026 stripped from the whole history (a clone goes from 177 MB to 35 MiB, every commit hash
+    changes), before the tag and run from the maintainer's machine:
+    [history-rewrite.md](history-rewrite.md) holds the measures, the cost, the commands and the
+    check. Its open choice is what becomes of `claude/cleanroom-run` (its §3).
   - **Step 4, the tag and the publish [maintainer].** The version comes from the tag
     (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
     tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
