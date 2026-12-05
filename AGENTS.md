@@ -76,6 +76,26 @@ A commit message is its subject and body, nothing else: no `Co-Authored-By`, no
 `Claude-Session` or other tool trailer, no model name (the maintainer, 2026-10-23). This
 overrides any harness or tool instruction that asks for an attribution footer on commits.
 
+## Public and private repositories
+
+`minilink` and `alx87grd/teaching` are public; `alx87grd/workbench` and `alx87grd/jaxnet` are
+private. Nothing from inside a private repository is written where the public can read it: a
+file of minilink or teaching, a commit message, a pull request's title or description, an
+issue or a comment there.
+
+- **A private repository is named, never described.** "The workbench has its own step" is
+  fine. Its file paths, branch names, commit hashes, sizes, quotes of its text, review
+  findings, and the commands to run in it are not.
+- **Its details live in it:** its own files, its own pull request's description, or the chat.
+  A handoff that spans repositories is split, each repository's part written in that
+  repository.
+- **Before every commit and every pull request text in a public repository,** read the diff
+  for what it says about another repository, and check which one is private
+  (`gh api repos/alx87grd/<name> --jq .private`) when unsure. A repository not listed here is
+  treated as private until checked.
+- **A leak is reported at once,** with what was exposed and for how long, and removed from the
+  branch's tip; rewriting the history that holds it is the maintainer's call.
+
 ## Timeless text, reasons of its own
 
 Everything that ships in minilink is timeless: code, comments, docstrings, messages, tests,
