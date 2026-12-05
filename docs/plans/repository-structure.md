@@ -119,9 +119,8 @@ outside the active course moves ahead. Kept in reserve.
 
 - **A demo while the code moves.** Two conda environments: `minilink` (the editable install of
   the local checkout, whatever branch it is on) and `minilink-stable` (`minilink[full]` at the
-  release pin, `reference/envs/minilink-stable.yml`). Two checkouts: `~/code/workbench` on
-  `dev`, where the work happens, and `~/code/workbench-main`, a git worktree that stays on
-  `main`. A demo runs from `workbench-main` in `minilink-stable`, whatever state the rest is in.
+  release pin, `reference/envs/minilink-stable.yml`). A demo runs from the workbench's `main` in
+  `minilink-stable`, whatever state the minilink checkout is in.
   A prototype reaches `main` once it runs on a released minilink; one that needs a feature of
   `dev` reaches it with the next release.
 - **Course material** (`courses/`) follows teaching: pinned to the same release on `main`,
@@ -149,7 +148,7 @@ outside the active course moves ahead. Kept in reserve.
    `requirements.txt`; the Colab cells from `git clone -b dev-consolidation` to `%pip install`
    at the pin; `dev` created from `main` and `main` pinned to the release; CI on `main` and
    `dev` at every push, `dev` nightly against minilink `dev`.
-4. **workbench:** a `dev` branch and the `workbench-main` worktree;
+4. **workbench:** a `dev` branch;
    `reference/envs/minilink-stable.yml`; `archive.py` and the log rule in its README.
 
 **Checked for step 3** (the ruling of 2026-10-25 chose `git clone -b <tag>` because notebooks
