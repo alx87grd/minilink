@@ -1362,10 +1362,11 @@ is a sampled loop: `(ctl % dt) @ plant` holds the torque between ticks, the inte
 algorithm, `gd` and `adam` (the first-order backend, projected on the box), `l-bfgs`,
 `slsqp`, `trust-constr` (SciPy's spellings), `ipopt`; the default is `method="auto"`.
 `backend=` is the array module the program is evaluated on (`"numpy"`, `"jax"`, default the
-program's), and the pair selects the implementation through one table keyed
-`(method, backend)` (`optimizer.METHODS`); a pair the table lacks is refused with the methods
-that run on that backend. Each algorithm has one implementation on either backend
-(SciPy and Ipopt on the host, the first-order loop on the program's array module). The program's class is read from its
+program's). One method table (`optimizer.METHODS`) gives each method its adapter class and
+default settings; each algorithm has one implementation on either backend (SciPy and Ipopt on
+the host, the first-order loop on the program's array module). The compiled program,
+`optimizer.compiled`, is one class on both backends: the program's functions as given on
+NumPy, JIT-compiled with the missing derivatives by autodiff on JAX. The program's class is read from its
 fields (`unconstrained`, `bounded`, `constrained`); `method="auto"` picks L-BFGS for the
 first two and SLSQP for the third, and a method the class does not admit (`gd` on
 constraint rows) is refused. `z0` defaults to the program's own start, `program.z0` (an exported program sets it). A program may
@@ -1400,8 +1401,8 @@ iterates. The failure cost of
 an evaluation follows its cost's numbers: the bound of the build at the compile's numbers, one
 computed for the call at other weights, and under a trace the build's (a failure cost is a step,
 with no gradient). One method table
-serves every solve path: `make_optimizer_backend(method, options=)` gives the preset's adapter
-(`adapter.solve(evaluator, z0)`), so a planner's compiled program takes every method, `ipopt`
+serves every solve path: `make_optimizer_backend(method, options=)` gives the method's adapter
+(`adapter.solve(compiled, z0)`), so a planner's compiled program takes every method, `ipopt`
 among them, as the offline `Optimizer` does.
 
 **Planning:** `PlanningProblem` (a plain class; `problem.replace(**fields)` derives one)

@@ -969,9 +969,9 @@ def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
         SingletonSet,
         TrajectoryOptimizationPlanner,
     )
-    from minilink.optimization.optimizer import PRESETS
+    from minilink.optimization.optimizer import METHODS
 
-    assert PRESETS["slsqp"][1]["options"]["maxiter"] == 500
+    assert METHODS["slsqp"][1]["options"]["maxiter"] == 500
 
     plant = CartPole()
     plant.inputs["u"].lower[0] = -10.0
