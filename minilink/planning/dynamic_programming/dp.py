@@ -298,7 +298,7 @@ class DynamicProgrammingPlanner(Planner):
         policy = policy if callable(policy) else policy_from_block(policy)
 
         # Successor and running cost of every node under the policy's action
-        x_next, G = self.policy_transition(policy, tf)
+        x_next, G, admissible = self.policy_transition(policy, tf)
 
         # Cost-to-go at the final time
         J = self.terminal_cost(tf)
@@ -311,10 +311,11 @@ class DynamicProgrammingPlanner(Planner):
             k = k + 1
 
             # Bellman expectation backup, the action fixed by the policy:
-            # J(x_k) = c(x_k, π(x_k)) + γ J_next(x_{k+1}), the model's stage cost and step
+            # J(x_k) = c(x_k, π(x_k)) + γ J_next(x_{k+1}), the model's stage cost and step;
+            # a node whose step leaves the admissible set costs its penalty alone
             J_next = J
             J_arrival = grid.interpolate(J_next, x_next, method)
-            J = G + gamma * J_arrival
+            J = np.where(admissible, G + gamma * J_arrival, G)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = float(np.max(np.abs(J - J_next)))
@@ -545,8 +546,9 @@ class DynamicProgrammingPlanner(Planner):
             N, A
         )
 
-        # Q(x, u) = c(x, u) + γ J_next(x_next)
-        Q = G + gamma * J_arrival
+        # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
+        # pair costs its penalty alone, as in the loop
+        Q = np.where(admissible, G + gamma * J_arrival, G)
 
         # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
         J = Q.min(axis=1)
@@ -555,7 +557,7 @@ class DynamicProgrammingPlanner(Planner):
         return J, pi
 
     def policy_transition(self, policy, t):
-        """Per-node successor ``(n_nodes, n)`` and running cost ``(n_nodes,)`` under the fixed law ``u = policy(x)``."""
+        """Per-node successor ``(n_nodes, n)``, running cost ``(n_nodes,)`` and admissibility ``(n_nodes,)`` under the fixed law ``u = policy(x)``."""
         grid = self.grid
         X = self.problem.X
         U = self.problem.U
@@ -569,6 +571,7 @@ class DynamicProgrammingPlanner(Planner):
 
         successors = np.empty((N, n), dtype=float)
         G = np.empty(N, dtype=float)
+        admissible = np.empty(N, dtype=bool)
 
         # The stage cost of the period at t, its laws built once for every node
         stage_cost = grid.stage_cost_law(t, tree)
@@ -592,6 +595,8 @@ class DynamicProgrammingPlanner(Planner):
                 and grid.X.contains(x_next)
             )
 
+            admissible[s] = valid
+
             if valid:
                 # The stage cost of the period: c = ∫₀^dt e^{−ρτ} g dτ on the model
                 G[s] = float(stage_cost(x, u))
@@ -599,7 +604,7 @@ class DynamicProgrammingPlanner(Planner):
                 # The step leaves the admissible set: the penalty
                 G[s] = infeasible_penalty(INF, x_next, t)
 
-        return successors, G
+        return successors, G, admissible
 
     def terminal_cost(self, t, *, verbose: bool = False) -> np.ndarray:
         """The terminal cost ``h`` at time ``t`` of every grid node, by node id (``verbose``: the build's progress)."""
@@ -684,13 +689,14 @@ class DynamicProgrammingPlanner(Planner):
 
     # Rollout, cleanup and plots
 
-    def clean_infeasible_set(self, tol: float = 1.0, *, record=None):
+    def clean_infeasible_set(self, tol: float = 1e-6, *, record=None):
         """
         Flag states whose cost-to-go has saturated at ``out_of_bound_cost``.
 
-        Their value is pinned to the penalty and their policy to the action
-        nearest the system's nominal input, mirroring pyro's cleanup pass, at
-        every stage of a finite horizon. A
+        A state is flagged when its cost-to-go is within ``tol`` of the penalty,
+        relative to it: ``J > (1 − tol) INF``. Its value is pinned to the penalty
+        and its policy to the action nearest the system's nominal input,
+        mirroring pyro's cleanup pass, at every stage of a finite horizon. A
         callable ``out_of_bound_cost(x_next, t)`` has no single saturation
         level: the tables are then left as solved. ``record`` defaults to the
         latest solution's; a solve passes its own before building its law and
@@ -709,7 +715,8 @@ class DynamicProgrammingPlanner(Planner):
         default_action = self.grid.nearest_action(u_nominal)
 
         # Nodes from which leaving the admissible set is unavoidable
-        infeasible = record.J > (INF - tol)
+        threshold = (1.0 - tol) * INF
+        infeasible = record.J > threshold
 
         record.J[infeasible] = INF
         record.pi[infeasible] = default_action
@@ -717,7 +724,7 @@ class DynamicProgrammingPlanner(Planner):
         # The same at every stage of a finite horizon (π_i is read on J_i's cells)
         if record.schedule is not None:
             _, J_stages, pi_stages = record.schedule
-            infeasible = J_stages > (INF - tol)
+            infeasible = J_stages > threshold
             J_stages[infeasible] = INF
             pi_stages[infeasible[:-1]] = default_action
 

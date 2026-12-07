@@ -213,8 +213,9 @@ def device_tables(planner, verbose=False):
 
     require_device_interpolation(interpolation)
 
-    # Successors of every pair, and the running-cost table on device
-    x_next, _, _ = grid.transition(tf)
+    # Successors of every pair, which pairs are admissible, and the running-cost table
+    x_next, action_ok, x_next_ok = grid.transition(tf)
+    admissible = jnp.asarray((action_ok & x_next_ok).reshape(-1))
     G = jnp.asarray(running_cost_table(planner, tf, verbose))
 
     # Successors as fractional grid indices, (x_next − x_lb) / Δx, shape (n, N*A)
@@ -223,9 +224,11 @@ def device_tables(planner, verbose=False):
     coords = ((jnp.asarray(x_next.reshape(-1, n)) - x_lb) / x_step).T
 
     # Arrivals off the grid are hard-zeroed, as RegularGridInterpolator(fill_value=0)
-    # does, instead of map_coordinates' half-cell ramp to cval
+    # does, instead of map_coordinates' half-cell ramp to cval; so are the arrivals of
+    # inadmissible pairs, which cost their penalty alone, as in the loop
     shape = jnp.asarray([int(s) for s in grid.x_grid_shape])
     in_bounds = jnp.all((coords >= 0.0) & (coords <= shape[:, None] - 1), axis=0)
+    in_bounds = in_bounds & admissible
 
     return G, coords, in_bounds
 
@@ -355,7 +358,8 @@ def jitted_step(planner):
     order = 0 if planner.interpolation == "nearest" else 1
 
     def step(J_next, G, coords, in_bounds, gamma):
-        # The cost-to-go one step ahead at every pair's successor (zero off the grid)
+        # The cost-to-go one step ahead at every pair's successor (zero off the grid and
+        # on inadmissible pairs)
         J_arrival = map_coordinates(
             J_next.reshape(shape), coords, order=order, mode="constant", cval=0.0
         )
