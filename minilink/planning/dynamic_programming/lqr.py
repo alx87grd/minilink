@@ -10,7 +10,7 @@ import numpy as np
 
 from minilink.analysis.linearization import design_model, require_continuous_model
 from minilink.analysis.riccati import care
-from minilink.control.design import lqr_gain_schedule
+from minilink.control.design import lqr_gain, lqr_gain_schedule
 from minilink.control.state import (
     StateFeedback,
     TimeVaryingFeedback,
@@ -338,12 +338,9 @@ def stationary_gain(A, B, Q, R):
     equation cannot solve keeps its last gain past the horizon instead.
     """
     try:
-        P = care(A, B, Q, R)
+        K = lqr_gain(A, B, Q, R)
     except (np.linalg.LinAlgError, ValueError):
         return None
-
-    # K∞ = R⁻¹ Bᵀ P
-    K = np.linalg.solve(R, B.T @ P)
 
     return K
 
