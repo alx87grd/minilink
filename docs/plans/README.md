@@ -51,5 +51,6 @@ workboard id: a plan's own steps (`NS-1`, `CBF-2`, `RS-3`). Workboard ids (`A5`,
 | [repository-structure.md](repository-structure.md) | The repositories around minilink (the teaching one, the private ones) and what is left of the move; how each follows minilink (`main` on a release, `dev` on minilink `dev`, the log pinned by commit) and how a fix reaches a course during a term; the target tree of `tutorials/`, `examples/` and `benchmarks/` (agreed 2026-11-26) and its open points |
 | [cbf-safety-filter.md](cbf-safety-filter.md) | Control barrier functions: SDF interpolation, DCBF with slacks, HOCBF, the safety-filter block; the barrier a `Field` |
 | [rl-reward-scaling.md](rl-reward-scaling.md) | Automatic reward scaling for the RL planner (RS-1–RS-4) |
+| [core-simplification-review.md](core-simplification-review.md) | An independent first pass on the core simplification (2026-12-07): the clean-room proposal read against the code and the course material; what is an accident of growth and simplifies, what has a reason and stays, a suggested order |
 
 Landed or superseded plan docs are deleted. Their history is git.
