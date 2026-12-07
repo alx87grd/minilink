@@ -560,7 +560,16 @@ def minimal_channel(A, B, C, D, minimal):
     if minimal is False:
         return A, B, C, D
 
-    A_min, B_min, C_min, D_min = linear.minreal(A, B, C, D)
+    # The reduction's SVD may not converge on a large model: the full realization is kept
+    try:
+        A_min, B_min, C_min, D_min = linear.minreal(A, B, C, D)
+    except np.linalg.LinAlgError:
+        warnings.warn(
+            f"The minimal realization did not converge on this {A.shape[0]}-state "
+            "channel: every mode is kept, as with minimal=False.",
+            stacklevel=caller_stacklevel(),
+        )
+        return A, B, C, D
     dropped = A.shape[0] - A_min.shape[0]
 
     # The default cancels and says how many pairs; minimal=True cancels silently

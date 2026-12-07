@@ -2458,3 +2458,19 @@ def test_the_time_varying_riccati_sweep_converges_at_the_interval_mean():
     K_ref = (R_inv @ np.swapaxes(B, 1, 2) @ S)[::100].reshape(t.size, -1)
 
     assert np.max(np.abs(K - K_ref)) < 0.05
+
+
+def test_a_minimal_realization_that_does_not_converge_keeps_the_full_model():
+    """The channel reduction on a 276-state model falls back to every mode, with a warning."""
+    from minilink.analysis.frequency import minimal_channel
+
+    rng = np.random.default_rng(3)
+    n = 276
+    A = -np.diag(rng.uniform(0.5, 50.0, n)) + np.diag(rng.uniform(5.0, 40.0, n - 1), 1)
+    B = rng.standard_normal((n, 1))
+    C = rng.standard_normal((1, n))
+    D = np.zeros((1, 1))
+
+    with pytest.warns(UserWarning, match="did not converge"):
+        A_kept, B_kept, C_kept, D_kept = minimal_channel(A, B, C, D, True)
+    assert A_kept is A and B_kept is B and C_kept is C and D_kept is D
