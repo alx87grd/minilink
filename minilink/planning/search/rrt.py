@@ -525,7 +525,7 @@ class TreeSearchRecord:
     """Whether the goal was reached, how much of the budget and of the wall clock (``solve_time_s``) the search took, the path's length, ``path_length`` (its cost-to-come, the sum of the edges' lengths the tree grows on), and the path's cost on the problem, ``J``.
 
     ``J = ∫ e^{−ρ (t − t₀)} g(x, u, t) dt + e^{−ρ (t_N − t₀)} h(x_N, t_N)`` along the path,
-    ``NaN`` for a problem without a cost.
+    ``NaN`` for a problem without a cost or a path of the root alone.
     """
 
     reached_goal: bool
@@ -561,8 +561,8 @@ class TreeSearchRecord:
 
 
 def path_cost_of(problem, trajectory):
-    """The problem's cost ``J`` of a path, the running cost by the trapezoid and the terminal cost; ``NaN`` without a cost."""
-    if problem.cost is None:
+    """The problem's cost ``J`` of a path, the running cost by the trapezoid and the terminal cost; ``NaN`` without a cost or without an edge (the root alone)."""
+    if problem.cost is None or trajectory.t.size < 2:
         return float("nan")
     scored = trajectory.with_cost(
         problem.cost, discount_rate=problem.discount_rate, t0=problem.t0

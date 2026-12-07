@@ -2945,6 +2945,18 @@ def test_a_native_planner_takes_its_cap_as_a_keyword_and_refuses_options():
         )
 
 
+def test_an_rrt_path_of_the_root_alone_has_no_cost():
+    """A search that adds no edge leaves the root alone: its ``J`` is ``NaN``."""
+    from minilink import QuadraticCost
+    from minilink.planning.search.rrt import path_cost_of
+
+    problem, _ = make_holonomic_obstacle_problem()
+    problem = problem.replace(cost=QuadraticCost(np.eye(2), np.eye(2)))
+    root = Trajectory(t=np.zeros(1), x=np.zeros((2, 1)), u=np.zeros((0, 1)))
+
+    assert np.isnan(path_cost_of(problem, root))
+
+
 def test_rrt_records_its_path_length_and_its_cost_on_the_problem():
     """The tree grows on edge length (``path_length``); ``J`` is the path's cost on the problem."""
     from minilink import BallSet, KinodynamicExtender, Pendulum, PlanningProblem
