@@ -188,12 +188,11 @@ def split_path(path):
 
 def lookup(tree, path):
     """The leaf of ``tree`` at ``path`` (a dotted string or a sequence of keys); refuse a path that names none."""
-    node = tree
-    for depth, part in enumerate(split_path(path)):
-        require_entry(node, part, path, depth)
-        node = node[part]
+    if not split_path(path):
+        return tree
+    holder, last = holder_of(tree, path)
 
-    return node
+    return holder[last]
 
 
 def holds_path(tree, path):
