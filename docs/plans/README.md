@@ -52,5 +52,6 @@ workboard id: a plan's own steps (`NS-1`, `CBF-2`, `RS-3`). Workboard ids (`A5`,
 | [cbf-safety-filter.md](cbf-safety-filter.md) | Control barrier functions: SDF interpolation, DCBF with slacks, HOCBF, the safety-filter block; the barrier a `Field` |
 | [rl-reward-scaling.md](rl-reward-scaling.md) | Automatic reward scaling for the RL planner (RS-1–RS-4) |
 | [core-simplification-review.md](core-simplification-review.md) | An independent first pass on the core simplification (2026-12-07): the clean-room proposal read against the code and the course material; what is an accident of growth and simplifies, what has a reason and stays, a suggested order |
+| [core-simplification-run.md](core-simplification-run.md) | The plan of the overnight core-simplification run, ruled module by module (2026-12-07): the rules, each ruling (what changes, what stays, its numbers bar), the order, the public changes, the TODO rows it adds, when a step stops, the gates |
 
 Landed or superseded plan docs are deleted. Their history is git.
