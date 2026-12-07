@@ -7,7 +7,6 @@ import warnings
 
 import numpy as np
 
-from minilink.core.assembly import flatten_diagram
 from minilink.core.backends import (
     BACKEND_AUTO,
     BACKEND_JAX,
@@ -48,7 +47,7 @@ DEPENDENCY_PROBE = 0.5
 ###############################################################################
 
 
-def compile(system, *, backend=BACKEND_NUMPY, verbose=False, flatten=False):
+def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
     """Compile a system into a typed evaluator.
 
     Returns a :class:`DynamicEvaluator` for a :class:`DynamicSystem`, a
@@ -67,17 +66,13 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False, flatten=False):
     """
 
     if isinstance(system, DiagramSystem):
-        return compile_diagram(
-            system, backend=backend, verbose=verbose, flatten=flatten
-        )
+        return compile_diagram(system, backend=backend, verbose=verbose)
 
     if isinstance(system, SampledDiagramSystem):
         return compile_sampled_diagram(system, backend=backend, verbose=verbose)
 
     if isinstance(system, StepDiagramSystem):
-        return compile_step_diagram(
-            system, backend=backend, verbose=verbose, flatten=flatten
-        )
+        return compile_step_diagram(system, backend=backend, verbose=verbose)
 
     key = normalize_backend(backend)
     validate_equation_shapes(system)
@@ -142,7 +137,6 @@ def compile_diagram(
     diagram: DiagramSystem,
     backend: str = BACKEND_NUMPY,
     *,
-    flatten: bool = False,
     verbose: bool = False,
 ):
     """Compile a DiagramSystem into a backend evaluator.
@@ -153,9 +147,6 @@ def compile_diagram(
         The wired diagram to compile.
     backend : str
         ``'numpy'`` or ``'jax'``.
-    flatten : bool
-        If ``True``, inline nested diagram blocks into one level (``parent__child``
-        ids) before building the execution plan. Default ``False``.
     verbose : bool
         If ``True``, print timed compilation steps.
 
@@ -194,18 +185,6 @@ def compile_diagram(
             )
 
     t_total = time.perf_counter() if verbose else None
-
-    if flatten:
-        if verbose:
-            t0 = time.perf_counter()
-            n_before = len(diagram.subsystems)
-            print("[compile] Flattening nested diagrams...", end="", flush=True)
-        diagram, _ = flatten_diagram(diagram)
-        if verbose:
-            print(
-                f"  ({n_before} → {len(diagram.subsystems)} blocks, "
-                f"{time.perf_counter() - t0:.3f}s)"
-            )
 
     # Algebraic loop detection
     if verbose:
@@ -256,7 +235,6 @@ def compile_step_diagram(
     diagram: StepDiagramSystem,
     backend: str = BACKEND_NUMPY,
     *,
-    flatten: bool = False,
     verbose: bool = False,
 ):
     """Compile a :class:`~minilink.core.discrete.step_diagram.StepDiagramSystem` into an evaluator.
@@ -267,12 +245,6 @@ def compile_step_diagram(
     if not isinstance(diagram, StepDiagramSystem):
         raise TypeError(
             f"compile_step_diagram requires StepDiagramSystem, got {type(diagram).__name__}"
-        )
-
-    if flatten:
-        raise NotImplementedError(
-            "compile_step_diagram(flatten=True) is not supported yet; "
-            "use a flow DiagramSystem or flatten=False."
         )
 
     for sys_id, subsystem in diagram.subsystems.items():

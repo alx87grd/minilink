@@ -1119,17 +1119,17 @@ raises `ImportError`) or a model that does not trace (the trace check raises
 `NotTraceableError`, a `RuntimeError`). Any other error of the JAX build (a wrong shape, a
 bad parameter) surfaces as it is, never hidden by a NumPy build.
 
-Diagrams → `ExecutionPlan` → diagram evaluator. Optional **compile-time flatten**
-(`compile_diagram(..., flatten=False)` by default): before the plan is built,
-:func:`~minilink.core.assembly.flatten_diagram` copies the diagram and inlines each
+Diagrams → `ExecutionPlan` → diagram evaluator. **Flatten** is a tool of its own,
+applied before `compile()`: :func:`~minilink.core.assembly.flatten_diagram` copies the
+diagram and inlines each
 nested :class:`~minilink.core.diagram.DiagramSystem` subsystem so every leaf sits at the
 top level. Inlined ids join with ``__`` (``inner__plant``), the same convention as
 expanded topology (`controller__pi`); ``:`` stays ``block:port``, ``/`` stays the
 hierarchical plot path on the **unflattened** diagram. After flatten, diagram
 ``params`` keys are those flat ids; :func:`~minilink.core.assembly.remap_params_nested_to_flat`
 rewrites a nested tree for an explicit ``params`` argument. ``+`` / ``>>`` already
-inline via :func:`~minilink.core.assembly.inline_diagram`; ``@`` nests until flatten
-is requested at compile. :func:`~minilink.core.assembly.flatten_diagram` preserves
+inline via :func:`~minilink.core.assembly.inline_diagram`; ``@`` nests until the
+diagram is flattened. :func:`~minilink.core.assembly.flatten_diagram` preserves
 global state stacking order: inlined leaves replace each nested box at the same stack
 position as that box's inner states, so ``x``, ``x0``, and native
 :meth:`~minilink.core.diagram.DiagramSystem.f` agree with the unflattened diagram.

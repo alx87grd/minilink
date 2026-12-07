@@ -15,6 +15,7 @@ import pytest
 from minilink.blocks.basic import Integrator
 from minilink.control.siso import P
 from minilink.core.backends import array_module
+from minilink.core.assembly import flatten_diagram
 from minilink.core.compile.compiler import compile_diagram
 from minilink.core.compile.plan import build_execution_plan
 from minilink.core.compile.evaluators.diagram import DiagramEvaluator
@@ -1393,7 +1394,7 @@ def test_a_diagram_hands_its_blocks_float_inputs():
 
 
 class TestCompileFlatten(unittest.TestCase):
-    """Optional compile-time flatten matches nested reference dynamics.
+    """A flattened diagram compiles to the nested reference dynamics.
 
     Global state stack order for ``flatten_diagram`` is covered in
     ``tests/unittest/test_flatten_diagram.py``.
@@ -1406,7 +1407,7 @@ class TestCompileFlatten(unittest.TestCase):
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
         ev_nested = compile_diagram(nested, backend="numpy")
-        ev_flatten = compile_diagram(nested, backend="numpy", flatten=True)
+        ev_flatten = compile_diagram(flatten_diagram(nested)[0], backend="numpy")
         ev_hand_flat = compile_diagram(flat, backend="numpy")
         np.testing.assert_allclose(ev_nested.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
         np.testing.assert_allclose(ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
@@ -1418,7 +1419,7 @@ class TestCompileFlatten(unittest.TestCase):
         nested, flat = _nested_and_flat_outer_loops()
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev_flatten = compile_diagram(nested, backend="jax", flatten=True)
+        ev_flatten = compile_diagram(flatten_diagram(nested)[0], backend="jax")
         ev_hand_flat = compile_diagram(flat, backend="jax")
         np.testing.assert_allclose(
             ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0), atol=1e-12
@@ -1433,7 +1434,7 @@ class TestCompileFlatten(unittest.TestCase):
         flat_params = remap_params_nested_to_flat(nested, nested_params)
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev = compile_diagram(nested, flatten=True)
+        ev = compile_diagram(flatten_diagram(nested)[0])
         np.testing.assert_allclose(
             ev.f(x, u, 0.0, params=flat_params),
             nested.f(x, u, 0.0, params=nested_params),
@@ -1473,7 +1474,7 @@ class TestCompileFlatten(unittest.TestCase):
         x = np.array([0.2, 0.1, 0.0, 0.0])
         u = np.zeros(0)
         np.testing.assert_allclose(
-            compile_diagram(outer, flatten=True).f(x, u, 0.0),
+            compile_diagram(flatten_diagram(outer)[0]).f(x, u, 0.0),
             outer.f(x, u, 0.0),
             atol=1e-10,
         )
@@ -1482,7 +1483,7 @@ class TestCompileFlatten(unittest.TestCase):
         from tests.unittest.test_diagrams import _nested_and_flat_outer_loops
 
         nested, _flat = _nested_and_flat_outer_loops()
-        ev = compile_diagram(nested, flatten=True)
+        ev = compile_diagram(flatten_diagram(nested)[0])
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
         jac = ev.jacobian("f", "inner__controller:u", x, u, 0.0, None)
@@ -1620,11 +1621,10 @@ def test_verbose_compile_reads_its_steps_in_order_on_every_path(capsys):
         leaf = capsys.readouterr().out.splitlines()
         assert leaf[-1].startswith("[compile] Done.")
 
-        compile(loop, backend=backend, verbose=True, flatten=True)
+        compile(flatten_diagram(loop)[0], backend=backend, verbose=True)
         lines = capsys.readouterr().out.splitlines()
         steps = [line.split("...")[0] for line in lines]
         expected = [
-            "[compile] Flattening nested diagrams",
             "[compile] Checking for algebraic loops",
             "[compile] Building execution plan (6 ports, 1 states)",
         ]
