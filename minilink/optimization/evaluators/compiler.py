@@ -1,4 +1,4 @@
-"""The program-evaluator compiler: a mathematical program bound to its NumPy or JAX evaluator."""
+"""The program compiler: a mathematical program bound to its NumPy or JAX evaluation."""
 
 import numpy as np
 
@@ -6,6 +6,9 @@ from minilink.core.backends import (
     BACKEND_JAX,
     BACKEND_NUMPY,
     normalize_backend,
+)
+from minilink.optimization.evaluators.program_evaluator import (
+    MathematicalProgramEvaluator,
 )
 from minilink.optimization.mathematical_program import MathematicalProgram
 
@@ -23,7 +26,7 @@ def compile_program_evaluator(
     verbose: bool = False,
 ):
     """
-    Compile ``program`` into a backend-specific program evaluator.
+    Compile ``program`` on a backend: its :class:`MathematicalProgramEvaluator`.
 
     Parameters
     ----------
@@ -36,7 +39,7 @@ def compile_program_evaluator(
         Representative decision vector used for shape validation and JAX
         warm-start. If omitted, evaluators use ``zeros(n_z)``.
     use_hessian : bool, optional
-        For JAX evaluators, auto-generate a dense objective Hessian when no
+        On JAX, auto-generate a dense objective Hessian when no
         explicit ``hess_J`` was supplied.
     verbose : bool, optional
         If True, print backend compilation diagnostics where supported.
@@ -44,25 +47,9 @@ def compile_program_evaluator(
     key = normalize_backend(backend)
     require_program_backend(key, backend)
 
-    # NumPy: the program evaluated as given, with the derivatives it supplies
-    if key == BACKEND_NUMPY:
-        # Lazy import: an evaluator loads when its backend is chosen, not with
-        # the compiler
-        from minilink.optimization.evaluators.numpy_evaluator import (
-            NumpyMathematicalProgramEvaluator,
-        )
-
-        return NumpyMathematicalProgramEvaluator(program, sample_z=sample_z)
-
-    # JAX: the program JIT-compiled, the missing derivatives by autodiff
-    # Lazy import: an evaluator loads when its backend is chosen, not with the
-    # compiler
-    from minilink.optimization.evaluators.jax_evaluator import (
-        JaxMathematicalProgramEvaluator,
-    )
-
-    return JaxMathematicalProgramEvaluator(
+    return MathematicalProgramEvaluator(
         program,
+        key,
         sample_z=sample_z,
         use_hessian=use_hessian,
         verbose=verbose,
