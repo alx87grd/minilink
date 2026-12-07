@@ -1423,7 +1423,7 @@ source (trajectory optimization, MPPI, RRT) is a `TrajectorySource` `u = pi(t)`,
 `controller >> plant` (`solution.open_loop`); on a step problem the law ticks with the
 plant; the `record` (one
 frozen dataclass per planner with `success` and a one-line `str`, its cost named by its
-quantity: RRT's `path_cost`, the learners' `mean_episode_cost`, the objective `J` at the
+quantity: RRT's `path_length` beside the path's `J` on the problem, the learners' `mean_episode_cost`, the objective `J` at the
 solution of trajectory optimization (and of each iterate) and MPPI, as on the `Optimizer`'s
 result and in a compiled solve's `status` (`{"success", "n_iterations", "J"}`); and the
 solve's wall time, `solve_time_s`, measured at the user's verb (the sweeps, the Riccati design, the search, the path-integral solve, the
@@ -2061,7 +2061,7 @@ with near-neighbour parent selection and cost-based rewiring (`Tree.rewire`,
 `Tree.propagate_cost`); `Edge.cost` is the edge's own cost and `Node.cost_to_come` the sum
 of them from the root. With
 `optimize_after_goal`, the search continues after the first goal connection until
-the best path cost (the record's `path_cost`; a live step's and a snapshot's
+the best path length (the record's `path_length`; a live step's and a snapshot's
 `best_cost_to_come`) stops improving for `convergence_patience` extensions (the record's
 `converged`); `solve(record_history=True)` keeps the snapshots in the record's `history`,
 and `animate_convergence` replays the latest solution's tree growth and path refinement.

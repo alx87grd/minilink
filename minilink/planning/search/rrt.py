@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Callable
 
 import numpy as np
@@ -225,14 +225,14 @@ class RRTPlanner(Planner):
     def search_record(
         self, reached_goal, n_iterations, solve_time_s=None
     ) -> TreeSearchRecord:
-        """The search's account: goal reached or not, the budget it took (``n_iterations`` extensions, ``solve_time_s`` seconds), the path's cost-to-come."""
+        """The search's account: goal reached or not, the budget it took (``n_iterations`` extensions, ``solve_time_s`` seconds), the path's length (its cost-to-come)."""
         node = self.solution_node
 
         return TreeSearchRecord(
             reached_goal=bool(reached_goal),
             n_iterations=int(n_iterations),
             n_nodes=len(self.tree.nodes),
-            path_cost=float("nan") if node is None else float(node.cost_to_come),
+            path_length=float("nan") if node is None else float(node.cost_to_come),
             converged=False,
             history=[],
             solve_time_s=solve_time_s,
@@ -476,8 +476,9 @@ class RRTPlanner(Planner):
     def finish_trajectory(
         self, trajectory: Trajectory, record, *, verbose=False
     ) -> PlanningSolution:
-        """The path as a solution: its input held by a source block, the search's ``record`` (printed when ``verbose``), and the path's median time step (none for a path of one sample)."""
+        """The path as a solution: its input held by a source block, the search's ``record`` with the path's cost ``J`` (printed when ``verbose``), and the path's median time step (none for a path of one sample)."""
         controller = open_loop_controller_of(trajectory, self.problem.sys, hold="zoh")
+        record = replace(record, J=path_cost_of(self.problem, trajectory))
         dt = None
         if trajectory.t.size > 1:
             dt = float(np.median(np.diff(trajectory.t)))
@@ -521,14 +522,19 @@ class RRTPlanner(Planner):
 
 @dataclass(frozen=True)
 class TreeSearchRecord:
-    """Whether the goal was reached, how much of the budget and of the wall clock (``solve_time_s``) the search took, and the path's cost-to-come, ``path_cost``."""
+    """Whether the goal was reached, how much of the budget and of the wall clock (``solve_time_s``) the search took, the path's length, ``path_length`` (its cost-to-come, the sum of the edges' lengths the tree grows on), and the path's cost on the problem, ``J``.
+
+    ``J = ∫ e^{−ρ (t − t₀)} g(x, u, t) dt + e^{−ρ (t_N − t₀)} h(x_N, t_N)`` along the path,
+    ``NaN`` for a problem without a cost.
+    """
 
     reached_goal: bool
     n_iterations: int
     n_nodes: int
-    path_cost: float
+    path_length: float
     converged: bool
     history: list
+    J: float = float("nan")
     solve_time_s: float | None = None
 
     @property
@@ -542,7 +548,7 @@ class TreeSearchRecord:
         outcome = "goal reached" if self.reached_goal else "goal not reached"
         text = (
             f"{outcome} after {self.n_iterations} extensions ({self.n_nodes} nodes), "
-            f"path cost {self.path_cost:.4g}"
+            f"path length {self.path_length:.4g}, J {self.J:.4g}"
         )
         if self.converged:
             text += ", converged"
@@ -552,3 +558,14 @@ class TreeSearchRecord:
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def path_cost_of(problem, trajectory):
+    """The problem's cost ``J`` of a path, the running cost by the trapezoid and the terminal cost; ``NaN`` without a cost."""
+    if problem.cost is None:
+        return float("nan")
+    scored = trajectory.with_cost(
+        problem.cost, discount_rate=problem.discount_rate, t0=problem.t0
+    )
+
+    return float(scored.signals["J"][0, -1])

@@ -1279,7 +1279,7 @@ def test_rrt_star_reaches_goal():
     solution = planner.solve()
     traj = solution.trajectory
     assert solution.record.reached_goal and solution.success
-    assert solution.record.path_cost == planner.solution_node.cost_to_come
+    assert solution.record.path_length == planner.solution_node.cost_to_come
     assert not solution.record.converged  # no post-goal optimization asked
     assert np.linalg.norm(traj.x[:, -1] - X_GOAL) < 0.5
     assert all((X.contains(traj.x[:, i]) for i in range(traj.x.shape[1])))
@@ -2943,3 +2943,34 @@ def test_a_native_planner_takes_its_cap_as_a_keyword_and_refuses_options():
         TrajectoryOptimizationPlanner(
             problem, n_steps=5, method="adam", options={"maxiter": 3}
         )
+
+
+def test_rrt_records_its_path_length_and_its_cost_on_the_problem():
+    """The tree grows on edge length (``path_length``); ``J`` is the path's cost on the problem."""
+    from minilink import BallSet, KinodynamicExtender, Pendulum, PlanningProblem
+    from minilink import QuadraticCost, RRTPlanner
+
+    plant = Pendulum()
+    plant.state.lower = np.array([-2.0 * np.pi, -8.0])
+    plant.state.upper = np.array([2.0 * np.pi, 8.0])
+    x_up = np.array([np.pi, 0.0])
+    cost = QuadraticCost.from_system(plant, x_bar=x_up, Q=np.eye(2), R=0.1 * np.eye(1))
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(2),
+        cost=cost,
+        X=plant.state.box,
+        U=plant.input_box,
+        Xf=BallSet(x_up, 0.3),
+        horizon=5.0,
+    )
+    torques = [np.array([tau]) for tau in (-5.0, -2.0, 0.0, 2.0, 5.0)]
+    extender = KinodynamicExtender(controls=torques, horizon=0.3, n_steps=6)
+    planner = RRTPlanner(problem, extender=extender, seed=0, max_iterations=3000)
+    solution = planner.solve()
+
+    record = solution.record
+    assert record.path_length == planner.solution_node.cost_to_come
+    expected = solution.trajectory.with_cost(cost).signals["J"][0, -1]
+    assert record.J == pytest.approx(float(expected), rel=1e-12)
+    assert record.J != pytest.approx(record.path_length)

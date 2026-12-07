@@ -282,7 +282,10 @@ RETIRED_NAMES = {
     "minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.result": (
         "solution.record.J and solution.record.pi"
     ),
-    "minilink.planning.search.rrt.TreeSearchRecord.cost": "path_cost",
+    "minilink.planning.search.rrt.TreeSearchRecord.cost": "J (the path's cost on the problem)",
+    "minilink.planning.search.rrt.TreeSearchRecord.path_cost": (
+        "path_length (the cost-to-come the tree grows on) and J (the path's cost)"
+    ),
     "minilink.planning.evaluation.Evaluation.cost": (
         "raw_cost (J is the raw cost plus the failure cost of a failed or missed run)"
     ),
@@ -684,8 +687,8 @@ def test_the_running_cost_signals_are_dJ_and_J():
     assert _COST_SIGNAL_LABELS == {"dJ": "dJ/dt", "J": "J"}
 
 
-def test_rrt_star_names_its_best_path_cost():
-    """Ruling 17b: RRT*'s best goal node's cost is the record's path_cost, never best_goal_cost."""
+def test_rrt_star_names_its_best_path_length():
+    """RRT*'s best goal node's cost-to-come is the record's path_length, never best_goal_cost."""
     from minilink.planning.search.extenders import KinodynamicExtender
     from minilink.planning.search.rrt_star import RRTStarPlanner
     from tests.unittest.planning_helpers import make_holonomic_obstacle_problem
@@ -694,7 +697,7 @@ def test_rrt_star_names_its_best_path_cost():
     extender = KinodynamicExtender(controls=[[1.0, 0.0]], horizon=0.5, n_steps=2)
     planner = RRTStarPlanner(problem, extender=extender, max_iterations=5)
     record = planner.solve().record
-    assert hasattr(record, "path_cost") and not hasattr(planner, "best_goal_cost")
+    assert hasattr(record, "path_length") and not hasattr(planner, "best_goal_cost")
     assert all(hasattr(node, "cost_to_come") for node in planner.tree.nodes)
 
 
