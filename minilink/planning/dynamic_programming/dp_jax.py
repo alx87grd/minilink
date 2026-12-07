@@ -144,9 +144,12 @@ def running_cost_table(planner, t, verbose=False) -> np.ndarray:
     if verbose:
         print(f"Computing g(x,u,t) look-up table.. {N * A:,} pairs", flush=True)
 
+    # The stage cost of the period at t, its laws built once for every pair
+    stage_cost = grid.stage_cost_law(t, params)
+
     # The stage cost of one pair over one step: the model's c (g dt under Euler)
     def pair(s, a):
-        return model.stage_cost_at(states[s], inputs[a], t, params)
+        return stage_cost(states[s], inputs[a])
 
     try:
         G = build_jax_sa_chunks(

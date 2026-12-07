@@ -239,12 +239,8 @@ class StateSpaceGrid:
         """``x_{k+1}``: the plant one period after ``x``, ``u`` held: the step model's step (``params``: the plant's numbers)."""
         return self.model.step_at(x, u, t, params)
 
-    def stage_cost(self, x, u, t, params=None):
-        """``c``: the stage cost of the period starting at ``t`` from ``x`` under ``u``, the step model's (``g dt`` under Euler); ``params`` its tree, read once by a table's caller."""
-        return self.model.stage_cost_at(x, u, t, params)
-
     def stage_cost_law(self, t, params=None):
-        """``c(x, u)``: :meth:`stage_cost` of the period starting at ``t`` as a function of the pair, built once for a table."""
+        """``c(x, u)``: the stage cost of the period starting at ``t`` as a function of the pair, the step model's (``g dt`` under Euler), built once for a table; ``params`` the model's tree."""
         return self.model.stage_cost_law(t, params)
 
     # The successor tables
