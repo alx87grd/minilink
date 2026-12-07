@@ -354,3 +354,23 @@ def test_the_plan_is_made_at_the_plant_design_point():
     planner = MPPIPlanner(problem, dt=DT, n_rollouts=8)
     np.testing.assert_allclose(planner.params["plant"]["m"], 3.0)
     assert plant.params["m"] == 1.0
+
+
+def test_mppi_names_its_input_change_weight_alpha():
+    """``alpha=`` sets ``α`` under ``params["method"]``; ``control_cost=`` is refused with a pointer to it."""
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+    from minilink.planning import MPPIPlanner
+
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        x0=np.zeros(2),
+        horizon=1.0,
+        U=plant.input_box,
+    )
+    planner = MPPIPlanner(problem, alpha=0.5, n_rollouts=8)
+    assert planner.params["method"]["alpha"] == 0.5
+
+    with pytest.raises(TypeError, match="alpha="):
+        MPPIPlanner(problem, control_cost=1.0, n_rollouts=8)

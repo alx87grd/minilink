@@ -2879,7 +2879,7 @@ def test_every_planner_has_one_tree_shape():
     trajopt, mppi, rl = (planner.params for planner in planners)
     assert {"learning_rate", "b1", "b2", "eps"} <= set(trajopt["method"])
     assert trajopt["seed"] is None and trajopt["cost"] is not None
-    assert {"temperature", "noise", "control_cost"} <= set(mppi["method"])
+    assert {"temperature", "noise", "alpha"} <= set(mppi["method"])
     assert "cost" in mppi and "discount_rate" in mppi
     assert "gamma" in rl["method"] and rl["seed"] == 0
 

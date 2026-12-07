@@ -371,7 +371,7 @@ project, outside this repository.
   3-D `camera_axes` orbit) to the input ports' bounds or slews a setpoint, staying
   windowless when a controller is connected.
 - **Path integral control:** `MPPIPlanner(problem, *, dt, n_rollouts, temperature, noise,
-  control_cost, n_iterations, solver, seed)` (`planning/trajectory_optimization/path_integral.py`,
+  alpha, n_iterations, solver, seed)` (`planning/trajectory_optimization/path_integral.py`,
   JAX) plans a held input sequence `U` on a grid of `dt`: each pass samples `V^k = U + ε^k`,
   rolls each out on `RolloutEnvironment(reward="stage")`'s `step(x, u, t, key, params=None, *, t_origin=None)` (the one owner of the stage cost, the exit cost
   and the terminal cost), weighs the samples by `exp(−(S^k − S_min) / λ)` and moves `U` by the
@@ -379,7 +379,7 @@ project, outside this repository.
   `command` the held input, `predicts = False`) is the trajectory face, so
   `ModelPredictiveController(MPPIPlanner(...))` runs in every form; its tree is the problem's
   leaves (`cost`, `discount_rate`, `X`'s numbers among them), `temperature`, `noise`,
-  `control_cost` under `params["method"]`, `seed` under `params["seed"]` with the tick folded in.
+  `alpha` under `params["method"]`, `seed` under `params["seed"]` with the tick folded in.
   `pv.samples(params, z0, n_shown)` redraws a solve's own samples on that key (one `passes`
   owns the sampling for both), so after a run `mpc_sampled_futures(run, mpc, loop=)` rebuilds
   every tick's fan from the solve inputs read back through the loop
@@ -1907,7 +1907,7 @@ initial draw.
 `z` is the transcription's decision vector with the origin `t0` appended (`pv.n_z`);
 `pv.params` the tree (`planner.params`: **one shape for every planner**, the problem's
 leaves the plan reads, `"method"` the method's numbers (a native law's `learning_rate`, `b1`,
-`b2`, `eps`; MPPI's `temperature`, `noise`, `control_cost`; the RL planner's `gamma` and its
+`b2`, `eps`; MPPI's `temperature`, `noise`, `alpha`; the RL planner's `gamma` and its
 algorithm's and optimizer's numbers; `{}` for a host method, whose name and tolerances are
 structure) and `"seed"` (`None` for a method that draws nothing); the method's name is a
 constructor option); `pv.initial(params)` the default guess packed;
