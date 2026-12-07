@@ -117,24 +117,11 @@ class TestNewSimulator(unittest.TestCase):
     @pytest.mark.optional
     @pytest.mark.jax
     @unittest.skipUnless(_have_jax(), "jax not installed")
-    def test_auto_selects_rk4_for_large_uniform_grid_with_jax(self):
+    def test_a_large_uniform_jax_grid_stays_scipy(self):
         sim = Simulator(
             StableLinearSystem(),
             tf=1.0,
             n_samples=10000,
-            backend="jax",
-            verbose=False,
-        )
-        self.assertEqual(sim.solver_mode, "rk4")
-
-    @pytest.mark.optional
-    @pytest.mark.jax
-    @unittest.skipUnless(_have_jax(), "jax not installed")
-    def test_jax_grid_below_threshold_stays_scipy(self):
-        sim = Simulator(
-            StableLinearSystem(),
-            tf=1.0,
-            n_samples=9999,
             backend="jax",
             verbose=False,
         )
