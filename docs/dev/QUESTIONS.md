@@ -18,7 +18,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 - **Context:** the API settlement before the demo rebuild (PR #139, merged 2026-11-11) logged
   names it did not touch, because no ruling listed them; each is a public name, so each
   waits for you. They are small and independent; the rebuilt demos would meet the last.
-  1. `SampledDiagramEvaluator.block_input(path, x, u, k)`, a public method of the compiled
+  1. `StepEvaluator.block_input(path, x, u, k)`, a public method of the compiled
      evaluator (DESIGN §4, one test, the MPC drawing helper): it reads a subsystem's input,
      where ruling 1 made "subsystem" the word for a system placed in a diagram.
   2. `TrajectoryOptimizationPlanner.transcription_options()`, the verbose print's line: it

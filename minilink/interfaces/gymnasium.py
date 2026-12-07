@@ -78,7 +78,7 @@ class Sys2Gym(gym.Env):
     ----------
     backend : str
         Backend actually used for the step (``"numpy"`` or ``"jax"``).
-    evaluator : DynamicEvaluator or DiagramEvaluator
+    evaluator : FlowEvaluator
         Compiled plant the step runs on.
     clipping_inputs : bool
         Clip the actions to the input-port bounds (default ``True``).

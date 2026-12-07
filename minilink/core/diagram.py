@@ -117,7 +117,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         Returns
         -------
-        DiagramEvaluator
+        FlowEvaluator
         """
         # Lazy import: a cycle, the compiler reads DiagramSystem from this module
         from minilink.core.compile.compiler import compile_diagram

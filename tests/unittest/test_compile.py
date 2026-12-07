@@ -1,7 +1,7 @@
 """Tests for the compilation pipeline.
 
 Validates that:
-- ``compile_diagram()`` produces a working ``DiagramEvaluator``
+- ``compile_diagram()`` produces a working ``FlowEvaluator``
 - ``f()`` matches ``diagram.f()`` (the slow recursive reference)
 - ``signals()`` / ``compute_internal_signals_dict()`` expose the buffer
 - ``check_algebraic_loops()`` detects loops and ``evaluation_order_of()`` returns a valid order
@@ -18,7 +18,7 @@ from minilink.core.backends import array_module
 from minilink.core.assembly import flatten_diagram
 from minilink.core.compile.compiler import compile_diagram
 from minilink.core.compile.plan import build_execution_plan
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
+from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.compile.plan import ExecutionPlan
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.step_diagram import StepDiagramSystem
@@ -202,7 +202,7 @@ class TestCompileDiagram(unittest.TestCase):
     def test_returns_numpy_evaluator(self):
         diag = _build_small_closed_loop()
         evaluator = compile_diagram(diag, backend="numpy")
-        self.assertIsInstance(evaluator, DiagramEvaluator)
+        self.assertIsInstance(evaluator, FlowEvaluator)
 
     def test_invalid_backend_raises(self):
         diag = _build_small_closed_loop()
@@ -211,7 +211,7 @@ class TestCompileDiagram(unittest.TestCase):
 
 
 class TestDiagramEvaluatorNumPy(unittest.TestCase):
-    """Test the NumPy DiagramEvaluator against the reference diagram.f()."""
+    """Test the NumPy diagram evaluator against the reference diagram.f()."""
 
     def setUp(self):
         self.diag = _build_small_closed_loop()
@@ -449,7 +449,7 @@ def test_a_missing_block_in_params_raises(backend):
 try:
     import jax
     import jax.numpy as jnp
-    from minilink.core.compile.evaluators.diagram import DiagramEvaluator
+    from minilink.core.compile.evaluators.flow import FlowEvaluator
 
     _JAX_AVAILABLE = True
 except ImportError:
@@ -460,7 +460,7 @@ except ImportError:
 @pytest.mark.jax
 @unittest.skipUnless(_JAX_AVAILABLE, "JAX not installed")
 class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
-    """The JAX DiagramEvaluator's boundary outputs are compiled and match NumPy."""
+    """The JAX diagram evaluator's boundary outputs are compiled and match NumPy."""
 
     def test_outputs_match_numpy_for_boundary_configurations(self):
         for diag in [
@@ -469,7 +469,7 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
         ]:
             ev_np = compile_diagram(diag, backend="numpy")
             ev_jax = compile_diagram(diag, backend="jax")
-            self.assertIsInstance(ev_jax, DiagramEvaluator)
+            self.assertIsInstance(ev_jax, FlowEvaluator)
             x_np, u_np = (np.array([0.5]), np.array([1.0]))
             x_j = jnp.array([0.5], dtype=jnp.float32)
             u_j = jnp.array([1.0], dtype=jnp.float32)
@@ -585,7 +585,7 @@ class TestDiagramParamsContract(unittest.TestCase):
 
 
 class TestNumpyDiagramParametricTier(unittest.TestCase):
-    """DiagramEvaluator ``f`` / ``outputs`` with nested params."""
+    """The diagram evaluator's ``f`` / ``outputs`` with nested params."""
 
     def setUp(self):
         self.diag = _build_closed_loop_with_external_output()
@@ -696,8 +696,6 @@ class TestDiagramEvaluatorParamsJax(unittest.TestCase):
 
 from minilink.blocks.routing import Gain
 from minilink.core.compile.compiler import compile
-from minilink.core.compile.evaluators.base import ContinuousEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
 
 try:
     import jax
@@ -711,8 +709,7 @@ class TestCompileStatic(unittest.TestCase):
     def test_compile_gain_returns_numpy_static_evaluator(self):
         gain = Gain(K=3.0, dim=1)
         ev = compile(gain)
-        self.assertIsInstance(ev, StaticEvaluator)
-        self.assertFalse(isinstance(ev, ContinuousEvaluator))
+        self.assertIsInstance(ev, FlowEvaluator)
         self.assertFalse(hasattr(ev, "f") or callable(getattr(ev, "f", None)))
 
     def test_static_outputs_match_block(self):
@@ -731,7 +728,7 @@ class TestCompileStaticJax(unittest.TestCase):
         gain = Gain(K=2.5, dim=1)
         ev_np = compile(gain, backend="numpy")
         ev_jx = compile(gain, backend="jax")
-        self.assertIsInstance(ev_jx, StaticEvaluator)
+        self.assertIsInstance(ev_jx, FlowEvaluator)
         u = np.array([2.0])
         out_np = ev_np.outputs(np.array([]), u, 0.0)
         out_jx = ev_jx.outputs(np.array([]), u, 0.0)
@@ -813,7 +810,7 @@ class TestEvaluatorApi(unittest.TestCase):
         self.assertTrue(hasattr(ev, "rollout"))
         self.assertFalse(hasattr(ev, "f"))
         self.assertFalse(hasattr(ev, "integrate"))
-        self.assertFalse(isinstance(ev, ContinuousEvaluator))
+        self.assertNotIsInstance(ev, FlowEvaluator)
 
 
 @pytest.mark.optional

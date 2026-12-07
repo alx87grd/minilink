@@ -63,6 +63,11 @@ class CompiledMethod:
         # On the class, the plain body: its signature and docstring (help, Sphinx)
         if evaluator is None:
             return self.method
+        if self.name in evaluator.absent:
+            raise AttributeError(
+                f"{type(evaluator).__name__} of a static block has no {self.name!r}: "
+                "it has no evolution, its outputs alone"
+            )
         bound = self.method.__get__(evaluator, owner)
         if evaluator.backend != "jax":
             return self.checked_on_numpy(bound, evaluator)

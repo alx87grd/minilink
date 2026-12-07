@@ -800,9 +800,7 @@ class TestWiringMixin(unittest.TestCase):
 
 
 from minilink.blocks.routing import Gain
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
-from minilink.core.compile.evaluators.dynamic import DynamicEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
+from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.facades.animation import DynamicAnimation, SystemAnimation
 from minilink.core.facades.simulation import (
     DynamicSimulation,
@@ -887,15 +885,17 @@ class TestSimBoundaries(unittest.TestCase):
 class TestCompileTypes(unittest.TestCase):
     def test_compile_gain_static_evaluator(self):
         gain = Gain(K=2.0, dim=1)
-        self.assertIsInstance(gain.compile(), StaticEvaluator)
+        ev = gain.compile()
+        self.assertIsInstance(ev, FlowEvaluator)
+        self.assertFalse(hasattr(ev, "f"))
 
     def test_compile_integrator_dynamic_evaluator(self):
         plant = Integrator()
-        self.assertIsInstance(plant.compile(), DynamicEvaluator)
+        self.assertIsInstance(plant.compile(), FlowEvaluator)
 
     def test_compile_diagram_diagram_evaluator(self):
         diagram = _unity_feedback_diagram()
-        self.assertIsInstance(diagram.compile(), DiagramEvaluator)
+        self.assertIsInstance(diagram.compile(), FlowEvaluator)
 
 
 class TestSubsystemEvolutionKind(unittest.TestCase):

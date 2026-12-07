@@ -11,7 +11,7 @@ each block with its clock. Both share the port topology.
 
 :func:`build_execution_plan` and :func:`build_step_execution_plan` build them;
 the evaluators
-(:class:`~minilink.core.compile.evaluators.diagram.DiagramEvaluator`,
+(:class:`~minilink.core.compile.evaluators.flow.FlowEvaluator`,
 :class:`~minilink.core.compile.evaluators.discrete.StepEvaluator`)
 walk the operation lists in topological order.
 """

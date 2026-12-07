@@ -16,10 +16,8 @@ from minilink.core.backends import (
     require_jax_numpy,
 )
 from minilink.core.compile.evaluators.base import NotTraceableError
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
 from minilink.core.compile.evaluators.discrete import StepEvaluator
-from minilink.core.compile.evaluators.dynamic import DynamicEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
+from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.compile.plan import (
     build_step_execution_plan,
     execution_plan_from_order,
@@ -43,12 +41,12 @@ DEPENDENCY_PROBE = 0.5
 
 
 def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
-    """Compile a system into a typed evaluator.
+    """Compile a system into its evaluator.
 
-    Returns a :class:`DynamicEvaluator` for a :class:`DynamicSystem`, a
-    :class:`DiagramEvaluator` for a diagram, a :class:`StepEvaluator` for a
-    :class:`StepSystem`, a :class:`StepEvaluator` for a step diagram and a
-    :class:`StaticEvaluator` for a static ``System`` (``n=0``).
+    Returns a :class:`FlowEvaluator` for a continuous system: a
+    :class:`DynamicSystem`, a flow diagram or a static ``System`` (``n=0``,
+    its outputs alone); a :class:`StepEvaluator` for a discrete one: a
+    :class:`StepSystem`, a tick diagram or a sampled diagram.
 
     Parameters
     ----------
@@ -74,18 +72,18 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
     if key != BACKEND_NUMPY:
         require_jax_numpy()
 
-    # One evaluator class per system kind, on either backend
+    # One evaluator per time model, on either backend
     if isinstance(system, StepSystem):
         kind = StepEvaluator
     elif isinstance(system, DynamicSystem):
-        kind = DynamicEvaluator
+        kind = FlowEvaluator
     elif system.n > 0:
         raise TypeError(
             f"Cannot compile {type(system).__name__} with n={system.n}; "
             "subclass DynamicSystem and implement f(), or StepSystem for discrete evolution."
         )
     else:
-        kind = StaticEvaluator
+        kind = FlowEvaluator
 
     t_total = time.perf_counter()
     evaluator = kind(system, backend=key, verbose=verbose)
@@ -147,7 +145,7 @@ def compile_diagram(
 
     Returns
     -------
-    DiagramEvaluator
+    FlowEvaluator
         A stateless evaluator that can compute state derivatives and outputs.
 
     Examples
@@ -218,7 +216,7 @@ def compile_diagram(
     if key != BACKEND_NUMPY:
         require_jax_numpy()
 
-    evaluator = DiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
+    evaluator = FlowEvaluator(diagram, backend=key, verbose=verbose, plan=plan)
 
     if verbose:
         print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")

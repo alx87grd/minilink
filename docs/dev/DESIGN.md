@@ -273,7 +273,7 @@ outputs state slots after the blocks' states (`hold_index`, labelled `controller
 the memory of the last firing, one period behind the signal a run records at the same tick),
 their start `hold_x0` a leaf of the evaluator's tree (`J.params["hold_x0"]`, differentiable
 like every `x0`; a layout change under a start that is not zero is refused); its compiled plan
-(`build_sampled_execution_plan`, nested boxes inlined into one flat schedule) forms
+(`build_step_execution_plan`, nested boxes inlined into one flat schedule) forms
 `t_k = t0 + k·Δ` once per tick and hands it to every block whose equations are in seconds
 (a static block, a `SampledSystem`'s seconds face), `k // d` to a tick law on a clock, `k` to a
 bare tick law; the firing is a `lax.cond` on the tick on JAX, a branch on NumPy, never a
@@ -383,7 +383,7 @@ project, outside this repository.
   `pv.samples(params, z0, n_shown)` redraws a solve's own samples on that key (one `passes`
   owns the sampling for both), so after a run `mpc_sampled_futures(run, mpc, loop=)` rebuilds
   every tick's fan from the solve inputs read back through the loop
-  (`SampledDiagramEvaluator.block_input`: the block's ancestors alone, the solve not run);
+  (`StepEvaluator.block_input`: the block's ancestors alone, the solve not run);
   `mpc_animation_overlays(..., samples=n)` draws them and `plot_sampled_futures` gives the
   static figure. Each face reads its plan as a trajectory (`planned_trajectory`), and the MPC's
   verbose line appends a planner's own account (MPPI's `S_min`, `effective_rollouts` of `K`).
@@ -1090,17 +1090,14 @@ per-call ratio. The `core_perf` regression suite gates the batch: the pendulum's
 pendulum's mass matrix `H = m l² + I` then differs per member, so each RK4 stage solves `B`
 one-by-one systems where the plain batch solves one.
 
-`compile(system, backend)` returns one evaluator class per system kind, on either
+`compile(system, backend)` returns one of two evaluators, one per time model, on either
 backend (`backend` picked at construction; JAX imported only by a JAX evaluator):
 
-- :class:`DynamicSystem` → `DynamicEvaluator` (`evaluators/dynamic.py`): `f`, `outputs`,
-  the step model
-- :class:`DiagramSystem` → `DiagramEvaluator` (`evaluators/diagram.py`): the same, and the
-  internal `signals`
-- static :class:`System` (`n=0`) → `StaticEvaluator` (`evaluators/static.py`): `outputs` only
-- :class:`StepSystem` → `StepEvaluator`, a step diagram → `StepDiagramEvaluator`, a sampled
-  diagram → `SampledDiagramEvaluator` (`evaluators/discrete.py`): `step`, `outputs`,
-  state-only `rollout`; no `f`
+- the flow evaluator `FlowEvaluator` (`evaluators/flow.py`): a :class:`DynamicSystem`
+  (`f`, `outputs`, the step model), a :class:`DiagramSystem` (the same, and the internal
+  `signals`), a static :class:`System` (`n=0`, `outputs` only: no `f`, `step` or `rollout`)
+- the step evaluator `StepEvaluator` (`evaluators/discrete.py`): a :class:`StepSystem`, a
+  tick diagram, a sampled diagram: `step`, `outputs`, state-only `rollout`; no `f`
 
 A continuous evaluator also offers `rollout_batch(x0s, u_sequences=None, *, t0,
 dt, n_steps, params=None, solver="rk4")` — the held-input rollout over a family of
@@ -1216,11 +1213,12 @@ face (`is_tick_law` is true). The sample time is `dt` alone, never a key of the 
 hold belongs to sequences (`rollout`), never to a step.
 
 Layout of `core/compile/`: `compiler.py` (`compile`, `compile_auto`, `compile_diagram`,
-`compile_step_diagram`, `compile_sampled_diagram`, the shape probe), `plan.py` (`ExecutionPlan`, `StepExecutionPlan` and `SampledExecutionPlan`, their
-operation rows, and the builders),
-and `evaluators/`: `base.py` (the `Evaluator` base, the continuous step
-model, `gather_u`), `dynamic.py`, `diagram.py`, `static.py`, `discrete.py` (one class per
-system kind, both backends), `compiled.py` (the mark), `stepping.py` (the step model's
+`compile_step_diagram`, `compile_sampled_diagram`, the shape probe), `plan.py` (`ExecutionPlan`
+of a flow diagram, `StepExecutionPlan` of a tick or a sampled diagram, their operation rows,
+and the builders),
+and `evaluators/`: `base.py` (the `Evaluator` base, `gather_u`), `flow.py` and
+`discrete.py` (the two evaluators, both backends; the flow one carries the continuous step
+model), `compiled.py` (the mark), `stepping.py` (the step model's
 formulas and the loop / `lax.scan` that runs them), `jacobian.py` (`jacobian`: central
 differences on NumPy, `jax.jacfwd` on the uncompiled body on JAX).
 

@@ -12,6 +12,7 @@ from minilink.core.compile.evaluators.base import (
     Evaluator,
     added,
     assigned,
+    check_leaf_traces,
     compiled_tree,
     gather_u,
     outputs_from_ports,
@@ -20,7 +21,6 @@ from minilink.core.compile.evaluators.base import (
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
-from minilink.core.compile.evaluators.dynamic import check_leaf_traces
 from minilink.core.compile.evaluators.stepping import iterate, iterate_dense
 from minilink.core.compile.plan import (
     INTERNAL_SIGNAL,
