@@ -24,7 +24,7 @@ def run_on_the_clock(
 
     The blocks are the pure ones the step diagram runs: at each tick the plan
     forms the signals and steps every discrete block; the loop's plant (the
-    continuous block on the base clock, :attr:`~minilink.core.compile.plan.SampledExecutionPlan.plant_op`;
+    continuous block on the base clock, :attr:`~minilink.core.compile.plan.StepExecutionPlan.plant_op`;
     or the system itself)
     is integrated by SciPy's adaptive ``solve_ivp`` from ``t_k`` to ``t_k + Δ``,
     its input held, restarted at every tick (the sample times are known), and

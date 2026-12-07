@@ -17,17 +17,12 @@ from minilink.core.backends import (
 )
 from minilink.core.compile.evaluators.base import NotTraceableError
 from minilink.core.compile.evaluators.diagram import DiagramEvaluator
-from minilink.core.compile.evaluators.discrete import (
-    SampledDiagramEvaluator,
-    StepDiagramEvaluator,
-    StepEvaluator,
-)
+from minilink.core.compile.evaluators.discrete import StepEvaluator
 from minilink.core.compile.evaluators.dynamic import DynamicEvaluator
 from minilink.core.compile.evaluators.static import StaticEvaluator
 from minilink.core.compile.plan import (
-    build_sampled_execution_plan,
+    build_step_execution_plan,
     execution_plan_from_order,
-    step_execution_plan_from_order,
 )
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
@@ -52,7 +47,7 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
 
     Returns a :class:`DynamicEvaluator` for a :class:`DynamicSystem`, a
     :class:`DiagramEvaluator` for a diagram, a :class:`StepEvaluator` for a
-    :class:`StepSystem`, a :class:`StepDiagramEvaluator` for a step diagram and a
+    :class:`StepSystem`, a :class:`StepEvaluator` for a step diagram and a
     :class:`StaticEvaluator` for a static ``System`` (``n=0``).
 
     Parameters
@@ -240,7 +235,7 @@ def compile_step_diagram(
     """Compile a :class:`~minilink.core.discrete.step_diagram.StepDiagramSystem` into an evaluator.
 
     The step twin of :func:`compile_diagram`: same arguments, a
-    :class:`~minilink.core.compile.evaluators.discrete.StepDiagramEvaluator` back.
+    :class:`~minilink.core.compile.evaluators.discrete.StepEvaluator` back.
     """
     if not isinstance(diagram, StepDiagramSystem):
         raise TypeError(
@@ -279,7 +274,7 @@ def compile_step_diagram(
             flush=True,
         )
 
-    plan = step_execution_plan_from_order(diagram, port_execution_order)
+    plan = build_step_execution_plan(diagram, port_execution_order)
 
     if verbose:
         print(f"  ({time.perf_counter() - t0:.3f}s)")
@@ -288,7 +283,7 @@ def compile_step_diagram(
     if key != BACKEND_NUMPY:
         require_jax_numpy()
 
-    evaluator = StepDiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
+    evaluator = StepEvaluator(diagram, backend=key, verbose=verbose, plan=plan)
 
     if verbose:
         print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")
@@ -311,12 +306,12 @@ def compile_sampled_diagram(
         )
 
     t_total = time.perf_counter()
-    plan = build_sampled_execution_plan(diagram)
+    plan = build_step_execution_plan(diagram)
 
     key = normalize_backend(backend)
     if key != BACKEND_NUMPY:
         require_jax_numpy()
-    evaluator = SampledDiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
+    evaluator = StepEvaluator(diagram, backend=key, verbose=verbose, plan=plan)
 
     if verbose:
         print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")

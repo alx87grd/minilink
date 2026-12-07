@@ -5,14 +5,14 @@ A plan is the output of the compilation step: it captures, in an immutable
 and flattened form, all the information needed to evaluate a diagram without
 any dictionary lookups or recursive calls. :class:`ExecutionPlan` (a
 :class:`~minilink.core.diagram.DiagramSystem`) holds ``state_ops``, one ``dx``
-per stateful block; :class:`StepExecutionPlan` (a
-:class:`~minilink.core.discrete.step_diagram.StepDiagramSystem`) holds ``step_ops``, one
-``x_{k+1}`` per stateful block. Both share the port topology.
+per stateful block; :class:`StepExecutionPlan` (a tick diagram, or a sampled
+diagram on its clock) holds ``step_ops``, one ``x_{k+1}`` per stateful block,
+each block with its clock. Both share the port topology.
 
 :func:`build_execution_plan` and :func:`build_step_execution_plan` build them;
 the evaluators
 (:class:`~minilink.core.compile.evaluators.diagram.DiagramEvaluator`,
-:class:`~minilink.core.compile.evaluators.discrete.StepDiagramEvaluator`)
+:class:`~minilink.core.compile.evaluators.discrete.StepEvaluator`)
 walk the operation lists in topological order.
 """
 
@@ -26,7 +26,6 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.system import DynamicSystem
 from minilink.core.topology import evaluation_order_of
@@ -195,42 +194,6 @@ class ExecutionPlan:
     params: dict
 
 
-@dataclass(frozen=True)
-class StepOperation:
-    """One discrete state-advance step in a compiled step diagram.
-
-    Calls ``step(x, u, k, params) -> x_new`` and writes the result into the
-    global state vector at ``local_x_slice``; the fields read as on
-    :class:`StateOperation`.
-    """
-
-    step_func: Callable[..., object]
-    local_x_slice: slice
-    gather_sources: tuple[tuple[int, object, int], ...]
-    u_dim: int
-    bound_params: dict | None = None
-    label: str = ""
-    sys_id: str = ""
-
-
-@dataclass(frozen=True)
-class StepExecutionPlan:
-    """Immutable flattened schedule for a compiled step diagram.
-
-    Built by :func:`~minilink.core.compile.plan.build_step_execution_plan`;
-    the fields read as on :class:`ExecutionPlan`, ``step_ops`` in place of
-    ``state_ops``.
-    """
-
-    state_dim: int
-    signal_dim: int
-    port_ops: tuple[PortOperation, ...]
-    step_ops: tuple[StepOperation, ...]
-    output_slices: dict[tuple[str, str], slice]
-    external_output_slices: dict[str, slice]
-    params: dict
-
-
 def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
     """Build an immutable ExecutionPlan from a DiagramSystem.
 
@@ -254,12 +217,6 @@ def build_execution_plan(diagram: DiagramSystem) -> ExecutionPlan:
     """
     port_execution_order = evaluation_order_of(diagram)
     return execution_plan_from_order(diagram, port_execution_order)
-
-
-def build_step_execution_plan(diagram: StepDiagramSystem) -> StepExecutionPlan:
-    """Build an immutable :class:`StepExecutionPlan` from a step diagram."""
-    port_execution_order = evaluation_order_of(diagram)
-    return step_execution_plan_from_order(diagram, port_execution_order)
 
 
 def execution_plan_from_order(
@@ -289,34 +246,6 @@ def execution_plan_from_order(
         signal_dim=signal_dim,
         port_ops=port_ops,
         state_ops=state_ops,
-        output_slices=output_slices,
-        external_output_slices=boundary_output_slices(diagram, output_slices),
-        params=snapshot,
-    )
-
-
-def step_execution_plan_from_order(
-    diagram: StepDiagramSystem,
-    port_execution_order: list[tuple[str, str]],
-) -> StepExecutionPlan:
-    """The step twin of :func:`execution_plan_from_order`: ``step_ops`` for ``state_ops``."""
-    output_slices, signal_dim = signal_layout(diagram)
-    snapshot = params_snapshot(diagram)
-    port_ops = port_operations(
-        diagram, port_execution_order, output_slices, StepSystem, snapshot
-    )
-
-    # One x_{k+1} per discrete block
-    step_ops = tuple(
-        StepOperation(step_func=sys.step, **fields)
-        for sys, fields in state_fields(diagram, output_slices, StepSystem, snapshot)
-    )
-
-    return StepExecutionPlan(
-        state_dim=diagram.n,
-        signal_dim=signal_dim,
-        port_ops=port_ops,
-        step_ops=step_ops,
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(diagram, output_slices),
         params=snapshot,
@@ -485,19 +414,20 @@ def state_slice_of(diagram, sys_id: str, stateful=DynamicSystem) -> slice:
     return slice(0, 0)
 
 
-# The sampled plan: a step plan on a clock
+# The step plan: a tick diagram's, and a sampled diagram's on its clock
 
 
 @dataclass(frozen=True)
-class SampledPortOperation:
-    """One output-port evaluation of a sampled plan: a :class:`PortOperation` and its clock.
+class StepPortOperation:
+    """One output-port evaluation of a step plan: a :class:`PortOperation` and its clock.
 
     ``face`` says what the block reads as time: ``"seconds"`` (``t_k``, a static
     block or a system on a clock), ``"count"`` (``k // divisor``, a tick law on a
-    clock) or ``"base"`` (``k``, a bare tick law). A block of ``divisor > 1``
-    computes its output on the ticks ``k mod divisor = 0`` and reads it from
-    ``hold_slice`` of the state in between. ``params_path`` is the block's keys
-    in the diagram's nested parameter tree.
+    clock) or ``"base"`` (``k``, a bare tick law, and every block of a tick
+    diagram). A block of ``divisor > 1`` computes its output on the ticks
+    ``k mod divisor = 0`` and reads it from ``hold_slice`` of the state in
+    between. ``params_path`` is the block's keys in the diagram's nested
+    parameter tree.
     """
 
     compute_func: Callable[..., np.ndarray]
@@ -515,8 +445,8 @@ class SampledPortOperation:
 
 
 @dataclass(frozen=True)
-class SampledStepOperation:
-    """One state advance of a sampled plan: ``update(x, u, t_k)`` or ``step(x, u, k)``, on its clock.
+class StepOperation:
+    """One state advance of a step plan: ``update(x, u, t_k)`` or ``step(x, u, k)``, on its clock.
 
     ``system`` is the block itself, which the dense run and the host clock
     runner read (its substeps, its continuous source).
@@ -536,22 +466,27 @@ class SampledStepOperation:
 
 
 @dataclass(frozen=True)
-class SampledExecutionPlan:
-    """Immutable flattened schedule of a sampled diagram: its blocks' operations on one base clock.
+class StepExecutionPlan:
+    """Immutable flattened schedule of a step diagram: its blocks' operations on one base tick.
 
-    ``base_period`` is ``Δ``; nested boxes are inlined (``output_slices`` keyed by
+    ``base_period`` is ``Δ`` on a sampled diagram, ``None`` on a tick diagram.
+    A sampled diagram's nested boxes are inlined (``output_slices`` keyed by
     the flat ids ``box__block``), while every slice of the state reads the
-    nested layout of the diagram, held outputs included.
+    nested layout of the diagram, held outputs included; a tick diagram is
+    one level, each block at its own id. ``paths`` maps each id to its keys
+    in the nested diagram; ``params`` holds every block's ``params`` as
+    compiled, by id (:func:`params_snapshot`).
     """
 
     state_dim: int
     signal_dim: int
-    base_period: float
-    port_ops: tuple[SampledPortOperation, ...]
-    step_ops: tuple[SampledStepOperation, ...]
+    base_period: float | None
+    port_ops: tuple[StepPortOperation, ...]
+    step_ops: tuple[StepOperation, ...]
     output_slices: dict[tuple[str, str], slice]
     external_output_slices: dict[str, slice]
-    paths: dict[str, tuple[str, ...]] = None
+    paths: dict[str, tuple[str, ...]]
+    params: dict
 
     def output_slice_of(self, path, port_id) -> slice:
         """The signal buffer's slice of the leaf at ``path`` (its keys in the nested diagram), port ``port_id``."""
@@ -577,23 +512,46 @@ class SampledExecutionPlan:
         return 1 if op is None else op.system.substeps
 
 
-def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
-    """Build the :class:`SampledExecutionPlan` of a sampled diagram, its nested boxes inlined."""
+def build_step_execution_plan(diagram, order=None) -> StepExecutionPlan:
+    """
+    Build the :class:`StepExecutionPlan` of a step diagram: a tick diagram's, or a sampled diagram's on its clock.
+
+    A sampled diagram's nested boxes are inlined and every block reads its
+    clock (its face, its divisor, its held outputs); a tick diagram is one
+    level, every block on the base tick ``k``. ``order`` is the ports'
+    evaluation order when the caller computed it.
+    """
     # A real cycle: the assembly imports the diagrams, which import this module's users
     from minilink.core.assembly import flatten_diagram
+    from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
     from minilink.core.discrete.sampled_system import SampledSystem
 
-    base = diagram.sample_period
-    require_clock(diagram, base)
-    require_tick_laws_on_their_box_clock(diagram, base)
+    clocked = isinstance(diagram, SampledDiagramSystem)
+    base = diagram.sample_period if clocked else None
 
-    # The wiring of one flat level; the slices of the nested layout
-    flat, id_map = flatten_diagram(diagram)
-    layout = nested_layout(diagram)
-    paths = {flat_id: tuple(path.split("/")) for path, flat_id in id_map.items()}
-    order = evaluation_order_of(flat)
+    # The wiring of one flat level, the blocks' keys and the slices of the nested layout
+    if clocked:
+        require_clock(diagram, base)
+        require_tick_laws_on_their_box_clock(diagram, base)
+        flat, id_map = flatten_diagram(diagram)
+        layout = nested_layout(diagram)
+        paths = {flat_id: tuple(path.split("/")) for path, flat_id in id_map.items()}
+    else:
+        flat = diagram
+        layout = {
+            (sys_id,): (state_slice_of(diagram, sys_id, StepSystem), {})
+            for sys_id in diagram.subsystems
+        }
+        paths = {sys_id: (sys_id,) for sys_id in diagram.subsystems}
+    order = evaluation_order_of(flat) if order is None else order
     output_slices, signal_dim = signal_layout(flat)
     snapshot = params_snapshot(flat)
+
+    def face_of_block(sys):
+        return face_of(sys, SampledSystem) if clocked else "base"
+
+    def divisor_of_block(sys):
+        return diagram.divisor_of(sys) if clocked else 1
 
     port_ops = []
     for sys_id, port_id in order:
@@ -608,14 +566,14 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
             edge_inputs=diagram.inputs,
         )
         port_ops.append(
-            SampledPortOperation(
+            StepPortOperation(
                 compute_func=sys.outputs[port_id].compute,
                 local_x_slice=x_slice,
                 gather_sources=tuple(gather_sources),
                 out_slice=output_slices[(sys_id, port_id)],
                 u_dim=u_dim,
-                face=face_of(sys, SampledSystem),
-                divisor=diagram.divisor_of(sys),
+                face=face_of_block(sys),
+                divisor=divisor_of_block(sys),
                 hold_slice=holds.get(port_id),
                 params_path=path,
                 bound_params=snapshot[sys_id],
@@ -630,18 +588,18 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
         if not isinstance(sys, StepSystem) or sys.n == 0:
             continue
         path = paths[sys_id]
-        face = face_of(sys, SampledSystem)
+        face = face_of_block(sys)
         gather_sources, u_dim = gather_sources_of(
             flat, sys_id, output_slices, dependencies="all", edge_inputs=diagram.inputs
         )
         step_ops.append(
-            SampledStepOperation(
+            StepOperation(
                 step_func=sys.update if face == "seconds" else sys.step,
                 local_x_slice=layout[path][0],
                 gather_sources=tuple(gather_sources),
                 u_dim=u_dim,
                 face=face,
-                divisor=diagram.divisor_of(sys),
+                divisor=divisor_of_block(sys),
                 params_path=path,
                 system=sys,
                 bound_params=snapshot[sys_id],
@@ -650,7 +608,7 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
             )
         )
 
-    plan = SampledExecutionPlan(
+    plan = StepExecutionPlan(
         state_dim=diagram.n,
         signal_dim=signal_dim,
         base_period=base,
@@ -659,6 +617,7 @@ def build_sampled_execution_plan(diagram) -> SampledExecutionPlan:
         output_slices=output_slices,
         external_output_slices=boundary_output_slices(flat, output_slices),
         paths=paths,
+        params=snapshot,
     )
 
     # The one continuous plant, refused at compile when there are several

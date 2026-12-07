@@ -24,7 +24,7 @@ class StepDiagramSystem(WiredDiagramMixin, StepSystem):
     inputs, or port nominal values. The third gather slot is step index ``k``
     (``int``), not simulation time.
 
-    :meth:`compile` produces a :class:`~minilink.core.compile.evaluators.discrete.StepDiagramEvaluator`
+    :meth:`compile` produces a :class:`~minilink.core.compile.evaluators.discrete.StepEvaluator`
     for fast :meth:`~minilink.core.facades.simulation.StepSimulation.compute_rollout`.
     """
 
@@ -109,7 +109,7 @@ class StepDiagramSystem(WiredDiagramMixin, StepSystem):
 
         Returns
         -------
-        StepDiagramEvaluator
+        StepEvaluator
         """
         # Lazy import: a cycle, the compiler reads StepDiagramSystem from here
         from minilink.core.compile.compiler import compile_step_diagram
