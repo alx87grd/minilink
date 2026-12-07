@@ -1266,3 +1266,24 @@ def test_clean_infeasible_set_flags_within_a_relative_tolerance_of_the_penalty()
 
     assert record.J[0] == INF
     assert record.J[1] == (1.0 - 1e-5) * INF
+
+
+def test_two_feature_sets_added_stack_their_bases():
+    """``φ(x) = [φ_1(x); φ_2(x)]``, the sizes summed, one row per state in ``Φ``."""
+    from minilink.planning.dynamic_programming.approximation import (
+        ConcatenatedFeatures,
+        QuadraticFeatures,
+        RadialBasisFeatures,
+    )
+
+    quadratic = QuadraticFeatures([0.0, 0.0])
+    bumps = RadialBasisFeatures.on_grid([-1.0, -1.0], [1.0, 1.0], (2, 2))
+    both = quadratic + bumps
+    x = np.array([0.3, -0.4])
+
+    assert isinstance(both, ConcatenatedFeatures)
+    assert both.n_features == quadratic.n_features + bumps.n_features
+    np.testing.assert_array_equal(
+        both.phi(x), np.concatenate((quadratic.phi(x), bumps.phi(x)))
+    )
+    assert both.matrix(np.ones((3, 2))).shape == (3, both.n_features)

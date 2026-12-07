@@ -2986,3 +2986,20 @@ def test_rrt_records_its_path_length_and_its_cost_on_the_problem():
     expected = solution.trajectory.with_cost(cost).signals["J"][0, -1]
     assert record.J == pytest.approx(float(expected), rel=1e-12)
     assert record.J != pytest.approx(record.path_length)
+
+
+def test_the_dubins_shortest_path_drives_straight_or_turns_half_a_circle():
+    """Straight ahead the path is the distance; a U-turn of radius r is the half circle πr."""
+    from minilink.planning.search.dubins import shortest_path
+
+    word, segments, length = shortest_path((0.0, 0.0, 0.0), (5.0, 0.0, 0.0), 1.0)
+    assert length == pytest.approx(5.0)
+    assert sum(arc for sign, arc in segments if sign == 0.0) == pytest.approx(5.0)
+
+    radius = 2.0
+    word, segments, length = shortest_path(
+        (0.0, 0.0, 0.0), (0.0, 2.0 * radius, np.pi), radius
+    )
+    assert length == pytest.approx(np.pi * radius)
+    assert word[0] == "L"
+    assert sum(arc for _, arc in segments) == pytest.approx(length)
