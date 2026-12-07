@@ -1771,3 +1771,17 @@ def test_a_sampled_loop_announces_an_end_off_its_ticks():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         loop.compute_trajectory(tf=1.0)
+
+
+@pytest.mark.jax
+def test_the_solver_is_never_picked_from_the_point_count():
+    """An explicit long grid integrates the same on JAX and on NumPy."""
+    from minilink import Pendulum
+
+    plant = Pendulum()
+    plant.x0 = np.array([1.0, 0.0])
+    traj_n = plant.compute_trajectory(5.0, n_samples=20001)
+    traj_j = plant.compute_trajectory(5.0, n_samples=20001, backend="jax")
+
+    assert traj_n.t.shape == traj_j.t.shape
+    np.testing.assert_allclose(traj_j.x[:, -1], traj_n.x[:, -1], rtol=0.0, atol=1e-6)

@@ -5,7 +5,6 @@ import time
 import numpy as np
 
 from minilink.core.backends import (
-    BACKEND_JAX,
     BACKEND_NUMPY,
 )
 from minilink.core.compile.compiler import build_on_auto
@@ -22,7 +21,6 @@ from minilink.simulation.solver_warnings import emit_discontinuous_solver_warnin
 from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
 from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
 from minilink.simulation.solvers.scipy_ivp import SciPySolverBackend
-from minilink.simulation.solvers.solver import fixed_steps_of
 from minilink.simulation.time_grid import build_time_grid
 
 # User-facing solver labels: (solver backend key, options)
@@ -75,11 +73,6 @@ _USER_SOLVER_MODES: dict[str, tuple[str, dict]] = {
     "euler": ("euler", {}),
     "rk4": ("rk4", {}),
 }
-
-# Long *explicit* uniform rollouts can use fixed-step RK4 (JIT) instead of
-# SciPy when the output grid is long enough; the automatic grid never
-# triggers this rule.
-RK4_AUTO_MIN_TIME_POINTS = 10_000
 
 # Solvers that integrate on the output grid itself (every non-SciPy backend):
 # their automatic dt comes from the plant time constant instead of
@@ -350,10 +343,6 @@ class Simulator:
         - If a block holds a signal over a sample period (``solver_info
           ["sample_period"]``, a noise source), return ``"rk4"``:
           the automatic grid then steps at a divisor of that period.
-        - If the time grid was given explicitly, ``backend`` is
-          ``"jax"``, the grid is uniform (its last step may be shorter), and it has at least
-          :data:`RK4_AUTO_MIN_TIME_POINTS` points, return ``"rk4"``
-          (fast JIT rollout). The automatic grid never triggers this rule.
         - Otherwise, return ``"scipy"``.
         """
         if user_solver is not None:
@@ -361,13 +350,6 @@ class Simulator:
         if sys.solver_info.get("discontinuous_behavior", False):
             return "euler"
         if sys.solver_info.get("sample_period") is not None:
-            return "rk4"
-        if (
-            not self.auto_time_grid
-            and self.backend == BACKEND_JAX
-            and self.n_samples >= RK4_AUTO_MIN_TIME_POINTS
-            and fixed_steps_of(self.t) is not None
-        ):
             return "rk4"
         return "scipy"
 
