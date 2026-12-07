@@ -226,7 +226,7 @@ def execution_plan_from_order(
     """Build the execution plan given a pre-computed topological order.
 
     This is the inner implementation of :func:`build_execution_plan`,
-    split out so that :func:`compile_diagram` can time each step
+    split out so that :func:`~minilink.core.compile.compiler.compile` can time each step
     individually.
     """
     output_slices, signal_dim = signal_layout(diagram)

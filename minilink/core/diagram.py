@@ -120,9 +120,9 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         FlowEvaluator
         """
         # Lazy import: a cycle, the compiler reads DiagramSystem from this module
-        from minilink.core.compile.compiler import compile_diagram
+        from minilink.core.compile.compiler import compile
 
-        return compile_diagram(self, backend=backend, verbose=verbose)
+        return compile(self, backend=backend, verbose=verbose)
 
     def reconstruct_internal_signals(
         self, traj: Trajectory, ports=None, params=None

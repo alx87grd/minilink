@@ -112,9 +112,9 @@ class StepDiagramSystem(WiredDiagramMixin, StepSystem):
         StepEvaluator
         """
         # Lazy import: a cycle, the compiler reads StepDiagramSystem from here
-        from minilink.core.compile.compiler import compile_step_diagram
+        from minilink.core.compile.compiler import compile
 
-        return compile_step_diagram(self, backend=backend, verbose=verbose)
+        return compile(self, backend=backend, verbose=verbose)
 
     def __mod__(self, dt: float):
         """

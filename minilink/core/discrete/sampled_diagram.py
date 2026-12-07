@@ -129,11 +129,11 @@ class SampledDiagramSystem(StepDiagramSystem):
         a diagram with no continuous plant takes neither.
         """
         # Lazy import: a cycle, the compiler reads SampledDiagramSystem from here
-        from minilink.core.compile.compiler import compile_sampled_diagram
+        from minilink.core.compile.compiler import compile
 
         diagram = with_plant_steps(self, substeps=substeps, solver=solver)
 
-        return compile_sampled_diagram(diagram, backend=backend, verbose=verbose)
+        return compile(diagram, backend=backend, verbose=verbose)
 
     def animate(
         self,

@@ -1212,8 +1212,8 @@ calls the seconds face). A tick source (a `StepSystem`) keeps its count and has 
 face (`is_tick_law` is true). The sample time is `dt` alone, never a key of the plant's `params`. The
 hold belongs to sequences (`rollout`), never to a step.
 
-Layout of `core/compile/`: `compiler.py` (`compile`, `compile_auto`, `compile_diagram`,
-`compile_step_diagram`, `compile_sampled_diagram`, the shape probe), `plan.py` (`ExecutionPlan`
+Layout of `core/compile/`: `compiler.py` (`compile`, the one compile of every system,
+`compile_auto`, `plan_of` a diagram's plan, the shape probe), `plan.py` (`ExecutionPlan`
 of a flow diagram, `StepExecutionPlan` of a tick or a sampled diagram, their operation rows,
 and the builders),
 and `evaluators/`: `base.py` (the `Evaluator` base, `gather_u`), `flow.py` and

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from minilink.core.assembly import flatten_diagram
-from minilink.core.compile.compiler import compile_diagram
+from minilink.core.compile.compiler import compile
 from minilink.core.diagram import DiagramSystem
 from tests.unittest import flatten_diagram_helpers as fh
 
@@ -59,7 +59,7 @@ def assert_flatten_dynamics_parity(diagram: DiagramSystem, *, u=None, atol=1e-10
             flat.f(x, u_nz, 0.0), diagram.f(x, u_nz, 0.0), atol=atol
         )
 
-    ev = compile_diagram(flatten_diagram(diagram)[0], backend="numpy")
+    ev = compile(flatten_diagram(diagram)[0], backend="numpy")
     x = probes[0]
     np.testing.assert_allclose(ev.f(x, u, 0.0), diagram.f(x, u, 0.0), atol=atol)
 
@@ -117,9 +117,9 @@ def test_flatten_rewires_a_diagram_output_read_off_a_nested_box():
 
     x = np.array([0.7])
     u = np.zeros(0)
-    nested_y = compile_diagram(outer).outputs(x, u)["out"]
+    nested_y = compile(outer).outputs(x, u)["out"]
     np.testing.assert_allclose(
-        compile_diagram(flatten_diagram(outer)[0]).outputs(x, u)["out"], nested_y
+        compile(flatten_diagram(outer)[0]).outputs(x, u)["out"], nested_y
     )
     np.testing.assert_allclose(flat.outputs["out"].compute(x, u, 0.0), nested_y)
     np.testing.assert_allclose(flat.f(x, u, 0.0), outer.f(x, u, 0.0))
@@ -143,7 +143,7 @@ def test_flatten_params_remap_follows_a_renamed_block():
 
     x = np.array([0.7])
     u = np.zeros(0)
-    ev = compile_diagram(flatten_diagram(outer)[0])
+    ev = compile(flatten_diagram(outer)[0])
     np.testing.assert_allclose(
         ev.f(x, u, 0.0, params=flat_params), outer.f(x, u, 0.0, params=params)
     )

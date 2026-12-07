@@ -1,7 +1,7 @@
 """Tests for the compilation pipeline.
 
 Validates that:
-- ``compile_diagram()`` produces a working ``FlowEvaluator``
+- ``compile()`` produces a working ``FlowEvaluator``
 - ``f()`` matches ``diagram.f()`` (the slow recursive reference)
 - ``signals()`` / ``compute_internal_signals_dict()`` expose the buffer
 - ``check_algebraic_loops()`` detects loops and ``evaluation_order_of()`` returns a valid order
@@ -16,7 +16,7 @@ from minilink.blocks.basic import Integrator
 from minilink.control.siso import P
 from minilink.core.backends import array_module
 from minilink.core.assembly import flatten_diagram
-from minilink.core.compile.compiler import compile_diagram
+from minilink.core.compile.compiler import compile
 from minilink.core.compile.plan import build_execution_plan
 from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.compile.plan import ExecutionPlan
@@ -197,17 +197,17 @@ class TestBuildExecutionPlan(unittest.TestCase):
 
 
 class TestCompileDiagram(unittest.TestCase):
-    """Test the top-level compile_diagram entry point."""
+    """Test the top-level compile entry point."""
 
     def test_returns_numpy_evaluator(self):
         diag = _build_small_closed_loop()
-        evaluator = compile_diagram(diag, backend="numpy")
+        evaluator = compile(diag, backend="numpy")
         self.assertIsInstance(evaluator, FlowEvaluator)
 
     def test_invalid_backend_raises(self):
         diag = _build_small_closed_loop()
         with self.assertRaises(ValueError):
-            compile_diagram(diag, backend="unknown")
+            compile(diag, backend="unknown")
 
 
 class TestDiagramEvaluatorNumPy(unittest.TestCase):
@@ -215,7 +215,7 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
 
     def setUp(self):
         self.diag = _build_small_closed_loop()
-        self.evaluator = compile_diagram(self.diag)
+        self.evaluator = compile(self.diag)
 
     def test_f_matches_diagram_f_for_representative_points(self):
         """Compiled f matches the recursive reference over several operating points."""
@@ -281,7 +281,7 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         diag.add_subsystem(Gain(), "gain")
         diag.add_input_port("u")
         diag.connect("input", "u", "gain", "u")
-        evaluator = compile_diagram(diag)
+        evaluator = compile(diag)
         dx = evaluator.f(np.array([]), np.array([3.0]), 0.0)
         self.assertEqual(dx.shape, (0,))
 
@@ -304,7 +304,7 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
     def test_outputs_external_matches_plant_y_measurement(self):
         """With connect_new_output_port, outputs() maps diagram port id → signal."""
         diag = _build_closed_loop_with_external_output()
-        ev = compile_diagram(diag)
+        ev = compile(diag)
         x = np.array([0.5])
         u = np.array([1.0])
         y = ev.outputs(x, u, 0.0)
@@ -318,11 +318,11 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         x = np.array([0.3])
         u = np.array([1.0])
         t = 0.0
-        ev = compile_diagram(diag)
+        ev = compile(diag)
         dx1 = ev.f(x, u, t)
         plant.params["k"] = 99.0
         np.testing.assert_allclose(ev.f(x, u, t), dx1, atol=1e-10)
-        dx_recompiled = compile_diagram(diag).f(x, u, t)
+        dx_recompiled = compile(diag).f(x, u, t)
         self.assertGreater(np.abs(dx_recompiled - dx1).max(), 1e-06)
 
     def test_f_as_callable(self):
@@ -467,8 +467,8 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
             _build_small_closed_loop_jax(),
             _build_closed_loop_with_external_output_jax(),
         ]:
-            ev_np = compile_diagram(diag, backend="numpy")
-            ev_jax = compile_diagram(diag, backend="jax")
+            ev_np = compile(diag, backend="numpy")
+            ev_jax = compile(diag, backend="jax")
             self.assertIsInstance(ev_jax, FlowEvaluator)
             x_np, u_np = (np.array([0.5]), np.array([1.0]))
             x_j = jnp.array([0.5], dtype=jnp.float32)
@@ -482,8 +482,8 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_f_jax_matches_numpy(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
-        ev_jax = compile_diagram(diag, backend="jax")
+        ev_np = compile(diag, backend="numpy")
+        ev_jax = compile(diag, backend="jax")
         x_np, u_np = (np.array([0.3]), np.array([1.2]))
         x_j = jnp.array(x_np, dtype=jnp.float32)
         u_j = jnp.array(u_np, dtype=jnp.float32)
@@ -493,8 +493,8 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_internal_signals_jax_matches_numpy(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
-        ev_jax = compile_diagram(diag, backend="jax")
+        ev_np = compile(diag, backend="numpy")
+        ev_jax = compile(diag, backend="jax")
         x_np, u_np = (np.array([0.3]), np.array([1.2]))
         x_j = jnp.array(x_np, dtype=jnp.float32)
         u_j = jnp.array(u_np, dtype=jnp.float32)
@@ -505,7 +505,7 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_reference_diagram_f_is_jittable(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
+        ev_np = compile(diag, backend="numpy")
         x_np = np.array([0.3])
         u_np = np.array([1.2])
         x_j = jnp.array(x_np, dtype=jnp.float32)
@@ -523,7 +523,7 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
         diag.connect("input", "u", "plant", "u")
         diag.connect_new_output_port("plant", "y", "y")
         for xp in (jnp, np):
-            ev = compile_diagram(diag, backend="jax")
+            ev = compile(diag, backend="jax")
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
                 dx = ev.f(xp.array([0]), xp.array([0.7]), 0.0)
@@ -589,7 +589,7 @@ class TestNumpyDiagramParametricTier(unittest.TestCase):
 
     def setUp(self):
         self.diag = _build_closed_loop_with_external_output()
-        self.evaluator = compile_diagram(self.diag, backend="numpy")
+        self.evaluator = compile(self.diag, backend="numpy")
         self.x = np.array([0.5])
         self.u = np.array([2.0])
 
@@ -647,8 +647,8 @@ class TestDiagramEvaluatorParamsJax(unittest.TestCase):
 
     def setUp(self):
         self.diag = _build_closed_loop_with_external_output_jax()
-        self.ev = compile_diagram(self.diag, backend="jax")
-        self.ev_np = compile_diagram(self.diag, backend="numpy")
+        self.ev = compile(self.diag, backend="jax")
+        self.ev_np = compile(self.diag, backend="numpy")
         self.x_j = jnp.array([0.5], dtype=jnp.float32)
         self.u_j = jnp.array([2.0], dtype=jnp.float32)
         self.x_np = np.array([0.5])
@@ -1403,9 +1403,9 @@ class TestCompileFlatten(unittest.TestCase):
         nested, flat = _nested_and_flat_outer_loops()
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev_nested = compile_diagram(nested, backend="numpy")
-        ev_flatten = compile_diagram(flatten_diagram(nested)[0], backend="numpy")
-        ev_hand_flat = compile_diagram(flat, backend="numpy")
+        ev_nested = compile(nested, backend="numpy")
+        ev_flatten = compile(flatten_diagram(nested)[0], backend="numpy")
+        ev_hand_flat = compile(flat, backend="numpy")
         np.testing.assert_allclose(ev_nested.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
         np.testing.assert_allclose(ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
 
@@ -1416,8 +1416,8 @@ class TestCompileFlatten(unittest.TestCase):
         nested, flat = _nested_and_flat_outer_loops()
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev_flatten = compile_diagram(flatten_diagram(nested)[0], backend="jax")
-        ev_hand_flat = compile_diagram(flat, backend="jax")
+        ev_flatten = compile(flatten_diagram(nested)[0], backend="jax")
+        ev_hand_flat = compile(flat, backend="jax")
         np.testing.assert_allclose(
             ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0), atol=1e-12
         )
@@ -1431,7 +1431,7 @@ class TestCompileFlatten(unittest.TestCase):
         flat_params = remap_params_nested_to_flat(nested, nested_params)
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev = compile_diagram(flatten_diagram(nested)[0])
+        ev = compile(flatten_diagram(nested)[0])
         np.testing.assert_allclose(
             ev.f(x, u, 0.0, params=flat_params),
             nested.f(x, u, 0.0, params=nested_params),
@@ -1471,7 +1471,7 @@ class TestCompileFlatten(unittest.TestCase):
         x = np.array([0.2, 0.1, 0.0, 0.0])
         u = np.zeros(0)
         np.testing.assert_allclose(
-            compile_diagram(flatten_diagram(outer)[0]).f(x, u, 0.0),
+            compile(flatten_diagram(outer)[0]).f(x, u, 0.0),
             outer.f(x, u, 0.0),
             atol=1e-10,
         )
@@ -1480,7 +1480,7 @@ class TestCompileFlatten(unittest.TestCase):
         from tests.unittest.test_diagrams import _nested_and_flat_outer_loops
 
         nested, _flat = _nested_and_flat_outer_loops()
-        ev = compile_diagram(flatten_diagram(nested)[0])
+        ev = compile(flatten_diagram(nested)[0])
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
         jac = ev.jacobian("f", "inner__controller:u", x, u, 0.0, None)
