@@ -439,9 +439,9 @@ def test_solve_accepts_one_off_initial_guess_without_recompiling():
         method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
-    program_evaluator = opt.program_evaluator
+    program_evaluator = opt.compiled
     out = opt.solve(z0=np.array([2.0]))
-    assert opt.program_evaluator is program_evaluator
+    assert opt.compiled is program_evaluator
     assert out.success
     assert np.allclose(out.z, [0.0], atol=1e-08)
 

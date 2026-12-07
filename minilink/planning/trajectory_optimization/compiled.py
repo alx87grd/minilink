@@ -72,11 +72,8 @@ class CompiledTrajectoryPlanner:
 
         # The face solves on bound values (an MPC tick, a sweep): its parametric form,
         # compiled now
-        warm_parametric = getattr(
-            self.optimizer.program_evaluator, "warm_parametric", None
-        )
-        if self.program.params is not None and warm_parametric is not None:
-            warm_parametric()
+        if self.program.params is not None:
+            self.optimizer.compiled.warm_parametric()
 
     @property
     def params(self) -> dict:
@@ -298,9 +295,9 @@ class CompiledTrajectoryPlanner:
         # Feasible to tol: max |h(z*)| ≤ tol, min g(z*) ≥ −tol, z* within its bounds,
         # on the program the plan was solved on
         if self.program.params is None:
-            evaluator = self.optimizer_at(params, z_dec).program_evaluator
+            evaluator = self.optimizer_at(params, z_dec).compiled
         else:
-            evaluator = self.optimizer.program_evaluator
+            evaluator = self.optimizer.compiled
             tree = None if params is None else self.merged(params)
             evaluator.bind(planner_tree_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)

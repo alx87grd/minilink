@@ -372,7 +372,7 @@ class TestPlanningArchitecture(unittest.TestCase):
         np.testing.assert_allclose(traj.x[:, 0], [0.0], atol=1e-07)
         np.testing.assert_allclose(traj.x[:, -1], [1.0], atol=1e-07)
         residual_norm = np.linalg.norm(
-            planner.last_optimizer.program_evaluator.equality_residual(
+            planner.last_optimizer.compiled.equality_residual(
                 planner.last_solution.record.optimization_result.z
             )
         )
@@ -2847,7 +2847,7 @@ def test_the_native_face_solves_a_family_of_starts_in_one_vmap():
     # One jitted solve, and the cost lower than at the initial guess
     solve = jax.jit(lambda x: pv.solve(edited(pv.params, {"x0": x}))[0])
     np.testing.assert_allclose(solve(starts[1]), zs[1], rtol=1e-12)
-    J0 = float(pv.optimizer.program_evaluator.objective(pv.initial()[:-1]))
+    J0 = float(pv.optimizer.compiled.objective(pv.initial()[:-1]))
     assert float(status["J"][0]) < J0
 
 

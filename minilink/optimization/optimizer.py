@@ -178,7 +178,7 @@ class Optimizer:
         self.z0 = decision_vector(start_of(program, z0), program.n_z)
         self.method = method
         self.backend = program.backend if backend is None else backend
-        self.program_evaluator = compile_program_evaluator(
+        self.compiled = compile_program_evaluator(
             program,
             backend=self.backend,
             sample_z=self.z0,
@@ -187,14 +187,14 @@ class Optimizer:
 
         # A first-order method needs the gradient: refused here, not at the solve
         if method in NATIVE_METHODS:
-            require_gradient(self.program_evaluator, method)
+            require_gradient(self.compiled, method)
 
         # The solver adapter: the method's preset, the caller's keywords and options
         # over it; a native method's numbers come as keywords (max_iterations=, learning_rate=)
         options, method_numbers = method_options_of(method, options, method_numbers)
         self.adapter = make_optimizer_backend(
             method,
-            backend=self.program_evaluator.backend,
+            backend=self.compiled.backend,
             options=options,
             **method_numbers,
         )
@@ -211,7 +211,7 @@ class Optimizer:
     @property
     def params(self) -> dict:
         """The solve's tree, a copy: the program's parameters (``{}`` without), and the method's numbers under ``"method"`` (``{}`` for a host method); the tree a solve at other numbers edits."""
-        program = self.program_evaluator.merged(None) or {}
+        program = self.compiled.merged(None) or {}
 
         return copy.deepcopy(
             ParamTree({**program, "method": self.adapter.method_params})
@@ -266,7 +266,7 @@ class Optimizer:
         z_start = self.z0 if z0 is None else decision_vector(z0, self.program.n_z)
 
         # The values of this solve, bound once at the boundary
-        self.program_evaluator.bind(params)
+        self.compiled.bind(params)
 
         if verbose:
             print_program_preamble(self, z_start)
@@ -279,14 +279,14 @@ class Optimizer:
 
             def backend_cb(z: np.ndarray) -> None:
                 z_arr = decision_vector(z, self.program.n_z)
-                J = self.program_evaluator.objective(z_arr)
+                J = self.compiled.objective(z_arr)
                 t_elapsed = time.perf_counter() - t_cb0
                 callback(z_arr.copy(), J, t_elapsed)
 
         # The backend solve, on the method's numbers when it has some
         numbers = {"method": method} if method else {}
         result = self.adapter.solve(
-            self.program_evaluator,
+            self.compiled,
             z_start,
             callback=backend_cb,
             **numbers,
@@ -315,13 +315,13 @@ class Optimizer:
         if params is not None:
             require_tree_of(self, params)
         params, method = split_method(params)
-        tree = self.program_evaluator.merged(params)
+        tree = self.compiled.merged(params)
 
         return IterationSystem(self, tree, method)
 
     def solve_count(self, params, z0, method=None):
         """Exactly :attr:`n_iterations` native steps from ``z0`` on the merged tree and the method's numbers: a pure solve, its result traced or on the host."""
-        evaluator = self.program_evaluator
+        evaluator = self.compiled
         K = self.n_iterations
 
         # The start and the tree, merged once, bound to nothing
@@ -410,7 +410,7 @@ class IterationSystem(StepSystem):
     """A native solve as a step system: the law's state flattened, one tick one step (:meth:`Optimizer.as_step_system`); ``params`` the program's tree and ``"method"``, the law's numbers."""
 
     def __init__(self, optimizer, tree, method=None):
-        evaluator = optimizer.program_evaluator
+        evaluator = optimizer.compiled
         law = optimizer.adapter.law(evaluator)
         state0 = law.init(np.asarray(optimizer.z0, dtype=float))
 

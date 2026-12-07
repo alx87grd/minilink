@@ -445,7 +445,7 @@ def _print_mathematical_program_details(
     print(f"grid: tf={config.tf:g} n_steps={config.n_steps}")
     print(f"n_z={program.n_z}")
     print(f"n_h={ev.n_h} n_g={ev.n_g}")
-    print(f"program_evaluator.backend={ev.backend!r}")
+    print(f"compiled.backend={ev.backend!r}")
     print(_mathematical_program_bounds_summary(program))
     print(
         "analytic callbacks on program: "
@@ -489,16 +489,14 @@ def _run_trajopt_variant(
             program_detail_keys.add(key)
             _print_mathematical_program_details(
                 program,
-                optimizer.program_evaluator,
+                optimizer.compiled,
                 variant=variant,
                 config=config,
             )
     solution = optimizer.solve()
     solve_s = time.perf_counter() - solve_t0
 
-    max_eq, min_ineq, max_bound = optimizer.program_evaluator.constraint_violations(
-        solution.z
-    )
+    max_eq, min_ineq, max_bound = optimizer.compiled.constraint_violations(solution.z)
     return TrajectoryOptimizationBenchmarkRow(
         variant=variant,
         success=bool(solution.success),

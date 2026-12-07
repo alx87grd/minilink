@@ -280,19 +280,17 @@ def _run_case(
 ) -> OptimizerBenchmarkRow:
     durations: list[float] = []
     last_result: OptimizationResult | None = None
-    last_program_evaluator = None
+    last_compiled = None
     for _ in range(int(n_runs)):
         program = case.build()
         optimizer = _make_optimizer(variant, program, case.z0)
-        last_program_evaluator = optimizer.program_evaluator
+        last_compiled = optimizer.compiled
         t0 = time.perf_counter()
         last_result = optimizer.solve()
         durations.append(time.perf_counter() - t0)
 
-    assert last_result is not None and last_program_evaluator is not None
-    eq_inf, min_ineq, bound_inf = last_program_evaluator.constraint_violations(
-        last_result.z
-    )
+    assert last_result is not None and last_compiled is not None
+    eq_inf, min_ineq, bound_inf = last_compiled.constraint_violations(last_result.z)
     return OptimizerBenchmarkRow(
         case_id=case.id,
         case_label=case.label,

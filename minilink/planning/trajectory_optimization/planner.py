@@ -311,7 +311,7 @@ class TrajectoryOptimizationPlanner(Planner):
         # stop on a feasible plan is not a failure, and a solver that reports
         # convergence on an infeasible plan is. Feasible to tol:
         # max |h(z*)| ≤ tol, min g(z*) ≥ −tol, and z* within its bounds to tol
-        max_eq, min_ineq, max_bound = optimizer.program_evaluator.constraint_violations(
+        max_eq, min_ineq, max_bound = optimizer.compiled.constraint_violations(
             optimization_result.z
         )
         tol = float(self.feasibility_tol)
@@ -413,11 +413,10 @@ class TrajectoryOptimizationPlanner(Planner):
         print("transcription:", type(self.transcription).__name__)
         print("transcription_options:", self.transcription_options())
         print(f"backend={self.backend!r}")
-        print(f"program_backend={optimizer.program_evaluator.backend!r}")
+        print(f"program_backend={optimizer.compiled.backend!r}")
         print("n_z:", int(program.n_z))
         print(
-            f"constraints: n_h={optimizer.program_evaluator.n_h}, "
-            f"n_g={optimizer.program_evaluator.n_g}"
+            f"constraints: n_h={optimizer.compiled.n_h}, n_g={optimizer.compiled.n_g}"
         )
         print("z0:", preview_vector(z0))
         print(DISP_RULE_DIV)
@@ -501,7 +500,7 @@ class TrajectoryOptimizationPlanner(Planner):
     ) -> TrajectoryOptimizationIteration:
         """One iterate ``z`` as the planner reports it: its plan, its ``J`` and its residuals."""
         if J is None:
-            J = optimizer.program_evaluator.objective(z)
+            J = optimizer.compiled.objective(z)
 
         trajectory = self.transcription.reconstruct_result(
             OptimizationResult(z=z, success=False, J=J),
@@ -509,7 +508,7 @@ class TrajectoryOptimizationPlanner(Planner):
             backend=backend,
             dynamics=dynamics,
         )
-        max_eq, min_ineq, _ = optimizer.program_evaluator.constraint_violations(z)
+        max_eq, min_ineq, _ = optimizer.compiled.constraint_violations(z)
 
         return TrajectoryOptimizationIteration(
             iteration=iteration_index,
@@ -657,9 +656,7 @@ class TrajectoryOptimizationIteration:
 
 def warm_bound_form(optimizer) -> None:
     """Compile a JAX program's bound form before a timed solve (a NumPy program compiles nothing)."""
-    warm = getattr(optimizer.program_evaluator, "warm", None)
-    if warm is not None:
-        warm()
+    optimizer.compiled.warm()
 
 
 ###############################################################################
