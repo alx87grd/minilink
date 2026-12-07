@@ -41,6 +41,15 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Workaround:** give the problem a finite state box `X`, or use `direct_collocation`.
 - **Fix:** **A failed host solve reported as failed** (TODO §1.1).
 
+### The grid-world notebook names the loop engine with `backend=`
+- **Symptom:** teaching's `dynamic_programming/grid_world_value_iteration.ipynb` suggests
+  uncommenting `backend="loop"` to run the per-node loop; the planner then refuses the
+  backend. The engine is chosen by `method=` (`"table"` or `"loop"`); `backend=` picks the
+  array module (`"numpy"` or `"jax"`).
+- **Workaround:** `DynamicProgrammingPlanner(..., method="loop")`.
+- **Fix:** the notebook's edit on teaching's `core-simplification` branch, which passes
+  `method="loop"`.
+
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** `problem.evaluate(RRTStarPlanner(problem, seed=0, max_iterations=300).solve())`
   on the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "u_seq must
