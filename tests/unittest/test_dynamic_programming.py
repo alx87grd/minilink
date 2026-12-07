@@ -180,9 +180,10 @@ class TestValueIteration(unittest.TestCase):
     def test_out_of_bound_penalty_and_cleanup(self):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
-        self.assertTrue(np.any(result.J > penalty - 1.0))
+        flagged = (1.0 - 1e-6) * penalty
+        self.assertTrue(np.any(result.J > flagged))
         planner.clean_infeasible_set()
-        self.assertTrue(np.all(result.J[result.J > penalty - 1.0] == penalty))
+        self.assertTrue(np.all(result.J[result.J > flagged] == penalty))
 
     def test_memory_mode_parity(self):
         problem = make_problem()
@@ -902,7 +903,7 @@ class TestCleanInfeasible(unittest.TestCase):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
         self.assertTrue(planner.clean_infeasible)
-        saturated = result.J > penalty - 1.0
+        saturated = result.J > (1.0 - 1e-6) * penalty
         self.assertTrue(np.all(result.J[saturated] == penalty))
 
     def test_dp_clean_infeasible_can_be_disabled(self):
