@@ -208,8 +208,7 @@ class TrajectoryOptimizationPlanner(Planner):
         planner's own guess, else the default. The solution's controller is the optimized
         input as a source block, ``controller >> plant``, and the solution
         carries the plan's own step: ``problem.evaluate(solution)`` replays the
-        plan on it, or on the evaluator's automatic step when that is finer,
-        over the problem's draws (one run when nothing is random).
+        plan on it over the problem's draws (one run when nothing is random).
         The workflow: ``verbose`` prints the preamble and the report,
         ``callback(iteration)`` (a callable or a list of callables) sees every
         iterate, ``live_plot`` redraws the

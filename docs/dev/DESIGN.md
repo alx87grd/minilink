@@ -1673,11 +1673,10 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 `problem.compare(A=a, B=b, ...)` the same per entry on one key, and
 `problem.program(controller, wrt, bounds, n_trials=, key=)` is `J.program(wrt, bounds,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
-its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on the
+its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on a solution's
+own step (`solution.dt`, read by `problem.compile` and so by every verb), else on the
 loop's automatic step, the continuous simulator's `Δt = 0.1 τ_min` (§5) shortened to
-divide the run, `dt = tf / ⌈tf / Δt⌉`, or on a solution's own step (`solution.dt`, read by
-`problem.compile` and so by every verb) when it is finer: a plan is never scored on an
-integration coarser than a controller's. No backend clips the law:
+divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`
 block. A stochastic problem's verbs need `n_trials`; its draws are `problem.realize(key,
 n_trials)`, one tree (above), one key per call, and each run realizes the loop's random

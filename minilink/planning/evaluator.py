@@ -105,10 +105,9 @@ class ProblemEvaluator:
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
+        a solution's own step (``solution.dt``, the planner's), else on
         its automatic step, the continuous simulator's ``Δt = 0.1 τ_min``
-        shortened to divide the run, or on a solution's own step
-        (``solution.dt``, the planner's) when it is finer: a plan is scored on
-        an integration at least as accurate as any controller's.
+        shortened to divide the run.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -140,9 +139,7 @@ class ProblemEvaluator:
         else:
             backend = require_numpy_for_adaptive(backend)
 
-        # A solution is scored on its planner's step when it is the finer, unless a
-        # step is given
-        given = dt
+        # A solution is scored on its planner's step, unless a step is given
         dt = step_of(controller, dt)
 
         # The task and the loop that runs it: a continuous diagram, or a sampled
@@ -164,11 +161,10 @@ class ProblemEvaluator:
         # The grid: N periods of dt to the horizon, a continuous loop that names
         # no dt on its automatic step; the default run, announced, ends on a period
         horizon = horizon_of(problem, episode_length)
-        run_length = EPISODE_LENGTH if horizon is None else horizon
         if dt is None:
-            dt = automatic_dt_of(self.loop, run_length)
-        elif given is None and not self.sampled:
-            dt = min(float(dt), automatic_dt_of(self.loop, run_length))
+            dt = automatic_dt_of(
+                self.loop, EPISODE_LENGTH if horizon is None else horizon
+            )
         self.dt = float(dt)
         self.horizon = default_horizon_of(self.dt) if horizon is None else horizon
         self.n_steps = steps_of(self.horizon, self.dt)
