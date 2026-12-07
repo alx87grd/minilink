@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 # Field names that hold a duration or a wall-clock reading, left out of a capture
-TIMING_WORDS = ("time", "wall", "elapsed", "duration_s", "clock")
+TIMING_WORDS = ("time", "wall", "elapsed", "duration_s", "clock", "fps")
 
 
 def is_timing(name):
