@@ -1224,8 +1224,15 @@ differences on NumPy, `jax.jacfwd` on the uncompiled body on JAX).
 
 **Frozen evaluator subset.** The stable evaluator API is the methods above: `f`, `h`,
 `outputs`, `signals`, `step`, `rollout`, `rollout_batch` and `jacobian`, each with
-`params=None`, and `nominal_input`. A diagram evaluator's `rollout(record=names)` returns
-`(x_samples, records)`, the named signals at the start of each period from its first stage.
+`params=None`, `params`, `nominal_input`, and the read-only `layout` (the state slices by
+path, the output slices of `signals` by `(path, port)`, the plant's path, each block's
+divisor). A diagram evaluator's `rollout(record=names)` returns `(x_samples, records)`, the
+named signals at the start of each period from its first stage; `rollout(running_cost=g)`
+returns `(x_samples, C)`, `C` the cumulative `∫ g(x_p, u_p, t) dt` of the plant's own state
+and input at each sample, `C_0 = 0` (a leaf's own `x` and `u`; a sampled loop's plant over
+each period). A sampled loop's `step(..., plant=advance)` takes its plant over the period by
+the caller's integrator (the host runner). A function given to `running_cost=` or `plant=`
+runs the method uncompiled, inside the caller's own trace.
 
 Keep `ExecutionPlan.output_slices` and `external_output_slices` aligned.
 

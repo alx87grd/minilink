@@ -1657,3 +1657,59 @@ def test_a_seed_family_over_a_seed_at_its_mean_is_one_seed_per_member(backend):
         alone = np.asarray(ev.rollout(x0s[i], None, 0.0, 0.05, one, n_steps=20))
         np.testing.assert_allclose(runs[i], alone, rtol=1e-12)
     assert not np.allclose(runs[0], runs[1])
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_running_cost_integrates_the_plants_cost_from_zero(backend):
+    """rollout(running_cost=g) returns (x, C), C_0 = 0, the states the plain run's (to the last bit of the traced run on JAX); one Euler step of a leaf is dt g(x0, u0)."""
+    if backend == "jax":
+        pytest.importorskip("jax")
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    def g(x, u, t):
+        return x @ x + u @ u
+
+    loop = P(2.0) @ Pendulum()
+    ev = loop.compile(backend=backend)
+    x0 = np.array([0.4, -0.1])[: ev.n]
+    xs, C = ev.rollout(x0, None, 0.0, 0.01, n_steps=20, running_cost=g)
+
+    assert float(C[0]) == 0.0 and np.all(np.diff(np.asarray(C)) > 0.0)
+    plain = ev.rollout(x0, None, 0.0, 0.01, n_steps=20)
+    np.testing.assert_allclose(xs, plain, rtol=1e-14, atol=1e-15)
+
+    leaf = Pendulum().compile(backend=backend)
+    x0, u = np.array([0.4, -0.1]), np.array([0.3])
+    _, C = leaf.rollout(x0, u[None, :], 0.0, 0.01, solver="euler", running_cost=g)
+    np.testing.assert_allclose(C, [0.0, 0.01 * g(x0, u, 0.0)], rtol=1e-12)
+
+
+def test_the_layout_names_the_state_the_outputs_and_the_plant_by_path():
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    loop = P(2.0) @ Pendulum()
+    layout = loop.compile().layout
+    assert layout.plant == ("plant",)
+    assert layout.state[("plant",)] == slice(0, 2)
+    assert (("plant",), "y") in layout.outputs
+
+    sampled = (P(2.0) % 0.05) @ Pendulum()
+    layout = sampled.compile().layout
+    assert layout.plant is not None and layout.divisors[layout.plant] == 1
+
+
+def test_the_plant_hook_takes_the_plant_over_the_period():
+    """step(plant=...) advances the loop's plant by the caller's integrator: a plant held still stays put."""
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    loop = (P(2.0) % 0.05) @ Pendulum()
+    ev = loop.compile()
+    x = np.asarray(loop.x0, dtype=float) + 0.3
+    sl = ev.layout.state[ev.layout.plant]
+
+    x_next = ev.step(x, np.zeros(ev.m), 0, plant=lambda sys, x_p, u_p, t, p: x_p)
+
+    np.testing.assert_array_equal(x_next[sl], x[sl])
+    assert not np.array_equal(ev.step(x, np.zeros(ev.m), 0)[sl], x[sl])

@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import functools
 import time
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -68,6 +69,7 @@ class Evaluator(JacobianMixin):
         self.p = int(p)
         self.backend = backend
         self.compiled_forms = {}
+        self.host_calls = {}
 
         # The array module: NumPy, or JAX imported here and only here, under the
         # float64 policy applied again for every evaluator
@@ -279,6 +281,59 @@ class Evaluator(JacobianMixin):
             raise ValueError("n_steps disagrees with u_sequences")
 
         return x0s, batch, u_seq, u_axis
+
+
+@dataclass(frozen=True)
+class Layout:
+    """
+    The read-only layout of a compiled system, by path (a block's keys in the nested diagram).
+
+    ``state`` maps a block's path to its slice of the state ``x`` (a leaf is
+    the path ``()``); ``outputs`` maps ``(path, port)`` to its slice of the
+    signal buffer (:meth:`signals`); ``plant`` is the path of the loop's plant,
+    the block a running cost reads (``None`` with none); ``divisors`` maps a
+    block's path to its divisor on the base clock (1 off a clock).
+    """
+
+    state: dict
+    outputs: dict
+    plant: tuple | None
+    divisors: dict
+
+
+def signals_by_name(signals, layout) -> dict:
+    """Every block output of one signal buffer, keyed ``"path/block:port"`` (a top-level block ``"block:port"``)."""
+    return {
+        f"{'/'.join(path)}:{port_id}": signals[sl]
+        for (path, port_id), sl in layout.outputs.items()
+    }
+
+
+def require_held_run(hold, record):
+    """Refuse a running cost on a run with a linear input or a record: the cost run holds its input and records nothing."""
+    if hold != "zoh" or record:
+        raise ValueError(
+            "running_cost= integrates the cost over a held input and records "
+            "nothing: give hold='zoh' and no record"
+        )
+
+
+def require_plant_path(path):
+    """Refuse a running cost on a system with no plant: the cost reads the plant's state and input."""
+    if path is None:
+        raise ValueError(
+            "running_cost= reads the plant's state and input: the diagram has no "
+            "block 'plant'"
+        )
+
+
+def require_plant_block(evaluator, sys_id):
+    """Refuse a running cost on a block other than the loop's plant."""
+    plant = evaluator.layout.plant
+    if plant is None or (plant and plant != (sys_id,)):
+        raise ValueError(
+            f"the running cost is the plant's; {sys_id!r} is not the loop's plant"
+        )
 
 
 def subsystems_params(diagram, frozen):

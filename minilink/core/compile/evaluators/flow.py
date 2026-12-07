@@ -9,6 +9,7 @@ sweep, then every block's ``dx``. The step model on ``f`` (``step``,
 from __future__ import annotations
 
 import copy
+import functools
 import time
 
 import numpy as np
@@ -16,6 +17,7 @@ import numpy as np
 from minilink.core.backends import BACKEND_JAX
 from minilink.core.compile.evaluators.base import (
     Evaluator,
+    Layout,
     added,
     assigned,
     check_leaf_traces,
@@ -23,7 +25,11 @@ from minilink.core.compile.evaluators.base import (
     gather_u,
     gathered_on_host,
     outputs_from_ports,
+    require_held_run,
     require_jax_traceable,
+    require_plant_block,
+    require_plant_path,
+    signals_by_name,
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
@@ -113,7 +119,10 @@ class FlowEvaluator(Evaluator):
 
         return x_next
 
-    @compiled(static=("solver", "substeps", "hold", "n_steps", "record"))
+    @compiled(
+        static=("solver", "substeps", "hold", "n_steps", "record"),
+        host=("running_cost",),
+    )
     def rollout(
         self,
         x0,
@@ -127,6 +136,7 @@ class FlowEvaluator(Evaluator):
         hold="zoh",
         n_steps=None,
         record=(),
+        running_cost=None,
     ):
         """``[x_0, …, x_N]``, shape ``(N + 1, n)``: the step model run over ``u_seq``.
 
@@ -138,9 +148,29 @@ class FlowEvaluator(Evaluator):
         returns ``(x_samples, records)``, ``records`` ``(N, r)`` at the start of
         each period, the names' values stacked (:meth:`record_layout`); the
         states are the unrecorded run's, bit for bit.
+
+        ``running_cost=g``, a function ``g(x_p, u_p, t)`` of the plant's own
+        state and input (the block ``plant`` of a diagram, a leaf itself),
+        integrates ``C(t) = ∫_{t0}^t g dτ`` beside the state by the same scheme
+        and substeps, the input held: the run returns ``(x_samples, C)``,
+        ``C`` ``(N + 1,)`` with ``C_0 = 0``.
         """
         xp = self.xp
         require_step_knobs(solver, substeps, hold)
+        if running_cost is not None:
+            require_held_run(hold, record)
+            return self.cost_rollout(
+                x0,
+                u_seq,
+                t0,
+                dt,
+                params,
+                running_cost,
+                self.layout.plant,
+                solver=solver,
+                substeps=substeps,
+                n_steps=n_steps,
+            )
 
         f = self.rhs_of(params)
         x0 = xp.asarray(x0, dtype=float).reshape(self.n)
@@ -279,7 +309,9 @@ class FlowEvaluator(Evaluator):
         return values
 
     def f_and_subsystem(self, x, u, t, params, sys_id):
-        """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass."""
+        """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass (a leaf's own)."""
+        if self.plan is None:
+            return self.f(x, u, t, params), x, u
         self.require_params(params)
         xp = self.xp
         dtype = self.dtype_of(x, u)
@@ -319,14 +351,64 @@ class FlowEvaluator(Evaluator):
         substeps=1,
         n_steps=None,
     ):
+        """``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with ``running_cost=rate`` on the block ``sys_id``."""
+        require_plant_block(self, sys_id)
+
+        return self.rollout(
+            x0,
+            u_seq,
+            t0,
+            dt,
+            params,
+            solver=solver,
+            substeps=substeps,
+            n_steps=n_steps,
+            running_cost=rate,
+        )
+
+    def compute_internal_signals_dict(self, x, u, t=0.0, params=None):
+        """Every block output at ``(x, u, t)``, keyed ``"block:port"``: :meth:`signals` read by :attr:`layout`."""
+        signals = self.signals(x, u, t, params)
+
+        return signals_by_name(signals, self.layout)
+
+    @functools.cached_property
+    def layout(self) -> Layout:
+        """The read-only layout of the compiled system: its state and output slices by path, its plant's path."""
+        if self.plan is None:
+            return Layout(
+                state={(): slice(0, self.n)}, outputs={}, plant=(), divisors={}
+            )
+        state = {(op.sys_id,): op.local_x_slice for op in self.plan.state_ops}
+        outputs = {
+            ((sys_id,), port_id): sl
+            for (sys_id, port_id), sl in self.plan.output_slices.items()
+        }
+
+        return Layout(
+            state=state,
+            outputs=outputs,
+            plant=("plant",) if ("plant",) in state else None,
+            divisors=dict.fromkeys(state, 1),
+        )
+
+    ###########################################################################
+    # Internal machinery
+    ###########################################################################
+
+    def cost_rollout(
+        self, x0, u_seq, t0, dt, params, rate, path, *, solver, substeps, n_steps
+    ):
         """
-        ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the running stage cost of one block integrated beside the state.
+        ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the running stage cost of the block at ``path`` integrated beside the state.
 
         ``C(t) = ∫_{t0}^t rate(x_b, u_b, τ) dτ``, ``x_b`` and ``u_b`` the
         block's own state and input at every stage of the same scheme and
         substeps (one signal pass per stage), the input held; the states are
         :meth:`rollout`'s.
         """
+        require_plant_path(path)
+        sys_id = path[0] if path else None
         xp = self.xp
         n = self.n
         f_aug = self.rhs_with_cost(params, sys_id, rate)
@@ -344,18 +426,6 @@ class FlowEvaluator(Evaluator):
         z_samples = iterate(self, period, z0, (ks, u_start, u_end))
 
         return z_samples[:, :n], z_samples[:, n]
-
-    def compute_internal_signals_dict(self, x, u, t=0.0, params=None):
-        """Every block output at ``(x, u, t)``, keyed ``"block:port"``."""
-        signals = self.signals(x, u, t, params)
-        return {
-            f"{sys_id}:{port_id}": signals[sl]
-            for (sys_id, port_id), sl in self.plan.output_slices.items()
-        }
-
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
 
     def init_leaf(self, system, backend, verbose):
         """A leaf: a continuous system's ``f`` and ports, or a static system's ports alone (it has no evolution)."""

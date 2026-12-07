@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import time
 
 import numpy as np
@@ -10,6 +11,7 @@ import numpy as np
 from minilink.core.backends import BACKEND_JAX
 from minilink.core.compile.evaluators.base import (
     Evaluator,
+    Layout,
     added,
     assigned,
     check_leaf_traces,
@@ -18,6 +20,7 @@ from minilink.core.compile.evaluators.base import (
     outputs_from_ports,
     require_jax_evaluator,
     require_jax_traceable,
+    signals_by_name,
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
@@ -57,12 +60,15 @@ class StepEvaluator(Evaluator):
         else:
             self.init_diagram(system, plan, backend, verbose)
 
-    @compiled
-    def step(self, x, u, k=0, params=None, *, t0=0.0):
+    @compiled(host=("plant",))
+    def step(self, x, u, k=0, params=None, *, t0=0.0, plant=None):
         """``x_{k+1} = step(x, u, k; p)``; ``params=None`` reads the compiled parameters.
 
         ``t0`` is the clock's origin of a system on a clock (its tick ``k``
-        at ``t0 + k·Δ``); a tick law has no clock and ignores it.
+        at ``t0 + k·Δ``); a tick law has no clock and ignores it. ``plant``,
+        a function ``plant(system, x_p, u_p, t, p) -> x_p⁺`` (a diagram's),
+        takes the loop's plant over the period in place of its own step: the
+        host runner's integrator.
         """
         xp = self.xp
         if self.plan is None:
@@ -76,7 +82,7 @@ class StepEvaluator(Evaluator):
         self.require_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
-        return self.next_from_signals(x, u, k, params, signals, t0=t0)
+        return self.next_from_signals(x, u, k, params, signals, t0=t0, advance=plant)
 
     @compiled
     def tick(self, x, u, k=0, params=None, *, t0=0.0):
@@ -105,14 +111,26 @@ class StepEvaluator(Evaluator):
         signals = self.port_signals(x, u, k, params, t0=t0)
         return self.boundary_outputs(signals)
 
-    @compiled(static=("n_steps",))
-    def rollout(self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0):
+    @compiled(static=("n_steps",), host=("running_cost",))
+    def rollout(
+        self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, running_cost=None
+    ):
         """``[x_0, …, x_N]``, shape ``(N + 1, n)``: the steps run over the rows of ``u_seq``.
 
         ``u_seq`` is ``(N, m)``, one input per step; ``None`` holds the nominal
         input for ``n_steps`` steps. Native arrays in and out: on JAX it is one
         ``lax.scan``, traced and differentiable end to end.
+
+        ``running_cost=g`` (a sampled loop's), a function ``g(x_p, u_p, t)``
+        of the plant's own state and input, integrates the cost beside the
+        plant's state over each period by its solver and substeps, the input
+        held: the run returns ``(x_samples, C)``, ``C_k`` the running sum of the
+        periods' costs, ``C_0 = 0``.
         """
+        if running_cost is not None:
+            return self.cost_rollout(
+                x0, u_seq, params, running_cost, n_steps=n_steps, t0=t0
+            )
         xp = self.xp
         step = self.step
         n = self.n
@@ -231,6 +249,52 @@ class StepEvaluator(Evaluator):
     def rollout_with_cost(
         self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
     ):
+        """``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with ``running_cost=rate``; with ``signals``, each tick's signal buffer too."""
+        if not signals:
+            return self.rollout(
+                x0, u_seq, params, n_steps=n_steps, t0=t0, running_cost=rate
+            )
+
+        return self.cost_rollout(
+            x0, u_seq, params, rate, n_steps=n_steps, t0=t0, signals=True
+        )
+
+    def signals(self, x, u, k=0, params=None, *, t0=0.0):
+        """The signal buffer at tick ``k``: every block output, flat (:attr:`layout`'s ``outputs``)."""
+        x, u = self.float_arrays(x, u)
+        return self.port_signals(x, u, k, params, t0=t0)
+
+    def compute_internal_signals_dict(self, x, u, k=0, params=None, *, t0=0.0):
+        """Every block output at ``(x, u, k)``, keyed ``"path/block:port"`` by its nested path: :meth:`signals` read by :attr:`layout`."""
+        signals = self.signals(x, u, k, params, t0=t0)
+
+        return signals_by_name(signals, self.layout)
+
+    @functools.cached_property
+    def layout(self) -> Layout:
+        """The read-only layout of the compiled system: its state and output slices by path, its plant's path, each block's divisor."""
+        if self.plan is None:
+            return Layout(
+                state={(): slice(0, self.n)}, outputs={}, plant=None, divisors={}
+            )
+        plan = self.plan
+        plant = plan.plant_op
+
+        return Layout(
+            state={op.params_path: op.local_x_slice for op in plan.step_ops},
+            outputs={
+                (plan.paths[sys_id], port_id): sl
+                for (sys_id, port_id), sl in plan.output_slices.items()
+            },
+            plant=None if plant is None else plant.params_path,
+            divisors={
+                op.params_path: op.divisor for op in (*plan.step_ops, *plan.port_ops)
+            },
+        )
+
+    def cost_rollout(
+        self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
+    ):
         """
         ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the loop's plant carrying its stage cost.
 
@@ -280,20 +344,6 @@ class StepEvaluator(Evaluator):
         buffers = xp.concatenate([buffers, buffers[-1:]], axis=0)
 
         return z_samples[:, :n], z_samples[:, n], buffers
-
-    def signals(self, x, u, k=0, params=None, *, t0=0.0):
-        """The signal buffer at tick ``k``: every block output, flat (``plan.output_slices``)."""
-        x, u = self.float_arrays(x, u)
-        return self.port_signals(x, u, k, params, t0=t0)
-
-    def compute_internal_signals_dict(self, x, u, k=0, params=None, *, t0=0.0):
-        """Every block output at ``(x, u, k)``, keyed ``"path/block:port"`` by its nested path."""
-        signals = self.signals(x, u, k, params, t0=t0)
-        paths = self.plan.paths
-        return {
-            f"{'/'.join(paths[sys_id])}:{port_id}": signals[sl]
-            for (sys_id, port_id), sl in self.plan.output_slices.items()
-        }
 
     def block_input(self, path, x, u, k=0, params=None, *, t0=0.0):
         """
