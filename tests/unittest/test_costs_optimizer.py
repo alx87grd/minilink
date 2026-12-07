@@ -957,3 +957,45 @@ def test_the_default_terminal_cost_traces_on_jax():
     assert isinstance(h, jnp.ndarray) and float(h) == 0.0
     grad = jax.grad(lambda x: cost.g(x, jnp.zeros(1)) + cost.h(x))(jnp.ones(2))
     np.testing.assert_allclose(np.asarray(grad), [2.0, 2.0])
+
+
+@pytest.mark.jax
+def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
+    """SLSQP's preset caps the iterations at 500: the swing-up needs more than SciPy's own 100."""
+    from minilink import (
+        CartPole,
+        PlanningProblem,
+        QuadraticCost,
+        SingletonSet,
+        TrajectoryOptimizationPlanner,
+    )
+    from minilink.optimization.optimizer import PRESETS
+
+    assert PRESETS["slsqp"][1]["options"]["maxiter"] == 500
+
+    plant = CartPole()
+    plant.inputs["u"].lower[0] = -10.0
+    plant.inputs["u"].upper[0] = 10.0
+    x_goal = np.array([0.0, np.pi, 0.0, 0.0])
+    cost = QuadraticCost.from_system(
+        plant, Q=np.diag([1.0, 1.0, 0.0, 0.0]), R=np.diag([0.01]), x_bar=x_goal
+    )
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(4),
+        Xf=SingletonSet(x_goal),
+        cost=cost,
+        X=plant.state.box,
+        U=plant.input_box,
+        horizon=4.0,
+    )
+    record = (
+        TrajectoryOptimizationPlanner(
+            problem, n_steps=40, transcription="direct_collocation", backend="jax"
+        )
+        .solve()
+        .record
+    )
+
+    assert record.success
+    assert 100 < record.n_iterations <= 500

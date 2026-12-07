@@ -49,7 +49,7 @@ PRESETS: dict[str, tuple[str, dict]] = {
     ),
     "slsqp": (
         "scipy_minimize",
-        {"scipy_method": "SLSQP", "options": {"disp": False}},
+        {"scipy_method": "SLSQP", "options": {"disp": False, "maxiter": 500}},
     ),
     "trust-constr": (
         "scipy_minimize",
