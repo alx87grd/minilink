@@ -381,7 +381,7 @@ def case_mpc_traced():
     program = pe.program(
         ["controller.solve.cost.Q", "controller.solve.cost.R"], params=start
     )
-    best = Optimizer(program, method="l-bfgs", options={"maxiter": 3}).solve()
+    best = Optimizer(program, method="slsqp", options={"maxiter": 3}).solve()
     out["tuned.z"] = numbers(best.z)
     out["tuned.J"] = numbers(best.J)
     return out
@@ -606,11 +606,22 @@ def case_optimizer():
     def rosenbrock(z, params=None):
         return (1.0 - z[0]) ** 2 + 100.0 * (z[1] - z[0] ** 2) ** 2
 
+    def rosenbrock_gradient(z, params=None):
+        return np.array(
+            [
+                -2.0 * (1.0 - z[0]) - 400.0 * z[0] * (z[1] - z[0] ** 2),
+                200.0 * (z[1] - z[0] ** 2),
+            ]
+        )
+
     out = {}
     for method in ("slsqp", "l-bfgs", "trust-constr", "adam", "gd"):
-        program = MathematicalProgram(rosenbrock, z0=np.array([-1.2, 1.0]))
+        program = MathematicalProgram(n_z=2, J=rosenbrock, grad_J=rosenbrock_gradient)
         kwargs = {"n_iterations": 300} if method in ("adam", "gd") else {}
-        result = Optimizer(program, method=method, **kwargs).solve()
+        if method == "gd":
+            kwargs["learning_rate"] = 1e-3
+        z0 = np.array([-1.2, 1.0])
+        result = Optimizer(program, z0, method=method, **kwargs).solve()
         out[method] = {"z": numbers(result.z), "J": numbers(result.J)}
     return out
 
