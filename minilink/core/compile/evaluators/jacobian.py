@@ -32,7 +32,7 @@ from minilink.core.params import flatten, number_of, set_leaf, with_leaf
 class JacobianMixin:
     """Name resolution shared by every evaluator, and the Jacobian on its backend."""
 
-    def jacobian(self, of, wrt, x, u, t=0.0, params=None, *, eps=1e-6):
+    def jacobian(self, of, wrt, x, u, t=0.0, params=None, *, eps=None):
         """Return ``d(of)/d(wrt)`` at ``(x, u, t, params)``, an array.
 
         ``J`` has shape ``(dim(of), dim(wrt))``; ``wrt="t"`` gives ``(dim(of),)``
@@ -40,19 +40,21 @@ class JacobianMixin:
         ``(dim(of), *leaf.shape)`` (integer and boolean leaves are skipped).
         ``t`` is the tick ``k`` on a step evaluator; ``params=None`` reads the
         compiled parameters; ``eps`` is the central-difference step on NumPy
-        evaluators. The derivative is built once per ``(of, wrt)`` and kept, so
+        evaluators (``None``: ``1e-6``). The derivative is built once per ``(of, wrt)`` and kept, so
         a loop takes the method as its function, ``partial(ev.jacobian, "f", "x")``.
         """
         if params is None:
             params = self.call_params()
         self.require_parts_once(params)
 
-        key = (of, wrt, float(eps))
+        # The central-difference step (a JAX evaluator differentiates exactly)
+        eps = 1e-6 if eps is None else float(eps)
+        key = (of, wrt, eps)
         jac = self.jacobians.get(key)
         if jac is None:
             target = self._jac_resolve_of(of)
             variable = self._jac_resolve_wrt(wrt)
-            jac = self._jac_build(target, variable, float(eps))
+            jac = self._jac_build(target, variable, eps)
             self.jacobians[key] = jac
 
         J = jac(x, u, t, params)

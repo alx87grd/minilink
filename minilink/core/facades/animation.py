@@ -104,7 +104,7 @@ class DynamicAnimation:
         *,
         mode="all",
         method="auto",
-        eps=1e-6,
+        eps=None,
         amplitude=1.0,
         tf=None,
         n_samples=2001,

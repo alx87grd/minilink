@@ -38,7 +38,7 @@ from minilink.planning.results import PlanningSolution, solve_time_text
 
 
 def lqr_matrices(
-    sys, x_bar, u_bar, Q, R, S, *, t=0.0, params=None, method="auto", eps=1e-6
+    sys, x_bar, u_bar, Q, R, S, *, t=0.0, params=None, method="auto", eps=None
 ):
     """
     The LQR problem in its matrices, ``(A, B, Q, R, S)``: a quadratic problem lowered at ``(x̄, ū, t)``.
@@ -105,7 +105,9 @@ class LQRPlanner(Planner):
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend of :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
     """
 
     number_names = ("x_bar", "u_bar", "t")
@@ -120,7 +122,7 @@ class LQRPlanner(Planner):
         n_samples: int = 1001,
         t: float = 0.0,
         method: str = "auto",
-        eps: float = 1e-6,
+        eps: float | None = None,
     ) -> None:
         super().__init__(problem)
 
@@ -139,7 +141,7 @@ class LQRPlanner(Planner):
         self.n_samples = int(n_samples)
         self.t = float(t)
         self.method = method
-        self.eps = float(eps)
+        self.eps = None if eps is None else float(eps)
 
     def solve(self, *, params=None, verbose=False) -> PlanningSolution:
         """

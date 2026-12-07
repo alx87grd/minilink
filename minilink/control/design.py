@@ -82,7 +82,7 @@ def place_gain(A, B, poles):
 
 
 def lqr(
-    sys, Q, R, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+    sys, Q, R, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=None
 ):
     """Design an LQR on ``sys`` and return a ``StateFeedback``.
 
@@ -122,7 +122,7 @@ def lqr(
 
 
 def place(
-    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=None
 ):
     """Place the closed-loop poles of ``sys`` and return a ``StateFeedback``.
 
@@ -154,7 +154,7 @@ def lqg(
     t=0.0,
     params=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Design an LQG compensator on ``sys``, an LQR gain on a Kalman estimate, and return it as one controller box.
 
@@ -251,7 +251,7 @@ def lqr_finite_horizon(
     t=0.0,
     params=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Design a finite-horizon LQR on ``sys`` and return a ``TimeVaryingFeedback``.
 
@@ -281,7 +281,7 @@ def lqr_finite_horizon(
 
 
 def lqr_trajectory(
-    sys, trajectory, Q, R, S_f=None, *, params=None, method="auto", eps=1e-6
+    sys, trajectory, Q, R, S_f=None, *, params=None, method="auto", eps=None
 ):
     """Design an LQR along a reference trajectory and return a ``TrajectoryFeedback``.
 
@@ -309,7 +309,9 @@ def lqr_trajectory(
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
     """
     require_continuous_model(sys, "lqr_trajectory")
 

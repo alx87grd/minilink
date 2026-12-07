@@ -22,7 +22,7 @@ def jacobian(
     params=None,
     *,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Return ``d(of)/d(wrt)`` of ``sys`` at ``(x_bar, u_bar, t, params)``.
 
@@ -32,7 +32,7 @@ def jacobian(
     ``"t"``, ``"params"``, or a wire). The point follows in the order of
     ``f(x, u, t, params)`` with the textbook defaults, and each call compiles its
     own evaluator (about a millisecond): exact under JAX when the system traces,
-    central finite differences otherwise. Nothing is stored on the system; a
+    central finite differences otherwise, or when ``eps`` is given. Nothing is stored on the system; a
     loop takes a compiled evaluator's ``jacobian`` as its function,
     ``partial(evaluator.jacobian, of, wrt)``.
 
@@ -55,9 +55,11 @@ def jacobian(
     method : {"auto", "fd", "jax"}, optional
         ``"auto"`` is exact under JAX when it is installed and the system
         traces, finite differences otherwise; ``"jax"`` raises instead of
-        falling back.
+        falling back, and differentiates exactly whatever ``eps``.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
 
     Returns
     -------
@@ -70,6 +72,10 @@ def jacobian(
     """
     # The operating point, the family defaults filled in
     x_bar, u_bar, params = operating_point(sys, x_bar, u_bar, params)
+
+    # A given step asks for central differences of that step
+    if eps is not None and str(method).strip().lower() == "auto":
+        method = "fd"
 
     # d(of)/d(wrt) at the point: exact under JAX, central differences otherwise
     J = jacobian_with_fd_fallback(sys, of, wrt, (x_bar, u_bar, t, params), method, eps)

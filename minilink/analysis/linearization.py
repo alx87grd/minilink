@@ -37,7 +37,7 @@ def linearize_matrices(
     of=None,
     wrt=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Linearize ``sys`` about ``(x_bar, u_bar)`` and return ``A, B, C, D``.
 
@@ -66,7 +66,9 @@ def linearize_matrices(
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
     """
     n = sys.n
     inputs = input_selectors(sys, wrt)
@@ -116,7 +118,7 @@ def linearize(
     of=None,
     wrt=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Linearize ``sys`` about ``(x_bar, u_bar)`` and return a ``LinearizedSystem``.
 
@@ -177,7 +179,7 @@ def design_model(
     params=None,
     *,
     method="auto",
-    eps=1e-6,
+    eps=None,
     measured=False,
 ):
     """The linear model a design verb reads: ``sys`` itself when it is a linear model and no point is given, else ``sys`` linearized about its command port.

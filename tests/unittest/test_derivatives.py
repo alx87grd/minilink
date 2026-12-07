@@ -558,3 +558,28 @@ class TestFamilyPattern(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@pytest.mark.jax
+def test_a_given_eps_means_central_differences_of_that_step():
+    """``linearize(eps=)`` takes central differences of ``eps``; without it the derivative is exact."""
+    from minilink import Pendulum
+
+    plant = Pendulum()
+    x, u = np.array([0.7, 0.2]), np.array([0.1])
+    eps = 0.1
+    fd = np.stack(
+        [
+            (plant.f(x + eps * e, u) - plant.f(x - eps * e, u)) / (2 * eps)
+            for e in np.eye(2)
+        ],
+        axis=1,
+    )
+    exact = np.asarray(plant.jacobian("f", "x", x, u, method="jax"), dtype=float)
+
+    A_eps = np.asarray(plant.linearize(x, u, eps=eps).A(), dtype=float)
+    A_default = np.asarray(plant.linearize(x, u).A(), dtype=float)
+
+    np.testing.assert_allclose(A_eps, fd, rtol=0.0, atol=1e-12)
+    assert np.max(np.abs(A_eps - exact)) > 1e-6
+    np.testing.assert_allclose(A_default, exact, rtol=0.0, atol=1e-12)
