@@ -75,3 +75,34 @@ def test_jax_twin_matches_numpy_and_traces():
 
     gradient = jax.grad(sdf)(jnp.array([0.5, 0.0]))  # interior of disc → smooth
     assert np.asarray(gradient).shape == (2,)
+
+
+@pytest.mark.jax
+def test_the_round_shapes_and_the_box_have_finite_gradients_inside():
+    """The ball's margin, the sphere's and the box's signed distances differentiate at the centre and inside."""
+    import jax
+
+    from minilink.core.backends import configure_jax
+    from minilink.core.geometry.shapes import Box, Sphere
+    from minilink.core.sets import BallSet
+
+    configure_jax(enable_x64=True)
+    jnp = jax.numpy
+    centre = jnp.array([1.0, -0.5])
+
+    ball = BallSet(np.array([1.0, -0.5]), 0.3)
+    sphere = Sphere((1.0, -0.5), 0.3)
+    box = Box((0.0, -1.0), (2.0, 0.0))
+
+    for grad in (
+        jax.jacobian(lambda z: ball.margin(z))(centre),
+        jax.grad(lambda p: sphere.sdf(p))(centre),
+        jax.grad(lambda p: box.sdf(p))(centre),
+        jax.grad(lambda p: box.sdf(p))(jnp.array([0.2, -0.4])),
+    ):
+        assert np.all(np.isfinite(np.asarray(grad)))
+
+    np.testing.assert_allclose(
+        np.asarray(jax.grad(lambda p: sphere.sdf(p))(jnp.array([2.0, -0.5]))),
+        [1.0, 0.0],
+    )

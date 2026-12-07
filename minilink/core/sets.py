@@ -7,6 +7,7 @@ import numpy as np
 
 from minilink.core.backends import (
     array_module,
+    guarded_norm,
     is_jax_key,
     numpy_generator,
     require_jax,
@@ -388,8 +389,9 @@ class BallSet(Set):
         radius = params["radius"]
         require_member_size(z, center, "the ball holds vectors")
 
-        # r − ‖z − c‖ ≥ 0 inside the ball, as a margin vector of one entry
-        signed_distance = radius - xp.linalg.norm(z - center)
+        # r − ‖z − c‖ ≥ 0 inside the ball, as a margin vector of one entry (the norm's
+        # derivative taken as zero at the centre)
+        signed_distance = radius - guarded_norm(z - center)
         margin = xp.reshape(signed_distance, (1,))
 
         return margin
