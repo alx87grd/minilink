@@ -82,8 +82,9 @@ class PlanningSolution:
         learning, the environment's for deep learning, the linear-quadratic
         design's, an open-loop plan's own knots. ``problem.evaluate(solution)``
         and ``problem.compare`` integrate the controller's continuous loop on
-        it when they are given no ``dt``; ``None`` when the planner has none
-        (the evaluator's automatic step).
+        it when they are given no ``dt`` and it is finer than the evaluator's
+        automatic step, on that step otherwise; ``None`` when the planner has
+        none (the evaluator's automatic step).
     params : dict, optional
         The numbers the solve ran on: the planner's complete tree as it was
         when the solution was made, a copy (the problem's parts the planner

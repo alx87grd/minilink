@@ -2917,6 +2917,23 @@ def test_an_open_loop_plan_is_scored_on_its_own_step():
     assert np.isfinite(problem.evaluate(path, backend="numpy").objective)
 
 
+def test_a_coarse_plan_is_scored_on_the_finer_of_its_step_and_the_automatic_one():
+    from minilink.planning.evaluator import automatic_dt_of
+
+    problem = _trajopt_problem()
+    plan = TrajectoryOptimizationPlanner(problem, n_steps=4).solve()
+
+    # dt omitted: dt = min(solution.dt, Δt_auto)
+    judged = problem.compile(plan, backend="numpy")
+    automatic = automatic_dt_of(judged.loop, judged.horizon)
+    assert judged.dt == pytest.approx(min(plan.dt, automatic))
+    assert judged.dt < plan.dt
+
+    # A given dt is kept
+    stated = problem.compile(plan, dt=plan.dt, backend="numpy")
+    assert stated.dt == pytest.approx(plan.dt)
+
+
 @pytest.mark.jax
 def test_a_native_planner_takes_its_cap_as_a_keyword_and_refuses_options():
     from minilink import Pendulum
