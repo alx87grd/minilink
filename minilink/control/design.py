@@ -288,8 +288,9 @@ def lqr_trajectory(
     ``sys`` is linearized at every sample ``(x_d(t_k), u_d(t_k))`` of
     ``trajectory``, and the Riccati differential equation of the error
     ``x - x_d`` is swept backward along the samples, the dynamics frozen on
-    each interval at its mean and each interval exact, as in :func:`lqr_gain_schedule`.
-    The gains give the law ``u = u_d(t) - K(t) (x - x_d(t))``. ``S_f``
+    each interval at its mean and each interval exact, as in
+    :func:`lqr_gain_schedule`. The gains give the law
+    ``u = u_d(t) - K(t) (x - x_d(t))``. ``S_f``
     defaults to the algebraic Riccati solution at the final sample, so the
     gain held past the horizon is the stationary LQR of the end point.
 

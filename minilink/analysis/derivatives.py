@@ -32,9 +32,9 @@ def jacobian(
     ``"t"``, ``"params"``, or a wire). The point follows in the order of
     ``f(x, u, t, params)`` with the textbook defaults, and each call compiles its
     own evaluator (about a millisecond): exact under JAX when the system traces,
-    central finite differences otherwise, or when ``eps`` is given. Nothing is stored on the system; a
-    loop takes a compiled evaluator's ``jacobian`` as its function,
-    ``partial(evaluator.jacobian, of, wrt)``.
+    central finite differences otherwise, or when ``eps`` is given. Nothing is
+    stored on the system; a loop takes a compiled evaluator's ``jacobian`` as
+    its function, ``partial(evaluator.jacobian, of, wrt)``.
 
     Parameters
     ----------
