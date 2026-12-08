@@ -2006,7 +2006,7 @@ backward steps share this workflow: `method="loop"` (per-node Python, the refere
 and the table method (`method="table"`, the default) on `backend="numpy"` (vectorized over
 the precomputed lookup table, the default) or `backend="jax"` (the same backup as one jitted `lax.while_loop` with `map_coordinates` until the change falls under `tol`, a fixed count
 of sweeps (a finite horizon's `N`, stacking the stages, or `solve_steps`) one `lax.scan`, on
-tables built by one `pair_table` as a chunked `vmap`, so the plant and cost must be
+tables built by one `table_by_chunks`, a chunked `vmap`, so the plant and cost must be
 JAX-traceable; linear/nearest only). The JAX
 engine lives in `dp_jax.py` and the progress reports in `progress.py`, so `dp.py` reads as the
 textbook algorithm. `precompute` trades the `(N,A,n)`

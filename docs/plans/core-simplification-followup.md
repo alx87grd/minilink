@@ -577,3 +577,8 @@ and after; what stopped.)
   buffer's order, so its record is the buffer it read before, and nothing else of its run
   changes. A record without a running cost is refused: `rollout_dense(record=)` records a
   plain run.
+- **Step 8, value iteration's tables.** The three NumPy loops are `dev`'s, line for line;
+  the JAX side has one builder, `table_by_chunks`, and its two cost tables live in
+  `dp_jax.py`. `terminal_cost(xp=)` and `running_cost_table(xp=)`, the overnight run's
+  argument, leave with the switch. +26 lines against the branch. Textbook check: the diff
+  read next to `backward_step_loop`.

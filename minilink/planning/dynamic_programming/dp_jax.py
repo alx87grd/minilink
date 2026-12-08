@@ -3,6 +3,7 @@
 import numpy as np
 
 from minilink.core.backends import ensure_jax_x64
+from minilink.planning.dynamic_programming.discretizer import table_by_chunks
 from minilink.planning.dynamic_programming.dp import stage_schedule
 
 ###############################################################################
@@ -99,17 +100,75 @@ def device_step(planner, verbose=False):
 
 
 def terminal_cost(planner, t, verbose=False) -> np.ndarray:
-    """Terminal cost at every grid node, the planner's own built with JAX (``vmap`` over the nodes; ``verbose``: the build's progress)."""
-    jnp = ensure_jax_x64().numpy
+    """Terminal cost at every grid node, built on device (a ``vmap`` over the nodes; ``verbose``: the build's progress)."""
+    grid = planner.grid
+    model = grid.model
 
-    return planner.terminal_cost(t, verbose=verbose, xp=jnp)
+    # Final cost of one state
+    def final_cost(x):
+        return model.terminal(x, t)
+
+    # J_N(x) = h(x, t) at every state node
+    J = table_by_chunks(
+        final_cost,
+        grid,
+        nodes=grid.states,
+        label="Computing h(x,t) terminal cost",
+        verbose=verbose,
+        error="JAX terminal-cost build requires a JAX-traceable cost.h",
+    )
+
+    return J
 
 
 def running_cost_table(planner, t, verbose=False) -> np.ndarray:
-    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, the planner's own built with JAX (``vmap`` over the pairs; ``verbose``: the build's progress)."""
-    jnp = ensure_jax_x64().numpy
+    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, built on device (a ``vmap`` over the pairs; ``verbose``: the build's progress)."""
+    grid = planner.grid
+    params = grid.model.params
+    INF = planner.out_of_bound_cost  # The finite failure cost
 
-    return planner.running_cost_table(t, verbose=verbose, xp=jnp)
+    # The grid's mask and its successors
+    x_next, action_ok, x_next_ok = grid.transition(t)
+    admissible = action_ok & x_next_ok
+
+    # The stage cost of the period at t, its laws built once for every pair
+    stage_cost = grid.stage_cost_law(t, params)
+
+    # The stage cost over one step of every pair, c = ∫₀^dt e^{−ρτ} g dτ (g dt
+    # under Euler)
+    G = table_by_chunks(
+        stage_cost,
+        grid,
+        label="Computing g(x,u,t) look-up table",
+        verbose=verbose,
+        error=(
+            "JAX G-table build requires a JAX-traceable cost.g "
+            "(QuadraticCost and TimeCost are supported)"
+        ),
+    )
+
+    # Out of bound cost on the pairs that leave the admissible set: the scalar,
+    # or the cost of each pair's successor
+    if callable(INF):
+        # Price of leaving at one exit state
+        def exit_cost(x):
+            return INF(x, t)
+
+        G[~admissible] = table_by_chunks(
+            exit_cost,
+            grid,
+            nodes=x_next[~admissible],
+            label="Computing out_of_bound_cost(x,t) of the exits",
+            verbose=verbose,
+            error=(
+                "JAX backend requires a JAX-traceable, scalar-valued "
+                "out_of_bound_cost(x, t); use a scalar cost or the 'numpy' backend"
+            ),
+        )
+    else:
+        G[~admissible] = INF
+
+    return G
 
 
 ###############################################################################
