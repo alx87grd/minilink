@@ -628,4 +628,28 @@ and after; what stopped.)
   robot's RRT path (NumPy, median of 3): 0.08 s on the automatic step, 7.9 s on the
   0.1 ms it took before step 11, the same J to 1e-13. The full pytest: 3322 passed,
   2 skipped, in the same 85 s.
+- **Step 12's capture.** One case re-pinned, `compare_planners`: the default J of each
+  answer moves by 0.004 % (LQR), 0.03 % (value iteration), 1.6 % (RRT) and 2.3 % (trajectory
+  optimization); on the Monte Carlo draws by up to 6.0 % (RRT). All under R3's 20 %.
+- **Step 13, teaching and the workbench.** Neither calls a name this run changed (searched
+  on their `core-simplification` branches), so no branch is cut. Teaching's checks on this
+  tree: 20 notebooks passed and 7 long ones skipped; 49 scripts passed and 5 skipped.
+- **Step 15, the two reviewers.** The correctness reviewer found no breach of a ruling. Its
+  findings and the architecture reviewer's, each checked against the code:
+  - Applied (names and behaviour kept): a lone step system refuses `running_cost=` and
+    `record=` in words (it raised a bare `AttributeError`, and ignored the record);
+    `dense_points` is a property of both step evaluators (`dense_points_of` and its
+    `getattr` leave); `hold_block` is written in the two constructors; `cost_rollout`
+    loses the defaults nobody passed; the docstrings and DESIGN name the automatic step by
+    its rule, not by `0.1 τ_min`; the Euler notice does the same; CHANGELOG gains the four
+    internal names it missed.
+  - Not applied: collocation's read-back through `program_params` (it would refuse a
+    problem without a cost); moving `f_and_subsystem` under the internal banner.
+  - To TODO: the nearest-node rounding of JAX value iteration and the zero-step recorded
+    rollout (both older than the branch), a hint written on a plant that states its
+    `fastest_mode()`, and the retired nouns left in docstrings.
+  - For the maintainer: the 10 ms step of a loop around integrators (the correctness
+    reviewer measured J off by 6.7 % at a closed-loop 100 rad/s and divergence at 300);
+    the name `NO_DYNAMICS_STEP`; `evaluate_trajectories` against `evaluate_trials`; two
+    helper names shared by unrelated functions; the judge's record of every signal by name.
 

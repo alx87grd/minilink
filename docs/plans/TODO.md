@@ -544,6 +544,27 @@ wait for his pass over the demos and features (§1.12):
   `t` gives another cost-to-go than NumPy. Done when a time-varying plant's tables are built at
   each stage's time on JAX (or the JAX engine refuses it), with a NumPy-versus-JAX test on a
   forced pendulum.
+- [ ] **Value iteration's nearest node on JAX** (KNOWN_ISSUES, Planning; agent lane): with
+  `interpolation="nearest"` the JAX engine rounds an arrival halfway between two nodes
+  away from zero, the NumPy grid to the even index. Done when both read the same node, with
+  a NumPy-versus-JAX test on a grid that has such arrivals.
+- [ ] **A recorded tick rollout of zero steps** (agent lane): `StepDiagramEvaluator.rollout`
+  with `running_cost=`, `record=` and `n_steps=0` raises on NumPy and returns records of
+  shape `(0, r)` on JAX, where its docstring says `(N + 1, r)`. No tool asks for zero
+  steps. Done when both backends return `(1, r)` or both refuse.
+- [ ] **A hint written on a plant that states its `fastest_mode()`** **[ask]**:
+  `plant.solver_info["smallest_time_constant"] = 0.05` is replaced at the next read on
+  every plant that overrides `fastest_mode()` (the pendulum, the cart-pole, the kinematic
+  models and the integrators), silently. Options: say so in `fastest_mode`'s docstring and
+  point to `dt=`; the setter refuses the key on such a plant; or a written hint wins over
+  the override. Done when ruled.
+- [ ] **The retired nouns in the evaluation files' docstrings** (agent lane): the functions
+  renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
+  locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,
+  `comparison.py`, `evaluation.py`, `evaluator.py`, `core/facades/simulation.py`,
+  `core/params.py`), and RULES 2.7's own rows use them. `test_vocabulary.py` locks nine old
+  names, not the two words. Done when those texts read trajectory, trial and evaluation,
+  and the lock is one check on the two words with an allowlist that only shrinks.
 - [ ] **A hand-wired loop on a discretized plant** (KNOWN_ISSUES, Planning; agent lane):
   `problem.evaluate` refuses a `SampledDiagramSystem` around `discretize(plant, dt)` and
   advises `solver='rk4'`, which the plant already uses. Done when such a loop is scored (its

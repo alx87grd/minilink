@@ -88,12 +88,6 @@ class FlowEvaluator(Evaluator):
     # Internal machinery
     ###########################################################################
 
-    def hold_block(self, system):
-        """Keep a lone block and its parameters as taken at compile."""
-        self._system = system
-        self._frozen_params = ParamTree(copy.deepcopy(system.params))
-        self.params_reader = lambda: system.params
-
 
 class StaticEvaluator(FlowEvaluator):
     """
@@ -107,7 +101,9 @@ class StaticEvaluator(FlowEvaluator):
         if system.n != 0:
             raise TypeError(f"a static evaluator requires n=0, got n={system.n}")
         Evaluator.__init__(self, 0, system.m, system.p, backend, system.u_nominal)
-        self.hold_block(system)
+        self._system = system
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
+        self.params_reader = lambda: system.params
 
         if backend == BACKEND_JAX:
             check_leaf_traces(self, system, None, 0.0, verbose)
@@ -129,7 +125,9 @@ class DynamicEvaluator(FlowEvaluator):
         Evaluator.__init__(
             self, system.n, system.m, system.p, backend, system.u_nominal
         )
-        self.hold_block(system)
+        self._system = system
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
+        self.params_reader = lambda: system.params
 
         if backend == BACKEND_JAX:
             check_leaf_traces(self, system, system.f, 0.0, verbose)
@@ -232,6 +230,7 @@ class DynamicEvaluator(FlowEvaluator):
 
         # The same step, its first stage k₁ = f(x_k, u_k, t_k) read off the signal
         # pass that also gives the record
+        # (a lone block refuses here: only a diagram has signals to record)
         layout = self.record_layout(record)
 
         def recorded_period(x, k, ua, ub):

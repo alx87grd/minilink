@@ -181,6 +181,11 @@ class StepEvaluator(Evaluator):
         tick of :meth:`rollout`, its state at the period's end the same, bit
         for bit; a system that is not integrated shows its state at the tick.
         """
+        if record:
+            raise TypeError(
+                "a lone block's run holds its x and u: record= names the internal "
+                "signals of a diagram"
+            )
         xp = self.xp
         n = self.n
         system = self._system
@@ -270,6 +275,19 @@ class StepEvaluator(Evaluator):
 
         return u_samples
 
+    @property
+    def dense_points(self) -> int:
+        """The points per period the dense run keeps: the block's substeps when it integrates, else 1."""
+        system = self._system
+        return system.substeps if system.is_integrated else 1
+
+    def cost_rollout(self, x0, u_seq, params, rate, record, *, n_steps, t0):
+        """Refused on a lone block: the running cost is integrated beside a sampled loop's plant."""
+        raise TypeError(
+            "running_cost= integrates the cost beside the plant of a sampled loop: "
+            "a lone step system has no loop"
+        )
+
 
 class StepDiagramEvaluator(StepEvaluator):
     """
@@ -320,7 +338,7 @@ class StepDiagramEvaluator(StepEvaluator):
 
     @compiled
     def tick(self, x, u, k=0, params=None, *, t0=0.0):
-        """``(x_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass (a diagram)."""
+        """``(x_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass."""
         self.require_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
@@ -456,12 +474,17 @@ class StepDiagramEvaluator(StepEvaluator):
     # Internal machinery
     ###########################################################################
 
+    @property
+    def dense_points(self) -> int:
+        """The points per period the dense run keeps: the plan's."""
+        return self.plan.dense_points
+
     def require_params(self, params):
         """Refuse a params tree naming a block the diagram does not hold."""
         if params is not None:
             check_diagram_params(params, self._subsystem_ids)
 
-    def cost_rollout(self, x0, u_seq, params, rate, record=(), *, n_steps=None, t0=0.0):
+    def cost_rollout(self, x0, u_seq, params, rate, record, *, n_steps, t0):
         """
         ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the loop's plant carrying its stage cost.
 

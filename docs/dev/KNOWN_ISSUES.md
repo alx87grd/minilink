@@ -105,6 +105,16 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Workaround:** `backend="numpy"` for a plant that depends on time.
 - **Fix:** TODO §3, the D3 hardening row "Value iteration on JAX at each stage's time".
 
+### Value iteration with nearest interpolation differs between NumPy and JAX
+- **Symptom:** a `DynamicProgrammingPlanner(..., interpolation="nearest")` gives another
+  cost-to-go on `backend="jax"` than on NumPy at some nodes: an arrival exactly halfway
+  between two nodes is rounded away from zero on JAX and to the even index on NumPy, so
+  the two read different nodes. Reproduced on a 15 × 15 pendulum grid, 5 actions,
+  `dt = 0.1`: 28 of 225 nodes differ after two sweeps, 2026-12-08. Linear interpolation,
+  the default, agrees.
+- **Workaround:** `interpolation="linear"`, or `backend="numpy"` with nearest.
+- **Fix:** TODO §3, the D3 hardening row "Value iteration's nearest node on JAX".
+
 ### A hand-wired loop on a discretized plant cannot be scored
 - **Symptom:** a `SampledDiagramSystem` wired by hand, `Gain(K) % 0.1` around
   `discretize(Pendulum(), 0.1)`, is refused by `problem.evaluate(loop)`: "the loop has no

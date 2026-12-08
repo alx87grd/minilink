@@ -1110,7 +1110,7 @@ Each family has one class per kind of system, so `isinstance(ev, FlowEvaluator)`
   `StepEvaluator`, for a tick diagram or a sampled diagram (the plan's sweep, `tick`,
   `signals`, the plant's input)
 
-A continuous evaluator also offers `rollout_batch(x0s, u_sequences=None, *, t0,
+A dynamic evaluator (a leaf's or a flow diagram's) also offers `rollout_batch(x0s, u_sequences=None, *, t0,
 dt, n_steps, params=None, solver="rk4")` — the held-input rollout over a family of
 initial states, input sequences, and params (a params leaf with one more
 dimension than the compiled value is swept): one `vmap` on JAX, a loop on NumPy. Its
@@ -1698,7 +1698,7 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
 its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on the
 loop's automatic step, a block and a planner's solution alike: the continuous simulator's
-`Δt = 0.1 τ_min` (§5) shortened to divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
+`Δt` (`automatic_step_of`, §5) shortened to divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`
 block. A stochastic problem's verbs need `n_trials`; its draws are `problem.realize(key,
 n_trials)`, one tree (above), one key per call, and each run realizes the loop's random

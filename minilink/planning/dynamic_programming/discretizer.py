@@ -638,7 +638,7 @@ def table_by_chunks(
             inputs = jnp.asarray(grid.inputs)
             A = grid.n_actions
             total = grid.n_nodes * A
-            lead = 2
+            n_lead = 2
             unit = "pairs"
 
             def one(s, a):
@@ -650,7 +650,7 @@ def table_by_chunks(
         else:
             points = jnp.asarray(nodes)
             total = len(nodes)
-            lead = 1
+            n_lead = 1
             unit = "nodes"
 
             def one(k):
@@ -662,7 +662,7 @@ def table_by_chunks(
         compiled = jax.jit(chunk)
 
         # Each table seen flat over its pairs (states), the chunks written in place
-        flats = [table.reshape(total, *table.shape[lead:]) for table in tables]
+        flats = [table.reshape(total, *table.shape[n_lead:]) for table in tables]
 
         if verbose:
             print(f"{label}.. {total:,} {unit}", flush=True)

@@ -104,8 +104,8 @@ class ProblemEvaluator:
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
-        its automatic step, the continuous simulator's ``Δt = 0.1 τ_min``
-        shortened to divide the run, a block and a planner's solution alike.
+        its automatic step, the continuous simulator's, shortened to divide
+        the run, a block and a planner's solution alike.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -980,7 +980,7 @@ def automatic_dt_of(loop, horizon):
     A continuous loop's period when it names none: its automatic step, shortened to divide the run.
 
     ``Δt`` is the continuous simulator's automatic step of the loop
-    (:func:`~minilink.core.system.automatic_step_of`, ``0.1 τ_min``), and
+    (:func:`~minilink.core.system.automatic_step_of`), and
     ``dt = horizon / ⌈horizon / Δt⌉``, the largest step under it that ends on the horizon.
     """
     # A real cycle: the system module imports the compile chain, which loads after this one

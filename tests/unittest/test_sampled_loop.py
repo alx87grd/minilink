@@ -548,6 +548,18 @@ def test_a_law_built_directly_is_named_as_the_clock_operator_names_it():
     assert DigitalSystem(PID(), 0.01).name == (PID() % 0.01).name == "PID % 0.01"
 
 
+def test_a_lone_step_system_refuses_a_running_cost_and_a_record():
+    """The running cost and the record are a loop's: a lone block on a clock says so."""
+    ev = discretize(Pendulum(), 0.1).compile()
+    x0 = np.zeros(2)
+
+    assert ev.dense_points == ev.rollout_dense(x0, n_steps=1).shape[0] - 1
+    with pytest.raises(TypeError, match="a lone step system has no loop"):
+        ev.rollout(x0, n_steps=3, running_cost=lambda x, u, t: x @ x)
+    with pytest.raises(TypeError, match="record= names the internal signals"):
+        ev.rollout_dense(x0, n_steps=3, record=("plant:u",))
+
+
 def test_the_tick_rollout_records_named_signals_from_the_running_costs_pass():
     plant = Pendulum()
     plant.x0 = np.array([0.3, 0.0])

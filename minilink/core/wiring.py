@@ -744,7 +744,7 @@ def bubble_solver_info(info, subsystems) -> None:
     stateless block that sets its own. A static block left at the default has
     no time constant and does not pin the diagram to the default; a block whose
     spectrum is all zero (an integrator) declares ``∞`` and bounds nothing: a
-    diagram whose every such subsystem declares ``∞`` has no dynamics of its own. Its
+    diagram whose every declaring subsystem declares ``∞`` reports ``∞``. Its
     sample period is the base period of the sampled subsystems' (their greatest
     common divisor), and it has none when no subsystem is sampled. Read at each
     access, so a hint changed on a block after composition reaches the

@@ -655,17 +655,20 @@ the release:
     `DiagramEvaluator` and `StaticEvaluator`, each a `FlowEvaluator`, and `StepEvaluator`
     or `StepDiagramEvaluator`, each a `StepEvaluator`; `isinstance` on the two base names
     holds as before. A step leaf's evaluator no longer carries the diagram's verbs (`tick`,
-    `block_input`, `plant_input`), nor a static block's `rollout_batch`.
+    `block_input`, `plant_input`), and a static block's evaluator has no `rollout_batch`.
   - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
     `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
     evaluator; with a record it returns the named signals of each tick, stacked.
   - *Trajectory optimization.* A transcription's `dynamics=` is the plant's
     `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
-    `reconstruct_result(params=)` is gone. Multiple shooting orders its defect rows state
+    `reconstruct_result(params=)` is gone. `transcription.dynamics_function` and
+    `plant_functions` → `plant_function`; `ShootingTranscription.make_rollout` and
+    `rollout_loop` → `rollout_function`. `MathematicalProgramEvaluator.call` and its
+    `decision_vector(z)` method are gone: `ev.vector(z)`. Multiple shooting orders its defect rows state
     by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
   - *Evaluation.* With `dt` omitted, `problem.evaluate(solution)` and `problem.compare`
-    run a continuous loop on its automatic step, as they do for a block; they read
-    `solution.dt`, the planner's step. The default `J` of a planner's answer moves: pass
+    run a continuous loop on its automatic step, as they do for a block; they took
+    `solution.dt`, the planner's step, before. The default `J` of a planner's answer moves: pass
     `dt=solution.dt` for the old number.
   - *Automatic step.* A system with no dynamics of its own (`smallest_time_constant`
     of `inf`: an integrator, a kinematic model) is simulated on a 10 ms automatic step,
@@ -678,7 +681,7 @@ the release:
     transcriptions do.
   - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it
     overrides `f` or `h`: `System` owns `solver_info` and writes it into
-    `smallest_time_constant`. `FastestModeMixin` is gone from a plant's header.
+    `smallest_time_constant`. `FastestModeMixin` is gone.
   - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →

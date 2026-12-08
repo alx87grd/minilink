@@ -56,7 +56,7 @@ def run_dense(
     x0 = x0 if x0 is not None else system.x0
     u_samples = ev.rollout_inputs_of(n_steps, u)
     u_steps = u_samples[:, :n_steps].T
-    S = dense_points_of(system, ev)
+    S = ev.dense_points
 
     # What the run records: the named signals, and a loop's plant input
     record = recorded_names(record, ev, host)
@@ -129,7 +129,7 @@ def run_ticks(
     # x_{k+1} = step(x_k, u_k, k) for k = 0 … N − 1, at the ticks' times; a
     # record keeps the ticks of the dense run, the same states bit for bit
     if record:
-        S = ev.plan.dense_points
+        S = ev.dense_points
         xs, dense = ev.rollout_dense(
             x0,
             u_steps,
@@ -215,15 +215,6 @@ def stepped_run(system, dt=None, solver=None):
         f"{system.name} integrates no continuous system inside its period: it has no "
         "integration step to choose (dt=, solver=)"
     )
-
-
-def dense_points_of(system, ev):
-    """The points per period the dense run keeps: the plan's, or a lone block's substeps."""
-    plan = getattr(ev, "plan", None)
-    if plan is not None:
-        return plan.dense_points
-
-    return system.substeps if system.is_integrated else 1
 
 
 def require_clocked_signals_to_record(system):
