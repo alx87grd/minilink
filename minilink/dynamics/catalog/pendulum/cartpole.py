@@ -4,7 +4,6 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE2, translation
-from minilink.core.system import FastestModeMixin
 from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 from minilink.graphical.animation.primitives import (
     Arrow,
@@ -22,7 +21,7 @@ from minilink.graphical.catalog.shapes import link_pose_3d, point_pose
 ###############################################################################
 
 
-class CartPole(FastestModeMixin, MechanicalSystem):
+class CartPole(MechanicalSystem):
     """Linear cart with one unactuated pendulum pole."""
 
     def __init__(self):

@@ -582,3 +582,8 @@ and after; what stopped.)
   `dp_jax.py`. `terminal_cost(xp=)` and `running_cost_table(xp=)`, the overnight run's
   argument, leave with the switch. +26 lines against the branch. Textbook check: the diff
   read next to `backward_step_loop`.
+- **Step 9, the fastest mode on `System`.** The setter keeps a copy of the dict it is given,
+  as the mixin did. `solver_info` (content and key order), the automatic step and a write
+  to `smallest_time_constant` read back, for the 77 `System` classes the library builds
+  with no argument: identical before and after. The full pytest after this step, the last
+  byte-identical one: 3321 passed, 2 skipped.

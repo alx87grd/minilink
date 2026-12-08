@@ -159,6 +159,31 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         # ground grid and axes are drawn (``False`` for an underwater scene)
         self.scene_grid = True
 
+    # Solver hints
+
+    @property
+    def solver_info(self) -> dict:
+        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
+        info = self.own_solver_info
+        info["smallest_time_constant"] = self.fastest_mode()
+
+        return info
+
+    @solver_info.setter
+    def solver_info(self, value: dict):
+        self.own_solver_info = dict(value)
+
+    def fastest_mode(self) -> float:
+        """
+        The time constant of the system's fastest mode, in seconds: the hint ``smallest_time_constant``.
+
+        A plant states its physics by overriding it, from its ``params``; a
+        system that does not keeps the hint it was given.
+        """
+        return self.own_solver_info.get(
+            "smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT
+        )
+
     # Structural model: the dimensions the ports define
 
     @property
@@ -717,26 +742,6 @@ def fastest_time_constant(eigenvalues) -> float:
     tau = 1.0 / rate
 
     return tau
-
-
-class FastestModeMixin:
-    """The solver hints of a plant that names its fastest mode: a mixin before the plant's base.
-
-    ``solver_info["smallest_time_constant"]`` is :meth:`fastest_mode`, read from the current
-    ``params`` each time the hints are read; the other hints are the plant's own.
-    """
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
 
 ###############################################################################

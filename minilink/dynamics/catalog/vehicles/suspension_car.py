@@ -7,7 +7,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE3, Rx, Ry, Rz
 from minilink.core.params import held_params, own_params
-from minilink.core.system import DynamicSystem, FastestModeMixin
+from minilink.core.system import DynamicSystem
 from minilink.dynamics.catalog.vehicles.terrain import Terrain
 from minilink.dynamics.catalog.vehicles.tires import (
     BrushTire,
@@ -22,7 +22,7 @@ from minilink.graphical.animation.primitives import Arrow
 ###############################################################################
 
 
-class SuspensionCar3D(FastestModeMixin, DynamicSystem):
+class SuspensionCar3D(DynamicSystem):
     """A 3-D car: a rigid body on four sprung corners, its tires on a terrain.
 
     State ``x = [x, y, psi, vx, vy, yaw_rate, w_rear, delta, P, z, phi, theta, vz,

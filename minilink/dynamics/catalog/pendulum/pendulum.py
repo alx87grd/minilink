@@ -4,7 +4,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE2
-from minilink.core.system import FastestModeMixin, fastest_time_constant
+from minilink.core.system import fastest_time_constant
 from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 from minilink.graphical.animation.primitives import (
     Circle,
@@ -17,7 +17,7 @@ from minilink.graphical.animation.primitives import (
 ###############################################################################
 
 
-class Pendulum(FastestModeMixin, MechanicalSystem):
+class Pendulum(MechanicalSystem):
     """Single actuated pendulum."""
 
     def __init__(self, length=1.0, mass=1.0):

@@ -11,7 +11,6 @@ from minilink.core.params import held_params
 from minilink.core.signals import VectorSignal
 from minilink.core.system import (
     DynamicSystem,
-    FastestModeMixin,
     fastest_time_constant,
 )
 from minilink.dynamics.catalog.vehicles.terrain import Terrain
@@ -24,7 +23,7 @@ from minilink.graphical.catalog.skins import car_skin_2d
 ###############################################################################
 
 
-class DynamicBicycle(FastestModeMixin, DynamicSystem):
+class DynamicBicycle(DynamicSystem):
     """
     Dynamic bicycle with rear wheel speed and steer inputs.
 
