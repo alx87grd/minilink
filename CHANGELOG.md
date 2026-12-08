@@ -674,6 +674,8 @@ the release:
     `HolonomicMobileRobot`, `KinematicBicycle`, `UdeSRacecar`, `DoubleIntegrator`,
     `TripleIntegrator`, `SpeedControlledDrone2D` and `ConstantSpeedHelicopterTunnel`
     declare it. Pass `dt=` for a finer grid.
+  - *Fixed.* Single shooting on JAX returns its trajectory as NumPy arrays, as the other
+    transcriptions do.
   - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it
     overrides `f` or `h`: `System` owns `solver_info` and writes it into
     `smallest_time_constant`. `FastestModeMixin` is gone from a plant's header.

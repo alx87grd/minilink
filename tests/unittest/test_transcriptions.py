@@ -105,6 +105,25 @@ def plan_cost(problem, transcription, n_steps):
     return solution.record.J
 
 
+@pytest.mark.parametrize(
+    "transcription", ["direct_collocation", "multiple_shooting", "single_shooting"]
+)
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+def test_a_plan_is_returned_as_numpy_arrays(transcription, backend):
+    """The trajectory handed back is on the host: its samples and its signals, on either backend."""
+    if backend == "jax":
+        pytest.importorskip("jax")
+    problem = free_end_swing_up()
+
+    planner = TrajectoryOptimizationPlanner(
+        problem, n_steps=5, transcription=transcription, backend=backend
+    )
+    plan = planner.solve().trajectory
+
+    for samples in (plan.t, plan.x, plan.u, *plan.signals.values()):
+        assert type(samples) is np.ndarray
+
+
 def test_multiple_shooting_equals_single_shooting_on_a_free_end():
     """One RK4 step per interval on both: with no terminal set the two programs share their optimum."""
     pytest.importorskip("jax")

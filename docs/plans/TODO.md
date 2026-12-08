@@ -257,14 +257,14 @@ public name unless its row says so.
 - [ ] **The name of `NativeSampledSystem`** **[ask — public names]**: a law written directly
   in discrete time, a subclass of `DigitalSystem`. Options: keep the name, or one that reads as
   a kind of `DigitalSystem`, with its callers and a CHANGELOG line. Done when ruled.
-- [ ] **Vectorized NumPy value-iteration tables**: on NumPy, `pair_table` fills the cost and
-  successor tables pair by pair; one vectorized call over the pairs measured about 2 to 2.6
+- [ ] **Vectorized NumPy value-iteration tables**: on NumPy, the loops of `dp.py` and
+  `discretizer.py` fill the cost and successor tables pair by pair; one vectorized call over the pairs measured about 2 to 2.6
   times faster on four DP notebooks. Done when the NumPy tables are built vectorized, the
   policy is unchanged on every DP notebook problem (a check over them), and the speed-up is
   measured on the value-iteration gate.
 - [ ] **The discounted cost in one home**: `∫ e^{−ρ(t−t₀)} g dt + e^{−ρT} h` on samples is
   written three times (`CostFunction.integrate` with `Trajectory.with_cost`, the
-  transcription's `trajectory_cost`, `score_run`'s terminal term), with two trapezoid forms,
+  transcription's `trajectory_cost`, `evaluation_row`'s terminal term), with two trapezoid forms,
   and the rate closure twice. They agree to `rtol 1e-6`, not to the bit. Done when one function
   serves the three, the moved numbers re-pinned with their closeness report.
 - [ ] **`StepModel(problem, dt)` as `StepModel(discretize_problem(problem, dt))`**: one branch
@@ -277,6 +277,39 @@ public name unless its row says so.
   `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
   and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
   or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
+- [ ] **The other solver hints as `fastest_mode()` overrides** **[ask]**: a plant states its
+  smallest time constant by overriding `fastest_mode()`; nine classes still compute their
+  hints in a `solver_info` property pair of their own (`blocks/basic.py`,
+  `blocks/sources.py`, `state_space.py`, `wiring.py`, `sampled_system.py`, `observer.py`,
+  `modelbased.py`, `stochastic.py`, `siso.py`). Options: each becomes an override where its
+  hint is the smallest time constant alone, or they stay. Done when ruled, `solver_info` of
+  every class identical before and after.
+- [ ] **"Run" as a verb in method names** **[ask — names]**: `ProblemEvaluator.run`,
+  `run_on_the_clock`, `run_ticks`, `run_dense`, `stepped_run`; and the names the vocabulary
+  change left because a tutorial or a tool calls them: the MPC module's `plant_run`, the RL
+  record's `scored_gamma`, the module `simulation/discrete/step_runs.py`. The textbook verb
+  is "simulate", the nouns "trajectory" and "evaluation". Options: rename with a CHANGELOG
+  line each, or keep. Done when ruled.
+- [ ] **`decision_bounds(boxes_only=)`** **[ask]**: collocation passes `boxes_only=True`;
+  the default (any set's bounding box) is read by one test, on the intersection of a box and
+  a callable set. Options: drop the option, the method returning a box's bounds only (that
+  test's set then bounds nothing), or keep it. Done when ruled.
+- [ ] **A diagram with no dynamics of its own** **[ask]**: a diagram whose every block that declares
+  a time constant declares `∞` reports `∞`, and is stepped at `NO_DYNAMICS_STEP`, 10 ms; a
+  feedback loop closed around integrators alone has modes its blocks do not declare. Options:
+  the rule as it stands, or such a loop on the 1 ms default unless its plant is the only
+  dynamic block. Done when ruled.
+- [ ] **The plants on the 1 ms default declare their `fastest_mode()`**: `Acrobot`,
+  `DoublePendulum`, the rotating cart-poles, the one- and three-link manipulators,
+  `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket and planes are stepped
+  at 0.1 ms, and `problem.evaluate` of a planner's answer on them runs at that step. Each
+  from its linearization at the nominal point by a closed formula; `FiveLinkManipulator`
+  and `LongitudinalSlipCar` read an all-zero spectrum there and need their physics checked
+  first. Done when each declares it, with its automatic step before and after.
+- [ ] **The graphics package's review**: one or two read-only reviewers on
+  `minilink/graphical/` for the same thing written twice for two backends, and dead code;
+  the maintainer rules on the findings before any edit. A figure has no seeded capture: the
+  bar is the visual checklist.
 - [ ] **One Gaussian log-density and entropy** for `GaussianPolicy`, `GaussianHead` and
   `SquashedGaussianHead`: three copies today, with different jitters in the squash, so the RL
   curves move. Done when one function serves the three and the RL baselines are re-pinned
@@ -506,10 +539,6 @@ wait for his pass over the demos and features (§1.12):
   lane): `record="all"` on `controller @ plant` keeps no `plant:u`, and
   `traj.of("plant").u` is empty, unlike the sampled loop. Done when the continuous run records
   the plant's input as the sampled one does, with a test on both.
-- [ ] **Single shooting's trajectory on the host** (KNOWN_ISSUES, Planning; agent lane): on
-  `backend="jax"` its `trajectory.x`, `.u` and cost signals are JAX arrays, the other
-  transcriptions' NumPy. Done when every transcription returns NumPy arrays, with a test over
-  the three.
 - [ ] **Value iteration on JAX at each stage's time** (KNOWN_ISSUES, Planning; agent lane): the
   JAX engine builds its transition tables once at the final time, so a plant whose `f` reads
   `t` gives another cost-to-go than NumPy. Done when a time-varying plant's tables are built at

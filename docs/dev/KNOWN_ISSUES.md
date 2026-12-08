@@ -94,15 +94,6 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
 
-### Single shooting on JAX returns JAX arrays
-- **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
-  backend="jax").solve()` returns `solution.trajectory.x`, `.u` and the cost signals (`J`,
-  `dJ`) as JAX arrays; multiple shooting and direct collocation return NumPy arrays. A
-  NumPy-only step after it (an in-place write, a `float()` of a traced value) then behaves
-  differently. Reproduced on the pendulum, JAX, 2026-12-08.
-- **Workaround:** `np.asarray(solution.trajectory.x)` (and `.u`, the signals).
-- **Fix:** TODO §3, the D3 hardening row "Single shooting's trajectory on the host".
-
 ### Value iteration on a time-varying plant differs between NumPy and JAX
 - **Symptom:** a `DynamicProgrammingPlanner` on a finite horizon, with a plant whose `f`
   reads `t`, gives a different cost-to-go on `backend="numpy"` and `backend="jax"` (a
