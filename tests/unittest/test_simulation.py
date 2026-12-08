@@ -77,12 +77,12 @@ class TestNewSimulator(unittest.TestCase):
         traj = loop.compute_trajectory(tf=0.05, verbose=False)
         np.testing.assert_allclose(traj.x[:, 0], [0.7, 0.0])
 
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_default_solver_auto_selects_euler_for_discontinuous_system(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=1.0,
             n_samples=5,
-            solver_warnings="ignore",
             verbose=False,
         )
         self.assertEqual(sim.solver_mode, "euler")
@@ -130,22 +130,22 @@ class TestNewSimulator(unittest.TestCase):
     @pytest.mark.optional
     @pytest.mark.jax
     @unittest.skipUnless(_have_jax(), "jax not installed")
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_discontinuous_jax_large_grid_stays_euler(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=1.0,
             n_samples=10000,
             backend="jax",
-            solver_warnings="ignore",
             verbose=False,
         )
         self.assertEqual(sim.solver_mode, "euler")
 
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_discontinuous_auto_dt_is_the_scaled_time_constant(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=0.01,
-            solver_warnings="ignore",
             verbose=False,
         )
         expected_dt = DEFAULT_SMALLEST_TIME_CONSTANT * AUTO_DT_SCALE
@@ -157,7 +157,6 @@ class TestNewSimulator(unittest.TestCase):
                 DiscontinuousLinearSystem(),
                 tf=1.0,
                 n_samples=5,
-                solver_warnings="warn",
                 verbose=False,
             )
 
@@ -168,7 +167,6 @@ class TestNewSimulator(unittest.TestCase):
                 tf=1.0,
                 n_samples=5,
                 solver="rk4",
-                solver_warnings="warn",
                 verbose=False,
             )
 
@@ -179,7 +177,6 @@ class TestNewSimulator(unittest.TestCase):
                 tf=1.0,
                 n_samples=5,
                 solver="scipy_stiff",
-                solver_warnings="warn",
                 verbose=False,
             )
 
@@ -486,23 +483,22 @@ def _max_ddq_consistency_error(diagram, traj):
 
 def _integrate(diagram, *, solver, dt=DT_COARSE, tf=TF):
     return diagram.compute_trajectory(
-        tf=tf, dt=dt, solver=solver, solver_warnings="ignore", show=False, verbose=False
+        tf=tf, dt=dt, solver=solver, show=False, verbose=False
     )
 
 
+@pytest.mark.filterwarnings("ignore:Discontinuous feedback")
 class TestDiscontinuousSolvers(unittest.TestCase):
     def setUp(self):
         self.diagram = _build_smc_diagram()
         self.assertTrue(self.diagram.solver_info["discontinuous_behavior"])
 
     def test_auto_solver_selects_euler(self):
-        sim = Simulator(
-            self.diagram, tf=TF, dt=DT_COARSE, solver_warnings="ignore", verbose=False
-        )
+        sim = Simulator(self.diagram, tf=TF, dt=DT_COARSE, verbose=False)
         self.assertEqual(sim.solver_mode, "euler")
 
     def test_auto_dt_uses_discontinuous_scale(self):
-        sim = Simulator(self.diagram, tf=0.5, solver_warnings="ignore", verbose=False)
+        sim = Simulator(self.diagram, tf=0.5, verbose=False)
         tau = self.diagram.solver_info["smallest_time_constant"]
         expected_dt = tau * AUTO_DT_SCALE
         self.assertAlmostEqual(sim.t[1] - sim.t[0], expected_dt)

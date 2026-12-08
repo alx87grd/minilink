@@ -155,7 +155,6 @@ class DynamicSimulation:
         x0=None,
         backend="numpy",
         verbose=False,
-        solver_warnings="warn",
         record="plant",
     ):
         """
@@ -186,9 +185,6 @@ class DynamicSimulation:
         verbose : bool
             Print solver selection, time grid, and compile backend (default
             ``False``).
-        solver_warnings : str
-            ``"warn"`` (default), ``"error"``, or ``"ignore"`` for discontinuous-loop
-            warnings (see :mod:`minilink.simulation.solver_warnings`).
         record : "plant", None, sequence of str or "all"
             A diagram's signals kept in the trajectory's ``signals``, from the
             run itself on the run's numbers: ``"plant"`` (the default) the
@@ -221,7 +217,6 @@ class DynamicSimulation:
             solver=solver,
             backend=backend,
             verbose=verbose,
-            solver_warnings=solver_warnings,
         )
         traj = sim.solve(u=u, port=port, record=recorded_names_of(self, record))
         if hasattr(self, "state_index"):

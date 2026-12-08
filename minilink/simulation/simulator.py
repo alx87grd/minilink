@@ -121,9 +121,14 @@ class Simulator:
         Name passed as ``backend`` to :meth:`~minilink.core.system.System.compile`.
         Typical values are ``numpy`` (default) or ``jax``. Use ``"auto"``
         (:data:`~minilink.core.backends.BACKEND_AUTO`) to try JAX if importable, then fall back to NumPy.
-    solver_warnings : str
-        ``"warn"`` (default), ``"error"``, or ``"ignore"`` for discontinuous-loop
-        :class:`UserWarning` messages from :mod:`minilink.simulation.solver_warnings`.
+
+    Notes
+    -----
+    A discontinuous loop, or a signal held over a sample period with a solver
+    or a step that does not suit it, is announced by a :class:`UserWarning`
+    (:mod:`minilink.simulation.solver_warnings`); Python's warning filters
+    silence it or turn it into an error. With ``verbose`` the notes go to
+    the setup panel instead.
     """
 
     def __init__(
@@ -138,7 +143,6 @@ class Simulator:
         solver=None,
         verbose=False,
         backend=BACKEND_NUMPY,
-        solver_warnings="warn",
     ):
         require_dynamic_system(sys)
 
@@ -148,7 +152,6 @@ class Simulator:
         self.user_solver = solver
         self.user_specified_dt = dt is not None
         self.auto_time_grid = n_samples is None and dt is None
-        self.solver_warnings = solver_warnings
         self.t0 = float(t0)
         self.tf = float(tf)
 
@@ -191,7 +194,6 @@ class Simulator:
             dt=dt,
             user_solver=self.user_solver,
             user_specified_dt=self.user_specified_dt,
-            solver_warnings=self.solver_warnings,
             verbose=self.verbose,
         )
 
