@@ -1121,7 +1121,7 @@ raises `ImportError`) or a model that does not trace (the trace check raises
 `NotTraceableError`, a `RuntimeError`). Any other error of the JAX build (a wrong shape, a
 bad parameter) surfaces as it is, never hidden by a NumPy build.
 
-Diagrams → `ExecutionPlan` → diagram evaluator. **Flatten** is a tool of its own,
+Diagrams → `ExecutionPlan` → `FlowEvaluator`. **Flatten** is a tool of its own,
 applied before `compile()`: :func:`~minilink.core.assembly.flatten_diagram` copies the
 diagram and inlines each
 nested :class:`~minilink.core.diagram.DiagramSystem` subsystem so every leaf sits at the
@@ -1232,7 +1232,7 @@ differences on NumPy, `jax.jacfwd` on the uncompiled body on JAX).
 `outputs`, `signals`, `step`, `rollout`, `rollout_batch` and `jacobian`, each with
 `params=None`, `params`, `nominal_input`, and the read-only `layout` (the state slices by
 path, the output slices of `signals` by `(path, port)`, the plant's path, each block's
-divisor). A diagram evaluator's `rollout(record=names)` returns `(x_samples, records)`, the
+divisor). A diagram's evaluator's `rollout(record=names)` returns `(x_samples, records)`, the
 named signals at the start of each period from its first stage; `rollout(running_cost=g)`
 returns `(x_samples, C)`, `C` the cumulative `∫ g(x_p, u_p, t) dt` of the plant's own state
 and input at each sample, `C_0 = 0` (a leaf's own `x` and `u`; a sampled loop's plant over
@@ -1246,7 +1246,7 @@ Keep `ExecutionPlan.output_slices` and `external_output_slices` aligned.
 (façade mixins), enforced at simulator constructors:
 
 - :class:`DynamicSystem` (including :class:`DiagramSystem`) →
-  :class:`~minilink.simulation.simulator.Simulator` (ODE integration or diagram
+  :class:`~minilink.simulation.simulator.Simulator` (ODE integration or the flow
   evaluator on a time grid)
 - static :class:`System` leaf (`n=0`) →
   :class:`~minilink.simulation.static_simulator.StaticSimulator` (time grid +
@@ -1276,7 +1276,7 @@ Auto-sim fallback calls `compute_trajectory` (MRO picks engine on homogeneous di
 `StaticSimulator` — empty state, outputs in `traj.signals`, the whole grid one
 `vmap` of the jitted outputs on JAX (a loop on NumPy). A static-only
 *diagram* (`n=0` stacked state) still subclasses `DynamicSystem` and uses
-`Simulator` with the diagram evaluator (signal-flow on a time grid).
+`Simulator` with the flow evaluator (signal-flow on a time grid).
 
 **Unconnected inputs read their port nominal value — by design, and silently.**
 An input left unwired is a constant at its declared `nominal_value`,
@@ -1351,7 +1351,7 @@ choice never changes the input model.
 A discontinuous law (`SlidingMode`'s `sign(s)`) on a continuous closed loop sets
 `discontinuous_behavior`, which diagrams aggregate; the automatic solver choice then takes
 explicit Euler at `dt = AUTO_DT_SCALE × τ_min` and warns on every solve (louder when
-`rk4` or a SciPy solver is forced). The reason: the diagram evaluator re-solves
+`rk4` or a SciPy solver is forced). The reason: a diagram's flow evaluator re-solves
 the feedback at every call to `f`, so RK4's four sub-steps can flip `sign(s)` and nearly
 cancel, and the adaptive SciPy solvers may stall near the switching surface; the
 `Trajectory` records the output grid only, so a reconstructed `controller:u` at grid states
@@ -1581,7 +1581,9 @@ samples. A run that is not finite is scored on zeros behind a safe `where`, and 
 charged its cost term is the problem's `cost_bound(horizon)`, the largest cost a finite run can reach
 (its `1e6` fallback, unannounced, when the boxes bound no cost and the failure cost is a number): its `J` stays
 finite and above that of any finite run, failed or not. Its gradient is not defined (the rollout
-overflowed before the `where`). A run whose
+overflowed before the `where`). One function resolves the pair every judge charges,
+`failure_charge(problem, horizon)` (`planning/evaluation.py`): the failure cost and the cost
+that stands in for a run not finite. A run whose
 states stay finite while its cost overflows scores `+inf`, charged or not. A trajectory is
 scored on its `plant` role; one without roles is scored as the plant's run only when `x`
 has the plant's `n`, `u` its `m`, and it carries no recorded signals (a logged run), and a
@@ -1947,7 +1949,8 @@ attributes, their numbers in `params["method"]`. Keep fundamental seams explicit
 (`extender`, `StateSpaceGrid`). The textbook DP setup
 `DynamicProgrammingPlanner(problem, x_grid=, u_grid=, dt=)` builds that grid
 itself (`grid=` for a custom one), and `solve()` then pins saturated
-cost-to-go cells to `out_of_bound_cost` (`clean_infeasible=False` keeps the raw
+cost-to-go cells to `out_of_bound_cost`, `J > (1 − tol) INF` with `tol` relative (`1e-6`),
+their action the one nearest the nominal input (`clean_infeasible=False` keeps the raw
 table; `clean_infeasible_set(tol)` reruns the pass with another tolerance). A
 callable `out_of_bound_cost` has no single saturation level, so it leaves the table as
 solved.
@@ -1982,19 +1985,23 @@ stationary law approximated without a second solve) and its `cost_to_go`
 is `J` as a `GridField` on the grid (`J(x, t)` on a finite horizon, the stages read
 linearly in `t`; `grid.field(J)`: read by the planner's interpolation,
 the failure cost `out_of_bound_cost` past the grid, the edge held when that cost is a
-callable; `planner.cost_to_go` reads it). The Bellman backup is written in the body of each
-engine's step, `Q = G + γ J_next(x_next)`, `J = min_u Q` and `π = argmin_u Q` (the backup is the lesson, so no helper hides it), each engine reading the grid its
-own way at the successors (SciPy's interpolator on NumPy, `map_coordinates` with the in-bounds
-mask on JAX, zero off the grid); the
-`method="loop"` engine stays the double loop written for teaching (the raw tables, `J` and `pi`
+callable; `planner.cost_to_go` reads it). The Bellman backup is `Q = G + γ J_next(x_next)` on
+an admissible pair (its input in `U`, its successor in `X`) and `Q = G`, the penalty alone, on
+any other, then `J = min_u Q` and `π = argmin_u Q`: the
+`method="loop"` engine writes it in the body of its double loop, the reference written for
+teaching, and the table engines share one `table_backup(G, J_arrival, admissible, γ)` on the
+tables' array module, each reading the grid its own way at the successors (SciPy's
+interpolator on NumPy, `map_coordinates` with the in-bounds mask on JAX, zero off the grid);
+the three agree (the raw tables, `J` and `pi`
 as action ids by node, are `solution.record.J` and `solution.record.pi`); out-of-domain
 transitions are charged a finite `out_of_bound_cost`, or, when it is a callable, its cost `out_of_bound_cost(x_next, t)` at each
 such transition's successor. Three interchangeable
 backward steps share this workflow: `method="loop"` (per-node Python, the reference),
 and the table method (`method="table"`, the default) on `backend="numpy"` (vectorized over
-the precomputed lookup table, the default) or `backend="jax"` (the same backup as one jitted `lax.while_loop` with `map_coordinates`, a finite
-horizon's `N` sweeps one `lax.scan` stacking the stages, on tables
-built with `vmap`, so the plant and cost must be JAX-traceable; linear/nearest only). The JAX
+the precomputed lookup table, the default) or `backend="jax"` (the same backup as one jitted `lax.while_loop` with `map_coordinates` until the change falls under `tol`, a fixed count
+of sweeps (a finite horizon's `N`, stacking the stages, or `solve_steps`) one `lax.scan`, on
+tables built by one `pair_table` as a chunked `vmap`, so the plant and cost must be
+JAX-traceable; linear/nearest only). The JAX
 engine lives in `dp_jax.py` and the progress reports in `progress.py`, so `dp.py` reads as the
 textbook algorithm. `precompute` trades the `(N,A,n)`
 successor table for per-sweep recomputation (memory vs time-varying support); a precomputed
