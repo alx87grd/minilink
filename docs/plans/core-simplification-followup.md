@@ -631,9 +631,10 @@ and after; what stopped.)
 - **Step 12's capture.** One case re-pinned, `compare_planners`: the default J of each
   answer moves by 0.004 % (LQR), 0.03 % (value iteration), 1.6 % (RRT) and 2.3 % (trajectory
   optimization); on the Monte Carlo draws by up to 6.0 % (RRT). All under R3's 20 %.
-- **Step 13, teaching and the workbench.** Neither calls a name this run changed (searched
-  on their `core-simplification` branches), so no branch is cut. Teaching's checks on this
-  tree: 20 notebooks passed and 7 long ones skipped; 49 scripts passed and 5 skipped.
+- **Step 13, teaching and the workbench.** Teaching calls no name this run changed
+  (searched on its `core-simplification` branch), so no branch is cut there. Teaching's
+  checks on this tree: 20 notebooks passed and 7 long ones skipped; 49 scripts passed and 5
+  skipped. The workbench has its own step, recorded in it.
 - **Step 15, the two reviewers.** The correctness reviewer found no breach of a ruling. Its
   findings and the architecture reviewer's, each checked against the code:
   - Applied (names and behaviour kept): a lone step system refuses `running_cost=` and
@@ -699,7 +700,7 @@ and after; what stopped.)
   the docs build with warnings as errors; teaching on this tree, 20 notebooks passed and 7
   long ones skipped, 49 scripts passed and 5 skipped. The seeded capture: thirteen cases
   identical to the pin, `mppi` re-pinned (the kinematic racecar's loop recorded at 1 ms).
-  Not run: the workbench's checks (no caller of a changed name).
+  The workbench's checks are its own step.
 - **Speed, the starting tip `a4f3e229` against the finished branch** (Apple M4 Max, each
   case in a fresh process, median of 3 alternated rounds, ratio branch / tip, cold then
   warm): simulation 0.99, 1.00; sampled loops 0.64, 0.96 (the SciPy import out of the
