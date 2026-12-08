@@ -62,8 +62,8 @@ class MathematicalProgramEvaluator:
         self.n_z = int(program.n_z)
 
         # The sample point, the origin unless given
-        self.sample_z = self.decision_vector(
-            np.zeros(self.n_z) if sample_z is None else sample_z
+        self.sample_z = decision_vector(
+            np.zeros(self.n_z) if sample_z is None else sample_z, self.n_z
         )
 
         # The bound parameters: the program's defaults (on JAX in strong types, so the
@@ -333,12 +333,6 @@ class MathematicalProgramEvaluator:
 
         return self.frozen_forms[name]
 
-    def call(self, function, z, params=None):
-        """A program callable at ``z`` and the bound parameters (or ``params``): ``function(z, params)``, or ``function(z)`` for a program without them."""
-        return program_call(
-            self.program, function, z, self.params if params is None else params
-        )
-
     def native_tree(self, tree):
         """The bound tree as the backend reads it: NumPy keeps it as given, JAX makes every numeric leaf a JAX array (``None`` kept), a traced argument of the compiled functions."""
         if self.backend == BACKEND_NUMPY:
@@ -348,9 +342,9 @@ class MathematicalProgramEvaluator:
         return self.jax.tree.map(jnp.asarray, tree)
 
     def vector(self, z):
-        """``z`` as the backend's flat decision vector: :meth:`decision_vector` on NumPy, :meth:`jax_decision_vector` on JAX."""
+        """``z`` as the backend's flat decision vector of shape ``(n_z,)``: :func:`decision_vector` on NumPy, :meth:`jax_decision_vector` on JAX."""
         if self.backend == BACKEND_NUMPY:
-            return self.decision_vector(z)
+            return decision_vector(z, self.n_z)
 
         return self.jax_decision_vector(z)
 
@@ -401,10 +395,6 @@ class MathematicalProgramEvaluator:
                     f"MathematicalProgram function {label!r} is not JAX-traceable. "
                     "Use backend='numpy' or rewrite the callable with jax.numpy."
                 ) from exc
-
-    def decision_vector(self, z) -> np.ndarray:
-        """``z`` as a flat float array of shape ``(n_z,)``: :func:`decision_vector`."""
-        return decision_vector(z, self.n_z)
 
     def jax_decision_vector(self, z):
         """``z`` as a flat JAX array of shape ``(n_z,)``, on a JAX evaluator's ``jnp``."""
