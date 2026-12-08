@@ -45,9 +45,7 @@ def emit_discontinuous_solver_warnings(
     )
 
     # Nothing to say, or the notes go to the verbose setup panel
-    if not notes:
-        return notes
-    if verbose:
+    if not notes or verbose:
         return notes
 
     # One warning carrying every note; stacklevel 3 points the warning at the

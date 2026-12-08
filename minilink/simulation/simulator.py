@@ -163,8 +163,7 @@ class Simulator:
         self.backend, self.evaluator = self.resolve_and_build_evaluator(sys, backend)
 
         # Solver and time grid. With an automatic grid the solver is chosen
-        # first and the grid is sized to it; with an explicit grid the solver
-        # may still be chosen from the grid (JAX auto-RK4 on long uniform grids).
+        # first and the grid is sized to it; an explicit grid is built as given.
         self.t = None
         self.n_samples = None
         self.solver_mode = None
