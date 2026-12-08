@@ -971,7 +971,7 @@ class TestRealtimeSimulator(unittest.TestCase):
                 renderer=None,
                 joystick_axes=[(1, 1.0), (3, -1.0)],
                 camera_axes=[(2, 1.0), (0, 1.0)],
-                max_steps=1,
+                tf=0.1,
             )
 
             mock_pg_cls.assert_called_once_with(
