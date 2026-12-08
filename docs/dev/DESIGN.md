@@ -575,7 +575,7 @@ One model for every object, in seven rules:
    tool is the fast route for repeated calls: its pure functions (`pv.solve`, `shift`,
    `command`, `prediction`) compile once, at the build or the first call, and never for new
    numbers, which are their arguments (`tests/unittest/test_no_recompile.py`); a NumPy program
-   has no compile, and a face on it rebuilds the program at new numbers. `pv.solution` is the
+   has no compile, and a face on it binds new numbers to its one program. `pv.solution` is the
    face's host-side read-back, on the face's numbers: it builds what it reads back (the plant's
    rates) each call. A planner's `solve(params=)` rebuilds at the tree (`planner_at`): a
    method number the tree changes is given, one it leaves at the planner's value is derived
@@ -1872,7 +1872,7 @@ have no wall clock, and leave it `None`.
 `Optimizer`; teach demos pass `transcription=` explicitly. Tier-2 still accepts a
 `Transcription` instance. Offline
 `solve` always rebuilds a fresh
-`MathematicalProgram`. A JAX transcription's program declares the problem's tree it reads: `x0` (the start's residual when `X0` is the start's singleton),
+`MathematicalProgram`. A transcription's program, one body on NumPy and JAX, declares the problem's tree it reads: `x0` (the start's residual when `X0` is the start's singleton),
 `t0`, the plant's, the cost's, `discount_rate`, and each set it reads as margins by role
 (`X` and `U` when not lowered to the decision bounds, a non-singleton `X0`, `Xf`; a box in the
 bounds is structure, not a leaf). Two routes replan from new numbers, a new start among them:
