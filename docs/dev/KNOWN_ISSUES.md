@@ -54,7 +54,7 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   itself is right: `solution.record.J` is `NaN`. Reproduced on NumPy, 2026-12-08.
 - **Workaround:** check `solution.trajectory.x.shape[1] > 1` before scoring; for a search
   short of its goal, more iterations (`max_iterations=`).
-- **Fix:** TODO §3, the D3 hardening row "A tree search whose best effort is the root alone":
+- **Fix:** TODO §3, the D3 hardening row "A tree search whose result is the root alone":
   the root-only path holds the plant's nominal input.
 
 ### An MPC loop linearized at rest misses its warm start

@@ -41,12 +41,12 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    listed in the CHANGELOG under "Removed". The rows that change a name or a number wait for
    it: the root list (§1.13), the path-tracking laws taking the plant and the mechanical
    names (S32, §2), the catalog's import layers (K8), the pendulum's point-mass default
-   (§1.10). The small rows of §1.1, §1.2, §1.7 and §1.11 run beside the pass. **No feature
+   (§1.10). The small rows of §1.1, §1.2, §1.7, §1.11 and §1.14 run beside the pass. **No feature
    is deleted before the pass**, and every removal candidate on this board waits for it.
 
 **How the work flows.**
 - **Status:** `0.4.0` shipped (2026-12-05), `0.3.0` before it (2026-10-30); §1.1 to §1.10 are
-  the v0.3 core's leftovers, by workstream, §1.11 to §1.13 the clean surface's own rows.
+  the v0.3 core's leftovers, by workstream, §1.11 to §1.14 the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
 - **Reaching `main`:** `dev` reaches `main` at each release (§1.10), on the maintainer's go.
 
@@ -79,9 +79,12 @@ run's record. Landed rows leave this file; their history is git. The pieces live
   linearization at rest takes the cold branch (KNOWN_ISSUES). Options: a one-number flag in
   the memory's state, set by the first solve; or a default guess no plan can equal (NaN). Done
   when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
-- [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
-  constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
-  `success=True`; done when the record reads the failure (KNOWN_ISSUES).
+- [ ] **A failed host solve reported as failed**: a record's `success` means the returned plan
+  satisfies the program's constraints to `feasibility_tol`, never the solver's own flag
+  (DESIGN §6): a host solver that stops on an error at an infeasible point reads failed, and
+  one that stops at a feasible point reads success with its flag and message beside it
+  (`optimizer_success`, `message`). Done when a test pins both stops on a constructed program,
+  on NumPy and JAX, for every transcription.
 - [ ] **The array module read from the parameters too**: `Sine.h` and
   `QuadraticField.matrix_at` pick `xp` from `t` alone, so `jax.grad` in `omega`, `phase` or a
   schedule's time grid fails when `t` is a Python float; done when the every-leaf gradient
@@ -176,9 +179,11 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
 The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
 
 - [ ] **The parameters model's last follow-up** (the model's contract: DESIGN §4,
-  "Parameters"): the problem's internal helpers (`parts_view`, `sample_params`,
-  `nominal_plant_params`, `drawn_paths`, in `planning/problems.py`) folded into its held tree;
-  it spans twelve modules and moves no number. Done when it has landed or been dropped.
+  "Parameters"): the problem's reads go through its held tree, and `sample_params` and
+  `drawn_paths` stay methods; left, `parts_view` (the top-level copy a caller that sets
+  entries reads) and `nominal_plant_params` (beside `plant_means`, which serves the plant's
+  laws at their means) folded into the held tree, no number moved. Done when it has landed or
+  been dropped.
 
 ### 1.12 The minimal surface
 
@@ -238,6 +243,44 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
   a problem with no horizon, and its table shows the RRT* plan, simulated, missing the goal its
   nominal trajectory reaches. Options: give the demo's problem a horizon, or a named knob. Done
   when the table scores both plans on one stated horizon.
+
+### 1.14 What the core simplification left
+
+Internal rows and questions the core simplification found and did not take on; each moves no
+public name unless its row says so.
+
+- [ ] **The empty `"method": {}` of a host solver's tree** **[ask]**: a host method (SciPy,
+  Ipopt) keeps its numbers out of `params`, so its tree carries an empty `"method": {}`
+  (DESIGN §6). Options: drop the key for a host method (a tool that reads
+  `params["method"]` then checks for it), or keep it (every planner's tree one shape). Done
+  when ruled, DESIGN §6 and the tree tests following.
+- [ ] **The name of `NativeSampledSystem`** **[ask — public names]**: a law written directly
+  in discrete time, a subclass of `DigitalSystem`. Options: keep the name, or one that reads as
+  a kind of `DigitalSystem`, with its callers and a CHANGELOG line. Done when ruled.
+- [ ] **Vectorized NumPy value-iteration tables**: on NumPy, `pair_table` fills the cost and
+  successor tables pair by pair; one vectorized call over the pairs measured about 2 to 2.6
+  times faster on four DP notebooks. Done when the NumPy tables are built vectorized, the
+  policy is unchanged on every DP notebook problem (a check over them), and the speed-up is
+  measured on the value-iteration gate.
+- [ ] **The discounted cost in one home**: `∫ e^{−ρ(t−t₀)} g dt + e^{−ρT} h` on samples is
+  written three times (`CostFunction.integrate` with `Trajectory.with_cost`, the
+  transcription's `trajectory_cost`, `score_run`'s terminal term), with two trapezoid forms,
+  and the rate closure twice. They agree to `rtol 1e-6`, not to the bit. Done when one function
+  serves the three, the moved numbers re-pinned with their closeness report.
+- [ ] **`StepModel(problem, dt)` as `StepModel(discretize_problem(problem, dt))`**: one branch
+  for the step model instead of two. First decide whether `discretize_problem` accepts the
+  disturbance sources the RL environment uses (it refuses them today). Done when the step
+  model has one constructor path and the RL, value-iteration and step-problem captures are
+  byte-identical.
+- [ ] **One rule for how `dt` meets a horizon** **[ask — core]**: four rules today.
+  `steps_of` refuses a `dt` that does not divide the horizon, `dt_grid` shortens the last step,
+  `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
+  and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
+  or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
+- [ ] **One Gaussian log-density and entropy** for `GaussianPolicy`, `GaussianHead` and
+  `SquashedGaussianHead`: three copies today, with different jitters in the squash, so the RL
+  curves move. Done when one function serves the three and the RL baselines are re-pinned
+  with their closeness report.
 
 ---
 
@@ -326,7 +369,9 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   refuses an underactuated plant at construction. Done when the maintainer rules, the boat and
   the plane pass the catalog contract test as children of `MechanicalSystem`, `ComputedTorque`
   runs on a fully actuated body-frame test body in a test, and no class names the mass matrix
-  `M`.
+  `M`. Also measured by the core simplification: the reverse, `MechanicalSystem` a subclass
+  of `GeneralizedMechanicalSystem`, shares six identical methods (about −130 lines); the course
+  notes write `H(q)`, the generalized base `M(q)`.
 
 ---
 
@@ -421,9 +466,6 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 - [ ] **The planning demos on the solution verbs** (D1.4) **[ask]**: the planning demos the
   pass keeps run on `problem.compare(...)` and the solution's plots (as
   `examples/pendulum_compare_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
-  Also: the Simulator under RULES 2.4, which keeps `last_traj` and `last_solve_time_s`
-  besides the `sys.traj` shortcut (the maintainer held it, 2026-11-04); its `last_debug`
-  stays a diagnostic.
 
 **D2 — consolidation picks.** Nothing is removed without the maintainer's pick, and the picks
 wait for his pass over the demos and features (§1.12):
@@ -446,9 +488,10 @@ wait for his pass over the demos and features (§1.12):
   arms, rotating cart-poles) → auto-fit or params-derived; raw ground `CustomLine`s in catalog
   skins → `ground_line()`. Also: a renderer capability table with honest fallbacks (scan:
   graphics#7); the physics owns the drawn lengths (scan: dynamics#9).
-- [ ] A tree search whose best effort is the root alone hands out an input with no channel
-  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises: the
-  root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
+- [ ] A tree search whose result is the root alone (the start already in the goal set, or a
+  search that adds no edge) hands out an input with no channel
+  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises a
+  `ValueError`: the root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
   leaves its root cannot be scored").
 - [ ] **The basin plot on NumPy** (KNOWN_ISSUES, Tooling; agent lane): without JAX,
   `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
@@ -467,12 +510,6 @@ wait for his pass over the demos and features (§1.12):
 
 **S67–S69 — one plot vocabulary, contracts as tests, students' laptops**:
 
-- [ ] **The compile-time flatten default**: `compile_diagram(..., flatten=False)` inlines nested
-  boxes with `__` ids; the parity tests compare the nested compile, `flatten=True` and
-  hand-flat wiring (the timing scenario, `benchmarks/scenarios/nested_compile_flatten.py`, is
-  in history at `59a352f`). Run it once on the
-  maintainer's reference machine, then keep the default off, turn it on, or drop the flag and
-  always flatten if parity holds (reviewer A's lean) **[ask — core]**.
 - [ ] **One plot vocabulary** (S67) (scan: graphics#0, graphics#4, graphics#5, graphics#6,
   graphics#8, graphics#9, analysis#9, analysis#10): the keywords, the records
   and the show step are the plotting contract's (DESIGN §7). Left: the renderers silent (RULES
@@ -489,8 +526,9 @@ wait for his pass over the demos and features (§1.12):
   seeded figure baseline first): the heatmap panel and the 3-D surface of a cost-to-go are
   built in `planning/plotting.py` (`cost_to_go_panel`, `cost_to_go_surface`) and again in
   `planning/dynamic_programming/plotting.py` (`field_figure`, `value_surface_figure`);
-  `plot_field` there has one caller and re-lists its thirteen keywords. One builder, and the
-  pass-through inlined.
+  `plot_field` there has one caller and re-lists its thirteen keywords; and the function
+  `plot_control_law` is defined three times (`planning/plotting.py`, the DP plotting module,
+  `graphical/port_map.py`). One builder, and the pass-through inlined.
 - [ ] **One closing sentence on every plot's docstring** (agent lane, plotting): `draw`'s
   docstring states `renderer`, `show`, `ax` and `.save(file_name)` once, and the plots that
   explain them point to it; the student's main verbs (`plot_trajectory`, `plot_bode`, the
@@ -623,6 +661,19 @@ each plan states.
     levels, `QFunction` with replay and a target network. Research lane first.
   - [ ] **Approximate dynamic programming** on `dynamic_programming/approximation.py` (fitted
     value iteration); design first, it touches the planner API. **[ask]**
+- [ ] **A user's own optimizer adapter**: `Optimizer(method=)` accepts an `OptimizerBackend`
+  instance beside the names of the method table, so an external solver plugs in without
+  editing the table. Done when a test solves a program through an adapter the test defines.
+- [ ] **The stochastic backup in value iteration**: an expectation over a disturbance,
+  `J(x) = min_u E_w[c(x, u, w) + γ J(x⁺(x, u, w))]`, as the course notes teach. Done when the
+  loop engine, the reference, writes it first, the table engines agree with it, and a
+  zero-variance law gives the deterministic backup.
+- [ ] **One episode rule** **[ask]**: `Sys2Gym` the stateful face of `RolloutEnvironment`,
+  `ProblemEnv` and `termination_is_reached` removed, and MPPI's own discounted episode scan
+  folded in. Waits for the teaching repository's decision on its Stable-Baselines3 notebooks.
+  Today `ProblemEnv` ignores parameter laws, disturbances and input-set failures. Done when
+  the RL environment, the Gym bridge and MPPI read one episode rule, a policy's return
+  agreeing across them (with the row below).
 - [ ] **The Gymnasium view on the step problem's equations** (from the v0.3 run): `Sys2Gym`
   steps the step problem's own equations (`transition`, its failure rule and cost bound) in
   place of its own compiled step, its reward the RL environment's. Moves the GRO860 Gymnasium notebooks' numbers
