@@ -181,7 +181,7 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
     if backend == "jax":
         pytest.importorskip("jax")
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     assert S == 20
 
     ticks = loop.compute_rollout(100, backend=backend)
@@ -195,8 +195,8 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
 def test_the_dense_run_is_the_loop_re_clocked_at_its_substeps():
     dt = 0.01
     loop = a_digital_pid_on_a_pendulum(dt)
-    S = loop.subsystems["plant"].substeps
-    plant = loop.subsystems["plant"].source
+    S = loop.compile().plan.dense_points
+    plant = loop.subsystems["plant"]
     re_clocked = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % dt) @ discretize(plant, dt / S)
     assert re_clocked.sample_period == pytest.approx(dt / S)
 
@@ -333,7 +333,7 @@ def test_a_chain_of_two_euler_laws_is_a_computer_with_no_plant():
 
 def test_the_run_step_sets_the_plants_substeps():
     loop = a_digital_pid_on_a_pendulum()
-    assert loop.subsystems["plant"].substeps == 20
+    assert loop.compile().plan.dense_points == 20
     run = loop.compute_trajectory(tf=0.1, dt=0.002)
     assert run.t.size == 10 * 5 + 1
     assert loop.compile(substeps=5).plan.dense_points == 5
@@ -563,7 +563,7 @@ def test_the_plant_run_of_a_ticks_run_reads_the_input_the_loop_fed_it():
     from minilink.core.discrete.sampled_diagram import plant_run_of
 
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     ticks = loop.compute_rollout(40)
     dense = loop.compute_trajectory(tf=0.4)
     _, on_ticks = plant_run_of(loop, ticks)
@@ -650,3 +650,26 @@ def test_a_layout_change_under_a_held_start_is_refused():
     loop.x0 = np.array([0.0, 0.0, 2.0])
     with pytest.raises(ValueError, match="set the start"):
         loop.add_subsystem(P(1.0, ports="reference") % 0.2, "slow")
+
+
+def test_a_plant_wired_by_hand_is_the_loops_plant():
+    # The plant is found by its type: a loop wired by hand runs as the one @ builds
+    plant = FastPendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.01) @ plant
+    by_hand = SampledDiagramSystem()
+    for sys_id, block in loop.subsystems.items():
+        by_hand.add_subsystem(block, sys_id)
+    for port_id, port in loop.inputs.items():
+        by_hand.add_input_port(port_id, dim=port.dim)
+    for target, sources in loop.connections.items():
+        for port_id, source in sources.items():
+            if target != "output" and source is not None:
+                by_hand.connect(*source, target, port_id)
+    by_hand.connect_new_output_port("plant", "y", "y")
+
+    np.testing.assert_array_equal(
+        by_hand.compute_trajectory(tf=0.2).x, loop.compute_trajectory(tf=0.2).x
+    )
+    with pytest.raises(TypeError, match="beside its plant 'plant'"):
+        by_hand.add_subsystem(Integrator(), "second")

@@ -201,7 +201,7 @@ def test_script_03_loop_the_run_verbs_and_the_score_give_one_run():
     loop = (pid % 0.01) @ problem.sys
     loop.inputs["r"].nominal_value = np.array([1.0])
     pe = problem.compile(loop, backend="numpy")
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
 
     scored = pe.trajectory()
     ticks = loop.compute_rollout(200)

@@ -8,9 +8,9 @@ from math import gcd
 import numpy as np
 
 from minilink.core.backends import array_module
-from minilink.core.discrete.sampled_system import SampledSystem, steps_per_period
+from minilink.core.discrete.sampled_system import SampledSystem, sampled_substeps
 from minilink.core.discrete.step_diagram import StepDiagramSystem
-from minilink.core.discrete.step_system import StepSystem
+from minilink.core.system import DynamicSystem
 from minilink.core.wiring import (
     WiredDiagramMixin,
     require_x0_size,
@@ -45,8 +45,9 @@ class SampledDiagramSystem(StepDiagramSystem):
     inlined into the one plan at compile.
 
     ``(filt % 0.01) >> (ctl % 0.1)`` is a sampled diagram (a multi-rate
-    computer); ``(pid % 0.01) @ plant`` is one, its plant block the plant on the
-    base clock.
+    computer); ``(pid % 0.01) @ plant`` is one, its plant the one continuous
+    block, found by its type and integrated inside every base period (the
+    compile's ``substeps`` and ``solver``).
     """
 
     @property
@@ -131,9 +132,9 @@ class SampledDiagramSystem(StepDiagramSystem):
         # Lazy import: a cycle, the compiler reads SampledDiagramSystem from here
         from minilink.core.compile.compiler import compile
 
-        diagram = with_plant_steps(self, substeps=substeps, solver=solver)
-
-        return compile(diagram, backend=backend, verbose=verbose)
+        return compile(
+            self, backend=backend, verbose=verbose, substeps=substeps, solver=solver
+        )
 
     def animate(
         self,
@@ -182,8 +183,8 @@ class SampledDiagramSystem(StepDiagramSystem):
     ###########################################################################
 
     def require_subsystem(self, sys, sys_id):
-        """Refuse a continuous block with states: it joins the loop on a clock."""
-        require_sampled_subsystem(sys, sys_id)
+        """Refuse a second continuous block with states: the loop has one plant, every other block joins it on a clock."""
+        require_sampled_subsystem(sys, sys_id, self.subsystems)
 
     def add_hold_slots(self):
         """Append one state slot per output of a block that fires slower than the base tick.
@@ -282,51 +283,63 @@ def diagram_on_clock(diagram, dt):
     return clocked
 
 
-def with_plant_steps(diagram, *, substeps=None, solver=None):
+def plants_on_the_base_clock(diagram, substeps=None, solver=None):
     """
-    The diagram with its plant integrated in ``substeps`` steps of ``solver`` per period: a view sharing every block.
+    ``(clocked, paths)``: the diagram with each continuous system on its base clock, a view sharing every block, and their paths.
 
-    ``None`` keeps each. The plant is the one continuous system on the base
-    clock, at any depth; the copy shares the blocks, their numbers and their
-    starts, so only the plant's integration step differs. A diagram with no
-    plant refuses the knobs: it has nothing integrated inside its periods.
+    The plant of a loop is the one continuous system among its blocks, at any
+    depth: it is integrated inside every base period ``Δ`` in ``substeps`` steps
+    of ``solver`` (``None``: the automatic step, ``⌈Δ / Δt⌉`` RK4 steps, ``Δt``
+    the continuous simulator's automatic step of the plant). The copy shares
+    the blocks, their numbers and their starts. A diagram with no plant refuses
+    the knobs: it has nothing integrated inside its periods.
     """
-    if substeps is None and solver is None:
-        return diagram
-
-    stepped = replace_plant(diagram, substeps, solver)
-    if stepped is None:
+    base = diagram.sample_period
+    clocked, paths = clock_plants(diagram, base, substeps, solver)
+    if not paths and (substeps is not None or solver is not None):
         raise ValueError(
             f"{diagram.name} has no continuous plant: its blocks run on the clock "
             "alone, there is no integration step to choose (dt=, substeps=, solver=)"
         )
 
-    return stepped
+    return clocked, paths
 
 
-def plant_steps_of(diagram, dt=None, solver=None) -> dict:
-    """``{"substeps", "solver"}`` from a run's ``dt`` (the plant's step, ``⌈Δ / dt⌉`` per period) and ``solver``."""
-    substeps = None if dt is None else steps_per_period(diagram.sample_period, dt)
-
-    return {"substeps": substeps, "solver": solver}
-
-
-def replace_plant(diagram, substeps, solver):
-    """A shallow copy of ``diagram`` with its plant view restepped, at any depth; ``None`` when it holds no plant."""
+def clock_plants(diagram, base, substeps, solver, prefix=()):
+    """A shallow copy of ``diagram`` with every continuous block on the clock ``base``, at any depth, and their paths."""
+    subsystems = dict(diagram.subsystems)
+    paths = []
     for sys_id, sys in diagram.subsystems.items():
-        if isinstance(sys, SampledSystem) and sys.is_plant:
-            new = sys.with_steps(substeps=substeps, solver=solver)
-        elif isinstance(sys, WiredDiagramMixin):
-            new = replace_plant(sys, substeps, solver)
-        else:
-            continue
-        if new is None:
-            continue
-        stepped = copy.copy(diagram)
-        stepped.subsystems = {**diagram.subsystems, sys_id: new}
-        return stepped
+        path = (*prefix, sys_id)
+        if is_continuous(sys):
+            subsystems[sys_id] = plant_on_clock(sys, base, substeps, solver)
+            paths.append(path)
+        elif isinstance(sys, StepDiagramSystem):
+            inner, inner_paths = clock_plants(sys, base, substeps, solver, path)
+            subsystems[sys_id] = inner
+            paths.extend(inner_paths)
+    if not paths:
+        return diagram, ()
 
-    return None
+    clocked = copy.copy(diagram)
+    clocked.subsystems = subsystems
+
+    return clocked, tuple(paths)
+
+
+def plant_on_clock(plant, base, substeps, solver):
+    """The plant on the clock ``base``: ``substeps`` steps of ``solver`` per period, ``None`` the automatic step (RK4)."""
+    substeps = sampled_substeps(plant, base) if substeps is None else substeps
+    solver = "rk4" if solver is None else solver
+    sampled = SampledSystem(plant, base, solver=solver, substeps=substeps)
+    sampled.name = plant.name
+
+    return sampled
+
+
+def is_continuous(sys) -> bool:
+    """Whether ``sys`` is a continuous system with states: a loop's plant."""
+    return isinstance(sys, DynamicSystem) and sys.n > 0
 
 
 def plant_run_of(loop, rollout, params=None):
@@ -472,15 +485,17 @@ def require_no_clocks(diagram):
         )
 
 
-def require_sampled_subsystem(sys, sys_id):
-    """Refuse a continuous block with states: it joins the loop on a clock (``% dt``, or as the plant of ``@``)."""
-    if isinstance(sys, StepSystem):
+def require_sampled_subsystem(sys, sys_id, subsystems):
+    """Refuse a continuous block with states beside the level's plant: it joins the loop on a clock (``% dt``)."""
+    if not is_continuous(sys):
         return
-    if sys.n > 0:
+    plants = [other for other, block in subsystems.items() if is_continuous(block)]
+    if plants:
         raise TypeError(
             f"{type(sys).__name__} {sys_id!r} has continuous states and cannot "
-            "join a SampledDiagramSystem: put it on a clock (block % dt, or "
-            "discretize(plant, dt)), or close the loop with (block % dt) @ plant"
+            f"join a SampledDiagramSystem beside its plant {plants[0]!r}: put it on "
+            "a clock (block % dt, or discretize(plant, dt)), or compose it with the "
+            "plant into one continuous system (actuator >> plant >> sensor)"
         )
 
 

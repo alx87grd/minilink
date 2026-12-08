@@ -18,8 +18,7 @@ from minilink.core.assembly import (
     propagate_animation_camera,
 )
 from minilink.core.diagram import DiagramSystem
-from minilink.core.discrete.sampled_diagram import base_period_of
-from minilink.core.discrete.sampled_system import SampledSystem, sampled_substeps
+from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.roles import (
     command_port,
     require_command,
@@ -162,15 +161,14 @@ def closed_loop(
         require_no_state_filter(controller, roles, filter)
 
     # The plant as the loop reads it: a box whose state the controller reads gives
-    # its own x; under a sampled controller, the plant on its base clock
+    # its own x
     reads_plant_state = "x" in roles.measurements and observer is None
     plant_box = plant_box_with_state(plant) if reads_plant_state else plant
     loop_subsystems = (controller, observer, filter, reference, disturbance, noise)
     require_clock_on_the_computer(loop_subsystems, plant)
-    plant_box = on_the_loop_clock(loop_subsystems, plant_box)
 
     # The controller and the plant, each under its role name, in their algebra
-    diagram = algebra_of(controller, plant_box)()
+    diagram = loop_algebra(loop_subsystems, plant_box)()
     controller_id = add_system_to_diagram(diagram, controller, role="controller")
     plant_id = add_system_to_diagram(diagram, plant_box, role="plant")
     command = default_control_out(controller)
@@ -479,26 +477,21 @@ def insert_filter(diagram, filter, signal):
     return (filter_id, filter_out), (filter_id, filter_in)
 
 
-def on_the_loop_clock(blocks, plant):
-    """A continuous plant in a loop with clocked blocks: the plant on the loop's base clock, else as is.
+def loop_algebra(blocks, plant):
+    """The loop's diagram class: a sampled diagram when a block is on a clock and the plant is continuous, else the operands' algebra.
 
-    ``sampled @ continuous`` is where the two algebras meet: the plant becomes
-    the loop's one continuous system, a view of kind ``"plant"`` on the base
+    ``sampled @ continuous`` is where the two algebras meet: the plant is the
+    loop's one continuous system, integrated inside every period of the base
     clock ``Δ`` (the greatest common divisor of the clocked blocks' periods:
-    the controller's, a filter's, a source's), integrated by RK4 in
-    ``n = ⌈Δ / Δt⌉`` steps, ``Δt`` the continuous simulator's automatic step
-    (the run's ``dt=`` or the compile's ``substeps=`` choose another).
+    the controller's, a filter's, a source's), by RK4 in ``n = ⌈Δ / Δt⌉``
+    steps, ``Δt`` the continuous simulator's automatic step (the run's ``dt=``
+    or the compile's ``substeps=`` choose another).
     """
     clocked = [b for b in blocks if isinstance(b, System) and kind_of(b) == "clocked"]
-    if not clocked or kind_of(plant) != "continuous":
-        return plant
+    if clocked and kind_of(plant) == "continuous":
+        return SampledDiagramSystem
 
-    base = base_period_of([b.sample_period for b in clocked])
-    substeps = sampled_substeps(plant, base)
-    sampled = SampledSystem(plant, base, substeps=substeps, kind="plant")
-    sampled.name = plant.name
-
-    return sampled
+    return algebra_of(blocks[0], plant)
 
 
 def require_clock_on_the_computer(blocks, plant) -> None:

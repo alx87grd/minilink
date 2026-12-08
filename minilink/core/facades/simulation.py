@@ -389,8 +389,8 @@ class StepSimulation:
         n_steps = int(round((float(tf) - float(t0)) / h))
         warn_off_tick_end(tf, t0, h, n_steps)
         host = solver == "scipy"
-        run = stepped_view(self, dt, None if host else solver)
-        ev = run.compile(backend="numpy" if host else backend, verbose=verbose)
+        run, steps = stepped_run(self, dt, None if host else solver)
+        ev = run.compile(backend="numpy" if host else backend, verbose=verbose, **steps)
         x0 = x0 if x0 is not None else self.x0
         u_samples = ev.rollout_inputs_of(n_steps, u)
         u_steps = u_samples[:, :n_steps].T
@@ -502,8 +502,8 @@ class StepSimulation:
         from minilink.core.compile.plan import PLANT_INPUT
         from minilink.core.trajectory import Trajectory
 
-        run = stepped_view(self, dt)
-        ev = run.compile(backend=backend, verbose=verbose)
+        run, steps = stepped_run(self, dt)
+        ev = run.compile(backend=backend, verbose=verbose, **steps)
         x0 = x0 if x0 is not None else self.x0
         u_samples = ev.rollout_inputs_of(n_steps, u)
         u_steps = u_samples[:, :n_steps].T
@@ -610,23 +610,20 @@ def require_run_solver(solver):
         )
 
 
-def stepped_view(system, dt=None, solver=None):
-    """The system with its continuous plant integrated at the step ``dt`` by ``solver``; itself when both are ``None``."""
+def stepped_run(system, dt=None, solver=None):
+    """``(run, steps)``: the system to compile and its compile's plant knobs, its continuous plant integrated at the step ``dt`` by ``solver``."""
     # A real cycle through minilink.core.system
-    from minilink.core.discrete.sampled_diagram import (
-        SampledDiagramSystem,
-        plant_steps_of,
-        with_plant_steps,
-    )
+    from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
     from minilink.core.discrete.sampled_system import steps_per_period
 
     if dt is None and solver is None:
-        return system
+        return system, {}
     if isinstance(system, SampledDiagramSystem):
-        return with_plant_steps(system, **plant_steps_of(system, dt, solver))
+        substeps = None if dt is None else steps_per_period(system.sample_period, dt)
+        return system, {"substeps": substeps, "solver": solver}
     if system.is_integrated:
         substeps = None if dt is None else steps_per_period(system.sample_period, dt)
-        return system.with_steps(substeps=substeps, solver=solver)
+        return system.with_steps(substeps=substeps, solver=solver), {}
 
     raise ValueError(
         f"{system.name} integrates no continuous system inside its period: it has no "

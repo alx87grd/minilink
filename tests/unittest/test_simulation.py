@@ -1284,7 +1284,7 @@ class TestAutomaticTimeGrid(unittest.TestCase):
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
                     sim = Simulator(noise_loop, tf=1.0, verbose=False)
-                substeps = digital.subsystems["plant"].substeps
+                substeps = digital.compile().plan.dense_points
                 self.assertAlmostEqual(sim.dt, period / substeps)
                 self.assertAlmostEqual(
                     sim.dt,

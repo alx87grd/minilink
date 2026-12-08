@@ -151,10 +151,11 @@ class ProblemEvaluator:
         )
         self.loop = closed_loop_of(problem, controller, held_plan=self.held_plan)
         self.sampled = is_sampled(self.loop)
+        self.plant_steps = {}
         if self.sampled:
             dt = sampled_dt_of(self.loop, dt)
             require_loop_knobs(self.adaptive)
-            self.loop = plant_stepped(self.loop, solver, substeps)
+            self.plant_steps = plant_steps_of(solver, substeps)
         self.solver = solver
         self.substeps = 1 if substeps is None else int(substeps)
 
@@ -170,7 +171,9 @@ class ProblemEvaluator:
         self.n_steps = steps_of(self.horizon, self.dt)
 
         # The loop, compiled once on its backend
-        self.backend, self.evaluator = compile_loop(self.loop, backend)
+        self.backend, self.evaluator = compile_loop(
+            self.loop, backend, self.plant_steps
+        )
 
         # The static layout of the run: the plant's state slice, the sources of its
         # input, the recorded signals and the free inputs
@@ -202,7 +205,9 @@ class ProblemEvaluator:
 
         # "auto" keeps JAX only when the whole score traces (the cost and the sets too)
         if backend == "auto" and self.backend == BACKEND_JAX and not self.traces():
-            self.backend, self.evaluator = compile_loop(self.loop, BACKEND_NUMPY)
+            self.backend, self.evaluator = compile_loop(
+                self.loop, BACKEND_NUMPY, self.plant_steps
+            )
 
     @property
     def params(self) -> dict:
@@ -858,15 +863,18 @@ def integrate_adaptive(f, x0, u, ts, options):
     return solution.y.T
 
 
-def compile_loop(loop, backend):
-    """``(backend, evaluator)`` of the loop: JAX when asked, or when ``"auto"`` and it traces."""
+def compile_loop(loop, backend, plant_steps=None):
+    """``(backend, evaluator)`` of the loop: JAX when asked, or when ``"auto"`` and it traces; ``plant_steps`` a sampled loop's plant knobs."""
     # Lazy import: the compiler loads with the first evaluator
-    from minilink.core.compile.compiler import compile_auto
+    from minilink.core.compile.compiler import build_on_auto, compile
 
+    plant_steps = {} if plant_steps is None else plant_steps
     if backend == "auto":
-        backend, evaluator = compile_auto(loop)
+        backend, evaluator = build_on_auto(
+            lambda key: compile(loop, backend=key, **plant_steps)
+        )
     else:
-        evaluator = loop.compile(backend=backend)
+        evaluator = loop.compile(backend=backend, **plant_steps)
     if backend == BACKEND_JAX:
         ensure_jax_x64()
 
@@ -961,16 +969,13 @@ def require_loop_knobs(adaptive):
         )
 
 
-def plant_stepped(loop, solver, substeps):
-    """The sampled loop with its plant at ``substeps`` steps of ``solver`` per period; as is when the knobs are the defaults."""
-    # Lazy import: the sampled diagram loads with the first sampled loop
-    from minilink.core.discrete.sampled_diagram import with_plant_steps
-
+def plant_steps_of(solver, substeps) -> dict:
+    """A sampled loop's compile knobs: its plant at ``substeps`` steps of ``solver`` per period; none when they are the defaults."""
     solver = None if solver == "rk4" else solver
     if solver is None and substeps is None:
-        return loop
+        return {}
 
-    return with_plant_steps(loop, substeps=substeps, solver=solver)
+    return {"substeps": substeps, "solver": solver}
 
 
 def automatic_dt_of(loop, horizon):

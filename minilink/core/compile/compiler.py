@@ -40,7 +40,9 @@ DEPENDENCY_PROBE = 0.5
 ###############################################################################
 
 
-def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
+def compile(
+    system, *, backend=BACKEND_NUMPY, verbose=False, substeps=None, solver=None
+):
     """Compile a system into its evaluator.
 
     Returns a :class:`FlowEvaluator` for a continuous system: a
@@ -57,6 +59,9 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
         ``'numpy'`` or ``'jax'``.
     verbose : bool
         If ``True``, print timed compilation steps.
+    substeps, solver : int and str, optional
+        A sampled diagram's plant integration inside each base period:
+        ``substeps`` steps of ``solver`` (``None``: the automatic step).
 
     Examples
     --------
@@ -78,7 +83,7 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False):
     # A diagram's plan, its blocks checked; a leaf's own hooks
     key = normalize_backend(backend)
     if isinstance(system, (DiagramSystem, StepDiagramSystem)):
-        plan = plan_of(system, verbose)
+        plan = plan_of(system, verbose, substeps=substeps, solver=solver)
     else:
         plan = None
         validate_equation_shapes(system)
@@ -136,20 +141,21 @@ def build_on_auto(build, backend=BACKEND_AUTO):
     return BACKEND_NUMPY, build(BACKEND_NUMPY)
 
 
-def plan_of(diagram, verbose=False):
+def plan_of(diagram, verbose=False, *, substeps=None, solver=None):
     """
     The execution plan of a diagram, its blocks checked: a flow diagram's, a tick diagram's, a sampled diagram's.
 
     Each block's hooks are probed for their shapes (:func:`validate_equation_shapes`)
     and the ports ordered, an algebraic loop refused; a sampled diagram's
-    nested boxes are inlined into one flat schedule on its base clock.
+    nested boxes are inlined into one flat schedule on its base clock, its
+    plant integrated in ``substeps`` steps of ``solver`` per period.
     """
     if isinstance(diagram, SampledDiagramSystem):
         for path, subsystem in iter_subsystems(diagram):
             validate_equation_shapes(
                 subsystem, label=f"{subsystem.name} ({'/'.join(path)})"
             )
-        return build_step_execution_plan(diagram)
+        return build_step_execution_plan(diagram, substeps=substeps, solver=solver)
 
     # A flow diagram holds no step block, a tick diagram no continuous one
     flow = isinstance(diagram, DiagramSystem)

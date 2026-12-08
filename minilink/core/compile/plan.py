@@ -487,6 +487,7 @@ class StepExecutionPlan:
     external_output_slices: dict[str, slice]
     paths: dict[str, tuple[str, ...]]
     params: dict
+    plant_paths: tuple[tuple[str, ...], ...] = ()
 
     def output_slice_of(self, path, port_id) -> slice:
         """The signal buffer's slice of the leaf at ``path`` (its keys in the nested diagram), port ``port_id``."""
@@ -497,10 +498,10 @@ class StepExecutionPlan:
     def plant_op(self):
         """The state advance of the loop's plant: the one continuous system, integrated inside every base period, else ``None``.
 
-        Found by kind, never by id: the continuous plant ``(ctl % dt) @ plant``
-        wrapped on the base clock, at any depth; two are refused.
+        Found by type, never by id: the continuous system of ``(ctl % dt) @ plant``
+        or of a diagram wired by hand, at any depth; two are refused.
         """
-        candidates = [op for op in self.step_ops if is_plant_wrap(op.system)]
+        candidates = [op for op in self.step_ops if op.params_path in self.plant_paths]
         require_one_plant(candidates)
 
         return candidates[0] if candidates else None
@@ -512,27 +513,37 @@ class StepExecutionPlan:
         return 1 if op is None else op.system.substeps
 
 
-def build_step_execution_plan(diagram, order=None) -> StepExecutionPlan:
+def build_step_execution_plan(
+    diagram, order=None, *, substeps=None, solver=None
+) -> StepExecutionPlan:
     """
     Build the :class:`StepExecutionPlan` of a step diagram: a tick diagram's, or a sampled diagram's on its clock.
 
     A sampled diagram's nested boxes are inlined and every block reads its
-    clock (its face, its divisor, its held outputs); a tick diagram is one
-    level, every block on the base tick ``k``. ``order`` is the ports'
-    evaluation order when the caller computed it.
+    clock (its face, its divisor, its held outputs); its continuous plant is
+    integrated inside every base period in ``substeps`` steps of ``solver``
+    (``None``: the automatic step). A tick diagram is one level, every block
+    on the base tick ``k``. ``order`` is the ports' evaluation order when the
+    caller computed it.
     """
     # A real cycle: the assembly imports the diagrams, which import this module's users
     from minilink.core.assembly import flatten_diagram
-    from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
+    from minilink.core.discrete.sampled_diagram import (
+        SampledDiagramSystem,
+        plants_on_the_base_clock,
+    )
     from minilink.core.discrete.sampled_system import SampledSystem
 
     clocked = isinstance(diagram, SampledDiagramSystem)
     base = diagram.sample_period if clocked else None
+    plant_paths = ()
 
-    # The wiring of one flat level, the blocks' keys and the slices of the nested layout
+    # The wiring of one flat level, the blocks' keys and the slices of the nested
+    # layout; the plant on the base clock, integrated inside every period
     if clocked:
         require_clock(diagram, base)
         require_tick_laws_on_their_box_clock(diagram, base)
+        diagram, plant_paths = plants_on_the_base_clock(diagram, substeps, solver)
         flat, id_map = flatten_diagram(diagram)
         layout = nested_layout(diagram)
         paths = {flat_id: tuple(path.split("/")) for path, flat_id in id_map.items()}
@@ -618,6 +629,7 @@ def build_step_execution_plan(diagram, order=None) -> StepExecutionPlan:
         external_output_slices=boundary_output_slices(flat, output_slices),
         paths=paths,
         params=snapshot,
+        plant_paths=plant_paths,
     )
 
     # The one continuous plant, refused at compile when there are several
@@ -678,11 +690,6 @@ def nested_layout(diagram, offset=0, prefix=()):
     return layout
 
 
-def is_plant_wrap(system) -> bool:
-    """Whether ``system`` is a loop's continuous plant on its base clock."""
-    return getattr(system, "kind", None) == "plant"
-
-
 def require_one_plant(candidates) -> None:
     """Refuse a sampled diagram that holds several continuous systems: it has one plant."""
     if len(candidates) > 1:
@@ -692,13 +699,6 @@ def require_one_plant(candidates) -> None:
             "into one continuous system first (actuator >> plant >> sensor), then "
             "close the computer on it"
         )
-    for op in candidates:
-        if op.divisor != 1:
-            raise ValueError(
-                f"the plant {op.label!r} is on a clock {op.divisor} times slower than "
-                "the loop's base: a loop's plant is integrated on its base clock; put "
-                "the faster blocks inside the loop (closed_loop(..., filter=...))"
-            )
 
 
 def require_clock(diagram, base) -> None:
