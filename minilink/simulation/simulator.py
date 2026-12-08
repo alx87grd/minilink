@@ -346,7 +346,19 @@ class Simulator:
         return key, dict(options)
 
     def select_backend(self, solver_backend_key):
-        """The integrating function of a solver backend key."""
+        """
+        The integrating function of a solver backend key.
+
+        Each is ``integrate(evaluator, times, x0, u=None, params=None, ...) ->
+        (x, records, counters)`` over an evaluator of the dynamics primitives
+        (``f(x, u, t)`` and its ``nominal_input``). ``u`` is ``None`` (the
+        nominal input), a sampled ``(m, n_pts)`` matrix (each sample held over
+        its period), or a function ``u(t)`` (read where the method evaluates
+        ``f``). ``x`` is ``(n, n_pts)``; ``records`` are a diagram's named
+        signals read off each step's own pass, ``(n_steps, r)``, when a
+        fixed-step preset is given ``record=`` (else ``None``); ``counters``
+        are the run's evaluation counts for the verbose panel.
+        """
         if solver_backend_key == "scipy":
             return integrate_scipy
         if solver_backend_key == "euler":

@@ -14,7 +14,7 @@ def integrate_scipy(
     """
     Adaptive ``solve_ivp``, its solution reported on the ``times`` grid: ``(x, None, counters)``.
 
-    ``u`` and the result as in :mod:`~minilink.simulation.solvers.solver`:
+    ``u`` and the result as in :meth:`~minilink.simulation.simulator.Simulator.select_backend`:
     the nominal input and a function of time are one adaptive solve over
     the run (a function read at the solver's own points); a sampled input is
     one solve per sample period, the sample held. ``options`` go to

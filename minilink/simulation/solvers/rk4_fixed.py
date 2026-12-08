@@ -19,7 +19,7 @@ def integrate_rk4(evaluator, times, x0, u=None, params=None, record=()):
     Fixed-step RK4 on the ``times`` grid (its last step may be shorter, landing on ``tf``): ``(x, records, counters)``.
 
     One compiled rollout of the evaluator, each sample held over its period;
-    ``u`` and the result as in :mod:`~minilink.simulation.solvers.solver`. A
+    ``u`` and the result as in :meth:`~minilink.simulation.simulator.Simulator.select_backend`. A
     function of time is read at each stage's own time, not held. A
     diagram's ``record`` is read off each step's first stage.
     """

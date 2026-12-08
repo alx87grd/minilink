@@ -1,20 +1,9 @@
-"""ODE solvers: the integrators a :class:`Simulator` steps through, one function per preset.
-
-Each preset is a function ``integrate_<preset>(evaluator, times, x0, u=None,
-params=None, ...) -> (x, records, counters)`` over an evaluator of the
-dynamics primitives (``f(x, u, t)`` and its ``nominal_input``). ``u`` is
-``None`` (the nominal input), a sampled ``(m, n_pts)`` matrix (each sample
-held over its period), or a function ``u(t)`` (read where the method
-evaluates ``f``). ``x`` is ``(n, n_pts)``; ``records`` are a diagram's named
-signals read off each step's own pass, ``(n_steps, r)``, when a fixed-step
-preset is given ``record=`` (else ``None``); ``counters`` are the run's
-evaluation counts for the verbose panel.
-"""
+"""The fixed-step grid, the input samples and the counters the solver presets share."""
 
 import numpy as np
 
 ###############################################################################
-# Internal machinery
+# Public API
 ###############################################################################
 
 

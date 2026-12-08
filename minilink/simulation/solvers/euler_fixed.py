@@ -19,7 +19,7 @@ def integrate_euler(evaluator, times, x0, u=None, params=None, record=()):
     Fixed-step Euler on the ``times`` grid (its last step may be shorter, landing on ``tf``): ``(x, records, counters)``.
 
     One compiled rollout of the evaluator; ``u`` and the result as in
-    :mod:`~minilink.simulation.solvers.solver`. Euler evaluates ``f`` at the
+    :meth:`~minilink.simulation.simulator.Simulator.select_backend`. Euler evaluates ``f`` at the
     grid times only, so a function of time is read there and held. A
     diagram's ``record`` is read off each step's own pass.
     """
