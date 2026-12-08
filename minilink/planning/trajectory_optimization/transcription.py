@@ -1,7 +1,6 @@
 """Transcriptions: a planning problem as a finite-dimensional program, and back."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 
 import numpy as np
 
@@ -25,9 +24,6 @@ from minilink.planning.problems import (
     nominal_plant_params,
     require_finite_horizon,
 )
-
-ConstraintFunction = Callable[[np.ndarray], np.ndarray]
-
 
 ###############################################################################
 # Public API
@@ -280,6 +276,29 @@ def knot_map(function, columns, shared):
     return stacked
 
 
+def scan(body, carry, inputs):
+    """
+    The outputs of ``carry, y_k = body(carry, inputs_k)`` over the rows of ``inputs``, stacked along the first axis.
+
+    ``inputs`` is a tuple of arrays read row by row. JAX runs ``lax.scan``;
+    NumPy loops over the rows.
+    """
+    # NumPy: one call per row
+    if array_module(carry, *inputs) is np:
+        outputs = []
+        for k in range(inputs[0].shape[0]):
+            carry, y_k = body(carry, tuple(a[k] for a in inputs))
+            outputs.append(y_k)
+        stacked = np.stack(outputs)
+        return stacked
+
+    # JAX: the loop traced once
+    jax = ensure_jax_x64()
+    _, stacked = jax.lax.scan(body, carry, inputs)
+
+    return stacked
+
+
 def dynamics_function(problem: PlanningProblem, backend: str):
     """Return ``(x, u, t) -> f(x, u, t)`` for a transcription's read-back: the second of :func:`plant_functions`."""
     _, dynamics = plant_functions(problem, backend)
@@ -345,25 +364,6 @@ def stack_parametric(constraints):
         values = native_concatenate(
             (constraint(z, params) for constraint in constraints), z
         )
-        return values
-
-    return stacked
-
-
-def stack_constraints(
-    constraints: list[ConstraintFunction],
-) -> ConstraintFunction | None:
-    """Return one native-array constraint vector from a list of vector functions.
-
-    A constraint that returns a scalar (a terminal set margin written as a
-    Python float) contributes one entry.
-    """
-    if not constraints:
-        return None
-
-    def stacked(z: np.ndarray) -> np.ndarray:
-        # Each constraint evaluated, then flattened, in turn
-        values = native_concatenate((constraint(z) for constraint in constraints), z)
         return values
 
     return stacked

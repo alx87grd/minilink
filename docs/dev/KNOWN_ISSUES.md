@@ -5,7 +5,7 @@ names the symptom, a minimal reproduction, a workaround, and the workboard row t
 (or the design question it waits on, in [QUESTIONS.md](QUESTIONS.md)). The fix is planned work
 in [TODO.md](../plans/TODO.md); this list is the index, and an entry leaves it when its fix
 lands. Last checked against the code: 2026-12-04, every entry read in the code and the NumPy-only ones
-reproduced (a cloud machine without JAX or SciPy; the single-shooting entry not re-run); the
+reproduced (a cloud machine without JAX or SciPy); the
 full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 
 ## Composition and control
@@ -31,15 +31,6 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   ruling of 2026-11-05 (DESIGN §4, "Parameters", rule 5).
 
 ## Planning
-
-### A NumPy single-shooting plan reports success on incompatible constraints
-- **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
-  backend="numpy").solve()` on a cart `m ẍ = u` from rest toward `x̄ = 2` (`J = ‖x − x̄‖²_Q +
-  R u² + P`, the power `P = k u ẋ` bounded `P ≤ 5` as `U`, no `X` set) stays at `u = 0`
-  (`J = 4.0`) while its record reads `success=True`, with the message "Inequality
-  constraints incompatible".
-- **Workaround:** give the problem a finite state box `X`, or use `direct_collocation`.
-- **Fix:** **A failed host solve reported as failed** (TODO §1.1).
 
 ### The grid-world notebook names the loop engine with `backend=`
 - **Symptom:** teaching's `dynamic_programming/grid_world_value_iteration.ipynb` suggests

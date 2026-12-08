@@ -4,14 +4,12 @@ import numpy as np
 
 from minilink.core.backends import (
     BACKEND_DIRECT,
-    BACKEND_JAX,
     BACKEND_NUMPY,
     array_module,
-    ensure_jax_x64,
     normalize_backend,
 )
 from minilink.core.compile.evaluators.stepping import step_body
-from minilink.core.sets import BoxInputSet, BoxSet, SingletonSet
+from minilink.core.sets import BoxInputSet, BoxSet
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
@@ -24,12 +22,13 @@ from minilink.planning.problems import (
     require_cost,
 )
 from minilink.planning.trajectory_optimization.transcription import (
-    ConstraintFunction,
     FixedGridTranscription,
+    constraints_of,
     dynamics_function,
-    native_concatenate,
+    plant_functions,
+    program_array_module,
     program_backend_for_compile,
-    stack_constraints,
+    scan,
     stack_parametric,
     trajectory_cost,
 )
@@ -54,38 +53,79 @@ class ShootingTranscription(FixedGridTranscription):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> MathematicalProgram:
-        """Build the input-knot nonlinear program."""
-        # The JAX backend builds the same program, its rollout scanned over the knots
-        if normalize_backend(backend, allow_direct=True) == BACKEND_JAX:
-            return self.transcribe_jax(problem, backend=backend)
+        """
+        Build the input-knot program on the problem's tree, ``J(z, params)``.
 
-        require_cost(problem)
+        The tree is :meth:`program_params`: the rollout starts at
+        ``params["x0"]`` at ``params["t0"]`` on the plant's numbers, the cost
+        reads the cost's and the discount, the sets their own. The same
+        equations run on NumPy (a loop over the intervals) and on JAX (a
+        ``lax.scan``). With no terminal set and no state or input set beyond
+        the input box, the program is box-bounded: the native methods solve it.
+        ``dynamics`` is the plant's ``f(x, u, t, plant)`` when the caller holds
+        one.
+        """
+        xp = program_array_module(backend)
+        f = plant_functions(problem, backend)[0] if dynamics is None else dynamics
 
-        # The states are not decision variables: each function of z rolls them out
-        rollout = self.make_rollout(problem, backend)
-        params = self.program_params(problem)
-        equalities: list[ConstraintFunction] = []
-        inequalities: list[ConstraintFunction] = []
+        cost = require_cost(problem)
+        grid = xp.asarray(self.offsets(problem))
+        dt = xp.asarray(self.dt(problem))
 
-        # The terminal and path constraints on the rolled-out states, and the box
-        # bounds on the input knots
-        self.add_terminal_constraints(
-            problem,
-            params,
-            rollout=rollout,
-            equalities=equalities,
-            inequalities=inequalities,
-        )
-        self.add_path_constraints(
-            problem, params, rollout=rollout, inequalities=inequalities
+        # x_{k+1} = RK4(x_k, u_k, u_{k+1}) from x_0 = x0, scanned over the intervals
+        def rollout(u, params):
+            t = params["t0"] + grid
+            plant = params["plant"]
+            x0 = params["x0"]
+
+            def dynamics(x, u_k, t_k):
+                return f(x, u_k, t_k, plant)
+
+            def body(x, inputs):
+                u0, u1, t_k = inputs
+                x_next = step_body(dynamics, x, u0, u1, t_k, dt, "rk4", 1)
+                return x_next, x_next
+
+            xs = scan(body, x0, (u[:, :-1].T, u[:, 1:].T, t[:-1]))
+            x = xp.concatenate((x0[:, None], xs.T), axis=1)
+
+            return x
+
+        # The knots: the input knots of z and the states they roll out
+        def knots(z, params):
+            u = self.unpack(z, problem)
+            x = rollout(u, params)
+            return x, u
+
+        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), on the rolled-out
+        # states, w_k = e^{−ρ(t_k − t0)}
+        def J(z, params):
+            u = self.unpack(z, problem)
+            x = rollout(u, params)
+            t = params["t0"] + grid
+            return trajectory_cost(
+                cost,
+                x,
+                u,
+                t,
+                dt,
+                params["cost"],
+                discount_rate=params["discount_rate"],
+                t0=params["t0"],
+            )
+
+        # The terminal and path constraints on the rolled-out states (a state box too:
+        # the states are not decision variables), the input box in the decision bounds
+        equalities, inequalities = constraints_of(
+            problem, shooting_roles(problem), knots, grid, pin_start=False
         )
         lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=lambda z: self.objective(z, problem, params, rollout),
-            h=stack_constraints(equalities),
-            g=stack_constraints(inequalities),
+            J=J,
+            h=stack_parametric(equalities),
+            g=stack_parametric(inequalities),
             lower=lower,
             upper=upper,
             backend=program_backend_for_compile(backend),
@@ -93,6 +133,7 @@ class ShootingTranscription(FixedGridTranscription):
                 "transcription": "shooting",
                 "backend": backend,
             },
+            params=self.program_params(problem),
         )
 
     def reconstruct_result(
@@ -185,94 +226,8 @@ class ShootingTranscription(FixedGridTranscription):
     # Internal machinery
     ###########################################################################
 
-    def transcribe_jax(
-        self,
-        problem: PlanningProblem,
-        *,
-        backend: str,
-    ) -> MathematicalProgram:
-        """
-        Build the JAX scan-based single-shooting program on the problem's tree, ``J(z, params)``.
-
-        The tree is :meth:`program_params`: the rollout starts at
-        ``params["x0"]`` at ``params["t0"]`` on the plant's numbers,
-        the cost reads the cost's and the discount, the sets their own.
-        With no terminal set and no state or input set beyond the input box, the
-        program is box-bounded: the native methods solve it.
-        """
-        jax = ensure_jax_x64()
-        jnp = jax.numpy
-
-        cost = require_cost(problem)
-        grid = jnp.asarray(self.offsets(problem))
-        dt = jnp.asarray(self.dt(problem))
-        n_knots = int(self.n_knots)
-        m = int(problem.sys.m)
-
-        # The input knots packed in z, one input's row after another
-        def unpack_jax(z):
-            return z.reshape(m, n_knots)
-
-        # x_{k+1} = RK4(x_k, u_k, u_{k+1}) from x_0 = x0, scanned over the intervals
-        def rollout(u, params):
-            t = params["t0"] + grid
-            plant = params["plant"]
-            x0 = params["x0"]
-
-            def f(x, u_k, t_k):
-                return problem.sys.f(x, u_k, t_k, plant)
-
-            def body(x, inputs):
-                u0, u1, t_k = inputs
-                x_next = step_body(f, x, u0, u1, t_k, dt, "rk4", 1)
-                return x_next, x_next
-
-            _, xs = jax.lax.scan(body, x0, (u[:, :-1].T, u[:, 1:].T, t[:-1]))
-            x = jnp.concatenate((x0[:, None], xs.T), axis=1)
-
-            return x
-
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), on the rolled-out
-        # states, w_k = e^{−ρ(t_k − t0)}
-        def J(z, params):
-            u = unpack_jax(z)
-            x = rollout(u, params)
-            t = params["t0"] + grid
-            return trajectory_cost(
-                cost,
-                x,
-                u,
-                t,
-                dt,
-                params["cost"],
-                discount_rate=params["discount_rate"],
-                t0=params["t0"],
-            )
-
-        # The terminal and path constraints on the rolled-out states, the input box
-        # in the decision bounds
-        equalities, inequalities = self.jax_constraints(
-            problem, unpack_jax, rollout, grid
-        )
-        lower, upper = self.decision_bounds(problem)
-
-        return MathematicalProgram(
-            n_z=self.decision_dimension(problem),
-            J=J,
-            h=stack_parametric(equalities),
-            g=stack_parametric(inequalities),
-            lower=lower,
-            upper=upper,
-            backend=BACKEND_JAX,
-            metadata={
-                "transcription": "shooting",
-                "backend": backend,
-            },
-            params=self.program_params(problem),
-        )
-
     def program_params(self, problem: PlanningProblem) -> dict:
-        """The JAX program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
+        """The program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
         tree = {
             "x0": np.asarray(problem.x0, dtype=float),
             "t0": float(problem.t0),
@@ -284,64 +239,6 @@ class ShootingTranscription(FixedGridTranscription):
             tree[role] = getattr(problem, role).params
 
         return at_design_point(tree, problem)
-
-    def jax_constraints(self, problem, unpack_jax, rollout, grid):
-        """The terminal set and the path sets on the rollout as functions of ``(z, params)``: ``(equalities, inequalities)``."""
-        equalities = []
-        inequalities = []
-        roles = shooting_roles(problem)
-
-        # The terminal set: x_N on its point, or inside it at t_N
-        Xf = problem.Xf
-        if isinstance(Xf, SingletonSet):
-
-            def terminal_residual(z, params):
-                x = rollout(unpack_jax(z), params)
-                return Xf.residual(x[:, -1], params["Xf"])
-
-            equalities.append(terminal_residual)
-        elif Xf is not None:
-
-            def terminal_margin(z, params):
-                x = rollout(unpack_jax(z), params)
-                t_N = params["t0"] + grid[-1]
-                return Xf.margin(x[:, -1], t=t_N, params=params["Xf"])
-
-            inequalities.append(terminal_margin)
-
-        # m_X(x_k, t_k) ≥ 0 at every knot of the rollout (a state box too: the states
-        # are not decision variables); the whole space constrains nothing
-        if "X" in roles:
-            X = problem.X
-
-            def state_margins(z, params):
-                x = rollout(unpack_jax(z), params)
-                t = params["t0"] + grid
-                values = [
-                    X.margin(x[:, k], t=t[k], params=params["X"])
-                    for k in range(x.shape[1])
-                ]
-                return native_concatenate(values, z)
-
-            inequalities.append(state_margins)
-
-        # m_U(u_k, x_k, t_k) ≥ 0 at every knot; an input box is in the decision bounds
-        if "U" in roles:
-            U = problem.U
-
-            def input_margins(z, params):
-                u = unpack_jax(z)
-                x = rollout(u, params)
-                t = params["t0"] + grid
-                values = [
-                    U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
-                    for k in range(x.shape[1])
-                ]
-                return native_concatenate(values, z)
-
-            inequalities.append(input_margins)
-
-        return equalities, inequalities
 
     def make_rollout(
         self,
@@ -399,116 +296,6 @@ class ShootingTranscription(FixedGridTranscription):
 
         return x
 
-    def add_terminal_constraints(
-        self,
-        problem: PlanningProblem,
-        params: dict,
-        *,
-        rollout,
-        equalities: list[ConstraintFunction],
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add the terminal set on the last rolled-out state, its numbers from ``params["Xf"]``."""
-        boundary = problem.Xf
-        if boundary is None:
-            return
-
-        # A point: the equality x_N − x_f = 0
-        if isinstance(boundary, SingletonSet):
-
-            def residual(z, boundary=boundary):
-                x = rollout(self.unpack(z, problem))
-                return boundary.residual(x[:, -1])
-
-            equalities.append(residual)
-            return
-
-        # Any other set: its margins at the final knot, m(x_N, t_N) ≥ 0
-        def margin(z, boundary=boundary):
-            x = rollout(self.unpack(z, problem))
-            return boundary.margin(
-                x[:, -1],
-                t=float(self.t(problem)[-1]),
-                params=params["Xf"],
-            )
-
-        inequalities.append(margin)
-
-    def add_path_constraints(
-        self,
-        problem: PlanningProblem,
-        params: dict,
-        *,
-        rollout,
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add the state and input set margins at every knot of the rollout, each set's numbers from ``params`` by role."""
-        # m_X(x_k, t_k) ≥ 0 at every knot; the states are not decision variables, so
-        # even a state box enters as margins
-        if problem.X is not None:
-
-            def state_margins(z):
-                x = rollout(self.unpack(z, problem))
-                margins = []
-                for k, t_k in enumerate(self.t(problem)):
-                    margin = problem.X.margin(
-                        x[:, k],
-                        t=float(t_k),
-                        params=params.get("X"),
-                    )
-                    margins.append(margin)
-                return native_concatenate(margins, z)
-
-            inequalities.append(state_margins)
-
-        # m_U(u_k, x_k, t_k) ≥ 0 at every knot. Lowering (RULES 4.3): an input box is
-        # already in the decision bounds
-        if problem.U is not None and not isinstance(problem.U, BoxInputSet):
-
-            def input_margins(z):
-                u = self.unpack(z, problem)
-                x = rollout(u)
-                margins = []
-                for k, t_k in enumerate(self.t(problem)):
-                    margin = problem.U.margin(
-                        u[:, k],
-                        x=x[:, k],
-                        t=float(t_k),
-                        params=params["U"],
-                    )
-                    margins.append(margin)
-                return native_concatenate(margins, z)
-
-            inequalities.append(input_margins)
-
-    def objective(
-        self,
-        z: np.ndarray,
-        problem: PlanningProblem,
-        params: dict,
-        rollout,
-    ):
-        """Bolza objective ``J(z)`` of the input knots, the states rolled out, the cost's numbers from ``params``."""
-        cost = require_cost(problem)
-        u = self.unpack(z, problem)
-        x = rollout(u)
-        t = self.t(problem)
-        dt = self.dt(problem)
-
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), w_k = e^{−ρ(t_k − t0)}
-        J = trajectory_cost(
-            cost,
-            x,
-            u,
-            t,
-            dt,
-            params["cost"],
-            discount_rate=problem.discount_rate,
-            t0=problem.t0,
-        )
-
-        return J
-
 
 ###############################################################################
 # Internal machinery
@@ -516,7 +303,7 @@ class ShootingTranscription(FixedGridTranscription):
 
 
 def shooting_roles(problem) -> tuple[str, ...]:
-    """The sets the JAX shooting program reads, by role: ``X`` unless the whole space, ``U`` unless an input box, ``Xf``."""
+    """The sets the shooting program reads as constraints, by role: ``X`` unless the whole space, ``U`` unless an input box, ``Xf``."""
     roles = []
     if not whole_space(problem.X):
         roles.append("X")
