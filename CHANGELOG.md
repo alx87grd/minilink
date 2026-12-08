@@ -581,6 +581,31 @@ the release:
 - 2026-12-03: `Boat2D`'s input box is the thrusters' force, `[-10000, 10000]` N surge and
   `[-1000, 1000]` N sway (it was `±5`).
 
+- 2026-12-08, the core on fewer pieces:
+  - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
+    100 iterations now converges); `eps` defaults to `None`, and a given `eps` means central
+    differences on both backends (it was ignored under JAX); `optimizer.program_evaluator` →
+    `optimizer.compiled`, one `MathematicalProgramEvaluator` for NumPy and JAX
+    (`NumpyMathematicalProgramEvaluator` and `JaxMathematicalProgramEvaluator` are gone).
+  - *MPPI.* `control_cost=` and `params["method"]["control_cost"]` → `alpha=` and
+    `params["method"]["alpha"]`; the old name raises.
+  - *Value iteration.* `clean_infeasible_set(tol=1.0)`, an absolute margin → `tol=1e-6`,
+    relative to the out-of-bound cost; a flagged node keeps its nominal action.
+  - *RRT.* `record.path_cost` → `record.path_length` (the tree's edge lengths); `record.J` is
+    the path's cost on the problem, `NaN` without a cost or for the root alone.
+  - *Compile.* `compile(flatten=True)` → `flatten_diagram(diagram)`, then `compile()`;
+    `compile_diagram`, `compile_step_diagram` → `diagram.compile()` (one `compile` builds every
+    evaluator); the evaluator classes `DynamicEvaluator`, `DiagramEvaluator`, `StaticEvaluator`
+    and `StepDiagramEvaluator` → `FlowEvaluator` and `StepEvaluator`, the two `compile` returns.
+  - *Systems on a clock.* `SampledSystem(source, dt, kind=...)` → `DigitalSystem`, a law on the
+    computer's clock (`block % dt`), and `DiscretizedSystem`, a model of physics
+    (`plant.discretize(dt)`); `SampledSystem` is their base and is not built directly; `kind=`,
+    `.kind` and `is_plant` → `isinstance` on the two types; `NativeSampledSystem` is a
+    `DigitalSystem`. A sampled loop holds the user's plant (`roles(loop).plant is plant`), and
+    the run verb's `substeps=` and `solver=` integrate it (`with_plant_steps`, `replace_plant`
+    and `plant_steps_of` are gone).
+  - *Wiring.* `resolve_standard_feedback` and `StandardFeedbackWiring` are gone (no caller).
+
 Also gone, with what to write instead:
 
 - the three car classes that were one plant in another look: `KinematicCar` →
