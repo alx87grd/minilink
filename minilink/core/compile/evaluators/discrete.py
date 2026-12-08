@@ -1,4 +1,4 @@
-"""The evaluator of discrete-time systems, ``x_{k+1} = step(x_k, u_k, k; p)``: a leaf, a tick diagram and a sampled diagram."""
+"""The evaluators of discrete-time systems, ``x_{k+1} = step(x_k, u_k, k; p)``: :class:`StepEvaluator`, a leaf's, and :class:`StepDiagramEvaluator`, a tick or sampled diagram's."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from minilink.core.compile.plan import (
 from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.params import ParamTree, lookup
+from minilink.core.wiring import check_diagram_params
 
 ###############################################################################
 # Public API
@@ -40,74 +41,62 @@ from minilink.core.params import ParamTree, lookup
 
 class StepEvaluator(Evaluator):
     """
-    A compiled discrete-time system on NumPy or JAX: a step leaf, a tick diagram or a sampled diagram.
+    A compiled discrete-time leaf on NumPy or JAX, and the base of a step diagram's evaluator.
 
     ``x_{k+1} = step(x_k, u_k, k; p)``, its ``outputs`` and the ``rollout`` of
-    the steps. A diagram's frozen plan is swept in order, stateless: at tick
-    ``k`` the plan forms ``t_k = t0 + k·Δ`` once (a sampled diagram) and hands
-    each block its time (seconds, its own count ``k // d``, or the base count);
-    a block of divisor ``d > 1`` fires on ``k mod d = 0`` (a ``lax.cond`` on
-    JAX, its predicate on the tick alone) and its held outputs are read from
-    the state in between. A sampled diagram's ``params`` is its nested tree.
+    the steps. A system on a clock steps its seconds face at ``t0 + k·Δ``; a
+    tick law reads ``k``.
     """
 
-    def __init__(self, system, backend="numpy", verbose=False, plan=None):
-        self.plan = plan
-        if plan is None:
-            self.init_leaf(system, backend, verbose)
-        else:
-            self.init_diagram(system, plan, backend, verbose)
+    def __init__(self, system, backend="numpy", verbose=False):
+        if not isinstance(system, StepSystem):
+            raise TypeError("a step evaluator of one block requires a StepSystem")
+        Evaluator.__init__(
+            self, system.n, system.m, system.p, backend, system.u_nominal
+        )
+        self._system = system
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
+        self.params_reader = lambda: system.params
 
-    @compiled(host=("plant",))
-    def step(self, x, u, k=0, params=None, *, t0=0.0, plant=None):
+        # A system on a clock steps its seconds face at t0 + k Δ
+        self.seconds = isinstance(system, SampledSystem) and not system.is_tick_law
+
+        if backend == BACKEND_JAX:
+            check_leaf_traces(self, system, system.step, 0, verbose)
+
+        self.init_jacobians(
+            system,
+            "step",
+            state_fn=body_of(self, "step"),
+            outputs_fn=body_of(self, "outputs"),
+        )
+
+    @compiled
+    def step(self, x, u, k=0, params=None, *, t0=0.0):
         """``x_{k+1} = step(x, u, k; p)``; ``params=None`` reads the compiled parameters.
 
         ``t0`` is the clock's origin of a system on a clock (its tick ``k``
-        at ``t0 + k·Δ``); a tick law has no clock and ignores it. ``plant``,
-        a function ``plant(system, x_p, u_p, t, p) -> x_p⁺`` (a diagram's),
-        takes the loop's plant over the period in place of its own step: the
-        host runner's integrator.
+        at ``t0 + k·Δ``); a tick law has no clock and ignores it.
         """
         xp = self.xp
-        if self.plan is None:
-            params = self._frozen_params if params is None else params
-            x, u = xp.asarray(x), xp.asarray(u)
-            system = self._system
-            if self.seconds:
-                return system.update(x, u, t0 + k * system.sample_period, params)
-            return system.step(x, u, k, params)
-
-        self.require_params(params)
-        x, u = self.float_arrays(x, u)
-        signals = self.port_signals(x, u, k, params, t0=t0)
-        return self.next_from_signals(x, u, k, params, signals, t0=t0, advance=plant)
-
-    @compiled
-    def tick(self, x, u, k=0, params=None, *, t0=0.0):
-        """``(x_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass (a diagram)."""
-        self.require_params(params)
-        x, u = self.float_arrays(x, u)
-        signals = self.port_signals(x, u, k, params, t0=t0)
-        x_next = self.next_from_signals(x, u, k, params, signals, t0=t0)
-        return x_next, self.boundary_outputs(signals)
+        params = self._frozen_params if params is None else params
+        x, u = xp.asarray(x), xp.asarray(u)
+        system = self._system
+        if self.seconds:
+            return system.update(x, u, t0 + k * system.sample_period, params)
+        return system.step(x, u, k, params)
 
     @compiled
     def outputs(self, x, u, k=0, params=None, *, t0=0.0):
         """Every boundary output port at tick ``k``; ``params=None`` reads the compiled ones."""
         xp = self.xp
-        if self.plan is None:
-            params = self._frozen_params if params is None else params
-            system = self._system
+        params = self._frozen_params if params is None else params
+        system = self._system
 
-            # The ports of a system on a clock read seconds, t_k = t0 + k Δ
-            t = t0 + k * system.sample_period if self.seconds else k
+        # The ports of a system on a clock read seconds, t_k = t0 + k Δ
+        t = t0 + k * system.sample_period if self.seconds else k
 
-            return outputs_from_ports(system, xp.asarray(x), xp.asarray(u), t, params)
-
-        self.require_params(params)
-        x, u = self.float_arrays(x, u)
-        signals = self.port_signals(x, u, k, params, t0=t0)
-        return self.boundary_outputs(signals)
+        return outputs_from_ports(system, xp.asarray(x), xp.asarray(u), t, params)
 
     @compiled(static=("n_steps",), host=("running_cost",))
     def rollout(
@@ -175,23 +164,184 @@ class StepEvaluator(Evaluator):
         """
         The run with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
 
-        A leaf on a clock keeps its own substeps ``S``; on a diagram ``S`` is
-        :attr:`~minilink.core.compile.plan.StepExecutionPlan.dense_points`.
+        A leaf on a clock keeps its own substeps ``S``: each period is the
+        tick of :meth:`rollout`, its state at the period's end the same, bit
+        for bit; a system that is not integrated shows its state at the tick.
+        """
+        xp = self.xp
+        n = self.n
+        system = self._system
+        params = self._frozen_params if params is None else params
+
+        x0 = xp.asarray(x0, dtype=float).reshape(n)
+        u_seq = self.input_sequence_of(u_seq, n_steps)
+        ks = self.indices(u_seq.shape[0])
+
+        def period(x, k, u_k):
+            if not system.is_integrated:
+                x_next = xp.reshape(self.step(x, u_k, k, params, t0=t0), (n,))
+                return x_next, x_next[None, :]
+            # The plant integrated once over the period: the path's last row is the tick
+            t_k = t0 + k * system.sample_period
+            path = system.update_path(x, u_k, t_k, params)
+            x_next = xp.reshape(path[-1], (n,))
+            return x_next, path
+
+        x_samples = iterate_dense(self, period, x0, (ks, u_seq))
+
+        return x_samples
+
+    @functools.cached_property
+    def layout(self) -> Layout:
+        """The read-only layout of the compiled system: its state and output slices by path, its plant's path, each block's divisor."""
+        return Layout(state={(): slice(0, self.n)}, outputs={}, plant=None, divisors={})
+
+    ###########################################################################
+    # Internal machinery
+    ###########################################################################
+
+    def input_sequence_of(self, u_seq, n_steps):
+        """The step inputs as a ``(N, m)`` array; the nominal input repeated when None."""
+        xp = self.xp
+        if u_seq is None:
+            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (int(n_steps), 1))
+
+        u_seq = xp.asarray(u_seq, dtype=float)
+        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
+            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
+
+        return u_seq
+
+    def rollout_inputs_of(self, n_steps, u):
+        """The rollout's inputs ``(m, n_steps + 1)``: the nominal one, a constant (a scalar on one input), an ``(m, n_steps)`` sequence or ``u(k)``."""
+        if n_steps < 0:
+            raise ValueError("n_steps must be nonnegative")
+
+        u_nominal = np.asarray(self._u_nominal, dtype=float).reshape(self.m)
+
+        if u is None:
+            u_steps = np.tile(u_nominal, (n_steps, 1))
+        elif callable(u):
+            u_steps = np.asarray(
+                [np.asarray(u(k), dtype=float).reshape(self.m) for k in range(n_steps)]
+            )
+        else:
+            u_arr = np.asarray(u, dtype=float)
+
+            # A scalar is the constant input of a one-input system
+            if u_arr.ndim == 0 and self.m == 1:
+                u_arr = u_arr.reshape(1)
+
+            if u_arr.ndim == 1:
+                if u_arr.shape != (self.m,):
+                    raise ValueError(f"Constant u must have shape ({self.m},)")
+                u_steps = np.tile(u_arr, (n_steps, 1))
+            elif u_arr.ndim == 2:
+                if u_arr.shape != (self.m, n_steps):
+                    raise ValueError(
+                        f"u sequence must have shape ({self.m}, {n_steps}), a column per step"
+                    )
+                u_steps = u_arr.T
+            else:
+                raise ValueError(
+                    "u must be None, a constant vector, a sequence, or callable(k)"
+                )
+
+        # The last sample holds the last step's input (the nominal one with no step)
+        u_samples = np.zeros((self.m, n_steps + 1), dtype=float)
+        if n_steps:
+            u_samples[:, :n_steps] = u_steps.T
+            u_samples[:, -1] = u_samples[:, n_steps - 1]
+        else:
+            u_samples[:, 0] = u_nominal
+
+        return u_samples
+
+
+class StepDiagramEvaluator(StepEvaluator):
+    """
+    A compiled tick or sampled diagram on NumPy or JAX: its frozen plan swept in order, stateless.
+
+    At tick ``k`` the plan forms ``t_k = t0 + k·Δ`` once (a sampled diagram)
+    and hands each block its time (seconds, its own count ``k // d``, or the
+    base count); a block of divisor ``d > 1`` fires on ``k mod d = 0`` (a
+    ``lax.cond`` on JAX, its predicate on the tick alone) and its held outputs
+    are read from the state in between. A sampled diagram's ``params`` is its
+    nested tree. The ``rollout`` of the steps is :class:`StepEvaluator`'s.
+    """
+
+    def __init__(self, diagram, plan, backend="numpy", verbose=False):
+        self.plan = plan
+        p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
+        Evaluator.__init__(
+            self, plan.state_dim, diagram.m, p, backend, diagram.u_nominal
+        )
+        self.dtype = self.xp.float64
+        if plan.base_period is None:
+            self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.step_ops))
+            self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
+        else:
+            self._frozen_params = ParamTree(copy.deepcopy(diagram.params))
+            self.params_reader = lambda: diagram.params
+        self._subsystem_ids = tuple(diagram.subsystems)
+        self.sample_period = plan.base_period
+
+        if backend == BACKEND_JAX:
+            check_plan_traces(self, plan, verbose)
+
+        self.init_jacobians(diagram, "step", state_fn=None, outputs_fn=None, plan=plan)
+
+    @compiled(host=("plant",))
+    def step(self, x, u, k=0, params=None, *, t0=0.0, plant=None):
+        """``x_{k+1} = step(x, u, k; p)``; ``params=None`` reads the compiled parameters.
+
+        ``t0`` is the clock's origin of a sampled diagram (its tick ``k`` at
+        ``t0 + k·Δ``). ``plant``, a function
+        ``plant(system, x_p, u_p, t, p) -> x_p⁺``, takes the loop's plant over
+        the period in place of its own step: the host runner's integrator.
+        """
+        self.require_params(params)
+        x, u = self.float_arrays(x, u)
+        signals = self.port_signals(x, u, k, params, t0=t0)
+        return self.next_from_signals(x, u, k, params, signals, t0=t0, advance=plant)
+
+    @compiled
+    def tick(self, x, u, k=0, params=None, *, t0=0.0):
+        """``(x_{k+1}, outputs_k)``: the next state and the boundary outputs from one signal pass (a diagram)."""
+        self.require_params(params)
+        x, u = self.float_arrays(x, u)
+        signals = self.port_signals(x, u, k, params, t0=t0)
+        x_next = self.next_from_signals(x, u, k, params, signals, t0=t0)
+        return x_next, self.boundary_outputs(signals)
+
+    @compiled
+    def outputs(self, x, u, k=0, params=None, *, t0=0.0):
+        """Every boundary output port at tick ``k``; ``params=None`` reads the compiled ones."""
+        self.require_params(params)
+        x, u = self.float_arrays(x, u)
+        signals = self.port_signals(x, u, k, params, t0=t0)
+        return self.boundary_outputs(signals)
+
+    @compiled(static=("n_steps", "record"))
+    def rollout_dense(
+        self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, record=()
+    ):
+        """
+        The run with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
+
+        ``S`` is :attr:`~minilink.core.compile.plan.StepExecutionPlan.dense_points`.
         Each period is the tick of :meth:`rollout`, its state at the period's end
         the same, bit for bit; inside the period the loop's plant (a continuous
         plant integrated by its substeps) shows its substep ends, every other
         block its state at the tick, the input held.
 
-        ``record`` (a diagram's) names signals to keep from the same signal
+        ``record`` names signals to keep from the same signal
         pass, so nothing is computed again after the run: ``"path/block:port"``
         (a block's output, by its nested path) or ``"plant:u"`` (the plant's
         gathered input). With a record the run returns ``(x_samples, {name:
         (N·S + 1, dim)})``: each tick's value held over its period, the end
         sample holding the last tick's.
         """
-        if self.plan is None:
-            return self.leaf_rollout_dense(x0, u_seq, params, n_steps, t0)
-
         self.require_params(params)
         xp = self.xp
         n = self.n
@@ -264,11 +414,7 @@ class StepEvaluator(Evaluator):
 
     @functools.cached_property
     def layout(self) -> Layout:
-        """The read-only layout of the compiled system: its state and output slices by path, its plant's path, each block's divisor."""
-        if self.plan is None:
-            return Layout(
-                state={(): slice(0, self.n)}, outputs={}, plant=None, divisors={}
-            )
+        """The read-only layout of the compiled diagram: its state and output slices by path, its plant's path, each block's divisor."""
         plan = self.plan
         plant = plan.plant_op
 
@@ -309,6 +455,11 @@ class StepEvaluator(Evaluator):
     ###########################################################################
     # Internal machinery
     ###########################################################################
+
+    def require_params(self, params):
+        """Refuse a params tree naming a block the diagram does not hold."""
+        if params is not None:
+            check_diagram_params(params, self._subsystem_ids)
 
     def cost_rollout(
         self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
@@ -362,133 +513,6 @@ class StepEvaluator(Evaluator):
         buffers = xp.concatenate([buffers, buffers[-1:]], axis=0)
 
         return z_samples[:, :n], z_samples[:, n], buffers
-
-    def input_sequence_of(self, u_seq, n_steps):
-        """The step inputs as a ``(N, m)`` array; the nominal input repeated when None."""
-        xp = self.xp
-        if u_seq is None:
-            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (int(n_steps), 1))
-
-        u_seq = xp.asarray(u_seq, dtype=float)
-        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
-            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
-
-        return u_seq
-
-    def rollout_inputs_of(self, n_steps, u):
-        """The rollout's inputs ``(m, n_steps + 1)``: the nominal one, a constant (a scalar on one input), an ``(m, n_steps)`` sequence or ``u(k)``."""
-        if n_steps < 0:
-            raise ValueError("n_steps must be nonnegative")
-
-        u_nominal = np.asarray(self._u_nominal, dtype=float).reshape(self.m)
-
-        if u is None:
-            u_steps = np.tile(u_nominal, (n_steps, 1))
-        elif callable(u):
-            u_steps = np.asarray(
-                [np.asarray(u(k), dtype=float).reshape(self.m) for k in range(n_steps)]
-            )
-        else:
-            u_arr = np.asarray(u, dtype=float)
-
-            # A scalar is the constant input of a one-input system
-            if u_arr.ndim == 0 and self.m == 1:
-                u_arr = u_arr.reshape(1)
-
-            if u_arr.ndim == 1:
-                if u_arr.shape != (self.m,):
-                    raise ValueError(f"Constant u must have shape ({self.m},)")
-                u_steps = np.tile(u_arr, (n_steps, 1))
-            elif u_arr.ndim == 2:
-                if u_arr.shape != (self.m, n_steps):
-                    raise ValueError(
-                        f"u sequence must have shape ({self.m}, {n_steps}), a column per step"
-                    )
-                u_steps = u_arr.T
-            else:
-                raise ValueError(
-                    "u must be None, a constant vector, a sequence, or callable(k)"
-                )
-
-        # The last sample holds the last step's input (the nominal one with no step)
-        u_samples = np.zeros((self.m, n_steps + 1), dtype=float)
-        if n_steps:
-            u_samples[:, :n_steps] = u_steps.T
-            u_samples[:, -1] = u_samples[:, n_steps - 1]
-        else:
-            u_samples[:, 0] = u_nominal
-
-        return u_samples
-
-    def init_leaf(self, system, backend, verbose):
-        """A step leaf: its own ``step`` and ports, on the compiled parameters."""
-        if not isinstance(system, StepSystem):
-            raise TypeError("a step evaluator of one block requires a StepSystem")
-        Evaluator.__init__(
-            self, system.n, system.m, system.p, backend, system.u_nominal
-        )
-        self._system = system
-        self._frozen_params = ParamTree(copy.deepcopy(system.params))
-        self.params_reader = lambda: system.params
-
-        # A system on a clock steps its seconds face at t0 + k Δ
-        self.seconds = isinstance(system, SampledSystem) and not system.is_tick_law
-
-        if backend == BACKEND_JAX:
-            check_leaf_traces(self, system, system.step, 0, verbose)
-
-        self.init_jacobians(
-            system,
-            "step",
-            state_fn=body_of(self, "step"),
-            outputs_fn=body_of(self, "outputs"),
-        )
-
-    def init_diagram(self, diagram, plan, backend, verbose):
-        """A step diagram: its plan, its compiled tree (a sampled diagram's nested one) and its clock."""
-        p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
-        Evaluator.__init__(
-            self, plan.state_dim, diagram.m, p, backend, diagram.u_nominal
-        )
-        self.dtype = self.xp.float64
-        if plan.base_period is None:
-            self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.step_ops))
-            self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
-        else:
-            self._frozen_params = ParamTree(copy.deepcopy(diagram.params))
-            self.params_reader = lambda: diagram.params
-        self._subsystem_ids = tuple(diagram.subsystems)
-        self.sample_period = plan.base_period
-
-        if backend == BACKEND_JAX:
-            check_plan_traces(self, plan, verbose)
-
-        self.init_jacobians(diagram, "step", state_fn=None, outputs_fn=None, plan=plan)
-
-    def leaf_rollout_dense(self, x0, u_seq, params, n_steps, t0):
-        """The run of a step leaf on a clock with its substeps kept: ``(N·s + 1, n)``, the ticks bit for bit."""
-        xp = self.xp
-        n = self.n
-        system = self._system
-        params = self._frozen_params if params is None else params
-
-        x0 = xp.asarray(x0, dtype=float).reshape(n)
-        u_seq = self.input_sequence_of(u_seq, n_steps)
-        ks = self.indices(u_seq.shape[0])
-
-        def period(x, k, u_k):
-            if not system.is_integrated:
-                x_next = xp.reshape(self.step(x, u_k, k, params, t0=t0), (n,))
-                return x_next, x_next[None, :]
-            # The plant integrated once over the period: the path's last row is the tick
-            t_k = t0 + k * system.sample_period
-            path = system.update_path(x, u_k, t_k, params)
-            x_next = xp.reshape(path[-1], (n,))
-            return x_next, path
-
-        x_samples = iterate_dense(self, period, x0, (ks, u_seq))
-
-        return x_samples
 
     def recorded(self, layout, signals, u):
         """The recorded signals of one tick, stacked: each named port's slice, the plant's input."""
@@ -652,8 +676,6 @@ class StepEvaluator(Evaluator):
 
     def probe_of(self, target, wire=None):
         """A diagram's probe ``(x, u, k, params, delta) -> vector``: one signal pass, ``delta`` added on ``wire``."""
-        if self.plan is None:
-            return super().probe_of(target, wire)
         kind, key = target
         signals_of = self.port_signals
 

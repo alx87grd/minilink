@@ -16,8 +16,15 @@ from minilink.core.backends import (
     require_jax_numpy,
 )
 from minilink.core.compile.evaluators.base import NotTraceableError
-from minilink.core.compile.evaluators.discrete import StepEvaluator
-from minilink.core.compile.evaluators.flow import FlowEvaluator
+from minilink.core.compile.evaluators.discrete import (
+    StepDiagramEvaluator,
+    StepEvaluator,
+)
+from minilink.core.compile.evaluators.flow import (
+    DiagramEvaluator,
+    DynamicEvaluator,
+    StaticEvaluator,
+)
 from minilink.core.compile.plan import (
     build_step_execution_plan,
     execution_plan_from_order,
@@ -45,11 +52,14 @@ def compile(
 ):
     """Compile a system into its evaluator.
 
-    Returns a :class:`FlowEvaluator` for a continuous system: a
-    :class:`DynamicSystem`, a flow diagram or a static ``System`` (``n=0``,
-    its outputs alone); a :class:`StepEvaluator` for a discrete one: a
-    :class:`StepSystem`, a tick diagram or a sampled diagram, whose nested
-    boxes the plan inlines into one flat schedule on the base clock.
+    Returns one class per kind of system. A continuous one gives a
+    :class:`FlowEvaluator`: a :class:`DynamicEvaluator` for a
+    :class:`DynamicSystem`, a :class:`DiagramEvaluator` for a flow diagram, a
+    :class:`StaticEvaluator` for a static ``System`` (``n=0``, its outputs
+    alone). A discrete one gives a :class:`StepEvaluator`: itself for a
+    :class:`StepSystem`, a :class:`StepDiagramEvaluator` for a tick diagram or
+    a sampled diagram, whose nested boxes the plan inlines into one flat
+    schedule on the base clock.
 
     Parameters
     ----------
@@ -98,17 +108,22 @@ def compile(
     if key != BACKEND_NUMPY:
         require_jax_numpy()
 
-    # One evaluator per time model, on either backend (its JAX trace check inside)
-    if isinstance(system, StepSystem):
-        kind = StepEvaluator
-    elif isinstance(system, DynamicSystem) or system.n == 0:
-        kind = FlowEvaluator
+    # One evaluator class per kind of system, on either backend (its JAX trace check inside)
+    if isinstance(system, StepDiagramSystem):
+        evaluator = StepDiagramEvaluator(system, plan, backend=key, verbose=verbose)
+    elif isinstance(system, StepSystem):
+        evaluator = StepEvaluator(system, backend=key, verbose=verbose)
+    elif isinstance(system, DiagramSystem):
+        evaluator = DiagramEvaluator(system, plan, backend=key, verbose=verbose)
+    elif isinstance(system, DynamicSystem):
+        evaluator = DynamicEvaluator(system, backend=key, verbose=verbose)
+    elif system.n == 0:
+        evaluator = StaticEvaluator(system, backend=key, verbose=verbose)
     else:
         raise TypeError(
             f"Cannot compile {type(system).__name__} with n={system.n}; "
             "subclass DynamicSystem and implement f(), or StepSystem for discrete evolution."
         )
-    evaluator = kind(system, backend=key, verbose=verbose, plan=plan)
 
     if verbose:
         print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")

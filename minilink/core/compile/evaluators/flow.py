@@ -1,9 +1,12 @@
 """
-The evaluator of continuous-time systems, ``dx = f(x, u, t; p)``: a leaf, a static block and a flow diagram.
+The evaluators of continuous-time systems, ``dx = f(x, u, t; p)``: one class per kind of system.
 
-A diagram's evaluator sweeps its frozen plan in order, stateless: one signal
-sweep, then every block's ``dx``. The step model on ``f`` (``step``,
-``rollout``, ``rollout_batch``) serves all three.
+:class:`StaticEvaluator` is a static block's (its outputs alone),
+:class:`DynamicEvaluator` a leaf's (its own ``f``, and the step model on
+``f``: ``step``, ``rollout``, ``rollout_batch``), :class:`DiagramEvaluator` a
+flow diagram's: its ``f`` sweeps the frozen plan in order, stateless, one
+signal sweep, then every block's ``dx``. :class:`FlowEvaluator` is their base,
+what ``compile`` returns for a continuous system.
 """
 
 from __future__ import annotations
@@ -37,12 +40,10 @@ from minilink.core.compile.evaluators.stepping import (
 )
 from minilink.core.params import ParamTree
 from minilink.core.system import DynamicSystem
+from minilink.core.wiring import check_diagram_params
 
 # The common buffer dtype, returned without a promotion
 FLOAT64 = np.dtype(np.float64)
-
-# The methods a static block's evaluator does not have: it has no evolution
-EVOLUTION = ("f", "step", "rollout")
 
 ###############################################################################
 # Public API
@@ -51,54 +52,100 @@ EVOLUTION = ("f", "step", "rollout")
 
 class FlowEvaluator(Evaluator):
     """
-    A compiled continuous-time system on NumPy or JAX: a leaf, a static block or a flow diagram.
+    A compiled continuous-time system on NumPy or JAX: the base of the three kinds.
 
-    ``dx = f(x, u, t; p)``, its ``outputs`` and the step model on ``f``. A
-    static block (``n = 0``, no ``f``) has its ``outputs`` alone. A diagram's
-    frozen plan is swept in order, stateless.
+    A lone block's faces live here, shared by :class:`StaticEvaluator` and
+    :class:`DynamicEvaluator`: its ``outputs`` from its own ports and its
+    layout, one state slice. :class:`DiagramEvaluator` reads its plan instead.
     """
-
-    def __init__(self, system, backend="numpy", verbose=False, plan=None):
-        self.plan = plan
-        if plan is None:
-            self.init_leaf(system, backend, verbose)
-        else:
-            self.init_diagram(system, plan, backend, verbose)
-
-    @compiled
-    def f(self, x, u, t=0.0, params=None):
-        """``dx = f(x, u, t; p)``, a diagram's every block stacked; ``params=None`` reads the compiled parameters."""
-        if self.plan is None:
-            params = self._frozen_params if params is None else params
-            return self._system.f(x, u, t, params)
-
-        self.require_params(params)
-        dtype = self.dtype_of(x, u)
-        signals = self.port_signals(x, u, t, dtype, params)
-        return self.dx_from_signals(x, u, t, dtype, params, signals)
 
     @compiled
     def outputs(self, x, u, t=0.0, params=None):
         """Every boundary output port at ``(x, u, t)``; ``params=None`` reads the compiled ones."""
-        if self.plan is None:
-            params = self._frozen_params if params is None else params
-            return outputs_from_ports(self._system, x, u, t, params)
+        params = self._frozen_params if params is None else params
+        return outputs_from_ports(self._system, x, u, t, params)
 
-        self.require_params(params)
-        dtype = self.dtype_of(x, u)
-        signals = self.port_signals(x, u, t, dtype, params)
-        return {
-            port_id: signals[sl]
-            for port_id, sl in self.plan.external_output_slices.items()
-        }
+    def signals(self, x, u, t=0.0, params=None):
+        """Refused on a lone block: the internal signals are a diagram's."""
+        raise TypeError(
+            "signals reads the internal signals of a diagram; a lone block's are "
+            "its outputs"
+        )
+
+    def record_layout(self, record):
+        """Refused on a lone block: its run holds its ``x`` and ``u``, it has no record."""
+        raise TypeError(
+            "a lone block's run holds its x and u: record= names the internal "
+            "signals of a diagram"
+        )
+
+    @functools.cached_property
+    def layout(self) -> Layout:
+        """The read-only layout of the compiled system: its state and output slices by path, its plant's path."""
+        return Layout(state={(): slice(0, self.n)}, outputs={}, plant=(), divisors={})
+
+    ###########################################################################
+    # Internal machinery
+    ###########################################################################
+
+    def hold_block(self, system):
+        """Keep a lone block and its parameters as taken at compile."""
+        self._system = system
+        self._frozen_params = ParamTree(copy.deepcopy(system.params))
+        self.params_reader = lambda: system.params
+
+
+class StaticEvaluator(FlowEvaluator):
+    """
+    A compiled static block, ``y = h(u, t; p)``: its ``outputs`` alone.
+
+    It has no state (``n = 0``) and no evolution: no ``f``, no ``step``, no
+    ``rollout``.
+    """
+
+    def __init__(self, system, backend="numpy", verbose=False):
+        if system.n != 0:
+            raise TypeError(f"a static evaluator requires n=0, got n={system.n}")
+        Evaluator.__init__(self, 0, system.m, system.p, backend, system.u_nominal)
+        self.hold_block(system)
+
+        if backend == BACKEND_JAX:
+            check_leaf_traces(self, system, None, 0.0, verbose)
+
+        self.init_jacobians(
+            system, "static", state_fn=None, outputs_fn=body_of(self, "outputs")
+        )
+
+
+class DynamicEvaluator(FlowEvaluator):
+    """
+    A compiled continuous-time leaf, ``dx = f(x, u, t; p)``: its ``f``, its ``outputs`` and the step model on ``f``.
+
+    ``step`` is one sample period of ``f`` with the input held, ``rollout`` the
+    step model run over an input sequence, ``rollout_batch`` a family of them.
+    """
+
+    def __init__(self, system, backend="numpy", verbose=False):
+        Evaluator.__init__(
+            self, system.n, system.m, system.p, backend, system.u_nominal
+        )
+        self.hold_block(system)
+
+        if backend == BACKEND_JAX:
+            check_leaf_traces(self, system, system.f, 0.0, verbose)
+
+        self.init_jacobians(
+            system,
+            "dynamic",
+            state_fn=body_of(self, "f"),
+            outputs_fn=body_of(self, "outputs"),
+        )
 
     @compiled
-    def signals(self, x, u, t=0.0, params=None):
-        """The internal signal buffer at ``(x, u, t)``: every block output (a diagram)."""
-        require_diagram(self, "signals")
-        self.require_params(params)
-        dtype = self.dtype_of(x, u)
-        return self.port_signals(x, u, t, dtype, params)
+    def f(self, x, u, t=0.0, params=None):
+        """``dx = f(x, u, t; p)``; ``params=None`` reads the compiled parameters."""
+        params = self._frozen_params if params is None else params
+        return self._system.f(x, u, t, params)
 
     @compiled(static=("solver", "substeps"))
     def step(self, x, u, t, params=None, *, dt, solver="rk4", substeps=1):
@@ -253,72 +300,9 @@ class FlowEvaluator(Evaluator):
             run, x0s, u_sequences, n_steps, params, t0, dt, tag=(solver,)
         )
 
-    def record_layout(self, record):
-        """
-        ``((name, slice, op), …)`` of the named signals, in the buffer: an output port's slice, or a block's whole input (its state operation's gather).
-
-        ``"block:port"`` is an output port when the block has one by that name;
-        ``"block:u"`` otherwise is the input the diagram feeds the block, every
-        port stacked in port order. A block inside a nested diagram has no slice
-        here (the run reads it after, one level at a time). A lone block's run
-        holds its ``x`` and ``u``: it has no record.
-        """
-        if self.plan is None:
-            raise TypeError(
-                "a lone block's run holds its x and u: record= names the internal "
-                "signals of a diagram"
-            )
-        outputs = self.plan.output_slices
-        inputs = {op.sys_id: op for op in self.plan.state_ops}
-
-        layout = []
-        for name in record:
-            sys_id, _, port_id = name.partition(":")
-            if (sys_id, port_id) in outputs:
-                layout.append((name, outputs[(sys_id, port_id)], None))
-            elif port_id == "u" and sys_id in inputs:
-                layout.append((name, None, inputs[sys_id]))
-            else:
-                known = [f"{b}:{p}" for b, p in outputs] + [f"{b}:u" for b in inputs]
-                raise KeyError(f"no signal {name!r} to record; the signals are {known}")
-
-        return tuple(layout)
-
-    def first_stage(self, x, u, t, params, layout):
-        """``(k₁, record)``: ``f(x, u, t)`` and the recorded values, from one signal pass."""
-        dtype = self.dtype_of(x, u)
-        signals = self.port_signals(x, u, t, dtype, params)
-
-        k1 = self.dx_from_signals(x, u, t, dtype, params, signals)
-        values = self.recorded_values(layout, signals, u, dtype)
-
-        return k1, values
-
-    def record_at(self, x, u, t, params, layout):
-        """The recorded values at one point ``(x, u, t)``, stacked: the signal pass alone."""
-        dtype = self.dtype_of(x, u)
-        signals = self.port_signals(x, u, t, dtype, params)
-
-        values = self.recorded_values(layout, signals, u, dtype)
-
-        return values
-
     def f_and_subsystem(self, x, u, t, params, sys_id):
-        """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass (a leaf's own)."""
-        if self.plan is None:
-            return self.f(x, u, t, params), x, u
-        self.require_params(params)
-        xp = self.xp
-        dtype = self.dtype_of(x, u)
-        signals = self.port_signals(x, u, t, dtype, params)
-        dx = self.dx_from_signals(x, u, t, dtype, params, signals)
-
-        # The block's state slice and its gathered input, read off the same buffer
-        op = next(op for op in self.plan.state_ops if op.sys_id == sys_id)
-        x_b = x[op.local_x_slice]
-        u_b = gather_u(op.gather_sources, op.u_dim, signals, u, xp, dtype)
-
-        return dx, x_b, u_b
+        """``(dx, x_b, u_b)``: the system's ``dx`` and the plant's own state and input, a leaf's own."""
+        return self.f(x, u, t, params), x, u
 
     def rhs_with_cost(self, params, sys_id, rate):
         """``ż = [dx; rate(x_b, u_b, t)]`` of the loop augmented with one block's stage cost."""
@@ -331,26 +315,6 @@ class FlowEvaluator(Evaluator):
             return z_dot
 
         return f_aug
-
-    @functools.cached_property
-    def layout(self) -> Layout:
-        """The read-only layout of the compiled system: its state and output slices by path, its plant's path."""
-        if self.plan is None:
-            return Layout(
-                state={(): slice(0, self.n)}, outputs={}, plant=(), divisors={}
-            )
-        state = {(op.sys_id,): op.local_x_slice for op in self.plan.state_ops}
-        outputs = {
-            ((sys_id,), port_id): sl
-            for (sys_id, port_id), sl in self.plan.output_slices.items()
-        }
-
-        return Layout(
-            state=state,
-            outputs=outputs,
-            plant=("plant",) if ("plant",) in state else None,
-            divisors=dict.fromkeys(state, 1),
-        )
 
     ###########################################################################
     # Internal machinery
@@ -387,46 +351,6 @@ class FlowEvaluator(Evaluator):
 
         return z_samples[:, :n], z_samples[:, n]
 
-    def init_leaf(self, system, backend, verbose):
-        """A leaf: a continuous system's ``f`` and ports, or a static system's ports alone (it has no evolution)."""
-        dynamic = isinstance(system, DynamicSystem)
-        if not dynamic and system.n != 0:
-            raise TypeError(f"a static evaluator requires n=0, got n={system.n}")
-        n = system.n if dynamic else 0
-        Evaluator.__init__(self, n, system.m, system.p, backend, system.u_nominal)
-        self._system = system
-        self._frozen_params = ParamTree(copy.deepcopy(system.params))
-        self.params_reader = lambda: system.params
-        if not dynamic:
-            self.absent = EVOLUTION
-
-        if backend == BACKEND_JAX:
-            check_leaf_traces(self, system, system.f if dynamic else None, 0.0, verbose)
-
-        self.init_jacobians(
-            system,
-            "dynamic" if dynamic else "static",
-            state_fn=body_of(self, "f") if dynamic else None,
-            outputs_fn=body_of(self, "outputs"),
-        )
-
-    def init_diagram(self, diagram, plan, backend, verbose):
-        """A diagram: its plan and the compiled tree of its blocks."""
-        p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
-        Evaluator.__init__(
-            self, plan.state_dim, diagram.m, p, backend, diagram.u_nominal
-        )
-        self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.state_ops))
-        self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
-        self._subsystem_ids = tuple(diagram.subsystems)
-
-        if backend == BACKEND_JAX:
-            check_subsystems_trace(self, diagram, verbose)
-
-        self.init_jacobians(
-            diagram, "dynamic", state_fn=None, outputs_fn=None, plan=plan
-        )
-
     def rhs_of(self, params):
         """``f(x, u, t)`` on the compiled parameters, or on ``params``."""
         f = self.f
@@ -445,6 +369,143 @@ class FlowEvaluator(Evaluator):
             raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
 
         return u_seq
+
+
+class DiagramEvaluator(DynamicEvaluator):
+    """
+    A compiled flow diagram: ``dx = f(x, u, t; p)`` of every block stacked, on its frozen plan.
+
+    One signal sweep in the plan's order, then every block's ``dx``, stateless.
+    The step model on ``f`` is :class:`DynamicEvaluator`'s; ``record=`` names
+    its internal signals.
+    """
+
+    def __init__(self, diagram, plan, backend="numpy", verbose=False):
+        self.plan = plan
+        p = sum(diagram.outputs[pid].dim for pid in plan.external_output_slices)
+        Evaluator.__init__(
+            self, plan.state_dim, diagram.m, p, backend, diagram.u_nominal
+        )
+        self._frozen_params = compiled_tree(plan, (*plan.port_ops, *plan.state_ops))
+        self.params_reader = lambda: subsystems_params(diagram, self._frozen_params)
+        self._subsystem_ids = tuple(diagram.subsystems)
+
+        if backend == BACKEND_JAX:
+            check_subsystems_trace(self, diagram, verbose)
+
+        self.init_jacobians(
+            diagram, "dynamic", state_fn=None, outputs_fn=None, plan=plan
+        )
+
+    @compiled
+    def f(self, x, u, t=0.0, params=None):
+        """``dx = f(x, u, t; p)``, every block stacked; ``params=None`` reads the compiled parameters."""
+        self.require_params(params)
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+        return self.dx_from_signals(x, u, t, dtype, params, signals)
+
+    @compiled
+    def outputs(self, x, u, t=0.0, params=None):
+        """Every boundary output port at ``(x, u, t)``; ``params=None`` reads the compiled ones."""
+        self.require_params(params)
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+        return {
+            port_id: signals[sl]
+            for port_id, sl in self.plan.external_output_slices.items()
+        }
+
+    @compiled
+    def signals(self, x, u, t=0.0, params=None):
+        """The internal signal buffer at ``(x, u, t)``: every block output."""
+        self.require_params(params)
+        dtype = self.dtype_of(x, u)
+        return self.port_signals(x, u, t, dtype, params)
+
+    def record_layout(self, record):
+        """
+        ``((name, slice, op), …)`` of the named signals, in the buffer: an output port's slice, or a block's whole input (its state operation's gather).
+
+        ``"block:port"`` is an output port when the block has one by that name;
+        ``"block:u"`` otherwise is the input the diagram feeds the block, every
+        port stacked in port order. A block inside a nested diagram has no slice
+        here (the run reads it after, one level at a time).
+        """
+        outputs = self.plan.output_slices
+        inputs = {op.sys_id: op for op in self.plan.state_ops}
+
+        layout = []
+        for name in record:
+            sys_id, _, port_id = name.partition(":")
+            if (sys_id, port_id) in outputs:
+                layout.append((name, outputs[(sys_id, port_id)], None))
+            elif port_id == "u" and sys_id in inputs:
+                layout.append((name, None, inputs[sys_id]))
+            else:
+                known = [f"{b}:{p}" for b, p in outputs] + [f"{b}:u" for b in inputs]
+                raise KeyError(f"no signal {name!r} to record; the signals are {known}")
+
+        return tuple(layout)
+
+    def first_stage(self, x, u, t, params, layout):
+        """``(k₁, record)``: ``f(x, u, t)`` and the recorded values, from one signal pass."""
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+
+        k1 = self.dx_from_signals(x, u, t, dtype, params, signals)
+        values = self.recorded_values(layout, signals, u, dtype)
+
+        return k1, values
+
+    def record_at(self, x, u, t, params, layout):
+        """The recorded values at one point ``(x, u, t)``, stacked: the signal pass alone."""
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+
+        values = self.recorded_values(layout, signals, u, dtype)
+
+        return values
+
+    def f_and_subsystem(self, x, u, t, params, sys_id):
+        """``(dx, x_b, u_b)``: the loop's ``dx`` and one block's own state and input, from one signal pass."""
+        self.require_params(params)
+        xp = self.xp
+        dtype = self.dtype_of(x, u)
+        signals = self.port_signals(x, u, t, dtype, params)
+        dx = self.dx_from_signals(x, u, t, dtype, params, signals)
+
+        # The block's state slice and its gathered input, read off the same buffer
+        op = next(op for op in self.plan.state_ops if op.sys_id == sys_id)
+        x_b = x[op.local_x_slice]
+        u_b = gather_u(op.gather_sources, op.u_dim, signals, u, xp, dtype)
+
+        return dx, x_b, u_b
+
+    @functools.cached_property
+    def layout(self) -> Layout:
+        """The read-only layout of the compiled diagram: its state and output slices by path, its plant's path."""
+        state = {(op.sys_id,): op.local_x_slice for op in self.plan.state_ops}
+        outputs = {
+            ((sys_id,), port_id): sl
+            for (sys_id, port_id), sl in self.plan.output_slices.items()
+        }
+
+        return Layout(
+            state=state,
+            outputs=outputs,
+            plant=("plant",) if ("plant",) in state else None,
+            divisors=dict.fromkeys(state, 1),
+        )
+
+    ###########################################################################
+    # Internal machinery
+    ###########################################################################
+
+    def require_params(self, params):
+        """Refuse a params tree naming a block the diagram does not hold."""
+        if params is not None:
+            check_diagram_params(params, self._subsystem_ids)
 
     def dtype_of(self, x, u):
         """The floating dtype of the buffers: ``x``'s (else ``u``'s), at least float."""
@@ -537,8 +598,6 @@ class FlowEvaluator(Evaluator):
 
     def probe_of(self, target, wire=None):
         """A diagram's probe ``(x, u, t, params, delta) -> vector``: one signal pass, ``delta`` added on ``wire``."""
-        if self.plan is None:
-            return super().probe_of(target, wire)
         kind, key = target
         dtype_of = self.dtype_of
         signals_of = self.port_signals
@@ -565,15 +624,6 @@ class FlowEvaluator(Evaluator):
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def require_diagram(evaluator, verb):
-    """Refuse a diagram's verb on a leaf: its signals are its ports."""
-    if evaluator.plan is None:
-        raise TypeError(
-            f"{verb} reads the internal signals of a diagram; a lone block's are "
-            "its outputs"
-        )
 
 
 def require_held_run(hold, record):

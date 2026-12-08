@@ -560,3 +560,14 @@ and after; what stopped.)
   pairs), and passing its trajectory to the continuous judge would add the pair
   `(u_{N−1}, x_N)` of the held last input to `U`'s margin, which a state-dependent input set
   reads differently. Finite trajectories byte-identical on both sides.
+- **Step 6, the evaluators: a flow diagram's class sits under the leaf's.** The plan drew
+  the three flow classes side by side under `FlowEvaluator`, with the step model on the
+  base. A static block's evaluator must have no `f`, `step` or `rollout` (two tests and
+  the C export read `hasattr`), and it is a `FlowEvaluator`. So the base holds a lone
+  block's faces (its `outputs`, its layout), `DynamicEvaluator` holds `f` and the step
+  model, and `DiagramEvaluator` is a `DynamicEvaluator` whose `f` sweeps the plan, as
+  `DiagramSystem` is a `DynamicSystem`. `StepDiagramEvaluator` is a `StepEvaluator`, as
+  drawn. Bar: the A/B of a leaf, a static block, a PID loop, a nested diagram, a step
+  leaf, a clocked law and a sampled loop on both backends, every number identical; the
+  two intended differences are a static block's `rollout_batch` and a step leaf's
+  diagram verbs (`tick`, `block_input`, `plant_input`), which each class no longer has.

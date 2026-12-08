@@ -41,7 +41,6 @@ from minilink.core.params import (
     require_held_once,
     tree_digest,
 )
-from minilink.core.wiring import check_diagram_params
 
 # Above this many numbers a frozen leaf is passed as an argument, not baked into the executable
 LARGE_LEAF = 1_000
@@ -60,9 +59,6 @@ class Evaluator(JacobianMixin):
     ``jax`` and ``jnp`` and starts the compiled forms empty, so JAX is imported
     only by a JAX evaluator.
     """
-
-    # The compiled methods this evaluator does not have (a static block's evolution)
-    absent = ()
 
     def __init__(self, n, m, p, backend, u_nominal):
         self.n = int(n)
@@ -181,9 +177,7 @@ class Evaluator(JacobianMixin):
         return held_twice(self._frozen_params)
 
     def require_params(self, params):
-        """Refuse a params tree naming a block the diagram does not hold (a leaf's tree is its own)."""
-        if params is not None and self.plan is not None:
-            check_diagram_params(params, self._subsystem_ids)
+        """A leaf's tree is its own: nothing to refuse (a diagram's evaluator checks its blocks' names)."""
 
     def require_parts_once(self, params):
         """Refuse a tree given to a verb that holds as two dicts a part the compiled tree holds once (``None`` passes)."""

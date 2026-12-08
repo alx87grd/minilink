@@ -651,6 +651,11 @@ the release:
     `stage_cost_law(t_k, ...)(x, u)`; `c(x, u, k)` is unchanged.
   - *Systems on a clock.* `DigitalSystem(block, dt)` is named as `block % dt` names it
     (`PID % 0.01`, it read `Discretized(PID)`).
+  - *Evaluators.* `compile` returns one class per kind of system: `DynamicEvaluator`,
+    `DiagramEvaluator` and `StaticEvaluator`, each a `FlowEvaluator`, and `StepEvaluator`
+    or `StepDiagramEvaluator`, each a `StepEvaluator`; `isinstance` on the two base names
+    holds as before. A step leaf's evaluator no longer carries the diagram's verbs (`tick`,
+    `block_input`, `plant_input`), nor a static block's `rollout_batch`.
   - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →

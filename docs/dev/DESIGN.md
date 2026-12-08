@@ -98,7 +98,7 @@ the workboard's, [docs/plans/TODO.md](../plans/TODO.md).
 | --- | --- |
 | `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
 | `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` and its two types, `DigitalSystem` and `DiscretizedSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
-| `core/compile/` | the compiler, its two execution plans (`ExecutionPlan` for a flow, `StepExecutionPlan` for a tick or sampled diagram) and its two evaluators, one per time model (`FlowEvaluator`, `StepEvaluator`) |
+| `core/compile/` | the compiler, its two execution plans (`ExecutionPlan` for a flow, `StepExecutionPlan` for a tick or sampled diagram) and its evaluators, two families, one per time model (`FlowEvaluator`, `StepEvaluator`), one class per kind of system |
 
 **System libraries** — `System` subclasses you drop into a diagram, shelved by
 *role in the diagram*, never by implementation technology (linear, Lagrangian,
@@ -1095,14 +1095,20 @@ per-call ratio. The `core_perf` regression suite gates the batch: the pendulum's
 pendulum's mass matrix `H = m l² + I` then differs per member, so each RK4 stage solves `B`
 one-by-one systems where the plain batch solves one.
 
-`compile(system, backend)` returns one of two evaluators, one per time model, on either
-backend (`backend` picked at construction; JAX imported only by a JAX evaluator):
+`compile(system, backend)` returns an evaluator of one of two families, one per time model,
+on either backend (`backend` picked at construction; JAX imported only by a JAX evaluator).
+Each family has one class per kind of system, so `isinstance(ev, FlowEvaluator)` and
+`isinstance(ev, StepEvaluator)` tell the time model:
 
-- the flow evaluator `FlowEvaluator` (`evaluators/flow.py`): a :class:`DynamicSystem`
-  (`f`, `outputs`, the step model), a :class:`DiagramSystem` (the same, and the internal
-  `signals`), a static :class:`System` (`n=0`, `outputs` only: no `f`, `step` or `rollout`)
-- the step evaluator `StepEvaluator` (`evaluators/discrete.py`): a :class:`StepSystem`, a
-  tick diagram, a sampled diagram: `step`, `outputs`, state-only `rollout`; no `f`
+- the flow evaluators, on the base `FlowEvaluator` (`evaluators/flow.py`):
+  `DynamicEvaluator` for a :class:`DynamicSystem` (`f`, `outputs`, the step model),
+  `DiagramEvaluator` for a :class:`DiagramSystem` (a `DynamicEvaluator` whose `f` sweeps the
+  plan, and the internal `signals`), `StaticEvaluator` for a static :class:`System` (`n=0`,
+  `outputs` only: no `f`, `step` or `rollout`)
+- the step evaluators (`evaluators/discrete.py`): `StepEvaluator` for a :class:`StepSystem`
+  (`step`, `outputs`, state-only `rollout`; no `f`), and `StepDiagramEvaluator`, a
+  `StepEvaluator`, for a tick diagram or a sampled diagram (the plan's sweep, `tick`,
+  `signals`, the plant's input)
 
 A continuous evaluator also offers `rollout_batch(x0s, u_sequences=None, *, t0,
 dt, n_steps, params=None, solver="rk4")` — the held-input rollout over a family of
