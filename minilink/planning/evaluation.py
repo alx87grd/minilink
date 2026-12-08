@@ -16,7 +16,7 @@ from minilink.core.backends import (
 from minilink.core.sets import InputSet
 from minilink.core.trajectory import Trajectory
 
-PROBLEM_FAILURE_COST = "problem"  # score_run's failure cost read from the problem
+PROBLEM_FAILURE_COST = "problem"  # evaluation_row's failure cost read from the problem
 
 
 # The run's discounted running cost, integrated with the state: the evaluator's recorded signal
@@ -33,7 +33,7 @@ class Evaluation:
     The scores of the runs of one evaluation: one row per run, and their statistics.
 
     A pytree record (traceable inside a trace, plain arrays outside), each field
-    of shape ``(n_runs,)``:
+    of shape ``(n_trials,)``:
 
     - ``raw_cost``: ``∫_{t0}^{tf} e^{−ρ(t − t0)} g dt + e^{−ρ(tf − t0)} h(x(tf))``,
       ``tf`` the run's end, ``+inf`` for a run that is not finite;
@@ -43,7 +43,7 @@ class Evaluation:
       ``U`` along the run, and ``failed`` (not finite, or a negative margin);
     - ``reachability_margin``: the margin of ``x(tf)`` to ``Xf`` (``+inf`` without
       ``Xf``), and ``reached`` (a finite run ending in ``Xf``);
-    - ``x0``: the starts, ``(n_runs, n)``.
+    - ``x0``: the starts, ``(n_trials, n)``.
 
     :attr:`objective` is the problem's criterion over ``J``: the one number a
     program minimizes.
@@ -126,7 +126,7 @@ class Evaluation:
         )
 
 
-def score_run(
+def evaluation_row(
     problem,
     traj: Trajectory,
     *,
@@ -252,7 +252,7 @@ def score_run(
 
 def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     """
-    The :class:`Evaluation` of a trajectory you already hold: one row, by :func:`score_run`.
+    The :class:`Evaluation` of a trajectory you already hold: one row, by :func:`evaluation_row`.
 
     A loop's run is projected to the plant's by its ``plant`` role
     (``traj.of("plant")``); a trajectory without roles is the plant's own only
@@ -262,13 +262,15 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     evaluator's; a logged run, which has none, is scored by the trapezoid on
     its samples. On the trajectory's array module.
     """
-    run = plant_run_of(problem, traj)
+    run = plant_trajectory_of(problem, traj)
     xp = array_module(run.x)
 
     # A loop's run carries its running cost: its score is the evaluator's;
     # a logged run is scored on its samples by the trapezoid
     running = traj.signals.get(RUNNING_COST)
-    row = score_run(problem, run, running_cost=None if running is None else running[0])
+    row = evaluation_row(
+        problem, run, running_cost=None if running is None else running[0]
+    )
 
     return Evaluation(
         **{name: xp.reshape(value, (1,)) for name, value in row.items()},
@@ -315,7 +317,7 @@ def least_margins(constraints: dict, traj: Trajectory) -> dict:
 ###############################################################################
 
 
-def plant_run_of(problem, traj):
+def plant_trajectory_of(problem, traj):
     """The plant's run in ``traj``: its ``plant`` role, else ``traj`` when it is a logged plant run."""
     if "plant" in traj.roles:
         require_recorded_input(traj, "plant")

@@ -194,7 +194,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
             inner = self.subsystems[sys_id]
             inner_params = None if params is None else params[sys_id]
             return inner.port_samples(
-                subsystem_run(self, outer, traj, params),
+                subsystem_trajectory(self, outer, traj, params),
                 f"{rest}:{port_id}",
                 inner_params,
             )
@@ -240,7 +240,7 @@ def require_flow_subsystem(sys, sys_id):
         )
 
 
-def subsystem_run(diagram, path, traj, params=None) -> Trajectory:
+def subsystem_trajectory(diagram, path, traj, params=None) -> Trajectory:
     """
     The run of one block of ``diagram`` as the block saw it, reconstructed from the diagram's run.
 
@@ -266,7 +266,7 @@ def subsystem_run(diagram, path, traj, params=None) -> Trajectory:
     run = Trajectory(t=traj.t, x=x, u=u)
     inner_params = None if params is None else params[sys_id]
 
-    return run if not rest else subsystem_run(subsystem, rest, run, inner_params)
+    return run if not rest else subsystem_trajectory(subsystem, rest, run, inner_params)
 
 
 def subsystem_layouts(diagram, recorded=(), offset=0, prefix=""):

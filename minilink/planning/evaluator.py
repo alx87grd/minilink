@@ -42,10 +42,10 @@ from minilink.planning.evaluation import (
     RUNNING_COST,
     Evaluation,
     criterion_of,
+    evaluation_row,
     failure_charge,
     problem_leaves,
     register_evaluation_pytree,
-    score_run,
 )
 from minilink.planning.problems import seeds_of, source_id, stack_leaves
 
@@ -305,7 +305,7 @@ class ProblemEvaluator:
         ``J.evaluate(p, trajectories=True).trajectories``. The plant's run is
         ``traj.of("plant")``.
         """
-        params = self.require_one_run(self.merged(params))
+        params = self.require_one_trial(self.merged(params))
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
@@ -371,7 +371,7 @@ class ProblemEvaluator:
         require_one_value(axes, wrt)
         z0 = packed(base, wrt)
         rows = declared_rows(self.problem)
-        one_run = one_run_of(base, axes, self.defaults)
+        one_trial = one_trial_of(base, axes, self.defaults)
 
         # The failure cost and the cost bound stay those of the base tree when no
         # tuned leaf is a number the cost holds
@@ -383,7 +383,7 @@ class ProblemEvaluator:
             return self.report(unpacked(z, wrt, base), False, charge)
 
         def unpack(z):
-            return unpacked(z, wrt, copy.deepcopy(one_run))
+            return unpacked(z, wrt, copy.deepcopy(one_trial))
 
         def J(z):
             return report_of(z).objective
@@ -425,19 +425,19 @@ class ProblemEvaluator:
         if params is None:
             return defaults
 
-        require_complete(params, defaults, run_axis=True)
+        require_complete(params, defaults, trial_axis=True)
 
         return canonical_tree(params, defaults)
 
-    def require_one_run(self, params):
+    def require_one_trial(self, params):
         """Refuse a tree of several runs; return the tree of the one run ``params`` holds, as it is or the member of a run axis of length one."""
         axes = batch_axes_of(params, self.defaults)
-        n_runs = require_one_run_axis(params, axes)
-        if n_runs is None:
+        n_trials = require_one_trial_axis(params, axes)
+        if n_trials is None:
             return params
-        if n_runs > 1:
+        if n_trials > 1:
             raise ValueError(
-                f"the tree holds {n_runs} runs and a trajectory is one run: their "
+                f"the tree holds {n_trials} runs and a trajectory is one run: their "
                 "trajectories are J.evaluate(p, trajectories=True).trajectories"
             )
 
@@ -456,10 +456,10 @@ class ProblemEvaluator:
         # The runs: one per member of the run axis, the start among its leaves; a
         # tree of one run is one member
         axes = batch_axes_of(params, self.defaults)
-        n_runs = require_one_run_axis(params, axes)
+        n_trials = require_one_trial_axis(params, axes)
         n = int(self.problem.sys.n)
         x0s = xp.broadcast_to(
-            xp.reshape(params["x0"], (-1, n)), (1 if n_runs is None else n_runs, n)
+            xp.reshape(params["x0"], (-1, n)), (1 if n_trials is None else n_trials, n)
         )
         runs = copy.copy(params)
         runs["x0"] = x0s
@@ -470,7 +470,9 @@ class ProblemEvaluator:
         failure_cost, bound = (
             self.failure_cost_and_bound(params) if charge is None else charge
         )
-        rows, trajs = self.score_runs(runs, axes, trajectories, failure_cost, bound)
+        rows, trajs = self.evaluate_trajectories(
+            runs, axes, trajectories, failure_cost, bound
+        )
 
         return Evaluation(
             **rows,
@@ -642,7 +644,7 @@ class ProblemEvaluator:
         try:
             failure_cost, bound = failure_charge(self.problem, self.horizon)
             jax.eval_shape(
-                lambda p: self.score(p, False, failure_cost, bound)[0], params
+                lambda p: self.evaluate_trial(p, False, failure_cost, bound)[0], params
             )
         except (TypeError, jax.errors.JAXTypeError, jax.errors.ConcretizationTypeError):
             return False
@@ -682,14 +684,14 @@ class ProblemEvaluator:
 
         return us
 
-    def score(self, params, trajectories, failure_cost, bound):
-        """One run's row of the record (and its trajectory when ``trajectories``)."""
+    def evaluate_trial(self, params, trajectories, failure_cost, bound):
+        """One trial's row of the record (and its trajectory when ``trajectories``)."""
         traj = self.run(params)
-        plant_run = traj.of("plant")
+        plant_traj = traj.of("plant")
 
-        row = score_run(
+        row = evaluation_row(
             self.problem,
-            plant_run,
+            plant_traj,
             horizon=self.horizon,
             params=params,
             failure_cost=failure_cost,
@@ -699,14 +701,20 @@ class ProblemEvaluator:
 
         return row, (traj if trajectories else None)
 
-    def score_runs(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trajectories(self, params, axes, trajectories, failure_cost, bound):
         """The rows of every run of the tree (``axes``: its run axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
         if self.backend == BACKEND_JAX:
-            return self.score_runs_jax(params, axes, trajectories, failure_cost, bound)
+            return self.evaluate_trajectories_jax(
+                params, axes, trajectories, failure_cost, bound
+            )
 
-        return self.score_runs_numpy(params, axes, trajectories, failure_cost, bound)
+        return self.evaluate_trajectories_numpy(
+            params, axes, trajectories, failure_cost, bound
+        )
 
-    def score_runs_jax(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trajectories_jax(
+        self, params, axes, trajectories, failure_cost, bound
+    ):
         """The runs as one ``vmap`` of the run, jitted once per layout of the run axis."""
         jax = ensure_jax_x64()
         register_evaluation_pytree()
@@ -716,21 +724,23 @@ class ProblemEvaluator:
         layout = (trajectories, tuple(flat_leaves(axes)))
         if layout not in self.runs_fn:
             batched = jax.vmap(
-                lambda p, c, b: self.score(p, trajectories, c, b),
+                lambda p, c, b: self.evaluate_trial(p, trajectories, c, b),
                 in_axes=(axes, None, None),
             )
             self.runs_fn[layout] = jax.jit(batched)
 
         rows, trajs = self.runs_fn[layout](params, failure_cost, bound)
-        n_runs = params["x0"].shape[0]
+        n_trials = params["x0"].shape[0]
 
-        return rows, unbatch(trajs, n_runs) if trajectories else None
+        return rows, unbatch(trajs, n_trials) if trajectories else None
 
-    def score_runs_numpy(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trajectories_numpy(
+        self, params, axes, trajectories, failure_cost, bound
+    ):
         """The runs one at a time, stacked into the record's arrays."""
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
-            row, traj = self.score(
+            row, traj = self.evaluate_trial(
                 member_params(params, self.defaults, i),
                 trajectories,
                 failure_cost,
@@ -1156,7 +1166,7 @@ def require_no_failure_charge(problem):
         )
 
 
-def require_one_run_axis(params, axes):
+def require_one_trial_axis(params, axes):
     """Refuse leaves whose run axes differ in length; return the one length, or ``None`` for a tree of one run."""
     sizes = {
         ".".join(path): int(np.shape(lookup(params, path))[0])
@@ -1220,7 +1230,7 @@ def declared_rows(problem):
     return rows
 
 
-def one_run_of(params, axes, reference):
+def one_trial_of(params, axes, reference):
     """The tree of one run under ``params``: a leaf with a run axis (``axes``) at its value in ``reference``, the others as they are."""
     return map_leaves(
         lambda leaf, axis, own: leaf if axis is None else own, params, axes, reference

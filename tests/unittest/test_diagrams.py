@@ -1069,6 +1069,6 @@ def test_a_sampled_loops_nested_block_is_selected_by_the_id_it_was_added_under()
 
 
 def _inner_run(outer, traj):
-    from minilink.core.diagram import subsystem_run
+    from minilink.core.diagram import subsystem_trajectory
 
-    return subsystem_run(outer, "plant", traj)
+    return subsystem_trajectory(outer, "plant", traj)

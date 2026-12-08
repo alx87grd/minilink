@@ -140,6 +140,8 @@ concrete formatting, ordered by the cost of being wrong:
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
   | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
+  | What a simulation returns, in a name | `trajectory` (`traj`), `trajectories` | `run` as a noun |
+  | What `problem.evaluate` computes, in a name | `evaluate`, `evaluation` | `score` |
   | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
   | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |

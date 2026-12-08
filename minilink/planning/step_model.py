@@ -396,13 +396,13 @@ def step_evaluation(
     N = episode_ticks_of(model, episode_length)
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
-    one_run = problem.params
+    one_trial = problem.params
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = member_params(draws, one_run, i)
+        params = member_params(draws, one_trial, i)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value

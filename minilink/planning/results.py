@@ -344,15 +344,15 @@ def require_cost_to_go(solution, owner=None):
 
 def drawn_trajectory_of(solution, dt=None) -> Trajectory:
     """
-    What a solution's views draw: its nominal trajectory, else its controller simulated once from the problem's start (:func:`controller_run_of`).
+    What a solution's views draw: its nominal trajectory, else its controller simulated once from the problem's start (:func:`controller_trajectory_of`).
     """
     if solution.trajectory is not None:
         return solution.trajectory
 
-    return controller_run_of(solution, dt)
+    return controller_trajectory_of(solution, dt)
 
 
-def controller_run_of(solution, dt=None) -> Trajectory:
+def controller_trajectory_of(solution, dt=None) -> Trajectory:
     """
     A solution's controller run once from the problem's start: the plant's run.
 
@@ -360,28 +360,30 @@ def controller_run_of(solution, dt=None) -> Trajectory:
     continuous law integrated on ``dt``, ``None`` the automatic step), with
     nominal parameters (a stochastic problem at its mean start), the plant's
     own run read back (``traj.of("plant")``); on a step problem, its model's
-    rollout (:func:`step_run_of`).
+    rollout (:func:`step_trajectory_of`).
     """
     problem = solution.problem
     if not is_continuous(problem):
-        return step_run_of(problem, solution.controller)
+        return step_trajectory_of(problem, solution.controller)
 
-    loop_run = problem.compile(solution.controller, dt).trajectory()
+    loop_traj = problem.compile(solution.controller, dt).trajectory()
 
-    return plain_plant_run_of(loop_run)
+    return plain_plant_trajectory_of(loop_traj)
 
 
-def plain_plant_run_of(loop_run) -> Trajectory:
+def plain_plant_trajectory_of(loop_traj) -> Trajectory:
     """The plant's part of a loop's run (a logged plant run as it is) as plain arrays, its signals left out."""
-    run = loop_run.of("plant") if "plant" in loop_run.roles else loop_run
-    plant_run = Trajectory(
+    run = loop_traj.of("plant") if "plant" in loop_traj.roles else loop_traj
+    plant_traj = Trajectory(
         t=np.asarray(run.t), x=np.asarray(run.x), u=np.asarray(run.u)
     )
 
-    return plant_run
+    return plant_traj
 
 
-def step_run_of(problem, controller, params=None, *, episode_length=None) -> Trajectory:
+def step_trajectory_of(
+    problem, controller, params=None, *, episode_length=None
+) -> Trajectory:
     """
     A step problem's rollout under ``controller`` from its start: the model's :meth:`~minilink.planning.step_model.StepModel.rollout`.
 

@@ -112,7 +112,7 @@ class SystemSimulation:
         Parameters
         ----------
         cost : CostFunction
-            Cost written for the system that is scored.
+            Cost written for the system that is evaluated.
         of : System or str, optional
             On a diagram, the block to score, as it ran inside the diagram: the
             block or its id, ``of="plant"``: its recorded run, ``traj.of`` (a
@@ -127,11 +127,13 @@ class SystemSimulation:
         float
             The cost ``J``.
         """
-        scored = scored_trajectory(self, of, traj)
-        _, running = cost.integrate(scored)
+        evaluated = evaluated_trajectory(self, of, traj)
+        _, running = cost.integrate(evaluated)
 
         # J = ∫ g dt + h(x(t_N), t_N)
-        J = float(running[-1]) + float(cost.h(scored.x[:, -1], float(scored.t[-1])))
+        J = float(running[-1]) + float(
+            cost.h(evaluated.x[:, -1], float(evaluated.t[-1]))
+        )
 
         return J
 
@@ -504,10 +506,10 @@ def require_signals_to_record(system):
         )
 
 
-def scored_trajectory(system, of, traj):
+def evaluated_trajectory(system, of, traj):
     """The trajectory a cost shortcut scores: the system's own, or one block's inside it (its recorded run, else reconstructed)."""
     # A real cycle through minilink.core.system
-    from minilink.core.diagram import DiagramSystem, subsystem_run
+    from minilink.core.diagram import DiagramSystem, subsystem_trajectory
 
     traj = system.traj if traj is None else traj
     if traj is None:
@@ -532,7 +534,7 @@ def scored_trajectory(system, of, traj):
             f"this run records no input for {path!r}: record=({path + ':u'!r},)"
         )
 
-    return subsystem_run(system, path, traj)
+    return subsystem_trajectory(system, path, traj)
 
 
 def batch_time_grid(system, tf, t0, dt, n_steps, u):

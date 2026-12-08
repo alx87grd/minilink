@@ -584,14 +584,14 @@ def test_a_lone_sampled_plant_is_integrated_once_per_period_in_the_dense_run():
 
 
 def test_the_plant_run_of_a_ticks_run_reads_the_input_the_loop_fed_it():
-    from minilink.core.discrete.sampled_diagram import plant_run_of
+    from minilink.core.discrete.sampled_diagram import plant_trajectory_of
 
     loop = a_digital_pid_on_a_pendulum()
     S = loop.compile().plan.dense_points
     ticks = loop.compute_rollout(40)
     dense = loop.compute_trajectory(tf=0.4)
-    _, on_ticks = plant_run_of(loop, ticks)
-    _, on_dense = plant_run_of(loop, dense)
+    _, on_ticks = plant_trajectory_of(loop, ticks)
+    _, on_dense = plant_trajectory_of(loop, dense)
     np.testing.assert_allclose(on_ticks.u, on_dense.u[:, ::S], rtol=0, atol=1e-12)
 
 

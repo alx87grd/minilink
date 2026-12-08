@@ -432,7 +432,7 @@ class PlanningProblem:
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
-            require_one_run(n)
+            require_one_trial(n)
             tree["x0"] = self.sample_x0(None, n)
             return tree
 
@@ -1185,7 +1185,7 @@ def require_integer_key(key):
         )
 
 
-def require_one_run(n):
+def require_one_trial(n):
     """Refuse more than one realization of a deterministic problem."""
     if int(n) != 1:
         raise ValueError(

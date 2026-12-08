@@ -21,7 +21,7 @@ from minilink.planning.problems import (
     problem_text,
     require_cost,
     require_numbers,
-    require_one_run,
+    require_one_trial,
     require_roles,
     stochastic_problem_text,
     stream_of,
@@ -252,7 +252,7 @@ class StepPlanningProblem:
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
-            require_one_run(n)
+            require_one_trial(n)
             tree["x0"] = self.sample_x0(None, n)
             return tree
 

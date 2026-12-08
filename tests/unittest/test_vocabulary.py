@@ -226,6 +226,15 @@ RETIRED = {
 # A retired name the facade scan does not reach (a class of a deep module, a member of one), at
 # its full path: what replaced it. Each sweep adds its own
 RETIRED_NAMES = {
+    "minilink.planning.evaluation.score_run": "evaluation_row",
+    "minilink.planning.evaluation.plant_run_of": "plant_trajectory_of",
+    "minilink.planning.evaluator.ProblemEvaluator.score": "evaluate_trial",
+    "minilink.planning.evaluator.ProblemEvaluator.score_runs": "evaluate_trajectories",
+    "minilink.planning.comparison.score_entries": "evaluate_entries",
+    "minilink.planning.comparison.nominal_score_of": "nominal_evaluation_of",
+    "minilink.planning.results.plain_plant_run_of": "plain_plant_trajectory_of",
+    "minilink.core.diagram.subsystem_run": "subsystem_trajectory",
+    "minilink.core.facades.simulation.scored_trajectory": "evaluated_trajectory",
     "minilink.planning.problems.PlanningProblem.has_goal": "problem.Xf is not None",
     "minilink.planning.problems.PlanningProblem.has_cost": "problem.cost is not None",
     "minilink.simulation.simulator.COMPILE_BACKEND_AUTO": (
@@ -413,7 +422,7 @@ RETIRED_KEYWORDS = {
     },
     "minilink.planning.search.plotting.animate_search": {"save": "file_name"},
     "minilink.planning.search.plotting.animate_convergence": {"save": "file_name"},
-    "minilink.planning.evaluation.score_run": {"tf": "horizon"},
+    "minilink.planning.evaluation.evaluation_row": {"tf": "horizon"},
     "minilink.planning.evaluator.steps_of": {"tf": "horizon"},
     "minilink.planning.problems.PlanningProblem.realize": {"n": "n_trials"},
     "minilink.planning.step_problems.StepPlanningProblem.realize": {"n": "n_trials"},

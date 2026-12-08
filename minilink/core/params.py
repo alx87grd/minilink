@@ -339,7 +339,7 @@ def assigned_tree(value, tree):
     return detached(value, tree)
 
 
-def require_complete(tree, reference, *, run_axis=False):
+def require_complete(tree, reference, *, trial_axis=False):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -348,7 +348,7 @@ def require_complete(tree, reference, *, run_axis=False):
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
     shape-checked. A part ``reference`` holds at two paths is given as one
-    dict, and checked once: given as two dicts, it is refused. With ``run_axis``
+    dict, and checked once: given as two dicts, it is refused. With ``trial_axis``
     a leaf may carry one more leading dimension than its reference, one value
     per run (a tree of several runs).
     """
@@ -380,7 +380,7 @@ def require_complete(tree, reference, *, run_axis=False):
             return
         if is_law(tree) or is_law(reference):
             return
-        require_same_shape(path, tree, reference, run_axis)
+        require_same_shape(path, tree, reference, trial_axis)
 
     walk(tree, reference, ())
 
@@ -939,14 +939,14 @@ def require_subtree(path, value):
         )
 
 
-def require_same_shape(path, value, node, run_axis=False):
-    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``run_axis``: one more leading dimension passes, one value per run)."""
+def require_same_shape(path, value, node, trial_axis=False):
+    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``trial_axis``: one more leading dimension passes, one value per run)."""
     if isinstance(value, dict):
         raise ValueError(f"{where_of(path)} is a leaf, got a dict")
     if value is None or node is None:
         return
     shape, expected = np.shape(value), np.shape(node)
-    if run_axis and len(shape) == len(expected) + 1:
+    if trial_axis and len(shape) == len(expected) + 1:
         shape = shape[1:]
     if shape != expected:
         raise ValueError(
