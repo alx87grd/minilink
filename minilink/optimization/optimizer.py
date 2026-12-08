@@ -174,13 +174,16 @@ class Optimizer:
             use_hessian=use_hessian,
         )
 
-        # A first-order method needs the gradient: refused here, not at the solve
+        # A first-order method: the gradient, refused here, not at the solve; its
+        # numbers come as keywords (max_iterations=, learning_rate=), its adapter's options
         if method in NATIVE_METHODS:
             require_gradient(self.compiled, method)
+            require_no_options(method, options)
+            require_native_numbers(method, method_numbers)
+            options, method_numbers = dict(method_numbers), {}
 
-        # The solver adapter: the method's preset, the caller's keywords and options
-        # over it; a native method's numbers come as keywords (max_iterations=, learning_rate=)
-        options, method_numbers = method_options_of(method, options, method_numbers)
+        # The solver adapter: the method's settings, the caller's keywords and options
+        # over them
         self.adapter = make_optimizer_backend(method, options=options, **method_numbers)
 
     def __str__(self):
@@ -598,17 +601,6 @@ def require_named_method(method):
             "method='auto' picks from a program's class: give the program to "
             "Optimizer, or name the method"
         )
-
-
-def method_options_of(method, options, method_numbers):
-    """``(options, rest)``: a native method's keywords as its backend's options, nothing left; an external solver's ``options`` and keywords as given. Refuse ``options=`` for a native method, and a keyword it does not take."""
-    if method not in NATIVE_METHODS:
-        return options, method_numbers
-
-    require_no_options(method, options)
-    require_native_numbers(method, method_numbers)
-
-    return dict(method_numbers), {}
 
 
 def native_numbers():
