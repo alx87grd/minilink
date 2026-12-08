@@ -476,7 +476,42 @@ class CallableSet(Set):
         return margin
 
 
-class IntersectionSet(Set):
+class IntersectionMixin:
+    """The members' side of an intersection held in ``sets``: flattening, routing and the box."""
+
+    @classmethod
+    def of(cls, *sets):
+        """Build an intersection, flattening nested intersections into one member list."""
+        members = []
+        for set_ in sets:
+            if isinstance(set_, cls):
+                members.extend(set_.sets)
+            else:
+                members.append(set_)
+
+        return cls(tuple(members))
+
+    def param_parts(self) -> dict:
+        """The members by key: the parts an assignment routes to."""
+        return dict(zip(member_keys(self.sets), self.sets))
+
+    @property
+    def dim(self) -> int:
+        """Dimension of the members' vector, read off the first member that states one."""
+        for set_ in self.sets:
+            if hasattr(set_, "dim"):
+                return set_.dim
+        raise AttributeError("no member of this intersection states its dimension")
+
+    def bounding_box(self):
+        """The intersection of the members' boxes; ``None`` when no member has one.
+
+        Members whose boxes do not intersect make the set empty, which is refused.
+        """
+        return boxes_meet(self.sets)
+
+
+class IntersectionSet(IntersectionMixin, Set):
     """
     Intersection of several sets, ``z in Z_1 and z in Z_2 and ...``.
 
@@ -497,30 +532,6 @@ class IntersectionSet(Set):
         self.sets = sets
         self.params = {key: set_.params for key, set_ in zip(member_keys(sets), sets)}
 
-    def param_parts(self) -> dict:
-        """The members by key: the parts an assignment routes to."""
-        return dict(zip(member_keys(self.sets), self.sets))
-
-    @property
-    def dim(self) -> int:
-        """Dimension of the members' vector, read off the first member that states one."""
-        for set_ in self.sets:
-            if hasattr(set_, "dim"):
-                return set_.dim
-        raise AttributeError("no member of this intersection states its dimension")
-
-    @classmethod
-    def of(cls, *sets: Set) -> "IntersectionSet":
-        """Build an intersection, flattening nested intersections into one member list."""
-        members: list[Set] = []
-        for set_ in sets:
-            if isinstance(set_, IntersectionSet):
-                members.extend(set_.sets)
-            else:
-                members.append(set_)
-
-        return cls(tuple(members))
-
     def margin(self, z, t=0.0, params=None):
         """Concatenate the margins of all member sets (a scalar margin counts as one)."""
         params = self.params if params is None else params
@@ -539,15 +550,8 @@ class IntersectionSet(Set):
 
         return margin
 
-    def bounding_box(self):
-        """The intersection of the members' boxes; ``None`` when no member has one.
 
-        Members whose boxes do not intersect make the set empty, which is refused.
-        """
-        return boxes_meet(self.sets)
-
-
-class IntersectionInputSet(InputSet):
+class IntersectionInputSet(IntersectionMixin, InputSet):
     """
     Intersection of several input sets, ``u in U_1(x, t) and u in U_2(x, t) and ...``.
 
@@ -569,30 +573,6 @@ class IntersectionInputSet(InputSet):
         self.sets = sets
         self.params = {key: set_.params for key, set_ in zip(member_keys(sets), sets)}
 
-    def param_parts(self) -> dict:
-        """The members by key: the parts an assignment routes to."""
-        return dict(zip(member_keys(self.sets), self.sets))
-
-    @property
-    def dim(self) -> int:
-        """Dimension of the input vector, read off the first member that states one."""
-        for set_ in self.sets:
-            if hasattr(set_, "dim"):
-                return set_.dim
-        raise AttributeError("no member of this intersection states its dimension")
-
-    @classmethod
-    def of(cls, *sets: InputSet) -> "IntersectionInputSet":
-        """Build an intersection, flattening nested intersections into one member list."""
-        members: list[InputSet] = []
-        for set_ in sets:
-            if isinstance(set_, IntersectionInputSet):
-                members.extend(set_.sets)
-            else:
-                members.append(set_)
-
-        return cls(tuple(members))
-
     def margin(self, u, x=None, t=0.0, params=None):
         """Concatenate the margins of all member sets at ``(x, t)`` (a scalar margin counts as one)."""
         params = self.params if params is None else params
@@ -610,13 +590,6 @@ class IntersectionInputSet(InputSet):
         margin = xp.concatenate(margins)
 
         return margin
-
-    def bounding_box(self):
-        """The intersection of the members' boxes; ``None`` when no member has one.
-
-        Members whose boxes do not intersect make the set empty, which is refused.
-        """
-        return boxes_meet(self.sets)
 
 
 def is_finite_box(box) -> bool:
