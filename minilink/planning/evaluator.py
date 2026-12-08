@@ -598,8 +598,8 @@ class ProblemEvaluator:
         u_plant = gather_samples(self.plant_input, signals, us, xp)
 
         recorded = {
-            f"{signal_name_of(ev, sys_id, self.sampled)}:{port}": signals[:, sl].T
-            for (sys_id, port), sl in ev.plan.output_slices.items()
+            f"{'/'.join(path)}:{port}": signals[:, sl].T
+            for (path, port), sl in ev.layout.outputs.items()
         }
         recorded[PLANT_INPUT] = u_plant.T
         recorded[RUNNING_COST] = xp.reshape(running, (1, -1))
@@ -1011,7 +1011,7 @@ def plant_input_sources(loop, evaluator, sampled=False):
     """
     plant = loop.subsystems["plant"]
     wires = loop.connections.get("plant", {})
-    output_slices = evaluator.plan.output_slices
+    output_slices = evaluator.layout.outputs
 
     sources = []
     for port_id, port in plant.inputs.items():
@@ -1025,11 +1025,9 @@ def plant_input_sources(loop, evaluator, sampled=False):
             sources.append(("input", loop.get_input_port_slice(src_port), dim))
         elif sampled:
             path, leaf_port = leaf_source(loop, src_id, src_port)
-            sources.append(
-                ("signal", evaluator.plan.output_slice_of(path, leaf_port), dim)
-            )
+            sources.append(("signal", output_slices[(path, leaf_port)], dim))
         else:
-            sources.append(("signal", output_slices[(src_id, src_port)], dim))
+            sources.append(("signal", output_slices[((src_id,), src_port)], dim))
 
     return tuple(sources)
 
@@ -1043,14 +1041,6 @@ def leaf_source(diagram, sys_id, port_id, prefix=()):
     inner_id, inner_port = block.connections["output"][port_id]
 
     return leaf_source(block, inner_id, inner_port, (*prefix, sys_id))
-
-
-def signal_name_of(ev, sys_id, sampled):
-    """A recorded block's name: its id, or its path through the boxes of a sampled loop."""
-    if not sampled:
-        return sys_id
-
-    return "/".join(ev.plan.paths[sys_id])
 
 
 def signals_along(ev, xs, us, ts, params):
