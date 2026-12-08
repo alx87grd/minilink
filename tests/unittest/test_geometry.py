@@ -106,3 +106,21 @@ def test_the_round_shapes_and_the_box_have_finite_gradients_inside():
         np.asarray(jax.grad(lambda p: sphere.sdf(p))(jnp.array([2.0, -0.5]))),
         [1.0, 0.0],
     )
+
+
+def test_the_round_shapes_and_the_box_give_the_norm_to_the_last_bit():
+    from minilink.core.geometry.shapes import Box, Sphere
+    from minilink.core.sets import BallSet
+
+    center = np.array([1.0, -0.5])
+    ball = BallSet(center, 0.3)
+    sphere = Sphere((1.0, -0.5), 0.3)
+    box = Box((0.0, -1.0), (2.0, 0.0))
+    points = np.random.default_rng(0).normal(size=(200, 2)) * 3.0
+
+    for p in points:
+        assert ball.margin(p)[0] == 0.3 - np.linalg.norm(p - center)
+        assert sphere.sdf(p) == np.linalg.norm(p - center) - 0.3
+        d = np.maximum(np.array([0.0, -1.0]) - p, p - np.array([2.0, 0.0]))
+        outside = np.linalg.norm(np.maximum(d, 0.0))
+        assert box.sdf(p) == outside + min(np.max(d), 0.0)
