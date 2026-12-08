@@ -95,11 +95,9 @@ class FirstOrderOptimizer(OptimizerBackend):
         # The law, Adam's update compiled once per JAX program (not once per step,
         # nor once per solve); its numbers an argument
         law = self.law(program_evaluator)
-        update = (
-            law.update
-            if self.algorithm == "gd"
-            else self.compiled_update(program_evaluator, law)
-        )
+        update = law.update
+        if self.algorithm == "adam" and program_evaluator.backend == "jax":
+            update = self.compiled(program_evaluator, ("update",), law.update)
         state = law.init(np.asarray(z0, dtype=float))
 
         z = state["z"]
@@ -152,68 +150,48 @@ class FirstOrderOptimizer(OptimizerBackend):
         ``method`` is the law's numbers (``None``: its own), an argument of the
         jitted run, so a new learning rate never recompiles.
 
-        On a JAX program the steps are one ``lax.scan``: pure, so the solve
-        traces under ``jit``, ``vmap`` and ``grad``; on NumPy, a loop of
+        On a JAX program the steps are one ``lax.scan``, jitted once per
+        program and numbers (a call from Python is one dispatch): pure, so the
+        solve traces under ``jit``, ``vmap`` and ``grad``; on NumPy, a loop of
         the same steps. No tolerance, no early stop: the count is the contract.
         """
         require_gradient(program_evaluator)
         require_no_constraints(program_evaluator)
         K = int(iterations)
-
-        # On JAX the whole count is one jitted function of (z0, params), compiled once
-        # per program and numbers: a call from Python is one dispatch
+        on_jax = program_evaluator.backend == "jax"
         method = self.numbers(method)
-        if program_evaluator.backend == "jax":
-            return self.compiled_run(program_evaluator, K)(z0, params, method)
-
-        return self.steps(program_evaluator, z0, params, K, method)
-
-    def steps(self, program_evaluator, z0, params, K, method=None):
-        """``(z_K, J(z_K))`` after ``K`` steps of the law on its numbers ``method``: one ``lax.scan`` on JAX, a loop on NumPy."""
         law = self.law(program_evaluator)
         gradient = program_evaluator.native_gradient
 
-        # z_{k+1} = S(z_k, ∇J(z_k; p); η, …), k = 0 … K − 1
-        def body(state, _):
-            grad = gradient(state["z"], params)
-            return law.update(grad, state, method), None
+        def steps(z0, params, method):
+            # z_{k+1} = S(z_k, ∇J(z_k; p); η, …), k = 0 … K − 1
+            def body(state, _):
+                grad = gradient(state["z"], params)
+                return law.update(grad, state, method), None
 
-        state = law.init(z0)
-        if program_evaluator.backend == "jax":
-            jax = require_jax()
-            state, _ = jax.lax.scan(body, state, None, length=K)
-        else:
-            for _ in range(K):
-                state, _ = body(state, None)
+            state = law.init(z0)
+            if on_jax:
+                state, _ = require_jax().lax.scan(body, state, None, length=K)
+            else:
+                for _ in range(K):
+                    state, _ = body(state, None)
 
-        z = state["z"]
-        J = program_evaluator.native_objective(z, params)
+            z = state["z"]
+            J = program_evaluator.native_objective(z, params)
 
-        return z, J
+            return z, J
 
-    def compiled_run(self, program_evaluator, K):
-        """The ``K``-step run jitted once on ``program_evaluator``, keyed by this solver's numbers."""
+        if on_jax:
+            steps = self.compiled(program_evaluator, ("run", K), steps)
+
+        return steps(z0, params, method)
+
+    def compiled(self, program_evaluator, kind, function):
+        """``function`` jitted once on ``program_evaluator``, keyed by ``kind`` and what this solver's law bakes in."""
         forms = program_evaluator.compiled_forms
-        key = ("run", K, *self.numbers_key(program_evaluator))
+        key = (*kind, *self.numbers_key(program_evaluator))
         if key not in forms:
-            jax = require_jax()
-            forms[key] = jax.jit(
-                lambda z0, params, method: self.steps(
-                    program_evaluator, z0, params, K, method
-                )
-            )
-
-        return forms[key]
-
-    def compiled_update(self, program_evaluator, law):
-        """The law's update jitted once on ``program_evaluator``, keyed by this solver's numbers (NumPy: the update itself)."""
-        if program_evaluator.backend != "jax":
-            return law.update
-        forms = program_evaluator.compiled_forms
-        key = ("update", *self.numbers_key(program_evaluator))
-        if key not in forms:
-            jax = require_jax()
-            forms[key] = jax.jit(law.update)
+            forms[key] = require_jax().jit(function)
 
         return forms[key]
 
