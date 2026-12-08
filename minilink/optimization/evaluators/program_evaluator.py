@@ -403,17 +403,13 @@ class MathematicalProgramEvaluator:
                 ) from exc
 
     def decision_vector(self, z) -> np.ndarray:
-        """``z`` as a flat float array of shape ``(n_z,)``."""
-        arr = np.asarray(z, dtype=float).reshape(-1)
-        if arr.shape != (self.n_z,):
-            raise ValueError(f"decision vector must have shape ({self.n_z},)")
-        return arr
+        """``z`` as a flat float array of shape ``(n_z,)``: :func:`decision_vector`."""
+        return decision_vector(z, self.n_z)
 
     def jax_decision_vector(self, z):
         """``z`` as a flat JAX array of shape ``(n_z,)``, on a JAX evaluator's ``jnp``."""
         arr = self.jnp.asarray(z).reshape(-1)
-        if arr.shape != (self.n_z,):
-            raise ValueError(f"decision vector must have shape ({self.n_z},)")
+        require_decision_shape(arr, self.n_z)
         return arr
 
     def as_scalar(self, value, label: str) -> float:
@@ -504,6 +500,19 @@ def raw_forms_of(program, xp, backend, use_hessian):
         forms["jac_g"] = jax.jacfwd(g_raw)
 
     return forms
+
+
+def decision_vector(z, n_z: int) -> np.ndarray:
+    """``z`` as a flat float array of shape ``(n_z,)``."""
+    arr = np.asarray(z, dtype=float).reshape(-1)
+    require_decision_shape(arr, n_z)
+    return arr
+
+
+def require_decision_shape(z, n_z):
+    """Refuse a decision vector that is not of shape ``(n_z,)``."""
+    if tuple(z.shape) != (int(n_z),):
+        raise ValueError(f"decision vector must have shape ({int(n_z)},)")
 
 
 def program_call(program, function, z, params):

@@ -26,7 +26,11 @@ from minilink.core.reporting import (
     preview_vector,
 )
 from minilink.optimization.evaluators.compiler import compile_program_evaluator
-from minilink.optimization.evaluators.program_evaluator import require_declared_params
+from minilink.optimization.evaluators.program_evaluator import (
+    decision_vector,
+    require_decision_shape,
+    require_declared_params,
+)
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
@@ -437,16 +441,8 @@ def start_vector(optimizer, z0):
     try:
         return decision_vector(z0, n_z)
     except TypeError:  # a tracer has no value
-        require_start_shape(z0, n_z)
+        require_decision_shape(z0, n_z)
         return z0
-
-
-def decision_vector(z, n_z: int) -> np.ndarray:
-    """``z`` as a flat float array of shape ``(n_z,)``."""
-    arr = np.asarray(z, dtype=float).reshape(-1)
-    if arr.shape != (int(n_z),):
-        raise ValueError(f"decision vector must have shape ({int(n_z)},)")
-    return arr
 
 
 def print_program_preamble(optimizer, z0: np.ndarray) -> None:
@@ -532,12 +528,6 @@ def require_native(method):
             f"n_iterations= and as_step_system take the native methods {NATIVE_METHODS}; "
             f"{method!r} runs to its own tolerance"
         )
-
-
-def require_start_shape(z0, n_z):
-    """Refuse a traced start that is not of shape ``(n_z,)``."""
-    if tuple(z0.shape) != (int(n_z),):
-        raise ValueError(f"decision vector must have shape ({int(n_z)},)")
 
 
 def require_no_hook(callback):
