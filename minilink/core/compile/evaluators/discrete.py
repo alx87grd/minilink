@@ -284,6 +284,32 @@ class StepEvaluator(Evaluator):
             },
         )
 
+    def block_input(self, path, x, u, k=0, params=None, *, t0=0.0):
+        """
+        The input the loop feeds the block at ``path`` at tick ``k``: its gathered ``u``.
+
+        Only the block's ancestors are evaluated, the port operations whose
+        outputs it reads, then theirs: a block downstream of it (a solve fed by
+        the measurement it reads) is not run.
+        """
+        x, u = self.float_arrays(x, u)
+        op = self.operation_of(path)
+
+        signals = self.port_signals(x, u, k, params, t0=t0, ops=self.ancestors_of(op))
+
+        return gather_u(op.gather_sources, op.u_dim, signals, u, self.xp, self.dtype)
+
+    def plant_input(self, x, u, k=0, params=None, *, t0=0.0):
+        """The input the loop feeds its plant at tick ``k``: the plant's gathered ``u``, held over the period."""
+        x, u = self.float_arrays(x, u)
+        signals = self.port_signals(x, u, k, params, t0=t0)
+
+        return self.plant_input_from(signals, u)
+
+    ###########################################################################
+    # Internal machinery
+    ###########################################################################
+
     def cost_rollout(
         self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
     ):
@@ -336,32 +362,6 @@ class StepEvaluator(Evaluator):
         buffers = xp.concatenate([buffers, buffers[-1:]], axis=0)
 
         return z_samples[:, :n], z_samples[:, n], buffers
-
-    def block_input(self, path, x, u, k=0, params=None, *, t0=0.0):
-        """
-        The input the loop feeds the block at ``path`` at tick ``k``: its gathered ``u``.
-
-        Only the block's ancestors are evaluated, the port operations whose
-        outputs it reads, then theirs: a block downstream of it (a solve fed by
-        the measurement it reads) is not run.
-        """
-        x, u = self.float_arrays(x, u)
-        op = self.operation_of(path)
-
-        signals = self.port_signals(x, u, k, params, t0=t0, ops=self.ancestors_of(op))
-
-        return gather_u(op.gather_sources, op.u_dim, signals, u, self.xp, self.dtype)
-
-    def plant_input(self, x, u, k=0, params=None, *, t0=0.0):
-        """The input the loop feeds its plant at tick ``k``: the plant's gathered ``u``, held over the period."""
-        x, u = self.float_arrays(x, u)
-        signals = self.port_signals(x, u, k, params, t0=t0)
-
-        return self.plant_input_from(signals, u)
-
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
 
     def input_sequence_of(self, u_seq, n_steps):
         """The step inputs as a ``(N, m)`` array; the nominal input repeated when None."""

@@ -315,24 +315,6 @@ def signals_by_name(signals, layout) -> dict:
     }
 
 
-def require_held_run(hold, record):
-    """Refuse a running cost on a run with a linear input or a record: the cost run holds its input and records nothing."""
-    if hold != "zoh" or record:
-        raise ValueError(
-            "running_cost= integrates the cost over a held input and records "
-            "nothing: give hold='zoh' and no record"
-        )
-
-
-def require_plant_path(path):
-    """Refuse a running cost on a system with no plant: the cost reads the plant's state and input."""
-    if path is None:
-        raise ValueError(
-            "running_cost= reads the plant's state and input: the diagram has no "
-            "block 'plant'"
-        )
-
-
 def subsystems_params(diagram, frozen):
     """A diagram's parameters now, by the block ids its compiled tree holds."""
     return ParamTree({sys_id: diagram.subsystems[sys_id].params for sys_id in frozen})

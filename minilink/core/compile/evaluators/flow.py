@@ -25,9 +25,7 @@ from minilink.core.compile.evaluators.base import (
     gather_u,
     gathered_on_host,
     outputs_from_ports,
-    require_held_run,
     require_jax_traceable,
-    require_plant_path,
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
@@ -575,6 +573,24 @@ def require_diagram(evaluator, verb):
         raise TypeError(
             f"{verb} reads the internal signals of a diagram; a lone block's are "
             "its outputs"
+        )
+
+
+def require_held_run(hold, record):
+    """Refuse a running cost on a run with a linear input or a record: the cost run holds its input and records nothing."""
+    if hold != "zoh" or record:
+        raise ValueError(
+            "running_cost= integrates the cost over a held input and records "
+            "nothing: give hold='zoh' and no record"
+        )
+
+
+def require_plant_path(path):
+    """Refuse a running cost on a system with no plant: the cost reads the plant's state and input."""
+    if path is None:
+        raise ValueError(
+            "running_cost= reads the plant's state and input: the diagram has no "
+            "block 'plant'"
         )
 
 
