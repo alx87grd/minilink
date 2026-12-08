@@ -671,7 +671,7 @@ the release:
     `solution.dt`, the planner's step, before. The default `J` of a planner's answer moves: pass
     `dt=solution.dt` for the old number.
   - *Automatic step.* A system with no dynamics of its own (`smallest_time_constant`
-    of `inf`: an integrator, a kinematic model) is simulated on a 10 ms automatic step,
+    of `inf`: an integrator, a kinematic model) is simulated on a 1 ms automatic step,
     `NO_DYNAMICS_STEP`; it took the 0.1 ms of a system that declares nothing. So is a
     diagram whose every block that declares a time constant declares `inf`.
     `HolonomicMobileRobot`, `KinematicBicycle`, `UdeSRacecar`, `DoubleIntegrator`,

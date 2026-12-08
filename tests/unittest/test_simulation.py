@@ -1348,8 +1348,8 @@ class TestAutomaticTimeGrid(unittest.TestCase):
         self.assertEqual(automatic_step_of(loop.solver_info), NO_DYNAMICS_STEP)
 
         # A hold period still divides the step
-        held = dict(robot.solver_info, sample_period=0.004)
-        self.assertAlmostEqual(automatic_step_of(held), 0.004)
+        held = dict(robot.solver_info, sample_period=0.0025)
+        self.assertAlmostEqual(automatic_step_of(held), 0.0025 / 3)
 
         # One block with a mode bounds the diagram, and one that says nothing keeps the default
         pendulum = Pendulum()

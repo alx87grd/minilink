@@ -25,7 +25,7 @@ DEFAULT_SMALLEST_TIME_CONSTANT = 0.001
 AUTO_DT_SCALE = 0.1
 
 # Automatic step of a system with no dynamics of its own, τ_min = ∞ (seconds)
-NO_DYNAMICS_STEP = 0.01
+NO_DYNAMICS_STEP = 0.001
 
 
 ###############################################################################

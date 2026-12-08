@@ -294,11 +294,6 @@ public name unless its row says so.
   the default (any set's bounding box) is read by one test, on the intersection of a box and
   a callable set. Options: drop the option, the method returning a box's bounds only (that
   test's set then bounds nothing), or keep it. Done when ruled.
-- [ ] **A diagram with no dynamics of its own** **[ask]**: a diagram whose every block that declares
-  a time constant declares `∞` reports `∞`, and is stepped at `NO_DYNAMICS_STEP`, 10 ms; a
-  feedback loop closed around integrators alone has modes its blocks do not declare. Options:
-  the rule as it stands, or such a loop on the 1 ms default unless its plant is the only
-  dynamic block. Done when ruled.
 - [ ] **The plants on the 1 ms default declare their `fastest_mode()`**: `Acrobot`,
   `DoublePendulum`, the rotating cart-poles, the one- and three-link manipulators,
   `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket and planes are stepped

@@ -652,4 +652,13 @@ and after; what stopped.)
     reviewer measured J off by 6.7 % at a closed-loop 100 rad/s and divergence at 300);
     the name `NO_DYNAMICS_STEP`; `evaluate_trajectories` against `evaluate_trials`; two
     helper names shared by unrelated functions; the judge's record of every signal by name.
+- **The review fixes' capture:** all fourteen cases identical.
+- **Ruled after the reviews: the step of a system with no time constant of its own is
+  1 ms** (`NO_DYNAMICS_STEP = 0.001`), and a diagram of such blocks takes it; a plant that
+  declares nothing keeps its 1 ms time constant, a 0.1 ms step. This replaces the 10 ms of
+  step 11. On the double integrator under `K = [ωn², 1.4 ωn]`, J on the automatic step
+  against J at 0.1 ms: equal to six digits at 20 rad/s, +0.0006 % at 100, +0.01 % at 200,
+  +0.05 % at 300 (at 10 ms: +6.7 % at 100, divergence at 300). The holonomic robot's RRT
+  path (NumPy, median of 3): 0.80 s, against 0.08 s at 10 ms and 7.9 s at 0.1 ms. The full
+  pytest: 3329 passed, 2 skipped.
 
