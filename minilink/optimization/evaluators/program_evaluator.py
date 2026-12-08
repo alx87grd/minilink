@@ -51,12 +51,11 @@ class MathematicalProgramEvaluator:
         use_hessian: bool = False,
         verbose: bool = False,
     ):
-        # The backend's array module; JAX an optional dependency, its float64 policy
+        # The backend; JAX an optional dependency, its float64 policy
         # applied at every construction, not only at the first import
         self.backend = backend
         if backend == BACKEND_JAX:
             self.jax, self.jnp = jax_modules()
-        xp = np if backend == BACKEND_NUMPY else self.jnp
 
         # The program and its size
         self.program = program
@@ -78,7 +77,8 @@ class MathematicalProgramEvaluator:
 
         # The functions of (z, params): J, h and g flattened, and the derivatives the
         # backend has (the program's own, else on JAX by autodiff)
-        self.raw_forms = raw_forms_of(program, xp, backend, use_hessian)
+        array_module = np if backend == BACKEND_NUMPY else self.jnp
+        self.raw_forms = raw_forms_of(program, array_module, backend, use_hessian)
 
         # NumPy: the functions as they are, each evaluated once at the sample to check
         # its shape
