@@ -42,7 +42,7 @@ from minilink.planning.problems import PlanningProblem, require_cost
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
-    dynamics_function,
+    plant_functions,
 )
 
 _TRANSCRIPTION_PRESETS = frozenset(
@@ -254,9 +254,9 @@ class TrajectoryOptimizationPlanner(Planner):
         # the plant compiled once for the transcription, the read-back and the
         # iterates; the seed packed into its z0
         transcribe_t0 = time.perf_counter()
-        dynamics = dynamics_function(problem, backend)
+        plant, dynamics = plant_functions(problem, backend)
         program = self.transcription.transcribe(
-            problem, backend=backend, dynamics=dynamics
+            problem, backend=backend, dynamics=plant
         )
         transcribe_s = time.perf_counter() - transcribe_t0
         seed = decision_vector_of(seed, program)

@@ -2,12 +2,7 @@
 
 import numpy as np
 
-from minilink.core.backends import (
-    BACKEND_JAX,
-    BACKEND_NUMPY,
-    ensure_jax_x64,
-    normalize_backend,
-)
+from minilink.core.backends import BACKEND_NUMPY
 from minilink.core.sets import BoxInputSet, BoxSet, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
@@ -20,15 +15,15 @@ from minilink.planning.problems import (
     require_cost,
 )
 from minilink.planning.trajectory_optimization.transcription import (
-    ConstraintFunction,
     FixedGridTranscription,
+    constraints_of,
     dynamics_function,
-    native_concatenate,
+    knot_map,
+    plant_functions,
+    program_array_module,
     program_backend_for_compile,
-    stack_constraints,
     stack_parametric,
     trajectory_cost,
-    trapezoidal_defect,
 )
 
 ###############################################################################
@@ -56,45 +51,86 @@ class DirectCollocationTranscription(FixedGridTranscription):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> MathematicalProgram:
-        """Build the trapezoidal collocation nonlinear program."""
-        # The JAX backend builds the same program, vectorized over the knots
-        if normalize_backend(backend, allow_direct=True) == BACKEND_JAX:
-            return self.transcribe_jax(problem, backend=backend)
+        """
+        Build the collocation program on the problem's tree, ``J(z, params)``, ``h(z, params)``, ``g(z, params)``.
 
-        require_cost(problem)
-        if dynamics is None:
-            dynamics = dynamics_function(problem, backend)
-        params = self.program_params(problem)
+        The tree is :meth:`program_params`: the start, its time, the plant's,
+        the cost's and the discount, and each set read as a constraint. One
+        program is compiled once and solved for any value of them, a moved
+        target or a new friction, without a rebuild. The same equations run on
+        NumPy (a loop over the knots) and on JAX (``vmap`` over the knots, the
+        whole program JIT and autodiff compiled). ``dynamics`` is the plant's
+        ``f(x, u, t, plant)`` when the caller holds one.
+        """
+        xp = program_array_module(backend)
+        f = plant_functions(problem, backend)[0] if dynamics is None else dynamics
 
-        # Dynamics: the trapezoidal defect of every interval vanishes
-        equalities: list[ConstraintFunction] = [
-            lambda z: self.dynamics_residual(z, problem, dynamics)
-        ]
-        inequalities: list[ConstraintFunction] = []
+        cost = require_cost(problem)
+        grid = xp.asarray(self.offsets(problem))
+        dt = xp.asarray(self.dt(problem))
 
-        # The boundary and path constraints, and the box bounds on the knots
-        self.add_boundary_constraints(
-            problem,
-            params,
-            equalities=equalities,
-            inequalities=inequalities,
+        # The knots (x, u), read from z alone
+        def knots(z, params):
+            return self.unpack(z, problem)
+
+        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t0 + k dt
+        def J(z, params):
+            x, u = self.unpack(z, problem)
+            t = params["t0"] + grid
+            return trajectory_cost(
+                cost,
+                x,
+                u,
+                t,
+                dt,
+                params["cost"],
+                discount_rate=params["discount_rate"],
+                t0=params["t0"],
+            )
+
+        # The dynamics: the defect of every interval vanishes, by the transcription's
+        # defect law
+        def dynamics_residual(z, params):
+            x, u = self.unpack(z, problem)
+            t = params["t0"] + grid
+            defect = self.defect(f, x, u, t, dt, params["plant"])
+            return self.defect_rows(defect)
+
+        # Then the boundary and path constraints, and the box bounds on the knots
+        equalities, inequalities = constraints_of(
+            problem, constrained_roles(problem), knots, grid, pin_start=True
         )
-        self.add_path_constraints(problem, params, inequalities=inequalities)
-        lower, upper = self.decision_bounds(problem)
+        equalities = [dynamics_residual, *equalities]
+        lower, upper = self.decision_bounds(problem, boxes_only=True)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
-            J=lambda z: self.objective(z, problem, params),
-            h=stack_constraints(equalities),
-            g=stack_constraints(inequalities),
+            J=J,
+            h=stack_parametric(equalities),
+            g=stack_parametric(inequalities),
             lower=lower,
             upper=upper,
             backend=program_backend_for_compile(backend),
             metadata={
-                "transcription": "direct_collocation",
+                "transcription": self.name,
                 "backend": backend,
             },
+            params=self.program_params(problem),
         )
+
+    def defect(self, f, x, u, t, dt, plant):
+        """The trapezoidal defect of every interval, ``(n, N)``, the plant ``f(x, u, t, plant)`` at the knots ``x``, ``u``, ``t``."""
+        # f_k = f(x_k, u_k, t_k), one column per knot
+        dx = knot_map(f, (x, u, t), plant)
+
+        # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1})
+        d = x[:, 1:] - x[:, :-1] - 0.5 * dt * (dx[:, :-1] + dx[:, 1:])
+
+        return d
+
+    def defect_rows(self, d):
+        """The defects ``(n, N)`` as the program's equality rows, state by state."""
+        return d.reshape(-1)
 
     def reconstruct_result(
         self,
@@ -198,9 +234,9 @@ class DirectCollocationTranscription(FixedGridTranscription):
     ) -> tuple[np.ndarray, np.ndarray]:
         """Build box bounds on the packed decision vector when sets expose boxes.
 
-        ``boxes_only``: the bounds of a true box only (the JAX program, whose
-        other sets are leaves of its tree: a moved set's compile-time box would
-        stay in the bounds).
+        ``boxes_only``: the bounds of a true box only (the program, whose other
+        sets are leaves of its tree: a moved set's compile-time box would stay
+        in the bounds).
         """
         n = int(problem.sys.n)
         n_knots = self.n_knots
@@ -224,56 +260,9 @@ class DirectCollocationTranscription(FixedGridTranscription):
 
         return lower, upper
 
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
-
-    def transcribe_jax(
-        self,
-        problem: PlanningProblem,
-        *,
-        backend: str,
-        name: str | None = None,
-    ) -> MathematicalProgram:
-        """Build the JAX program on the problem's tree, ``J(z, params)``, ``h(z, params)``, ``g(z, params)``.
-
-        The tree is :meth:`program_params`: the start, its time, the plant's, the cost's
-        and the discount, and each set read as a constraint. One program is compiled once and solved for any value of
-        them, a moved target or a new friction, without a rebuild. Direct
-        collocation is performance-sensitive because SLSQP repeatedly calls the
-        objective, gradient, constraints, and constraint Jacobians; the whole
-        program is JIT/autodiff compiled by the JAX program evaluator, so this
-        path uses raw traceable equations and knot evaluation vectorized with
-        ``vmap``.
-        """
-        jax = ensure_jax_x64()
-
-        unpack_jax, J, dynamics_residual = self.jax_objective_and_defects(problem, jax)
-
-        # Dynamics: the defect of every interval vanishes, by the transcription's
-        # defect law; then the boundary and path constraints
-        equalities, inequalities = self.jax_constraints(problem, unpack_jax, jax)
-        equalities = [dynamics_residual, *equalities]
-        lower, upper = self.decision_bounds(problem, boxes_only=True)
-
-        return MathematicalProgram(
-            n_z=self.decision_dimension(problem),
-            J=J,
-            h=stack_parametric(equalities),
-            g=stack_parametric(inequalities),
-            lower=lower,
-            upper=upper,
-            backend=BACKEND_JAX,
-            metadata={
-                "transcription": self.name if name is None else name,
-                "backend": backend,
-            },
-            params=self.program_params(problem),
-        )
-
     def program_params(self, problem: PlanningProblem) -> dict:
         """
-        The JAX program's tree: the problem's leaves it reads.
+        The program's tree: the problem's leaves it reads.
 
         ``x0``, ``t0``, the plant's (a random plant's at its mean),
         the cost's and the discount rate; each set it reads as a constraint by
@@ -293,274 +282,6 @@ class DirectCollocationTranscription(FixedGridTranscription):
 
         return at_design_point(tree, problem)
 
-    def jax_objective_and_defects(self, problem: PlanningProblem, jax):
-        """The objective and the defects as traceable JAX closures of ``(z, params)``.
-
-        Returns ``(unpack_jax, J, dynamics_residual)``: the knot unpacking
-        ``unpack_jax(z) -> (x, u)``, the objective ``J(z, params)`` and the
-        flattened trapezoidal defects ``dynamics_residual(z, params)``, the
-        dynamics vectorized over the knots, every number read from ``params``.
-        """
-        jnp = jax.numpy
-
-        cost = require_cost(problem)
-        grid = self.knot_offsets(problem, jnp)
-        dt = jnp.asarray(self.dt(problem))
-        unpack_jax = self.jax_unpacker(problem)
-
-        # The dynamics at one knot, vectorized over the knots below
-        def f(x_k, u_k, t_k, plant):
-            return problem.sys.f(x_k, u_k, t_k, plant)
-
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t0 + k dt
-        def J(z, params):
-            x, u = unpack_jax(z)
-            t = params["t0"] + grid
-            return trajectory_cost(
-                cost,
-                x,
-                u,
-                t,
-                dt,
-                params["cost"],
-                discount_rate=params["discount_rate"],
-                t0=params["t0"],
-            )
-
-        # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1}), every interval at once
-        def dynamics_residual(z, params):
-            x, u = unpack_jax(z)
-            t = params["t0"] + grid
-            dx = jax.vmap(f, in_axes=(1, 1, 0, None), out_axes=1)(
-                x, u, t, params["plant"]
-            )
-            defect = trapezoidal_defect(x, dx, dt)
-            return defect.reshape(-1)
-
-        return unpack_jax, J, dynamics_residual
-
-    def jax_constraints(self, problem: PlanningProblem, unpack_jax, jax):
-        """
-        The boundary and path constraints as functions of ``(z, params)``: ``(equalities, inequalities)``.
-
-        The start: ``x_0 − x0 = 0`` for the start's singleton ``X0`` (the
-        start pinned from ``x0``), else its margins; the terminal
-        set: ``x_N − point = 0`` for a singleton, else its margins; then the
-        margins of ``X`` and ``U`` at every knot when they are not lowered to the
-        decision bounds. Each set reads its numbers from ``params`` by role.
-        """
-        jnp = jax.numpy
-        grid = self.knot_offsets(problem, jnp)
-        equalities = []
-        inequalities = []
-
-        # x_0 − x0 = 0: the start is the program's parameter
-        if isinstance(problem.X0, SingletonSet):
-
-            def initial_residual(z, params):
-                x, _ = unpack_jax(z)
-                residual = x[:, 0] - params["x0"]
-                return residual.reshape(-1)
-
-            equalities.append(initial_residual)
-        else:
-            inequalities.append(knot_margin(problem.X0, "X0", 0, unpack_jax, grid))
-
-        # The terminal set: x_N on its point, or inside it
-        Xf = problem.Xf
-        if isinstance(Xf, SingletonSet):
-
-            def terminal_residual(z, params):
-                x, _ = unpack_jax(z)
-                return Xf.residual(x[:, -1], params["Xf"])
-
-            equalities.append(terminal_residual)
-        elif Xf is not None:
-            inequalities.append(knot_margin(Xf, "Xf", -1, unpack_jax, grid))
-
-        # The path: a set not lowered to the bounds contributes its margins
-        roles = constrained_roles(problem)
-        if "X" in roles:
-            inequalities.append(state_margins(problem.X, unpack_jax, grid))
-        if "U" in roles:
-            inequalities.append(input_margins(problem.U, unpack_jax, grid))
-
-        return equalities, inequalities
-
-    def knot_offsets(self, problem: PlanningProblem, xp):
-        """The knots' offsets from the horizon's start, ``linspace(0, tf, N + 1)``: ``t_k = t0 + offset_k``."""
-        return xp.asarray(self.offsets(problem))
-
-    def jax_unpacker(self, problem: PlanningProblem):
-        """``unpack_jax(z) -> (x, u)``: :meth:`unpack` on the traced ``z``."""
-
-        def unpack_jax(z):
-            return self.unpack(z, problem)
-
-        return unpack_jax
-
-    def dynamics_residual(
-        self,
-        z: np.ndarray,
-        problem: PlanningProblem,
-        dynamics,
-    ) -> np.ndarray:
-        """Trapezoidal defects of the packed knots, flattened."""
-        x, u = self.unpack(z, problem)
-        t = self.t(problem)
-
-        # f_k = f(x_k, u_k, t_k), one column per knot
-        dx = np.column_stack(
-            [dynamics(x[:, k], u[:, k], float(t_k)) for k, t_k in enumerate(t)]
-        )
-
-        # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1}) on every interval
-        dt = self.dt(problem)
-        defect = trapezoidal_defect(x, dx, dt)
-
-        return defect.reshape(-1)
-
-    def add_boundary_constraints(
-        self,
-        problem: PlanningProblem,
-        params: dict,
-        *,
-        equalities: list[ConstraintFunction],
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add the initial and the terminal boundary constraints, each set's numbers from ``params`` by role."""
-        self.add_point_boundary(
-            problem,
-            boundary=problem.X0,
-            params=params.get("X0"),
-            index=0,
-            equalities=equalities,
-            inequalities=inequalities,
-        )
-        self.add_terminal_constraints(
-            problem,
-            params,
-            equalities=equalities,
-            inequalities=inequalities,
-        )
-
-    def add_point_boundary(
-        self,
-        problem: PlanningProblem,
-        *,
-        boundary,
-        params,
-        index: int,
-        equalities: list[ConstraintFunction],
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add one knot's boundary set: an equality for a singleton, its margins on ``params`` otherwise."""
-        if boundary is None:
-            return
-
-        t_i = float(self.t(problem)[index])
-
-        if isinstance(boundary, SingletonSet):
-            # x_i − point = 0: the knot sits on the singleton's point
-            def residual(z, boundary=boundary, index=index):
-                x, _ = self.unpack(z, problem)
-                return boundary.residual(x[:, index])
-
-            equalities.append(residual)
-        else:
-            # margin(x_i, t_i) ≥ 0: the knot lies in the boundary set
-            def margin(z, boundary=boundary, index=index, t_i=t_i):
-                x, _ = self.unpack(z, problem)
-                return boundary.margin(
-                    x[:, index],
-                    t=t_i,
-                    params=params,
-                )
-
-            inequalities.append(margin)
-
-    def add_terminal_constraints(
-        self,
-        problem: PlanningProblem,
-        params: dict,
-        *,
-        equalities: list[ConstraintFunction],
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add terminal-boundary constraints (used by rebuild and parametric)."""
-        self.add_point_boundary(
-            problem,
-            boundary=problem.Xf,
-            params=params.get("Xf"),
-            index=-1,
-            equalities=equalities,
-            inequalities=inequalities,
-        )
-
-    def add_path_constraints(
-        self,
-        problem: PlanningProblem,
-        params: dict,
-        *,
-        inequalities: list[ConstraintFunction],
-    ) -> None:
-        """Add the state and input set margins at every knot, each set's numbers from ``params`` by role."""
-        # Lowering (RULES 4.3): a box is already in the decision bounds; any other
-        # set contributes its margins as path inequalities
-        if problem.X is not None and not isinstance(problem.X, BoxSet):
-            # X.margin(x_k, t_k) ≥ 0 at every knot
-            def state_margins(z):
-                x, _ = self.unpack(z, problem)
-                margins = []
-                for k, t_k in enumerate(self.t(problem)):
-                    margin = problem.X.margin(
-                        x[:, k],
-                        t=float(t_k),
-                        params=params["X"],
-                    )
-                    margins.append(margin)
-                return native_concatenate(margins, z)
-
-            inequalities.append(state_margins)
-
-        if problem.U is not None and not isinstance(problem.U, BoxInputSet):
-            # U.margin(u_k, x_k, t_k) ≥ 0 at every knot
-            def input_margins(z):
-                x, u = self.unpack(z, problem)
-                margins = []
-                for k, t_k in enumerate(self.t(problem)):
-                    margin = problem.U.margin(
-                        u[:, k],
-                        x=x[:, k],
-                        t=float(t_k),
-                        params=params["U"],
-                    )
-                    margins.append(margin)
-                return native_concatenate(margins, z)
-
-            inequalities.append(input_margins)
-
-    def objective(self, z: np.ndarray, problem: PlanningProblem, params: dict):
-        """Bolza objective ``J(z)`` of the packed knots, the cost's numbers from ``params``."""
-        cost = require_cost(problem)
-        x, u = self.unpack(z, problem)
-        t = self.t(problem)
-        dt = self.dt(problem)
-
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), w_k = e^{−ρ(t_k − t0)}
-        J = trajectory_cost(
-            cost,
-            x,
-            u,
-            t,
-            dt,
-            params["cost"],
-            discount_rate=problem.discount_rate,
-            t0=problem.t0,
-        )
-
-        return J
-
 
 ###############################################################################
 # Internal machinery
@@ -576,7 +297,7 @@ def box_bounds(set_, box_type, boxes_only):
 
 
 def constrained_roles(problem) -> tuple[str, ...]:
-    """The sets the JAX program reads as constraints, by role: ``X`` and ``U`` not lowered to the bounds, ``X0`` not the start's singleton, ``Xf``."""
+    """The sets the program reads as constraints, by role: ``X`` and ``U`` not lowered to the bounds, ``X0`` not the start's singleton, ``Xf``."""
     roles = []
     if not isinstance(problem.X, BoxSet):
         roles.append("X")
@@ -588,46 +309,6 @@ def constrained_roles(problem) -> tuple[str, ...]:
         roles.append("Xf")
 
     return tuple(roles)
-
-
-def knot_margin(set_, role, index, unpack_jax, grid):
-    """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
-
-    def margin(z, params):
-        x, _ = unpack_jax(z)
-        t_i = params["t0"] + grid[index]
-        return set_.margin(x[:, index], t=t_i, params=params[role])
-
-    return margin
-
-
-def state_margins(X, unpack_jax, grid):
-    """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
-
-    def margins(z, params):
-        x, _ = unpack_jax(z)
-        t = params["t0"] + grid
-        values = [
-            X.margin(x[:, k], t=t[k], params=params["X"]) for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
-
-    return margins
-
-
-def input_margins(U, unpack_jax, grid):
-    """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
-
-    def margins(z, params):
-        x, u = unpack_jax(z)
-        t = params["t0"] + grid
-        values = [
-            U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
-            for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
-
-    return margins
 
 
 def require_initial_guess(guess):

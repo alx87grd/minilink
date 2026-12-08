@@ -62,7 +62,7 @@ class ShootingTranscription(FixedGridTranscription):
         require_cost(problem)
 
         # The states are not decision variables: each function of z rolls them out
-        rollout = self.make_rollout(problem, backend, dynamics)
+        rollout = self.make_rollout(problem, backend)
         params = self.program_params(problem)
         equalities: list[ConstraintFunction] = []
         inequalities: list[ConstraintFunction] = []

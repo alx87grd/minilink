@@ -10,9 +10,11 @@ from minilink.core.backends import (
     BACKEND_JAX,
     BACKEND_NUMPY,
     array_module,
+    ensure_jax_x64,
     normalize_backend,
 )
 from minilink.core.costs import per_sample
+from minilink.core.sets import SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
@@ -143,15 +145,92 @@ def trapezoid_integral(values, dt):
     return integral
 
 
-def trapezoidal_defect(x, dx, dt):
-    """Trapezoidal collocation defect between neighboring knots.
-
-    ``x`` and ``dx`` have shape ``(n, N)``; the result has shape ``(n, N-1)``.
+def constraints_of(problem, roles, knots, grid, *, pin_start):
     """
-    # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1})
-    defect = x[:, 1:] - x[:, :-1] - 0.5 * dt * (dx[:, :-1] + dx[:, 1:])
+    The boundary and path constraints as functions of ``(z, params)``: ``(equalities, inequalities)``.
 
-    return defect
+    ``knots(z, params) -> (x, u)`` reads the state and input knots (the
+    decision vector's, or the states rolled out from it). With ``pin_start``
+    the start's singleton ``X0`` is ``x_0 − x0 = 0`` on the program's ``x0``;
+    the terminal set is ``x_N − point = 0`` for a singleton, else its margins;
+    then the margins of each set in ``roles`` (``X0``, ``X`` and ``U``, the
+    sets not lowered to the decision bounds). Each set reads its numbers from
+    ``params`` by role.
+    """
+    equalities = []
+    inequalities = []
+
+    # x_0 − x0 = 0: the start is the program's parameter
+    if pin_start and isinstance(problem.X0, SingletonSet):
+
+        def initial_residual(z, params):
+            x, _ = knots(z, params)
+            residual = x[:, 0] - params["x0"]
+            return residual.reshape(-1)
+
+        equalities.append(initial_residual)
+    if "X0" in roles:
+        inequalities.append(knot_margin(problem.X0, "X0", 0, knots, grid))
+
+    # The terminal set: x_N on its point, or inside it
+    Xf = problem.Xf
+    if isinstance(Xf, SingletonSet):
+
+        def terminal_residual(z, params):
+            x, _ = knots(z, params)
+            return Xf.residual(x[:, -1], params["Xf"])
+
+        equalities.append(terminal_residual)
+    elif Xf is not None:
+        inequalities.append(knot_margin(Xf, "Xf", -1, knots, grid))
+
+    # The path: a set not lowered to the bounds contributes its margins
+    if "X" in roles:
+        inequalities.append(state_margins(problem.X, knots, grid))
+    if "U" in roles:
+        inequalities.append(input_margins(problem.U, knots, grid))
+
+    return equalities, inequalities
+
+
+def knot_margin(set_, role, index, knots, grid):
+    """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
+
+    def margin(z, params):
+        x, _ = knots(z, params)
+        t_i = params["t0"] + grid[index]
+        return set_.margin(x[:, index], t=t_i, params=params[role])
+
+    return margin
+
+
+def state_margins(X, knots, grid):
+    """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
+
+    def margins(z, params):
+        x, _ = knots(z, params)
+        t = params["t0"] + grid
+        values = [
+            X.margin(x[:, k], t=t[k], params=params["X"]) for k in range(x.shape[1])
+        ]
+        return native_concatenate(values, z)
+
+    return margins
+
+
+def input_margins(U, knots, grid):
+    """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
+
+    def margins(z, params):
+        x, u = knots(z, params)
+        t = params["t0"] + grid
+        values = [
+            U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
+            for k in range(x.shape[1])
+        ]
+        return native_concatenate(values, z)
+
+    return margins
 
 
 ###############################################################################
@@ -165,26 +244,74 @@ def program_backend_for_compile(backend: str) -> str:
     return BACKEND_JAX if key == BACKEND_JAX else BACKEND_NUMPY
 
 
-def dynamics_function(problem: PlanningProblem, backend: str):
-    """Return ``(x, u, t) -> f(x, u, t)`` for a transcription.
+def program_array_module(backend: str):
+    """The array module a transcription's program is built on: ``jax.numpy`` (its float64 policy applied) for ``"jax"``, NumPy for ``"numpy"`` and ``"direct"``."""
+    if normalize_backend(backend, allow_direct=True) == BACKEND_JAX:
+        return ensure_jax_x64().numpy
 
-    ``"numpy"`` and ``"jax"`` compile the plant (its frozen form on its own
-    numbers); system params from ``nominal_plant_params(problem)`` flow through
-    the evaluator's ``params`` argument.
-    ``"direct"`` calls ``system.f`` without compiling (escape hatch for
-    systems that cannot be compiled).
+    return np
+
+
+def knot_map(function, columns, shared):
+    """
+    ``function(c_k…, shared)`` at every knot ``k``, its values the columns of one matrix.
+
+    A matrix of ``columns`` is read column by column, a vector entry by
+    entry; ``shared`` (the plant's numbers) goes whole to every call. NumPy
+    loops over the knots; JAX maps them with ``vmap``.
+    """
+    # NumPy: one call per knot
+    if array_module(*columns) is np:
+        n_knots = columns[0].shape[-1]
+        values = [
+            function(
+                *(c[:, k] if c.ndim == 2 else float(c[k]) for c in columns), shared
+            )
+            for k in range(n_knots)
+        ]
+        stacked = np.column_stack(values)
+        return stacked
+
+    # JAX: one call mapped over the knots
+    jax = ensure_jax_x64()
+    in_axes = tuple(1 if c.ndim == 2 else 0 for c in columns) + (None,)
+    stacked = jax.vmap(function, in_axes=in_axes, out_axes=1)(*columns, shared)
+
+    return stacked
+
+
+def dynamics_function(problem: PlanningProblem, backend: str):
+    """Return ``(x, u, t) -> f(x, u, t)`` for a transcription's read-back: the second of :func:`plant_functions`."""
+    _, dynamics = plant_functions(problem, backend)
+
+    return dynamics
+
+
+def plant_functions(problem: PlanningProblem, backend: str):
+    """
+    ``(f, dynamics)``: the plant's ``f(x, u, t, plant)`` a program reads, and ``dynamics(x, u, t)`` on the plant's design point for the read-back, from one compile.
+
+    ``"numpy"`` compiles the plant and both read it; ``"jax"`` compiles it for
+    the read-back, while the program reads the system's own ``f``, traced
+    inside the compiled program. The design point is
+    ``nominal_plant_params(problem)`` (``None``: the compiled plant's own
+    numbers), through the evaluator's ``params`` argument. ``"direct"`` calls
+    ``system.f`` without compiling (escape hatch for systems that cannot be
+    compiled).
     """
     key = normalize_backend(backend, allow_direct=True)
     params = nominal_plant_params(problem)
 
     # The escape hatch: the system's own f, uncompiled
     if key == BACKEND_DIRECT:
-        return lambda x, u, t: problem.sys.f(x, u, t, params)
+        f = problem.sys.f
+        return f, lambda x, u, t: f(x, u, t, params)
 
     # The plant compiled now: on the params when given, else its frozen form
-    f = problem.sys.compile(backend=key).f
+    compiled = problem.sys.compile(backend=key).f
+    f = compiled if key == BACKEND_NUMPY else problem.sys.f
 
-    return lambda x, u, t: f(x, u, t, params)
+    return f, lambda x, u, t: compiled(x, u, t, params)
 
 
 def native_concatenate(values, like):
