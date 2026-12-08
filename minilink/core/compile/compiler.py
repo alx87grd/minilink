@@ -80,6 +80,14 @@ def compile(
     """
     t_total = time.perf_counter()
 
+    # The plant knobs belong to a sampled diagram's plan alone
+    sampled = isinstance(system, SampledDiagramSystem)
+    if not sampled and (substeps is not None or solver is not None):
+        raise TypeError(
+            f"substeps= and solver= set a sampled diagram's plant integration; "
+            f"{type(system).__name__} takes neither"
+        )
+
     # A diagram's plan, its blocks checked; a leaf's own hooks
     key = normalize_backend(backend)
     if isinstance(system, (DiagramSystem, StepDiagramSystem)):

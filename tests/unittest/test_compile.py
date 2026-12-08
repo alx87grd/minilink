@@ -1717,3 +1717,14 @@ def test_the_plant_hook_takes_the_plant_over_the_period():
 
     np.testing.assert_array_equal(x_next[sl], x[sl])
     assert not np.array_equal(ev.step(x, np.zeros(ev.m), 0)[sl], x[sl])
+
+
+def test_the_plant_knobs_are_refused_outside_a_sampled_diagram():
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    plant = Pendulum()
+    for system in (plant, plant.discretize(0.1), P(2.0) @ plant):
+        with pytest.raises(TypeError, match="substeps= and solver="):
+            compile(system, substeps=50)
+        with pytest.raises(TypeError, match="substeps= and solver="):
+            compile(system, solver="euler")
