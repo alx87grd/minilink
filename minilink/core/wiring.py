@@ -162,7 +162,7 @@ class WiredDiagramMixin:
             return sys_id
 
         # A real cycle: the assembly imports the diagrams built on this mixin
-        from minilink.core.assembly import default_subsystem_id, unique_id
+        from minilink.core.assembly import default_subsystem_id
 
         # A role (plant, controller, observer) once per level, as the operators place it
         base = default_subsystem_id(sys)
@@ -941,3 +941,15 @@ def require_subsystem_target(target_sys_id):
             "disconnect opens a subsystem input; a diagram output is set where it is "
             "exposed (connect_new_output_port or expose)"
         )
+
+
+def unique_id(base, existing) -> str:
+    """``base``, else the first of ``base2``, ``base3``, … not in ``existing``."""
+    if base not in existing:
+        return base
+
+    i = 2
+    while f"{base}{i}" in existing:
+        i += 1
+
+    return f"{base}{i}"

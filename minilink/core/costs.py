@@ -15,6 +15,7 @@ from minilink.core.params import (
     require_complete,
 )
 from minilink.core.trajectory import Trajectory
+from minilink.core.wiring import unique_id
 
 ###############################################################################
 # Public API
@@ -369,9 +370,9 @@ class SumCost(CostFunction):
             if isinstance(cost, SumCost) and cost.id is None:
                 for term_id, term in cost.terms.items():
                     base = term_id if is_named_term(term_id, term) else term_id_of(term)
-                    terms[unique_term_id(base, terms)] = term
+                    terms[unique_id(base, terms)] = term
             else:
-                terms[unique_term_id(term_id_of(cost), terms)] = cost
+                terms[unique_id(term_id_of(cost), terms)] = cost
         for name, cost in named.items():
             require_new_term(name, terms)
             terms[name] = cost
@@ -728,18 +729,6 @@ def is_named_term(term_id, term) -> bool:
     count = term_id[len(base) :]
 
     return not (term_id.startswith(base) and (count == "" or count.isdigit()))
-
-
-def unique_term_id(base, existing) -> str:
-    """``base``, else the first of ``base2``, ``base3``, … not in ``existing``."""
-    if base not in existing:
-        return base
-
-    i = 2
-    while f"{base}{i}" in existing:
-        i += 1
-
-    return f"{base}{i}"
 
 
 def require_new_term(name, terms):

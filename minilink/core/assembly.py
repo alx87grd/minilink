@@ -6,7 +6,6 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from minilink.core.costs import unique_term_id as unique_id
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.discrete.sampled_system import SampledSystem
@@ -14,7 +13,12 @@ from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.roles import check_reserved_id
 from minilink.core.system import DynamicSystem, System
-from minilink.core.wiring import WiredDiagramMixin, check_diagram_params, state_layout
+from minilink.core.wiring import (
+    WiredDiagramMixin,
+    check_diagram_params,
+    state_layout,
+    unique_id,
+)
 
 ###############################################################################
 # Public API
