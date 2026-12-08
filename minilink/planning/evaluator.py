@@ -42,8 +42,7 @@ from minilink.planning.evaluation import (
     RUNNING_COST,
     Evaluation,
     criterion_of,
-    diverged_cost_of,
-    failure_cost_of,
+    failure_charge,
     problem_leaves,
     register_evaluation_pytree,
     score_run,
@@ -196,11 +195,8 @@ class ProblemEvaluator:
 
         # The failure cost and the cost bound at the compile's numbers (a call at
         # other numbers computes its own)
-        self.failure_cost = failure_cost_of(
+        self.failure_cost, self.cost_bound = failure_charge(
             problem, self.horizon, None, problem.discount_rate
-        )
-        self.cost_bound = diverged_cost_of(
-            problem, self.horizon, self.failure_cost, None, problem.discount_rate
         )
 
         # "auto" keeps JAX only when the whole score traces (the cost and the sets too)
@@ -517,9 +513,8 @@ class ProblemEvaluator:
         if traced:
             return self.failure_cost, self.cost_bound
 
-        failure_cost = failure_cost_of(problem, self.horizon, cost_params, float(rate))
-        bound = diverged_cost_of(
-            problem, self.horizon, failure_cost, cost_params, float(rate)
+        failure_cost, bound = failure_charge(
+            problem, self.horizon, cost_params, float(rate)
         )
 
         return failure_cost, bound
@@ -645,8 +640,7 @@ class ProblemEvaluator:
 
         # An abstract trace of the run and its score: no compile, no numbers
         try:
-            failure_cost = failure_cost_of(self.problem, self.horizon)
-            bound = diverged_cost_of(self.problem, self.horizon, failure_cost)
+            failure_cost, bound = failure_charge(self.problem, self.horizon)
             jax.eval_shape(
                 lambda p: self.score(p, False, failure_cost, bound)[0], params
             )

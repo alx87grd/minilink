@@ -164,9 +164,9 @@ def score_run(
     run's own, ``t[-1] − t0``) and ``t0`` its start. ``params`` overrides
     the problem's own leaves (``"cost"``, the sets' by role, ``"t0"``,
     ``"discount_rate"``); ``None`` reads the problem's. ``failure_cost``
-    is the cost of a failure as :func:`failure_cost_of` resolves it (``None``:
-    ``penalize_failure`` off); by default the problem's. ``cost_bound`` is the cost bound as
-    :func:`diverged_cost_of` resolves it; by default the problem's
+    is the cost of a failure (``None``: not charged); by default the problem's.
+    ``cost_bound`` is the cost bound of a run not finite; by default the one
+    :func:`failure_charge` resolves with the failure cost, the problem's
     ``cost_bound(horizon)``, its ``1e6`` fallback when the boxes bound no cost.
     """
     params = problem_leaves(problem) if params is None else params
@@ -188,10 +188,12 @@ def score_run(
     u = traj.u.T
     horizon = t[-1] - t0 if horizon is None else horizon
     t_end = t0 + horizon
-    if failure_cost is PROBLEM_FAILURE_COST:
-        failure_cost = failure_cost_of(problem, horizon)
     if cost_bound is None:
-        cost_bound = diverged_cost_of(problem, horizon, failure_cost)
+        failure_cost, cost_bound = failure_charge(
+            problem, horizon, failure_cost=failure_cost
+        )
+    elif failure_cost is PROBLEM_FAILURE_COST:
+        failure_cost, _ = failure_charge(problem, horizon)
 
     # Finite: every sample, then the run on zeros where it is not (the safe where)
     finite = xp.all(xp.isfinite(x)) & xp.all(xp.isfinite(u))
@@ -371,44 +373,45 @@ def problem_leaves(problem) -> dict:
     return leaves
 
 
-def failure_cost_of(problem, horizon, cost_params=None, discount_rate=None):
-    """The cost a failed or missed run of length ``horizon`` is charged: ``None`` with ``penalize_failure`` off, else the problem's ``failure_cost`` or its cost bound.
-
-    ``cost_params`` are the cost's numbers the bound is taken at (an
-    evaluation's overridden weights); ``None`` reads the cost's own.
-    ``discount_rate`` is the evaluation's rate (``None``: the problem's).
-    """
-    if not problem.penalize_failure:
-        return None
-
-    return problem.failure_cost_at(
-        horizon, discount_rate=discount_rate, params=cost_params
-    )
-
-
-def diverged_cost_of(
-    problem, horizon, failure_cost, cost_params=None, discount_rate=None
+def failure_charge(
+    problem,
+    horizon,
+    cost_params=None,
+    discount_rate=None,
+    *,
+    failure_cost=PROBLEM_FAILURE_COST,
 ):
     """
-    The cost a run that is not finite is charged with the failure charged: the problem's cost bound.
+    ``(failure_cost, cost_bound)``: what a failed or missed run of length ``horizon`` is charged, and what a run that is not finite is charged in place of its cost.
 
-    ``None`` with ``penalize_failure`` off. ``failure_cost`` is the one
-    :func:`failure_cost_of` resolved for the problem: when the problem charges
-    a failure its bound (``failure_cost=None``) it is the bound itself; else the
-    bound is computed here, once, and its ``1e6`` fallback is not announced,
-    the failure cost being the problem's own number. ``cost_params`` and
-    ``discount_rate`` as :func:`failure_cost_of`.
+    Both ``None`` with the failure not charged. The failure cost is the
+    problem's ``failure_cost``, else its cost bound; a given ``failure_cost``
+    (``None``: not charged) is taken as it is. The cost bound is the problem's
+    :meth:`cost_bound`: the failure cost itself when that is the bound, else
+    computed here, once, its ``1e6`` fallback not announced, the failure cost
+    being the problem's own number. ``cost_params`` are the cost's numbers the
+    bound is taken at (an evaluation's overridden weights; ``None`` reads the
+    cost's own), ``discount_rate`` the evaluation's rate (``None``: the
+    problem's).
     """
+    if failure_cost is PROBLEM_FAILURE_COST:
+        failure_cost = None
+        if problem.penalize_failure:
+            failure_cost = problem.failure_cost_at(
+                horizon, discount_rate=discount_rate, params=cost_params
+            )
     if failure_cost is None:
-        return None
+        return None, None
     if problem.failure_cost is None:
-        return failure_cost
+        return failure_cost, failure_cost
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return problem.cost_bound(
+        cost_bound = problem.cost_bound(
             horizon, discount_rate=discount_rate, params=cost_params
         )
+
+    return failure_cost, cost_bound
 
 
 def criterion_of(problem):
