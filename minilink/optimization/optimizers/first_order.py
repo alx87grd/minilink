@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from minilink.core.backends import array_module, require_jax, require_jax_numpy
+from minilink.core.backends import array_module, require_jax
 from minilink.optimization.evaluators.program_evaluator import (
     MathematicalProgramEvaluator,
 )
@@ -284,8 +284,7 @@ class AdamLaw:
             "b2": float(b2),
             "eps": float(eps),
         }
-        self.clipped = max_grad_norm is not None
-        if self.clipped:
+        if max_grad_norm is not None:
             self.params["max_grad_norm"] = float(max_grad_norm)
 
         # The box the step is projected on
@@ -297,40 +296,25 @@ class AdamLaw:
         xp = array_module(z0)
 
         z = xp.clip(z0, self.lower, self.upper)
-        zeros = z0 * 0.0
-        step = xp.asarray(0)
+        moments = adam_init(z0)
 
-        return {"z": z, "m": zeros, "v": zeros, "step": step}
+        return {"z": z, **moments}
 
     def update(self, grad, state, params=None):
-        """One step: the clipped gradient's moments, the bias-corrected step, then ``Π``."""
+        """One step: :func:`adam_update` on ``z``, then ``Π``."""
         params = self.params if params is None else params
         xp = array_module(grad, state["z"])
 
-        eta = params["learning_rate"]
-        b1 = params["b1"]
-        b2 = params["b2"]
-        eps = params["eps"]
         lower = self.lower
         upper = self.upper
         z = state["z"]
+        moments = {key: state[key] for key in ("m", "v", "step")}
 
-        # The gradient clipped to one norm, then the step count k advanced
-        if self.clipped:
-            max_norm = params["max_grad_norm"]
-            norm = safe_root(xp.sum(grad**2), xp)
-            grad = grad * xp.minimum(1.0, max_norm / (norm + 1e-6))
-        step = state["step"] + 1
+        # z ← Π(Adam's step from z)
+        z_step, moments = adam_update(grad, moments, z, params)
+        z_next = xp.clip(z_step, lower, upper)
 
-        # Moment estimates: m = β₁ m + (1 − β₁) g,  v = β₂ v + (1 − β₂) g²
-        m = b1 * state["m"] + (1 - b1) * grad
-        v = b2 * state["v"] + (1 - b2) * grad * grad
-
-        # Bias-corrected step: z ← Π(z − η_k m / (√v + ε)), η_k = η √(1 − β₂ᵏ) / (1 − β₁ᵏ)
-        eta_k = eta * (1 - b2**step) ** 0.5 / (1 - b1**step)
-        z_next = xp.clip(z - eta_k * m / (safe_root(v, xp) + eps), lower, upper)
-
-        return {"z": z_next, "m": m, "v": v, "step": step}
+        return {"z": z_next, **moments}
 
 
 class Adam:
@@ -369,57 +353,72 @@ class Adam:
 
     def init(self, params):
         """Zero moment estimates and a step counter."""
-        jax, jnp = require_jax(), require_jax_numpy()
-
-        # m = v = 0 in the shape of the weights, at step k = 0
-        zeros = jax.tree_util.tree_map(lambda w: w * 0.0, params)
-        step = jnp.asarray(0)
-
-        state = {"m": zeros, "v": zeros, "step": step}
-
-        return state
+        return adam_init(params)
 
     def update(self, grads, state, params):
         """Return ``(new_params, new_state)`` after one clipped Adam step."""
-        jax = require_jax()
-        tree_map = jax.tree_util.tree_map
+        return adam_update(grads, state, params, self.method_params)
 
-        eta = self.learning_rate
-        b1 = self.b1
-        b2 = self.b2
-        eps = self.eps
-        max_norm = self.max_grad_norm
 
-        # The gradients clipped to one global norm, then the step count k advanced
-        if max_norm is not None:
-            grads = clip_by_global_norm(grads, max_norm)
-        step = state["step"] + 1
+def adam_init(weights):
+    """Adam's state for a pytree of weights (a NumPy array its own leaf): zero moments ``m`` and ``v`` in their shape, the step count ``0``."""
+    xp = array_module(*tree_leaves(weights))
 
-        # Moment estimates: m = β₁ m + (1 − β₁) g,  v = β₂ v + (1 − β₂) g²
-        m = tree_map(lambda m, g: b1 * m + (1 - b1) * g, state["m"], grads)
-        v = tree_map(lambda v, g: b2 * v + (1 - b2) * g * g, state["v"], grads)
+    # m = v = 0 in the shape of the weights, at step k = 0
+    zeros = tree_map(lambda w: w * 0.0, weights)
+    step = xp.asarray(0)
 
-        # Bias-corrected step: w = w − η_k m / (√v + ε), η_k = η √(1 − β₂ᵏ) / (1 − β₁ᵏ)
-        eta_k = eta * (1 - b2**step) ** 0.5 / (1 - b1**step)
-        params = tree_map(lambda w, m, v: w - eta_k * m / (v**0.5 + eps), params, m, v)
+    return {"m": zeros, "v": zeros, "step": step}
 
-        state = {"m": m, "v": v, "step": step}
 
-        return params, state
+def adam_update(grads, state, weights, numbers):
+    """
+    One Adam step on a pytree of weights (a NumPy array its own leaf): ``(weights, state)``.
+
+    ``numbers`` holds the step size ``learning_rate`` (η), the moment decay
+    rates ``b1`` and ``b2`` (β₁, β₂) and ``eps`` (ε), and ``max_grad_norm``
+    when the gradient is clipped to one global norm (the clip's presence is
+    structure). The program's :class:`AdamLaw` and the learners'
+    :class:`Adam` both step with it.
+    """
+    xp = array_module(*tree_leaves(weights))
+
+    eta = numbers["learning_rate"]
+    b1 = numbers["b1"]
+    b2 = numbers["b2"]
+    eps = numbers["eps"]
+
+    # The gradients clipped to one global norm, then the step count k advanced
+    if "max_grad_norm" in numbers:
+        grads = clip_by_global_norm(grads, numbers["max_grad_norm"])
+    step = state["step"] + 1
+
+    # Moment estimates: m = β₁ m + (1 − β₁) g,  v = β₂ v + (1 − β₂) g²
+    m = tree_map(lambda m, g: b1 * m + (1 - b1) * g, state["m"], grads)
+    v = tree_map(lambda v, g: b2 * v + (1 - b2) * g * g, state["v"], grads)
+
+    # Bias-corrected step: w = w − η_k m / (√v + ε), η_k = η √(1 − β₂ᵏ) / (1 − β₁ᵏ)
+    eta_k = eta * (1 - b2**step) ** 0.5 / (1 - b1**step)
+    weights = tree_map(
+        lambda w, m, v: w - eta_k * m / (safe_root(v, xp) + eps), weights, m, v
+    )
+
+    state = {"m": m, "v": v, "step": step}
+
+    return weights, state
 
 
 def clip_by_global_norm(grads, max_norm):
-    """Scale a gradient pytree so its global L2 norm is at most ``max_norm``."""
-    jax, jnp = require_jax(), require_jax_numpy()
-
-    leaves = jax.tree_util.tree_leaves(grads)
+    """Scale a gradient pytree (a NumPy array its own leaf) so its global L2 norm is at most ``max_norm``."""
+    leaves = tree_leaves(grads)
+    xp = array_module(*leaves)
 
     # The global norm ‖g‖ = √(Σ g²) over every leaf
-    norm = jnp.sqrt(sum(jnp.sum(g**2) for g in leaves))
+    norm = safe_root(sum(xp.sum(g**2) for g in leaves), xp)
 
     # One common scale, min(1, max_norm / (‖g‖ + 10⁻⁶)), on every leaf
-    scale = jnp.minimum(1.0, max_norm / (norm + 1e-6))
-    clipped = jax.tree_util.tree_map(lambda g: g * scale, grads)
+    scale = xp.minimum(1.0, max_norm / (norm + 1e-6))
+    clipped = tree_map(lambda g: g * scale, grads)
 
     return clipped
 
@@ -437,6 +436,22 @@ def safe_root(v, xp):
     root = xp.where(positive, xp.where(positive, v, 1.0) ** 0.5, 0.0)
 
     return root
+
+
+def tree_map(function, tree, *rest):
+    """``function`` on every leaf of ``tree`` and the matching leaves of ``rest``: a NumPy array is its own leaf (no JAX needed), any other tree is mapped by JAX."""
+    if isinstance(tree, np.ndarray):
+        return function(tree, *rest)
+
+    return require_jax().tree_util.tree_map(function, tree, *rest)
+
+
+def tree_leaves(tree):
+    """The leaves of ``tree``: a NumPy array is its own one leaf, any other tree's leaves are JAX's."""
+    if isinstance(tree, np.ndarray):
+        return [tree]
+
+    return require_jax().tree_util.tree_leaves(tree)
 
 
 def require_algorithm(algorithm):
