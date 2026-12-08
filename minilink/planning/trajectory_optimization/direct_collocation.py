@@ -9,11 +9,7 @@ from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
 )
-from minilink.planning.problems import (
-    PlanningProblem,
-    at_design_point,
-    require_cost,
-)
+from minilink.planning.problems import PlanningProblem, require_cost
 from minilink.planning.trajectory_optimization.transcription import (
     FixedGridTranscription,
     constraints_of,
@@ -22,6 +18,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     plant_functions,
     program_array_module,
     program_backend_for_compile,
+    program_tree,
     stack_parametric,
     trajectory_cost,
 )
@@ -270,17 +267,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         when not the start's singleton, ``Xf``), with its numbers. A box lowered
         to the bounds is the program's structure, not a leaf.
         """
-        tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
-            "plant": problem.sys.params,
-            "cost": require_cost(problem).params,
-            "discount_rate": float(problem.discount_rate),
-        }
-        for role in constrained_roles(problem):
-            tree[role] = getattr(problem, role).params
-
-        return at_design_point(tree, problem)
+        return program_tree(problem, constrained_roles(problem))
 
 
 ###############################################################################

@@ -17,7 +17,6 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    at_design_point,
     nominal_plant_params,
     require_cost,
 )
@@ -28,6 +27,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     plant_functions,
     program_array_module,
     program_backend_for_compile,
+    program_tree,
     scan,
     stack_parametric,
     trajectory_cost,
@@ -228,17 +228,7 @@ class ShootingTranscription(FixedGridTranscription):
 
     def program_params(self, problem: PlanningProblem) -> dict:
         """The program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
-        tree = {
-            "x0": np.asarray(problem.x0, dtype=float),
-            "t0": float(problem.t0),
-            "plant": problem.sys.params,
-            "cost": require_cost(problem).params,
-            "discount_rate": float(problem.discount_rate),
-        }
-        for role in shooting_roles(problem):
-            tree[role] = getattr(problem, role).params
-
-        return at_design_point(tree, problem)
+        return program_tree(problem, shooting_roles(problem))
 
     def make_rollout(
         self,

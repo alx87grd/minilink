@@ -21,7 +21,9 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
+    at_design_point,
     nominal_plant_params,
+    require_cost,
     require_finite_horizon,
 )
 
@@ -330,6 +332,21 @@ def plant_functions(problem: PlanningProblem, backend: str):
     f = compiled if key == BACKEND_NUMPY else problem.sys.f
 
     return f, lambda x, u, t: compiled(x, u, t, params)
+
+
+def program_tree(problem, roles) -> dict:
+    """A program's tree: ``x0``, ``t0``, the plant's (a random plant's at its mean), the cost's, the discount rate, and each set in ``roles`` with its numbers."""
+    tree = {
+        "x0": np.asarray(problem.x0, dtype=float),
+        "t0": float(problem.t0),
+        "plant": problem.sys.params,
+        "cost": require_cost(problem).params,
+        "discount_rate": float(problem.discount_rate),
+    }
+    for role in roles:
+        tree[role] = getattr(problem, role).params
+
+    return at_design_point(tree, problem)
 
 
 def native_concatenate(values, like):
