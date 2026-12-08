@@ -144,16 +144,18 @@ def evaluation_row(
 
         finite              = every x_k and u_k finite
         feasibility_margin  = min over the run of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)
-        failed              = not finite, or feasibility_margin < 0
-        reachability_margin = Xf.margin(x(t_end), t_end)
-        reached             = finite and margin ≥ 0  (no Xf: finite)
+                              (−inf when not finite)
+        failed              = feasibility_margin < 0
+        reachability_margin = Xf.margin(x(t_end), t_end)  (−inf when not finite)
+        reached             = reachability_margin ≥ 0  (no Xf: finite)
         raw_cost            = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end)
                               (+inf when not finite), t_end = t0 + horizon
         J                   = raw_cost, or with penalize_failure on
                               raw_cost + failure_cost · (failed or not reached)   finite
                               cost_bound + failure_cost                       not finite
 
-    A run that is not finite is scored on zeros (a safe ``where``), and with
+    A run that is not finite is in no set: its two margins are ``−inf``, read
+    after the sets are evaluated on zeros (a safe ``where``), and with
     the failure charged its cost term is the problem's cost bound, the largest cost a finite
     run can reach: its ``J`` stays finite and above that of any finite run. Its
     gradient is not defined, since the rollout itself overflowed before the
@@ -205,12 +207,10 @@ def evaluation_row(
         least_margin(lambda xk, uk, tk: X.margin(xk, tk, X_params), x, u, t),
         least_margin(lambda xk, uk, tk: U.margin(uk, xk, tk, U_params), x, u, t),
     )
-    failed = ~finite | (feasibility_margin < 0.0)
     if problem.Xf is None:
         reachability_margin = xp.asarray(xp.inf)
     else:
         reachability_margin = xp.min(problem.Xf.margin(x[-1], t_end, Xf_params))
-    reached = finite & (reachability_margin >= 0.0)
 
     # raw_cost = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end): the
     # integral the run carried, or the trapezoid on a logged run's samples; 0
@@ -219,9 +219,9 @@ def evaluation_row(
         raw_cost = xp.zeros(())
     else:
         if running_cost is None:
-            safe_run = Trajectory(t=t, x=x.T, u=u.T)
+            safe_traj = Trajectory(t=t, x=x.T, u=u.T)
             _, running = cost_fn.integrate(
-                safe_run, discount_rate=rho, params=cost_params, t0=t0
+                safe_traj, discount_rate=rho, params=cost_params, t0=t0
             )
         else:
             running = xp.where(finite, running_cost, 0.0)
@@ -230,10 +230,42 @@ def evaluation_row(
             raw_cost = raw_cost + xp.exp(-rho * horizon) * cost_fn.h(
                 x[-1], t_end, cost_params
             )
-    raw_cost = xp.where(finite, raw_cost, xp.inf)  # A run not finite costs +inf
+
+    return verdict(
+        finite,
+        feasibility_margin,
+        reachability_margin,
+        raw_cost,
+        failure_cost,
+        cost_bound,
+    )
+
+
+def verdict(
+    finite, feasibility_margin, reachability_margin, raw_cost, failure_cost, cost_bound
+) -> dict:
+    """
+    One trajectory's row from its facts: the judge of a continuous trajectory and of a step model's.
+
+    ``finite`` says every sample is; the two margins and ``raw_cost`` are the
+    trajectory's own (of any value when it is not finite). ``failure_cost``
+    is the cost of a failure (``None``: not charged), ``cost_bound`` the cost
+    of a trajectory that is not finite. On the facts' array module.
+    """
+    xp = array_module(finite, feasibility_margin, reachability_margin, raw_cost)
+    finite = xp.asarray(finite)
+
+    # A trajectory that is not finite is in no set: both margins −inf, its cost +inf
+    feasibility_margin = xp.where(finite, feasibility_margin, -xp.inf)
+    reachability_margin = xp.where(finite, reachability_margin, -xp.inf)
+    raw_cost = xp.where(finite, raw_cost, xp.inf)
+
+    # failed: it left X or U; reached: it ends in Xf
+    failed = feasibility_margin < 0.0
+    reached = reachability_margin >= 0.0
 
     # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
-    # not reached), and cost_bound + failure_cost for a run not finite
+    # not reached), and cost_bound + failure_cost for a trajectory not finite
     if failure_cost is None:
         J = raw_cost
     else:

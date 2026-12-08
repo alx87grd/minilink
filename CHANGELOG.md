@@ -655,6 +655,10 @@ the release:
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →
     `subsystem_trajectory`.
+  - *Evaluation.* A trajectory that is not finite reports `feasibility_margin` and
+    `reachability_margin` of `-inf`, on a continuous problem as on a step problem (a
+    continuous one reported the margins of the zero state); `failed`, `reached` and `J` are
+    unchanged.
   - *Fixed, JAX value iteration.* A successor exactly on the grid's upper edge read a zero
     cost-to-go on the JAX backend; it reads the table's value, as the loop does.
   - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant

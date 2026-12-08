@@ -9,7 +9,7 @@ from minilink.core.compile.evaluators.base import member_params
 from minilink.core.costs import SampledCost
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
-from minilink.planning.evaluation import Evaluation
+from minilink.planning.evaluation import Evaluation, verdict
 from minilink.planning.evaluator import EPISODE_LENGTH
 from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
@@ -425,33 +425,24 @@ def step_evaluation(
             for u, x, t_k in zip(us, xs, t)
         )
         feasibility_margin = min(margin_X, margin_U)
-        failed = not finite or feasibility_margin < 0.0
         reachability_margin = np.inf
         if problem.Xf is not None:
             reachability_margin = float(
                 np.min(problem.Xf.margin(xs[-1], t[-1], params.get("Xf")))
             )
-        reached = finite and reachability_margin >= 0.0
 
-        # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
-        # not reached), and the cost bound + failure_cost for a run not finite
-        raw_cost = float(raw_cost) if finite else np.inf
-        J = raw_cost
-        if problem.penalize_failure:
-            charged = failure_cost if failed or not reached else 0.0
-            J = (raw_cost if finite else bound) + charged
-
-        rows.append(
-            {
-                "raw_cost": raw_cost,
-                "J": J,
-                "feasibility_margin": feasibility_margin,
-                "failed": failed,
-                "reachability_margin": reachability_margin,
-                "reached": reached,
-                "x0": xs[0],
-            }
+        # The one judge: failed, reached, and J = raw_cost, or with the failure
+        # charged raw_cost + failure_cost · (failed or not reached)
+        row = verdict(
+            finite,
+            feasibility_margin,
+            reachability_margin,
+            float(raw_cost),
+            failure_cost if problem.penalize_failure else None,
+            bound,
         )
+        row["x0"] = xs[0]
+        rows.append(row)
 
     stacked = {name: np.stack([row[name] for row in rows]) for name in rows[0]}
 

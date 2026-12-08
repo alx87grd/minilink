@@ -177,6 +177,11 @@ def test_a_run_that_is_not_finite_never_reaches_the_goal():
 
     assert not evaluation_row(at_origin, run)["reached"]
     assert not evaluation_row(no_goal, run)["reached"]
+    for problem in (at_origin, no_goal):
+        row = evaluation_row(problem, run)
+        assert row["feasibility_margin"] == -np.inf
+        assert row["reachability_margin"] == -np.inf
+        assert row["failed"]
     assert evaluation_row(at_origin, Trajectory(t, np.zeros((2, t.size)), run.u))[
         "reached"
     ]

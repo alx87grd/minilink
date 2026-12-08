@@ -419,6 +419,18 @@ left out.
   seeded capture's value-iteration and planner-comparison cases are byte-identical: none
   of their successors lands on the upper edge.
 
+## 19. The three slowdowns the overnight run measured on its cloud machine
+
+From the overnight branch's last commit (`2963bb60`, its plan's verification): its A/B
+against `dev` on a four-core cloud machine, the two sides alternated, found three cases over
+its limits (5 % warm, 10 % cold) and left them unprofiled.
+
+| The overnight run's line | Here |
+| --- | --- |
+| A sampled loop's first call, 0.43 → 0.55 s (+28 %) | Section 9: the `scipy.integrate` import, fixed by this run's second step. |
+| NumPy trajectory optimization, the same iterations on both sides: direct collocation 0.481 → 0.509 s (+6 %), multiple shooting 1.913 → 2.125 s (+11 %), per solve, median of 9. Its suspect: the program the two backends share runs its JAX forms (the loop in place of `scan`, the `where` guards) on NumPy. | Not reproduced on the maintainer's machine: the two NumPy solves alone, `dev` against the tip `a4f3e229`, three alternated rounds, median of 5 solves after a warm-up, the same 17 and 23 iterations: direct collocation 0.281 / 0.284 / 0.281 s against 0.283 / 0.275 / 0.282 s, multiple shooting 1.171 / 1.165 / 1.195 s against 1.202 / 1.180 / 1.168 s. No step. |
+| The linear design's repeated calls, 1.41 → 1.51 s (+7 %) | 0.99 on the maintainer's machine (7 alternated rounds). Read again in the final A/B; no step. |
+
 ---
 
 # The automatic run
@@ -515,3 +527,36 @@ a plant with no dynamics (10 ms), the names left to the run in section 6
 
 (The run's log: each open choice, the option taken and why; each number that moved, before
 and after; what stopped.)
+
+- **Step 0, the baselines.** The seeded capture twice on the tip with step 1's fix:
+  byte-identical, all 14 cases. The full pytest on the tip `a4f3e229`: 3307 passed, 1 failed
+  (step 1's test), 2 skipped, the demo-check bridge left out.
+- **Step 1, the red test.** Cause and fix in section 18. The capture's value-iteration and
+  planner-comparison cases byte-identical with and without the fix.
+- **Step 2, housekeeping: three of four landed.** `decision_bounds(boxes_only=)` **stopped**
+  (R3, a test green on the baseline would turn red): the option has a second caller the
+  ruling did not count, `test_planning.py`, which reads the default (any set's bounding box)
+  and asserts an intersection of a box and a callable set gives the box's finite bounds.
+  Removing the option changes what the public method returns for such a set. Left as it is;
+  an **[ask]** for TODO.
+- **Step 3, the leftovers.** A plant nested in a box under a finer base clock: its states
+  equal the box's run alone on the same step (`rtol 1e-9`), pinned by one test.
+- **Step 4, the vocabulary: names chosen by the run.**
+  - `score_run` → `evaluation_row`, not `evaluate_trajectory`: that name is taken by the
+    public function that builds an `Evaluation` from the row.
+  - `require_one_run`, `require_one_run_axis`, `one_run_of`, `run_axis` →
+    `require_one_trial`, `require_one_trial_axis`, `one_trial_of`, `trial_axis`: they are
+    about the tree's leading axis, whose count is `n_trials`.
+  - `scored_trajectory` → `evaluated_trajectory`; `ProblemEvaluator.score` →
+    `evaluate_trial`.
+  - Left, public names outside the ruling's table, an **[ask]** for TODO with the verb's:
+    the MPC module's `plant_run` (a tutorial and `docs/make_assets.py` call it), the RL
+    record's `scored_gamma`, the module `simulation/discrete/step_runs.py`.
+  - The benchmarks' `n_runs` is a count of timing repeats and stays.
+- **Step 5, one judge: the shared part is the verdict.** `evaluation.verdict(finite, the two
+  margins, raw_cost, failure_cost, cost_bound)` holds the `−inf` margins, `failed`,
+  `reached`, the `+inf` cost and `J`; the continuous judge and the step judge both end on
+  it. The step judge still computes its own margins: its inputs are `u_0 … u_{N−1}` (N
+  pairs), and passing its trajectory to the continuous judge would add the pair
+  `(u_{N−1}, x_N)` of the held last input to `U`'s margin, which a state-dependent input set
+  reads differently. Finite trajectories byte-identical on both sides.
