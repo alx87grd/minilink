@@ -842,7 +842,7 @@ def test_an_open_loop_plan_on_no_horizon_is_scored_over_the_announced_default():
 
 
 def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
-    """A plan step that does not divide the default 10 s scores the run rounded up to whole steps, announced; a finite horizon it does not divide is refused."""
+    """A ``dt``, here the plan's step, that does not divide the default 10 s evaluates the run rounded up to whole steps, announced; a finite horizon it does not divide is refused."""
     from minilink import QuadraticCost
 
     problem, _ = make_holonomic_obstacle_problem()
@@ -851,14 +851,15 @@ def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
     planner = RRTPlanner(problem, extender=extender, seed=0, max_iterations=4000)
     solution = planner.solve()
     with pytest.warns(UserWarning, match=r"scored over 10.0286 s \(10 s rounded up"):
-        report = problem.evaluate(solution, backend="numpy")
+        report = problem.evaluate(solution, dt=solution.dt, backend="numpy")
     assert np.isfinite(report.J).all()
 
     finite = RRTPlanner(
         problem.replace(horizon=4.0), extender=extender, seed=0, max_iterations=4000
     )
     with pytest.raises(ValueError, match="must divide the horizon 4.0"):
-        finite.problem.evaluate(finite.solve(), backend="numpy")
+        answer = finite.solve()
+        finite.problem.evaluate(answer, dt=answer.dt, backend="numpy")
 
 
 def test_kdtree_requires_euclidean_metric():

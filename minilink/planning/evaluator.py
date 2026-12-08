@@ -104,9 +104,8 @@ class ProblemEvaluator:
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
-        a solution's own step (``solution.dt``, the planner's), else on
         its automatic step, the continuous simulator's ``Δt = 0.1 τ_min``
-        shortened to divide the run.
+        shortened to divide the run, a block and a planner's solution alike.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -137,9 +136,6 @@ class ProblemEvaluator:
             require_step_knobs(solver, 1 if substeps is None else substeps)
         else:
             backend = require_numpy_for_adaptive(backend)
-
-        # A solution is scored on its planner's step, unless a step is given
-        dt = step_of(controller, dt)
 
         # The task and the loop that runs it: a continuous diagram, or a sampled
         # loop on its own clock, its plant integrated at the step asked; a held
@@ -771,17 +767,6 @@ def controller_of(controller):
         return controller.controller
 
     return controller
-
-
-def step_of(controller, dt):
-    """The step a controller is scored on: ``dt`` when given, else the own step of a :class:`~minilink.planning.results.PlanningSolution` (``None`` for a block, or a solution with none)."""
-    # A real cycle: results imports the step model, which imports this module
-    from minilink.planning.results import PlanningSolution
-
-    if dt is None and isinstance(controller, PlanningSolution):
-        return controller.dt
-
-    return dt
 
 
 def closed_loop_of(problem, controller, *, held_plan=False):

@@ -1696,10 +1696,9 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 `problem.compare(A=a, B=b, ...)` the same per entry on one key, and
 `problem.program(controller, wrt, bounds, n_trials=, key=)` is `J.program(wrt, bounds,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
-its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on a solution's
-own step (`solution.dt`, read by `problem.compile` and so by every verb), else on the
-loop's automatic step, the continuous simulator's `Δt = 0.1 τ_min` (§5) shortened to
-divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
+its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on the
+loop's automatic step, a block and a planner's solution alike: the continuous simulator's
+`Δt = 0.1 τ_min` (§5) shortened to divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`
 block. A stochastic problem's verbs need `n_trials`; its draws are `problem.realize(key,
 n_trials)`, one tree (above), one key per call, and each run realizes the loop's random
@@ -1708,12 +1707,12 @@ noise on both backends for an integer key, while a deterministic problem runs ea
 own seed. The program reads the same `J` as the report: with the failure charged, its cost is a step
 with no gradient, and a non-finite objective at `z0` warns once. **Scoring a
 solution is an explicit second step:** a planner solves, and `problem.evaluate(solution)`
-scores the controller as it is handed out, on the real plant. The solution carries the
-planner's own step, `solution.dt`, the step a continuous law is integrated on, still
-continuous, no hold (value iteration and tabular learning their grid's `dt`, deep learning
-its environment's, the LQR its reporting grid `dt`, an open-loop plan its own knots, the
-interpolation its planner states; `None` when the planner has none), read when the call
-gives no `dt`; every answer is scored over the problem's horizon, one judge (an open-loop
+scores the controller as it is handed out, on the real plant, a continuous law still
+continuous, no hold, on the loop's automatic step when the call gives no `dt`. The solution
+carries the planner's own step, `solution.dt` (value iteration and tabular learning their
+grid's `dt`, deep learning its environment's, the LQR its reporting grid `dt`, an open-loop
+plan its own knots, the interpolation its planner states; `None` when the planner has
+none): the planner's views read it, the judge does not; every answer is scored over the problem's horizon, one judge (an open-loop
 plan shorter than it holds its last input after it ends; an infinite horizon over the
 evaluator's default run, 10 s with its warning (rounded up to whole periods of a `dt` that does
 not divide it), or over `episode_length=`); a clocked

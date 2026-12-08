@@ -80,10 +80,10 @@ class PlanningSolution:
     dt : float, optional
         The planner's own step: the grid's for value iteration and tabular
         learning, the environment's for deep learning, the linear-quadratic
-        design's, an open-loop plan's own knots. ``problem.evaluate(solution)``
-        and ``problem.compare`` integrate the controller's continuous loop on
-        it when they are given no ``dt``; ``None`` when the planner has none
-        (the evaluator's automatic step).
+        design's, an open-loop plan's own knots; ``None`` when the planner has
+        none. The planner's views integrate a feedback law on it;
+        ``problem.evaluate(solution)`` does not read it, and takes the loop's
+        automatic step when it is given no ``dt``.
     params : dict, optional
         The numbers the solve ran on: the planner's complete tree as it was
         when the solution was made, a copy (the problem's parts the planner

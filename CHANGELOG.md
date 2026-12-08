@@ -663,6 +663,10 @@ the release:
     `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
     `reconstruct_result(params=)` is gone. Multiple shooting orders its defect rows state
     by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
+  - *Evaluation.* With `dt` omitted, `problem.evaluate(solution)` and `problem.compare`
+    run a continuous loop on its automatic step, as they do for a block; they read
+    `solution.dt`, the planner's step. The default `J` of a planner's answer moves: pass
+    `dt=solution.dt` for the old number.
   - *Automatic step.* A system with no dynamics of its own (`smallest_time_constant`
     of `inf`: an integrator, a kinematic model) is simulated on a 10 ms automatic step,
     `NO_DYNAMICS_STEP`; it took the 0.1 ms of a system that declares nothing. So is a

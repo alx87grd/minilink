@@ -407,7 +407,6 @@ def test_solve_with_evaluate_scores_the_law_it_hands_out():
     assert solution.trajectory is None
     alone = planner.problem.evaluate(
         solution.controller,
-        dt=planner.dt,
         n_trials=4,
         key=0,
         backend="jax",

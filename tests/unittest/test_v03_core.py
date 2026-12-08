@@ -613,11 +613,11 @@ def test_script_06_join_value_iteration_the_judge_and_the_rl_environment_give_on
     held = problem.compile(law % dt, substeps=1, backend="numpy").trajectory()
     np.testing.assert_array_equal(held.of("plant").x, step_problem.rollout(policy).x)
 
-    # The solution's score is the law it hands out, as it is: the continuous
-    # loop integrated on the planner's dt, a different controller than the held one
+    # The solution's evaluation is the law it hands out, as it is: the continuous
+    # loop on its automatic step, a different controller than the held one
     assert solution.dt == vi.dt
     J_planner = float(np.squeeze(problem.evaluate(solution).J))
-    assert J_planner == float(problem.compile(law, vi.dt).evaluate().objective)
+    assert J_planner == float(problem.compile(law).evaluate().objective)
     np.testing.assert_allclose(J_planner, J_step, rtol=1e-2)
 
 

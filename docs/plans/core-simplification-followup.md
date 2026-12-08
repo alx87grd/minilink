@@ -615,4 +615,17 @@ and after; what stopped.)
   counts for 1 ms). Without it the ruling does not reach the judge's loop. Its cost: a
   feedback loop closed around integrators alone is stepped at 10 ms, which resolves a
   closed-loop mode down to about 0.1 s. The full pytest passes unchanged (3321 passed).
+- **Step 11's capture.** One case re-pinned, `mppi`: the kinematic racecar under its
+  sampled controller is integrated at 10 ms and recorded on 101 points (it was 10001); its
+  states at the common times agree to 2e-10. The other thirteen identical.
+- **Step 12, the judge's one rule.** `step_of` leaves `planning/evaluator.py`. Eight
+  tests pinned the superseded rule (a solution evaluated on its planner's step, the
+  ruling of 2026-11-08) and now state the new one: `problem.evaluate(solution)` equals
+  `problem.evaluate(solution.controller)`. The default J that move, in the tests: the
+  pendulum swing-up plan 439.71 → 393.68 (−10.5 %, under the 20 % bound of R3); value
+  iteration's law on the pendulum 23.3852 → 23.3780 (−0.03 %); the small grid laws
+  0.93459 → 0.93446 and 1.38638 → 1.38599; the RL laws by under 0.03 %. The holonomic
+  robot's RRT path (NumPy, median of 3): 0.08 s on the automatic step, 7.9 s on the
+  0.1 ms it took before step 11, the same J to 1e-13. The full pytest: 3322 passed,
+  2 skipped, in the same 85 s.
 

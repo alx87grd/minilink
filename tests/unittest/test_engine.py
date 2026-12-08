@@ -1033,10 +1033,11 @@ def test_a_plan_is_scored_over_the_problems_horizon():
     dt = float(np.median(np.diff(plan.t)))
     assert plan.tf < problem.horizon
 
-    # The solution carries the path's median step: its score is the plan's on it
+    # The solution carries the path's median step; its evaluation is its
+    # controller's, on the loop's automatic step
     assert solution.dt == dt
     scored = problem.evaluate(solution, backend="numpy")
-    report = problem.evaluate(solution.controller, dt=dt, backend="numpy")
+    report = problem.evaluate(solution.controller, backend="numpy")
 
     np.testing.assert_array_equal(scored.J, report.J)
     assert solution.record.success and not bool(scored.reached[0])
