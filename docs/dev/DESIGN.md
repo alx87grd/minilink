@@ -78,7 +78,7 @@ when a lesson uses it: `StepPlanningProblem` (`minilink.planning`), `StepCost` a
 on the root. The core band facade exports the core's mathematical types, the composites
 included (`MarginField`, `GridField`, `CallableSet`, `IntersectionSet`,
 `IntersectionInputSet`, `SumCost`,
-`ScaledCost`, `SampledSystem`, `SampledDiagramSystem`) and the shaping functions
+`ScaledCost`, `SampledSystem`, `DigitalSystem`, `DiscretizedSystem`, `SampledDiagramSystem`) and the shaping functions
 (`quadratic_hinge`, `quadratic_excess`, `inverse_barrier`, `occupancy`); of the fields, the
 concrete `QuadraticField` and `GridField` are also on the root. The model families a design
 verb names are on the root too (`LTISystem`, `LinearizedSystem`, `MechanicalSystem`), with
@@ -97,7 +97,7 @@ the workboard's, [docs/plans/TODO.md](../plans/TODO.md).
 | Package | Role |
 | --- | --- |
 | `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
-| `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
+| `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` and its two types, `DigitalSystem` and `DiscretizedSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
 | `core/compile/` | the compiler, the three execution plans (flow, step, sampled), one evaluator per system kind |
 
 **System libraries** — `System` subclasses you drop into a diagram, shelved by
@@ -232,14 +232,16 @@ third argument is, never the operator:
 | a continuous law (`System` with states) | its Euler difference equation, `z_{k+1} = z_k + Δ·f(z_k, e_k, t_k)` | seconds, `t_k = t0 + kΔ` |
 | a static block (`n = 0`) | sampled and held | seconds |
 | a tick law (`StepSystem`) | its clock | `k`, its own count of firings, never seconds or `Δ` |
-| a sampled-data law (`NativeSampledSystem`) | refused: its period is set at construction | seconds |
+| a sampled-data law (`NativeSampledSystem`, a `DigitalSystem`) | refused: its period is set at construction | seconds |
 | a box | each block on the clock | each block's own |
 
-A static block in a *pure* step diagram (no clock anywhere) receives `t = k`. `block % Δ` is a
-`SampledSystem` of kind `"law"`: never integrated inside its period (no substeps, no dense
-points, never adaptive). `discretize(sys, Δ, solver=, substeps=)` is the textbook verb, a
-discrete-time model (kind `"model"`) for the discrete tools (the step problem, value iteration,
-the RL environment, z-domain analysis), never needed to close a loop: a loop built on one is a
+A static block in a *pure* step diagram (no clock anywhere) receives `t = k`. The systems on a
+clock share the base `SampledSystem`, never built directly; the type says what the clock made of
+the source. `block % Δ` is a `DigitalSystem`, a law: never integrated inside its period (no
+substeps, no dense points, never adaptive). `discretize(sys, Δ, solver=, substeps=)` is the
+textbook verb, a `DiscretizedSystem`: a discrete-time model of physics for the discrete tools
+(the step problem, value iteration, the RL environment, z-domain analysis), refinable
+(`with_steps`), never needed to close a loop: a loop built on one is a
 loop of step systems, which has only its ticks. On a step diagram (a box
 of tick laws and static blocks, the MPC box among them) `box % dt` clocks each block with
 its own face kept, a static block reading seconds and a tick law its count, and returns a
@@ -250,15 +252,16 @@ code; the operands decide the algebra (`core/assembly.py`, `algebra_of`): a cloc
 makes a `SampledDiagramSystem`, a tick law a `StepDiagramSystem`, continuous and static operands
 a `DiagramSystem`; a static block joins any of them; a continuous operand with states beside a
 step one is refused, naming `%`, except `sampled @ continuous`, the one place the two worlds
-meet, where the plant becomes the plant on the controller's base clock (`plant` role, a
-`SampledSystem` of kind `"plant"` the user never builds). Its integration step is the continuous
+meet: the continuous plant joins the sampled diagram as it is (`plant` role), the one
+continuous block a sampled diagram holds, a diagram wired by hand included, and the compiled
+plan integrates it inside every base period. Its integration step is the continuous
 simulator's, one rule (`automatic_step_of`, §5 "Automatic grid"): RK4 at
 `Δt = AUTO_DT_SCALE·τ_min` from the plant's physics, `substeps = ⌈Δ / Δt⌉`;
 `dt=` at the run verbs (`loop.compute_trajectory(tf, dt=0.01)`, `loop.compute_rollout(N,
 dt=0.01)`) and `substeps=` at the compiles (`loop.compile(substeps=20)`,
 `problem.compile(mpc % Δ, substeps=20)`) choose another, `solver=` beside them (`"rk4"`,
 `"euler"`; `"scipy"` the host runner). More than `UNROLLED_SUBSTEPS` substeps run in one rolled
-`lax.scan` under JAX. A sampled diagram holds at most one continuous system, found by kind,
+`lax.scan` under JAX. A sampled diagram holds at most one continuous system, found by its type,
 never by id: two are refused ("compose them into one continuous system first"). The refusals
 of the grammar, each naming the fix: a clocked plant under a continuous law
 (`pid @ (plant % Δ)`: write `(pid % Δ) @ plant`), a tick law meeting a continuous plant with no
@@ -1198,9 +1201,10 @@ value iteration (`StateSpaceGrid.successor`), shooting, the fixed-step solvers, 
 the Lyapunov sampler, the problem evaluator, the host clock runner and the realtime simulator all
 call them, or the one-period formula they share (`step_body`). The adaptive
 SciPy solver adapts `f` for `solve_ivp` itself (`simulation/solvers/scipy_ivp.py`).
-`discretize(sys, dt, *, solver="rk4", substeps=1) -> SampledSystem` (its method facade
+`discretize(sys, dt, *, solver="rk4", substeps=1) -> DiscretizedSystem` (its method facade
 `plant.discretize(dt)`) is the system on a clock of period `dt`, the input held
-(`core/discrete/sampled_system.py`). A `SampledSystem` is a view of its source: its `params`,
+(`core/discrete/sampled_system.py`). A system on a clock (a `DiscretizedSystem`, a
+`DigitalSystem`, their base `SampledSystem`) is a view of its source: its `params`,
 ports (their functions included) and state metadata are the source's, its `sample_period`
 structural. One equation, two faces: the seconds face `update(x, u, t, params=None)`, the state
 one period after the sampling instant `t` (a continuous source integrated by `solver`, `"rk4"`

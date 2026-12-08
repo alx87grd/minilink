@@ -107,7 +107,7 @@ class DynamicAnalysis(LinearAnalysis):
     """
 
     def discretize(self, dt, *, solver="rk4", substeps=1):
-        """Return this system on a clock of period ``dt``, its input held: a ``SampledSystem``.
+        """Return this system on a clock of period ``dt``, its input held: a ``DiscretizedSystem``.
 
         ``plant.discretize(0.05)`` is ``discretize(plant, 0.05)``. See
         :func:`minilink.analysis.discretization.discretize`.

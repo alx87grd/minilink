@@ -1329,7 +1329,8 @@ class TestPhasePlane(unittest.TestCase):
         self.assertEqual(len(first.axes.lines), 3)
 
 
-from minilink.analysis.discretization import SampledSystem, discretize
+from minilink.analysis.discretization import discretize
+from minilink.core.discrete.sampled_system import DiscretizedSystem, SampledSystem
 
 
 def _rk4_step(f, x, u, t, dt, params):
@@ -1515,9 +1516,11 @@ class TestDiscretize(unittest.TestCase):
     def test_discretized_system_checks_dt(self):
         plant = _GainIntegrator()
         with self.assertRaises(TypeError):
-            SampledSystem(plant, {"gain": 1.0, "dt": 0.1})
+            DiscretizedSystem(plant, {"gain": 1.0, "dt": 0.1})
         with self.assertRaises(ValueError):
-            SampledSystem(plant, -0.1)
+            DiscretizedSystem(plant, -0.1)
+        with self.assertRaisesRegex(TypeError, "shared base"):
+            SampledSystem(plant, 0.1)
 
     def test_discretize_keeps_the_y_metadata(self):
         plant = Pendulum()

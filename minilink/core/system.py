@@ -499,12 +499,12 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         gets its clock and receives ``k``, its own count of firings. It is never
         integrated inside the period: the continuous plant a loop closes on is
         (``(block % dt) @ plant``). See
-        :class:`~minilink.core.discrete.sampled_system.SampledSystem`.
+        :class:`~minilink.core.discrete.sampled_system.DigitalSystem`.
         """
         # A real cycle: the sampled system imports System from this module
-        from minilink.core.discrete.sampled_system import SampledSystem
+        from minilink.core.discrete.sampled_system import DigitalSystem
 
-        sampled = SampledSystem(self, dt, solver="euler", kind="law")
+        sampled = DigitalSystem(self, dt)
         sampled.name = f"{self.name} % {float(dt):g}"
 
         return sampled

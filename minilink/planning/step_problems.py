@@ -47,7 +47,7 @@ class StepPlanningProblem:
     draws. ``t0`` is the tick offset, an integer, for a native step problem:
     tick ``k`` of a run is ``t0 + k``, its stage cost ``c(x_k, u_k, t0 + k)``
     discounted by ``γᵏ``; a discretized problem
-    (:meth:`PlanningProblem.discretize`) keeps ``(dt, t0)`` in seconds, its plant a :class:`~minilink.core.discrete.sampled_system.SampledSystem`
+    (:meth:`PlanningProblem.discretize`) keeps ``(dt, t0)`` in seconds, its plant a :class:`~minilink.core.discrete.sampled_system.DiscretizedSystem`
     and its cost a :class:`~minilink.core.costs.SampledCost`. The problem
     answers its own equations: :meth:`transition` (``x_{k+1}``, ``c_k``),
     :meth:`terminal` (``h``), :meth:`rollout` (the trajectory and ``J`` under a controller),
@@ -417,7 +417,7 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
     """
     The continuous problem as a step problem on its plant sampled at ``dt``: the explicit discretization.
 
-    The plant becomes its :class:`~minilink.core.discrete.sampled_system.SampledSystem`,
+    The plant becomes its :class:`~minilink.core.discrete.sampled_system.DiscretizedSystem`,
     the cost a :class:`~minilink.core.costs.SampledCost` (the one-period
     integral of ``e^{−ρτ} g``), ``N = tf / dt``, ``γ = e^{−ρ dt}``,
     ``(dt, t0)`` in seconds; the start, the sets and the laws as
@@ -428,7 +428,7 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
     require_no_sources(problem)
 
     # Lazy imports: the sampled view and the evaluator's grid helpers load on use
-    from minilink.core.discrete.sampled_system import SampledSystem
+    from minilink.core.discrete.sampled_system import DiscretizedSystem
     from minilink.planning.evaluator import steps_of
 
     cost = require_cost(problem)
@@ -440,7 +440,7 @@ def discretize_problem(problem, dt, *, solver="rk4", substeps=1) -> StepPlanning
     gamma = float(np.exp(-rho * dt))
 
     step = StepPlanningProblem(
-        SampledSystem(problem.sys, dt, solver=solver, substeps=substeps),
+        DiscretizedSystem(problem.sys, dt, solver=solver, substeps=substeps),
         n_steps=N,
         cost=SampledCost(
             cost,

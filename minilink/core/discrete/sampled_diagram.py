@@ -8,7 +8,11 @@ from math import gcd
 import numpy as np
 
 from minilink.core.backends import array_module
-from minilink.core.discrete.sampled_system import SampledSystem, sampled_substeps
+from minilink.core.discrete.sampled_system import (
+    DiscretizedSystem,
+    SampledSystem,
+    sampled_substeps,
+)
 from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.system import DynamicSystem
 from minilink.core.wiring import (
@@ -331,7 +335,7 @@ def plant_on_clock(plant, base, substeps, solver):
     """The plant on the clock ``base``: ``substeps`` steps of ``solver`` per period, ``None`` the automatic step (RK4)."""
     substeps = sampled_substeps(plant, base) if substeps is None else substeps
     solver = "rk4" if solver is None else solver
-    sampled = SampledSystem(plant, base, solver=solver, substeps=substeps)
+    sampled = DiscretizedSystem(plant, base, solver=solver, substeps=substeps)
     sampled.name = plant.name
 
     return sampled

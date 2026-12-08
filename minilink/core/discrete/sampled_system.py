@@ -1,4 +1,4 @@
-"""A system on a clock: ``x(kh + h) = F(x(kh), u(kh), kh)``, the sampled-data kind of the step algebra."""
+"""Systems on a clock: ``x(kh + h) = F(x(kh), u(kh), kh)``, the computer's law and the discrete-time model."""
 
 from __future__ import annotations
 
@@ -17,10 +17,6 @@ from minilink.core.params import DelegatedParams, own_params
 from minilink.core.system import DynamicSystem, System, automatic_step_of
 
 SAMPLED_SOLVERS = ("rk4", "euler", "exact")
-
-# What a clock makes of its source: the computer's law (block % dt), a discrete-time
-# model (discretize), or a loop's continuous plant on the base clock
-SAMPLED_KINDS = ("law", "model", "plant")
 
 
 ###############################################################################
@@ -51,13 +47,12 @@ class SampledSystem(StepSystem):
     tick source (a :class:`StepSystem`) keeps its own count, so it has no
     seconds face.
 
-    ``kind`` says what the clock made of the source: ``"law"`` the computer's
-    difference equation (``sys % dt``, one Euler step per period, never
-    integrated inside it), ``"model"`` a discrete-time model for the discrete
-    tools (:func:`~minilink.analysis.discretization.discretize`), ``"plant"``
-    a loop's continuous plant on the base clock (``(ctl % dt) @ plant`` wraps
-    it; the user never builds one). The plant alone is integrated inside the
-    loop's periods: a loop's dense run, substeps and host runner are its.
+    The shared base of two types, never built directly; the type says what
+    the clock made of the source: a :class:`DigitalSystem` is the computer's
+    law (``sys % dt``, one Euler step per period, never integrated inside it),
+    a :class:`DiscretizedSystem` a model of physics for the discrete tools
+    (:func:`~minilink.analysis.discretization.discretize`), integrated inside
+    its period and refinable.
     """
 
     def __init__(
@@ -67,17 +62,15 @@ class SampledSystem(StepSystem):
         *,
         solver: str = "rk4",
         substeps: int = 1,
-        kind: str = "model",
     ):
+        require_built_as_a_type(self)
         require_sampleable(source, solver, substeps)
-        require_kind(kind)
 
         # The source and the clock
         self.source = source
         self.sample_period = positive_period(sample_period)
         self.solver = solver
         self.substeps = int(substeps)
-        self.kind = kind
 
         # The System shell: a static source has no state (n = 0); the shell's zero
         # start would write through to the source, whose own start is put back
@@ -211,31 +204,6 @@ class SampledSystem(StepSystem):
 
         return x_next, c
 
-    @property
-    def is_integrated(self) -> bool:
-        """Whether a continuous source is integrated inside the period, so its substeps can be kept: a model or a plant, never a law."""
-        source = self.source
-        continuous = isinstance(source, DynamicSystem) and source.n > 0
-
-        return continuous and self.solver != "exact" and self.kind != "law"
-
-    @property
-    def is_plant(self) -> bool:
-        """Whether this is a loop's continuous plant on the base clock."""
-        return self.kind == "plant"
-
-    def with_steps(self, substeps=None, solver=None):
-        """This view with another integration step: ``substeps`` per period and ``solver`` (``None`` keeps each)."""
-        substeps = self.substeps if substeps is None else int(substeps)
-        solver = self.solver if solver is None else solver
-        require_sampleable(self.source, solver, substeps)
-
-        stepped = copy.copy(self)
-        stepped.substeps = substeps
-        stepped.solver = solver
-
-        return stepped
-
     def update_path(self, x, u, t, params=None):
         """
         The state at the end of every substep of :meth:`update`: ``(substeps, n)``.
@@ -305,7 +273,60 @@ class SampledSystem(StepSystem):
         return self.source.get_dynamic_geometry(x, u, t, params)
 
 
-class NativeSampledSystem(SampledSystem):
+class DigitalSystem(SampledSystem):
+    """
+    A law on the computer's clock: ``block % dt``, the block's difference equation.
+
+    A continuous law becomes its Euler difference equation,
+    ``z_{k+1} = z_k + dt·f(z_k, e_k, t_k)``, its numbers
+    ``discretize(block, dt, solver="euler")``'s; a static block is sampled and
+    held; a tick law gets its clock and reads its own count of firings. It is
+    never integrated inside its period: the continuous plant a loop closes on
+    is (``(block % dt) @ plant``).
+    """
+
+    def __init__(self, source: System, sample_period: float):
+        super().__init__(source, sample_period, solver="euler")
+
+    @property
+    def is_integrated(self) -> bool:
+        """A law is never integrated inside its period."""
+        return False
+
+
+class DiscretizedSystem(SampledSystem):
+    """
+    A model of physics on a clock: ``discretize(plant, dt, solver=, substeps=)``.
+
+    The continuous source is integrated over each period in ``substeps`` steps
+    of ``solver`` (``"rk4"``, ``"euler"``, or ``"exact"`` for a linear model,
+    the matrix exponential), the input held; :meth:`with_steps` refines it.
+    The discrete tools (the step problem, value iteration, the discrete
+    analysis) read it.
+    """
+
+    @property
+    def is_integrated(self) -> bool:
+        """Whether a continuous source is integrated inside the period, so its substeps can be kept: not under ``"exact"``."""
+        source = self.source
+        continuous = isinstance(source, DynamicSystem) and source.n > 0
+
+        return continuous and self.solver != "exact"
+
+    def with_steps(self, substeps=None, solver=None):
+        """This view with another integration step: ``substeps`` per period and ``solver`` (``None`` keeps each)."""
+        substeps = self.substeps if substeps is None else int(substeps)
+        solver = self.solver if solver is None else solver
+        require_sampleable(self.source, solver, substeps)
+
+        stepped = copy.copy(self)
+        stepped.substeps = substeps
+        stepped.solver = solver
+
+        return stepped
+
+
+class NativeSampledSystem(DigitalSystem):
     """
     A native sampled law: a system on a clock with no source, its equation written in seconds.
 
@@ -337,7 +358,6 @@ class NativeSampledSystem(SampledSystem):
         self.source = None
         self.solver = None
         self.substeps = 1
-        self.kind = "law"
         self.sample_period = positive_period(require_period(sample_period))
 
         # The System shell: its own state, ports, parameters and hints; the output
@@ -385,11 +405,6 @@ class NativeSampledSystem(SampledSystem):
     def realize(self, key):
         """The law's ``params``: a native law holds no draw of its own to realize."""
         return self.params
-
-    @property
-    def is_integrated(self) -> bool:
-        """A native law has no source integrated inside the period."""
-        return False
 
     def update(self, x, u, t, params=None):
         """The state one sample period after ``t``: the law's own equation."""
@@ -555,10 +570,14 @@ def require_sampleable(source, solver, substeps) -> None:
         )
 
 
-def require_kind(kind) -> None:
-    """Refuse a kind of sampled view the clock does not make."""
-    if kind not in SAMPLED_KINDS:
-        raise ValueError(f"kind must be one of {list(SAMPLED_KINDS)!r}, got {kind!r}")
+def require_built_as_a_type(system) -> None:
+    """Refuse the shared base built directly: a clock makes a law or a model."""
+    if type(system) is SampledSystem:
+        raise TypeError(
+            "SampledSystem is the shared base of the systems on a clock: build "
+            "block % dt (a DigitalSystem, the computer's law) or discretize(plant, dt) "
+            "(a DiscretizedSystem, a model of physics)"
+        )
 
 
 def require_resolved(system) -> None:
