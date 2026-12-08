@@ -606,7 +606,9 @@ the release:
     `.kind` and `is_plant` → `isinstance` on the two types; `NativeSampledSystem` is a
     `DigitalSystem`. A sampled loop holds the user's plant (`roles(loop).plant is plant`), and
     the run verb's `substeps=` and `solver=` integrate it (`with_plant_steps`, `replace_plant`
-    and `plant_steps_of` are gone).
+    and `plant_steps_of` are gone). `on_the_loop_clock(blocks, plant)`, which wrapped the plant
+    on the loop's clock, is gone: a hand-built loop takes the plant as is, in
+    `loop_algebra(blocks, plant)()`, the diagram class the loop's blocks call for.
   - *Wiring.* `resolve_standard_feedback` and `StandardFeedbackWiring` are gone (no caller).
   - *Simulator.* `solver_warnings=` is gone from `Simulator` and `compute_trajectory`: the
     advisories are always issued, and Python's warning filters silence them or make them
