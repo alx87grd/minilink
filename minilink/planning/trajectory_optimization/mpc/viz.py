@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from minilink.core.discrete.sampled_diagram import (
-    plant_trajectory_of,
+    plant_and_trajectory_of,
     samples_per_period,
 )
 from minilink.core.trajectory import Trajectory
@@ -341,7 +341,7 @@ def plant_run(rollout: Trajectory, loop=None, params=None) -> Trajectory:
         require_recorded_input(rollout, "plant")
         return rollout.of("plant")
 
-    _, run = plant_trajectory_of(loop, rollout, params)
+    _, run = plant_and_trajectory_of(loop, rollout, params)
 
     return run
 

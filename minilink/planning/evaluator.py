@@ -302,7 +302,7 @@ class ProblemEvaluator:
         ``J.evaluate(p, trajectories=True).trajectories``. The plant's run is
         ``traj.of("plant")``.
         """
-        params = self.require_one_trial(self.merged(params))
+        params = self.one_trial_tree(self.merged(params))
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
@@ -426,7 +426,7 @@ class ProblemEvaluator:
 
         return canonical_tree(params, defaults)
 
-    def require_one_trial(self, params):
+    def one_trial_tree(self, params):
         """Refuse a tree of several runs; return the tree of the one run ``params`` holds, as it is or the member of a run axis of length one."""
         axes = batch_axes_of(params, self.defaults)
         n_trials = require_one_trial_axis(params, axes)
@@ -467,7 +467,7 @@ class ProblemEvaluator:
         failure_cost, bound = (
             self.failure_cost_and_bound(params) if charge is None else charge
         )
-        rows, trajs = self.evaluate_trajectories(
+        rows, trajs = self.evaluate_trials(
             runs, axes, trajectories, failure_cost, bound
         )
 
@@ -705,20 +705,18 @@ class ProblemEvaluator:
 
         return row, (traj if trajectories else None)
 
-    def evaluate_trajectories(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trials(self, params, axes, trajectories, failure_cost, bound):
         """The rows of every run of the tree (``axes``: its run axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
         if self.backend == BACKEND_JAX:
-            return self.evaluate_trajectories_jax(
+            return self.evaluate_trials_jax(
                 params, axes, trajectories, failure_cost, bound
             )
 
-        return self.evaluate_trajectories_numpy(
+        return self.evaluate_trials_numpy(
             params, axes, trajectories, failure_cost, bound
         )
 
-    def evaluate_trajectories_jax(
-        self, params, axes, trajectories, failure_cost, bound
-    ):
+    def evaluate_trials_jax(self, params, axes, trajectories, failure_cost, bound):
         """The runs as one ``vmap`` of the run, jitted once per layout of the run axis."""
         jax = ensure_jax_x64()
         register_evaluation_pytree()
@@ -738,9 +736,7 @@ class ProblemEvaluator:
 
         return rows, unbatch(trajs, n_trials) if trajectories else None
 
-    def evaluate_trajectories_numpy(
-        self, params, axes, trajectories, failure_cost, bound
-    ):
+    def evaluate_trials_numpy(self, params, axes, trajectories, failure_cost, bound):
         """The runs one at a time, stacked into the record's arrays."""
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
@@ -1060,6 +1056,14 @@ def signal_names_of(evaluator) -> tuple:
     """Every block output of a compiled loop as a record name, ``"path/block:port"``, in the signal buffer's order: the record of them all is the buffer."""
     outputs = evaluator.layout.outputs
     in_buffer_order = sorted(outputs, key=lambda key: outputs[key].start)
+
+    # The outputs tile the buffer, so the record of them all is the buffer itself
+    width = sum(sl.stop - sl.start for sl in outputs.values())
+    if width != evaluator.plan.signal_dim:
+        raise RuntimeError(
+            f"the loop's outputs span {width} signals of a buffer of "
+            f"{evaluator.plan.signal_dim}: its record is not its signal buffer"
+        )
 
     return tuple(f"{'/'.join(path)}:{port}" for path, port in in_buffer_order)
 

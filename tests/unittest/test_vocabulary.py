@@ -229,7 +229,7 @@ RETIRED_NAMES = {
     "minilink.planning.evaluation.score_run": "evaluation_row",
     "minilink.planning.evaluation.plant_run_of": "plant_trajectory_of",
     "minilink.planning.evaluator.ProblemEvaluator.score": "evaluate_trial",
-    "minilink.planning.evaluator.ProblemEvaluator.score_runs": "evaluate_trajectories",
+    "minilink.planning.evaluator.ProblemEvaluator.score_runs": "evaluate_trials",
     "minilink.planning.comparison.score_entries": "evaluate_entries",
     "minilink.planning.comparison.nominal_score_of": "nominal_evaluation_of",
     "minilink.planning.results.plain_plant_run_of": "plain_plant_trajectory_of",

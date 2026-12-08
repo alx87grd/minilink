@@ -683,4 +683,29 @@ and after; what stopped.)
     a plain number against a method, the ten property pairs, a hand-written hint on a
     plant that computes its own. The two TODO [ask] rows on these fold into it.
   - The full pytest: 3329 passed, 2 skipped. Eight tests of the old default restated.
+- **Three names ruled after the reviews.** The judge's `evaluate_trajectories` (and its
+  `_jax`, `_numpy` forms) → `evaluate_trials`: they simulate the trials of a parameter
+  tree, and the name pairs with `evaluate_trial` and `n_trials` (this departs from the
+  letter of section 6's table, on the maintainer's ruling). The sampled diagram's
+  `plant_trajectory_of(loop, rollout)` → `plant_and_trajectory_of` (it returns the pair;
+  `planning.evaluation.plant_trajectory_of(problem, traj)` keeps the name), and the
+  judge's method `require_one_trial(params)` → `one_trial_tree` (the function
+  `require_one_trial(n)` keeps the name). The judge checks once, at construction, that a
+  sampled loop's outputs span its whole signal buffer: its record of them all is then the
+  buffer. The full pytest: 3329 passed.
+- **Final gates, on the finished tree.** Lint and format; full pytest 3329 passed, 2
+  skipped; the demo-check bridge with the slow demos, 10 passed and 1 skipped; the slow
+  tests, 11 passed; the regression gates on the CI flags; the notebook checks, 18 passed;
+  the docs build with warnings as errors; teaching on this tree, 20 notebooks passed and 7
+  long ones skipped, 49 scripts passed and 5 skipped. The seeded capture: thirteen cases
+  identical to the pin, `mppi` re-pinned (the kinematic racecar's loop recorded at 1 ms).
+  Not run: the workbench's checks (no caller of a changed name).
+- **Speed, the starting tip `a4f3e229` against the finished branch** (Apple M4 Max, each
+  case in a fresh process, median of 3 alternated rounds, ratio branch / tip, cold then
+  warm): simulation 0.99, 1.00; sampled loops 0.64, 0.96 (the SciPy import out of the
+  first call); linear design 1.00, 1.01; linearize 0.99, 1.00; trajectory optimization
+  0.96, 0.99; cart-pole swing-up 1.00, 1.00; traced MPC 1.00, 1.00; MPPI 0.95, 0.96 (the
+  racecar's loop at 1 ms); racecar MPC 1.00, 0.99; value iteration 0.99, 1.00; PPO 1.00,
+  1.00; SAC 1.01, 0.94; optimizer 0.99, 1.00. Nothing slower beyond noise. The planner
+  comparison is not timed (12 minutes a call).
 

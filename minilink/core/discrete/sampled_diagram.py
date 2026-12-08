@@ -176,7 +176,7 @@ class SampledDiagramSystem(StepDiagramSystem):
             traj = self.traj if self.traj is not None else self.compute_trajectory()
 
         # The plant's own run, drawn by the continuous plant it samples
-        plant, plant_traj = plant_trajectory_of(self, traj)
+        plant, plant_traj = plant_and_trajectory_of(self, traj)
         if plant is None:
             return super().animate(traj, **options)
 
@@ -346,7 +346,7 @@ def has_continuous_states(sys) -> bool:
     return isinstance(sys, DynamicSystem) and sys.n > 0
 
 
-def plant_trajectory_of(loop, rollout, params=None):
+def plant_and_trajectory_of(loop, rollout, params=None):
     """
     ``(plant, run)``: the loop's plant and its run inside the loop's dense run, ``(None, None)`` with no plant.
 
