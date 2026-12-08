@@ -101,9 +101,7 @@ def run_showcase_cartpole_trajopt(
         if optimization_result is None or optimizer is None:
             raise RuntimeError("trajectory optimization did not store a solution")
         solve_times.append(float(optimization_result.solve_time_s))
-        max_eq, _, _ = optimizer.program_evaluator.constraint_violations(
-            optimization_result.z
-        )
+        max_eq, _, _ = optimizer.compiled.constraint_violations(optimization_result.z)
         eq_inf = float(max_eq)
 
     assert traj is not None

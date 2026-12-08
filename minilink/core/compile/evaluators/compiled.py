@@ -8,7 +8,7 @@ import inspect
 import numpy as np
 
 
-def compiled(method=None, *, static=()):
+def compiled(method=None, *, static=(), host=()):
     """
     Mark an evaluator method as compiled.
 
@@ -20,11 +20,15 @@ def compiled(method=None, *, static=()):
     still composes inside an outer ``jit``, ``grad``, ``vmap`` or ``scan``. On a
     NumPy evaluator it is the method itself. Used bare (``@compiled``) or with
     knobs (``@compiled(static=("solver",))``).
+
+    The keywords named in ``host`` take a Python function (a running cost, a
+    plant integrated by the caller): when one is given, the body runs as it
+    is, uncompiled, so it traces as part of the caller's own computation.
     """
     if method is None:
-        return lambda body: CompiledMethod(body, tuple(static))
+        return lambda body: CompiledMethod(body, tuple(static), tuple(host))
 
-    return CompiledMethod(method, tuple(static))
+    return CompiledMethod(method, tuple(static), tuple(host))
 
 
 def canonical_scalar(value, counts=False):
@@ -50,9 +54,10 @@ def body_of(evaluator, name):
 class CompiledMethod:
     """The descriptor behind :func:`compiled`: one jitted form per evaluator and method."""
 
-    def __init__(self, method, static):
+    def __init__(self, method, static, host=()):
         self.method = method
         self.static = static
+        self.host = host
         self.name = method.__name__
         functools.update_wrapper(self, method)
 
@@ -64,6 +69,11 @@ class CompiledMethod:
         if evaluator is None:
             return self.method
         bound = self.method.__get__(evaluator, owner)
+        if self.host:
+            calls = evaluator.host_calls
+            if self.name not in calls:
+                calls[self.name] = HostCall(self, bound, evaluator)
+            return calls[self.name]
         if evaluator.backend != "jax":
             return self.checked_on_numpy(bound, evaluator)
 
@@ -150,3 +160,35 @@ class CompiledCall:
 
     def __getattr__(self, name):
         return getattr(self.jitted, name)
+
+
+class HostCall:
+    """A compiled method that takes a Python function: its body as it is when one is given, else its compiled form."""
+
+    def __init__(self, method, bound, evaluator):
+        self.method = method
+        self.bound = bound
+        self.evaluator = evaluator
+
+    def __call__(self, *args, **kwargs):
+        if any(kwargs.get(name) is not None for name in self.method.host):
+            return self.bound(*args, **kwargs)
+
+        return self.compiled_form()(*args, **kwargs)
+
+    def compiled_form(self):
+        """The method without its host keywords: jitted on JAX, the checked body on NumPy."""
+        method = self.method
+        evaluator = self.evaluator
+        if evaluator.backend != "jax":
+            return method.checked_on_numpy(self.bound, evaluator)
+        forms = evaluator.compiled_forms
+        if method.name not in forms:
+            jitted = evaluator.jax.jit(
+                self.bound, static_argnames=method.static or None
+            )
+            forms[method.name] = CompiledCall(
+                jitted, evaluator, method.arguments, method.static, method.params_index
+            )
+
+        return forms[method.name]

@@ -41,7 +41,7 @@ def frequency_response(
     w=None,
     n_samples: int = 200,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(w, G)`` with ``G(jw)`` complex on the selected channel.
 
@@ -73,7 +73,9 @@ def frequency_response(
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
     """
     A, B, C, D = siso_matrices(
         sys, x_bar, u_bar, t, params, of=of, wrt=wrt, method=method, eps=eps
@@ -99,7 +101,7 @@ def bode(
     w=None,
     n_samples: int = 200,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return the SISO Bode response ``(w, magnitude_db, phase_deg)``.
 
@@ -139,7 +141,7 @@ def margins(
     w=None,
     n_samples: int = _MARGIN_GRID_POINTS,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ) -> tuple[float, float, float, float]:
     """Gain and phase margins ``(gm, pm, w_pc, w_gc)`` of the selected channel taken as a loop gain.
 
@@ -173,7 +175,7 @@ def nyquist(
     w=None,
     n_samples: int = 500,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(w, G)`` for the Nyquist contour, positive frequencies only.
 
@@ -208,7 +210,7 @@ def pzmap(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     minimal: bool | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """Return the selected SISO channel as ``(zeros, poles, gain)``.
@@ -247,7 +249,7 @@ def root_locus(
     wrt=None,
     gains=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     minimal: bool | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Closed-loop poles of ``u = -K y`` on the selected channel over a gain sweep.
@@ -282,7 +284,7 @@ def transfer_function(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     minimal: bool | None = None,
 ):
     """Return the selected SISO channel as a ``TransferFunction`` block.
@@ -337,7 +339,7 @@ def plot_bode(
     n_samples: int = 200,
     margins: bool = True,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     title: str | None = None,
     figsize=None,
     renderer="matplotlib",
@@ -387,7 +389,7 @@ def plot_pzmap(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     minimal: bool | None = None,
     radius: float | None = None,
     title: str | None = None,
@@ -434,7 +436,7 @@ def plot_root_locus(
     wrt=None,
     gains=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     minimal: bool | None = None,
     radius: float | None = None,
     title: str | None = None,
@@ -482,7 +484,7 @@ def plot_nyquist(
     w=None,
     n_samples: int = 500,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     title: str | None = None,
     figsize=None,
     renderer="matplotlib",
@@ -558,7 +560,16 @@ def minimal_channel(A, B, C, D, minimal):
     if minimal is False:
         return A, B, C, D
 
-    A_min, B_min, C_min, D_min = linear.minreal(A, B, C, D)
+    # The reduction's SVD may not converge on a large model: the full realization is kept
+    try:
+        A_min, B_min, C_min, D_min = linear.minreal(A, B, C, D)
+    except np.linalg.LinAlgError:
+        warnings.warn(
+            f"The minimal realization did not converge on this {A.shape[0]}-state "
+            "channel: every mode is kept, as with minimal=False.",
+            stacklevel=caller_stacklevel(),
+        )
+        return A, B, C, D
     dropped = A.shape[0] - A_min.shape[0]
 
     # The default cancels and says how many pairs; minimal=True cancels silently

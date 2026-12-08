@@ -1,6 +1,4 @@
-"""ODE solver backends: the integrator contract a :class:`Simulator` steps through."""
-
-from abc import ABC, abstractmethod
+"""The fixed-step grid, the input samples and the counters the solver presets share."""
 
 import numpy as np
 
@@ -9,102 +7,14 @@ import numpy as np
 ###############################################################################
 
 
-class SolverBackend(ABC):
-    """
-    Integrate ``ẋ = f(x, u, t)`` through an evaluator of the dynamics primitives.
+def samples_of(u_of_t, times):
+    """A function of time as the sampled ``(m, n_pts)`` matrix, read at each grid time."""
+    u = np.stack(
+        [np.asarray(u_of_t(float(t)), dtype=float).reshape(-1) for t in times],
+        axis=1,
+    )
 
-    The evaluator provides ``f(x, u, t)`` and its ``nominal_input``. A backend
-    whose ``records_from_pass`` is true takes ``record=`` on :meth:`integrate`
-    and :meth:`integrate_forced` and returns ``(x, records)``, a diagram's named
-    signals read off each step's own pass; the others record nothing (the
-    simulator reads the signals at the saved samples after the run).
-    """
-
-    records_from_pass = False
-
-    @abstractmethod
-    def integrate(
-        self,
-        evaluator,
-        times: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-    ) -> np.ndarray:
-        """
-        Nominal input: ``x(t) = x₀ + ∫ f(x(s), u_nom, s) ds``.
-
-        Parameters
-        ----------
-        evaluator : evaluator
-            Provides ``f(x, u, t)`` and ``nominal_input``.
-        times : ndarray
-            1D time grid, shape ``(n_pts,)``.
-        x0 : ndarray
-            Initial state, shape ``(n,)``.
-        args : optional
-            Backend options.
-
-        Returns
-        -------
-        ndarray
-            The states ``x``, shape ``(n, n_pts)``.
-        """
-        ...
-
-    @abstractmethod
-    def integrate_forced(
-        self,
-        evaluator,
-        times: np.ndarray,
-        u: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-    ) -> np.ndarray:
-        """
-        Forced input: ``x(t) = x₀ + ∫ f(x(s), u(s), s) ds``.
-
-        Parameters
-        ----------
-        evaluator : evaluator
-            Provides ``f(x, u, t)``.
-        times : ndarray
-            1D time grid, shape ``(n_pts,)``.
-        u : ndarray
-            Sampled input, shape ``(m, n_pts)``, column ``k`` at ``times[k]``.
-        x0 : ndarray
-            Initial state, shape ``(n,)``.
-        args : optional
-            Backend options.
-
-        Returns
-        -------
-        ndarray
-            The states ``x``, shape ``(n, n_pts)``.
-        """
-        ...
-
-    def integrate_input(self, evaluator, times, u_of_t, x0, args=None, params=None):
-        """
-        A function of time: ``x(t) = x₀ + ∫ f(x(s), u(s), s) ds``, ``u`` read where the method evaluates ``f``.
-
-        A one-stage method evaluates ``f`` at the grid times only, so the input
-        sampled there and held gives the same run: the default; a method with
-        stages (RK4) or its own points (an adaptive solver) reads ``u(t)`` at
-        each of them.
-        """
-        u = np.stack(
-            [np.asarray(u_of_t(float(t)), dtype=float).reshape(-1) for t in times],
-            axis=1,
-        )
-
-        return self.integrate_forced(evaluator, times, u, x0, args=args, params=params)
-
-
-###############################################################################
-# Internal machinery
-###############################################################################
+    return u
 
 
 def fixed_steps_of(times: np.ndarray):
@@ -185,8 +95,44 @@ def rollout_on_grid(evaluator, x0, u_seq, t0, steps, n_steps, params, record, **
     return x_seq, records
 
 
-def fixed_step_debug(solver: str, mode: str, n_pts: int, f_per_step: int) -> dict:
-    """The record of a fixed-step run: ``f_per_step`` evaluations of ``f`` per step, no Jacobian."""
+def integrate_on_grid(evaluator, times, x0, u, params, record, solver, f_per_step):
+    """
+    A fixed-step run of ``solver`` on the ``times`` grid, each sample held over its period: ``(x, records, counters)``.
+
+    ``u`` is ``None`` (the nominal input) or the sampled ``(m, n_pts)``
+    matrix; ``f_per_step`` counts the evaluations of ``f`` in one step.
+    """
+    n_pts = times.shape[0]
+    mode = "nominal" if u is None else "forced"
+    steps = require_fixed_steps(times, solver)
+    n_steps = n_pts - 1
+
+    # The samples that drive a step: the last one starts none
+    u_sequence = None if u is None else np.asarray(u[:, :n_steps].T)
+
+    # x_{k+1} = Φ(x_k, u_k, t_k) over the grid, in one compiled rollout
+    run = rollout_on_grid(
+        evaluator,
+        x0,
+        u_sequence,
+        times[0],
+        steps,
+        n_steps,
+        params,
+        record,
+        solver=solver,
+    )
+    x_seq, records = run if record else (run, None)
+    x = np.asarray(x_seq).T
+
+    # The run's counters: f_per_step evaluations of f per step
+    counters = fixed_step_counters(solver, mode, n_pts, f_per_step)
+
+    return x, records, counters
+
+
+def fixed_step_counters(solver: str, mode: str, n_pts: int, f_per_step: int) -> dict:
+    """The counters of a fixed-step run: ``f_per_step`` evaluations of ``f`` per step, no Jacobian."""
     return {
         "solver": solver,
         "mode": mode,

@@ -7,7 +7,6 @@ import warnings
 
 import numpy as np
 
-from minilink.core.assembly import flatten_diagram
 from minilink.core.backends import (
     BACKEND_AUTO,
     BACKEND_JAX,
@@ -17,18 +16,18 @@ from minilink.core.backends import (
     require_jax_numpy,
 )
 from minilink.core.compile.evaluators.base import NotTraceableError
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
 from minilink.core.compile.evaluators.discrete import (
-    SampledDiagramEvaluator,
     StepDiagramEvaluator,
     StepEvaluator,
 )
-from minilink.core.compile.evaluators.dynamic import DynamicEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
+from minilink.core.compile.evaluators.flow import (
+    DiagramEvaluator,
+    DynamicEvaluator,
+    StaticEvaluator,
+)
 from minilink.core.compile.plan import (
-    build_sampled_execution_plan,
+    build_step_execution_plan,
     execution_plan_from_order,
-    step_execution_plan_from_order,
 )
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
@@ -48,13 +47,19 @@ DEPENDENCY_PROBE = 0.5
 ###############################################################################
 
 
-def compile(system, *, backend=BACKEND_NUMPY, verbose=False, flatten=False):
-    """Compile a system into a typed evaluator.
+def compile(
+    system, *, backend=BACKEND_NUMPY, verbose=False, substeps=None, solver=None
+):
+    """Compile a system into its evaluator.
 
-    Returns a :class:`DynamicEvaluator` for a :class:`DynamicSystem`, a
-    :class:`DiagramEvaluator` for a diagram, a :class:`StepEvaluator` for a
-    :class:`StepSystem`, a :class:`StepDiagramEvaluator` for a step diagram and a
-    :class:`StaticEvaluator` for a static ``System`` (``n=0``).
+    Returns one class per kind of system. A continuous one gives a
+    :class:`FlowEvaluator`: a :class:`DynamicEvaluator` for a
+    :class:`DynamicSystem`, a :class:`DiagramEvaluator` for a flow diagram, a
+    :class:`StaticEvaluator` for a static ``System`` (``n=0``, its outputs
+    alone). A discrete one gives a :class:`StepEvaluator`: itself for a
+    :class:`StepSystem`, a :class:`StepDiagramEvaluator` for a tick diagram or
+    a sampled diagram, whose nested boxes the plan inlines into one flat
+    schedule on the base clock.
 
     Parameters
     ----------
@@ -64,41 +69,62 @@ def compile(system, *, backend=BACKEND_NUMPY, verbose=False, flatten=False):
         ``'numpy'`` or ``'jax'``.
     verbose : bool
         If ``True``, print timed compilation steps.
+    substeps, solver : int and str, optional
+        A sampled diagram's plant integration inside each base period:
+        ``substeps`` steps of ``solver`` (``None``: the automatic step).
+
+    Examples
+    --------
+    >>> from minilink.core.compile.compiler import compile
+    >>> evaluator = compile(diagram)
+    >>> dx = evaluator.f(x, u, t)
+
+    Notes
+    -----
+    A diagram's plan carries a deep copy of every block's ``params``, taken
+    here, so ``params=None`` reads the parameters as compiled on both backends;
+    an edit after compile needs a recompile or an explicit ``params``. Only the
+    ``params`` dicts are copied: it does **not** make user ``f`` / port
+    ``compute`` implementations pure if they still read or mutate other
+    instance state; see :class:`minilink.core.system.System`.
     """
+    t_total = time.perf_counter()
 
-    if isinstance(system, DiagramSystem):
-        return compile_diagram(
-            system, backend=backend, verbose=verbose, flatten=flatten
+    # The plant knobs belong to a sampled diagram's plan alone
+    sampled = isinstance(system, SampledDiagramSystem)
+    if not sampled and (substeps is not None or solver is not None):
+        raise TypeError(
+            f"substeps= and solver= set a sampled diagram's plant integration; "
+            f"{type(system).__name__} takes neither"
         )
 
-    if isinstance(system, SampledDiagramSystem):
-        return compile_sampled_diagram(system, backend=backend, verbose=verbose)
-
-    if isinstance(system, StepDiagramSystem):
-        return compile_step_diagram(
-            system, backend=backend, verbose=verbose, flatten=flatten
-        )
-
+    # A diagram's plan, its blocks checked; a leaf's own hooks
     key = normalize_backend(backend)
-    validate_equation_shapes(system)
+    if isinstance(system, (DiagramSystem, StepDiagramSystem)):
+        plan = plan_of(system, verbose, substeps=substeps, solver=solver)
+    else:
+        plan = None
+        validate_equation_shapes(system)
     if key != BACKEND_NUMPY:
         require_jax_numpy()
 
-    # One evaluator class per system kind, on either backend
-    if isinstance(system, StepSystem):
-        kind = StepEvaluator
+    # One evaluator class per kind of system, on either backend (its JAX trace check inside)
+    if isinstance(system, StepDiagramSystem):
+        evaluator = StepDiagramEvaluator(system, plan, backend=key, verbose=verbose)
+    elif isinstance(system, StepSystem):
+        evaluator = StepEvaluator(system, backend=key, verbose=verbose)
+    elif isinstance(system, DiagramSystem):
+        evaluator = DiagramEvaluator(system, plan, backend=key, verbose=verbose)
     elif isinstance(system, DynamicSystem):
-        kind = DynamicEvaluator
-    elif system.n > 0:
+        evaluator = DynamicEvaluator(system, backend=key, verbose=verbose)
+    elif system.n == 0:
+        evaluator = StaticEvaluator(system, backend=key, verbose=verbose)
+    else:
         raise TypeError(
             f"Cannot compile {type(system).__name__} with n={system.n}; "
             "subclass DynamicSystem and implement f(), or StepSystem for discrete evolution."
         )
-    else:
-        kind = StaticEvaluator
 
-    t_total = time.perf_counter()
-    evaluator = kind(system, backend=key, verbose=verbose)
     if verbose:
         print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")
 
@@ -138,83 +164,44 @@ def build_on_auto(build, backend=BACKEND_AUTO):
     return BACKEND_NUMPY, build(BACKEND_NUMPY)
 
 
-def compile_diagram(
-    diagram: DiagramSystem,
-    backend: str = BACKEND_NUMPY,
-    *,
-    flatten: bool = False,
-    verbose: bool = False,
-):
-    """Compile a DiagramSystem into a backend evaluator.
-
-    Parameters
-    ----------
-    diagram : DiagramSystem
-        The wired diagram to compile.
-    backend : str
-        ``'numpy'`` or ``'jax'``.
-    flatten : bool
-        If ``True``, inline nested diagram blocks into one level (``parent__child``
-        ids) before building the execution plan. Default ``False``.
-    verbose : bool
-        If ``True``, print timed compilation steps.
-
-    Returns
-    -------
-    DiagramEvaluator
-        A stateless evaluator that can compute state derivatives and outputs.
-
-    Examples
-    --------
-    >>> from minilink.core.compile.compiler import compile_diagram
-    >>> evaluator = compile_diagram(diagram)
-    >>> dx = evaluator.f(x, u, t)
-
-    Notes
-    -----
-    Each plan operation carries a deep copy of its subsystem's ``params``, taken
-    here, so ``params=None`` reads the parameters as compiled on both backends; an
-    edit after compile needs a recompile or an explicit ``params``. Only the
-    ``params`` dicts are copied: it does **not** make user ``f`` / port ``compute``
-    implementations pure if they still read or mutate other instance state; see
-    :class:`minilink.core.system.System`.
+def plan_of(diagram, verbose=False, *, substeps=None, solver=None):
     """
+    The execution plan of a diagram, its blocks checked: a flow diagram's, a tick diagram's, a sampled diagram's.
 
-    if isinstance(diagram, StepDiagramSystem):
-        raise TypeError(
-            "StepDiagramSystem must be compiled via compile_step_diagram; "
-            "use StepDiagramSystem.compile() or compile(step_diagram)."
-        )
+    Each block's hooks are probed for their shapes (:func:`validate_equation_shapes`)
+    and the ports ordered, an algebraic loop refused; a sampled diagram's
+    nested boxes are inlined into one flat schedule on its base clock, its
+    plant integrated in ``substeps`` steps of ``solver`` per period.
+    """
+    if isinstance(diagram, SampledDiagramSystem):
+        for path, subsystem in iter_subsystems(diagram):
+            validate_equation_shapes(
+                subsystem, label=f"{subsystem.name} ({'/'.join(path)})"
+            )
+        return build_step_execution_plan(diagram, substeps=substeps, solver=solver)
 
+    # A flow diagram holds no step block, a tick diagram no continuous one
+    flow = isinstance(diagram, DiagramSystem)
     for sys_id, subsystem in diagram.subsystems.items():
-        if isinstance(subsystem, StepSystem):
+        if flow and isinstance(subsystem, StepSystem):
             raise TypeError(
                 f"StepSystem leaf '{sys_id}' cannot be compiled inside a flow "
                 "DiagramSystem; use StepDiagramSystem."
             )
-
-    t_total = time.perf_counter() if verbose else None
-
-    if flatten:
-        if verbose:
-            t0 = time.perf_counter()
-            n_before = len(diagram.subsystems)
-            print("[compile] Flattening nested diagrams...", end="", flush=True)
-        diagram, _ = flatten_diagram(diagram)
-        if verbose:
-            print(
-                f"  ({n_before} → {len(diagram.subsystems)} blocks, "
-                f"{time.perf_counter() - t0:.3f}s)"
+        if not flow and isinstance(subsystem, DynamicSystem):
+            raise TypeError(
+                f"DynamicSystem leaf '{sys_id}' cannot be compiled inside a step "
+                "diagram; use DiagramSystem for continuous subsystems."
             )
+        validate_equation_shapes(subsystem, label=f"{subsystem.name} ({sys_id})")
+    if flow:
+        warn_shared_seeds(diagram)
 
     # Algebraic loop detection
     if verbose:
         t0 = time.perf_counter()
         print("[compile] Checking for algebraic loops...", end="", flush=True)
 
-    for sys_id, subsystem in diagram.subsystems.items():
-        validate_equation_shapes(subsystem, label=f"{subsystem.name} ({sys_id})")
-    warn_shared_seeds(diagram)
     port_execution_order = evaluation_order_of(diagram)
 
     if verbose:
@@ -224,132 +211,27 @@ def compile_diagram(
     if verbose:
         t0 = time.perf_counter()
         n_ports = len(port_execution_order)
+        stateful = DynamicSystem if flow else StepSystem
         n_states = sum(
-            1 for s in diagram.subsystems.values() if isinstance(s, DynamicSystem)
+            1 for s in diagram.subsystems.values() if isinstance(s, stateful)
         )
+        what = "execution plan" if flow else "step execution plan"
+        states = "states" if flow else "step states"
         print(
-            f"[compile] Building execution plan "
-            f"({n_ports} ports, {n_states} states)...",
+            f"[compile] Building {what} ({n_ports} ports, {n_states} {states})...",
             end="",
             flush=True,
         )
 
-    plan = execution_plan_from_order(diagram, port_execution_order)
+    if flow:
+        plan = execution_plan_from_order(diagram, port_execution_order)
+    else:
+        plan = build_step_execution_plan(diagram, port_execution_order)
 
     if verbose:
         print(f"  ({time.perf_counter() - t0:.3f}s)")
 
-    # The evaluator (its JAX trace check inside)
-    key = normalize_backend(backend)
-    if key != BACKEND_NUMPY:
-        require_jax_numpy()
-
-    evaluator = DiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
-
-    if verbose:
-        print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")
-
-    return evaluator
-
-
-def compile_step_diagram(
-    diagram: StepDiagramSystem,
-    backend: str = BACKEND_NUMPY,
-    *,
-    flatten: bool = False,
-    verbose: bool = False,
-):
-    """Compile a :class:`~minilink.core.discrete.step_diagram.StepDiagramSystem` into an evaluator.
-
-    The step twin of :func:`compile_diagram`: same arguments, a
-    :class:`~minilink.core.compile.evaluators.discrete.StepDiagramEvaluator` back.
-    """
-    if not isinstance(diagram, StepDiagramSystem):
-        raise TypeError(
-            f"compile_step_diagram requires StepDiagramSystem, got {type(diagram).__name__}"
-        )
-
-    if flatten:
-        raise NotImplementedError(
-            "compile_step_diagram(flatten=True) is not supported yet; "
-            "use a flow DiagramSystem or flatten=False."
-        )
-
-    for sys_id, subsystem in diagram.subsystems.items():
-        if isinstance(subsystem, DynamicSystem):
-            raise TypeError(
-                f"DynamicSystem leaf '{sys_id}' cannot be compiled inside a step "
-                "diagram; use DiagramSystem for continuous subsystems."
-            )
-        validate_equation_shapes(subsystem, label=f"{subsystem.name} ({sys_id})")
-
-    t_total = time.perf_counter() if verbose else None
-
-    if verbose:
-        t0 = time.perf_counter()
-        print("[compile] Checking for algebraic loops...", end="", flush=True)
-
-    port_execution_order = evaluation_order_of(diagram)
-
-    if verbose:
-        print(f"  ({time.perf_counter() - t0:.3f}s)")
-
-    if verbose:
-        t0 = time.perf_counter()
-        n_ports = len(port_execution_order)
-        n_states = sum(
-            1 for s in diagram.subsystems.values() if isinstance(s, StepSystem)
-        )
-        print(
-            f"[compile] Building step execution plan "
-            f"({n_ports} ports, {n_states} step states)...",
-            end="",
-            flush=True,
-        )
-
-    plan = step_execution_plan_from_order(diagram, port_execution_order)
-
-    if verbose:
-        print(f"  ({time.perf_counter() - t0:.3f}s)")
-
-    key = normalize_backend(backend)
-    if key != BACKEND_NUMPY:
-        require_jax_numpy()
-
-    evaluator = StepDiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
-
-    if verbose:
-        print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")
-
-    return evaluator
-
-
-def compile_sampled_diagram(
-    diagram, backend: str = BACKEND_NUMPY, *, verbose: bool = False
-):
-    """Compile a :class:`~minilink.core.discrete.sampled_diagram.SampledDiagramSystem` into its evaluator.
-
-    The plan inlines nested boxes into one flat schedule on the base clock:
-    each block's divisor, its held outputs and what it reads as time.
-    """
-
-    for path, subsystem in iter_subsystems(diagram):
-        validate_equation_shapes(
-            subsystem, label=f"{subsystem.name} ({'/'.join(path)})"
-        )
-
-    t_total = time.perf_counter()
-    plan = build_sampled_execution_plan(diagram)
-
-    key = normalize_backend(backend)
-    if key != BACKEND_NUMPY:
-        require_jax_numpy()
-    evaluator = SampledDiagramEvaluator(plan, diagram, backend=key, verbose=verbose)
-
-    if verbose:
-        print(f"[compile] Done.  ({time.perf_counter() - t_total:.3f}s total)")
-
-    return evaluator
+    return plan
 
 
 def validate_equation_shapes(system, label=None):

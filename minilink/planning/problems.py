@@ -291,7 +291,7 @@ class PlanningProblem:
         # The laws over the parameters, the source blocks on the plant's ports, and
         # the criterion over the draws
         self.disturbances = coerce_disturbances(disturbances, self.sys)
-        self.distributions = coerce_laws(distributions, self.parts_view())
+        self.distributions = coerce_laws(distributions, self.params)
         require_criterion(criterion, self.CRITERIA)
         self.criterion = criterion
 
@@ -432,7 +432,7 @@ class PlanningProblem:
 
         # A deterministic problem: its one start, the shared numbers
         if not self.is_stochastic:
-            require_one_run(n)
+            require_one_trial(n)
             tree["x0"] = self.sample_x0(None, n)
             return tree
 
@@ -476,7 +476,7 @@ class PlanningProblem:
 
     def sample_params(self, key):
         """One draw of each law, at its path in the problem's tree (empty when nothing is drawn)."""
-        return law_draws(self.distributions, self.parts_view(), key)
+        return law_draws(self.distributions, self.params, key)
 
     def nominal(self) -> PlanningProblem:
         """
@@ -647,8 +647,8 @@ class PlanningProblem:
         ``problem.evaluate(planner.solve())``. A sampled
         controller (``pid % 0.01``) runs on its own clock, ``dt`` omitted; a
         continuous controller runs on ``dt``, the period its loop is integrated
-        and recorded on, and with ``dt`` omitted on a solution's own step
-        (the planner's), else on its automatic step.
+        and recorded on, and with ``dt`` omitted on its automatic step, a
+        block and a solution alike.
         ``trajectories=True`` keeps the runs in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
@@ -686,8 +686,7 @@ class PlanningProblem:
         or an :class:`~minilink.planning.evaluation.Evaluation` already computed.
         ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
         runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
-        and with ``dt`` omitted on a solution's own step, else on the
-        evaluator's automatic step. The judge's
+        and with ``dt`` omitted on the evaluator's automatic step. The judge's
         runs are kept, one per trial, so memory grows with ``n_trials`` (a
         pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
         17 MB for 4 answers × 100 draws).
@@ -1185,7 +1184,7 @@ def require_integer_key(key):
         )
 
 
-def require_one_run(n):
+def require_one_trial(n):
     """Refuse more than one realization of a deterministic problem."""
     if int(n) != 1:
         raise ValueError(
@@ -1203,9 +1202,7 @@ def nominal_plant_params(problem):
     is declared on it; the same numbers ``problem.nominal()`` plans with.
     """
     plant = problem.sys.realize(None) if problem.sys.is_random else None
-    if not problem.distributions:
-        return plant
-    means = plant_entries(problem.sample_params(None), problem.parts_view())
+    means = plant_means(problem)
     if not means:
         return plant
 
@@ -1214,6 +1211,14 @@ def nominal_plant_params(problem):
     design = merge_tree(base, means)
 
     return design
+
+
+def plant_means(problem):
+    """Each law on the plant's numbers at its mean, at its path under ``"plant"`` (:func:`plant_entries`); empty when no law is declared."""
+    if not problem.distributions:
+        return {}
+
+    return plant_entries(problem.sample_params(None), problem.params)
 
 
 def plant_entries(tree, view):
@@ -1245,11 +1250,7 @@ def planner_view_of(problem):
     so a solve at a copy of the tree draws its noise as the problem does.
     """
     view = problem.parts_view()
-    means = (
-        plant_entries(problem.sample_params(None), view)
-        if problem.distributions
-        else {}
-    )
+    means = plant_means(problem)
     if not means:
         return view
 

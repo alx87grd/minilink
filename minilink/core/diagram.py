@@ -101,7 +101,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         return dx
 
-    def compile(self, *, backend="numpy", verbose=False, flatten=False):
+    def compile(self, *, backend="numpy", verbose=False):
         """
         Compile the diagram into a stateless evaluator for fast simulation.
 
@@ -112,20 +112,17 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         ----------
         backend : str
             ``'numpy'`` (default) or ``'jax'``.
-        flatten : bool
-            If ``True``, inline nested diagram blocks before compiling (default
-            ``False``).
         verbose : bool
             If ``True``, print timed compilation steps.
 
         Returns
         -------
-        DiagramEvaluator
+        FlowEvaluator
         """
         # Lazy import: a cycle, the compiler reads DiagramSystem from this module
-        from minilink.core.compile.compiler import compile_diagram
+        from minilink.core.compile.compiler import compile
 
-        return compile_diagram(self, backend=backend, verbose=verbose, flatten=flatten)
+        return compile(self, backend=backend, verbose=verbose)
 
     def reconstruct_internal_signals(
         self, traj: Trajectory, ports=None, params=None
@@ -157,6 +154,9 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
                 {name: self.port_samples(traj, name, params) for name in ports}
             )
 
+        # Lazy import: a cycle, the compiler reads DiagramSystem from this module
+        from minilink.core.compile.evaluators.base import signals_by_name
+
         evaluator = self.compile(backend="numpy")
 
         # One table per subsystem output port, keyed "sys_id:port_id"
@@ -169,9 +169,8 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         # Every port's value at each sample, from the compiled evaluator
         for i, t in enumerate(traj.t):
-            step_signals = evaluator.compute_internal_signals_dict(
-                traj.x[:, i], traj.u[:, i], t, params
-            )
+            buffer = evaluator.signals(traj.x[:, i], traj.u[:, i], t, params)
+            step_signals = signals_by_name(buffer, evaluator.layout)
             for key, value in step_signals.items():
                 internal_signals[key][:, i] = value
 
@@ -195,7 +194,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
             inner = self.subsystems[sys_id]
             inner_params = None if params is None else params[sys_id]
             return inner.port_samples(
-                subsystem_run(self, outer, traj, params),
+                subsystem_trajectory(self, outer, traj, params),
                 f"{rest}:{port_id}",
                 inner_params,
             )
@@ -241,7 +240,7 @@ def require_flow_subsystem(sys, sys_id):
         )
 
 
-def subsystem_run(diagram, path, traj, params=None) -> Trajectory:
+def subsystem_trajectory(diagram, path, traj, params=None) -> Trajectory:
     """
     The run of one block of ``diagram`` as the block saw it, reconstructed from the diagram's run.
 
@@ -267,7 +266,7 @@ def subsystem_run(diagram, path, traj, params=None) -> Trajectory:
     run = Trajectory(t=traj.t, x=x, u=u)
     inner_params = None if params is None else params[sys_id]
 
-    return run if not rest else subsystem_run(subsystem, rest, run, inner_params)
+    return run if not rest else subsystem_trajectory(subsystem, rest, run, inner_params)
 
 
 def subsystem_layouts(diagram, recorded=(), offset=0, prefix=""):

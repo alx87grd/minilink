@@ -422,7 +422,18 @@ class _TimedSimulator(Simulator):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._last_compile_s = 0.0
         self._last_solve_s = 0.0
+        self._last_counters = None
         super().__init__(*args, **kwargs)
+
+    def select_backend(self, solver_backend_key):
+        integrate = super().select_backend(solver_backend_key)
+
+        def counted(*args: Any, **kwargs: Any):
+            x, records, counters = integrate(*args, **kwargs)
+            self._last_counters = counters
+            return x, records, counters
+
+        return counted
 
     def build_evaluator(self, sys, backend):
         t0 = time.perf_counter()
@@ -510,7 +521,7 @@ def _run_compile_once(
 
     def solve_once() -> tuple[np.ndarray, dict[str, Any]]:
         traj = sim.solve()
-        return traj.x[:, -1].copy(), sim.last_debug
+        return traj.x[:, -1].copy(), sim._last_counters
 
     durations, outputs = _run_timed(solve_once, n_runs=n_runs)
     stats = _runtime_stats(durations)
@@ -542,7 +553,7 @@ def _run_compile_each(
         traj = sim.solve()
         return (
             traj.x[:, -1].copy(),
-            sim.last_debug,
+            sim._last_counters,
             sim._last_compile_s,
             sim._last_solve_s,
         )

@@ -50,18 +50,6 @@ class Pendulum(MechanicalSystem):
         self.camera_target = np.array([0.0, 0.0, 0.0])
         self.camera_plot_axes = (0, 1)
 
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
-
     def fastest_mode(self) -> float:
         """The solver hint: the time constant of the swing about the hanging rest, in seconds.
 

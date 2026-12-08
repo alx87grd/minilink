@@ -66,7 +66,8 @@ SYSTEM_FACTORIES = {
     "MLP": lambda: minilink.MLP(2, 1, hidden=(4,)),
     "LookupPolicy": lambda: lookup_policy(),
     "NeuralPolicy": lambda: minilink.NeuralPolicy(minilink.Pendulum(), hidden=(4,)),
-    "SampledSystem": lambda: core.SampledSystem(minilink.Pendulum(), 0.1),
+    "DigitalSystem": lambda: core.DigitalSystem(minilink.Pendulum(), 0.1),
+    "DiscretizedSystem": lambda: core.DiscretizedSystem(minilink.Pendulum(), 0.1),
     "LTISystem": lambda: minilink.LTISystem(
         np.array([[0.0, 1.0], [-2.0, -0.5]]), np.array([[0.0], [1.0]])
     ),
@@ -75,13 +76,15 @@ SYSTEM_FACTORIES = {
     ),
 }
 SYSTEM_EXCEPTIONS = {
-    # The abstract shells and the diagrams: their params are their blocks' (walked as blocks)
+    # The abstract shells (the base of the systems on a clock among them) and the
+    # diagrams: their params are their blocks' (walked as blocks)
     "System",
     "DynamicSystem",
     "StepSystem",
     "DiagramSystem",
     "StepDiagramSystem",
     "SampledDiagramSystem",
+    "SampledSystem",
 }
 
 

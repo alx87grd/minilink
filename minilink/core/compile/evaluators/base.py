@@ -1,16 +1,19 @@
 """
-The compiled evaluator's base: one class per system kind, the backend picked at construction.
+The compiled evaluators' base: the backend picked at construction, the parameters compiled in, the family runs.
 
-Every method is one body taking ``params=None`` (``None`` reads the parameters
-compiled in), written once on the array module; on JAX each is compiled once
-(:func:`~minilink.core.compile.evaluators.compiled.compiled`). The step model
-of a continuous evaluator (``step``, ``rollout``, ``rollout_batch``) lives here.
+Two evaluators build on it, the flow evaluator (a continuous leaf, a static
+block, a flow diagram) and the step evaluator (a step leaf, a tick diagram, a
+sampled diagram). Every method is one body taking ``params=None`` (``None``
+reads the parameters compiled in), written once on the array module; on JAX
+each is compiled once (:func:`~minilink.core.compile.evaluators.compiled.compiled`).
 """
 
 from __future__ import annotations
 
 import copy
 import functools
+import time
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -20,14 +23,7 @@ from minilink.core.backends import (
     require_jax,
     require_jax_numpy,
 )
-from minilink.core.compile.evaluators.compiled import compiled
 from minilink.core.compile.evaluators.jacobian import JacobianMixin
-from minilink.core.compile.evaluators.stepping import (
-    held_inputs,
-    iterate,
-    require_step_knobs,
-    step_body,
-)
 from minilink.core.compile.plan import (
     EXTERNAL_INPUT,
     INTERNAL_SIGNAL,
@@ -70,6 +66,7 @@ class Evaluator(JacobianMixin):
         self.p = int(p)
         self.backend = backend
         self.compiled_forms = {}
+        self.host_calls = {}
 
         # The array module: NumPy, or JAX imported here and only here, under the
         # float64 policy applied again for every evaluator
@@ -179,6 +176,9 @@ class Evaluator(JacobianMixin):
         """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`): the compiled tree is frozen, so they are read once."""
         return held_twice(self._frozen_params)
 
+    def require_params(self, params):
+        """A leaf's tree is its own: nothing to refuse (a diagram's evaluator checks its blocks' names)."""
+
     def require_parts_once(self, params):
         """Refuse a tree given to a verb that holds as two dicts a part the compiled tree holds once (``None`` passes)."""
         if params is not None and self.pairs_held_twice:
@@ -283,171 +283,30 @@ class Evaluator(JacobianMixin):
         return x0s, batch, u_seq, u_axis
 
 
-class ContinuousEvaluator(Evaluator):
-    """A compiled continuous-time system: ``f``, ``outputs`` and the step model on ``f``."""
+@dataclass(frozen=True)
+class Layout:
+    """
+    The read-only layout of a compiled system, by path (a block's keys in the nested diagram).
 
-    def f(self, x, u, t=0.0, params=None):
-        """``dx = f(x, u, t; p)``; ``params=None`` reads the compiled parameters."""
-        raise NotImplementedError
+    ``state`` maps a block's path to its slice of the state ``x`` (a leaf is
+    the path ``()``); ``outputs`` maps ``(path, port)`` to its slice of the
+    signal buffer (:meth:`signals`); ``plant`` is the path of the loop's plant,
+    the block a running cost reads (``None`` with none); ``divisors`` maps a
+    block's path to its divisor on the base clock (1 off a clock).
+    """
 
-    @compiled(static=("solver", "substeps"))
-    def step(self, x, u, t, params=None, *, dt, solver="rk4", substeps=1):
-        """``x_{k+1}``: the plant one sample period ``dt`` later, ``u`` held over it.
+    state: dict
+    outputs: dict
+    plant: tuple | None
+    divisors: dict
 
-        ``params=None`` reads the compiled parameters; ``solver`` (``"rk4"``,
-        ``"euler"``) and ``substeps`` are static.
-        """
-        require_step_knobs(solver, substeps)
-        f = self.rhs_of(params)
 
-        x_next = step_body(f, x, u, u, t, dt, solver, substeps)
-
-        return x_next
-
-    @compiled(static=("solver", "substeps", "hold", "n_steps", "record"))
-    def rollout(
-        self,
-        x0,
-        u_seq,
-        t0,
-        dt,
-        params=None,
-        *,
-        solver="rk4",
-        substeps=1,
-        hold="zoh",
-        n_steps=None,
-        record=(),
-    ):
-        """``[x_0, …, x_N]``, shape ``(N + 1, n)``: the step model run over ``u_seq``.
-
-        ``hold="zoh"`` holds each row of ``u_seq`` (shape ``(N, m)``) over its
-        period; ``hold="linear"`` reads ``u_seq`` as ``N + 1`` knots, linear between
-        them. ``u_seq=None`` holds the nominal input for ``n_steps`` periods.
-        ``record`` (a diagram's) names signals kept from each step's own first
-        stage, ``"block:port"`` or a block's input ``"block:u"``: the run then
-        returns ``(x_samples, records)``, ``records`` ``(N, r)`` at the start of
-        each period, the names' values stacked (:meth:`record_layout`); the
-        states are the unrecorded run's, bit for bit.
-        """
-        xp = self.xp
-        require_step_knobs(solver, substeps, hold)
-
-        f = self.rhs_of(params)
-        x0 = xp.asarray(x0, dtype=float).reshape(self.n)
-        u_seq = self.input_sequence_of(u_seq, n_steps, hold)
-        u_start, u_end = held_inputs(u_seq, hold)
-        ks = self.indices(u_start.shape[0])
-
-        # x_{k+1} = Φ(x_k, u_k, t_k), t_k = t0 + k dt
-        if not record:
-
-            def period(x, k, ua, ub):
-                return step_body(f, x, ua, ub, t0 + k * dt, dt, solver, substeps)
-
-            x_samples = iterate(self, period, x0, (ks, u_start, u_end))
-
-            return x_samples
-
-        # The same step, its first stage k₁ = f(x_k, u_k, t_k) read off the signal
-        # pass that also gives the record
-        layout = self.record_layout(record)
-
-        def recorded_period(x, k, ua, ub):
-            t_k = t0 + k * dt
-            k1, values = self.first_stage(x, ua, t_k, params, layout)
-            x_next = step_body(f, x, ua, ub, t_k, dt, solver, substeps, k1)
-            return x_next, values
-
-        x_samples, records = iterate(
-            self, recorded_period, x0, (ks, u_start, u_end), records=True
-        )
-
-        return x_samples, records
-
-    def record_layout(self, record):
-        """Refuse a record on a lone block: its signals are its ``x`` and ``u``, already in the run."""
-        raise TypeError(
-            "a lone block's run holds its x and u: record= names the internal "
-            "signals of a diagram"
-        )
-
-    def rollout_batch(
-        self,
-        x0s,
-        u_sequences=None,
-        *,
-        t0=0.0,
-        dt,
-        n_steps=None,
-        params=None,
-        solver="rk4",
-    ):
-        """Roll out a family of held-input trajectories: one ``jax.vmap`` on JAX, a loop on NumPy.
-
-        Parameters
-        ----------
-        x0s : array, shape ``(B, n)``
-            One initial state per family member.
-        u_sequences : None, ``(N, m)``, or ``(B, N, m)``
-            Held inputs per step: the compiled nominal input (``n_steps``
-            required), one sequence shared by the batch, or one per member.
-        t0, dt : float
-            Start time and step, shared by the batch.
-        n_steps : int, optional
-            Number of periods: ``n_steps + 1`` samples per member (required
-            with the nominal input, else read off ``u_sequences``).
-        params : None or pytree
-            ``None`` uses the compiled values. Otherwise a params pytree whose
-            leaves are either shared by the batch or carry a leading axis of
-            size ``B`` — a leaf with one more dimension than the compiled value
-            is a family (``{"l": np.linspace(0.5, 2.0, B)}`` sweeps a length).
-        solver : {"rk4", "euler"}
-            Integration formula of one step.
-
-        Returns
-        -------
-        array, shape ``(B, N + 1, n)``
-            Sampled states, ``x0`` first, for every member of the family.
-        """
-
-        def run(x0, u, p, t0, dt):
-            return self.rollout(x0, u, t0, dt, p, solver=solver)
-
-        if self.backend != BACKEND_JAX:
-            return self.looped_rollout(
-                run, x0s, u_sequences, n_steps, params, float(t0), float(dt)
-            )
-
-        t0 = self.jnp.asarray(t0, dtype=float)
-        dt = self.jnp.asarray(dt, dtype=float)
-
-        return self.batched_rollout(
-            run, x0s, u_sequences, n_steps, params, t0, dt, tag=(solver,)
-        )
-
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
-
-    def rhs_of(self, params):
-        """``f(x, u, t)`` on the compiled parameters, or on ``params``."""
-        f = self.f
-
-        return lambda x, u, t: f(x, u, t, params)
-
-    def input_sequence_of(self, u_seq, n_steps, hold):
-        """The input sequence as a ``(rows, m)`` array; the nominal input repeated when None."""
-        xp = self.xp
-        if u_seq is None:
-            rows = int(n_steps) + (1 if hold == "linear" else 0)
-            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (rows, 1))
-
-        u_seq = xp.asarray(u_seq, dtype=float)
-        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
-            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
-
-        return u_seq
+def signals_by_name(signals, layout) -> dict:
+    """Every block output of one signal buffer, keyed ``"path/block:port"`` (a top-level block ``"block:port"``)."""
+    return {
+        f"{'/'.join(path)}:{port_id}": signals[sl]
+        for (path, port_id), sl in layout.outputs.items()
+    }
 
 
 def subsystems_params(diagram, frozen):
@@ -618,3 +477,31 @@ def require_jax_traceable(func, label, dummy_x, dummy_u, dummy_t, params, jax):
             f"Rewrite in purely functional style or use backend='numpy'.\n"
             f"Original JAX error: {e}"
         ) from e
+
+
+def check_leaf_traces(evaluator, system, evolution, dummy_t, verbose):
+    """Refuse a system whose evolution (``f`` or ``step``) or an output port does not trace."""
+    jax, jnp = evaluator.jax, evaluator.jnp
+    if verbose:
+        t0 = time.perf_counter()
+        print(
+            f"[compile] Checking JAX compatibility of '{system.name}'...",
+            end="",
+            flush=True,
+        )
+
+    dummy_x = jnp.zeros(system.n)
+    dummy_u = jnp.zeros(system.m)
+    params = system.params
+    if evolution is not None:
+        require_jax_traceable(
+            evolution, system.name, dummy_x, dummy_u, dummy_t, params, jax
+        )
+    for port_id, port in system.outputs.items():
+        label = f"{system.name}:{port_id}"
+        require_jax_traceable(
+            port.compute, label, dummy_x, dummy_u, dummy_t, params, jax
+        )
+
+    if verbose:
+        print(f"  ({time.perf_counter() - t0:.3f}s)")

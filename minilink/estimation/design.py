@@ -50,7 +50,7 @@ def kalman_gain(A, C, Q_n, R_n):
 
 
 def luenberger(
-    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=None
 ):
     """Design an observer for ``sys`` by pole placement and return a ``StateObserver``.
 
@@ -91,7 +91,7 @@ def kalman(
     t=0.0,
     params=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Design a stationary Kalman filter for ``sys`` and return a ``StateObserver``.
 

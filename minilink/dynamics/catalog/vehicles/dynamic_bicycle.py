@@ -9,7 +9,10 @@ from minilink.core.backends import array_module
 from minilink.core.kinematics import SE2, translation
 from minilink.core.params import held_params
 from minilink.core.signals import VectorSignal
-from minilink.core.system import DynamicSystem, fastest_time_constant
+from minilink.core.system import (
+    DynamicSystem,
+    fastest_time_constant,
+)
 from minilink.dynamics.catalog.vehicles.terrain import Terrain
 from minilink.dynamics.catalog.vehicles.tires import LinearSaturation, wheel_parts
 from minilink.graphical.animation.primitives import Arrow
@@ -202,18 +205,6 @@ class DynamicBicycle(DynamicSystem):
         self.skin = partial(car_skin_2d, color="#1a1a1a")
         self.camera_follow_frame = "body"
         self.camera_scale = 10.0
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     @property
     def track(self) -> float:

@@ -180,9 +180,10 @@ class TestValueIteration(unittest.TestCase):
     def test_out_of_bound_penalty_and_cleanup(self):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
-        self.assertTrue(np.any(result.J > penalty - 1.0))
+        flagged = (1.0 - 1e-6) * penalty
+        self.assertTrue(np.any(result.J > flagged))
         planner.clean_infeasible_set()
-        self.assertTrue(np.all(result.J[result.J > penalty - 1.0] == penalty))
+        self.assertTrue(np.all(result.J[result.J > flagged] == penalty))
 
     def test_memory_mode_parity(self):
         problem = make_problem()
@@ -902,7 +903,7 @@ class TestCleanInfeasible(unittest.TestCase):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
         self.assertTrue(planner.clean_infeasible)
-        saturated = result.J > penalty - 1.0
+        saturated = result.J > (1.0 - 1e-6) * penalty
         self.assertTrue(np.all(result.J[saturated] == penalty))
 
     def test_dp_clean_infeasible_can_be_disabled(self):
@@ -1199,3 +1200,90 @@ def test_a_plot_of_several_slices_is_one_record_of_panels_side_by_side():
     import matplotlib.pyplot as plt
 
     plt.close("all")
+
+
+def _edge_problem():
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+
+    plant = Pendulum()
+    plant.inputs["u"].lower[0], plant.inputs["u"].upper[0] = -2.0, 2.0
+    return PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        x0=np.zeros(2),
+        U=plant.input_box,
+        X=plant.state.box,
+    )
+
+
+def _sweeps(problem, **engine):
+    from minilink.planning import DynamicProgrammingPlanner
+
+    planner = DynamicProgrammingPlanner(
+        problem,
+        x_grid=[15, 15],
+        u_grid=[5],
+        dt=0.1,
+        max_iterations=30,
+        tol=1e-9,
+        **engine,
+    )
+    return np.asarray(planner.solve().record.J, dtype=float)
+
+
+def test_the_table_backup_is_the_loop_written_out_at_the_edge_of_the_feasible_set():
+    """An inadmissible pair costs its penalty alone in the table as in the loop: the two agree on every node."""
+    problem = _edge_problem()
+    J_table = _sweeps(problem, method="table")
+    J_loop = _sweeps(problem, method="loop")
+
+    np.testing.assert_allclose(J_table, J_loop, rtol=0.0, atol=1e-9)
+
+
+@pytest.mark.jax
+def test_the_jax_backup_is_the_loop_written_out_at_the_edge_of_the_feasible_set():
+    """The device backup masks the inadmissible pairs as the loop does."""
+    problem = _edge_problem()
+    J_jax = _sweeps(problem, backend="jax")
+    J_loop = _sweeps(problem, method="loop")
+
+    np.testing.assert_allclose(J_jax, J_loop, rtol=1e-9, atol=1e-9)
+
+
+def test_clean_infeasible_set_flags_within_a_relative_tolerance_of_the_penalty():
+    """``tol`` is relative to the penalty: ``J > (1 − tol) INF`` is pinned to ``INF`` and the nominal action."""
+    from minilink.planning import DynamicProgrammingPlanner
+
+    planner = DynamicProgrammingPlanner(
+        _edge_problem(), x_grid=[15, 15], u_grid=[5], dt=0.1, max_iterations=30
+    )
+    record = planner.solve().record
+    INF = planner.out_of_bound_cost
+    record.J[0] = (1.0 - 1e-7) * INF
+    record.J[1] = (1.0 - 1e-5) * INF
+
+    planner.clean_infeasible_set(record=record)
+
+    assert record.J[0] == INF
+    assert record.J[1] == (1.0 - 1e-5) * INF
+
+
+def test_two_feature_sets_added_stack_their_bases():
+    """``φ(x) = [φ_1(x); φ_2(x)]``, the sizes summed, one row per state in ``Φ``."""
+    from minilink.planning.dynamic_programming.approximation import (
+        ConcatenatedFeatures,
+        QuadraticFeatures,
+        RadialBasisFeatures,
+    )
+
+    quadratic = QuadraticFeatures([0.0, 0.0])
+    bumps = RadialBasisFeatures.on_grid([-1.0, -1.0], [1.0, 1.0], (2, 2))
+    both = quadratic + bumps
+    x = np.array([0.3, -0.4])
+
+    assert isinstance(both, ConcatenatedFeatures)
+    assert both.n_features == quadratic.n_features + bumps.n_features
+    np.testing.assert_array_equal(
+        both.phi(x), np.concatenate((quadratic.phi(x), bumps.phi(x)))
+    )
+    assert both.matrix(np.ones((3, 2))).shape == (3, both.n_features)

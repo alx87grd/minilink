@@ -372,7 +372,7 @@ class TestPlanningArchitecture(unittest.TestCase):
         np.testing.assert_allclose(traj.x[:, 0], [0.0], atol=1e-07)
         np.testing.assert_allclose(traj.x[:, -1], [1.0], atol=1e-07)
         residual_norm = np.linalg.norm(
-            planner.last_optimizer.program_evaluator.equality_residual(
+            planner.last_optimizer.compiled.equality_residual(
                 planner.last_solution.record.optimization_result.z
             )
         )
@@ -453,11 +453,12 @@ class TestPlanningArchitecture(unittest.TestCase):
         self.assertTrue(traj.has_signal("dx"))
         self.assertTrue(traj.has_signal("J"))
 
-    def test_dynamics_function_routes_system_params_through_compiled_evaluator(self):
-        """System params flow through the compiled evaluator's params argument, not direct sys.f."""
+    def test_plant_function_reads_the_plant_params_it_is_given(self):
+        """The plant's ``f(x, u, t, plant)`` runs on the program tree's plant numbers, compiled or direct."""
         from minilink.blocks.basic import Integrator
         from minilink.planning.trajectory_optimization.transcription import (
-            dynamics_function,
+            plant_function,
+            program_tree,
         )
 
         sys = Integrator()
@@ -469,14 +470,15 @@ class TestPlanningArchitecture(unittest.TestCase):
         )
         x = np.array([0.0])
         u = np.array([2.0])
-        f = dynamics_function(problem, "numpy")
-        np.testing.assert_allclose(f(x, u, 0.0), [2.0], atol=1e-12)
+        f = plant_function(problem, "numpy")
+        np.testing.assert_allclose(f(x, u, 0.0, None), [2.0], atol=1e-12)
 
         # The plant's parameters, written through the problem's view, reach f
         problem.params = edited(problem.params, {"plant": {"k": 3.0}})
+        plant = program_tree(problem, ())["plant"]
         for backend in ("numpy", "direct"):
-            f = dynamics_function(problem, backend)
-            np.testing.assert_allclose(f(x, u, 0.0), [6.0], atol=1e-12)
+            f = plant_function(problem, backend)
+            np.testing.assert_allclose(f(x, u, 0.0, plant), [6.0], atol=1e-12)
 
     def test_shooting_packs_trajectory_guess_as_inputs_only(self):
         problem = self.make_single_integrator_problem()
@@ -840,7 +842,7 @@ def test_an_open_loop_plan_on_no_horizon_is_scored_over_the_announced_default():
 
 
 def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
-    """A plan step that does not divide the default 10 s scores the run rounded up to whole steps, announced; a finite horizon it does not divide is refused."""
+    """A ``dt``, here the plan's step, that does not divide the default 10 s evaluates the run rounded up to whole steps, announced; a finite horizon it does not divide is refused."""
     from minilink import QuadraticCost
 
     problem, _ = make_holonomic_obstacle_problem()
@@ -849,14 +851,15 @@ def test_the_default_run_is_rounded_up_to_whole_periods_of_the_plan_s_step():
     planner = RRTPlanner(problem, extender=extender, seed=0, max_iterations=4000)
     solution = planner.solve()
     with pytest.warns(UserWarning, match=r"scored over 10.0286 s \(10 s rounded up"):
-        report = problem.evaluate(solution, backend="numpy")
+        report = problem.evaluate(solution, dt=solution.dt, backend="numpy")
     assert np.isfinite(report.J).all()
 
     finite = RRTPlanner(
         problem.replace(horizon=4.0), extender=extender, seed=0, max_iterations=4000
     )
     with pytest.raises(ValueError, match="must divide the horizon 4.0"):
-        finite.problem.evaluate(finite.solve(), backend="numpy")
+        answer = finite.solve()
+        finite.problem.evaluate(answer, dt=answer.dt, backend="numpy")
 
 
 def test_kdtree_requires_euclidean_metric():
@@ -1279,7 +1282,7 @@ def test_rrt_star_reaches_goal():
     solution = planner.solve()
     traj = solution.trajectory
     assert solution.record.reached_goal and solution.success
-    assert solution.record.path_cost == planner.solution_node.cost_to_come
+    assert solution.record.path_length == planner.solution_node.cost_to_come
     assert not solution.record.converged  # no post-goal optimization asked
     assert np.linalg.norm(traj.x[:, -1] - X_GOAL) < 0.5
     assert all((X.contains(traj.x[:, i]) for i in range(traj.x.shape[1])))
@@ -2847,7 +2850,7 @@ def test_the_native_face_solves_a_family_of_starts_in_one_vmap():
     # One jitted solve, and the cost lower than at the initial guess
     solve = jax.jit(lambda x: pv.solve(edited(pv.params, {"x0": x}))[0])
     np.testing.assert_allclose(solve(starts[1]), zs[1], rtol=1e-12)
-    J0 = float(pv.optimizer.program_evaluator.objective(pv.initial()[:-1]))
+    J0 = float(pv.optimizer.compiled.objective(pv.initial()[:-1]))
     assert float(status["J"][0]) < J0
 
 
@@ -2879,7 +2882,7 @@ def test_every_planner_has_one_tree_shape():
     trajopt, mppi, rl = (planner.params for planner in planners)
     assert {"learning_rate", "b1", "b2", "eps"} <= set(trajopt["method"])
     assert trajopt["seed"] is None and trajopt["cost"] is not None
-    assert {"temperature", "noise", "control_cost"} <= set(mppi["method"])
+    assert {"temperature", "noise", "alpha"} <= set(mppi["method"])
     assert "cost" in mppi and "discount_rate" in mppi
     assert "gamma" in rl["method"] and rl["seed"] == 0
 
@@ -2943,3 +2946,63 @@ def test_a_native_planner_takes_its_cap_as_a_keyword_and_refuses_options():
         TrajectoryOptimizationPlanner(
             problem, n_steps=5, method="adam", options={"maxiter": 3}
         )
+
+
+def test_an_rrt_path_of_the_root_alone_has_no_cost():
+    """A search that adds no edge leaves the root alone: its ``J`` is ``NaN``."""
+    from minilink import QuadraticCost
+    from minilink.planning.search.rrt import path_cost_of
+
+    problem, _ = make_holonomic_obstacle_problem()
+    problem = problem.replace(cost=QuadraticCost(np.eye(2), np.eye(2)))
+    root = Trajectory(t=np.zeros(1), x=np.zeros((2, 1)), u=np.zeros((0, 1)))
+
+    assert np.isnan(path_cost_of(problem, root))
+
+
+def test_rrt_records_its_path_length_and_its_cost_on_the_problem():
+    """The tree grows on edge length (``path_length``); ``J`` is the path's cost on the problem."""
+    from minilink import BallSet, KinodynamicExtender, Pendulum, PlanningProblem
+    from minilink import QuadraticCost, RRTPlanner
+
+    plant = Pendulum()
+    plant.state.lower = np.array([-2.0 * np.pi, -8.0])
+    plant.state.upper = np.array([2.0 * np.pi, 8.0])
+    x_up = np.array([np.pi, 0.0])
+    cost = QuadraticCost.from_system(plant, x_bar=x_up, Q=np.eye(2), R=0.1 * np.eye(1))
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(2),
+        cost=cost,
+        X=plant.state.box,
+        U=plant.input_box,
+        Xf=BallSet(x_up, 0.3),
+        horizon=5.0,
+    )
+    torques = [np.array([tau]) for tau in (-5.0, -2.0, 0.0, 2.0, 5.0)]
+    extender = KinodynamicExtender(controls=torques, horizon=0.3, n_steps=6)
+    planner = RRTPlanner(problem, extender=extender, seed=0, max_iterations=3000)
+    solution = planner.solve()
+
+    record = solution.record
+    assert record.path_length == planner.solution_node.cost_to_come
+    expected = solution.trajectory.with_cost(cost).signals["J"][0, -1]
+    assert record.J == pytest.approx(float(expected), rel=1e-12)
+    assert record.J != pytest.approx(record.path_length)
+
+
+def test_the_dubins_shortest_path_drives_straight_or_turns_half_a_circle():
+    """Straight ahead the path is the distance; a U-turn of radius r is the half circle πr."""
+    from minilink.planning.search.dubins import shortest_path
+
+    word, segments, length = shortest_path((0.0, 0.0, 0.0), (5.0, 0.0, 0.0), 1.0)
+    assert length == pytest.approx(5.0)
+    assert sum(arc for sign, arc in segments if sign == 0.0) == pytest.approx(5.0)
+
+    radius = 2.0
+    word, segments, length = shortest_path(
+        (0.0, 0.0, 0.0), (0.0, 2.0 * radius, np.pi), radius
+    )
+    assert length == pytest.approx(np.pi * radius)
+    assert word[0] == "L"
+    assert sum(arc for _, arc in segments) == pytest.approx(length)

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.integrate import solve_ivp
 
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 
@@ -24,8 +23,8 @@ def run_on_the_clock(
 
     The blocks are the pure ones the step diagram runs: at each tick the plan
     forms the signals and steps every discrete block; the loop's plant (the
-    continuous block on the base clock, :attr:`~minilink.core.compile.plan.SampledExecutionPlan.plant_op`;
-    or the system itself)
+    continuous block on the base clock, the layout's ``plant``; or the system
+    itself)
     is integrated by SciPy's adaptive ``solve_ivp`` from ``t_k`` to ``t_k + Δ``,
     its input held, restarted at every tick (the sample times are known), and
     reported at ``points`` instants of the period. The step diagram is the
@@ -54,6 +53,9 @@ def run_on_the_clock(
 
 def tick_on_the_host(ev, system, x, u, k, t0, params, points, rtol, atol):
     """One tick: the next state and the state at ``points`` instants of the period."""
+    # SciPy's integrator is loaded here: a loop stepped by a fixed-step formula never calls it
+    from scipy.integrate import solve_ivp
+
     h = system.sample_period
     paths = []
 
@@ -76,10 +78,8 @@ def tick_on_the_host(ev, system, x, u, k, t0, params, points, rtol, atol):
         return solution.y[:, -1]
 
     if isinstance(system, SampledDiagramSystem):
-        # The compiled snapshot itself, read each tick (ev.params would copy it)
-        params = ev._frozen_params if params is None else params
-        signals = ev.port_signals(x, u, k, params, t0=t0)
-        x_next = ev.next_from_signals(x, u, k, params, signals, t0=t0, advance=advance)
+        # The loop's tick, its plant taken over the period by the adaptive integrator
+        x_next = ev.step(x, u, k, params, t0=t0, plant=advance)
         inside = inside_points(ev, x, x_next, paths, points)
     else:
         params = system.params if params is None else params
@@ -97,9 +97,9 @@ def tick_on_the_host(ev, system, x, u, k, t0, params, points, rtol, atol):
 def inside_points(ev, x, x_next, paths, points):
     """The loop's state at the period's ``points`` instants: the plants' paths, the rest at the tick."""
     inside = np.tile(x, (points, 1))
-    op = ev.plan.plant_op
-    if op is not None:
-        inside[:, op.local_x_slice] = paths[0]
+    layout = ev.layout
+    if layout.plant is not None:
+        inside[:, layout.state[layout.plant]] = paths[0]
     inside[-1] = x_next
 
     return inside

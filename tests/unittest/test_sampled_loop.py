@@ -181,7 +181,7 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
     if backend == "jax":
         pytest.importorskip("jax")
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     assert S == 20
 
     ticks = loop.compute_rollout(100, backend=backend)
@@ -195,8 +195,8 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
 def test_the_dense_run_is_the_loop_re_clocked_at_its_substeps():
     dt = 0.01
     loop = a_digital_pid_on_a_pendulum(dt)
-    S = loop.subsystems["plant"].substeps
-    plant = loop.subsystems["plant"].source
+    S = loop.compile().plan.dense_points
+    plant = loop.subsystems["plant"]
     re_clocked = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % dt) @ discretize(plant, dt / S)
     assert re_clocked.sample_period == pytest.approx(dt / S)
 
@@ -333,7 +333,7 @@ def test_a_chain_of_two_euler_laws_is_a_computer_with_no_plant():
 
 def test_the_run_step_sets_the_plants_substeps():
     loop = a_digital_pid_on_a_pendulum()
-    assert loop.subsystems["plant"].substeps == 20
+    assert loop.compile().plan.dense_points == 20
     run = loop.compute_trajectory(tf=0.1, dt=0.002)
     assert run.t.size == 10 * 5 + 1
     assert loop.compile(substeps=5).plan.dense_points == 5
@@ -524,6 +524,70 @@ def test_a_bare_tick_law_is_refused_where_a_nested_box_would_speed_it_up():
         loop.compile()
 
 
+def test_a_plant_in_a_nested_box_is_integrated_on_the_finer_base_clock():
+    def box():
+        plant = Pendulum()
+        plant.x0 = np.array([0.3, 0.0])
+        return (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+
+    loop = SampledDiagramSystem()
+    loop.add_subsystem(box(), "box")
+    loop.add_subsystem(Sine() % 0.05, "fast")
+    assert loop.sample_period == 0.05
+    nested = loop.compute_trajectory(tf=1.0)
+    alone = box().compute_trajectory(tf=1.0, dt=nested.t[1] - nested.t[0])
+    theta = list(loop.state.labels).index("theta")
+    np.testing.assert_allclose(
+        nested.x[theta : theta + 2], alone.x[2:4], rtol=1e-9, atol=1e-12
+    )
+
+
+def test_a_law_built_directly_is_named_as_the_clock_operator_names_it():
+    from minilink.core.discrete.sampled_system import DigitalSystem
+
+    assert DigitalSystem(PID(), 0.01).name == (PID() % 0.01).name == "PID % 0.01"
+
+
+def test_a_lone_step_system_refuses_a_running_cost_and_a_record():
+    """The running cost and the record are a loop's: a lone block on a clock says so."""
+    ev = discretize(Pendulum(), 0.1).compile()
+    x0 = np.zeros(2)
+
+    assert ev.dense_points == ev.rollout_dense(x0, n_steps=1).shape[0] - 1
+    with pytest.raises(TypeError, match="a lone step system has no loop"):
+        ev.rollout(x0, n_steps=3, running_cost=lambda x, u, t: x @ x)
+    with pytest.raises(TypeError, match="record= names the internal signals"):
+        ev.rollout_dense(x0, n_steps=3, record=("plant:u",))
+
+
+def test_the_tick_rollout_records_named_signals_from_the_running_costs_pass():
+    plant = Pendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+    ev = loop.compile()
+    x0 = np.asarray(loop.x0, dtype=float)
+
+    def rate(x, u, t):
+        return x[0] ** 2 + u[0] ** 2
+
+    xs, C = ev.rollout(x0, n_steps=5, running_cost=rate)
+    xs_r, C_r, records = ev.rollout(
+        x0, n_steps=5, running_cost=rate, record=("controller:u", "plant:u")
+    )
+    np.testing.assert_array_equal(xs_r, xs)
+    np.testing.assert_array_equal(C_r, C)
+    assert records.shape == (6, 2)
+
+    # Each tick's value, the end sample holding the last tick's; the plant reads the law
+    u_nominal = np.asarray(loop.u_nominal, dtype=float)
+    held = [ev.plant_input(xs[k], u_nominal, k)[0] for k in (0, 1, 2, 3, 4, 4)]
+    np.testing.assert_array_equal(records[:, 1], held)
+    np.testing.assert_array_equal(records[:, 0], records[:, 1])
+
+    with pytest.raises(ValueError, match="rides the running cost"):
+        ev.rollout(x0, n_steps=5, record=("plant:u",))
+
+
 def test_the_mpc_box_has_no_clock_operator_of_its_own():
     from minilink.control import ModelPredictiveController
 
@@ -560,14 +624,14 @@ def test_a_lone_sampled_plant_is_integrated_once_per_period_in_the_dense_run():
 
 
 def test_the_plant_run_of_a_ticks_run_reads_the_input_the_loop_fed_it():
-    from minilink.core.discrete.sampled_diagram import plant_run_of
+    from minilink.core.discrete.sampled_diagram import plant_and_trajectory_of
 
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     ticks = loop.compute_rollout(40)
     dense = loop.compute_trajectory(tf=0.4)
-    _, on_ticks = plant_run_of(loop, ticks)
-    _, on_dense = plant_run_of(loop, dense)
+    _, on_ticks = plant_and_trajectory_of(loop, ticks)
+    _, on_dense = plant_and_trajectory_of(loop, dense)
     np.testing.assert_allclose(on_ticks.u, on_dense.u[:, ::S], rtol=0, atol=1e-12)
 
 
@@ -650,3 +714,26 @@ def test_a_layout_change_under_a_held_start_is_refused():
     loop.x0 = np.array([0.0, 0.0, 2.0])
     with pytest.raises(ValueError, match="set the start"):
         loop.add_subsystem(P(1.0, ports="reference") % 0.2, "slow")
+
+
+def test_a_plant_wired_by_hand_is_the_loops_plant():
+    # The plant is found by its type: a loop wired by hand runs as the one @ builds
+    plant = FastPendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.01) @ plant
+    by_hand = SampledDiagramSystem()
+    for sys_id, block in loop.subsystems.items():
+        by_hand.add_subsystem(block, sys_id)
+    for port_id, port in loop.inputs.items():
+        by_hand.add_input_port(port_id, dim=port.dim)
+    for target, sources in loop.connections.items():
+        for port_id, source in sources.items():
+            if target != "output" and source is not None:
+                by_hand.connect(*source, target, port_id)
+    by_hand.connect_new_output_port("plant", "y", "y")
+
+    np.testing.assert_array_equal(
+        by_hand.compute_trajectory(tf=0.2).x, loop.compute_trajectory(tf=0.2).x
+    )
+    with pytest.raises(TypeError, match="beside its plant 'plant'"):
+        by_hand.add_subsystem(Integrator(), "second")

@@ -42,11 +42,10 @@ from minilink.planning.evaluation import (
     RUNNING_COST,
     Evaluation,
     criterion_of,
-    diverged_cost_of,
-    failure_cost_of,
+    evaluation_row,
+    failure_charge,
     problem_leaves,
     register_evaluation_pytree,
-    score_run,
 )
 from minilink.planning.problems import seeds_of, source_id, stack_leaves
 
@@ -105,9 +104,8 @@ class ProblemEvaluator:
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
-        a solution's own step (``solution.dt``, the planner's), else on
-        its automatic step, the continuous simulator's ``Δt = 0.1 τ_min``
-        shortened to divide the run.
+        its automatic step, the continuous simulator's, shortened to divide
+        the run, a block and a planner's solution alike.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -139,9 +137,6 @@ class ProblemEvaluator:
         else:
             backend = require_numpy_for_adaptive(backend)
 
-        # A solution is scored on its planner's step, unless a step is given
-        dt = step_of(controller, dt)
-
         # The task and the loop that runs it: a continuous diagram, or a sampled
         # loop on its own clock, its plant integrated at the step asked; a held
         # plan on a fixed step feeds the plant its samples, held over each step
@@ -151,10 +146,11 @@ class ProblemEvaluator:
         )
         self.loop = closed_loop_of(problem, controller, held_plan=self.held_plan)
         self.sampled = is_sampled(self.loop)
+        self.plant_steps = {}
         if self.sampled:
             dt = sampled_dt_of(self.loop, dt)
             require_loop_knobs(self.adaptive)
-            self.loop = plant_stepped(self.loop, solver, substeps)
+            self.plant_steps = plant_knobs_of(solver, substeps)
         self.solver = solver
         self.substeps = 1 if substeps is None else int(substeps)
 
@@ -170,12 +166,15 @@ class ProblemEvaluator:
         self.n_steps = steps_of(self.horizon, self.dt)
 
         # The loop, compiled once on its backend
-        self.backend, self.evaluator = compile_loop(self.loop, backend)
+        self.backend, self.evaluator = compile_loop(
+            self.loop, backend, self.plant_steps
+        )
 
         # The static layout of the run: the plant's state slice, the sources of its
         # input, the recorded signals and the free inputs
         self.plant_slice = self.loop.state_index["plant"]
         self.plant_input = plant_input_sources(self.loop, self.evaluator, self.sampled)
+        self.signal_names = signal_names_of(self.evaluator) if self.sampled else ()
         self.subsystem_ids = tuple(self.loop.subsystems)
         self.start_ids = stateful_subsystems_of(self.loop)
         self.draws = problem.is_stochastic or self.loop.is_random
@@ -193,16 +192,15 @@ class ProblemEvaluator:
 
         # The failure cost and the cost bound at the compile's numbers (a call at
         # other numbers computes its own)
-        self.failure_cost = failure_cost_of(
+        self.failure_cost, self.cost_bound = failure_charge(
             problem, self.horizon, None, problem.discount_rate
-        )
-        self.cost_bound = diverged_cost_of(
-            problem, self.horizon, self.failure_cost, None, problem.discount_rate
         )
 
         # "auto" keeps JAX only when the whole score traces (the cost and the sets too)
         if backend == "auto" and self.backend == BACKEND_JAX and not self.traces():
-            self.backend, self.evaluator = compile_loop(self.loop, BACKEND_NUMPY)
+            self.backend, self.evaluator = compile_loop(
+                self.loop, BACKEND_NUMPY, self.plant_steps
+            )
 
     @property
     def params(self) -> dict:
@@ -304,7 +302,7 @@ class ProblemEvaluator:
         ``J.evaluate(p, trajectories=True).trajectories``. The plant's run is
         ``traj.of("plant")``.
         """
-        params = self.require_one_run(self.merged(params))
+        params = self.one_trial_tree(self.merged(params))
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
@@ -370,7 +368,7 @@ class ProblemEvaluator:
         require_one_value(axes, wrt)
         z0 = packed(base, wrt)
         rows = declared_rows(self.problem)
-        one_run = one_run_of(base, axes, self.defaults)
+        one_trial = one_trial_of(base, axes, self.defaults)
 
         # The failure cost and the cost bound stay those of the base tree when no
         # tuned leaf is a number the cost holds
@@ -382,7 +380,7 @@ class ProblemEvaluator:
             return self.report(unpacked(z, wrt, base), False, charge)
 
         def unpack(z):
-            return unpacked(z, wrt, copy.deepcopy(one_run))
+            return unpacked(z, wrt, copy.deepcopy(one_trial))
 
         def J(z):
             return report_of(z).objective
@@ -424,19 +422,19 @@ class ProblemEvaluator:
         if params is None:
             return defaults
 
-        require_complete(params, defaults, run_axis=True)
+        require_complete(params, defaults, trial_axis=True)
 
         return canonical_tree(params, defaults)
 
-    def require_one_run(self, params):
+    def one_trial_tree(self, params):
         """Refuse a tree of several runs; return the tree of the one run ``params`` holds, as it is or the member of a run axis of length one."""
         axes = batch_axes_of(params, self.defaults)
-        n_runs = require_one_run_axis(params, axes)
-        if n_runs is None:
+        n_trials = require_one_trial_axis(params, axes)
+        if n_trials is None:
             return params
-        if n_runs > 1:
+        if n_trials > 1:
             raise ValueError(
-                f"the tree holds {n_runs} runs and a trajectory is one run: their "
+                f"the tree holds {n_trials} runs and a trajectory is one run: their "
                 "trajectories are J.evaluate(p, trajectories=True).trajectories"
             )
 
@@ -455,10 +453,10 @@ class ProblemEvaluator:
         # The runs: one per member of the run axis, the start among its leaves; a
         # tree of one run is one member
         axes = batch_axes_of(params, self.defaults)
-        n_runs = require_one_run_axis(params, axes)
+        n_trials = require_one_trial_axis(params, axes)
         n = int(self.problem.sys.n)
         x0s = xp.broadcast_to(
-            xp.reshape(params["x0"], (-1, n)), (1 if n_runs is None else n_runs, n)
+            xp.reshape(params["x0"], (-1, n)), (1 if n_trials is None else n_trials, n)
         )
         runs = copy.copy(params)
         runs["x0"] = x0s
@@ -469,7 +467,9 @@ class ProblemEvaluator:
         failure_cost, bound = (
             self.failure_cost_and_bound(params) if charge is None else charge
         )
-        rows, trajs = self.score_runs(runs, axes, trajectories, failure_cost, bound)
+        rows, trajs = self.evaluate_trials(
+            runs, axes, trajectories, failure_cost, bound
+        )
 
         return Evaluation(
             **rows,
@@ -512,9 +512,8 @@ class ProblemEvaluator:
         if traced:
             return self.failure_cost, self.cost_bound
 
-        failure_cost = failure_cost_of(problem, self.horizon, cost_params, float(rate))
-        bound = diverged_cost_of(
-            problem, self.horizon, failure_cost, cost_params, float(rate)
+        failure_cost, bound = failure_charge(
+            problem, self.horizon, cost_params, float(rate)
         )
 
         return failure_cost, bound
@@ -570,20 +569,27 @@ class ProblemEvaluator:
         loop_params = integer_seeds(loop, loop_params)
         rate = self.cost_rate(params)
         if self.sampled:
-            xs, running, signals = ev.rollout_with_cost(
-                x0_loop, u_seq, loop_params, rate, n_steps=N, t0=t0, signals=True
+            # Every block output, in the buffer's order: the record is the signal buffer
+            xs, running, signals = ev.rollout(
+                x0_loop,
+                u_seq,
+                loop_params,
+                n_steps=N,
+                t0=t0,
+                running_cost=rate,
+                record=self.signal_names,
             )
         elif self.adaptive is None:
-            xs, running = ev.rollout_with_cost(
+            xs, running = ev.rollout(
                 x0_loop,
                 u_seq,
                 t0,
                 dt,
                 loop_params,
-                rate,
                 solver=self.solver,
                 substeps=self.substeps,
                 n_steps=N,
+                running_cost=rate,
             )
         else:
             f_aug = ev.rhs_with_cost(loop_params, "plant", rate)
@@ -598,8 +604,8 @@ class ProblemEvaluator:
         u_plant = gather_samples(self.plant_input, signals, us, xp)
 
         recorded = {
-            f"{signal_name_of(ev, sys_id, self.sampled)}:{port}": signals[:, sl].T
-            for (sys_id, port), sl in ev.plan.output_slices.items()
+            f"{'/'.join(path)}:{port}": signals[:, sl].T
+            for (path, port), sl in ev.layout.outputs.items()
         }
         recorded[PLANT_INPUT] = u_plant.T
         recorded[RUNNING_COST] = xp.reshape(running, (1, -1))
@@ -640,10 +646,9 @@ class ProblemEvaluator:
 
         # An abstract trace of the run and its score: no compile, no numbers
         try:
-            failure_cost = failure_cost_of(self.problem, self.horizon)
-            bound = diverged_cost_of(self.problem, self.horizon, failure_cost)
+            failure_cost, bound = failure_charge(self.problem, self.horizon)
             jax.eval_shape(
-                lambda p: self.score(p, False, failure_cost, bound)[0], params
+                lambda p: self.evaluate_trial(p, False, failure_cost, bound)[0], params
             )
         except (TypeError, jax.errors.JAXTypeError, jax.errors.ConcretizationTypeError):
             return False
@@ -683,14 +688,14 @@ class ProblemEvaluator:
 
         return us
 
-    def score(self, params, trajectories, failure_cost, bound):
-        """One run's row of the record (and its trajectory when ``trajectories``)."""
+    def evaluate_trial(self, params, trajectories, failure_cost, bound):
+        """One trial's row of the record (and its trajectory when ``trajectories``)."""
         traj = self.run(params)
-        plant_run = traj.of("plant")
+        plant_traj = traj.of("plant")
 
-        row = score_run(
+        row = evaluation_row(
             self.problem,
-            plant_run,
+            plant_traj,
             horizon=self.horizon,
             params=params,
             failure_cost=failure_cost,
@@ -700,14 +705,18 @@ class ProblemEvaluator:
 
         return row, (traj if trajectories else None)
 
-    def score_runs(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trials(self, params, axes, trajectories, failure_cost, bound):
         """The rows of every run of the tree (``axes``: its run axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
         if self.backend == BACKEND_JAX:
-            return self.score_runs_jax(params, axes, trajectories, failure_cost, bound)
+            return self.evaluate_trials_jax(
+                params, axes, trajectories, failure_cost, bound
+            )
 
-        return self.score_runs_numpy(params, axes, trajectories, failure_cost, bound)
+        return self.evaluate_trials_numpy(
+            params, axes, trajectories, failure_cost, bound
+        )
 
-    def score_runs_jax(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trials_jax(self, params, axes, trajectories, failure_cost, bound):
         """The runs as one ``vmap`` of the run, jitted once per layout of the run axis."""
         jax = ensure_jax_x64()
         register_evaluation_pytree()
@@ -717,21 +726,21 @@ class ProblemEvaluator:
         layout = (trajectories, tuple(flat_leaves(axes)))
         if layout not in self.runs_fn:
             batched = jax.vmap(
-                lambda p, c, b: self.score(p, trajectories, c, b),
+                lambda p, c, b: self.evaluate_trial(p, trajectories, c, b),
                 in_axes=(axes, None, None),
             )
             self.runs_fn[layout] = jax.jit(batched)
 
         rows, trajs = self.runs_fn[layout](params, failure_cost, bound)
-        n_runs = params["x0"].shape[0]
+        n_trials = params["x0"].shape[0]
 
-        return rows, unbatch(trajs, n_runs) if trajectories else None
+        return rows, unbatch(trajs, n_trials) if trajectories else None
 
-    def score_runs_numpy(self, params, axes, trajectories, failure_cost, bound):
+    def evaluate_trials_numpy(self, params, axes, trajectories, failure_cost, bound):
         """The runs one at a time, stacked into the record's arrays."""
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
-            row, traj = self.score(
+            row, traj = self.evaluate_trial(
                 member_params(params, self.defaults, i),
                 trajectories,
                 failure_cost,
@@ -754,17 +763,6 @@ def controller_of(controller):
         return controller.controller
 
     return controller
-
-
-def step_of(controller, dt):
-    """The step a controller is scored on: ``dt`` when given, else the own step of a :class:`~minilink.planning.results.PlanningSolution` (``None`` for a block, or a solution with none)."""
-    # A real cycle: results imports the step model, which imports this module
-    from minilink.planning.results import PlanningSolution
-
-    if dt is None and isinstance(controller, PlanningSolution):
-        return controller.dt
-
-    return dt
 
 
 def closed_loop_of(problem, controller, *, held_plan=False):
@@ -819,12 +817,12 @@ def closed_loop_of(problem, controller, *, held_plan=False):
 def adaptive_options(solver):
     """The SciPy method and tolerances of an adaptive solver label (``"scipy"`` …), or ``None`` for a step."""
     # Lazy import: the simulator's labels load with the first adaptive run
-    from minilink.simulation.simulator import _USER_SOLVER_MODES
+    from minilink.simulation.simulator import SOLVER_PRESETS
 
-    if solver not in _USER_SOLVER_MODES or _USER_SOLVER_MODES[solver][0] != "scipy":
+    if solver not in SOLVER_PRESETS or SOLVER_PRESETS[solver][0] != "scipy":
         return None
 
-    options = dict(_USER_SOLVER_MODES[solver][1])
+    options = dict(SOLVER_PRESETS[solver][1])
     options.pop("use_jac", None)
 
     return options
@@ -858,15 +856,18 @@ def integrate_adaptive(f, x0, u, ts, options):
     return solution.y.T
 
 
-def compile_loop(loop, backend):
-    """``(backend, evaluator)`` of the loop: JAX when asked, or when ``"auto"`` and it traces."""
+def compile_loop(loop, backend, plant_steps=None):
+    """``(backend, evaluator)`` of the loop: JAX when asked, or when ``"auto"`` and it traces; ``plant_steps`` a sampled loop's plant knobs."""
     # Lazy import: the compiler loads with the first evaluator
-    from minilink.core.compile.compiler import compile_auto
+    from minilink.core.compile.compiler import build_on_auto, compile
 
+    plant_steps = {} if plant_steps is None else plant_steps
     if backend == "auto":
-        backend, evaluator = compile_auto(loop)
+        backend, evaluator = build_on_auto(
+            lambda key: compile(loop, backend=key, **plant_steps)
+        )
     else:
-        evaluator = loop.compile(backend=backend)
+        evaluator = loop.compile(backend=backend, **plant_steps)
     if backend == BACKEND_JAX:
         ensure_jax_x64()
 
@@ -961,16 +962,13 @@ def require_loop_knobs(adaptive):
         )
 
 
-def plant_stepped(loop, solver, substeps):
-    """The sampled loop with its plant at ``substeps`` steps of ``solver`` per period; as is when the knobs are the defaults."""
-    # Lazy import: the sampled diagram loads with the first sampled loop
-    from minilink.core.discrete.sampled_diagram import with_plant_steps
-
+def plant_knobs_of(solver, substeps) -> dict:
+    """A sampled loop's compile knobs: its plant at ``substeps`` steps of ``solver`` per period; none when they are the defaults."""
     solver = None if solver == "rk4" else solver
     if solver is None and substeps is None:
-        return loop
+        return {}
 
-    return with_plant_steps(loop, substeps=substeps, solver=solver)
+    return {"substeps": substeps, "solver": solver}
 
 
 def automatic_dt_of(loop, horizon):
@@ -978,7 +976,7 @@ def automatic_dt_of(loop, horizon):
     A continuous loop's period when it names none: its automatic step, shortened to divide the run.
 
     ``Δt`` is the continuous simulator's automatic step of the loop
-    (:func:`~minilink.core.system.automatic_step_of`, ``0.1 τ_min``), and
+    (:func:`~minilink.core.system.automatic_step_of`), and
     ``dt = horizon / ⌈horizon / Δt⌉``, the largest step under it that ends on the horizon.
     """
     # A real cycle: the system module imports the compile chain, which loads after this one
@@ -1012,7 +1010,7 @@ def plant_input_sources(loop, evaluator, sampled=False):
     """
     plant = loop.subsystems["plant"]
     wires = loop.connections.get("plant", {})
-    output_slices = evaluator.plan.output_slices
+    output_slices = evaluator.layout.outputs
 
     sources = []
     for port_id, port in plant.inputs.items():
@@ -1026,11 +1024,9 @@ def plant_input_sources(loop, evaluator, sampled=False):
             sources.append(("input", loop.get_input_port_slice(src_port), dim))
         elif sampled:
             path, leaf_port = leaf_source(loop, src_id, src_port)
-            sources.append(
-                ("signal", evaluator.plan.output_slice_of(path, leaf_port), dim)
-            )
+            sources.append(("signal", output_slices[(path, leaf_port)], dim))
         else:
-            sources.append(("signal", output_slices[(src_id, src_port)], dim))
+            sources.append(("signal", output_slices[((src_id,), src_port)], dim))
 
     return tuple(sources)
 
@@ -1046,14 +1042,6 @@ def leaf_source(diagram, sys_id, port_id, prefix=()):
     return leaf_source(block, inner_id, inner_port, (*prefix, sys_id))
 
 
-def signal_name_of(ev, sys_id, sampled):
-    """A recorded block's name: its id, or its path through the boxes of a sampled loop."""
-    if not sampled:
-        return sys_id
-
-    return "/".join(ev.plan.paths[sys_id])
-
-
 def signals_along(ev, xs, us, ts, params):
     """Every block output at every sample, shape ``(N + 1, n_signals)``: ``vmap`` on JAX."""
     xp = array_module(xs)
@@ -1062,6 +1050,22 @@ def signals_along(ev, xs, us, ts, params):
 
     jax = ensure_jax_x64()
     return jax.vmap(lambda x, u, t: ev.signals(x, u, t, params))(xs, us, ts)
+
+
+def signal_names_of(evaluator) -> tuple:
+    """Every block output of a compiled loop as a record name, ``"path/block:port"``, in the signal buffer's order: the record of them all is the buffer."""
+    outputs = evaluator.layout.outputs
+    in_buffer_order = sorted(outputs, key=lambda key: outputs[key].start)
+
+    # The outputs tile the buffer, so the record of them all is the buffer itself
+    width = sum(sl.stop - sl.start for sl in outputs.values())
+    if width != evaluator.plan.signal_dim:
+        raise RuntimeError(
+            f"the loop's outputs span {width} signals of a buffer of "
+            f"{evaluator.plan.signal_dim}: its record is not its signal buffer"
+        )
+
+    return tuple(f"{'/'.join(path)}:{port}" for path, port in in_buffer_order)
 
 
 def gather_samples(sources, signals, us, xp):
@@ -1167,7 +1171,7 @@ def require_no_failure_charge(problem):
         )
 
 
-def require_one_run_axis(params, axes):
+def require_one_trial_axis(params, axes):
     """Refuse leaves whose run axes differ in length; return the one length, or ``None`` for a tree of one run."""
     sizes = {
         ".".join(path): int(np.shape(lookup(params, path))[0])
@@ -1231,7 +1235,7 @@ def declared_rows(problem):
     return rows
 
 
-def one_run_of(params, axes, reference):
+def one_trial_of(params, axes, reference):
     """The tree of one run under ``params``: a leaf with a run axis (``axes``) at its value in ``reference``, the others as they are."""
     return map_leaves(
         lambda leaf, axis, own: leaf if axis is None else own, params, axes, reference

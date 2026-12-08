@@ -21,7 +21,7 @@ from minilink.analysis.linear import poles
 from minilink.blocks.step import UnitDelay
 from minilink.core.backends import array_module
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
-from minilink.core.discrete.sampled_system import SampledSystem
+from minilink.core.discrete.sampled_system import DigitalSystem, DiscretizedSystem
 from minilink.dynamics.abstraction.state_space import (
     LinearizedStepSystem,
     LinearizedSystem,
@@ -139,7 +139,7 @@ def test_the_continuous_dynamics_the_computer_does_not_own_are_the_plants():
 
 def test_a_plants_euler_model_on_the_computer_is_never_adaptive():
     predictor = Pendulum() % 0.01
-    assert predictor.kind == "law" and not predictor.is_integrated
+    assert isinstance(predictor, DigitalSystem) and not predictor.is_integrated
     ticks = predictor.compute_rollout(5)
     host = predictor.compute_trajectory(tf=0.05, solver="scipy")
     np.testing.assert_array_equal(host.x, ticks.x)
@@ -148,7 +148,7 @@ def test_a_plants_euler_model_on_the_computer_is_never_adaptive():
 def test_the_models_for_the_discrete_tools():
     plant = Pendulum()
     exact = discretize(linearize(plant), 0.1, solver="exact")
-    assert isinstance(exact, SampledSystem) and exact.kind == "model"
+    assert isinstance(exact, DiscretizedSystem) and not exact.is_integrated
     problem = PlanningProblem(plant, cost=QuadraticCost.from_system(plant), horizon=1.0)
     step_problem = problem.discretize(0.1)
     x, u = np.array([0.2, 0.0]), np.zeros(1)

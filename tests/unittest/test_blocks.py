@@ -143,11 +143,11 @@ class TestBlocks(unittest.TestCase):
         pytest.importorskip("jax")
         import jax.numpy as jnp
         from minilink.blocks.routing import Gain
-        from minilink.core.compile.evaluators.static import StaticEvaluator
+        from minilink.core.compile.evaluators.flow import FlowEvaluator
 
         gain = Gain(K=2.0, dim=1)
         ev = gain.compile(backend="jax")
-        self.assertIsInstance(ev, StaticEvaluator)
+        self.assertIsInstance(ev, FlowEvaluator)
         out = ev.outputs(jnp.array([]), jnp.array([3.0]), 0.0)
         np.testing.assert_allclose(np.asarray(out["y"]), [6.0])
 

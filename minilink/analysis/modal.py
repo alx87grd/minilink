@@ -20,7 +20,7 @@ def poles(
     params=None,
     *,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """
     The poles of ``sys`` at an operating point: the eigenvalues of its linear model's ``A``.
@@ -57,7 +57,7 @@ def modal_analysis(
     params=None,
     *,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """
     Linearize about ``(x_bar, u_bar)`` and eigendecompose ``A``.
@@ -77,7 +77,9 @@ def modal_analysis(
     method : {"auto", "fd", "jax"}
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
 
     Returns
     -------
@@ -104,7 +106,7 @@ def animate_modal(
     *,
     mode="all",
     method="auto",
-    eps=1e-6,
+    eps=None,
     amplitude=1.0,
     tf=None,
     n_samples=2001,

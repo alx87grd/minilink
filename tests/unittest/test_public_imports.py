@@ -208,7 +208,7 @@ class TestPublicImports(unittest.TestCase):
 
 
 # Every analysis verb reads tool(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, ...),
-# with method="auto" and eps=1e-6 where it differentiates. Today's exceptions, each with
+# with method="auto" and eps=None where it differentiates. Today's exceptions, each with
 # its reason; the list can only shrink.
 BAND_PATTERN_DEVIATIONS = {
     "jacobian": "names the function and the variable first: jacobian(sys, of, wrt, ...)",
@@ -238,7 +238,7 @@ def band_pattern_issues(fn):
     for p in params:
         if p.name == "method" and p.default != "auto":
             issues.append(f"method={p.default!r}")
-        if p.name == "eps" and p.default != 1e-6:
+        if p.name == "eps" and p.default is not None:
             issues.append(f"eps={p.default!r}")
     return issues
 

@@ -21,7 +21,7 @@ class SystemAnalysis:
         params=None,
         *,
         method="auto",
-        eps=1e-6,
+        eps=None,
     ):
         """Return ``d(of)/d(wrt)`` at an operating point, as a NumPy array.
 
@@ -52,7 +52,7 @@ class LinearAnalysis:
         of=None,
         wrt=None,
         method="auto",
-        eps=1e-6,
+        eps=None,
     ):
         """Linearize about ``(x_bar, u_bar)`` and return a ``LinearizedSystem`` (a ``LinearizedStepSystem`` on a step system).
 
@@ -77,7 +77,7 @@ class LinearAnalysis:
         of=None,
         wrt=None,
         method="auto",
-        eps=1e-6,
+        eps=None,
         minimal=None,
     ):
         """Return one SISO channel of the linearization as a ``TransferFunction``.
@@ -107,7 +107,7 @@ class DynamicAnalysis(LinearAnalysis):
     """
 
     def discretize(self, dt, *, solver="rk4", substeps=1):
-        """Return this system on a clock of period ``dt``, its input held: a ``SampledSystem``.
+        """Return this system on a clock of period ``dt``, its input held: a ``DiscretizedSystem``.
 
         ``plant.discretize(0.05)`` is ``discretize(plant, 0.05)``. See
         :func:`minilink.analysis.discretization.discretize`.
@@ -145,7 +145,7 @@ class StepAnalysis(LinearAnalysis):
         params=None,
         *,
         method="auto",
-        eps=1e-6,
+        eps=None,
     ):
         """Return ``d(of)/d(wrt)`` at ``(x_bar, u_bar, k)``; ``of="step"`` is the update map.
 

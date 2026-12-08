@@ -46,7 +46,7 @@ class RRTStarPlanner(RRTPlanner):
     ``history_stride``: an :class:`RRTStarSnapshot` every ``history_stride``
     extensions, for the animation. The search's account is the solution's
     record: ``converged`` (post-goal optimization stopped on the patience
-    criterion), ``path_cost`` (the best cost-to-come in the goal region) and
+    criterion), ``path_length`` (the best cost-to-come in the goal region) and
     ``history`` (the snapshots of a ``solve(record_history=True)``).
     """
 
@@ -150,7 +150,7 @@ class RRTStarPlanner(RRTPlanner):
         n_iterations = 0
         reached_goal = False
         best_goal_node = None
-        best_path_cost = None
+        best_path_length = None
         converged = False
         history = []
         stale_extensions = 0
@@ -169,7 +169,7 @@ class RRTStarPlanner(RRTPlanner):
             if best_goal_node is not None:
                 reached_goal = True
                 self.solution_node = best_goal_node
-                best_path_cost = float(best_goal_node.cost_to_come)
+                best_path_length = float(best_goal_node.cost_to_come)
 
             # The step's callback, and its snapshot when the history is recorded
             phase = "optimize" if reached_goal and optimize_after_goal else "explore"
@@ -211,7 +211,7 @@ class RRTStarPlanner(RRTPlanner):
                 reached_goal,
                 n_iterations,
                 time.perf_counter() - started,
-                best_path_cost=best_path_cost,
+                best_path_length=best_path_length,
                 converged=converged,
                 history=history,
             ),
@@ -236,17 +236,19 @@ class RRTStarPlanner(RRTPlanner):
         n_iterations,
         solve_time_s=None,
         *,
-        best_path_cost=None,
+        best_path_length=None,
         converged=False,
         history=(),
     ):
-        """The RRT* record: the best goal cost, whether patience declared convergence, the snapshots."""
+        """The RRT* record: the best path length, whether patience declared convergence, the snapshots."""
         record = super().search_record(reached_goal, n_iterations, solve_time_s)
-        path_cost = record.path_cost if best_path_cost is None else best_path_cost
+        path_length = (
+            record.path_length if best_path_length is None else best_path_length
+        )
 
         return replace(
             record,
-            path_cost=path_cost,
+            path_length=path_length,
             converged=bool(converged),
             history=list(history),
         )

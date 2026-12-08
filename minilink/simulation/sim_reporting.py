@@ -71,7 +71,7 @@ def print_simulation_report(
     elapsed_s: float,
     n_samples: int,
     x_final=None,
-    last_debug: dict | None = None,
+    counters: dict | None = None,
 ) -> None:
     """Framed completion panel printed after integration finishes."""
     print(f"Completed in {elapsed_s:.3f} seconds")
@@ -82,12 +82,12 @@ def print_simulation_report(
     if x_final is not None and len(x_final) > 0:
         print(f"x_final: {preview_vector(x_final)}")
 
-    # The solver's statistics, as far as its debug record has them
-    if last_debug:
+    # The solver's statistics, as far as its counters have them
+    if counters:
         stats = {
-            key: last_debug[key]
+            key: counters[key]
             for key in ("solver", "mode", "nfev", "njev", "nlu", "success", "status")
-            if key in last_debug
+            if key in counters
         }
         if stats:
             print("integration_stats:", stats)

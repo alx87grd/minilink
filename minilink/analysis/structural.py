@@ -63,7 +63,7 @@ def controllability(
     *,
     tol=RANK_TOL,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Return ``(𝒞, rank)``: the Kalman controllability matrix of ``sys``'s linear model and its rank.
 
@@ -100,7 +100,7 @@ def observability(
     *,
     tol=RANK_TOL,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Return ``(𝒪, rank)``: the Kalman observability matrix of ``sys``'s linear model and its rank.
 

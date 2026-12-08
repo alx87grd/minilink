@@ -81,9 +81,8 @@ concrete formatting, ordered by the cost of being wrong:
   tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
   state are not run state: what a method learned and reuses on its next run (the RL weights,
   the tabular `Q`, the RRT tree), and diagnostics of the machinery that no tool reads
-  (`last_program` and `last_optimizer` on trajectory optimization, `Simulator.last_debug`). The
-  Simulator's `last_traj` and `last_solve_time_s` predate the rule (TODO, D1.4). A new
-  exception needs a reason of `sys.traj`'s weight.
+  (`last_program` and `last_optimizer` on trajectory optimization). A new exception needs a
+  reason of `sys.traj`'s weight.
 - **2.5 A core object, else arrays, else ask.** A math or control tool returns, in order: a core
   object that already is the answer (CONSTITUTION §4.6); arrays, or a tuple of arrays named in
   its docstring; and only then a new object, which is the maintainer's decision, justified by what the
@@ -114,7 +113,7 @@ concrete formatting, ordered by the cost of being wrong:
   running signal `"J"` and its rate `"dJ"`); `objective` is the criterion minimized over draws;
   `cost_to_go` is the function `J(x, t)` (a `Field`; `J*` or `J_π` by its source, not its
   name; a value-iteration record's `.J` is the DP table, by node). A quantity that is neither keeps a name of its own
-  (`raw_cost`, `path_cost`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
+  (`raw_cost`, `path_length`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
   `Manipulator.J(q)` is the Jacobian, the robotics textbook's letter; the compiled closed loop
   `J = problem.compile(controller)` is that scalar as a function of the parameter tree, `J(p)`.
   The whole vocabulary, one word per idea and one idea per word
@@ -141,7 +140,9 @@ concrete formatting, ordered by the cost of being wrong:
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
   | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
-  | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
+  | What a simulation returns, in a name | `trajectory` (`traj`), `trajectories` | `run` as a noun |
+  | What `problem.evaluate` computes, in a name | `evaluate`, `evaluation` | `score` |
+  | A planner's own step, on its solution (the step its views integrate a feedback law on; the judge takes the loop's automatic step) | `solution.dt` | |
   | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
   | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
@@ -155,7 +156,7 @@ concrete formatting, ordered by the cost of being wrong:
   | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |
   | A record's counts: tree nodes, iterations | `n_nodes`, `n_iterations` | `nodes`, `tree_nodes`, `iterations` |
   | A solve's wall time, on every planner's record (`None` where the solve has no wall clock) | `solve_time_s` | `train_time_s` for a solve's time (the neural learner's `train_time_s` counts every training of the planner) |
-  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`); a search's path cost-to-come, a tree node's, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_cost`, `node.cost_to_come`, `best_path_cost`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `episode_cost`, `best_goal_cost` |
+  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`, a search's path on the problem); a search's path length (its cost-to-come), a tree node's cost-to-come, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_length`, `node.cost_to_come`, `best_path_length`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `path_cost`, `episode_cost`, `best_goal_cost` |
   | A run's running cost signals (`traj.with_cost`, `plot_cost`, a step problem's `rollout`): the discounted rate, its integral with the terminal cost at the last sample | `"dJ"`, `"J"` | `"cost_rate"`, `"cost"` |
   | A trajectory-optimization iterate's constraint residuals (as on its record) | `max_equality_violation`, `min_inequality_margin` | `max_eq`, `min_ineq` |
   | A block's channel count (sources, white noise, routing, saturation, delay, the PID family, the impedance laws) | `dim` | `p`, `dof` (`dof` stays a manipulator's joints) |

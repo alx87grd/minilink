@@ -25,7 +25,7 @@ def sensitivity(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ):
     """Return the sensitivity function ``S`` of the loop as a ``TransferFunction``.
 
@@ -56,7 +56,9 @@ def sensitivity(
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend of the linearizations.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
 
     Returns
     -------
@@ -93,7 +95,7 @@ def complementary_sensitivity(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ):
     """Return the complementary sensitivity ``T``, the map from ``r`` to ``y``.
 
@@ -127,7 +129,7 @@ def load_sensitivity(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ):
     """Return the load sensitivity ``PS``, the map from a disturbance ``d`` at the plant input to ``y``.
 
@@ -161,7 +163,7 @@ def noise_sensitivity(
     of=None,
     wrt=None,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ):
     """Return the noise sensitivity ``CS``, the map from measurement noise ``n`` to the command ``u``.
 

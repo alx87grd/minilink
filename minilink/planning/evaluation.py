@@ -16,7 +16,7 @@ from minilink.core.backends import (
 from minilink.core.sets import InputSet
 from minilink.core.trajectory import Trajectory
 
-PROBLEM_FAILURE_COST = "problem"  # score_run's failure cost read from the problem
+PROBLEM_FAILURE_COST = "problem"  # evaluation_row's failure cost read from the problem
 
 
 # The run's discounted running cost, integrated with the state: the evaluator's recorded signal
@@ -33,7 +33,7 @@ class Evaluation:
     The scores of the runs of one evaluation: one row per run, and their statistics.
 
     A pytree record (traceable inside a trace, plain arrays outside), each field
-    of shape ``(n_runs,)``:
+    of shape ``(n_trials,)``:
 
     - ``raw_cost``: ``∫_{t0}^{tf} e^{−ρ(t − t0)} g dt + e^{−ρ(tf − t0)} h(x(tf))``,
       ``tf`` the run's end, ``+inf`` for a run that is not finite;
@@ -43,7 +43,7 @@ class Evaluation:
       ``U`` along the run, and ``failed`` (not finite, or a negative margin);
     - ``reachability_margin``: the margin of ``x(tf)`` to ``Xf`` (``+inf`` without
       ``Xf``), and ``reached`` (a finite run ending in ``Xf``);
-    - ``x0``: the starts, ``(n_runs, n)``.
+    - ``x0``: the starts, ``(n_trials, n)``.
 
     :attr:`objective` is the problem's criterion over ``J``: the one number a
     program minimizes.
@@ -126,7 +126,7 @@ class Evaluation:
         )
 
 
-def score_run(
+def evaluation_row(
     problem,
     traj: Trajectory,
     *,
@@ -144,16 +144,18 @@ def score_run(
 
         finite              = every x_k and u_k finite
         feasibility_margin  = min over the run of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)
-        failed              = not finite, or feasibility_margin < 0
-        reachability_margin = Xf.margin(x(t_end), t_end)
-        reached             = finite and margin ≥ 0  (no Xf: finite)
+                              (−inf when not finite)
+        failed              = feasibility_margin < 0
+        reachability_margin = Xf.margin(x(t_end), t_end)  (−inf when not finite)
+        reached             = reachability_margin ≥ 0  (no Xf: finite)
         raw_cost            = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end)
                               (+inf when not finite), t_end = t0 + horizon
         J                   = raw_cost, or with penalize_failure on
                               raw_cost + failure_cost · (failed or not reached)   finite
                               cost_bound + failure_cost                       not finite
 
-    A run that is not finite is scored on zeros (a safe ``where``), and with
+    A run that is not finite is in no set: its two margins are ``−inf``, read
+    after the sets are evaluated on zeros (a safe ``where``), and with
     the failure charged its cost term is the problem's cost bound, the largest cost a finite
     run can reach: its ``J`` stays finite and above that of any finite run. Its
     gradient is not defined, since the rollout itself overflowed before the
@@ -164,9 +166,9 @@ def score_run(
     run's own, ``t[-1] − t0``) and ``t0`` its start. ``params`` overrides
     the problem's own leaves (``"cost"``, the sets' by role, ``"t0"``,
     ``"discount_rate"``); ``None`` reads the problem's. ``failure_cost``
-    is the cost of a failure as :func:`failure_cost_of` resolves it (``None``:
-    ``penalize_failure`` off); by default the problem's. ``cost_bound`` is the cost bound as
-    :func:`diverged_cost_of` resolves it; by default the problem's
+    is the cost of a failure (``None``: not charged); by default the problem's.
+    ``cost_bound`` is the cost bound of a run not finite; by default the one
+    :func:`failure_charge` resolves with the failure cost, the problem's
     ``cost_bound(horizon)``, its ``1e6`` fallback when the boxes bound no cost.
     """
     params = problem_leaves(problem) if params is None else params
@@ -188,10 +190,12 @@ def score_run(
     u = traj.u.T
     horizon = t[-1] - t0 if horizon is None else horizon
     t_end = t0 + horizon
-    if failure_cost is PROBLEM_FAILURE_COST:
-        failure_cost = failure_cost_of(problem, horizon)
     if cost_bound is None:
-        cost_bound = diverged_cost_of(problem, horizon, failure_cost)
+        failure_cost, cost_bound = failure_charge(
+            problem, horizon, failure_cost=failure_cost
+        )
+    elif failure_cost is PROBLEM_FAILURE_COST:
+        failure_cost, _ = failure_charge(problem, horizon)
 
     # Finite: every sample, then the run on zeros where it is not (the safe where)
     finite = xp.all(xp.isfinite(x)) & xp.all(xp.isfinite(u))
@@ -203,12 +207,10 @@ def score_run(
         least_margin(lambda xk, uk, tk: X.margin(xk, tk, X_params), x, u, t),
         least_margin(lambda xk, uk, tk: U.margin(uk, xk, tk, U_params), x, u, t),
     )
-    failed = ~finite | (feasibility_margin < 0.0)
     if problem.Xf is None:
         reachability_margin = xp.asarray(xp.inf)
     else:
         reachability_margin = xp.min(problem.Xf.margin(x[-1], t_end, Xf_params))
-    reached = finite & (reachability_margin >= 0.0)
 
     # raw_cost = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end): the
     # integral the run carried, or the trapezoid on a logged run's samples; 0
@@ -217,9 +219,9 @@ def score_run(
         raw_cost = xp.zeros(())
     else:
         if running_cost is None:
-            safe_run = Trajectory(t=t, x=x.T, u=u.T)
+            safe_traj = Trajectory(t=t, x=x.T, u=u.T)
             _, running = cost_fn.integrate(
-                safe_run, discount_rate=rho, params=cost_params, t0=t0
+                safe_traj, discount_rate=rho, params=cost_params, t0=t0
             )
         else:
             running = xp.where(finite, running_cost, 0.0)
@@ -228,10 +230,42 @@ def score_run(
             raw_cost = raw_cost + xp.exp(-rho * horizon) * cost_fn.h(
                 x[-1], t_end, cost_params
             )
-    raw_cost = xp.where(finite, raw_cost, xp.inf)  # A run not finite costs +inf
+
+    return verdict(
+        finite,
+        feasibility_margin,
+        reachability_margin,
+        raw_cost,
+        failure_cost,
+        cost_bound,
+    )
+
+
+def verdict(
+    finite, feasibility_margin, reachability_margin, raw_cost, failure_cost, cost_bound
+) -> dict:
+    """
+    One trajectory's row from its facts: the judge of a continuous trajectory and of a step model's.
+
+    ``finite`` says every sample is; the two margins and ``raw_cost`` are the
+    trajectory's own (of any value when it is not finite). ``failure_cost``
+    is the cost of a failure (``None``: not charged), ``cost_bound`` the cost
+    of a trajectory that is not finite. On the facts' array module.
+    """
+    xp = array_module(finite, feasibility_margin, reachability_margin, raw_cost)
+    finite = xp.asarray(finite)
+
+    # A trajectory that is not finite is in no set: both margins −inf, its cost +inf
+    feasibility_margin = xp.where(finite, feasibility_margin, -xp.inf)
+    reachability_margin = xp.where(finite, reachability_margin, -xp.inf)
+    raw_cost = xp.where(finite, raw_cost, xp.inf)
+
+    # failed: it left X or U; reached: it ends in Xf
+    failed = feasibility_margin < 0.0
+    reached = reachability_margin >= 0.0
 
     # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
-    # not reached), and cost_bound + failure_cost for a run not finite
+    # not reached), and cost_bound + failure_cost for a trajectory not finite
     if failure_cost is None:
         J = raw_cost
     else:
@@ -250,7 +284,7 @@ def score_run(
 
 def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     """
-    The :class:`Evaluation` of a trajectory you already hold: one row, by :func:`score_run`.
+    The :class:`Evaluation` of a trajectory you already hold: one row, by :func:`evaluation_row`.
 
     A loop's run is projected to the plant's by its ``plant`` role
     (``traj.of("plant")``); a trajectory without roles is the plant's own only
@@ -260,13 +294,15 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     evaluator's; a logged run, which has none, is scored by the trapezoid on
     its samples. On the trajectory's array module.
     """
-    run = plant_run_of(problem, traj)
+    run = plant_trajectory_of(problem, traj)
     xp = array_module(run.x)
 
     # A loop's run carries its running cost: its score is the evaluator's;
     # a logged run is scored on its samples by the trapezoid
     running = traj.signals.get(RUNNING_COST)
-    row = score_run(problem, run, running_cost=None if running is None else running[0])
+    row = evaluation_row(
+        problem, run, running_cost=None if running is None else running[0]
+    )
 
     return Evaluation(
         **{name: xp.reshape(value, (1,)) for name, value in row.items()},
@@ -313,7 +349,7 @@ def least_margins(constraints: dict, traj: Trajectory) -> dict:
 ###############################################################################
 
 
-def plant_run_of(problem, traj):
+def plant_trajectory_of(problem, traj):
     """The plant's run in ``traj``: its ``plant`` role, else ``traj`` when it is a logged plant run."""
     if "plant" in traj.roles:
         require_recorded_input(traj, "plant")
@@ -371,44 +407,45 @@ def problem_leaves(problem) -> dict:
     return leaves
 
 
-def failure_cost_of(problem, horizon, cost_params=None, discount_rate=None):
-    """The cost a failed or missed run of length ``horizon`` is charged: ``None`` with ``penalize_failure`` off, else the problem's ``failure_cost`` or its cost bound.
-
-    ``cost_params`` are the cost's numbers the bound is taken at (an
-    evaluation's overridden weights); ``None`` reads the cost's own.
-    ``discount_rate`` is the evaluation's rate (``None``: the problem's).
-    """
-    if not problem.penalize_failure:
-        return None
-
-    return problem.failure_cost_at(
-        horizon, discount_rate=discount_rate, params=cost_params
-    )
-
-
-def diverged_cost_of(
-    problem, horizon, failure_cost, cost_params=None, discount_rate=None
+def failure_charge(
+    problem,
+    horizon,
+    cost_params=None,
+    discount_rate=None,
+    *,
+    failure_cost=PROBLEM_FAILURE_COST,
 ):
     """
-    The cost a run that is not finite is charged with the failure charged: the problem's cost bound.
+    ``(failure_cost, cost_bound)``: what a failed or missed run of length ``horizon`` is charged, and what a run that is not finite is charged in place of its cost.
 
-    ``None`` with ``penalize_failure`` off. ``failure_cost`` is the one
-    :func:`failure_cost_of` resolved for the problem: when the problem charges
-    a failure its bound (``failure_cost=None``) it is the bound itself; else the
-    bound is computed here, once, and its ``1e6`` fallback is not announced,
-    the failure cost being the problem's own number. ``cost_params`` and
-    ``discount_rate`` as :func:`failure_cost_of`.
+    Both ``None`` with the failure not charged. The failure cost is the
+    problem's ``failure_cost``, else its cost bound; a given ``failure_cost``
+    (``None``: not charged) is taken as it is. The cost bound is the problem's
+    :meth:`cost_bound`: the failure cost itself when that is the bound, else
+    computed here, once, its ``1e6`` fallback not announced, the failure cost
+    being the problem's own number. ``cost_params`` are the cost's numbers the
+    bound is taken at (an evaluation's overridden weights; ``None`` reads the
+    cost's own), ``discount_rate`` the evaluation's rate (``None``: the
+    problem's).
     """
+    if failure_cost is PROBLEM_FAILURE_COST:
+        failure_cost = None
+        if problem.penalize_failure:
+            failure_cost = problem.failure_cost_at(
+                horizon, discount_rate=discount_rate, params=cost_params
+            )
     if failure_cost is None:
-        return None
+        return None, None
     if problem.failure_cost is None:
-        return failure_cost
+        return failure_cost, failure_cost
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return problem.cost_bound(
+        cost_bound = problem.cost_bound(
             horizon, discount_rate=discount_rate, params=cost_params
         )
+
+    return failure_cost, cost_bound
 
 
 def criterion_of(problem):

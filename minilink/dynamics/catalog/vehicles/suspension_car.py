@@ -194,18 +194,6 @@ class SuspensionCar3D(DynamicSystem):
     def track(self, value: float):
         self.params["track"] = value
 
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
-
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params
         xp = array_module(x, u)

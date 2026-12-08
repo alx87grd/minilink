@@ -71,8 +71,8 @@ class Planner(ABC):
     #: The constructor keywords that are the method's numbers, ``params["method"]``
     number_names: tuple = ()
 
-    #: The planner's own step: the step its solution carries (its score's) and of its
-    #: views' run of a feedback law (``None``: none, the evaluator's automatic step)
+    #: The planner's own step: the step its solution carries, and of its views' run
+    #: of a feedback law (``None``: none, the loop's automatic step)
     dt = None
 
     def __init__(self, problem: PlanningProblem) -> None:

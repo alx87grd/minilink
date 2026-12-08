@@ -1,18 +1,18 @@
 """Transcriptions: a planning problem as a finite-dimensional program, and back."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 
 import numpy as np
 
 from minilink.core.backends import (
-    BACKEND_DIRECT,
     BACKEND_JAX,
     BACKEND_NUMPY,
     array_module,
     ensure_jax_x64,
     normalize_backend,
 )
+from minilink.core.costs import per_sample
+from minilink.core.sets import SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
@@ -20,12 +20,10 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    nominal_plant_params,
+    at_design_point,
+    require_cost,
     require_finite_horizon,
 )
-
-ConstraintFunction = Callable[[np.ndarray], np.ndarray]
-
 
 ###############################################################################
 # Public API
@@ -49,7 +47,7 @@ class Transcription(ABC):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> MathematicalProgram:
-        """Convert ``problem`` into a finite-dimensional mathematical program; ``dynamics`` the compiled ``(x, u, t) -> f`` when the caller holds one."""
+        """Convert ``problem`` into a finite-dimensional mathematical program; ``dynamics`` the compiled plant ``f(x, u, t, plant)`` when the caller holds one."""
         ...
 
     @abstractmethod
@@ -106,9 +104,8 @@ class FixedGridTranscription(Transcription):
         return fixed_grid_dt(require_finite_horizon(problem), self.n_steps)
 
 
-# Shared transcription math: the textbook pieces every fixed-grid transcription
-# needs (the trapezoidal quadrature of the running cost, the trapezoidal
-# collocation defect, one RK4 step between input knots)
+# Shared transcription math: the trapezoidal quadrature of the running cost
+# every fixed-grid transcription needs
 
 
 def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):
@@ -125,38 +122,12 @@ def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):
     w = xp.exp(-rho * (t - t0))
 
     # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
-    g = w * running_cost_samples(cost, x, u, t, params)
+    g = w * per_sample(cost.g, x.T, u.T, t, params)
     running = trapezoid_integral(g, dt)
     terminal = w[-1] * cost.h(x[:, -1], t[-1], params=params)
     J = running + terminal
 
     return J
-
-
-def running_cost_samples(cost, x, u, t, params):
-    """Sample the running cost ``g(x_k, u_k, t_k)`` at every knot.
-
-    NumPy inputs use a plain loop; JAX inputs vectorize with ``vmap`` so the
-    whole-program jit stays compact.
-    """
-    # NumPy: one call per knot
-    if array_module(x) is np:
-        g = np.array(
-            [
-                cost.g(x[:, k], u[:, k], float(t[k]), params=params)
-                for k in range(x.shape[1])
-            ]
-        )
-        return g
-
-    # JAX: one call mapped over the knots
-    jax = ensure_jax_x64()
-    g = jax.vmap(
-        lambda x_k, u_k, t_k: cost.g(x_k, u_k, t_k, params=params),
-        in_axes=(1, 1, 0),
-    )(x, u, t)
-
-    return g
 
 
 def trapezoid_integral(values, dt):
@@ -169,15 +140,92 @@ def trapezoid_integral(values, dt):
     return integral
 
 
-def trapezoidal_defect(x, dx, dt):
-    """Trapezoidal collocation defect between neighboring knots.
-
-    ``x`` and ``dx`` have shape ``(n, N)``; the result has shape ``(n, N-1)``.
+def constraints_of(problem, roles, knots, grid, *, pin_start):
     """
-    # d_k = x_{k+1} − x_k − dt/2 (f_k + f_{k+1})
-    defect = x[:, 1:] - x[:, :-1] - 0.5 * dt * (dx[:, :-1] + dx[:, 1:])
+    The boundary and path constraints as functions of ``(z, params)``: ``(equalities, inequalities)``.
 
-    return defect
+    ``knots(z, params) -> (x, u)`` reads the state and input knots (the
+    decision vector's, or the states rolled out from it). With ``pin_start``
+    the start's singleton ``X0`` is ``x_0 − x0 = 0`` on the program's ``x0``;
+    the terminal set is ``x_N − point = 0`` for a singleton, else its margins;
+    then the margins of each set in ``roles`` (``X0``, ``X`` and ``U``, the
+    sets not lowered to the decision bounds). Each set reads its numbers from
+    ``params`` by role.
+    """
+    equalities = []
+    inequalities = []
+
+    # x_0 − x0 = 0: the start is the program's parameter
+    if pin_start and isinstance(problem.X0, SingletonSet):
+
+        def initial_residual(z, params):
+            x, _ = knots(z, params)
+            residual = x[:, 0] - params["x0"]
+            return residual.reshape(-1)
+
+        equalities.append(initial_residual)
+    if "X0" in roles:
+        inequalities.append(knot_margin(problem.X0, "X0", 0, knots, grid))
+
+    # The terminal set: x_N on its point, or inside it
+    Xf = problem.Xf
+    if isinstance(Xf, SingletonSet):
+
+        def terminal_residual(z, params):
+            x, _ = knots(z, params)
+            return Xf.residual(x[:, -1], params["Xf"])
+
+        equalities.append(terminal_residual)
+    elif Xf is not None:
+        inequalities.append(knot_margin(Xf, "Xf", -1, knots, grid))
+
+    # The path: a set not lowered to the bounds contributes its margins
+    if "X" in roles:
+        inequalities.append(state_margins(problem.X, knots, grid))
+    if "U" in roles:
+        inequalities.append(input_margins(problem.U, knots, grid))
+
+    return equalities, inequalities
+
+
+def knot_margin(set_, role, index, knots, grid):
+    """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
+
+    def margin(z, params):
+        x, _ = knots(z, params)
+        t_i = params["t0"] + grid[index]
+        return set_.margin(x[:, index], t=t_i, params=params[role])
+
+    return margin
+
+
+def state_margins(X, knots, grid):
+    """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
+
+    def margins(z, params):
+        x, _ = knots(z, params)
+        t = params["t0"] + grid
+        values = [
+            X.margin(x[:, k], t=t[k], params=params["X"]) for k in range(x.shape[1])
+        ]
+        return native_concatenate(values, z)
+
+    return margins
+
+
+def input_margins(U, knots, grid):
+    """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
+
+    def margins(z, params):
+        x, u = knots(z, params)
+        t = params["t0"] + grid
+        values = [
+            U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
+            for k in range(x.shape[1])
+        ]
+        return native_concatenate(values, z)
+
+    return margins
 
 
 ###############################################################################
@@ -191,26 +239,98 @@ def program_backend_for_compile(backend: str) -> str:
     return BACKEND_JAX if key == BACKEND_JAX else BACKEND_NUMPY
 
 
-def dynamics_function(problem: PlanningProblem, backend: str):
-    """Return ``(x, u, t) -> f(x, u, t)`` for a transcription.
+def program_array_module(backend: str):
+    """The array module a transcription's program is built on: ``jax.numpy`` (its float64 policy applied) for ``"jax"``, NumPy for ``"numpy"`` and ``"direct"``."""
+    if normalize_backend(backend, allow_direct=True) == BACKEND_JAX:
+        return ensure_jax_x64().numpy
 
-    ``"numpy"`` and ``"jax"`` compile the plant (its frozen form on its own
-    numbers); system params from ``nominal_plant_params(problem)`` flow through
-    the evaluator's ``params`` argument.
-    ``"direct"`` calls ``system.f`` without compiling (escape hatch for
-    systems that cannot be compiled).
+    return np
+
+
+def knot_map(function, columns, shared):
+    """
+    ``function(c_k…, shared)`` at every knot ``k``, its values the columns of one matrix.
+
+    A matrix of ``columns`` is read column by column, a vector entry by
+    entry; ``shared`` (the plant's numbers) goes whole to every call. NumPy
+    loops over the knots; JAX maps them with ``vmap``.
+    """
+    # NumPy: one call per knot
+    if array_module(*columns) is np:
+        n_knots = columns[0].shape[-1]
+        values = [
+            function(
+                *(c[:, k] if c.ndim == 2 else float(c[k]) for c in columns), shared
+            )
+            for k in range(n_knots)
+        ]
+        stacked = np.column_stack(values)
+        return stacked
+
+    # JAX: one call mapped over the knots
+    jax = ensure_jax_x64()
+    in_axes = tuple(1 if c.ndim == 2 else 0 for c in columns) + (None,)
+    stacked = jax.vmap(function, in_axes=in_axes, out_axes=1)(*columns, shared)
+
+    return stacked
+
+
+def scan(body, carry, inputs):
+    """
+    The outputs of ``carry, y_k = body(carry, inputs_k)`` over the rows of ``inputs``, stacked along the first axis.
+
+    ``inputs`` is a tuple of arrays read row by row. JAX runs ``lax.scan``;
+    NumPy loops over the rows.
+    """
+    # NumPy: one call per row
+    if array_module(carry, *inputs) is np:
+        outputs = []
+        for k in range(inputs[0].shape[0]):
+            carry, y_k = body(carry, tuple(a[k] for a in inputs))
+            outputs.append(y_k)
+        stacked = np.stack(outputs)
+        return stacked
+
+    # JAX: the loop traced once
+    jax = ensure_jax_x64()
+    _, stacked = jax.lax.scan(body, carry, inputs)
+
+    return stacked
+
+
+def plant_function(problem: PlanningProblem, backend: str):
+    """
+    The plant's ``f(x, u, t, plant)``, as a program and its read-back call it.
+
+    ``"numpy"`` compiles the plant; ``"jax"`` reads the system's own ``f``,
+    traced inside the compiled program; ``"direct"`` calls ``system.f`` without
+    compiling (escape hatch for systems that cannot be compiled). ``plant`` is
+    the plant's parameters, ``None`` for its own numbers.
     """
     key = normalize_backend(backend, allow_direct=True)
-    params = nominal_plant_params(problem)
 
-    # The escape hatch: the system's own f, uncompiled
-    if key == BACKEND_DIRECT:
-        return lambda x, u, t: problem.sys.f(x, u, t, params)
+    # The plant compiled now, on NumPy; the system's own f otherwise
+    if key == BACKEND_NUMPY:
+        f = problem.sys.compile(backend=key).f
+    else:
+        f = problem.sys.f
 
-    # The plant compiled now: on the params when given, else its frozen form
-    f = problem.sys.compile(backend=key).f
+    return f
 
-    return lambda x, u, t: f(x, u, t, params)
+
+def program_tree(problem, roles) -> dict:
+    """A program's tree: ``x0``, ``t0``, the plant's (a random plant's at its mean), the cost's, the discount rate, and each set in ``roles`` with its numbers."""
+    tree = {
+        "x0": np.asarray(problem.x0, dtype=float),
+        "t0": float(problem.t0),
+        "plant": problem.sys.params,
+        "cost": require_cost(problem).params,
+        "discount_rate": float(problem.discount_rate),
+    }
+    for role in roles:
+        tree[role] = getattr(problem, role).params
+
+    return at_design_point(tree, problem)
 
 
 def native_concatenate(values, like):
@@ -244,25 +364,6 @@ def stack_parametric(constraints):
         values = native_concatenate(
             (constraint(z, params) for constraint in constraints), z
         )
-        return values
-
-    return stacked
-
-
-def stack_constraints(
-    constraints: list[ConstraintFunction],
-) -> ConstraintFunction | None:
-    """Return one native-array constraint vector from a list of vector functions.
-
-    A constraint that returns a scalar (a terminal set margin written as a
-    Python float) contributes one entry.
-    """
-    if not constraints:
-        return None
-
-    def stacked(z: np.ndarray) -> np.ndarray:
-        # Each constraint evaluated, then flattened, in turn
-        values = native_concatenate((constraint(z) for constraint in constraints), z)
         return values
 
     return stacked

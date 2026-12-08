@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from minilink.core.backends import array_module
-from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT, DynamicSystem
+from minilink.core.system import DEFAULT_STEP, DynamicSystem
 from minilink.core.backends import BACKEND_AUTO
 from minilink.simulation.simulator import Simulator
 from minilink.core.system import AUTO_DT_SCALE
@@ -77,12 +77,12 @@ class TestNewSimulator(unittest.TestCase):
         traj = loop.compute_trajectory(tf=0.05, verbose=False)
         np.testing.assert_allclose(traj.x[:, 0], [0.7, 0.0])
 
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_default_solver_auto_selects_euler_for_discontinuous_system(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=1.0,
             n_samples=5,
-            solver_warnings="ignore",
             verbose=False,
         )
         self.assertEqual(sim.solver_mode, "euler")
@@ -117,24 +117,11 @@ class TestNewSimulator(unittest.TestCase):
     @pytest.mark.optional
     @pytest.mark.jax
     @unittest.skipUnless(_have_jax(), "jax not installed")
-    def test_auto_selects_rk4_for_large_uniform_grid_with_jax(self):
+    def test_a_large_uniform_jax_grid_stays_scipy(self):
         sim = Simulator(
             StableLinearSystem(),
             tf=1.0,
             n_samples=10000,
-            backend="jax",
-            verbose=False,
-        )
-        self.assertEqual(sim.solver_mode, "rk4")
-
-    @pytest.mark.optional
-    @pytest.mark.jax
-    @unittest.skipUnless(_have_jax(), "jax not installed")
-    def test_jax_grid_below_threshold_stays_scipy(self):
-        sim = Simulator(
-            StableLinearSystem(),
-            tf=1.0,
-            n_samples=9999,
             backend="jax",
             verbose=False,
         )
@@ -143,26 +130,25 @@ class TestNewSimulator(unittest.TestCase):
     @pytest.mark.optional
     @pytest.mark.jax
     @unittest.skipUnless(_have_jax(), "jax not installed")
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_discontinuous_jax_large_grid_stays_euler(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=1.0,
             n_samples=10000,
             backend="jax",
-            solver_warnings="ignore",
             verbose=False,
         )
         self.assertEqual(sim.solver_mode, "euler")
 
+    @pytest.mark.filterwarnings("ignore:Discontinuous feedback")
     def test_discontinuous_auto_dt_is_the_scaled_time_constant(self):
         sim = Simulator(
             DiscontinuousLinearSystem(),
             tf=0.01,
-            solver_warnings="ignore",
             verbose=False,
         )
-        expected_dt = DEFAULT_SMALLEST_TIME_CONSTANT * AUTO_DT_SCALE
-        self.assertAlmostEqual(sim.t[1] - sim.t[0], expected_dt)
+        self.assertAlmostEqual(sim.t[1] - sim.t[0], DEFAULT_STEP)
 
     def test_discontinuous_auto_solver_emits_warning(self):
         with pytest.warns(UserWarning, match="Discontinuous feedback"):
@@ -170,7 +156,6 @@ class TestNewSimulator(unittest.TestCase):
                 DiscontinuousLinearSystem(),
                 tf=1.0,
                 n_samples=5,
-                solver_warnings="warn",
                 verbose=False,
             )
 
@@ -181,7 +166,6 @@ class TestNewSimulator(unittest.TestCase):
                 tf=1.0,
                 n_samples=5,
                 solver="rk4",
-                solver_warnings="warn",
                 verbose=False,
             )
 
@@ -192,14 +176,13 @@ class TestNewSimulator(unittest.TestCase):
                 tf=1.0,
                 n_samples=5,
                 solver="scipy_stiff",
-                solver_warnings="warn",
                 verbose=False,
             )
 
     def test_coarse_dt_warning_falls_back_to_the_system_default(self):
         sys = DiscontinuousLinearSystem()
         del sys.solver_info["smallest_time_constant"]
-        with patch("minilink.core.system.DEFAULT_SMALLEST_TIME_CONSTANT", 0.02):
+        with patch("minilink.core.system.DEFAULT_STEP", 0.002):
             with pytest.warns(UserWarning, match=r"consider dt <= 0\.002"):
                 Simulator(sys, tf=1.0, dt=0.01, solver="euler", verbose=False)
 
@@ -231,7 +214,7 @@ class TestNewSimulator(unittest.TestCase):
                 verbose=False,
             )
 
-    def test_scipy_failure_raises_and_keeps_debug_information(self):
+    def test_a_failed_scipy_solve_raises_with_scipys_message(self):
         failed_solution = SimpleNamespace(
             success=False,
             status=-1,
@@ -250,19 +233,15 @@ class TestNewSimulator(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 sim.solve()
         self.assertIn("integration failed", str(ctx.exception))
-        sb = sim.solver_backend
-        self.assertIs(sb.last_solve_ivp_solution, failed_solution)
-        self.assertFalse(sb.last_debug["success"])
-        self.assertEqual(sb.last_debug["message"], "integration failed")
-        self.assertIsNone(sim.last_traj)
 
-    def test_solve_populates_last_traj_and_last_debug(self):
+    def test_the_verbose_panel_prints_the_solvers_counters(self):
         sim = Simulator(
-            StableLinearSystem(), tf=0.2, n_samples=3, solver="euler", verbose=False
+            StableLinearSystem(), tf=0.2, n_samples=3, solver="euler", verbose=True
         )
-        traj = sim.solve()
-        self.assertIs(sim.last_traj, traj)
-        self.assertEqual(sim.last_debug["solver"], "euler")
+        with contextlib.redirect_stdout(io.StringIO()) as panel:
+            traj = sim.solve()
+        self.assertIn("integration_stats: {'solver': 'euler'", panel.getvalue())
+        self.assertIn("'nfev': 2", panel.getvalue())
         self.assertEqual(traj.x.shape, (1, 3))
         self.assertEqual(traj.u.shape, (1, 3))
 
@@ -306,7 +285,7 @@ class TestNewSimulator(unittest.TestCase):
         )
         u_traj = np.zeros((1, 3))
         traj = sim.solve(u=u_traj)
-        self.assertEqual(sim.last_debug["solver"], "rk4")
+        self.assertEqual(sim.solver_mode, "rk4")
         np.testing.assert_allclose(traj.u, u_traj)
         np.testing.assert_allclose(traj.x[:, 0], [1.0])
         self.assertLess(traj.x[0, -1], 1.0)
@@ -351,21 +330,21 @@ class TestEulerSolverModes(unittest.TestCase):
         self.ev = self.plant.compile(backend="numpy", verbose=False)
 
     def test_a_fixed_step_solver_refuses_a_nonuniform_grid_naming_scipy(self):
-        from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
-        from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
+        from minilink.simulation.solvers.euler_fixed import integrate_euler
+        from minilink.simulation.solvers.rk4_fixed import integrate_rk4
 
         times = np.array([0.0, 0.05, 0.2, 0.25])
         u = np.zeros((1, times.size))
-        cases = ((EulerFixedStepSolverBackend(), "euler"), (RK4SolverBackend(), "rk4"))
-        for backend, name in cases:
+        cases = ((integrate_euler, "euler"), (integrate_rk4, "rk4"))
+        for integrate, name in cases:
             message = (
                 f"solver='{name}' steps at a fixed dt and needs a uniform time grid; "
                 ".*solver='scipy'"
             )
             with self.assertRaisesRegex(ValueError, message):
-                backend.integrate(self.ev, times, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0)
             with self.assertRaisesRegex(ValueError, message):
-                backend.integrate_forced(self.ev, times, u, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0, u)
 
     def test_forced_callable_of_another_size_is_named(self):
         sim = Simulator(StableLinearSystem(), tf=0.2, n_samples=3, verbose=False)
@@ -375,13 +354,13 @@ class TestEulerSolverModes(unittest.TestCase):
     def test_an_uneven_grid_at_the_nanosecond_scale_is_not_uniform(self):
         from minilink.analysis.linear import uniform_step
         from minilink.simulation.solvers.solver import fixed_steps_of
-        from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
-        from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
+        from minilink.simulation.solvers.euler_fixed import integrate_euler
+        from minilink.simulation.solvers.rk4_fixed import integrate_rk4
 
         times = np.array([0.0, 1e-9, 3e-9, 4e-9])
-        for backend in (EulerFixedStepSolverBackend(), RK4SolverBackend()):
+        for integrate in (integrate_euler, integrate_rk4):
             with self.assertRaisesRegex(ValueError, "needs a uniform time grid"):
-                backend.integrate(self.ev, times, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0)
         self.assertIsNone(fixed_steps_of(times))
         with self.assertRaisesRegex(ValueError, "uniform time grid"):
             uniform_step(times)
@@ -401,7 +380,6 @@ class TestEulerSolverModes(unittest.TestCase):
         )
         traj = sim.solve()
         self.assertEqual(sim.solver_mode, "euler")
-        self.assertEqual(sim.last_debug["solver"], "euler")
         self.assertEqual(traj.x.shape, (1, 3))
 
 
@@ -504,23 +482,22 @@ def _max_ddq_consistency_error(diagram, traj):
 
 def _integrate(diagram, *, solver, dt=DT_COARSE, tf=TF):
     return diagram.compute_trajectory(
-        tf=tf, dt=dt, solver=solver, solver_warnings="ignore", show=False, verbose=False
+        tf=tf, dt=dt, solver=solver, show=False, verbose=False
     )
 
 
+@pytest.mark.filterwarnings("ignore:Discontinuous feedback")
 class TestDiscontinuousSolvers(unittest.TestCase):
     def setUp(self):
         self.diagram = _build_smc_diagram()
         self.assertTrue(self.diagram.solver_info["discontinuous_behavior"])
 
     def test_auto_solver_selects_euler(self):
-        sim = Simulator(
-            self.diagram, tf=TF, dt=DT_COARSE, solver_warnings="ignore", verbose=False
-        )
+        sim = Simulator(self.diagram, tf=TF, dt=DT_COARSE, verbose=False)
         self.assertEqual(sim.solver_mode, "euler")
 
     def test_auto_dt_uses_discontinuous_scale(self):
-        sim = Simulator(self.diagram, tf=0.5, solver_warnings="ignore", verbose=False)
+        sim = Simulator(self.diagram, tf=0.5, verbose=False)
         tau = self.diagram.solver_info["smallest_time_constant"]
         expected_dt = tau * AUTO_DT_SCALE
         self.assertAlmostEqual(sim.t[1] - sim.t[0], expected_dt)
@@ -783,11 +760,32 @@ class TestRealtimeSimulator(unittest.TestCase):
             time_mod.sleep(0.003 * substeps)
             return real_step(x, u, t, params, dt=dt, solver=solver, substeps=substeps)
 
+        x0 = rt_sim.sys.x0
+        u0 = rt_sim.sys.u_nominal
         with patch.object(rt_sim.evaluator, "step", side_effect=slow_step):
-            rt_sim.run()
-        n_sub = int(round(frame_dt / rt_sim.sim_dt))
+            sim_dt = rt_sim._calibrate_sim_dt(x0, u0, 0.0)
+        n_sub = int(round(frame_dt / sim_dt))
         self.assertLess(n_sub, n_cap)
         self.assertGreaterEqual(n_sub, 1)
+
+    def test_a_headless_run_keeps_the_finest_automatic_step_and_repeats(self):
+        frame_dt = 0.05
+        runs = []
+        for _ in range(2):
+            rt_sim = RealtimeSimulator(
+                StableLinearSystem(),
+                frame_dt=frame_dt,
+                renderer=None,
+                backend="numpy",
+                input=CallbackInput(lambda t, x: np.array([np.sin(t)])),
+                tf=0.5,
+            )
+            with patch.object(rt_sim, "_calibrate_sim_dt") as calibrate:
+                runs.append(rt_sim.run())
+            calibrate.assert_not_called()
+            self.assertEqual(rt_sim.sim_dt, frame_dt / rt_sim._auto_n_sub_max())
+        np.testing.assert_array_equal(runs[0].x, runs[1].x)
+        np.testing.assert_array_equal(runs[0].t, runs[1].t)
 
     def test_verbose_prints_compile_warmup_and_frame_status(self):
         buf = io.StringIO()
@@ -938,8 +936,9 @@ class TestRealtimeSimulator(unittest.TestCase):
 
             u, should_stop = inp.poll(0.0, sys.x0)
             self.assertFalse(should_stop)
-            # left = +1.0 * 0.5 * 10 = 5.0; right = -1.0 * (-0.4) * 5 = +2.0
-            np.testing.assert_allclose(u, [5.0, 2.0])
+            # From the nominal values (1, 2): left = 1 + 0.5 (10 − 1) = 5.5;
+            # right, d = −1.0 · (−0.4) = 0.4: 2 + 0.4 (5 − 2) = 3.2
+            np.testing.assert_allclose(u, [5.5, 3.2])
             d_az, d_el = inp.poll_camera(0.1)
             np.testing.assert_allclose([d_az, d_el], [0.1, 0.05])
 
@@ -952,6 +951,55 @@ class TestRealtimeSimulator(unittest.TestCase):
             self.assertEqual(inp_plane._joy_camera_axes, ())
             self.assertEqual(inp_plane.poll_camera(0.1), (0.0, 0.0))
             inp_plane.close()
+
+    def test_hold_mode_sweeps_from_the_nominal_value_to_the_bounds(self):
+        from unittest.mock import MagicMock
+
+        from minilink.simulation.realtime import PygameInput
+
+        # A thrust port: nominal 2 (the trim), bounds [0, 10]
+        sys = StableLinearSystem()
+        sys.inputs["u"].nominal_value = np.array([2.0])
+        sys.inputs["u"].lower[0] = 0.0
+        sys.inputs["u"].upper[0] = 10.0
+
+        stick = {"value": 0.0}
+        fake_joy = MagicMock()
+        fake_joy.get_numaxes.return_value = 1
+        fake_joy.get_axis.side_effect = lambda idx: stick["value"]
+        keys = [False] * 256
+        fake_pygame = MagicMock()
+        fake_pygame.display.get_init.return_value = False
+        fake_pygame.display.get_surface.return_value = None
+        fake_pygame.joystick.get_count.return_value = 1
+        fake_pygame.joystick.Joystick.return_value = fake_joy
+        fake_pygame.key.key_code.side_effect = {"up": 1, "down": 2}.get
+        fake_pygame.key.get_pressed.return_value = keys
+        fake_pygame.event.get.return_value = []
+
+        inp = PygameInput(mode="hold", key_axes=[("up", "down")])
+        with patch(
+            "minilink.simulation.realtime.pygame_input._import_pygame",
+            return_value=fake_pygame,
+        ):
+            inp.open(sys)
+
+            # Released keys and a centred stick: the nominal value u₀
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [2.0])
+
+            # A key is the full deflection: the bound on its side
+            keys[1] = True
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [10.0])
+            keys[1], keys[2] = False, True
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [0.0])
+            keys[2] = False
+
+            # The stick: u = u₀ + d (u_max − u₀) for d > 0, u₀ + |d| (u_min − u₀) for d < 0
+            stick["value"] = 0.5
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [6.0])
+            stick["value"] = -0.5
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [1.0])
+            inp.close()
 
     def test_keyboard_interrupt_returns_partial_trajectory(self):
         sys = StableLinearSystem()
@@ -993,7 +1041,7 @@ class TestRealtimeSimulator(unittest.TestCase):
                 renderer=None,
                 joystick_axes=[(1, 1.0), (3, -1.0)],
                 camera_axes=[(2, 1.0), (0, 1.0)],
-                max_steps=1,
+                tf=0.1,
             )
 
             mock_pg_cls.assert_called_once_with(
@@ -1124,12 +1172,9 @@ class TestAutomaticTimeGrid(unittest.TestCase):
         with_integrator = controller @ plant + Integrator()
         self.assertEqual(with_integrator.solver_info["smallest_time_constant"], 0.5)
 
-        # A custom stateful block that declares nothing keeps the conservative default
+        # A custom stateful block that states nothing bounds no step either
         with_custom = controller @ plant + UndeclaredPlant()
-        self.assertEqual(
-            with_custom.solver_info["smallest_time_constant"],
-            DEFAULT_SMALLEST_TIME_CONSTANT,
-        )
+        self.assertEqual(with_custom.solver_info["smallest_time_constant"], 0.5)
 
     def test_loop_follows_a_plant_hint_changed_after_composing(self):
         from minilink import StateFeedback
@@ -1178,12 +1223,12 @@ class TestAutomaticTimeGrid(unittest.TestCase):
 
         cases = [
             # (plant time constant, sample period, discontinuous) -> (solver, dt)
-            (None, 0.01, False, "rk4", 0.01 / 100),
+            (None, 0.01, False, "rk4", 0.01 / 10),
             (0.003, 0.01, False, "rk4", 0.01 / 34),
             (0.5, 0.01, False, "rk4", 0.01 / 1),
             (0.5, 0.001, False, "rk4", 0.001 / 1),
             (0.02, 0.01, False, "rk4", 0.01 / 5),
-            (None, 0.01, True, "euler", 0.01 / 100),
+            (None, 0.01, True, "euler", 0.01 / 10),
         ]
         for tau, period, discontinuous, solver, dt in cases:
             with self.subTest(tau=tau, period=period, discontinuous=discontinuous):
@@ -1264,10 +1309,7 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             NoiseSource(Gaussian(np.zeros(1), cov=np.eye(1)), sample_period=0.01),
         ):
             with self.subTest(source=source.name):
-                self.assertEqual(
-                    source.solver_info["smallest_time_constant"],
-                    DEFAULT_SMALLEST_TIME_CONSTANT,
-                )
+                self.assertEqual(source.solver_info["smallest_time_constant"], np.inf)
                 loop = source >> DeclaredPendulum(0.5)
                 self.assertEqual(loop.solver_info["smallest_time_constant"], 0.5)
 
@@ -1285,6 +1327,34 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             sim = Simulator(loop, tf=1.0, verbose=False)
         self.assertAlmostEqual(sim.dt, 0.005)
 
+    def test_a_system_that_states_no_time_constant_takes_the_default_step(self):
+        from minilink import Integrator, Pendulum, StateFeedback
+        from minilink.core.system import automatic_step_of
+        from minilink.dynamics.catalog.vehicles.steering import HolonomicMobileRobot
+
+        # τ_min = ∞: none stated, alone and with a static block in the loop
+        robot = HolonomicMobileRobot()
+        self.assertEqual(robot.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(robot.solver_info), DEFAULT_STEP)
+        loop = StateFeedback(np.eye(2)) @ robot
+        self.assertEqual(loop.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(loop.solver_info), DEFAULT_STEP)
+
+        # A hold period still divides the step
+        held = dict(robot.solver_info, sample_period=0.0025)
+        self.assertAlmostEqual(automatic_step_of(held), 0.0025 / 3)
+
+        # One block that states a time constant bounds the diagram; none, the default step
+        pendulum = Pendulum()
+        mixed = Integrator() >> pendulum
+        self.assertEqual(
+            mixed.solver_info["smallest_time_constant"],
+            pendulum.solver_info["smallest_time_constant"],
+        )
+        undeclared = Integrator() >> UndeclaredPlant()
+        self.assertEqual(undeclared.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(undeclared.solver_info), DEFAULT_STEP)
+
     def test_the_noise_loop_and_the_digital_loop_on_one_plant_share_the_rule(self):
         from minilink import PID, WhiteNoise
         from minilink.core.system import automatic_step_of
@@ -1297,7 +1367,7 @@ class TestAutomaticTimeGrid(unittest.TestCase):
                 with warnings.catch_warnings():
                     warnings.simplefilter("ignore")
                     sim = Simulator(noise_loop, tf=1.0, verbose=False)
-                substeps = digital.subsystems["plant"].substeps
+                substeps = digital.compile().plan.dense_points
                 self.assertAlmostEqual(sim.dt, period / substeps)
                 self.assertAlmostEqual(
                     sim.dt,
@@ -1634,10 +1704,11 @@ def test_a_held_simulator_records_on_the_numbers_the_run_was_made_with():
 
 def test_the_stiff_preset_tightens_only_the_method_and_takes_the_jacobian_on_both_backends():
     """scipy_stiff is Radau at scipy's tolerances, with ∂f/∂x from the evaluator on NumPy and JAX alike."""
-    from minilink.simulation.simulator import _USER_SOLVER_MODES
+    from minilink.simulation.simulator import SOLVER_PRESETS
+    from minilink.simulation.solvers.scipy_ivp import nominal_jacobian_of
 
-    smooth = _USER_SOLVER_MODES["scipy"][1]
-    stiff = _USER_SOLVER_MODES["scipy_stiff"][1]
+    smooth = SOLVER_PRESETS["scipy"][1]
+    stiff = SOLVER_PRESETS["scipy_stiff"][1]
     assert stiff["method"] == "Radau"
     assert (stiff["rtol"], stiff["atol"]) == (smooth["rtol"], smooth["atol"])
 
@@ -1647,9 +1718,10 @@ def test_the_stiff_preset_tightens_only_the_method_and_takes_the_jacobian_on_bot
         plant = Pendulum()
         plant.x0[0] = 1.0
         sim = Simulator(plant, tf=2.0, solver="scipy_stiff", backend=backend)
-        runs[backend] = sim.solve().x
-        assert sim.solver_backend.last_debug["jac_applied"]
-        assert sim.solver_backend.last_debug["njev"] >= 1
+        jacobian = "minilink.simulation.solvers.scipy_ivp.nominal_jacobian_of"
+        with patch(jacobian, wraps=nominal_jacobian_of) as supplied:
+            runs[backend] = sim.solve().x
+        supplied.assert_called_once()
 
     # The two Jacobians (central differences, forward mode) give one trajectory
     if len(runs) == 2:
@@ -1771,3 +1843,17 @@ def test_a_sampled_loop_announces_an_end_off_its_ticks():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         loop.compute_trajectory(tf=1.0)
+
+
+@pytest.mark.jax
+def test_the_solver_is_never_picked_from_the_point_count():
+    """An explicit long grid integrates the same on JAX and on NumPy."""
+    from minilink import Pendulum
+
+    plant = Pendulum()
+    plant.x0 = np.array([1.0, 0.0])
+    traj_n = plant.compute_trajectory(5.0, n_samples=20001)
+    traj_j = plant.compute_trajectory(5.0, n_samples=20001, backend="jax")
+
+    assert traj_n.t.shape == traj_j.t.shape
+    np.testing.assert_allclose(traj_j.x[:, -1], traj_n.x[:, -1], rtol=0.0, atol=1e-6)

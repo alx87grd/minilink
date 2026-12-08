@@ -188,12 +188,11 @@ def split_path(path):
 
 def lookup(tree, path):
     """The leaf of ``tree`` at ``path`` (a dotted string or a sequence of keys); refuse a path that names none."""
-    node = tree
-    for depth, part in enumerate(split_path(path)):
-        require_entry(node, part, path, depth)
-        node = node[part]
+    if not split_path(path):
+        return tree
+    holder, last = holder_of(tree, path)
 
-    return node
+    return holder[last]
 
 
 def holds_path(tree, path):
@@ -261,22 +260,11 @@ def path_in(tree, part, path):
 
 def held_twice(tree) -> list:
     """The pairs ``(first path, other path)`` at which ``tree`` holds one dict, each a tuple of keys, in the order the walk meets them."""
-    seen = {}
-    pairs = []
-
-    def walk(node, path):
-        if not isinstance(node, dict) or not node:
-            return
-        if id(node) in seen:
-            pairs.append((seen[id(node)], path))
-            return
-        seen[id(node)] = path
-        for key, value in node.items():
-            walk(value, (*path, key))
-
-    walk(tree, ())
-
-    return pairs
+    return [
+        (first, path)
+        for path, node, first in walk_tree(tree, once=True)
+        if first is not None and node
+    ]
 
 
 def require_held_once(tree, pairs):
@@ -351,7 +339,7 @@ def assigned_tree(value, tree):
     return detached(value, tree)
 
 
-def require_complete(tree, reference, *, run_axis=False):
+def require_complete(tree, reference, *, trial_axis=False):
     """
     Refuse a tree that does not name every entry of ``reference``, or names one it lacks.
 
@@ -360,7 +348,7 @@ def require_complete(tree, reference, *, run_axis=False):
     each leaf in its reference's shape. A ``None`` leaf on either side (a seed
     at its mean) and a distribution standing where a number goes are not
     shape-checked. A part ``reference`` holds at two paths is given as one
-    dict, and checked once: given as two dicts, it is refused. With ``run_axis``
+    dict, and checked once: given as two dicts, it is refused. With ``trial_axis``
     a leaf may carry one more leading dimension than its reference, one value
     per run (a tree of several runs).
     """
@@ -392,7 +380,7 @@ def require_complete(tree, reference, *, run_axis=False):
             return
         if is_law(tree) or is_law(reference):
             return
-        require_same_shape(path, tree, reference, run_axis)
+        require_same_shape(path, tree, reference, trial_axis)
 
     walk(tree, reference, ())
 
@@ -408,11 +396,7 @@ def flatten(tree, prefix=()):
         raise TypeError(
             f"params must be a dict (nested for diagrams), got {type(tree).__name__}"
         )
-    for key, value in tree.items():
-        if isinstance(value, dict):
-            yield from flatten(value, prefix + (key,))
-        else:
-            yield prefix + (key,), value
+    yield from flatten_any(tree, prefix)
 
 
 def flat_leaves(tree):
@@ -681,15 +665,11 @@ def write_in_place(own, value):
 
 def detached(value, tree):
     """``value`` with every dict ``tree`` holds copied as it is now (:func:`rebuilt`, a part held twice one copy): a write into ``tree`` never reads its own result (two of its dicts given swapped)."""
-    held = {}
-
-    def collect(node):
-        if isinstance(node, dict) and id(node) not in held:
-            held[id(node)] = dict(node)
-            for entry in node.values():
-                collect(entry)
-
-    collect(tree)
+    held = {
+        id(node): dict(node)
+        for _, node, first in walk_tree(tree, once=True)
+        if isinstance(node, dict) and first is None
+    }
 
     return rebuilt(value, held)
 
@@ -724,21 +704,42 @@ def rebuilt(tree, replaced):
 
 def path_to(node, holder, last):
     """The first path under ``node``, depth first, to the entry ``last`` of the dict ``holder``; ``None`` when ``node`` does not hold it."""
-    seen = set()
+    for path, entry, _ in walk_tree(node, once=True):
+        if entry is holder:
+            return (*path, last)
 
-    def walk(node, keys):
-        if node is holder:
-            return (*keys, last)
-        if not isinstance(node, dict) or id(node) in seen:
-            return None
-        seen.add(id(node))
-        for key, value in node.items():
-            found = walk(value, (*keys, key))
-            if found is not None:
-                return found
-        return None
+    return None
 
-    return walk(node, ())
+
+def walk_tree(tree, prefix=(), *, once=False):
+    """
+    The ``(path, node, first)`` of ``tree`` and of every entry under it, depth first in each dict's order: the one walk of a tree.
+
+    ``path`` is a tuple of keys after ``prefix``; ``node`` a dict or a leaf; a
+    tree that is not a dict is its one leaf. Without ``once`` every path is
+    walked, a part held at two paths at both, and ``first`` is ``None``. With
+    ``once`` a dict met again is not entered: ``first`` is the path it was
+    first met at (``None`` at its first meeting and for a leaf), so a part
+    held at two paths, or a dict inside its own entries, is walked once.
+    """
+    seen = {}
+    walked = []
+
+    def visit(node, path):
+        first = None
+        if once and isinstance(node, dict):
+            if id(node) in seen:
+                first = seen[id(node)]
+            else:
+                seen[id(node)] = path
+        walked.append((path, node, first))
+        if isinstance(node, dict) and first is None:
+            for key, value in node.items():
+                visit(value, (*path, key))
+
+    visit(tree, tuple(prefix))
+
+    return walked
 
 
 def holder_of(tree, path):
@@ -893,11 +894,9 @@ def is_jax_value(value) -> bool:
 
 def flatten_any(tree, prefix=()):
     """Yield ``(keys, leaf)`` pairs of any nested dict, a non-dict tree its one leaf."""
-    if isinstance(tree, dict):
-        for key, value in tree.items():
-            yield from flatten_any(value, prefix + (key,))
-        return
-    yield prefix, tree
+    for path, node, _ in walk_tree(tree, prefix):
+        if not isinstance(node, dict):
+            yield path, node
 
 
 def leaf_bytes(leaf) -> bytes:
@@ -940,14 +939,14 @@ def require_subtree(path, value):
         )
 
 
-def require_same_shape(path, value, node, run_axis=False):
-    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``run_axis``: one more leading dimension passes, one value per run)."""
+def require_same_shape(path, value, node, trial_axis=False):
+    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``trial_axis``: one more leading dimension passes, one value per run)."""
     if isinstance(value, dict):
         raise ValueError(f"{where_of(path)} is a leaf, got a dict")
     if value is None or node is None:
         return
     shape, expected = np.shape(value), np.shape(node)
-    if run_axis and len(shape) == len(expected) + 1:
+    if trial_axis and len(shape) == len(expected) + 1:
         shape = shape[1:]
     if shape != expected:
         raise ValueError(

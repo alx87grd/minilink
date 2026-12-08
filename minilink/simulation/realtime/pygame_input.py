@@ -42,23 +42,25 @@ class PygameInput(RealtimeInput):
     Keyboard and joystick → ``u`` through the input-port bounds.
 
     Maps held keys onto the system's flat boundary input vector using each
-    input port's ``lower`` / ``upper``: the positive key of an
-    axis commands the component's upper bound, the negative key its lower
-    bound. Components with non-finite bounds fall back to ``gain``. The first
-    connected joystick (if any) overrides the matching key axis with an
-    analog deflection.
+    input port's nominal value and its ``lower`` / ``upper``: the positive
+    key of an axis commands the component's upper bound, the negative key
+    its lower bound. Components with a non-finite bound fall back to
+    ``gain`` from the nominal value. The first connected joystick (if any)
+    overrides the matching key axis with an analog deflection.
 
     Parameters
     ----------
     mode : str
         ``"hold"`` (default): a held key commands the port bound, release
-        returns the component to 0 — natural for forces and torques.
+        returns the component to the port's nominal value ``u₀`` (a trim
+        thrust, a zero torque) — natural for forces and torques. A stick
+        deflection ``d ∈ [−1, 1]`` sweeps from ``u₀`` to the bound on its side.
         ``"rate"``: a held key slews the commanded value at ``rate`` units
         per wall-clock second, clipped to the port bounds; release holds the
         last value — natural for setpoints.
     gain : float
-        Command magnitude for components whose port bound is non-finite
-        (default ``1.0``).
+        Command distance from the nominal value for components whose port
+        bound is non-finite (default ``1.0``).
     rate : float
         Slew rate in units per second for ``mode="rate"`` (default ``1.0``).
     key_axes : sequence of (str, str), optional
@@ -68,8 +70,8 @@ class PygameInput(RealtimeInput):
     joystick : bool
         Use the first connected joystick when available (default ``True``;
         silently falls back to keyboard-only when none is connected). Stick
-        deflection scales the command analogically between 0 and the port
-        bound, and overrides the key axis of the same component.
+        deflection scales the command analogically between the nominal value
+        and the port bound, and overrides the key axis of the same component.
     joystick_axes : sequence of (int, float), optional
         ``(axis_index, sign)`` per input component, in flat ``u`` order.
         Defaults to axis ``i`` with sign ``+1`` for component ``i``; pass
@@ -150,6 +152,7 @@ class PygameInput(RealtimeInput):
         self._num_axes = 0
         self._joy_axes = ()
         self._joy_camera_axes = ()
+        self._hold_nominal = None
         self._hold_lower = None
         self._hold_upper = None
         self._clip_lower = None
@@ -190,10 +193,13 @@ class PygameInput(RealtimeInput):
             pygame.event.pump()
 
         lower, upper = input_port_bounds(sys)
-        # Hold commands need finite targets, so non-finite bounds fall back to
-        # ±gain; rate commands only clip, so raw (possibly infinite) bounds apply.
-        self._hold_lower = np.where(np.isfinite(lower), lower, -self.gain)
-        self._hold_upper = np.where(np.isfinite(upper), upper, +self.gain)
+        u0 = np.clip(np.asarray(sys.u_nominal, dtype=float), lower, upper)
+        # Hold commands sweep from the nominal value to finite targets, so a
+        # non-finite bound falls back to u₀ ± gain; rate commands only clip,
+        # so raw (possibly infinite) bounds apply.
+        self._hold_nominal = u0
+        self._hold_lower = np.where(np.isfinite(lower), lower, u0 - self.gain)
+        self._hold_upper = np.where(np.isfinite(upper), upper, u0 + self.gain)
         self._clip_lower = lower
         self._clip_upper = upper
 
@@ -254,8 +260,7 @@ class PygameInput(RealtimeInput):
             except Exception:
                 self._font = None
 
-        u0 = np.asarray(sys.u_nominal, dtype=float)
-        self._u_cmd = np.clip(u0, self._clip_lower, self._clip_upper)
+        self._u_cmd = u0.copy()
         self._last_poll_s = None
         self.draw_overlay(self._u_cmd, force=True)
 
@@ -285,11 +290,12 @@ class PygameInput(RealtimeInput):
                     direction[i] = value
 
         if self.mode == "hold":
-            # ±1 commands the bound exactly; analog deflection scales toward it.
+            # u = u₀ + d (u_max − u₀) for d > 0, u₀ + |d| (u_min − u₀) for d < 0
+            u0 = self._hold_nominal
             u = np.where(
                 direction > 0.0,
-                direction * self._hold_upper,
-                -direction * self._hold_lower,
+                u0 + direction * (self._hold_upper - u0),
+                u0 - direction * (self._hold_lower - u0),
             )
         else:
             now = time.perf_counter()

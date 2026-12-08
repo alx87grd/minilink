@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from minilink.core.backends import array_module
+from minilink.core.backends import array_module, guarded_norm
 from minilink.core.params import held_params, member_keys, own_params, param_view
 from minilink.core.sets import require_box_bounds, require_nonnegative_radius
 
@@ -83,12 +83,12 @@ class Sphere(Shape):
 
     def sdf(self, p, t=0.0, params=None):
         params = self.params if params is None else params
-        xp = array_module(p)
 
         center = params["center"]
         radius = params["radius"]
 
-        sdf = xp.linalg.norm(p - center) - radius
+        # ‖p − c‖ − r, the norm's derivative taken as zero at the centre
+        sdf = guarded_norm(p - center) - radius
 
         return sdf
 
@@ -128,7 +128,7 @@ class Box(Shape):
         d = xp.maximum(lower - p, p - upper)
 
         # sdf = ‖max(d, 0)‖ + min(maxᵢ dᵢ, 0): the exterior distance plus the interior depth
-        outside = xp.linalg.norm(xp.maximum(d, 0.0))
+        outside = guarded_norm(xp.maximum(d, 0.0))
         inside = xp.minimum(xp.max(d), 0.0)
         sdf = outside + inside
 

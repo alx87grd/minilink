@@ -226,6 +226,15 @@ RETIRED = {
 # A retired name the facade scan does not reach (a class of a deep module, a member of one), at
 # its full path: what replaced it. Each sweep adds its own
 RETIRED_NAMES = {
+    "minilink.planning.evaluation.score_run": "evaluation_row",
+    "minilink.planning.evaluation.plant_run_of": "plant_trajectory_of",
+    "minilink.planning.evaluator.ProblemEvaluator.score": "evaluate_trial",
+    "minilink.planning.evaluator.ProblemEvaluator.score_runs": "evaluate_trials",
+    "minilink.planning.comparison.score_entries": "evaluate_entries",
+    "minilink.planning.comparison.nominal_score_of": "nominal_evaluation_of",
+    "minilink.planning.results.plain_plant_run_of": "plain_plant_trajectory_of",
+    "minilink.core.diagram.subsystem_run": "subsystem_trajectory",
+    "minilink.core.facades.simulation.scored_trajectory": "evaluated_trajectory",
     "minilink.planning.problems.PlanningProblem.has_goal": "problem.Xf is not None",
     "minilink.planning.problems.PlanningProblem.has_cost": "problem.cost is not None",
     "minilink.simulation.simulator.COMPILE_BACKEND_AUTO": (
@@ -282,7 +291,10 @@ RETIRED_NAMES = {
     "minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.result": (
         "solution.record.J and solution.record.pi"
     ),
-    "minilink.planning.search.rrt.TreeSearchRecord.cost": "path_cost",
+    "minilink.planning.search.rrt.TreeSearchRecord.cost": "J (the path's cost on the problem)",
+    "minilink.planning.search.rrt.TreeSearchRecord.path_cost": (
+        "path_length (the cost-to-come the tree grows on) and J (the path's cost)"
+    ),
     "minilink.planning.evaluation.Evaluation.cost": (
         "raw_cost (J is the raw cost plus the failure cost of a failed or missed run)"
     ),
@@ -410,7 +422,7 @@ RETIRED_KEYWORDS = {
     },
     "minilink.planning.search.plotting.animate_search": {"save": "file_name"},
     "minilink.planning.search.plotting.animate_convergence": {"save": "file_name"},
-    "minilink.planning.evaluation.score_run": {"tf": "horizon"},
+    "minilink.planning.evaluation.evaluation_row": {"tf": "horizon"},
     "minilink.planning.evaluator.steps_of": {"tf": "horizon"},
     "minilink.planning.problems.PlanningProblem.realize": {"n": "n_trials"},
     "minilink.planning.step_problems.StepPlanningProblem.realize": {"n": "n_trials"},
@@ -684,8 +696,8 @@ def test_the_running_cost_signals_are_dJ_and_J():
     assert _COST_SIGNAL_LABELS == {"dJ": "dJ/dt", "J": "J"}
 
 
-def test_rrt_star_names_its_best_path_cost():
-    """Ruling 17b: RRT*'s best goal node's cost is the record's path_cost, never best_goal_cost."""
+def test_rrt_star_names_its_best_path_length():
+    """RRT*'s best goal node's cost-to-come is the record's path_length, never best_goal_cost."""
     from minilink.planning.search.extenders import KinodynamicExtender
     from minilink.planning.search.rrt_star import RRTStarPlanner
     from tests.unittest.planning_helpers import make_holonomic_obstacle_problem
@@ -694,7 +706,7 @@ def test_rrt_star_names_its_best_path_cost():
     extender = KinodynamicExtender(controls=[[1.0, 0.0]], horizon=0.5, n_steps=2)
     planner = RRTStarPlanner(problem, extender=extender, max_iterations=5)
     record = planner.solve().record
-    assert hasattr(record, "path_cost") and not hasattr(planner, "best_goal_cost")
+    assert hasattr(record, "path_length") and not hasattr(planner, "best_goal_cost")
     assert all(hasattr(node, "cost_to_come") for node in planner.tree.nodes)
 
 
@@ -799,7 +811,7 @@ def test_no_retired_solver_name(retired):
 
 
 # The optimizer's method names the algorithm (the ruling 12 of 2026-11-10): SciPy's spellings,
-# the library left to backend= and the (method, backend) table
+# the library left to backend= and the method table
 RETIRED_METHODS = {"scipy_slsqp": "slsqp", "scipy_trust_constr": "trust-constr"}
 
 
@@ -813,15 +825,16 @@ def test_no_retired_optimizer_method(retired):
         ValueError, match=f"Unknown optimizer method.*{RETIRED_METHODS[retired]}"
     ):
         Optimizer(program, z0=[1.0], method=retired)
-    assert {method for method, _ in METHODS} >= set(RETIRED_METHODS.values())
-    assert not any(retired == method for method, _ in METHODS)
+    assert set(METHODS) >= set(RETIRED_METHODS.values())
+    assert retired not in METHODS
 
 
-def test_a_missing_method_backend_pair_is_refused_with_the_valid_list():
-    from minilink.optimization.optimizer import preset_of
+def test_an_unknown_backend_is_refused():
+    from minilink.optimization import MathematicalProgram, Optimizer
 
-    with pytest.raises(ValueError, match="the methods on 'torch' are"):
-        preset_of("slsqp", "torch")
+    program = MathematicalProgram(n_z=1, J=lambda z: z @ z, grad_J=lambda z: 2 * z)
+    with pytest.raises(ValueError, match="Unknown compile backend"):
+        Optimizer(program, z0=[1.0], method="slsqp", backend="torch")
 
 
 def test_a_port_and_the_state_carry_lower_and_upper():

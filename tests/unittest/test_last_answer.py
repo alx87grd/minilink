@@ -21,7 +21,7 @@ SHORTCUTS = {
             "DynamicPlotting.plot_phase_plane",
             "StepPlotting.plot_rollout",
         },
-        "core/facades/simulation.py": {"scored_trajectory"},
+        "core/facades/simulation.py": {"evaluated_trajectory"},
         # The law's snapshot shares its last run instead of copying it
         "learning/reinforcement_learning/planner.py": {"snapshot_of"},
     },

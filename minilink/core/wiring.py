@@ -12,7 +12,6 @@ from minilink.core.distributions import child_seed
 from minilink.core.params import ParamTree, assigned_tree
 from minilink.core.roles import check_reserved_id
 from minilink.core.signals import OutputPort, VectorSignal
-from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT
 from minilink.core.topology import (
     check_algebraic_loops,
     feedthrough_inputs,
@@ -162,7 +161,7 @@ class WiredDiagramMixin:
             return sys_id
 
         # A real cycle: the assembly imports the diagrams built on this mixin
-        from minilink.core.assembly import default_subsystem_id, unique_id
+        from minilink.core.assembly import default_subsystem_id
 
         # A role (plant, controller, observer) once per level, as the operators place it
         base = default_subsystem_id(sys)
@@ -739,11 +738,9 @@ def bubble_solver_info(info, subsystems) -> None:
     """Write the solver hints a diagram derives from its blocks into ``info``.
 
     The diagram is discontinuous when any subsystem is. Its smallest time
-    constant is the smallest one among the subsystems that carry one: every
-    stateful subsystem (the default 1 ms when it declares none), and a
-    stateless block that sets its own. A static block left at the default has
-    no time constant and does not pin the diagram to the default; a block whose
-    spectrum is all zero (an integrator) declares ``∞`` and bounds nothing. Its
+    constant is the smallest one its subsystems state, ``∞`` when none states
+    one: a block that says nothing, and one whose spectrum is all zero (an
+    integrator), bound nothing. Its
     sample period is the base period of the sampled subsystems' (their greatest
     common divisor), and it has none when no subsystem is sampled. Read at each
     access, so a hint changed on a block after composition reaches the
@@ -755,17 +752,13 @@ def bubble_solver_info(info, subsystems) -> None:
         for subsystem in subsystems.values()
     )
 
-    # The smallest time constant among the subsystems that carry one
-    time_constants = []
-    for subsystem in subsystems.values():
-        tau = subsystem.solver_info.get(
-            "smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT
-        )
-        declared = subsystem.n > 0 or tau != DEFAULT_SMALLEST_TIME_CONSTANT
-        if declared and np.isfinite(tau):
-            time_constants.append(tau)
+    # τ_min = min over the subsystems, ∞ when none states a time constant
     info["smallest_time_constant"] = min(
-        time_constants, default=DEFAULT_SMALLEST_TIME_CONSTANT
+        (
+            subsystem.solver_info.get("smallest_time_constant", np.inf)
+            for subsystem in subsystems.values()
+        ),
+        default=np.inf,
     )
 
     # The base period of the held signals, when any subsystem is sampled: every
@@ -941,3 +934,15 @@ def require_subsystem_target(target_sys_id):
             "disconnect opens a subsystem input; a diagram output is set where it is "
             "exposed (connect_new_output_port or expose)"
         )
+
+
+def unique_id(base, existing) -> str:
+    """``base``, else the first of ``base2``, ``base3``, … not in ``existing``."""
+    if base not in existing:
+        return base
+
+    i = 2
+    while f"{base}{i}" in existing:
+        i += 1
+
+    return f"{base}{i}"

@@ -10,12 +10,6 @@ Optimization
 .. automodule:: minilink.optimization.evaluators.program_evaluator
    :members:
 
-.. automodule:: minilink.optimization.evaluators.numpy_evaluator
-   :members:
-
-.. automodule:: minilink.optimization.evaluators.jax_evaluator
-   :members:
-
 .. automodule:: minilink.optimization.optimizers.optimizer_backend
    :members:
 

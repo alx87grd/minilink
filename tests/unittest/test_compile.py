@@ -1,9 +1,9 @@
 """Tests for the compilation pipeline.
 
 Validates that:
-- ``compile_diagram()`` produces a working ``DiagramEvaluator``
+- ``compile()`` produces a working ``FlowEvaluator``
 - ``f()`` matches ``diagram.f()`` (the slow recursive reference)
-- ``signals()`` / ``compute_internal_signals_dict()`` expose the buffer
+- ``signals()`` exposes the buffer, named by ``layout``
 - ``check_algebraic_loops()`` detects loops and ``evaluation_order_of()`` returns a valid order
 - ``build_execution_plan()`` produces a valid ``ExecutionPlan``
 """
@@ -15,9 +15,11 @@ import pytest
 from minilink.blocks.basic import Integrator
 from minilink.control.siso import P
 from minilink.core.backends import array_module
-from minilink.core.compile.compiler import compile_diagram
+from minilink.core.assembly import flatten_diagram
+from minilink.core.compile.compiler import compile
+from minilink.core.compile.evaluators.base import signals_by_name
 from minilink.core.compile.plan import build_execution_plan
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
+from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.compile.plan import ExecutionPlan
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.step_diagram import StepDiagramSystem
@@ -196,25 +198,25 @@ class TestBuildExecutionPlan(unittest.TestCase):
 
 
 class TestCompileDiagram(unittest.TestCase):
-    """Test the top-level compile_diagram entry point."""
+    """Test the top-level compile entry point."""
 
     def test_returns_numpy_evaluator(self):
         diag = _build_small_closed_loop()
-        evaluator = compile_diagram(diag, backend="numpy")
-        self.assertIsInstance(evaluator, DiagramEvaluator)
+        evaluator = compile(diag, backend="numpy")
+        self.assertIsInstance(evaluator, FlowEvaluator)
 
     def test_invalid_backend_raises(self):
         diag = _build_small_closed_loop()
         with self.assertRaises(ValueError):
-            compile_diagram(diag, backend="unknown")
+            compile(diag, backend="unknown")
 
 
 class TestDiagramEvaluatorNumPy(unittest.TestCase):
-    """Test the NumPy DiagramEvaluator against the reference diagram.f()."""
+    """Test the NumPy diagram evaluator against the reference diagram.f()."""
 
     def setUp(self):
         self.diag = _build_small_closed_loop()
-        self.evaluator = compile_diagram(self.diag)
+        self.evaluator = compile(self.diag)
 
     def test_f_matches_diagram_f_for_representative_points(self):
         """Compiled f matches the recursive reference over several operating points."""
@@ -252,10 +254,11 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         buf = self.evaluator.signals(x, u, 0.0)
         self.assertGreater(buf.size, 0)
 
-    def test_compute_internal_signals_dict_plant_y(self):
+    def test_signals_by_name_plant_y(self):
         x = np.array([0.5])
         u = np.array([1.0])
-        d = self.evaluator.compute_internal_signals_dict(x, u, 0.0)
+        ev = self.evaluator
+        d = signals_by_name(ev.signals(x, u, 0.0), ev.layout)
         np.testing.assert_allclose(d["plant:y"], np.array([0.5]), atol=1e-10)
 
     def test_signals_buffer(self):
@@ -280,15 +283,16 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         diag.add_subsystem(Gain(), "gain")
         diag.add_input_port("u")
         diag.connect("input", "u", "gain", "u")
-        evaluator = compile_diagram(diag)
+        evaluator = compile(diag)
         dx = evaluator.f(np.array([]), np.array([3.0]), 0.0)
         self.assertEqual(dx.shape, (0,))
 
-    def test_compute_internal_signals_dict(self):
-        """compute_internal_signals_dict returns {sys_id:port_id -> array}."""
+    def test_signals_by_name(self):
+        """The buffer named by the layout is {sys_id:port_id -> array}."""
         x = np.array([0.5])
         u = np.array([1.0])
-        signals = self.evaluator.compute_internal_signals_dict(x, u, 0.0)
+        ev = self.evaluator
+        signals = signals_by_name(ev.signals(x, u, 0.0), ev.layout)
         self.assertIsInstance(signals, dict)
         for sys_id, sys in self.diag.subsystems.items():
             for port_id in sys.outputs:
@@ -303,7 +307,7 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
     def test_outputs_external_matches_plant_y_measurement(self):
         """With connect_new_output_port, outputs() maps diagram port id → signal."""
         diag = _build_closed_loop_with_external_output()
-        ev = compile_diagram(diag)
+        ev = compile(diag)
         x = np.array([0.5])
         u = np.array([1.0])
         y = ev.outputs(x, u, 0.0)
@@ -317,11 +321,11 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         x = np.array([0.3])
         u = np.array([1.0])
         t = 0.0
-        ev = compile_diagram(diag)
+        ev = compile(diag)
         dx1 = ev.f(x, u, t)
         plant.params["k"] = 99.0
         np.testing.assert_allclose(ev.f(x, u, t), dx1, atol=1e-10)
-        dx_recompiled = compile_diagram(diag).f(x, u, t)
+        dx_recompiled = compile(diag).f(x, u, t)
         self.assertGreater(np.abs(dx_recompiled - dx1).max(), 1e-06)
 
     def test_f_as_callable(self):
@@ -429,7 +433,7 @@ def test_a_missing_block_in_params_raises(backend):
     p = {**ev.params, "plant": {"k": 2.0}}
     flow.subsystems["controller"].params["Kp"] = 100.0
     np.testing.assert_allclose(np.asarray(ev.f(x, u, 0.0, p)), [3.5])
-    signals = ev.compute_internal_signals_dict(x, u, 0.0, p)
+    signals = signals_by_name(ev.signals(x, u, 0.0, p), ev.layout)
     np.testing.assert_allclose(np.asarray(signals["controller:u"]), [1.75])
     outputs = ev.outputs(x, u, 0.0, p)
     np.testing.assert_allclose(np.asarray(outputs["u_cmd"]), [1.75])
@@ -448,7 +452,7 @@ def test_a_missing_block_in_params_raises(backend):
 try:
     import jax
     import jax.numpy as jnp
-    from minilink.core.compile.evaluators.diagram import DiagramEvaluator
+    from minilink.core.compile.evaluators.flow import FlowEvaluator
 
     _JAX_AVAILABLE = True
 except ImportError:
@@ -459,16 +463,16 @@ except ImportError:
 @pytest.mark.jax
 @unittest.skipUnless(_JAX_AVAILABLE, "JAX not installed")
 class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
-    """The JAX DiagramEvaluator's boundary outputs are compiled and match NumPy."""
+    """The JAX diagram evaluator's boundary outputs are compiled and match NumPy."""
 
     def test_outputs_match_numpy_for_boundary_configurations(self):
         for diag in [
             _build_small_closed_loop_jax(),
             _build_closed_loop_with_external_output_jax(),
         ]:
-            ev_np = compile_diagram(diag, backend="numpy")
-            ev_jax = compile_diagram(diag, backend="jax")
-            self.assertIsInstance(ev_jax, DiagramEvaluator)
+            ev_np = compile(diag, backend="numpy")
+            ev_jax = compile(diag, backend="jax")
+            self.assertIsInstance(ev_jax, FlowEvaluator)
             x_np, u_np = (np.array([0.5]), np.array([1.0]))
             x_j = jnp.array([0.5], dtype=jnp.float32)
             u_j = jnp.array([1.0], dtype=jnp.float32)
@@ -481,8 +485,8 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_f_jax_matches_numpy(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
-        ev_jax = compile_diagram(diag, backend="jax")
+        ev_np = compile(diag, backend="numpy")
+        ev_jax = compile(diag, backend="jax")
         x_np, u_np = (np.array([0.3]), np.array([1.2]))
         x_j = jnp.array(x_np, dtype=jnp.float32)
         u_j = jnp.array(u_np, dtype=jnp.float32)
@@ -492,8 +496,8 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_internal_signals_jax_matches_numpy(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
-        ev_jax = compile_diagram(diag, backend="jax")
+        ev_np = compile(diag, backend="numpy")
+        ev_jax = compile(diag, backend="jax")
         x_np, u_np = (np.array([0.3]), np.array([1.2]))
         x_j = jnp.array(x_np, dtype=jnp.float32)
         u_j = jnp.array(u_np, dtype=jnp.float32)
@@ -504,7 +508,7 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
 
     def test_reference_diagram_f_is_jittable(self):
         diag = _build_small_closed_loop_jax()
-        ev_np = compile_diagram(diag, backend="numpy")
+        ev_np = compile(diag, backend="numpy")
         x_np = np.array([0.3])
         u_np = np.array([1.2])
         x_j = jnp.array(x_np, dtype=jnp.float32)
@@ -522,7 +526,7 @@ class TestDiagramEvaluatorOutputsJax(unittest.TestCase):
         diag.connect("input", "u", "plant", "u")
         diag.connect_new_output_port("plant", "y", "y")
         for xp in (jnp, np):
-            ev = compile_diagram(diag, backend="jax")
+            ev = compile(diag, backend="jax")
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
                 dx = ev.f(xp.array([0]), xp.array([0.7]), 0.0)
@@ -584,11 +588,11 @@ class TestDiagramParamsContract(unittest.TestCase):
 
 
 class TestNumpyDiagramParametricTier(unittest.TestCase):
-    """DiagramEvaluator ``f`` / ``outputs`` with nested params."""
+    """The diagram evaluator's ``f`` / ``outputs`` with nested params."""
 
     def setUp(self):
         self.diag = _build_closed_loop_with_external_output()
-        self.evaluator = compile_diagram(self.diag, backend="numpy")
+        self.evaluator = compile(self.diag, backend="numpy")
         self.x = np.array([0.5])
         self.u = np.array([2.0])
 
@@ -646,8 +650,8 @@ class TestDiagramEvaluatorParamsJax(unittest.TestCase):
 
     def setUp(self):
         self.diag = _build_closed_loop_with_external_output_jax()
-        self.ev = compile_diagram(self.diag, backend="jax")
-        self.ev_np = compile_diagram(self.diag, backend="numpy")
+        self.ev = compile(self.diag, backend="jax")
+        self.ev_np = compile(self.diag, backend="numpy")
         self.x_j = jnp.array([0.5], dtype=jnp.float32)
         self.u_j = jnp.array([2.0], dtype=jnp.float32)
         self.x_np = np.array([0.5])
@@ -695,8 +699,7 @@ class TestDiagramEvaluatorParamsJax(unittest.TestCase):
 
 from minilink.blocks.routing import Gain
 from minilink.core.compile.compiler import compile
-from minilink.core.compile.evaluators.base import ContinuousEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
+from minilink.core.compile.evaluators.base import signals_by_name
 
 try:
     import jax
@@ -710,8 +713,7 @@ class TestCompileStatic(unittest.TestCase):
     def test_compile_gain_returns_numpy_static_evaluator(self):
         gain = Gain(K=3.0, dim=1)
         ev = compile(gain)
-        self.assertIsInstance(ev, StaticEvaluator)
-        self.assertFalse(isinstance(ev, ContinuousEvaluator))
+        self.assertIsInstance(ev, FlowEvaluator)
         self.assertFalse(hasattr(ev, "f") or callable(getattr(ev, "f", None)))
 
     def test_static_outputs_match_block(self):
@@ -730,7 +732,7 @@ class TestCompileStaticJax(unittest.TestCase):
         gain = Gain(K=2.5, dim=1)
         ev_np = compile(gain, backend="numpy")
         ev_jx = compile(gain, backend="jax")
-        self.assertIsInstance(ev_jx, StaticEvaluator)
+        self.assertIsInstance(ev_jx, FlowEvaluator)
         u = np.array([2.0])
         out_np = ev_np.outputs(np.array([]), u, 0.0)
         out_jx = ev_jx.outputs(np.array([]), u, 0.0)
@@ -812,7 +814,7 @@ class TestEvaluatorApi(unittest.TestCase):
         self.assertTrue(hasattr(ev, "rollout"))
         self.assertFalse(hasattr(ev, "f"))
         self.assertFalse(hasattr(ev, "integrate"))
-        self.assertFalse(isinstance(ev, ContinuousEvaluator))
+        self.assertNotIsInstance(ev, FlowEvaluator)
 
 
 @pytest.mark.optional
@@ -1393,7 +1395,7 @@ def test_a_diagram_hands_its_blocks_float_inputs():
 
 
 class TestCompileFlatten(unittest.TestCase):
-    """Optional compile-time flatten matches nested reference dynamics.
+    """A flattened diagram compiles to the nested reference dynamics.
 
     Global state stack order for ``flatten_diagram`` is covered in
     ``tests/unittest/test_flatten_diagram.py``.
@@ -1405,9 +1407,9 @@ class TestCompileFlatten(unittest.TestCase):
         nested, flat = _nested_and_flat_outer_loops()
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev_nested = compile_diagram(nested, backend="numpy")
-        ev_flatten = compile_diagram(nested, backend="numpy", flatten=True)
-        ev_hand_flat = compile_diagram(flat, backend="numpy")
+        ev_nested = compile(nested, backend="numpy")
+        ev_flatten = compile(flatten_diagram(nested)[0], backend="numpy")
+        ev_hand_flat = compile(flat, backend="numpy")
         np.testing.assert_allclose(ev_nested.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
         np.testing.assert_allclose(ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0))
 
@@ -1418,8 +1420,8 @@ class TestCompileFlatten(unittest.TestCase):
         nested, flat = _nested_and_flat_outer_loops()
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev_flatten = compile_diagram(nested, backend="jax", flatten=True)
-        ev_hand_flat = compile_diagram(flat, backend="jax")
+        ev_flatten = compile(flatten_diagram(nested)[0], backend="jax")
+        ev_hand_flat = compile(flat, backend="jax")
         np.testing.assert_allclose(
             ev_hand_flat.f(x, u, 0.0), ev_flatten.f(x, u, 0.0), atol=1e-12
         )
@@ -1433,7 +1435,7 @@ class TestCompileFlatten(unittest.TestCase):
         flat_params = remap_params_nested_to_flat(nested, nested_params)
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
-        ev = compile_diagram(nested, flatten=True)
+        ev = compile(flatten_diagram(nested)[0])
         np.testing.assert_allclose(
             ev.f(x, u, 0.0, params=flat_params),
             nested.f(x, u, 0.0, params=nested_params),
@@ -1473,7 +1475,7 @@ class TestCompileFlatten(unittest.TestCase):
         x = np.array([0.2, 0.1, 0.0, 0.0])
         u = np.zeros(0)
         np.testing.assert_allclose(
-            compile_diagram(outer, flatten=True).f(x, u, 0.0),
+            compile(flatten_diagram(outer)[0]).f(x, u, 0.0),
             outer.f(x, u, 0.0),
             atol=1e-10,
         )
@@ -1482,7 +1484,7 @@ class TestCompileFlatten(unittest.TestCase):
         from tests.unittest.test_diagrams import _nested_and_flat_outer_loops
 
         nested, _flat = _nested_and_flat_outer_loops()
-        ev = compile_diagram(nested, flatten=True)
+        ev = compile(flatten_diagram(nested)[0])
         x = np.array([0.3, -0.2, 0.5, 0.1])
         u = np.zeros(0)
         jac = ev.jacobian("f", "inner__controller:u", x, u, 0.0, None)
@@ -1620,11 +1622,10 @@ def test_verbose_compile_reads_its_steps_in_order_on_every_path(capsys):
         leaf = capsys.readouterr().out.splitlines()
         assert leaf[-1].startswith("[compile] Done.")
 
-        compile(loop, backend=backend, verbose=True, flatten=True)
+        compile(flatten_diagram(loop)[0], backend=backend, verbose=True)
         lines = capsys.readouterr().out.splitlines()
         steps = [line.split("...")[0] for line in lines]
         expected = [
-            "[compile] Flattening nested diagrams",
             "[compile] Checking for algebraic loops",
             "[compile] Building execution plan (6 ports, 1 states)",
         ]
@@ -1660,3 +1661,70 @@ def test_a_seed_family_over_a_seed_at_its_mean_is_one_seed_per_member(backend):
         alone = np.asarray(ev.rollout(x0s[i], None, 0.0, 0.05, one, n_steps=20))
         np.testing.assert_allclose(runs[i], alone, rtol=1e-12)
     assert not np.allclose(runs[0], runs[1])
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_running_cost_integrates_the_plants_cost_from_zero(backend):
+    """rollout(running_cost=g) returns (x, C), C_0 = 0, the states the plain run's (to the last bit of the traced run on JAX); one Euler step of a leaf is dt g(x0, u0)."""
+    if backend == "jax":
+        pytest.importorskip("jax")
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    def g(x, u, t):
+        return x @ x + u @ u
+
+    loop = P(2.0) @ Pendulum()
+    ev = loop.compile(backend=backend)
+    x0 = np.array([0.4, -0.1])[: ev.n]
+    xs, C = ev.rollout(x0, None, 0.0, 0.01, n_steps=20, running_cost=g)
+
+    assert float(C[0]) == 0.0 and np.all(np.diff(np.asarray(C)) > 0.0)
+    plain = ev.rollout(x0, None, 0.0, 0.01, n_steps=20)
+    np.testing.assert_allclose(xs, plain, rtol=1e-14, atol=1e-15)
+
+    leaf = Pendulum().compile(backend=backend)
+    x0, u = np.array([0.4, -0.1]), np.array([0.3])
+    _, C = leaf.rollout(x0, u[None, :], 0.0, 0.01, solver="euler", running_cost=g)
+    np.testing.assert_allclose(C, [0.0, 0.01 * g(x0, u, 0.0)], rtol=1e-12)
+
+
+def test_the_layout_names_the_state_the_outputs_and_the_plant_by_path():
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    loop = P(2.0) @ Pendulum()
+    layout = loop.compile().layout
+    assert layout.plant == ("plant",)
+    assert layout.state[("plant",)] == slice(0, 2)
+    assert (("plant",), "y") in layout.outputs
+
+    sampled = (P(2.0) % 0.05) @ Pendulum()
+    layout = sampled.compile().layout
+    assert layout.plant is not None and layout.divisors[layout.plant] == 1
+
+
+def test_the_plant_hook_takes_the_plant_over_the_period():
+    """step(plant=...) advances the loop's plant by the caller's integrator: a plant held still stays put."""
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    loop = (P(2.0) % 0.05) @ Pendulum()
+    ev = loop.compile()
+    x = np.asarray(loop.x0, dtype=float) + 0.3
+    sl = ev.layout.state[ev.layout.plant]
+
+    x_next = ev.step(x, np.zeros(ev.m), 0, plant=lambda sys, x_p, u_p, t, p: x_p)
+
+    np.testing.assert_array_equal(x_next[sl], x[sl])
+    assert not np.array_equal(ev.step(x, np.zeros(ev.m), 0)[sl], x[sl])
+
+
+def test_the_plant_knobs_are_refused_outside_a_sampled_diagram():
+    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+
+    plant = Pendulum()
+    for system in (plant, plant.discretize(0.1), P(2.0) @ plant):
+        with pytest.raises(TypeError, match="substeps= and solver="):
+            compile(system, substeps=50)
+        with pytest.raises(TypeError, match="substeps= and solver="):
+            compile(system, solver="euler")

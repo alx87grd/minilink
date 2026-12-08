@@ -16,6 +16,8 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "DiagramSystem": ("minilink.core.diagram", "DiagramSystem"),
     "StepDiagramSystem": ("minilink.core.discrete.step_diagram", "StepDiagramSystem"),
     "SampledSystem": ("minilink.core.discrete.sampled_system", "SampledSystem"),
+    "DigitalSystem": ("minilink.core.discrete.sampled_system", "DigitalSystem"),
+    "DiscretizedSystem": ("minilink.core.discrete.sampled_system", "DiscretizedSystem"),
     "SampledDiagramSystem": (
         "minilink.core.discrete.sampled_diagram",
         "SampledDiagramSystem",

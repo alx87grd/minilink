@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 
-from minilink.core.system import AUTO_DT_SCALE, automatic_step_of
+from minilink.core.system import automatic_step_of
 
 ###############################################################################
 # Public API
@@ -18,7 +18,6 @@ def emit_discontinuous_solver_warnings(
     dt: float | None,
     user_solver: str | None,
     user_specified_dt: bool,
-    solver_warnings: str = "warn",
     verbose: bool = False,
 ) -> list[str]:
     """
@@ -26,6 +25,7 @@ def emit_discontinuous_solver_warnings(
 
     When ``verbose`` is true, returns notes for the setup panel and does **not**
     call :func:`warnings.warn` (avoids duplicate output after the preamble).
+    Python's warning filters silence the warning or turn it into an error.
     """
     # The advisories of both kinds
     notes = collect_discontinuous_solver_notes(
@@ -45,16 +45,12 @@ def emit_discontinuous_solver_warnings(
     )
 
     # Nothing to say, or the notes go to the verbose setup panel
-    if not notes:
-        return notes
-    if solver_warnings == "ignore" or verbose:
+    if not notes or verbose:
         return notes
 
-    # One warning, or one refusal, carrying every note; stacklevel 3 points the
-    # warning at the code that built the simulator
+    # One warning carrying every note; stacklevel 3 points the warning at the
+    # code that built the simulator
     text = " ".join(notes)
-    if solver_warnings == "error":
-        raise UserWarning(text)
     warnings.warn(text, category=UserWarning, stacklevel=3)
 
     return notes
@@ -112,10 +108,7 @@ def collect_discontinuous_solver_notes(
                 "(ctl % dt) @ plant."
             )
     elif user_solver is None and solver_mode == "euler" and verbose and dt is not None:
-        notes.append(
-            f"Auto-selected Euler with dt={dt:g} (the automatic step, "
-            f"{AUTO_DT_SCALE:g} × smallest_time_constant)."
-        )
+        notes.append(f"Auto-selected Euler with dt={dt:g} (the automatic step).")
 
     return notes
 

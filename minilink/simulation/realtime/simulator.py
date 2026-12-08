@@ -80,10 +80,13 @@ class RealtimeSimulator:
         :class:`~minilink.simulation.simulator.Simulator` auto-``dt``
         (``smallest_time_constant`` × scale) — never finer than offline would
         use, and never more than the live substep ceiling. Pass an explicit
-        value to skip calibration.
+        value to skip calibration. A headless run (``renderer=None``) skips
+        it too and keeps that finest step, so its run is deterministic.
     sync : str
         ``"locked"`` (default): advance exactly ``frame_dt`` of simulation
-        time per frame — reproducible and JAX-friendly (constant ZOH shape).
+        time per frame — reproducible on one machine (a drawn run calibrates
+        ``sim_dt`` to the machine's speed) and JAX-friendly (constant ZOH
+        shape).
         ``"realtime"``: advance by the measured wall elapsed, quantized to a
         multiple of ``sim_dt`` and clamped to ``MAX_DT_HOLD_FRAMES``
         frame periods.
@@ -229,8 +232,10 @@ class RealtimeSimulator:
         t = float(t0)
         u = np.asarray(sys.u_nominal, dtype=float)
 
+        # A drawn run sizes its step to the machine; a headless run keeps the
+        # finest automatic step
         t_warm = time.perf_counter()
-        if self._auto_sim_dt:
+        if self._auto_sim_dt and self._backend is not None:
             self.sim_dt = self._calibrate_sim_dt(x, u, t)
         self._warm_up(x, u, t)
         warm_up_s = time.perf_counter() - t_warm
