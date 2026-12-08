@@ -780,7 +780,7 @@ if __name__ == "__main__":
     sys = Plane3D()
     # Neutral-stick 1-g cruise trim (de=da=dr=0): α≈0.058, V≈16.9 m/s, T≈198 N.
     # Face −x (psi=π) so the default meshcat view sits behind the tail.
-    # Hold W for trim thrust — release cuts power (hold mode → 0).
+    # Release gives the trim thrust (hold mode → the nominal value); W full thrust, S none.
     alpha = 0.0577
     u_b = 16.92
     T_trim = 198.1
@@ -802,7 +802,7 @@ if __name__ == "__main__":
         ]
     )
 
-    # Absolute (hold) commands: pressed key → port bound, release → 0.
+    # Absolute (hold) commands: pressed key → port bound, release → nominal value.
     # W/S thrust, UP/DOWN elevator, LEFT/RIGHT aileron, A/D rudder. ESC quits.
     u = sys.inputs["u"]
     u.lower[:] = [0.0, -0.12, -0.12, -0.12]

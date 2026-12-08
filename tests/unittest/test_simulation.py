@@ -937,8 +937,9 @@ class TestRealtimeSimulator(unittest.TestCase):
 
             u, should_stop = inp.poll(0.0, sys.x0)
             self.assertFalse(should_stop)
-            # left = +1.0 * 0.5 * 10 = 5.0; right = -1.0 * (-0.4) * 5 = +2.0
-            np.testing.assert_allclose(u, [5.0, 2.0])
+            # From the nominal values (1, 2): left = 1 + 0.5 (10 − 1) = 5.5;
+            # right, d = −1.0 · (−0.4) = 0.4: 2 + 0.4 (5 − 2) = 3.2
+            np.testing.assert_allclose(u, [5.5, 3.2])
             d_az, d_el = inp.poll_camera(0.1)
             np.testing.assert_allclose([d_az, d_el], [0.1, 0.05])
 
@@ -951,6 +952,55 @@ class TestRealtimeSimulator(unittest.TestCase):
             self.assertEqual(inp_plane._joy_camera_axes, ())
             self.assertEqual(inp_plane.poll_camera(0.1), (0.0, 0.0))
             inp_plane.close()
+
+    def test_hold_mode_sweeps_from_the_nominal_value_to_the_bounds(self):
+        from unittest.mock import MagicMock
+
+        from minilink.simulation.realtime import PygameInput
+
+        # A thrust port: nominal 2 (the trim), bounds [0, 10]
+        sys = StableLinearSystem()
+        sys.inputs["u"].nominal_value = np.array([2.0])
+        sys.inputs["u"].lower[0] = 0.0
+        sys.inputs["u"].upper[0] = 10.0
+
+        stick = {"value": 0.0}
+        fake_joy = MagicMock()
+        fake_joy.get_numaxes.return_value = 1
+        fake_joy.get_axis.side_effect = lambda idx: stick["value"]
+        keys = [False] * 256
+        fake_pygame = MagicMock()
+        fake_pygame.display.get_init.return_value = False
+        fake_pygame.display.get_surface.return_value = None
+        fake_pygame.joystick.get_count.return_value = 1
+        fake_pygame.joystick.Joystick.return_value = fake_joy
+        fake_pygame.key.key_code.side_effect = {"up": 1, "down": 2}.get
+        fake_pygame.key.get_pressed.return_value = keys
+        fake_pygame.event.get.return_value = []
+
+        inp = PygameInput(mode="hold", key_axes=[("up", "down")])
+        with patch(
+            "minilink.simulation.realtime.pygame_input._import_pygame",
+            return_value=fake_pygame,
+        ):
+            inp.open(sys)
+
+            # Released keys and a centred stick: the nominal value u₀
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [2.0])
+
+            # A key is the full deflection: the bound on its side
+            keys[1] = True
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [10.0])
+            keys[1], keys[2] = False, True
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [0.0])
+            keys[2] = False
+
+            # The stick: u = u₀ + d (u_max − u₀) for d > 0, u₀ + |d| (u_min − u₀) for d < 0
+            stick["value"] = 0.5
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [6.0])
+            stick["value"] = -0.5
+            np.testing.assert_allclose(inp.poll(0.0, sys.x0)[0], [1.0])
+            inp.close()
 
     def test_keyboard_interrupt_returns_partial_trajectory(self):
         sys = StableLinearSystem()

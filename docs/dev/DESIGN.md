@@ -372,7 +372,8 @@ project, outside this repository.
   `sync="locked"` advances `frame_dt` of sim time per frame, `sync="realtime"` the measured
   wall time. The run returns a `Trajectory` (one sample per frame), cached on `self.traj`
   by `sys.game()`. `PygameInput` maps held keys or a connected gamepad (`joystick_axes`,
-  3-D `camera_axes` orbit) to the input ports' bounds or slews a setpoint, staying
+  3-D `camera_axes` orbit) to the input ports' bounds, from and back to their nominal
+  values, or slews a setpoint, staying
   windowless when a controller is connected.
 - **Path integral control:** `MPPIPlanner(problem, *, dt, n_rollouts, temperature, noise,
   alpha, n_iterations, solver, seed)` (`planning/trajectory_optimization/path_integral.py`,
