@@ -11,9 +11,12 @@ import numpy as np
 from minilink.core.backends import BACKEND_JAX, BACKEND_NUMPY
 from minilink.core.fields import GridField
 from minilink.planning.dynamic_programming import plotting
-from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
+from minilink.planning.dynamic_programming.discretizer import (
+    StateSpaceGrid,
+    pair_table,
+)
 from minilink.planning.dynamic_programming.lookup_policy import LookupPolicy
-from minilink.planning.dynamic_programming.progress import SweepLog, progress
+from minilink.planning.dynamic_programming.progress import SweepLog
 from minilink.planning.evaluator import controller_of
 from minilink.planning.planner import (
     Planner,
@@ -606,26 +609,30 @@ class DynamicProgrammingPlanner(Planner):
 
         return successors, G, admissible
 
-    def terminal_cost(self, t, *, verbose: bool = False) -> np.ndarray:
-        """The terminal cost ``h`` at time ``t`` of every grid node, by node id (``verbose``: the build's progress)."""
+    def terminal_cost(self, t, *, verbose: bool = False, xp=np) -> np.ndarray:
+        """The terminal cost ``h`` at time ``t`` of every grid node, by node id (``verbose``: the build's progress; ``xp``: its array module, :func:`pair_table`)."""
         grid = self.grid
         model = grid.model
-        N = grid.n_nodes
 
-        J = np.empty(N, dtype=float)
-        nodes = progress(range(N), "Computing h(x,t) terminal cost", verbose)
+        # Final cost of one state
+        def final_cost(x):
+            return model.terminal(x, t)
 
         # For all state nodes
-        for s in nodes:
-            x = grid.states[s]
-
-            # Final cost of the state
-            J[s] = float(model.terminal(x, t))
+        J = pair_table(
+            final_cost,
+            grid,
+            xp,
+            nodes=grid.states,
+            label="Computing h(x,t) terminal cost",
+            verbose=verbose,
+            error="JAX terminal-cost build requires a JAX-traceable cost.h",
+        )
 
         return J
 
     def running_cost_table(
-        self, t, admissible=None, x_next=None, *, verbose: bool = False
+        self, t, admissible=None, x_next=None, *, verbose: bool = False, xp=np
     ) -> np.ndarray:
         """
         Stage cost of every (node, action) pair over one step, shape ``(n_nodes, n_actions)``: the step model's ``c`` (``g dt`` under Euler).
@@ -634,7 +641,8 @@ class DynamicProgrammingPlanner(Planner):
         successor outside the state set or the grid) cost ``out_of_bound_cost``:
         the scalar, or ``out_of_bound_cost(x_next, t)`` at the pair's successor.
         The mask and the successors are read from the grid's transition tables
-        when not given; ``verbose`` reports the build's progress.
+        when not given; ``verbose`` reports the build's progress; ``xp`` is the
+        array module of the build (:func:`pair_table`).
 
         Warning: on a precomputed grid a solve builds the table once, at the
         final time, and reuses it for every sweep. A running cost ``g``, or a
@@ -644,8 +652,6 @@ class DynamicProgrammingPlanner(Planner):
         """
         grid = self.grid
         params = grid.model.params
-        N = grid.n_nodes
-        A = grid.n_actions
         INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
 
         # The grid's mask, and its successors when a callable cost needs them
@@ -654,34 +660,42 @@ class DynamicProgrammingPlanner(Planner):
             admissible = action_ok & x_next_ok if admissible is None else admissible
             x_next = successors if x_next is None else x_next
 
-        G = np.empty((N, A), dtype=float)
-        nodes = progress(
-            range(N),
-            "Computing g(x,u,t) look-up table",
-            verbose,
-            unit="pairs",
-            per_item=A,
-        )
-
         # The stage cost of the period at t, its laws built once for every pair
         stage_cost = grid.stage_cost_law(t, params)
 
-        # For all state nodes
-        for s in nodes:
-            x = grid.states[s]
-
-            # For all control actions
-            for a in range(A):
-                u = grid.inputs[a]
-
-                # The stage cost over one step, c = ∫₀^dt e^{−ρτ} g dτ (g dt under Euler)
-                G[s, a] = float(stage_cost(x, u))
+        # The stage cost over one step of every pair, c = ∫₀^dt e^{−ρτ} g dτ (g dt
+        # under Euler)
+        G = pair_table(
+            stage_cost,
+            grid,
+            xp,
+            label="Computing g(x,u,t) look-up table",
+            verbose=verbose,
+            error=(
+                "JAX G-table build requires a JAX-traceable cost.g "
+                "(QuadraticCost and TimeCost are supported)"
+            ),
+        )
 
         # Out of bound cost on the pairs that leave the admissible set: the scalar,
         # or the cost of each pair's successor
         if callable(INF):
-            exits = x_next[~admissible]
-            G[~admissible] = [infeasible_penalty(INF, x, t) for x in exits]
+            # Price of leaving at one exit state
+            def exit_cost(x):
+                return INF(x, t)
+
+            G[~admissible] = pair_table(
+                exit_cost,
+                grid,
+                xp,
+                nodes=x_next[~admissible],
+                label="Computing out_of_bound_cost(x,t) of the exits",
+                verbose=verbose,
+                error=(
+                    "JAX backend requires a JAX-traceable, scalar-valued "
+                    "out_of_bound_cost(x, t); use a scalar cost or the 'numpy' backend"
+                ),
+            )
         else:
             G[~admissible] = INF
 

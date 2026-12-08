@@ -222,7 +222,10 @@ class StateSpaceGrid:
         # The tables traced on device; a plant JAX cannot trace is refused (JAX missing
         # says so itself)
         try:
-            self.x_next, self.action_ok, self.x_next_ok = self.compute_transition_jax(t)
+            jnp = ensure_jax_x64().numpy
+            self.x_next, self.action_ok, self.x_next_ok = self.compute_transition(
+                t, jnp
+            )
         except ImportError:
             raise
         except Exception as exc:
@@ -245,96 +248,59 @@ class StateSpaceGrid:
 
     # The successor tables
 
-    def compute_transition_numpy(self, t):
-        """Build the successors of the step model and the input/state validity masks."""
+    def compute_transition(self, t, xp=np):
+        """
+        The successors of the step model and the input/state validity masks at time ``t``, ``(x_next, action_ok, x_next_ok)``.
+
+        ``xp`` the array module of the build (:func:`pair_table`): NumPy's
+        per-pair loop tests the sets' ``contains``; JAX's ``vmap`` their
+        margins, the sets then boxes.
+        """
         X = self.problem.X
         U = self.problem.U
         tree = self.model.params
         sys_params = tree["plant"]
         X_params = tree["X"]
         U_params = tree["U"]
-        states = self.states
-        inputs = self.inputs
-        N = self.n_nodes
-        A = self.n_actions
         n = self.n
         verbose = self.verbose
 
-        x_next = np.empty((N, A, n), dtype=float)
-        action_ok = np.empty((N, A), dtype=bool)
-        x_next_ok = np.empty((N, A), dtype=bool)
+        # The grid's box in the build's array module
+        grid_box = BoxSet(xp.asarray(self.x_lb), xp.asarray(self.x_ub))
 
-        nodes = progress(
-            range(N), "Computing x_next array", verbose, unit="pairs", per_item=A
-        )
-
-        # For all state nodes
-        for s in nodes:
-            x = states[s]
-
-            # For all control actions
-            for a in range(A):
-                u = inputs[a]
-
-                # x_{k+1} = Φ(x_k, u, t): the step model, x + f(x, u, t) dt for Euler
-                xnext = self.successor(x, u, t, sys_params)
-                x_next[s, a] = xnext
-
-                # Admissible input, and a successor in X and on the grid (the table's
-                # domain)
-                action_ok[s, a] = U.contains(u, x, t, U_params)
-                x_next_ok[s, a] = X.contains(xnext, t, X_params) and bool(
-                    self.on_grid(xnext)
-                )
-
-        return x_next, action_ok, x_next_ok
-
-    def compute_transition_jax(self, t):
-        """Vectorized successor map and box validity masks on device."""
-        jax = ensure_jax_x64()
-        jnp = jax.numpy
-
-        N = self.n_nodes
-        A = self.n_actions
-        n = self.n
-        tree = self.model.params
-        sys_params = tree["plant"]
-        X_params = tree["X"]
-        U_params = tree["U"]
-        X = self.problem.X
-        U = self.problem.U
-        verbose = self.verbose
-
-        # The nodes, the actions and the grid's box, on device
-        states = jnp.asarray(self.states)
-        inputs = jnp.asarray(self.inputs)
-        grid_box = BoxSet(jnp.asarray(self.x_lb), jnp.asarray(self.x_ub))
-
-        if verbose:
-            print(
-                f"Computing x_next array (JAX vmap).. {N * A:,} pairs",
-                flush=True,
-            )
-
-        def pair(s, a):
-            x = states[s]
-            u = inputs[a]
-
+        # On NumPy: an admissible input, and a successor in X and on the grid (the
+        # table's domain)
+        def numpy_pair(x, u):
             # x_{k+1} = Φ(x_k, u, t): the step model, x + f(x, u, t) dt for Euler
-            xnext = self.successor(x, u, t, sys_params)
+            x_next = self.successor(x, u, t, sys_params)
 
-            # Validity from the problem's sets and the grid: u ∈ U(x, t), x_next ∈ X(t)
-            # and on the grid (the table's domain; off the grid is infeasible)
-            action_ok = jnp.all(U.margin(u, x, t, U_params) >= 0.0)
-            x_next_ok = jnp.all(X.margin(xnext, t, X_params) >= 0.0) & jnp.all(
-                grid_box.margin(xnext) >= 0.0
+            action_ok = U.contains(u, x, t, U_params)
+            x_next_ok = X.contains(x_next, t, X_params) and bool(self.on_grid(x_next))
+
+            return x_next, action_ok, x_next_ok
+
+        # On JAX: the same from the sets' margins, u ∈ U(x, t), x_next ∈ X(t) and on
+        # the grid (off the grid is infeasible)
+        def jax_pair(x, u):
+            # x_{k+1} = Φ(x_k, u, t): the step model, x + f(x, u, t) dt for Euler
+            x_next = self.successor(x, u, t, sys_params)
+
+            action_ok = xp.all(U.margin(u, x, t, U_params) >= 0.0)
+            x_next_ok = xp.all(X.margin(x_next, t, X_params) >= 0.0) & xp.all(
+                grid_box.margin(x_next) >= 0.0
             )
 
-            return xnext, action_ok, x_next_ok
+            return x_next, action_ok, x_next_ok
 
-        # Every (node, action) pair, in fixed-size chunks
-        x_next, action_ok, x_next_ok = self.build_xnext_jax_chunks(
-            pair, N, A, n, jax, jnp, interval=PAIR_CHUNK_SIZE
+        # Every (node, action) pair
+        pair = numpy_pair if xp is np else jax_pair
+        x_next, action_ok, x_next_ok = pair_table(
+            pair,
+            self,
+            xp,
+            like=(np.zeros(n), False, False),
+            label="Computing x_next array",
+            verbose=verbose,
         )
 
         return x_next, action_ok, x_next_ok
@@ -589,68 +555,9 @@ class StateSpaceGrid:
     def build_transition(self, t):
         """Build successor and validity tables with the selected precompute backend."""
         if self.precompute_backend == BACKEND_JAX:
-            return self.compute_transition_jax(t)
+            return self.compute_transition(t, ensure_jax_x64().numpy)
 
-        return self.compute_transition_numpy(t)
-
-    def build_xnext_jax_chunks(self, pair, N, A, n, jax, jnp, *, interval):
-        """Fill ``x_next`` in fixed-size JAX chunks with optional progress lines."""
-        total_pairs = N * A
-        x_next = np.empty((N, A, n), dtype=float)
-        action_ok = np.empty((N, A), dtype=bool)
-        x_next_ok = np.empty((N, A), dtype=bool)
-        verbose = self.verbose
-
-        @jax.jit
-        def eval_chunk(sa):
-            s = sa // A
-            a = sa % A
-            xnext, u_ok, ok = jax.vmap(pair)(s, a)
-            return xnext, u_ok, ok
-
-        build_start = time.time()
-        progress_state = {"enabled": verbose}
-        for begin in range(0, total_pairs, interval):
-            end = min(begin + interval, total_pairs)
-            count = end - begin
-            sa = jnp.arange(begin, end)
-
-            # A full chunk runs the compiled kernel; the shorter last one, vmap alone
-            if count == interval:
-                xnext_chunk, u_ok_chunk, ok_chunk = eval_chunk(sa)
-            else:
-                s = sa // A
-                a = sa % A
-                xnext_chunk, u_ok_chunk, ok_chunk = jax.vmap(pair)(s, a)
-
-            # The chunk's pairs written into the (node, action) tables
-            xnext_chunk = np.asarray(xnext_chunk)
-            u_ok_chunk = np.asarray(u_ok_chunk)
-            ok_chunk = np.asarray(ok_chunk)
-            idx = np.arange(begin, end)
-            s_idx = idx // A
-            a_idx = idx % A
-            x_next[s_idx, a_idx] = xnext_chunk
-            action_ok[s_idx, a_idx] = u_ok_chunk
-            x_next_ok[s_idx, a_idx] = ok_chunk
-
-            maybe_print_build_progress(
-                end,
-                total_pairs,
-                build_start,
-                prefix="Computing x_next array (JAX vmap)",
-                unit="pairs",
-                state=progress_state,
-            )
-
-        if verbose:
-            print_build_complete(
-                "Computing x_next array (JAX vmap)",
-                time.time() - build_start,
-                f"({total_pairs:,} pairs)",
-            )
-
-        return x_next, action_ok, x_next_ok
+        return self.compute_transition(t, np)
 
     @staticmethod
     def nearest_index(point, lb, step, shape):
@@ -666,6 +573,143 @@ class StateSpaceGrid:
     def default_anchor(self):
         """The problem's goal point (``Xf``'s point, else the cost's ``x_bar``, else the start)."""
         return self.problem.goal_point()
+
+
+###############################################################################
+# Internal machinery
+###############################################################################
+
+
+def pair_table(
+    fn, grid, xp, *, nodes=None, like=0.0, label="", verbose=False, error=None
+):
+    """
+    A table of ``fn`` over ``grid``'s (node, action) pairs, ``fn(x, u)``, shape ``(n_nodes, n_actions, ...)``; or over the states ``nodes`` ``(M, n)``, ``fn(x)``, shape ``(M, ...)``.
+
+    ``like`` is one value of ``fn`` as a template: a number (``0.0``, ``False``)
+    for one table, a tuple for one table per output, each shaped and typed as
+    its template. On NumPy (``xp`` is ``numpy``) the per-pair loop; on JAX a
+    ``vmap`` over chunks of :data:`PAIR_CHUNK_SIZE` flat indices, every full
+    chunk compiled once. ``label`` names the build in its progress lines
+    (``verbose``); ``error`` is the message of the ``ValueError`` a JAX build
+    that fails raises (``None``: its own error).
+    """
+    several = isinstance(like, tuple)
+    templates = like if several else (like,)
+
+    # The table's leading shape: the pairs, or the states given
+    if nodes is None:
+        lead = (grid.n_nodes, grid.n_actions)
+    else:
+        lead = (len(nodes),)
+    tables = [
+        np.empty(lead + np.shape(v), dtype=np.asarray(v).dtype) for v in templates
+    ]
+
+    if xp is np:
+        fill_by_loop(fn, grid, nodes, tables, templates, label, verbose)
+    else:
+        try:
+            fill_by_chunks(fn, grid, nodes, tables, label, verbose)
+        except Exception as exc:
+            if error is None:
+                raise
+            raise ValueError(error) from exc
+
+    return tuple(tables) if several else tables[0]
+
+
+def fill_by_loop(fn, grid, nodes, tables, templates, label, verbose):
+    """:func:`pair_table`'s NumPy build: one call of ``fn`` per pair (per state), written in place."""
+    # A number's table takes float(value); the others the value as it is
+    writers = [
+        float if np.ndim(v) == 0 and np.asarray(v).dtype == float else None
+        for v in templates
+    ]
+
+    def write(index, value):
+        values = value if len(tables) > 1 else (value,)
+        for table, writer, v in zip(tables, writers, values, strict=True):
+            table[index] = v if writer is None else writer(v)
+
+    # Over the states given
+    if nodes is not None:
+        for k in progress(range(len(nodes)), label, verbose):
+            write(k, fn(nodes[k]))
+        return
+
+    states = grid.states
+    inputs = grid.inputs
+    A = grid.n_actions
+
+    # For all state nodes, all control actions
+    rows = progress(range(grid.n_nodes), label, verbose, unit="pairs", per_item=A)
+    for s in rows:
+        x = states[s]
+        for a in range(A):
+            u = inputs[a]
+            write((s, a), fn(x, u))
+
+
+def fill_by_chunks(fn, grid, nodes, tables, label, verbose):
+    """:func:`pair_table`'s JAX build: ``vmap`` over chunks of flat indices, the full chunks compiled once for their shape."""
+    jax = ensure_jax_x64()
+    jnp = jax.numpy
+    interval = PAIR_CHUNK_SIZE
+
+    # The flat index of a pair, sa = s A + a; of a state, its row
+    if nodes is None:
+        states = jnp.asarray(grid.states)
+        inputs = jnp.asarray(grid.inputs)
+        A = grid.n_actions
+        total = grid.n_nodes * A
+        lead = 2
+        unit = "pairs"
+
+        def one(s, a):
+            return fn(states[s], inputs[a])
+
+        def chunk(sa):
+            return jax.vmap(one)(sa // A, sa % A)
+
+    else:
+        points = jnp.asarray(nodes)
+        total = len(nodes)
+        lead = 1
+        unit = "nodes"
+
+        def one(k):
+            return fn(points[k])
+
+        def chunk(k):
+            return jax.vmap(one)(k)
+
+    compiled = jax.jit(chunk)
+
+    # Each table seen flat over its pairs (states), the chunks written in place
+    flats = [table.reshape(total, *table.shape[lead:]) for table in tables]
+
+    if verbose:
+        print(f"{label}.. {total:,} {unit}", flush=True)
+
+    build_start = time.time()
+    state = {"enabled": verbose}
+    for begin in range(0, total, interval):
+        end = min(begin + interval, total)
+
+        # The full chunks run compiled; the shorter last one runs eagerly
+        k = jnp.arange(begin, end)
+        piece = compiled(k) if end - begin == interval else chunk(k)
+
+        pieces = piece if len(tables) > 1 else (piece,)
+        for flat, values in zip(flats, pieces, strict=True):
+            flat[begin:end] = np.asarray(values)
+        maybe_print_build_progress(
+            end, total, build_start, prefix=label, unit=unit, state=state
+        )
+
+    if verbose:
+        print_build_complete(label, time.time() - build_start, f"({total:,} {unit})")
 
 
 if __name__ == "__main__":

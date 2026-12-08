@@ -1,17 +1,10 @@
 """The JAX engine of value iteration: the lookup-table backward step, jitted on device."""
 
-import time
-
 import numpy as np
 
 from minilink.core.backends import ensure_jax_x64
-from minilink.planning.dynamic_programming.discretizer import PAIR_CHUNK_SIZE
 from minilink.planning.dynamic_programming.dp import (
     stage_schedule,
-)
-from minilink.planning.dynamic_programming.progress import (
-    maybe_print_build_progress,
-    print_build_complete,
 )
 
 ###############################################################################
@@ -91,113 +84,17 @@ def device_step(planner, verbose=False):
 
 
 def terminal_cost(planner, t, verbose=False) -> np.ndarray:
-    """Terminal cost at every grid node (JAX vmap over N nodes; ``verbose``: the build's progress)."""
-    jax = ensure_jax_x64()
-    jnp = jax.numpy
+    """Terminal cost at every grid node, the planner's own built with JAX (``vmap`` over the nodes; ``verbose``: the build's progress)."""
+    jnp = ensure_jax_x64().numpy
 
-    grid = planner.grid
-    model = grid.model
-    N = grid.n_nodes
-
-    states = jnp.asarray(grid.states)
-
-    if verbose:
-        print(f"Computing h(x,t) terminal cost.. {N:,} nodes", flush=True)
-
-    # Final cost of one node
-    def node(s):
-        return model.terminal(states[s], t)
-
-    try:
-        J = build_jax_node_chunks(
-            node,
-            N,
-            jax,
-            jnp,
-            interval=PAIR_CHUNK_SIZE,
-            verbose=verbose,
-            prefix="Computing h(x,t) terminal cost",
-        )
-    except Exception as exc:
-        raise ValueError(
-            "JAX terminal-cost build requires a JAX-traceable cost.h"
-        ) from exc
-
-    return J
+    return planner.terminal_cost(t, verbose=verbose, xp=jnp)
 
 
 def running_cost_table(planner, t, verbose=False) -> np.ndarray:
-    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty (JAX vmap; ``verbose``: the build's progress)."""
-    jax = ensure_jax_x64()
-    jnp = jax.numpy
+    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, the planner's own built with JAX (``vmap`` over the pairs; ``verbose``: the build's progress)."""
+    jnp = ensure_jax_x64().numpy
 
-    grid = planner.grid
-    model = grid.model
-    params = model.params
-    N = grid.n_nodes
-    A = grid.n_actions
-    failure_cost = planner.out_of_bound_cost
-
-    states = jnp.asarray(grid.states)
-    inputs = jnp.asarray(grid.inputs)
-
-    if verbose:
-        print(f"Computing g(x,u,t) look-up table.. {N * A:,} pairs", flush=True)
-
-    # The stage cost of the period at t, its laws built once for every pair
-    stage_cost = grid.stage_cost_law(t, params)
-
-    # The stage cost of one pair over one step: the model's c (g dt under Euler)
-    def pair(s, a):
-        return stage_cost(states[s], inputs[a])
-
-    try:
-        G = build_jax_sa_chunks(
-            pair,
-            N,
-            A,
-            jax,
-            jnp,
-            interval=PAIR_CHUNK_SIZE,
-            verbose=verbose,
-            prefix="Computing g(x,u,t) look-up table",
-        )
-    except Exception as exc:
-        raise ValueError(
-            "JAX G-table build requires a JAX-traceable cost.g "
-            "(QuadraticCost and TimeCost are supported)"
-        ) from exc
-
-    # Out of bound cost on the pairs that leave the admissible set: the scalar, or
-    # the cost of each pair's successor
-    x_next, action_ok, x_next_ok = grid.transition(t)
-    inadmissible = ~(action_ok & x_next_ok)
-    if callable(failure_cost):
-        exits = jnp.asarray(x_next[inadmissible])
-
-        # Price of leaving at one exit state
-        def exit_state(k):
-            return failure_cost(exits[k], t)
-
-        try:
-            G[inadmissible] = build_jax_node_chunks(
-                exit_state,
-                len(exits),
-                jax,
-                jnp,
-                interval=PAIR_CHUNK_SIZE,
-                verbose=verbose,
-                prefix="Computing out_of_bound_cost(x,t) of the exits",
-            )
-        except Exception as exc:
-            raise ValueError(
-                "JAX backend requires a JAX-traceable, scalar-valued "
-                "out_of_bound_cost(x, t); use a scalar cost or the 'numpy' backend"
-            ) from exc
-    else:
-        G[inadmissible] = failure_cost
-
-    return G
+    return planner.running_cost_table(t, verbose=verbose, xp=jnp)
 
 
 ###############################################################################
@@ -380,77 +277,3 @@ def jitted_step(planner):
     planner.compiled["step"] = jax.jit(step)
 
     return planner.compiled["step"]
-
-
-def build_jax_sa_chunks(pair_fn, N, A, jax, jnp, *, interval, verbose, prefix):
-    """Fill an ``(N, A)`` table by JAX ``vmap`` over flat state–action indices."""
-    total = N * A
-    out = np.empty((N, A), dtype=float)
-
-    # A full chunk, compiled once for its shape
-    @jax.jit
-    def eval_chunk(sa):
-        s = sa // A
-        a = sa % A
-        return jax.vmap(pair_fn)(s, a)
-
-    build_start = time.time()
-    progress = {"enabled": verbose}
-    for begin in range(0, total, interval):
-        end = min(begin + interval, total)
-        count = end - begin
-
-        # The full chunks run compiled; the shorter last one runs eagerly
-        sa = jnp.arange(begin, end)
-        if count == interval:
-            chunk = eval_chunk(sa)
-        else:
-            s = sa // A
-            a = sa % A
-            chunk = jax.vmap(pair_fn)(s, a)
-
-        # Flat index sa = s A + a, back to its (s, a) cell
-        chunk = np.asarray(chunk)
-        idx = np.arange(begin, end)
-        out[idx // A, idx % A] = chunk
-        maybe_print_build_progress(
-            end, total, build_start, prefix=prefix, unit="pairs", state=progress
-        )
-
-    if verbose:
-        print_build_complete(prefix, time.time() - build_start, f"({total:,} pairs)")
-
-    return out
-
-
-def build_jax_node_chunks(node_fn, N, jax, jnp, *, interval, verbose, prefix):
-    """Fill a length-``N`` vector by JAX ``vmap`` over node indices."""
-    out = np.empty(N, dtype=float)
-
-    # A full chunk, compiled once for its shape
-    @jax.jit
-    def eval_chunk(idx):
-        return jax.vmap(node_fn)(idx)
-
-    build_start = time.time()
-    progress = {"enabled": verbose}
-    for begin in range(0, N, interval):
-        end = min(begin + interval, N)
-        count = end - begin
-
-        # The full chunks run compiled; the shorter last one runs eagerly
-        idx = jnp.arange(begin, end)
-        if count == interval:
-            chunk = eval_chunk(idx)
-        else:
-            chunk = jax.vmap(node_fn)(idx)
-
-        out[begin:end] = np.asarray(chunk)
-        maybe_print_build_progress(
-            end, N, build_start, prefix=prefix, unit="nodes", state=progress
-        )
-
-    if verbose:
-        print_build_complete(prefix, time.time() - build_start, f"({N:,} nodes)")
-
-    return out
