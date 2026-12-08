@@ -66,10 +66,9 @@ class MathematicalProgramEvaluator:
             np.zeros(self.n_z) if sample_z is None else sample_z
         )
 
-        # The bound parameters: the program's defaults in strong types (the warm-up and
-        # every bind then share one trace), the empty tree for none
-        defaults = program.params or {}
-        self.params = self.native_tree(canonical_tree(defaults, defaults))
+        # The bound parameters: the program's defaults (on JAX in strong types, so the
+        # warm-up and every bind share one trace), the empty tree for none
+        self.params = self.merged(None)
         self.frozen = True
 
         # The forms a solver compiles on this program once, by the solver's numbers
@@ -163,6 +162,11 @@ class MathematicalProgramEvaluator:
             tree = merge_known(defaults, params)
         else:
             tree = defaults or {}
+
+        # NumPy reads the defaults as given: nothing is traced, and a leaf stays the
+        # number its program holds (a Python float is the fastest scalar)
+        if not params and self.backend == BACKEND_NUMPY:
+            return tree
 
         # Each leaf in its default's dtype and shape: one trace for every value
         return self.native_tree(canonical_tree(tree, defaults))
