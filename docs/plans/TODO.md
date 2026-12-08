@@ -497,6 +497,33 @@ wait for his pass over the demos and features (§1.12):
   `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
   ten minutes. A coarser plane on NumPy, or one vectorized NumPy rollout over the plane. Its
   test draws a 15 × 15 plane meanwhile.
+- [ ] **A discretized plant run with a finer `dt`** (KNOWN_ISSUES, Simulation; agent lane):
+  `discretize(plant, 0.1).compute_trajectory(tf=0.5, dt=0.01)` fails on the trajectory's
+  shape: `dense_points_of` (`simulation/discrete/step_runs.py`) reads the original block's
+  substeps while `rollout_dense` runs the refined copy from `with_steps`. Done when the count
+  is read from the block that runs, with a test against `compute_rollout(n, dt=0.01)`.
+- [ ] **The plant's input in a continuous loop's record** (KNOWN_ISSUES, Simulation; agent
+  lane): `record="all"` on `controller @ plant` keeps no `plant:u`, and
+  `traj.of("plant").u` is empty, unlike the sampled loop. Done when the continuous run records
+  the plant's input as the sampled one does, with a test on both.
+- [ ] **Single shooting's trajectory on the host** (KNOWN_ISSUES, Planning; agent lane): on
+  `backend="jax"` its `trajectory.x`, `.u` and cost signals are JAX arrays, the other
+  transcriptions' NumPy. Done when every transcription returns NumPy arrays, with a test over
+  the three.
+- [ ] **Value iteration on JAX at each stage's time** (KNOWN_ISSUES, Planning; agent lane): the
+  JAX engine builds its transition tables once at the final time, so a plant whose `f` reads
+  `t` gives another cost-to-go than NumPy. Done when a time-varying plant's tables are built at
+  each stage's time on JAX (or the JAX engine refuses it), with a NumPy-versus-JAX test on a
+  forced pendulum.
+- [ ] **A hand-wired loop on a discretized plant** (KNOWN_ISSUES, Planning; agent lane):
+  `problem.evaluate` refuses a `SampledDiagramSystem` around `discretize(plant, dt)` and
+  advises `solver='rk4'`, which the plant already uses. Done when such a loop is scored (its
+  stage cost carried by the discretized plant), or the message names what to change, with a
+  test.
+- [ ] **A cost's shape checked before its trace** (KNOWN_ISSUES, Planning; agent lane): a
+  `g` returning shape `(1,)` is reported on JAX as "not JAX-traceable" and on NumPy by NumPy's
+  scalar-conversion error. Done when both backends refuse a non-scalar `g` or `h` with a
+  message naming the shape, with a test.
 - [ ] RRT* tracks goal nodes incrementally; the transcriptions lower the state set
   member-wise (scan: planning#6, planning#12).
 - [ ] **Third-round notes from the 2026-09-23 fix reviews** (small, or design questions;

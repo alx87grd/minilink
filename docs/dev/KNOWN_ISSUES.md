@@ -30,6 +30,29 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Fix:** none: the bare item write on a leaf stays a plain dict write, by the maintainer's
   ruling of 2026-11-05 (DESIGN §4, "Parameters", rule 5).
 
+## Simulation
+
+### A discretized plant run with a finer `dt` fails
+- **Symptom:** `discretize(Pendulum(), 0.1).compute_trajectory(tf=0.5, dt=0.01)` raises
+  `ValueError: x must have shape (n, N) where N == t.size`. The run integrates a copy refined
+  to ten substeps a period (`with_steps`), while the count of dense points it keeps is read
+  from the original block's one substep (`dense_points_of`,
+  `simulation/discrete/step_runs.py`). Without `dt=`, or with `compute_rollout(5, dt=0.01)`,
+  the run is right. Reproduced on NumPy, 2026-12-08.
+- **Workaround:** put the substeps in the block, `discretize(plant, 0.1, substeps=10)`, and
+  run it without `dt=`; or `compute_rollout(n_steps, dt=0.01)`.
+- **Fix:** TODO §3, the D3 hardening row "A discretized plant run with a finer `dt`".
+
+### A continuous loop's `record="all"` leaves out the plant's input
+- **Symptom:** for a continuous loop `controller @ plant`,
+  `loop.compute_trajectory(tf=1.0, record="all")` records `controller:u`, `plant:x` and
+  `plant:y` but not `plant:u`, and `traj.of("plant").u` is empty. The sampled loop
+  `(controller % 0.05) @ plant` records `plant:u`, and so does `problem.evaluate(...,
+  trajectories=True)`. Reproduced on NumPy, 2026-12-08.
+- **Workaround:** read the signal wired to the plant's input (`traj.signals["controller:u"]`
+  here), or score the loop with `problem.evaluate(controller, trajectories=True)`.
+- **Fix:** TODO §3, the D3 hardening row "The plant's input in a continuous loop's record".
+
 ## Planning
 
 ### The grid-world notebook names the loop engine with `backend=`
@@ -70,6 +93,48 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   `1e-3` in `tests/unittest/test_differentiable_loops.py`), or `warm_start=False`; for poles,
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
+
+### Single shooting on JAX returns JAX arrays
+- **Symptom:** `TrajectoryOptimizationPlanner(problem, transcription="single_shooting",
+  backend="jax").solve()` returns `solution.trajectory.x`, `.u` and the cost signals (`J`,
+  `dJ`) as JAX arrays; multiple shooting and direct collocation return NumPy arrays. A
+  NumPy-only step after it (an in-place write, a `float()` of a traced value) then behaves
+  differently. Reproduced on the pendulum, JAX, 2026-12-08.
+- **Workaround:** `np.asarray(solution.trajectory.x)` (and `.u`, the signals).
+- **Fix:** TODO §3, the D3 hardening row "Single shooting's trajectory on the host".
+
+### Value iteration on a time-varying plant differs between NumPy and JAX
+- **Symptom:** a `DynamicProgrammingPlanner` on a finite horizon, with a plant whose `f`
+  reads `t`, gives a different cost-to-go on `backend="numpy"` and `backend="jax"` (a
+  pendulum forced by `2 sin(3t)`, `t0 = 0.7`, horizon 2 s, a 15 × 15 grid, 5 inputs,
+  `dt = 0.1`: `J` summed over the grid 8522.32 on NumPy, 8727.43 on JAX). The JAX engine
+  builds its transition tables once, at the final time, and uses them on every stage
+  (`solution.record.frozen_at` says so); NumPy, on a grid without `precompute`, builds them
+  at each stage's time. Reproduced 2026-12-08, JAX.
+- **Workaround:** `backend="numpy"` for a plant that depends on time.
+- **Fix:** TODO §3, the D3 hardening row "Value iteration on JAX at each stage's time".
+
+### A hand-wired loop on a discretized plant cannot be scored
+- **Symptom:** a `SampledDiagramSystem` wired by hand, `Gain(K) % 0.1` around
+  `discretize(Pendulum(), 0.1)`, is refused by `problem.evaluate(loop)`: "the loop has no
+  plant integrated inside its period to carry the stage cost (...): discretize the plant with
+  solver='rk4' or 'euler' to score the loop". The plant is already integrated by RK4, so the
+  advice cannot be followed. The same loop around the continuous `Pendulum()` is scored.
+  Reproduced on NumPy and JAX, 2026-12-08.
+- **Workaround:** wire the continuous plant into the loop (the sampled loop integrates it), or
+  score the law itself, `problem.evaluate(Gain(K) % 0.1)`.
+- **Fix:** TODO §3, the D3 hardening row "A hand-wired loop on a discretized plant".
+
+### A cost of shape `(1,)` is reported as "not JAX-traceable"
+- **Symptom:** a `CostFunction` whose `g` returns an array of shape `(1,)` (for instance
+  `xp.reshape(x @ x + u @ u, (1,))`) makes `TrajectoryOptimizationPlanner(...,
+  backend="jax")` raise `RuntimeError: MathematicalProgram function 'J' is not
+  JAX-traceable`, though the cost traces; the real fault, the shape, is only in the chained
+  exception. On NumPy the same cost fails with NumPy's own "only 0-dimensional arrays can be
+  converted to Python scalars". Reproduced on the pendulum, direct collocation and single
+  shooting, 2026-12-08.
+- **Workaround:** return a scalar from `g` and `h` (`x @ x + u @ u`, or `value[0]`).
+- **Fix:** TODO §3, the D3 hardening row "A cost's shape checked before its trace".
 
 ## Messages and small surprises
 
