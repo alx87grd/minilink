@@ -47,7 +47,7 @@ class Transcription(ABC):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> MathematicalProgram:
-        """Convert ``problem`` into a finite-dimensional mathematical program; ``dynamics`` the compiled ``(x, u, t) -> f`` when the caller holds one."""
+        """Convert ``problem`` into a finite-dimensional mathematical program; ``dynamics`` the compiled plant ``f(x, u, t, plant)`` when the caller holds one."""
         ...
 
     @abstractmethod
