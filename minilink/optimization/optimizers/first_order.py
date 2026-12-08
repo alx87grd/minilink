@@ -105,7 +105,7 @@ class FirstOrderOptimizer(OptimizerBackend):
         for k in range(max_iterations):
             # Stationary on the box: ‖z − Π(z − ∇J)‖ ≤ tol (‖∇J‖ inside the box)
             grad = program_evaluator.grad_J(z)
-            grad_norm = float(np.linalg.norm(z - np.clip(z - grad, lower, upper)))
+            grad_norm = projected_gradient_norm(z, grad, lower, upper)
             if grad_norm <= tol:
                 converged = True
                 break
@@ -126,7 +126,7 @@ class FirstOrderOptimizer(OptimizerBackend):
         else:
             k = max_iterations
             grad = program_evaluator.grad_J(z)
-            grad_norm = float(np.linalg.norm(z - np.clip(z - grad, lower, upper)))
+            grad_norm = projected_gradient_norm(z, grad, lower, upper)
 
         J = program_evaluator.objective(z)
         message = (
@@ -476,6 +476,11 @@ def require_no_constraints(program_evaluator):
             "gd and adam take an unconstrained or box-bounded program; this one has "
             "constraint rows (use 'slsqp', 'trust-constr' or 'ipopt')"
         )
+
+
+def projected_gradient_norm(z, grad, lower, upper):
+    """The stationarity measure on the box, ``‖z − Π(z − ∇J)‖``: ``‖∇J‖`` inside it."""
+    return float(np.linalg.norm(z - np.clip(z - grad, lower, upper)))
 
 
 def box_of(program_evaluator):
