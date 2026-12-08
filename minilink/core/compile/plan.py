@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.system import DynamicSystem
 from minilink.core.topology import evaluation_order_of
@@ -532,7 +533,6 @@ def build_step_execution_plan(
         SampledDiagramSystem,
         plants_on_the_base_clock,
     )
-    from minilink.core.discrete.sampled_system import SampledSystem
 
     clocked = isinstance(diagram, SampledDiagramSystem)
     base = diagram.sample_period if clocked else None
@@ -559,7 +559,7 @@ def build_step_execution_plan(
     snapshot = params_snapshot(flat)
 
     def face_of_block(sys):
-        return face_of(sys, SampledSystem) if clocked else "base"
+        return face_of(sys) if clocked else "base"
 
     def divisor_of_block(sys):
         return diagram.divisor_of(sys) if clocked else 1
@@ -664,9 +664,9 @@ def require_tick_laws_on_their_box_clock(diagram, base, prefix=()):
         require_tick_laws_on_their_box_clock(sys, base, (*prefix, sys_id))
 
 
-def face_of(sys, sampled_kind) -> str:
+def face_of(sys) -> str:
     """What the block reads as time in a sampled plan: ``"seconds"``, ``"count"`` or ``"base"``."""
-    if isinstance(sys, sampled_kind):
+    if isinstance(sys, SampledSystem):
         return "count" if sys.is_tick_law else "seconds"
     if isinstance(sys, StepSystem):
         return "base"
