@@ -95,6 +95,42 @@ def rollout_on_grid(evaluator, x0, u_seq, t0, steps, n_steps, params, record, **
     return x_seq, records
 
 
+def integrate_on_grid(evaluator, times, x0, u, params, record, solver, f_per_step):
+    """
+    A fixed-step run of ``solver`` on the ``times`` grid, each sample held over its period: ``(x, records, counters)``.
+
+    ``u`` is ``None`` (the nominal input) or the sampled ``(m, n_pts)``
+    matrix; ``f_per_step`` counts the evaluations of ``f`` in one step.
+    """
+    n_pts = times.shape[0]
+    mode = "nominal" if u is None else "forced"
+    steps = require_fixed_steps(times, solver)
+    n_steps = n_pts - 1
+
+    # The samples that drive a step: the last one starts none
+    u_sequence = None if u is None else np.asarray(u[:, :n_steps].T)
+
+    # x_{k+1} = Φ(x_k, u_k, t_k) over the grid, in one compiled rollout
+    run = rollout_on_grid(
+        evaluator,
+        x0,
+        u_sequence,
+        times[0],
+        steps,
+        n_steps,
+        params,
+        record,
+        solver=solver,
+    )
+    x_seq, records = run if record else (run, None)
+    x = np.asarray(x_seq).T
+
+    # The run's counters: f_per_step evaluations of f per step
+    counters = fixed_step_counters(solver, mode, n_pts, f_per_step)
+
+    return x, records, counters
+
+
 def fixed_step_counters(solver: str, mode: str, n_pts: int, f_per_step: int) -> dict:
     """The counters of a fixed-step run: ``f_per_step`` evaluations of ``f`` per step, no Jacobian."""
     return {
