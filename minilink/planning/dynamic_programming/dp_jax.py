@@ -3,10 +3,7 @@
 import numpy as np
 
 from minilink.core.backends import ensure_jax_x64
-from minilink.planning.dynamic_programming.dp import (
-    stage_schedule,
-    table_backup,
-)
+from minilink.planning.dynamic_programming.dp import stage_schedule
 
 ###############################################################################
 # Public API
@@ -241,7 +238,7 @@ def fixed_sweeps(planner, n_sweeps, keep_stages):
 
 
 def device_backup(planner):
-    """The Bellman backup on device, ``J, pi = backup(J_next, G, coords, in_grid, admissible, gamma)``: the arrivals read by ``map_coordinates``, then the planner's :func:`~minilink.planning.dynamic_programming.dp.table_backup`."""
+    """The Bellman backup on device, ``J, pi = backup(J_next, G, coords, in_grid, admissible, gamma)``: the arrivals read by ``map_coordinates``, then the masked backup of the planner's table method."""
     jax = ensure_jax_x64()
     jnp = jax.numpy
     map_coordinates = jax.scipy.ndimage.map_coordinates
@@ -258,8 +255,13 @@ def device_backup(planner):
         )
         J_arrival = jnp.where(in_grid, J_arrival, 0.0).reshape(N, A)
 
-        # J(x) = min_u [ c(x, u) + γ J_next(x_next) ], the table backup
-        J, pi = table_backup(G, J_arrival, admissible, gamma)
+        # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
+        # pair costs its penalty alone, as in the loop
+        Q = jnp.where(admissible, G + gamma * J_arrival, G)
+
+        # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
+        J = Q.min(axis=1)
+        pi = Q.argmin(axis=1)
 
         return J, pi.astype(jnp.int32)
 

@@ -1989,8 +1989,7 @@ callable; `planner.cost_to_go` reads it). The Bellman backup is `Q = G + γ J_ne
 an admissible pair (its input in `U`, its successor in `X`) and `Q = G`, the penalty alone, on
 any other, then `J = min_u Q` and `π = argmin_u Q`: the
 `method="loop"` engine writes it in the body of its double loop, the reference written for
-teaching, and the table engines share one `table_backup(G, J_arrival, admissible, γ)` on the
-tables' array module, each reading the grid its own way at the successors (SciPy's
+teaching, and the table engines write the same three lines on their tables, each reading the grid its own way at the successors (SciPy's
 interpolator on NumPy, `map_coordinates` with the in-bounds mask on JAX, zero off the grid);
 the three agree (the raw tables, `J` and `pi`
 as action ids by node, are `solution.record.J` and `solution.record.pi`); out-of-domain

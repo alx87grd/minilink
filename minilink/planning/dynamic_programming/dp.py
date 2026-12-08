@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.core.backends import BACKEND_JAX, BACKEND_NUMPY, array_module
+from minilink.core.backends import BACKEND_JAX, BACKEND_NUMPY
 from minilink.core.fields import GridField
 from minilink.planning.dynamic_programming import plotting
 from minilink.planning.dynamic_programming.discretizer import (
@@ -549,8 +549,13 @@ class DynamicProgrammingPlanner(Planner):
             N, A
         )
 
-        # J(x) = min_u [ c(x, u) + γ J_next(x_next) ], the table backup
-        J, pi = table_backup(G, J_arrival, admissible, gamma)
+        # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
+        # pair costs its penalty alone, as in the loop
+        Q = np.where(admissible, G + gamma * J_arrival, G)
+
+        # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
+        J = Q.min(axis=1)
+        pi = Q.argmin(axis=1)
 
         return J, pi
 
@@ -913,28 +918,6 @@ class DynamicProgrammingPlanner(Planner):
         )
 
         return self.store_solution(solution)
-
-
-def table_backup(G, J_arrival, admissible, gamma):
-    """
-    One Bellman backup over the lookup tables, on their array module (NumPy, or JAX traced on device).
-
-    ``G`` is the running-cost table ``(N, A)``, ``J_arrival`` the cost-to-go one
-    step ahead at every pair's successor ``(N, A)``, ``admissible`` the pairs
-    whose action and successor are admissible. Returns the cost-to-go ``J``
-    and the greedy action ids ``pi``, by node.
-    """
-    xp = array_module(G, J_arrival)
-
-    # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
-    # pair costs its penalty alone, as in the loop
-    Q = xp.where(admissible, G + gamma * J_arrival, G)
-
-    # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
-    J = Q.min(axis=1)
-    pi = Q.argmin(axis=1)
-
-    return J, pi
 
 
 @dataclass(frozen=True)
