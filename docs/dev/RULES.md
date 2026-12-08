@@ -81,9 +81,8 @@ concrete formatting, ordered by the cost of being wrong:
   tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
   state are not run state: what a method learned and reuses on its next run (the RL weights,
   the tabular `Q`, the RRT tree), and diagnostics of the machinery that no tool reads
-  (`last_program` and `last_optimizer` on trajectory optimization, `Simulator.last_debug`). The
-  Simulator's `last_traj` and `last_solve_time_s` predate the rule (TODO, D1.4). A new
-  exception needs a reason of `sys.traj`'s weight.
+  (`last_program` and `last_optimizer` on trajectory optimization). A new exception needs a
+  reason of `sys.traj`'s weight.
 - **2.5 A core object, else arrays, else ask.** A math or control tool returns, in order: a core
   object that already is the answer (CONSTITUTION §4.6); arrays, or a tuple of arrays named in
   its docstring; and only then a new object, which is the maintainer's decision, justified by what the

@@ -18,9 +18,9 @@ from minilink.simulation.sim_reporting import (
     print_simulation_report,
 )
 from minilink.simulation.solver_warnings import emit_discontinuous_solver_warnings
-from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
-from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
-from minilink.simulation.solvers.scipy_ivp import SciPySolverBackend
+from minilink.simulation.solvers.euler_fixed import integrate_euler
+from minilink.simulation.solvers.rk4_fixed import integrate_rk4
+from minilink.simulation.solvers.scipy_ivp import integrate_scipy
 from minilink.simulation.time_grid import build_time_grid
 
 # User-facing solver labels: (solver backend key, options)
@@ -152,11 +152,6 @@ class Simulator:
         self.t0 = float(t0)
         self.tf = float(tf)
 
-        # The latest run, filled by solve
-        self.last_solve_time_s = None
-        self.last_traj = None
-        self.last_debug = None
-
         # The initial state, checked
         self.x0 = require_x0(sys.x0 if x0 is None else x0, sys.n)
 
@@ -181,7 +176,7 @@ class Simulator:
             self.n_samples = len(self.t)
             self.solver_mode = self.select_solver(sys, solver)
 
-        # The solver backend and its options
+        # The solver's integrating function and its options
         solver_backend_key, self.solver_backend_options = self.parse_solver(
             self.solver_mode
         )
@@ -234,69 +229,40 @@ class Simulator:
         """
         params = self.tree_of(params)
         local, nested = split_record(record)
-        from_pass = bool(local) and self.solver_backend.records_from_pass
-        records = None
+        from_pass = bool(local) and self.solver_mode in FIXED_STEP_SOLVERS
 
-        # Integrate with the selected solver backend, timed when verbose
+        # The input as the trajectory keeps it, and as the solver reads it: ū,
+        # the samples held, or u(t) read where the solver evaluates f
+        u_traj, u_solver = input_of(self.sys, self.evaluator, self.t, u, port)
+        from_pass = from_pass and not callable(u_solver)
+
+        # Integrate with the selected solver, timed when verbose
         time_solve = self.verbose
         if time_solve:
             t0 = time.perf_counter()
-
-        if u is None:
-            # The nominal input ū, held over the whole grid
-            x_traj = self.solver_backend.integrate(
-                self.evaluator,
-                self.t,
-                self.x0,
-                args=self.solver_backend_options,
-                params=params,
-                **({"record": local} if from_pass else {}),
-            )
-            m = self.sys.m
-            u_traj = np.zeros((m, self.n_samples))
-            if m > 0:
-                u_bar = self.evaluator._u_nominal
-                u_traj[:, :] = u_bar.reshape(m, 1)
-        elif callable(u):
-            # A function of time, read where the solver evaluates f: recorded after
-            from_pass = False
-            sys = self.sys
-
-            def u_of_t(t):
-                return coerce_forced_input(sys, np.array([t]), u, port)[:, 0]
-
-            x_traj = self.solver_backend.integrate_input(
-                self.evaluator,
-                self.t,
-                u_of_t,
-                self.x0,
-                args=self.solver_backend_options,
-                params=params,
-            )
-            u_traj = coerce_forced_input(self.sys, self.t, u, port=port)
-        else:
-            # A sampled input, each sample held over its period
-            u_traj = coerce_forced_input(self.sys, self.t, u, port=port)
-            x_traj = self.solver_backend.integrate_forced(
-                self.evaluator,
-                self.t,
-                u_traj,
-                self.x0,
-                args=self.solver_backend_options,
-                params=params,
-                **({"record": local} if from_pass else {}),
-            )
-        if from_pass:
-            x_traj, records = x_traj
+        x_traj, records, counters = self.solver_backend(
+            self.evaluator,
+            self.t,
+            self.x0,
+            u_solver,
+            params,
+            **({"record": local} if from_pass else {}),
+            **self.solver_backend_options,
+        )
 
         # The named signals: off the steps' own pass, or at the saved samples
         signals = self.recorded_signals(x_traj, u_traj, params, local, nested, records)
+        traj = Trajectory(t=self.t, x=x_traj, u=u_traj, signals=signals)
 
         if time_solve:
-            self.last_solve_time_s = time.perf_counter() - t0
+            print_simulation_report(
+                elapsed_s=time.perf_counter() - t0,
+                n_samples=traj.n_samples,
+                x_final=traj.x[:, -1] if traj.n > 0 else None,
+                counters=counters,
+            )
 
-        # The trajectory, kept with the solver's debug record
-        return self.store_trajectory(x_traj, u_traj, signals)
+        return traj
 
     @property
     def params(self) -> dict:
@@ -378,13 +344,13 @@ class Simulator:
         return key, dict(options)
 
     def select_backend(self, solver_backend_key):
-        """A fresh solver backend for its key."""
+        """The integrating function of a solver backend key."""
         if solver_backend_key == "scipy":
-            return SciPySolverBackend()
+            return integrate_scipy
         if solver_backend_key == "euler":
-            return EulerFixedStepSolverBackend()
+            return integrate_euler
         if solver_backend_key == "rk4":
-            return RK4SolverBackend()
+            return integrate_rk4
         raise ValueError(f"Unknown solver '{solver_backend_key}'")
 
     def recorded_signals(self, x_traj, u_traj, params, local, nested, records):
@@ -425,22 +391,6 @@ class Simulator:
 
         return signals
 
-    def store_trajectory(self, x_traj, u_traj, signals=None):
-        """The run's trajectory, kept as ``last_traj`` with the solver's debug record."""
-        traj = Trajectory(t=self.t, x=x_traj, u=u_traj, signals=signals or {})
-        self.last_debug = self.solver_backend.last_debug
-        self.last_traj = traj
-
-        if self.verbose:
-            print_simulation_report(
-                elapsed_s=self.last_solve_time_s,
-                n_samples=traj.n_samples,
-                x_final=traj.x[:, -1] if traj.n > 0 else None,
-                last_debug=self.last_debug,
-            )
-
-        return traj
-
 
 ###############################################################################
 # Internal machinery
@@ -454,6 +404,32 @@ def split_record(record):
     nested = tuple(name for name in names if name not in local)
 
     return local, nested
+
+
+def input_of(sys, evaluator, times, u, port):
+    """
+    ``(u_traj, u_solver)``: a run's input as the trajectory keeps it, ``(m, n_samples)``, and as the solver reads it.
+
+    ``None`` is the nominal input ``ū`` on every sample, which the solver reads
+    as ``None``; a function of time is sampled for the trajectory and read by
+    the solver as ``u(t)`` of the full input; any other ``u`` (a matrix, a
+    vector, a scalar) is the sampled matrix, each sample held over its period.
+    ``port`` describes one input port, the others at their nominal values.
+    """
+    if u is None:
+        u_traj = np.zeros((sys.m, len(times)))
+        if sys.m > 0:
+            u_traj[:, :] = evaluator._u_nominal.reshape(sys.m, 1)
+        return u_traj, None
+
+    u_traj = coerce_forced_input(sys, times, u, port=port)
+    if not callable(u):
+        return u_traj, u_traj
+
+    def u_of_t(t):
+        return coerce_forced_input(sys, np.array([t]), u, port)[:, 0]
+
+    return u_traj, u_of_t
 
 
 def values_at_samples(ev, layout, xs, us, ts, params):

@@ -3,10 +3,10 @@
 import numpy as np
 
 from minilink.simulation.solvers.solver import (
-    SolverBackend,
-    fixed_step_debug,
+    fixed_step_counters,
     require_fixed_steps,
     rollout_on_grid,
+    samples_of,
 )
 
 ###############################################################################
@@ -14,74 +14,42 @@ from minilink.simulation.solvers.solver import (
 ###############################################################################
 
 
-class EulerFixedStepSolverBackend(SolverBackend):
-    """Fixed-step Euler via compiled rollout primitives (uniform ``times``, the last step possibly shorter); a diagram's ``record`` read off each step's pass."""
+def integrate_euler(evaluator, times, x0, u=None, params=None, record=()):
+    """
+    Fixed-step Euler on the ``times`` grid (its last step may be shorter, landing on ``tf``): ``(x, records, counters)``.
 
-    records_from_pass = True
+    One compiled rollout of the evaluator; ``u`` and the result as in
+    :mod:`~minilink.simulation.solvers.solver`. Euler evaluates ``f`` at the
+    grid times only, so a function of time is read there and held. A
+    diagram's ``record`` is read off each step's own pass.
+    """
+    n_pts = times.shape[0]
+    t0 = times[0]
+    mode = "nominal" if u is None else "forced"
+    if callable(u):
+        u = samples_of(u, times)
+    steps = require_fixed_steps(times, "euler")
+    n_steps = n_pts - 1
 
-    def __init__(self) -> None:
-        self.last_debug = None
+    # The samples that drive a step: the last one starts none
+    u_sequence = None if u is None else np.asarray(u[:, :n_steps].T)
 
-    def integrate(
-        self,
+    # x_{k+1} = x_k + Δt f(x_k, u_k, t_k), each u_k held, in one compiled rollout
+    run = rollout_on_grid(
         evaluator,
-        times: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-        record=(),
-    ) -> np.ndarray:
-        n_pts = times.shape[0]
-        t0 = times[0]
-        steps = require_fixed_steps(times, "euler")
-        n_steps = n_pts - 1
+        x0,
+        u_sequence,
+        t0,
+        steps,
+        n_steps,
+        params,
+        record,
+        solver="euler",
+    )
+    x_seq, records = run if record else (run, None)
+    x = np.asarray(x_seq).T
 
-        # x_{k+1} = x_k + Δt f(x_k, ū, t_k), n_steps steps from x₀ in one compiled rollout
-        run = rollout_on_grid(
-            evaluator, x0, None, t0, steps, n_steps, params, record, solver="euler"
-        )
-        x_seq, records = run if record else (run, None)
-        x_traj = np.asarray(x_seq).T  # (n, n_pts)
+    # The run's counters: one evaluation of f per step
+    counters = fixed_step_counters("euler", mode, n_pts, 1)
 
-        # The run's record: one evaluation of f per step
-        self.last_debug = fixed_step_debug("euler", "nominal", n_pts, 1)
-
-        return x_traj if not record else (x_traj, records)
-
-    def integrate_forced(
-        self,
-        evaluator,
-        times: np.ndarray,
-        u: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-        record=(),
-    ) -> np.ndarray:
-        n_pts = times.shape[0]
-        t0 = times[0]
-        steps = require_fixed_steps(times, "euler")
-        n_steps = n_pts - 1
-
-        # The samples that drive a step: the last one starts none
-        u_sequence = np.asarray(u[:, :n_steps].T)
-
-        # x_{k+1} = x_k + Δt f(x_k, u_k, t_k), each u_k held, in one compiled rollout
-        run = rollout_on_grid(
-            evaluator,
-            x0,
-            u_sequence,
-            t0,
-            steps,
-            n_steps,
-            params,
-            record,
-            solver="euler",
-        )
-        x_seq, records = run if record else (run, None)
-        x_traj = np.asarray(x_seq).T
-
-        # The run's record: one evaluation of f per step
-        self.last_debug = fixed_step_debug("euler", "forced", n_pts, 1)
-
-        return x_traj if not record else (x_traj, records)
+    return x, records, counters

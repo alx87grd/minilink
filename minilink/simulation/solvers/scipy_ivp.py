@@ -3,149 +3,90 @@
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from minilink.simulation.solvers.solver import SolverBackend
-
 ###############################################################################
 # Public API
 ###############################################################################
 
 
-class SciPySolverBackend(SolverBackend):
-    """Adaptive ``solve_ivp``, its solution reported on the ``times`` grid."""
+def integrate_scipy(
+    evaluator, times, x0, u=None, params=None, *, use_jac=False, **options
+):
+    """
+    Adaptive ``solve_ivp``, its solution reported on the ``times`` grid: ``(x, None, counters)``.
 
-    def __init__(self) -> None:
-        self.last_debug = None
-        self.last_solve_ivp_solution = None
+    ``u`` and the result as in :mod:`~minilink.simulation.solvers.solver`:
+    the nominal input and a function of time are one adaptive solve over
+    the run (a function read at the solver's own points); a sampled input is
+    one solve per sample period, the sample held. ``options`` go to
+    ``solve_ivp`` (``method``, ``rtol``, ``atol``); ``use_jac`` supplies
+    ``∂f/∂x`` from the evaluator on the nominal run. A failed solve raises
+    with SciPy's message.
+    """
+    t0 = times[0]
+    tf = times[-1]
+    f = evaluator.f
+    method = options.get("method", "RK45")
 
-    def integrate(
-        self,
-        evaluator,
-        times: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-    ) -> np.ndarray:
-        t0 = times[0]
-        tf = times[-1]
-        f = evaluator.f
+    # The nominal input ū: one solve, with ∂f/∂x from the evaluator when asked
+    # (forward mode on JAX, central differences on NumPy)
+    if u is None:
         u_nominal = evaluator.nominal_input
 
         def rhs(t, x):
             return np.asarray(f(x, u_nominal, t, params))
 
-        # Solver options: ∂f/∂x supplied by the evaluator when asked (forward mode on
-        # JAX, central differences on NumPy)
-        kw = dict(args or {})
-        use_jac = kw.pop("use_jac", False)
-        method = kw.get("method", "RK45")
         if use_jac:
-            kw["jac"] = nominal_jacobian_of(evaluator, params)
-        jac_applied = bool(use_jac)
+            options["jac"] = nominal_jacobian_of(evaluator, params)
 
         # x(t) = x₀ + ∫ f(x(s), ū, s) ds, solved adaptively and reported on the grid
-        sol = solve_ivp(rhs, [t0, tf], x0, t_eval=times, **kw)
+        sol = solve_ivp(rhs, [t0, tf], x0, t_eval=times, **options)
+        require_success(sol, "nominal", method)
+        counters = solve_counters(sol, "nominal", method)
+        counters["jac_applied"] = bool(use_jac)
 
-        # The run's record; a failed solve raises
-        return self.finalize_solution(
-            sol,
-            mode="nominal",
-            method=method,
-            extra_debug={"jac_applied": jac_applied},
-        )
+        return sol.y, None, counters
 
-    def integrate_forced(
-        self,
-        evaluator,
-        times: np.ndarray,
-        u: np.ndarray,
-        x0: np.ndarray,
-        args=None,
-        params=None,
-    ) -> np.ndarray:
-        # Solver options: a forced run takes no analytic Jacobian
-        kw = dict(args or {})
-        kw.pop("use_jac", None)
-        method = kw.get("method", "RK45")
-        f = evaluator.f
-
-        # Each sample held over its period: the plant integrated adaptively from
-        # sample to sample, x_{k+1} = x_k + ∫ f(x(s), u_k, s) ds over [t_k, t_{k+1}]
-        n_pts = times.shape[0]
-        x_traj = np.zeros((np.size(x0), n_pts), dtype=float)
-        x_traj[:, 0] = x0
-        nfev = 0
-        for k in range(n_pts - 1):
-            u_k = u[:, k]
-
-            def rhs(t, x, u_k=u_k):
-                return np.asarray(f(x, u_k, t, params))
-
-            sol = solve_ivp(rhs, [times[k], times[k + 1]], x_traj[:, k], **kw)
-            require_success(sol, "forced", method)
-            x_traj[:, k + 1] = sol.y[:, -1]
-            nfev += sol.nfev
-
-        # The run's record: the periods' evaluations summed
-        self.last_solve_ivp_solution = None
-        self.last_debug = {
-            "solver": "scipy",
-            "mode": "forced",
-            "method": method,
-            "success": True,
-            "nfev": nfev,
-            "n_t": n_pts,
-        }
-
-        return x_traj
-
-    def integrate_input(self, evaluator, times, u_of_t, x0, args=None, params=None):
-        """``u(t)`` read at the solver's own evaluation points."""
-        # Solver options: a forced run takes no analytic Jacobian
-        kw = dict(args or {})
-        kw.pop("use_jac", None)
-        method = kw.get("method", "RK45")
-
-        t0 = times[0]
-        tf = times[-1]
-        f = evaluator.f
+    # A function of time, read at the solver's own evaluation points
+    if callable(u):
 
         def rhs(t, x):
-            return np.asarray(f(x, u_of_t(t), t, params))
+            return np.asarray(f(x, u(t), t, params))
 
         # x(t) = x₀ + ∫ f(x(s), u(s), s) ds, solved adaptively and reported on the grid
-        sol = solve_ivp(rhs, [t0, tf], x0, t_eval=times, **kw)
+        sol = solve_ivp(rhs, [t0, tf], x0, t_eval=times, **options)
+        require_success(sol, "forced", method)
+        counters = solve_counters(sol, "forced", method)
 
-        # The run's record; a failed solve raises
-        return self.finalize_solution(sol, mode="forced", method=method)
+        return sol.y, None, counters
 
-    ###########################################################################
-    # Internal machinery
-    ###########################################################################
+    # Each sample held over its period: the plant integrated adaptively from
+    # sample to sample, x_{k+1} = x_k + ∫ f(x(s), u_k, s) ds over [t_k, t_{k+1}]
+    n_pts = times.shape[0]
+    x = np.zeros((np.size(x0), n_pts), dtype=float)
+    x[:, 0] = x0
+    nfev = 0
+    for k in range(n_pts - 1):
+        u_k = u[:, k]
 
-    def finalize_solution(self, sol, *, mode, method, extra_debug=None):
-        """Keep ``sol`` and its debug record, raise on a failed solve, return ``sol.y``."""
-        self.last_solve_ivp_solution = sol
+        def rhs(t, x, u_k=u_k):
+            return np.asarray(f(x, u_k, t, params))
 
-        # The run's record, kept even when the solve failed
-        debug = {
-            "solver": "scipy",
-            "mode": mode,
-            "method": method,
-            "success": sol.success,
-            "status": sol.status,
-            "message": sol.message,
-            "nfev": sol.nfev,
-            "njev": sol.njev,
-            "nlu": sol.nlu,
-            "n_t": len(sol.t),
-        }
-        if extra_debug:
-            debug.update(extra_debug)
-        self.last_debug = debug
+        sol = solve_ivp(rhs, [times[k], times[k + 1]], x[:, k], **options)
+        require_success(sol, "forced", method)
+        x[:, k + 1] = sol.y[:, -1]
+        nfev += sol.nfev
 
-        require_success(sol, mode, method)
+    # The run's counters: the periods' evaluations summed
+    counters = {
+        "solver": "scipy",
+        "mode": "forced",
+        "method": method,
+        "success": True,
+        "nfev": nfev,
+        "n_t": n_pts,
+    }
 
-        return sol.y
+    return x, None, counters
 
 
 ###############################################################################
@@ -159,6 +100,22 @@ def require_success(sol, mode, method):
         raise RuntimeError(
             f"SciPy solver failed in {mode} mode with method {method}: {sol.message}"
         )
+
+
+def solve_counters(sol, mode, method):
+    """The counters of one adaptive solve: its evaluations of ``f`` and of ``∂f/∂x``, its LU decompositions."""
+    return {
+        "solver": "scipy",
+        "mode": mode,
+        "method": method,
+        "success": sol.success,
+        "status": sol.status,
+        "message": sol.message,
+        "nfev": sol.nfev,
+        "njev": sol.njev,
+        "nlu": sol.nlu,
+        "n_t": len(sol.t),
+    }
 
 
 def nominal_jacobian_of(evaluator, params=None):

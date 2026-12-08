@@ -218,7 +218,7 @@ class TestNewSimulator(unittest.TestCase):
                 verbose=False,
             )
 
-    def test_scipy_failure_raises_and_keeps_debug_information(self):
+    def test_a_failed_scipy_solve_raises_with_scipys_message(self):
         failed_solution = SimpleNamespace(
             success=False,
             status=-1,
@@ -237,19 +237,15 @@ class TestNewSimulator(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 sim.solve()
         self.assertIn("integration failed", str(ctx.exception))
-        sb = sim.solver_backend
-        self.assertIs(sb.last_solve_ivp_solution, failed_solution)
-        self.assertFalse(sb.last_debug["success"])
-        self.assertEqual(sb.last_debug["message"], "integration failed")
-        self.assertIsNone(sim.last_traj)
 
-    def test_solve_populates_last_traj_and_last_debug(self):
+    def test_the_verbose_panel_prints_the_solvers_counters(self):
         sim = Simulator(
-            StableLinearSystem(), tf=0.2, n_samples=3, solver="euler", verbose=False
+            StableLinearSystem(), tf=0.2, n_samples=3, solver="euler", verbose=True
         )
-        traj = sim.solve()
-        self.assertIs(sim.last_traj, traj)
-        self.assertEqual(sim.last_debug["solver"], "euler")
+        with contextlib.redirect_stdout(io.StringIO()) as panel:
+            traj = sim.solve()
+        self.assertIn("integration_stats: {'solver': 'euler'", panel.getvalue())
+        self.assertIn("'nfev': 2", panel.getvalue())
         self.assertEqual(traj.x.shape, (1, 3))
         self.assertEqual(traj.u.shape, (1, 3))
 
@@ -293,7 +289,7 @@ class TestNewSimulator(unittest.TestCase):
         )
         u_traj = np.zeros((1, 3))
         traj = sim.solve(u=u_traj)
-        self.assertEqual(sim.last_debug["solver"], "rk4")
+        self.assertEqual(sim.solver_mode, "rk4")
         np.testing.assert_allclose(traj.u, u_traj)
         np.testing.assert_allclose(traj.x[:, 0], [1.0])
         self.assertLess(traj.x[0, -1], 1.0)
@@ -338,21 +334,21 @@ class TestEulerSolverModes(unittest.TestCase):
         self.ev = self.plant.compile(backend="numpy", verbose=False)
 
     def test_a_fixed_step_solver_refuses_a_nonuniform_grid_naming_scipy(self):
-        from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
-        from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
+        from minilink.simulation.solvers.euler_fixed import integrate_euler
+        from minilink.simulation.solvers.rk4_fixed import integrate_rk4
 
         times = np.array([0.0, 0.05, 0.2, 0.25])
         u = np.zeros((1, times.size))
-        cases = ((EulerFixedStepSolverBackend(), "euler"), (RK4SolverBackend(), "rk4"))
-        for backend, name in cases:
+        cases = ((integrate_euler, "euler"), (integrate_rk4, "rk4"))
+        for integrate, name in cases:
             message = (
                 f"solver='{name}' steps at a fixed dt and needs a uniform time grid; "
                 ".*solver='scipy'"
             )
             with self.assertRaisesRegex(ValueError, message):
-                backend.integrate(self.ev, times, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0)
             with self.assertRaisesRegex(ValueError, message):
-                backend.integrate_forced(self.ev, times, u, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0, u)
 
     def test_forced_callable_of_another_size_is_named(self):
         sim = Simulator(StableLinearSystem(), tf=0.2, n_samples=3, verbose=False)
@@ -362,13 +358,13 @@ class TestEulerSolverModes(unittest.TestCase):
     def test_an_uneven_grid_at_the_nanosecond_scale_is_not_uniform(self):
         from minilink.analysis.linear import uniform_step
         from minilink.simulation.solvers.solver import fixed_steps_of
-        from minilink.simulation.solvers.euler_fixed import EulerFixedStepSolverBackend
-        from minilink.simulation.solvers.rk4_fixed import RK4SolverBackend
+        from minilink.simulation.solvers.euler_fixed import integrate_euler
+        from minilink.simulation.solvers.rk4_fixed import integrate_rk4
 
         times = np.array([0.0, 1e-9, 3e-9, 4e-9])
-        for backend in (EulerFixedStepSolverBackend(), RK4SolverBackend()):
+        for integrate in (integrate_euler, integrate_rk4):
             with self.assertRaisesRegex(ValueError, "needs a uniform time grid"):
-                backend.integrate(self.ev, times, self.plant.x0)
+                integrate(self.ev, times, self.plant.x0)
         self.assertIsNone(fixed_steps_of(times))
         with self.assertRaisesRegex(ValueError, "uniform time grid"):
             uniform_step(times)
@@ -388,7 +384,6 @@ class TestEulerSolverModes(unittest.TestCase):
         )
         traj = sim.solve()
         self.assertEqual(sim.solver_mode, "euler")
-        self.assertEqual(sim.last_debug["solver"], "euler")
         self.assertEqual(traj.x.shape, (1, 3))
 
 
@@ -1622,6 +1617,7 @@ def test_a_held_simulator_records_on_the_numbers_the_run_was_made_with():
 def test_the_stiff_preset_tightens_only_the_method_and_takes_the_jacobian_on_both_backends():
     """scipy_stiff is Radau at scipy's tolerances, with ∂f/∂x from the evaluator on NumPy and JAX alike."""
     from minilink.simulation.simulator import _USER_SOLVER_MODES
+    from minilink.simulation.solvers.scipy_ivp import nominal_jacobian_of
 
     smooth = _USER_SOLVER_MODES["scipy"][1]
     stiff = _USER_SOLVER_MODES["scipy_stiff"][1]
@@ -1634,9 +1630,10 @@ def test_the_stiff_preset_tightens_only_the_method_and_takes_the_jacobian_on_bot
         plant = Pendulum()
         plant.x0[0] = 1.0
         sim = Simulator(plant, tf=2.0, solver="scipy_stiff", backend=backend)
-        runs[backend] = sim.solve().x
-        assert sim.solver_backend.last_debug["jac_applied"]
-        assert sim.solver_backend.last_debug["njev"] >= 1
+        jacobian = "minilink.simulation.solvers.scipy_ivp.nominal_jacobian_of"
+        with patch(jacobian, wraps=nominal_jacobian_of) as supplied:
+            runs[backend] = sim.solve().x
+        supplied.assert_called_once()
 
     # The two Jacobians (central differences, forward mode) give one trajectory
     if len(runs) == 2:
