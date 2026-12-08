@@ -24,7 +24,7 @@ from minilink.simulation.solvers.scipy_ivp import integrate_scipy
 from minilink.simulation.time_grid import build_time_grid
 
 # User-facing solver labels: (solver backend key, options)
-_USER_SOLVER_MODES: dict[str, tuple[str, dict]] = {
+SOLVER_PRESETS: dict[str, tuple[str, dict]] = {
     "scipy": (
         "scipy",
         {
@@ -78,7 +78,7 @@ _USER_SOLVER_MODES: dict[str, tuple[str, dict]] = {
 # their automatic dt comes from the plant time constant instead of
 # DEFAULT_N_SAMPLES.
 FIXED_STEP_SOLVERS = tuple(
-    label for label, (backend, _) in _USER_SOLVER_MODES.items() if backend != "scipy"
+    label for label, (backend, _) in SOLVER_PRESETS.items() if backend != "scipy"
 )
 
 ###############################################################################
@@ -336,11 +336,11 @@ class Simulator:
 
     def parse_solver(self, solver):
         """``(backend key, options)`` of a solver label, the options a copy of the preset's."""
-        if solver not in _USER_SOLVER_MODES:
+        if solver not in SOLVER_PRESETS:
             raise ValueError(
-                f"Unknown solver {solver!r}; expected one of {list(_USER_SOLVER_MODES)!r}."
+                f"Unknown solver {solver!r}; expected one of {list(SOLVER_PRESETS)!r}."
             )
-        key, options = _USER_SOLVER_MODES[solver]
+        key, options = SOLVER_PRESETS[solver]
 
         return key, dict(options)
 

@@ -1683,11 +1683,11 @@ def test_a_held_simulator_records_on_the_numbers_the_run_was_made_with():
 
 def test_the_stiff_preset_tightens_only_the_method_and_takes_the_jacobian_on_both_backends():
     """scipy_stiff is Radau at scipy's tolerances, with ∂f/∂x from the evaluator on NumPy and JAX alike."""
-    from minilink.simulation.simulator import _USER_SOLVER_MODES
+    from minilink.simulation.simulator import SOLVER_PRESETS
     from minilink.simulation.solvers.scipy_ivp import nominal_jacobian_of
 
-    smooth = _USER_SOLVER_MODES["scipy"][1]
-    stiff = _USER_SOLVER_MODES["scipy_stiff"][1]
+    smooth = SOLVER_PRESETS["scipy"][1]
+    stiff = SOLVER_PRESETS["scipy_stiff"][1]
     assert stiff["method"] == "Radau"
     assert (stiff["rtol"], stiff["atol"]) == (smooth["rtol"], smooth["atol"])
 

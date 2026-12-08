@@ -818,12 +818,12 @@ def closed_loop_of(problem, controller, *, held_plan=False):
 def adaptive_options(solver):
     """The SciPy method and tolerances of an adaptive solver label (``"scipy"`` …), or ``None`` for a step."""
     # Lazy import: the simulator's labels load with the first adaptive run
-    from minilink.simulation.simulator import _USER_SOLVER_MODES
+    from minilink.simulation.simulator import SOLVER_PRESETS
 
-    if solver not in _USER_SOLVER_MODES or _USER_SOLVER_MODES[solver][0] != "scipy":
+    if solver not in SOLVER_PRESETS or SOLVER_PRESETS[solver][0] != "scipy":
         return None
 
-    options = dict(_USER_SOLVER_MODES[solver][1])
+    options = dict(SOLVER_PRESETS[solver][1])
     options.pop("use_jac", None)
 
     return options
