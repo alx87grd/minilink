@@ -144,8 +144,8 @@ def device_tables(planner, verbose=False):
     x_step = jnp.asarray(grid.x_step)
     coords = ((jnp.asarray(x_next.reshape(-1, n)) - x_lb) / x_step).T
 
-    # Arrivals off the grid are hard-zeroed, as RegularGridInterpolator(fill_value=0)
-    # does, instead of map_coordinates' half-cell ramp to cval
+    # Arrivals off the grid read zero, as the host tables read them
+    # (StateSpaceGrid.interpolate), instead of map_coordinates' half-cell ramp to cval
     shape = jnp.asarray([int(s) for s in grid.x_grid_shape])
     in_grid = jnp.all((coords >= 0.0) & (coords <= shape[:, None] - 1), axis=0)
 

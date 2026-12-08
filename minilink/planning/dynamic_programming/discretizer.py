@@ -61,7 +61,7 @@ class StateSpaceGrid:
         less memory and supports a time-varying ``f`` or ``g``.
     precompute_backend : {"numpy", "jax"}, optional
         Engine for building the successor lookup table. ``"numpy"`` (default) uses
-        nested Python loops (pyro's reference). ``"jax"`` vectorizes the forward
+        nested Python loops, one call per pair. ``"jax"`` vectorizes the forward
         dynamics with ``vmap`` and is much faster on large grids when the plant
         is JAX-traceable and the state/input sets are boxes.
     verbose : bool, optional
@@ -543,7 +543,7 @@ class StateSpaceGrid:
             raise ValueError(f"Unknown precompute_backend {precompute_backend!r}")
 
     def print_mesh_summary(self):
-        """Print grid size summary (mirrors pyro ``GridDynamicSystem.compute``)."""
+        """Print the grid's size: its dimensions, nodes, actions and pairs."""
         name = self.sys.name
         print(f"\nGenerating mesh for: {name}")
         print("---------------------------------------------------")

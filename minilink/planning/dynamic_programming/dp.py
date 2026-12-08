@@ -36,8 +36,8 @@ from minilink.planning.step_problems import (
 if TYPE_CHECKING:
     from minilink.graphical.common.plot_result import PlotResult
 
-#: The backward step's methods: the per-node Python reference (pyro's base
-#: ``DynamicProgramming``), and the same step over lookup tables
+#: The backward step's methods: the per-node Python loop, the textbook
+#: reference, and the same step over lookup tables
 METHOD_LOOP = "loop"
 METHOD_TABLE = "table"
 
@@ -467,9 +467,9 @@ class DynamicProgrammingPlanner(Planner):
         """
         One backward Bellman step as an explicit loop over nodes and actions, each pair pricing its own step.
 
-        The readable reference (pyro's ``DynamicProgramming``): for every
-        state node and every control action, take a forward-Euler step, look
-        up the arrival cost-to-go, and keep the cheapest action.
+        The readable reference: for every state node and every control
+        action, take one step of the grid's model, look up the arrival
+        cost-to-go, and keep the cheapest action.
         """
         grid = self.grid
         model = grid.model
@@ -479,7 +479,7 @@ class DynamicProgrammingPlanner(Planner):
         X_params = params["X"]
         U_params = params["U"]
         gamma = self.gamma
-        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+        INF = self.out_of_bound_cost  # The finite failure cost
 
         # Interpolation of the cost-to-go one step ahead
         J_interpol = grid.build_interpolator(J_next, self.interpolation)
@@ -570,7 +570,7 @@ class DynamicProgrammingPlanner(Planner):
         U_params = tree["U"]
         N = grid.n_nodes  # Number of nodes
         n = grid.n  # State dimension
-        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+        INF = self.out_of_bound_cost  # The finite failure cost
 
         successors = np.empty((N, n), dtype=float)
         G = np.empty(N, dtype=float)
@@ -618,7 +618,7 @@ class DynamicProgrammingPlanner(Planner):
         def final_cost(x):
             return model.terminal(x, t)
 
-        # For all state nodes
+        # J_N(x) = h(x, t) at every state node
         J = pair_table(
             final_cost,
             grid,
@@ -652,7 +652,7 @@ class DynamicProgrammingPlanner(Planner):
         """
         grid = self.grid
         params = grid.model.params
-        INF = self.out_of_bound_cost  # The finite failure cost (pyro's cf.INF)
+        INF = self.out_of_bound_cost  # The finite failure cost
 
         # The grid's mask, and its successors when a callable cost needs them
         if admissible is None or (x_next is None and callable(INF)):
@@ -709,8 +709,8 @@ class DynamicProgrammingPlanner(Planner):
 
         A state is flagged when its cost-to-go is within ``tol`` of the penalty,
         relative to it: ``J > (1 − tol) INF``. Its value is pinned to the penalty
-        and its policy to the action nearest the system's nominal input,
-        mirroring pyro's cleanup pass, at every stage of a finite horizon. A
+        and its policy to the action nearest the system's nominal input, at
+        every stage of a finite horizon. A
         callable ``out_of_bound_cost(x_next, t)`` has no single saturation
         level: the tables are then left as solved. ``record`` defaults to the
         latest solution's; a solve passes its own before building its law and
