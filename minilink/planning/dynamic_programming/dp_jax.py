@@ -119,11 +119,10 @@ def running_cost_table(planner, t, verbose=False) -> np.ndarray:
 
 def device_tables(planner, verbose=False):
     """
-    The device tables of a solve, at the final time: ``(G, coords, in_grid, admissible)``.
+    The device tables of a solve, at the final time: ``(G, coords, admissible)``.
 
     The running-cost table ``(N, A)``, the successors as fractional grid
-    indices ``(n, N A)``, which successors land on the grid ``(N A,)``, and
-    which pairs are admissible ``(N, A)``.
+    indices ``(n, N A)``, and which pairs are admissible ``(N, A)``.
     """
     jnp = ensure_jax_x64().numpy
 
@@ -144,12 +143,7 @@ def device_tables(planner, verbose=False):
     x_step = jnp.asarray(grid.x_step)
     coords = ((jnp.asarray(x_next.reshape(-1, n)) - x_lb) / x_step).T
 
-    # Arrivals off the grid read zero, as the host tables read them
-    # (StateSpaceGrid.interpolate), instead of map_coordinates' half-cell ramp to cval
-    shape = jnp.asarray([int(s) for s in grid.x_grid_shape])
-    in_grid = jnp.all((coords >= 0.0) & (coords <= shape[:, None] - 1), axis=0)
-
-    return G, coords, in_grid, admissible
+    return G, coords, admissible
 
 
 def require_device_interpolation(interpolation):
@@ -171,7 +165,7 @@ def sweeps_to_tolerance(planner, max_sweeps):
     N = planner.grid.n_nodes
     backup = device_backup(planner)
 
-    def run(J0, G, coords, in_grid, admissible, gamma, tol):
+    def run(J0, G, coords, admissible, gamma, tol):
         # At most max_sweeps sweeps, until delta ≤ tol
         def keep_going(carry):
             _, _, k, delta = carry
@@ -184,7 +178,7 @@ def sweeps_to_tolerance(planner, max_sweeps):
             k = k + 1
 
             # Bellman backup from the cost-to-go one step ahead
-            J, pi = backup(J_next, G, coords, in_grid, admissible, gamma)
+            J, pi = backup(J_next, G, coords, admissible, gamma)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = jnp.max(jnp.abs(J - J_next))
@@ -214,12 +208,12 @@ def fixed_sweeps(planner, n_sweeps, keep_stages):
     N = planner.grid.n_nodes
     backup = device_backup(planner)
 
-    def run(J0, G, coords, in_grid, admissible, gamma):
+    def run(J0, G, coords, admissible, gamma):
         def sweep(carry, _):
             J_next, _, _ = carry
 
             # Bellman backup from the cost-to-go one step ahead
-            J, pi = backup(J_next, G, coords, in_grid, admissible, gamma)
+            J, pi = backup(J_next, G, coords, admissible, gamma)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = jnp.max(jnp.abs(J - J_next))
@@ -238,7 +232,7 @@ def fixed_sweeps(planner, n_sweeps, keep_stages):
 
 
 def device_backup(planner):
-    """The Bellman backup on device, ``J, pi = backup(J_next, G, coords, in_grid, admissible, gamma)``: the arrivals read by ``map_coordinates``, then the masked backup of the planner's table method."""
+    """The Bellman backup on device, ``J, pi = backup(J_next, G, coords, admissible, gamma)``: the arrivals read by ``map_coordinates``, then the masked backup of the planner's table method."""
     jax = ensure_jax_x64()
     jnp = jax.numpy
     map_coordinates = jax.scipy.ndimage.map_coordinates
@@ -248,12 +242,12 @@ def device_backup(planner):
     A = planner.grid.n_actions
     order = 0 if planner.interpolation == "nearest" else 1
 
-    def backup(J_next, G, coords, in_grid, admissible, gamma):
-        # The cost-to-go one step ahead at every pair's successor (zero off the grid)
+    def backup(J_next, G, coords, admissible, gamma):
+        # The cost-to-go one step ahead at every pair's successor; an admissible
+        # pair's successor is on the grid, and the others are not read below
         J_arrival = map_coordinates(
             J_next.reshape(shape), coords, order=order, mode="constant", cval=0.0
-        )
-        J_arrival = jnp.where(in_grid, J_arrival, 0.0).reshape(N, A)
+        ).reshape(N, A)
 
         # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
         # pair costs its penalty alone, as in the loop
