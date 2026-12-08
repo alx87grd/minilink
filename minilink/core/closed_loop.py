@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import numpy as np
 
 from minilink.core.assembly import (
@@ -234,51 +232,6 @@ def closed_loop(
     diagram.check_algebraic_loops()
 
     return diagram
-
-
-def resolve_standard_feedback(
-    controller,
-    plant,
-    *,
-    controller_id: str = "controller",
-    plant_id: str = "plant",
-) -> StandardFeedbackWiring:
-    """Choose the feedback port names shared by ``closed_loop`` and the sampled loop.
-
-    The controller's port names decide (:func:`minilink.core.roles.subsystem_roles`):
-    a block that reads ``y`` closes on the plant's ``y``, one that reads ``x`` on
-    its ``x``, and one that reads both on the first the plant can serve. The
-    command leaves on ``u`` (``u_ff`` for a solver, else the one output) and
-    enters the plant on ``u`` (else its one input). Dimensions are a check,
-    never a choice: a mechanical plant's ``y`` is its state ``[q; dq]``.
-    """
-    roles = subsystem_roles(controller)
-    require_measurement(controller, roles, controller_id)
-
-    # The first measurement the plant serves
-    measurement_in, plant_out = feedback_path(
-        controller,
-        plant,
-        measurements=roles.measurements,
-        controller_id=controller_id,
-        plant_id=plant_id,
-    )
-
-    # The command out of the controller and into the plant
-    control_out = default_control_out(controller)
-    plant_in = default_input_port(plant)
-
-    return StandardFeedbackWiring(control_out, measurement_in, plant_in, plant_out)
-
-
-@dataclass(frozen=True)
-class StandardFeedbackWiring:
-    """Resolved port names for controller/computer ↔ plant feedback."""
-
-    control_out: str
-    measurement_in: str
-    plant_in: str
-    plant_out: str
 
 
 ###############################################################################
@@ -572,24 +525,6 @@ def sum_into(diagram, target, name):
     diagram.connect(sum_id, "y", sys_id, in_port)
 
     return sum_id, "in1"
-
-
-def feedback_path(
-    controller, plant, *, measurements: tuple, controller_id: str, plant_id: str
-) -> tuple[str, str]:
-    """The (controller input, plant output) pair: the first measurement the plant serves.
-
-    With several measurements the first wireable one wins, and the first
-    one's mismatch is reported when none is.
-    """
-    first_error = None
-    for measurement in measurements:
-        try:
-            check_measurement(controller, plant, measurement, controller_id, plant_id)
-            return measurement, measurement
-        except ValueError as exc:
-            first_error = first_error or exc
-    raise first_error
 
 
 # The refusals, in the order the public verbs meet them

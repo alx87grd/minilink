@@ -385,18 +385,14 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
             closed_loop(Impedance(dim=1), plant)
 
 
-from minilink.core.closed_loop import closed_loop, resolve_standard_feedback
+from minilink.core.closed_loop import closed_loop, default_control_out
 
 
 class TestStandardFeedback(unittest.TestCase):
     def test_y_loop_ports(self):
-        ctl = P(0.5, ports="reference")
-        plant = Integrator()
-        wiring = resolve_standard_feedback(ctl, plant)
-        self.assertEqual(wiring.control_out, "u")
-        self.assertEqual(wiring.measurement_in, "y")
-        self.assertEqual(wiring.plant_in, "u")
-        self.assertEqual(wiring.plant_out, "y")
+        diagram = closed_loop(P(0.5, ports="reference"), Integrator())
+        self.assertEqual(diagram.connections["controller"]["y"], ("plant", "y"))
+        self.assertEqual(diagram.connections["plant"]["u"], ("controller", "u"))
 
     def test_closed_loop_uses_shared_resolver(self):
         diagram = closed_loop(P(0.4, ports="reference"), Integrator())
@@ -413,9 +409,7 @@ class TestStandardFeedback(unittest.TestCase):
                 "x_ff": type("P", (), {"dim": 1})(),
             }
 
-        plant = Integrator()
-        wiring = resolve_standard_feedback(_MpcLike(), plant)
-        self.assertEqual(wiring.control_out, "u_ff")
+        self.assertEqual(default_control_out(_MpcLike()), "u_ff")
 
 
 from minilink.control.state import StateFeedback
