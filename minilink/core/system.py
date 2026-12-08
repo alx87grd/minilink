@@ -24,6 +24,9 @@ DEFAULT_SMALLEST_TIME_CONSTANT = 0.001
 # dt = AUTO_DT_SCALE × solver_info["smallest_time_constant"] (automatic_step_of)
 AUTO_DT_SCALE = 0.1
 
+# Automatic step of a system with no dynamics of its own, τ_min = ∞ (seconds)
+NO_DYNAMICS_STEP = 0.01
+
 
 ###############################################################################
 # Public API
@@ -711,17 +714,17 @@ def automatic_step_of(solver_info) -> float:
     The step of a fixed-step run that names none: ``Δt = AUTO_DT_SCALE · τ_min``, rounded down to divide the hold period.
 
     ``τ_min`` is the hints' smallest time constant, the blocks' physics (the
-    default 1 ms when none declares a finite one). A block holding a signal over
+    default 1 ms when none declares one). A system with no dynamics of its own,
+    ``τ_min = ∞`` (an integrator, a kinematic model), takes
+    :data:`NO_DYNAMICS_STEP`. A block holding a signal over
     ``T_s`` places the grid's points: ``Δt = T_s / ⌈T_s / Δt⌉``. The continuous
     simulator, a sampled loop's plant and a planner's evidence share this rule.
     """
     tau = solver_info.get("smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT)
     period = solver_info.get("sample_period")
-    if not np.isfinite(tau):
-        tau = DEFAULT_SMALLEST_TIME_CONSTANT
 
-    # Δt = 0.1 τ_min
-    dt = tau * AUTO_DT_SCALE
+    # Δt = 0.1 τ_min, or the step of a system with no mode to resolve
+    dt = tau * AUTO_DT_SCALE if np.isfinite(tau) else NO_DYNAMICS_STEP
 
     # Δt = T_s / n, n = ⌈T_s / Δt⌉: the largest step under it that divides the period
     # (a multiple landing on its round despite the division, as a loop's substeps)

@@ -663,6 +663,13 @@ the release:
     `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
     `reconstruct_result(params=)` is gone. Multiple shooting orders its defect rows state
     by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
+  - *Automatic step.* A system with no dynamics of its own (`smallest_time_constant`
+    of `inf`: an integrator, a kinematic model) is simulated on a 10 ms automatic step,
+    `NO_DYNAMICS_STEP`; it took the 0.1 ms of a system that declares nothing. So is a
+    diagram whose every block that declares a time constant declares `inf`.
+    `HolonomicMobileRobot`, `KinematicBicycle`, `UdeSRacecar`, `DoubleIntegrator`,
+    `TripleIntegrator`, `SpeedControlledDrone2D` and `ConstantSpeedHelicopterTunnel`
+    declare it. Pass `dt=` for a finer grid.
   - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it
     overrides `f` or `h`: `System` owns `solver_info` and writes it into
     `smallest_time_constant`. `FastestModeMixin` is gone from a plant's header.

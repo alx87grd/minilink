@@ -600,3 +600,19 @@ and after; what stopped.)
   compiles the plant: 21 ms → 0.3 ms per call for collocation, 74 ms → 47 ms for single
   shooting. Textbook check: the diff read next to `dp.py`; `x_{k+1} = RK4(x_k, u_k,
   u_{k+1})` is written once, in `rollout_function`.
+- **Step 10's capture.** Two cases re-pinned: `trajopt` (NumPy multiple shooting, and the
+  `dx` of the JAX plans at 4e-16) and `cartpole_swingup` (the JAX plan's `dx`, 2e-15); the
+  other twelve identical.
+- **Step 11, a plant with no dynamics.** The [ask] of §4.2 takes its recommended value:
+  `NO_DYNAMICS_STEP = 0.01`. The seven plants are checked on their `f`: each state rate is
+  an input or another state, no state feeds back on itself. The automatic step moves
+  0.1 ms → 10 ms for ten of the 77 classes built with no argument: the seven, and the
+  three that already declared `inf` (`Integrator`, `PI`, `FloatingSingleMass`); the other
+  67 are unchanged. **Beyond the plan, for the maintainer to confirm:** a diagram's rule
+  dropped the infinite time constants before taking the smallest, so a loop around the
+  holonomic robot fell back to the 1 ms default; it now keeps them, and a diagram whose
+  every declaring block declares `inf` reports `inf` (a block that says nothing still
+  counts for 1 ms). Without it the ruling does not reach the judge's loop. Its cost: a
+  feedback loop closed around integrators alone is stepped at 10 ms, which resolves a
+  closed-loop mode down to about 0.1 s. The full pytest passes unchanged (3321 passed).
+

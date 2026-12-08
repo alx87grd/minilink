@@ -1334,6 +1334,36 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             sim = Simulator(loop, tf=1.0, verbose=False)
         self.assertAlmostEqual(sim.dt, 0.005)
 
+    def test_a_system_with_no_dynamics_takes_its_own_coarser_step(self):
+        from minilink import Integrator, Pendulum, StateFeedback
+        from minilink.core.system import NO_DYNAMICS_STEP, automatic_step_of
+        from minilink.dynamics.catalog.vehicles.steering import HolonomicMobileRobot
+
+        # τ_min = ∞: no mode to resolve, alone and with a static block in the loop
+        robot = HolonomicMobileRobot()
+        self.assertEqual(robot.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(robot.solver_info), NO_DYNAMICS_STEP)
+        loop = StateFeedback(np.eye(2)) @ robot
+        self.assertEqual(loop.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(loop.solver_info), NO_DYNAMICS_STEP)
+
+        # A hold period still divides the step
+        held = dict(robot.solver_info, sample_period=0.004)
+        self.assertAlmostEqual(automatic_step_of(held), 0.004)
+
+        # One block with a mode bounds the diagram, and one that says nothing keeps the default
+        pendulum = Pendulum()
+        mixed = Integrator() >> pendulum
+        self.assertEqual(
+            mixed.solver_info["smallest_time_constant"],
+            pendulum.solver_info["smallest_time_constant"],
+        )
+        undeclared = Integrator() >> UndeclaredPlant()
+        self.assertEqual(
+            undeclared.solver_info["smallest_time_constant"],
+            DEFAULT_SMALLEST_TIME_CONSTANT,
+        )
+
     def test_the_noise_loop_and_the_digital_loop_on_one_plant_share_the_rule(self):
         from minilink import PID, WhiteNoise
         from minilink.core.system import automatic_step_of

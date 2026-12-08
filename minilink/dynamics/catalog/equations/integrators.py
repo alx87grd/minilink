@@ -28,6 +28,10 @@ class DoubleIntegrator(DynamicSystem):
         self.outputs["y"].labels = ["position"]
         self.outputs["y"].units = ["m"]
 
+    def fastest_mode(self) -> float:
+        """The solver hint: no mode, the state integrates the input, ``τ = ∞``."""
+        return np.inf
+
     def f(self, x, u, t=0.0, params=None):
         xp = array_module(x)
 
@@ -78,6 +82,10 @@ class TripleIntegrator(DynamicSystem):
         self.inputs["u"].units = ["N/s"]
         self.outputs["y"].labels = ["position"]
         self.outputs["y"].units = ["m"]
+
+    def fastest_mode(self) -> float:
+        """The solver hint: no mode, the state integrates the input, ``τ = ∞``."""
+        return np.inf
 
     def f(self, x, u, t=0.0, params=None):
         xp = array_module(x)

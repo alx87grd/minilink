@@ -1317,7 +1317,9 @@ hold period of the loop. An explicit `dt=` at a run and `substeps=` at a compile
 comes from the physics: a linear block reads it from its eigenvalues in its current `params`
 (`τ = 1 / max |λᵢ|`, `fastest_time_constant`: an LTI or state-space block's `A`, an
 observer's `A − L C`, a PID's derivative filters; an all-zero spectrum, an integrator,
-declares `∞` and bounds nothing); a catalog plant declares its own from its linearization at
+declares `∞` and bounds nothing); a system with no dynamics of its own, `τ_min = ∞` (an
+integrator, a kinematic model, a diagram of such blocks and static ones), has no mode to
+resolve and steps at `NO_DYNAMICS_STEP`, 10 ms; a catalog plant declares its own from its linearization at
 the nominal point by a closed formula, as a `fastest_mode()` read from `params` (the
 pendulum's `√((m l² + I)/(m g l))`, the cart-pole's unstable pole, the dynamic bicycle's tire
 modes at rest); the drivetrain bicycle and the racecar on it declare instead ten times the
