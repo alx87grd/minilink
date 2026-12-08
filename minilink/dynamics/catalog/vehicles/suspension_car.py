@@ -7,7 +7,7 @@ import numpy as np
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE3, Rx, Ry, Rz
 from minilink.core.params import held_params, own_params
-from minilink.core.system import DynamicSystem
+from minilink.core.system import DynamicSystem, FastestModeMixin
 from minilink.dynamics.catalog.vehicles.terrain import Terrain
 from minilink.dynamics.catalog.vehicles.tires import (
     BrushTire,
@@ -22,7 +22,7 @@ from minilink.graphical.animation.primitives import Arrow
 ###############################################################################
 
 
-class SuspensionCar3D(DynamicSystem):
+class SuspensionCar3D(FastestModeMixin, DynamicSystem):
     """A 3-D car: a rigid body on four sprung corners, its tires on a terrain.
 
     State ``x = [x, y, psi, vx, vy, yaw_rate, w_rear, delta, P, z, phi, theta, vz,
@@ -193,18 +193,6 @@ class SuspensionCar3D(DynamicSystem):
     @track.setter
     def track(self, value: float):
         self.params["track"] = value
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params

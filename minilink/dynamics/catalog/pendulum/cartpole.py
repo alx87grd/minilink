@@ -4,6 +4,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE2, translation
+from minilink.core.system import FastestModeMixin
 from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 from minilink.graphical.animation.primitives import (
     Arrow,
@@ -21,7 +22,7 @@ from minilink.graphical.catalog.shapes import link_pose_3d, point_pose
 ###############################################################################
 
 
-class CartPole(MechanicalSystem):
+class CartPole(FastestModeMixin, MechanicalSystem):
     """Linear cart with one unactuated pendulum pole."""
 
     def __init__(self):
@@ -60,18 +61,6 @@ class CartPole(MechanicalSystem):
         self.wheel_radius = 0.15
         self.line_width = 1.5
         self.camera_scale = 10.0
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     def fastest_mode(self) -> float:
         """The solver hint: the time constant of the pole's unstable mode about the upright, in seconds.

@@ -4,7 +4,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.kinematics import SE2
-from minilink.core.system import fastest_time_constant
+from minilink.core.system import FastestModeMixin, fastest_time_constant
 from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 from minilink.graphical.animation.primitives import (
     Circle,
@@ -17,7 +17,7 @@ from minilink.graphical.animation.primitives import (
 ###############################################################################
 
 
-class Pendulum(MechanicalSystem):
+class Pendulum(FastestModeMixin, MechanicalSystem):
     """Single actuated pendulum."""
 
     def __init__(self, length=1.0, mass=1.0):
@@ -49,18 +49,6 @@ class Pendulum(MechanicalSystem):
         # Graphics: no camera_scale, so the view follows params["l"]
         self.camera_target = np.array([0.0, 0.0, 0.0])
         self.camera_plot_axes = (0, 1)
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     def fastest_mode(self) -> float:
         """The solver hint: the time constant of the swing about the hanging rest, in seconds.

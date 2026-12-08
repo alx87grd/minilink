@@ -720,6 +720,26 @@ def fastest_time_constant(eigenvalues) -> float:
     return tau
 
 
+class FastestModeMixin:
+    """The solver hints of a plant that names its fastest mode: a mixin before the plant's base.
+
+    ``solver_info["smallest_time_constant"]`` is :meth:`fastest_mode`, read from the current
+    ``params`` each time the hints are read; the other hints are the plant's own.
+    """
+
+    @property
+    def solver_info(self) -> dict:
+        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
+        info = self.own_solver_info
+        info["smallest_time_constant"] = self.fastest_mode()
+
+        return info
+
+    @solver_info.setter
+    def solver_info(self, value: dict):
+        self.own_solver_info = dict(value)
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
