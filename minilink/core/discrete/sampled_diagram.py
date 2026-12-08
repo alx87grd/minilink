@@ -315,7 +315,7 @@ def clock_plants(diagram, base, substeps, solver, prefix=()):
     paths = []
     for sys_id, sys in diagram.subsystems.items():
         path = (*prefix, sys_id)
-        if is_continuous(sys):
+        if has_continuous_states(sys):
             subsystems[sys_id] = plant_on_clock(sys, base, substeps, solver)
             paths.append(path)
         elif isinstance(sys, StepDiagramSystem):
@@ -341,7 +341,7 @@ def plant_on_clock(plant, base, substeps, solver):
     return sampled
 
 
-def is_continuous(sys) -> bool:
+def has_continuous_states(sys) -> bool:
     """Whether ``sys`` is a continuous system with states: a loop's plant."""
     return isinstance(sys, DynamicSystem) and sys.n > 0
 
@@ -491,9 +491,11 @@ def require_no_clocks(diagram):
 
 def require_sampled_subsystem(sys, sys_id, subsystems):
     """Refuse a continuous block with states beside the level's plant: it joins the loop on a clock (``% dt``)."""
-    if not is_continuous(sys):
+    if not has_continuous_states(sys):
         return
-    plants = [other for other, block in subsystems.items() if is_continuous(block)]
+    plants = [
+        other for other, block in subsystems.items() if has_continuous_states(block)
+    ]
     if plants:
         raise TypeError(
             f"{type(sys).__name__} {sys_id!r} has continuous states and cannot "
