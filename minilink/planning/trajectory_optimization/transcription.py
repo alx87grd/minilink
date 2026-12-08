@@ -10,9 +10,9 @@ from minilink.core.backends import (
     BACKEND_JAX,
     BACKEND_NUMPY,
     array_module,
-    ensure_jax_x64,
     normalize_backend,
 )
+from minilink.core.costs import per_sample
 from minilink.core.trajectory import Trajectory
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
@@ -125,38 +125,12 @@ def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):
     w = xp.exp(-rho * (t - t0))
 
     # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
-    g = w * running_cost_samples(cost, x, u, t, params)
+    g = w * per_sample(cost.g, x.T, u.T, t, params)
     running = trapezoid_integral(g, dt)
     terminal = w[-1] * cost.h(x[:, -1], t[-1], params=params)
     J = running + terminal
 
     return J
-
-
-def running_cost_samples(cost, x, u, t, params):
-    """Sample the running cost ``g(x_k, u_k, t_k)`` at every knot.
-
-    NumPy inputs use a plain loop; JAX inputs vectorize with ``vmap`` so the
-    whole-program jit stays compact.
-    """
-    # NumPy: one call per knot
-    if array_module(x) is np:
-        g = np.array(
-            [
-                cost.g(x[:, k], u[:, k], float(t[k]), params=params)
-                for k in range(x.shape[1])
-            ]
-        )
-        return g
-
-    # JAX: one call mapped over the knots
-    jax = ensure_jax_x64()
-    g = jax.vmap(
-        lambda x_k, u_k, t_k: cost.g(x_k, u_k, t_k, params=params),
-        in_axes=(1, 1, 0),
-    )(x, u, t)
-
-    return g
 
 
 def trapezoid_integral(values, dt):
