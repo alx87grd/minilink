@@ -670,13 +670,12 @@ the release:
     run a continuous loop on its automatic step, as they do for a block; they took
     `solution.dt`, the planner's step, before. The default `J` of a planner's answer moves: pass
     `dt=solution.dt` for the old number.
-  - *Automatic step.* A system with no dynamics of its own (`smallest_time_constant`
-    of `inf`: an integrator, a kinematic model) is simulated on a 1 ms automatic step,
-    `NO_DYNAMICS_STEP`; it took the 0.1 ms of a system that declares nothing. So is a
-    diagram whose every block that declares a time constant declares `inf`.
-    `HolonomicMobileRobot`, `KinematicBicycle`, `UdeSRacecar`, `DoubleIntegrator`,
-    `TripleIntegrator`, `SpeedControlledDrone2D` and `ConstantSpeedHelicopterTunnel`
-    declare it. Pass `dt=` for a finer grid.
+  - *Automatic step.* One rule in three cases: the `dt=` given; else 0.1 times the
+    smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms. A system that
+    states no time constant reads `solver_info["smallest_time_constant"] == inf` and is
+    simulated on 1 ms: it read `0.001` and took 0.1 ms. In a diagram a block that states
+    nothing bounds no step: it pinned the diagram to 0.1 ms when it had states.
+    `core.system.DEFAULT_SMALLEST_TIME_CONSTANT` is gone. Pass `dt=` for a finer grid.
   - *Fixed.* Single shooting on JAX returns its trajectory as NumPy arrays, as the other
     transcriptions do.
   - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it

@@ -43,6 +43,14 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   run it without `dt=`; or `compute_rollout(n_steps, dt=0.01)`.
 - **Fix:** TODO §3, the D3 hardening row "A discretized plant run with a finer `dt`".
 
+### `LongitudinalTorqueCar` does not converge on a fixed step near standstill
+- **Symptom:** from its default start (0.01 m/s), `LongitudinalTorqueCar().compute_trajectory(
+  tf=2.0, solver="rk4")` gives another wheel speed at each step tried: 0.0, 0.056 and
+  0.034 rad/s at `dt` = 1 ms, 0.1 ms and 0.01 ms. The wheel-slip mode near zero speed is far
+  faster than the steps. Reproduced on NumPy, 2026-12-08.
+- **Workaround:** an adaptive solver, `solver="scipy"`, which gives 0.033 rad/s.
+- **Fix:** TODO §1.14, the row "`LongitudinalTorqueCar` near standstill".
+
 ### A continuous loop's `record="all"` leaves out the plant's input
 - **Symptom:** for a continuous loop `controller @ plant`,
   `loop.compute_trajectory(tf=1.0, record="all")` records `controller:u`, `plant:x` and

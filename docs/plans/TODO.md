@@ -277,13 +277,6 @@ public name unless its row says so.
   `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
   and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
   or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
-- [ ] **The other solver hints as `fastest_mode()` overrides** **[ask]**: a plant states its
-  smallest time constant by overriding `fastest_mode()`; nine classes still compute their
-  hints in a `solver_info` property pair of their own (`blocks/basic.py`,
-  `blocks/sources.py`, `state_space.py`, `wiring.py`, `sampled_system.py`, `observer.py`,
-  `modelbased.py`, `stochastic.py`, `siso.py`). Options: each becomes an override where its
-  hint is the smallest time constant alone, or they stay. Done when ruled, `solver_info` of
-  every class identical before and after.
 - [ ] **"Run" as a verb in method names** **[ask — names]**: `ProblemEvaluator.run`,
   `run_on_the_clock`, `run_ticks`, `run_dense`, `stepped_run`; and the names the vocabulary
   change left because a tutorial or a tool calls them: the MPC module's `plant_run`, the RL
@@ -294,13 +287,19 @@ public name unless its row says so.
   the default (any set's bounding box) is read by one test, on the intersection of a box and
   a callable set. Options: drop the option, the method returning a box's bounds only (that
   test's set then bounds nothing), or keep it. Done when ruled.
-- [ ] **The plants on the 1 ms default declare their `fastest_mode()`**: `Acrobot`,
-  `DoublePendulum`, the rotating cart-poles, the one- and three-link manipulators,
-  `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket and planes are stepped
-  at 0.1 ms, and `problem.evaluate` of a planner's answer on them runs at that step. Each
-  from its linearization at the nominal point by a closed formula; `FiveLinkManipulator`
-  and `LongitudinalSlipCar` read an all-zero spectrum there and need their physics checked
-  first. Done when each declares it, with its automatic step before and after.
+- [ ] **Every catalog plant states its time constant**: 23 state none and are simulated on
+  the 1 ms default step (`Acrobot`, `DoublePendulum`, the rotating cart-poles, the
+  manipulators, `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket, planes
+  and the longitudinal cars), as are the 8 integrators and kinematic models, which have
+  none to state. At 1 ms against 0.1 ms over 2 s, 27 of these 31 end within 1e-6; the two
+  planes differ by 0.3 to 0.7 % and are not converged at 0.1 ms either;
+  `LongitudinalTorqueCar` is in KNOWN_ISSUES. Done when each plant with a mode states it,
+  by the form the review of the hints settles (QUESTIONS, "How does a system state its
+  time constant?"), with its automatic step before and after.
+- [ ] **`LongitudinalTorqueCar` near standstill** (KNOWN_ISSUES, Simulation; agent lane):
+  its wheel-slip mode is far faster than any fixed step near zero speed. Done when the
+  plant states a time constant or a slip floor that a fixed step resolves, with a
+  convergence test over three steps.
 - [ ] **The graphics package's review**: one or two read-only reviewers on
   `minilink/graphical/` for the same thing written twice for two backends, and dead code;
   the maintainer rules on the findings before any edit. A figure has no seeded capture: the
@@ -547,12 +546,6 @@ wait for his pass over the demos and features (§1.12):
   with `running_cost=`, `record=` and `n_steps=0` raises on NumPy and returns records of
   shape `(0, r)` on JAX, where its docstring says `(N + 1, r)`. No tool asks for zero
   steps. Done when both backends return `(1, r)` or both refuse.
-- [ ] **A hint written on a plant that states its `fastest_mode()`** **[ask]**:
-  `plant.solver_info["smallest_time_constant"] = 0.05` is replaced at the next read on
-  every plant that overrides `fastest_mode()` (the pendulum, the cart-pole, the kinematic
-  models and the integrators), silently. Options: say so in `fastest_mode`'s docstring and
-  point to `dt=`; the setter refuses the key on such a plant; or a written hint wins over
-  the override. Done when ruled.
 - [ ] **The retired nouns in the evaluation files' docstrings** (agent lane): the functions
   renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
   locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,

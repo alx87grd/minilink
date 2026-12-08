@@ -1311,24 +1311,21 @@ is sized to it: adaptive solvers report on `DEFAULT_N_SAMPLES = 10001` points (`
 plotting resolution — the integrator picks its own steps); fixed-step solvers
 step at the automatic step, one rule wherever a fixed-step run picks its own step (a
 continuous diagram, discontinuous loops included; a sampled loop's plant; `problem.compile(law
-% dt)`): `Δt = AUTO_DT_SCALE × τ_min` (0.1, `core/system.py`,
-`automatic_step_of`) over the blocks that have dynamics, rounded down so it divides every
-hold period of the loop. An explicit `dt=` at a run and `substeps=` at a compile win. `τ_min`
-comes from the physics: a linear block reads it from its eigenvalues in its current `params`
-(`τ = 1 / max |λᵢ|`, `fastest_time_constant`: an LTI or state-space block's `A`, an
+% dt)`), three cases in order: the `dt=` given at the run (and `substeps=` at a compile);
+else `Δt = AUTO_DT_SCALE × τ_min` (0.1, `core/system.py`, `automatic_step_of`), `τ_min` the
+smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms, when no block states
+one (`τ_min = ∞`). The step is rounded down so it divides every hold period of the loop.
+`τ_min` comes from the physics: a linear block reads it from its eigenvalues in its current
+`params` (`τ = 1 / max |λᵢ|`, `fastest_time_constant`: an LTI or state-space block's `A`, an
 observer's `A − L C`, a PID's derivative filters; an all-zero spectrum, an integrator,
-declares `∞` and bounds nothing); a system with no dynamics of its own, `τ_min = ∞` (an
-integrator, a kinematic model, a diagram of such blocks and static ones), has no mode to
-resolve and steps at `NO_DYNAMICS_STEP`, 1 ms; a catalog plant declares its own from its linearization at
+states none); a catalog plant states its own from its linearization at
 the nominal point by a closed formula, as a `fastest_mode()` read from `params` (the
 pendulum's `√((m l² + I)/(m g l))`, the cart-pole's unstable pole, the dynamic bicycle's tire
-modes at rest); the drivetrain bicycle and the racecar on it declare instead ten times the
+modes at rest); the drivetrain bicycle and the racecar on it state instead ten times the
 largest step Euler takes stably on their tire modes at rest, a solver hint, not a mode of
-the model (their standstill modes come from the slip floor); a law with a time constant of its own declares it
-(`SlidingMode`'s `1/λ`). A custom plant that declares nothing keeps the 1 ms default; no
-plant is linearized automatically. A diagram's hint is the smallest over its stateful
-subsystems and any subsystem that sets its own; a static subsystem left at the default does not
-count. A diagram's hints are derived from its subsystems at each read, and a block whose hint
+the model (their standstill modes come from the slip floor); a law with a time constant of its own states it
+(`SlidingMode`'s `1/λ`). A system that states nothing has `τ = ∞`; no plant is linearized
+automatically. A diagram's hint is the smallest its subsystems state, `∞` when none does. A diagram's hints are derived from its subsystems at each read, and a block whose hint
 follows its parameters reads them at each read too, so no tool refreshes before a run and a
 hint belongs on the subsystem: one set by hand on the diagram is replaced, and so is one set on
 a subsystem that computes its own (change its `params`, or pass `dt=`).

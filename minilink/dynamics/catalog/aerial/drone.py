@@ -233,10 +233,6 @@ class SpeedControlledDrone2D(DynamicSystem):
         self.camera_scale = 10.0
         self.camera_follow_frame = "body"
 
-    def fastest_mode(self) -> float:
-        """The solver hint: no mode, the position integrates the commanded velocity, ``τ = ∞``."""
-        return np.inf
-
     def f(self, x, u, t=0.0, params=None):
         xp = array_module(u)
 
@@ -290,10 +286,6 @@ class ConstantSpeedHelicopterTunnel(DynamicSystem):
         # Graphics: a camera that follows the body
         self.camera_scale = 12.0
         self.camera_follow_frame = "body"
-
-    def fastest_mode(self) -> float:
-        """The solver hint: no mode, the altitude integrates the force twice at a constant cruise speed, ``τ = ∞``."""
-        return np.inf
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params

@@ -57,10 +57,6 @@ class KinematicBicycle(DynamicSystem):
         self.camera_follow_frame = "body"
         self.skin = partial(car_skin_2d, color="#1a1a1a")
 
-    def fastest_mode(self) -> float:
-        """The solver hint: no mode, the pose integrates the commanded speed and steering, ``τ = ∞``."""
-        return np.inf
-
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params
         xp = array_module(x, u)
@@ -128,10 +124,6 @@ class HolonomicMobileRobot(DynamicSystem):
         # Graphics (not part of the EoM)
         self.camera_scale = 10.0
         self.camera_follow_frame = "body"
-
-    def fastest_mode(self) -> float:
-        """The solver hint: no mode, the position integrates the commanded velocity, ``τ = ∞``."""
-        return np.inf
 
     def f(self, x, u, t=0.0, params=None):
         xp = array_module(u)

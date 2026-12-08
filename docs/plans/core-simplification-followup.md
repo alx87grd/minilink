@@ -661,4 +661,26 @@ and after; what stopped.)
   +0.05 % at 300 (at 10 ms: +6.7 % at 100, divergence at 300). The holonomic robot's RRT
   path (NumPy, median of 3): 0.80 s, against 0.08 s at 10 ms and 7.9 s at 0.1 ms. The full
   pytest: 3329 passed, 2 skipped.
+- **Ruled last, and it replaces step 11 and the 1 ms of the entry above: one rule for the
+  automatic step.** The maintainer asked for the whole hint system to be simpler: the
+  `dt=` given, else `0.1 τ_min` of the blocks that state a time constant, else a
+  library-wide 1 ms. As built: a system that states nothing has `τ = ∞`
+  (`DEFAULT_SMALLEST_TIME_CONSTANT` leaves); `automatic_step_of` takes `DEFAULT_STEP`,
+  1 ms, for `∞`; a diagram's `τ` is the plain smallest over its blocks, with no test of
+  which block "declared"; `NO_DYNAMICS_STEP` and the seven `fastest_mode() → inf`
+  overrides of step 11 leave, since saying nothing now means the same.
+  - Automatic step of the 77 classes built with no argument: 53 move 0.1 ms → 1 ms, the
+    24 that state a time constant are unchanged.
+  - The 31 catalog plants now on the default step, RK4 at 1 ms against 0.1 ms over 2 s
+    from a perturbed start: 27 end within 1e-6 (`TwoLinkManipulator` 4e-8 and
+    `UR5Manipulator` 2e-6, so neither needed a hint first); the two planes differ by 0.3
+    to 0.7 % and are not converged at 0.1 ms either; `LongitudinalTorqueCar` converges at
+    no step tried (KNOWN_ISSUES).
+  - One behaviour beyond the wording of the ruling: in a diagram, a stateful block that
+    states nothing no longer pins the loop to the default; the loop takes the step of
+    the blocks that state a time constant.
+  - Left for its own review (QUESTIONS, "How does a system state its time constant?"):
+    a plain number against a method, the ten property pairs, a hand-written hint on a
+    plant that computes its own. The two TODO [ask] rows on these fold into it.
+  - The full pytest: 3329 passed, 2 skipped. Eight tests of the old default restated.
 

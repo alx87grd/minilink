@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 from minilink.core.backends import array_module
-from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT, DynamicSystem
+from minilink.core.system import DEFAULT_STEP, DynamicSystem
 from minilink.core.backends import BACKEND_AUTO
 from minilink.simulation.simulator import Simulator
 from minilink.core.system import AUTO_DT_SCALE
@@ -148,8 +148,7 @@ class TestNewSimulator(unittest.TestCase):
             tf=0.01,
             verbose=False,
         )
-        expected_dt = DEFAULT_SMALLEST_TIME_CONSTANT * AUTO_DT_SCALE
-        self.assertAlmostEqual(sim.t[1] - sim.t[0], expected_dt)
+        self.assertAlmostEqual(sim.t[1] - sim.t[0], DEFAULT_STEP)
 
     def test_discontinuous_auto_solver_emits_warning(self):
         with pytest.warns(UserWarning, match="Discontinuous feedback"):
@@ -183,7 +182,7 @@ class TestNewSimulator(unittest.TestCase):
     def test_coarse_dt_warning_falls_back_to_the_system_default(self):
         sys = DiscontinuousLinearSystem()
         del sys.solver_info["smallest_time_constant"]
-        with patch("minilink.core.system.DEFAULT_SMALLEST_TIME_CONSTANT", 0.02):
+        with patch("minilink.core.system.DEFAULT_STEP", 0.002):
             with pytest.warns(UserWarning, match=r"consider dt <= 0\.002"):
                 Simulator(sys, tf=1.0, dt=0.01, solver="euler", verbose=False)
 
@@ -1173,12 +1172,9 @@ class TestAutomaticTimeGrid(unittest.TestCase):
         with_integrator = controller @ plant + Integrator()
         self.assertEqual(with_integrator.solver_info["smallest_time_constant"], 0.5)
 
-        # A custom stateful block that declares nothing keeps the conservative default
+        # A custom stateful block that states nothing bounds no step either
         with_custom = controller @ plant + UndeclaredPlant()
-        self.assertEqual(
-            with_custom.solver_info["smallest_time_constant"],
-            DEFAULT_SMALLEST_TIME_CONSTANT,
-        )
+        self.assertEqual(with_custom.solver_info["smallest_time_constant"], 0.5)
 
     def test_loop_follows_a_plant_hint_changed_after_composing(self):
         from minilink import StateFeedback
@@ -1227,12 +1223,12 @@ class TestAutomaticTimeGrid(unittest.TestCase):
 
         cases = [
             # (plant time constant, sample period, discontinuous) -> (solver, dt)
-            (None, 0.01, False, "rk4", 0.01 / 100),
+            (None, 0.01, False, "rk4", 0.01 / 10),
             (0.003, 0.01, False, "rk4", 0.01 / 34),
             (0.5, 0.01, False, "rk4", 0.01 / 1),
             (0.5, 0.001, False, "rk4", 0.001 / 1),
             (0.02, 0.01, False, "rk4", 0.01 / 5),
-            (None, 0.01, True, "euler", 0.01 / 100),
+            (None, 0.01, True, "euler", 0.01 / 10),
         ]
         for tau, period, discontinuous, solver, dt in cases:
             with self.subTest(tau=tau, period=period, discontinuous=discontinuous):
@@ -1313,10 +1309,7 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             NoiseSource(Gaussian(np.zeros(1), cov=np.eye(1)), sample_period=0.01),
         ):
             with self.subTest(source=source.name):
-                self.assertEqual(
-                    source.solver_info["smallest_time_constant"],
-                    DEFAULT_SMALLEST_TIME_CONSTANT,
-                )
+                self.assertEqual(source.solver_info["smallest_time_constant"], np.inf)
                 loop = source >> DeclaredPendulum(0.5)
                 self.assertEqual(loop.solver_info["smallest_time_constant"], 0.5)
 
@@ -1334,24 +1327,24 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             sim = Simulator(loop, tf=1.0, verbose=False)
         self.assertAlmostEqual(sim.dt, 0.005)
 
-    def test_a_system_with_no_dynamics_takes_its_own_coarser_step(self):
+    def test_a_system_that_states_no_time_constant_takes_the_default_step(self):
         from minilink import Integrator, Pendulum, StateFeedback
-        from minilink.core.system import NO_DYNAMICS_STEP, automatic_step_of
+        from minilink.core.system import automatic_step_of
         from minilink.dynamics.catalog.vehicles.steering import HolonomicMobileRobot
 
-        # τ_min = ∞: no mode to resolve, alone and with a static block in the loop
+        # τ_min = ∞: none stated, alone and with a static block in the loop
         robot = HolonomicMobileRobot()
         self.assertEqual(robot.solver_info["smallest_time_constant"], np.inf)
-        self.assertEqual(automatic_step_of(robot.solver_info), NO_DYNAMICS_STEP)
+        self.assertEqual(automatic_step_of(robot.solver_info), DEFAULT_STEP)
         loop = StateFeedback(np.eye(2)) @ robot
         self.assertEqual(loop.solver_info["smallest_time_constant"], np.inf)
-        self.assertEqual(automatic_step_of(loop.solver_info), NO_DYNAMICS_STEP)
+        self.assertEqual(automatic_step_of(loop.solver_info), DEFAULT_STEP)
 
         # A hold period still divides the step
         held = dict(robot.solver_info, sample_period=0.0025)
         self.assertAlmostEqual(automatic_step_of(held), 0.0025 / 3)
 
-        # One block with a mode bounds the diagram, and one that says nothing keeps the default
+        # One block that states a time constant bounds the diagram; none, the default step
         pendulum = Pendulum()
         mixed = Integrator() >> pendulum
         self.assertEqual(
@@ -1359,10 +1352,8 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             pendulum.solver_info["smallest_time_constant"],
         )
         undeclared = Integrator() >> UndeclaredPlant()
-        self.assertEqual(
-            undeclared.solver_info["smallest_time_constant"],
-            DEFAULT_SMALLEST_TIME_CONSTANT,
-        )
+        self.assertEqual(undeclared.solver_info["smallest_time_constant"], np.inf)
+        self.assertEqual(automatic_step_of(undeclared.solver_info), DEFAULT_STEP)
 
     def test_the_noise_loop_and_the_digital_loop_on_one_plant_share_the_rule(self):
         from minilink import PID, WhiteNoise
