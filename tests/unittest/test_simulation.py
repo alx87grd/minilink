@@ -761,11 +761,32 @@ class TestRealtimeSimulator(unittest.TestCase):
             time_mod.sleep(0.003 * substeps)
             return real_step(x, u, t, params, dt=dt, solver=solver, substeps=substeps)
 
+        x0 = rt_sim.sys.x0
+        u0 = rt_sim.sys.u_nominal
         with patch.object(rt_sim.evaluator, "step", side_effect=slow_step):
-            rt_sim.run()
-        n_sub = int(round(frame_dt / rt_sim.sim_dt))
+            sim_dt = rt_sim._calibrate_sim_dt(x0, u0, 0.0)
+        n_sub = int(round(frame_dt / sim_dt))
         self.assertLess(n_sub, n_cap)
         self.assertGreaterEqual(n_sub, 1)
+
+    def test_a_headless_run_keeps_the_finest_automatic_step_and_repeats(self):
+        frame_dt = 0.05
+        runs = []
+        for _ in range(2):
+            rt_sim = RealtimeSimulator(
+                StableLinearSystem(),
+                frame_dt=frame_dt,
+                renderer=None,
+                backend="numpy",
+                input=CallbackInput(lambda t, x: np.array([np.sin(t)])),
+                tf=0.5,
+            )
+            with patch.object(rt_sim, "_calibrate_sim_dt") as calibrate:
+                runs.append(rt_sim.run())
+            calibrate.assert_not_called()
+            self.assertEqual(rt_sim.sim_dt, frame_dt / rt_sim._auto_n_sub_max())
+        np.testing.assert_array_equal(runs[0].x, runs[1].x)
+        np.testing.assert_array_equal(runs[0].t, runs[1].t)
 
     def test_verbose_prints_compile_warmup_and_frame_status(self):
         buf = io.StringIO()

@@ -367,7 +367,8 @@ project, outside this repository.
   and publishes to an optional `RealtimeOutput` (a `LiveSignalPlotOutput` beside it when
   `plot=True` or `plot=(signals)`, drawn by `plot_renderer`; `sys.game` draws it with Plotly
   when Plotly is installed, a browser page that redraws itself, else with matplotlib). Two clocks: `frame_dt` (wall period per
-  frame) and `sim_dt` (the integration step, auto-calibrated at `run` unless given);
+  frame) and `sim_dt` (the integration step, auto-calibrated at `run` unless given; a headless run,
+  `renderer=None`, keeps the finest automatic step and is deterministic);
   `sync="locked"` advances `frame_dt` of sim time per frame, `sync="realtime"` the measured
   wall time. The run returns a `Trajectory` (one sample per frame), cached on `self.traj`
   by `sys.game()`. `PygameInput` maps held keys or a connected gamepad (`joystick_axes`,
