@@ -934,6 +934,42 @@ def test_adams_fixed_count_gradient_is_finite_at_a_zero_gradient_entry():
         opt.solve(z0=[0.0, 0.0, 0.0])
 
 
+@pytest.mark.jax
+def test_a_method_number_is_a_parameter_on_the_host_and_the_pure_route():
+    """Adam's learning rate under ``params["method"]``: read by the host loop, and traced by the pure scan under ``jit``, ``vmap`` and ``grad``."""
+    import jax
+    import jax.numpy as jnp
+
+    program = parametric_quadratic("jax")
+    numbers = dict(method="adam", learning_rate=0.05, max_iterations=30, tol=0.0)
+    host = Optimizer(program, z0=[0.0, 0.0], **numbers)
+    pure = Optimizer(
+        program, z0=[0.0, 0.0], method="adam", learning_rate=0.05, n_iterations=30
+    )
+
+    def at(optimizer, eta):
+        return edited(optimizer.params, {"method": {"learning_rate": eta}})
+
+    # The host route: the number in the tree is the number a fresh optimizer is built on
+    moved = host.solve(params=at(host, 0.02)).z
+    fresh = Optimizer(program, z0=[0.0, 0.0], **{**numbers, "learning_rate": 0.02})
+    np.testing.assert_array_equal(moved, fresh.solve().z)
+    np.testing.assert_allclose(pure.solve(params=at(pure, 0.02)).z, moved, rtol=1e-12)
+
+    # The pure route: the number traced under jit, vmap and grad
+    def z_of(eta):
+        return pure.solve(params=at(pure, eta)).z
+
+    np.testing.assert_allclose(jax.jit(z_of)(0.02), moved, rtol=1e-12)
+    etas = jnp.asarray([0.01, 0.02, 0.05])
+    for eta, z in zip(etas, jax.vmap(z_of)(etas)):
+        np.testing.assert_allclose(z, z_of(float(eta)), rtol=1e-12)
+    slope = np.asarray(jax.jacobian(z_of)(0.02))
+    h = 1e-6
+    central = (np.asarray(z_of(0.02 + h)) - np.asarray(z_of(0.02 - h))) / (2 * h)
+    np.testing.assert_allclose(slope, central, rtol=1e-5, atol=1e-8)
+
+
 class _RunningOnly(CostFunction):
     """A running cost that writes ``g`` only: ``h`` is the base's zero."""
 
