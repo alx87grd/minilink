@@ -455,4 +455,88 @@ capture (`cmp`), and the touched demos and notebooks.
 
 ## 8. Decisions taken during the run: the morning checklist
 
-(Filled in by the run.)
+### 8.1 Decisions that wait for the maintainer
+
+Each one was left on the conservative side; the branch works either way.
+
+1. **The judge's replay step** (defect 2, reverted). Scoring a plan on the finer of its own step
+   and the automatic one makes a plant that declares no time constant score on 1e-4 s: an RRT
+   path on the holonomic robot went from 0.034 s to 15 s to score, for J 94.195 → 93.897. On the
+   pendulum swing-up it does what it should (J 439.7 → 393.7). Options: (a) the ruling as is;
+   (b) the finer step only when the loop declares a finite time constant; (c) the plan's step,
+   as on `dev`. Recommended: (b). No TODO row tracks it yet.
+2. **A non-finite step run's margins.** Scoring a step run through `score_run` keeps every
+   finite run byte-identical; a diverging run's margins move (feasibility −inf → 3.0,
+   reachability −inf → 1.0), because `score_run` takes them on zeros. Not applied; the patch is
+   kept by the run.
+3. **Multiple shooting's row order on NumPy.** One order on both backends deletes a
+   backend branch (RULES 5.2) but moves NumPy plans by up to 5e-5 relative (J by 8e-11, the
+   same 23 iterations). Not applied.
+4. **The flow plan's walk by path.** Walking nested flow diagrams by path, as the step plan
+   does, renames the internal signal keys (`box:out` → `box/inner:port`) that linearization,
+   `record=`, the live plot and the wire Jacobians read. Not done.
+5. **RRT and a state-dependent input set.** The ruled `TypeError` does not reproduce: RRT
+   checks `u ∈ U(x)` on purpose and two tests build it on such a set. Which failure was meant?
+   The root-only result's `ValueError` (KNOWN_ISSUES) may be it.
+6. **RRT's record field** is `J`, the path's full cost on the problem (terminal cost included),
+   as every planner's `J`; the ruling said `cost`, the running cost alone.
+7. **One rollout on both evaluators**: `rollout(..., record=, running_cost=, dense=)`; the step
+   evaluator has four entry points today (`rollout`, `rollout_dense`, `cost_rollout`,
+   `rollout_with_cost`) in another argument order.
+8. **`pair_table`** (seven parameters, a callback whose arity depends on `nodes=`) replaces
+   dp.py's explicit node and pair loops: split it into a node table and a pair table, or let
+   the NumPy path show its loop again.
+9. **Smaller names and scope:** `costs.stage_cost_at` kept (public: `c()` and tutorial core/04
+   use it); `RealtimeSimulator(max_steps=)` and `.last_traj` kept (only `game()` and
+   `Simulator` were ruled); the intersections' identical `__init__` not merged;
+   `compile_program_evaluator` could fold into the class; `DigitalSystem` still displays as
+   `Discretized(...)`; a plant on a finer base clock than its own is now accepted (was refused).
+10. **The graphics package** was outside the run. An independent read-only review first, then
+    rulings, then its own run?
+
+### 8.2 Choices taken during the run
+
+- The defects' numbers moved as ruled; the seeded capture was re-pinned after them, and every
+  later step is byte-identical to that pin, except where a line below says so.
+- Value iteration's cleanup at the relative tolerance flags fewer nodes on a discounted
+  problem (a node leaving after one step costs g + γ INF, just under INF): 60 → 41 on the
+  double integrator. Pass `tol` to flag them.
+- JAX value iteration and the loop agree at the edge of the feasible set to 3e-11 relative,
+  not to the bit; the test uses `rtol=1e-9`.
+- `linearize(method="jax", eps=...)` still differentiates exactly; only `"auto"` switches to
+  central differences when `eps` is given.
+- MPPI's old keyword raises a `TypeError` that names `alpha=`.
+- The step evaluator keeps `rollout_with_cost`: a sampled loop's score needs each tick's signal
+  buffer from the cost run's own pass. The flow evaluator's is removed.
+- `failure_charge` replaces two helpers; `failure_cost_and_bound` stays (tests call it).
+- The NumPy compiled program reads the program's defaults as given (the cast made the
+  pendulum's `f` about 25 % slower per call). NumPy collocation lowers only true boxes to the
+  decision bounds, as JAX does.
+- NumPy single shooting is fixed: on the power-limited cart, J 8.0 at a solver failure after
+  1 iteration → 4.9103 in 21, as on JAX.
+- The guarded norm of the ball, sphere and box gives `linalg.norm`'s value to the last bit
+  (the independent review found one bit's difference steering a NumPy collocation solve).
+- `compile()` refuses `substeps=` and `solver=` outside a sampled diagram, as the old compile
+  did.
+- The Bellman backup is written in the body of the table step and of the JAX backup
+  (RULES 5.3).
+- The parameter helpers take a few µs more on small trees (one walker builds a list).
+- The optimizer step ran beside the compile step (disjoint packages).
+- `ipopt` is not installable in the cloud container; its capture cases are skipped.
+
+### 8.3 Logged for later (no public change)
+
+The independent architecture review's fixes that keep names but are larger than a review
+pass: one loop-or-scan helper for the three (`iterate`, the transcription's `scan`, the
+first-order loop); the program evaluator's three decision-vector helpers and its unused
+`call`; the shooting read-back's two extra RK4 rollouts; the Euler and RK4 preset bodies; the
+two builders of a sampled loop's `{substeps, solver}`; dp_jax's one-line forwarders; the
+underscore names in touched code; another tool named as a reason in dp.py's older docstrings.
+Pre-existing defects the correctness review found, the same on `dev`: a discretized plant's
+`compute_trajectory(dt=)` shape error; JAX single shooting returning JAX arrays; value
+iteration on a time-varying plant differing between NumPy and JAX; a continuous loop's
+`record="all"` missing the plant's input; a JAX cost of shape (1,) reported as not traceable.
+
+### 8.4 Verification
+
+(The final gates' results.)
