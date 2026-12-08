@@ -583,10 +583,13 @@ the release:
 
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
-    100 iterations now converges); `eps` defaults to `None`, and a given `eps` means central
-    differences on both backends (it was ignored under JAX); `optimizer.program_evaluator` →
+    100 iterations now converges); `optimizer.program_evaluator` →
     `optimizer.compiled`, one `MathematicalProgramEvaluator` for NumPy and JAX
     (`NumpyMathematicalProgramEvaluator` and `JaxMathematicalProgramEvaluator` are gone).
+  - *Derivatives.* The linearizing functions' `eps` defaults to `None` (exact under JAX,
+    central differences of `1e-6` otherwise), and a given `eps` means central differences of
+    that step on both backends (it was ignored under JAX); `method="jax"` still
+    differentiates exactly.
   - *MPPI.* `control_cost=` and `params["method"]["control_cost"]` → `alpha=` and
     `params["method"]["alpha"]`; the old name raises.
   - *Value iteration.* `clean_infeasible_set(tol=1.0)`, an absolute margin → `tol=1e-6`,
@@ -617,6 +620,26 @@ the release:
     `signals_by_name(ev.signals(x, u, t), ev.layout)` (of
     `minilink.core.compile.evaluators.base`); the flow evaluator's `rollout_with_cost` →
     `ev.rollout(..., running_cost=...)`.
+  - *Trajectory optimization.* The compiled trajectory planner's `optimizer_at` is gone: its
+    face binds a new tree to its one compiled program on NumPy as on JAX
+    (`planner.solve(params=)`); `problem_at` stays. A transcription's
+    `transcribe(problem, dynamics=f)` takes the plant's `f(x, u, t, plant)`, the parameters an
+    argument, no longer the closed `(x, u, t) -> f`. NumPy direct collocation lowers only a
+    true box (`BoxSet`, `BoxInputSet`) to the decision bounds, as JAX does: another set
+    contributes its margins alone, no longer its bounding box as bounds too.
+  - *Fixed, NumPy single shooting.* A problem with no state set `X` got rows of infinite
+    margins on NumPy, and SLSQP stopped at its start ("Inequality constraints
+    incompatible"); NumPy now solves the program JAX solves (the power-limited cart:
+    J 8.0 at `u = 0` → 4.9103, as on JAX).
+  - *Fixed, with no change of name.* The automatic solver no longer switches a JAX run
+    to RK4 on a grid of 10 000 points or more, so NumPy and JAX agree (`solver="rk4"` still
+    asks for it); value iteration's table and JAX backups charge an inadmissible pair its
+    penalty alone, as the loop does, so the three methods agree at the edge of the feasible
+    set; `lqr_trajectory`'s Riccati sweep holds `A` and `B` at each interval's mean
+    (second order), no longer at its left knot; `minimal=True` keeps the full model with a
+    warning when the minimal realization fails, instead of raising; the ball's margin, the
+    sphere's and the box's distance have finite gradients at the centre and inside the box
+    on JAX (they were `NaN`).
   - *Fixed, live input in hold mode.* A released key or a centred stick gives the port's
     nominal value `u0`, and a deflection `d` sweeps to the bound on its side,
     `u0 + d (u_max - u0)`: a key let go no longer drops a trimmed input to 0. With `u0 = 0`
