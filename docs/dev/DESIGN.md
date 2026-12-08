@@ -98,7 +98,7 @@ the workboard's, [docs/plans/TODO.md](../plans/TODO.md).
 | --- | --- |
 | `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
 | `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` and its two types, `DigitalSystem` and `DiscretizedSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
-| `core/compile/` | the compiler, the three execution plans (flow, step, sampled), one evaluator per system kind |
+| `core/compile/` | the compiler, its two execution plans (`ExecutionPlan` for a flow, `StepExecutionPlan` for a tick or sampled diagram) and its two evaluators, one per time model (`FlowEvaluator`, `StepEvaluator`) |
 
 **System libraries** — `System` subclasses you drop into a diagram, shelved by
 *role in the diagram*, never by implementation technology (linear, Lagrangian,
@@ -1159,7 +1159,8 @@ subsystem):
 
 A step evaluator has `step(x, u, k=0, params=None, *, t0=0.0)` (the system's own map on
 the integer tick, no knobs), `outputs` and
-`rollout(x0, u_seq=None, params=None, *, n_steps=None, t0=0.0)`;
+`rollout(x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, running_cost=None)`
+(`running_cost=g` integrates a sampled loop's running cost beside the plant's state);
 a static evaluator has `outputs` only.   On NumPy each method is its plain body. On JAX each
 is marked `@compiled` (a step evaluator's `rollout` through its scan, returning native
 `(N + 1, n)` arrays) (`core/compile/evaluators/compiled.py`): `jax.jit` of the body, built
