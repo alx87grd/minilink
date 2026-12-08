@@ -37,7 +37,6 @@ from minilink.core.compile.evaluators.stepping import (
     require_step_knobs,
     step_body,
 )
-from minilink.core.diagram import check_diagram_params
 from minilink.core.params import ParamTree
 from minilink.core.system import DynamicSystem
 
@@ -406,7 +405,7 @@ class FlowEvaluator(Evaluator):
         if backend == BACKEND_JAX:
             check_leaf_traces(self, system, system.f if dynamic else None, 0.0, verbose)
 
-        self._jac_setup(
+        self.init_jacobians(
             system,
             "dynamic" if dynamic else "static",
             state_fn=body_of(self, "f") if dynamic else None,
@@ -426,7 +425,9 @@ class FlowEvaluator(Evaluator):
         if backend == BACKEND_JAX:
             check_subsystems_trace(self, diagram, verbose)
 
-        self._jac_setup(diagram, "dynamic", state_fn=None, outputs_fn=None, plan=plan)
+        self.init_jacobians(
+            diagram, "dynamic", state_fn=None, outputs_fn=None, plan=plan
+        )
 
     def rhs_of(self, params):
         """``f(x, u, t)`` on the compiled parameters, or on ``params``."""
@@ -446,11 +447,6 @@ class FlowEvaluator(Evaluator):
             raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
 
         return u_seq
-
-    def require_params(self, params):
-        """Refuse a params tree naming a block the diagram does not hold."""
-        if params is not None and self.plan is not None:
-            check_diagram_params(params, self._subsystem_ids)
 
     def dtype_of(self, x, u):
         """The floating dtype of the buffers: ``x``'s (else ``u``'s), at least float."""
@@ -541,13 +537,10 @@ class FlowEvaluator(Evaluator):
             )
         return dx
 
-    def _jac_validate_params(self, params):
-        if self.plan is not None:
-            check_diagram_params(params, self._subsystem_ids)
-
-    def _jac_probe(self, target, wire=None):
+    def probe_of(self, target, wire=None):
+        """A diagram's probe ``(x, u, t, params, delta) -> vector``: one signal pass, ``delta`` added on ``wire``."""
         if self.plan is None:
-            return super()._jac_probe(target, wire)
+            return super().probe_of(target, wire)
         kind, key = target
         dtype_of = self.dtype_of
         signals_of = self.port_signals

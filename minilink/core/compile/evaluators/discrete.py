@@ -29,7 +29,6 @@ from minilink.core.compile.plan import (
     PLANT_INPUT,
     StepPortOperation,
 )
-from minilink.core.diagram import check_diagram_params
 from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.params import ParamTree, lookup
@@ -438,7 +437,7 @@ class StepEvaluator(Evaluator):
         if backend == BACKEND_JAX:
             check_leaf_traces(self, system, system.step, 0, verbose)
 
-        self._jac_setup(
+        self.init_jacobians(
             system,
             "step",
             state_fn=body_of(self, "step"),
@@ -464,7 +463,7 @@ class StepEvaluator(Evaluator):
         if backend == BACKEND_JAX:
             check_plan_traces(self, plan, verbose)
 
-        self._jac_setup(diagram, "step", state_fn=None, outputs_fn=None, plan=plan)
+        self.init_jacobians(diagram, "step", state_fn=None, outputs_fn=None, plan=plan)
 
     def leaf_rollout_dense(self, x0, u_seq, params, n_steps, t0):
         """The run of a step leaf on a clock with its substeps kept: ``(N·s + 1, n)``, the ticks bit for bit."""
@@ -508,11 +507,6 @@ class StepEvaluator(Evaluator):
             port_id: signals[sl]
             for port_id, sl in self.plan.external_output_slices.items()
         }
-
-    def require_params(self, params):
-        """Refuse a params tree naming a block the diagram does not hold."""
-        if params is not None:
-            check_diagram_params(params, self._subsystem_ids)
 
     def float_arrays(self, x, u):
         """``x`` and ``u`` as float arrays of the diagram's dtype."""
@@ -656,13 +650,10 @@ class StepEvaluator(Evaluator):
 
         return self.jax.lax.cond(k % d == 0, fire, hold)
 
-    def _jac_validate_params(self, params):
-        if self.plan is not None:
-            check_diagram_params(params, self._subsystem_ids)
-
-    def _jac_probe(self, target, wire=None):
+    def probe_of(self, target, wire=None):
+        """A diagram's probe ``(x, u, k, params, delta) -> vector``: one signal pass, ``delta`` added on ``wire``."""
         if self.plan is None:
-            return super()._jac_probe(target, wire)
+            return super().probe_of(target, wire)
         kind, key = target
         signals_of = self.port_signals
 

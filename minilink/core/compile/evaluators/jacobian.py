@@ -40,8 +40,9 @@ class JacobianMixin:
         ``(dim(of), *leaf.shape)`` (integer and boolean leaves are skipped).
         ``t`` is the tick ``k`` on a step evaluator; ``params=None`` reads the
         compiled parameters; ``eps`` is the central-difference step on NumPy
-        evaluators (``None``: ``1e-6``). The derivative is built once per ``(of, wrt)`` and kept, so
-        a loop takes the method as its function, ``partial(ev.jacobian, "f", "x")``.
+        evaluators (``None``: ``1e-6``). The derivative is built once per
+        ``(of, wrt)`` and kept, so a loop takes the method as its function,
+        ``partial(ev.jacobian, "f", "x")``.
         """
         if params is None:
             params = self.call_params()
@@ -52,25 +53,25 @@ class JacobianMixin:
         key = (of, wrt, eps)
         jac = self.jacobians.get(key)
         if jac is None:
-            target = self._jac_resolve_of(of)
-            variable = self._jac_resolve_wrt(wrt)
-            jac = self._jac_build(target, variable, eps)
+            target = self.jacobian_target_of(of)
+            variable = self.jacobian_variable_of(wrt)
+            jac = self.build_jacobian(target, variable, eps)
             self.jacobians[key] = jac
 
         J = jac(x, u, t, params)
 
         return J
 
-    def _jac_build(self, target, variable, eps):
+    def build_jacobian(self, target, variable, eps):
         """The Jacobian callable: ``jax.jacfwd`` on JAX, central differences on NumPy."""
         if self.backend == "jax":
             return forward_mode_jacobian(self, target, variable, eps)
 
         return finite_difference_jacobian(self, target, variable, eps)
 
-    # --- layout registered by each evaluator constructor ---
+    # The layout each evaluator's constructor registers
 
-    def _jac_setup(self, system, kind, *, state_fn, outputs_fn, plan=None):
+    def init_jacobians(self, system, kind, *, state_fn, outputs_fn, plan=None):
         """Record the port layout the resolver needs.
 
         ``kind`` is ``"dynamic"``, ``"static"`` or ``"step"``; ``state_fn`` is
@@ -95,9 +96,10 @@ class JacobianMixin:
                 for (sys_id, port_id), sl in plan.output_slices.items()
             }
 
-    # --- resolution ---
+    # The two names resolved
 
-    def _jac_resolve_of(self, of):
+    def jacobian_target_of(self, of):
+        """What ``of`` names: ``("state", None)``, ``("port", port_id)`` or ``("wire", slice)``."""
         kind = self._jac_kind
         evolution = {"dynamic": "f", "step": "step"}.get(kind)
         if evolution is not None and of == evolution:
@@ -110,7 +112,7 @@ class JacobianMixin:
         if isinstance(of, str) and of in self._jac_output_ids:
             return ("port", of)
         if isinstance(of, str) and ":" in of:
-            return ("wire", self._jac_wire_slice(of))
+            return ("wire", self.wire_slice_of(of))
         choices = [repr(evolution)] if evolution else []
         choices += [repr(port_id) for port_id in self._jac_output_ids]
         if self._jac_wires:
@@ -120,7 +122,8 @@ class JacobianMixin:
             f"got {of!r}"
         )
 
-    def _jac_resolve_wrt(self, wrt):
+    def jacobian_variable_of(self, wrt):
+        """What ``wrt`` names: ``("x", None)``, ``("u", rows)`` (``None``: every input), ``("t", None)``, ``("params", None)`` or ``("wire", slice)``."""
         inputs = self._jac_input_slices
         has_state = self.n > 0
         if wrt == "x":
@@ -152,7 +155,7 @@ class JacobianMixin:
         if isinstance(wrt, str) and wrt in inputs:
             return ("u", inputs[wrt])
         if isinstance(wrt, str) and ":" in wrt:
-            return ("wire", self._jac_wire_slice(wrt))
+            return ("wire", self.wire_slice_of(wrt))
         choices = ["'x'"] if has_state else []
         choices += ["'u'", "'t'" if self._jac_kind != "step" else None, "'params'"]
         choices += [repr(port_id) for port_id in inputs]
@@ -161,7 +164,8 @@ class JacobianMixin:
         choices = list(dict.fromkeys(c for c in choices if c))
         raise ValueError(f"wrt must be {' or '.join(choices)}; got {wrt!r}")
 
-    def _jac_wire_slice(self, name):
+    def wire_slice_of(self, name):
+        """The signal buffer's slice of the diagram wire ``"block:port"``."""
         if not self._jac_wires:
             raise ValueError(
                 f"{name!r} names a diagram wire but this system is not a diagram"
@@ -172,27 +176,24 @@ class JacobianMixin:
             available = ", ".join(repr(key) for key in self._jac_wires)
             raise ValueError(f"Unknown wire {name!r}; available: {available}") from None
 
-    # --- probes: leaves; diagram evaluators override ---
+    # The probe of a leaf; a diagram's evaluator overrides it
 
-    def _jac_probe(self, target, wire=None):
+    def probe_of(self, target, wire=None):
         """Return ``probe(x, u, t, params, delta) -> flat vector`` for ``target``."""
         kind, key = target
         if kind == "state":
             evolution = self._jac_state_fn
 
             def probe(x, u, t, params, delta):
-                return _ravel(evolution(x, u, t, params))
+                return flat_vector(evolution(x, u, t, params))
 
             return probe
         outputs = self._jac_outputs_fn
 
         def probe(x, u, t, params, delta):
-            return _ravel(outputs(x, u, t, params)[key])
+            return flat_vector(outputs(x, u, t, params)[key])
 
         return probe
-
-    def _jac_validate_params(self, params):
-        return None
 
 
 # The two builders
@@ -201,13 +202,13 @@ class JacobianMixin:
 def finite_difference_jacobian(evaluator, target, variable, eps):
     """The Jacobian by central finite differences on the body (NumPy)."""
     wire = variable[1] if variable[0] == "wire" else None
-    probe = evaluator._jac_probe(target, wire)
+    probe = evaluator.probe_of(target, wire)
     vkind, vsel = variable
-    wire_dim = _slice_dim(wire)
-    validate = evaluator._jac_validate_params
+    wire_dim = slice_dim(wire)
+    require_params = evaluator.require_params
 
     def jac(x, u, t, params):
-        validate(params)
+        require_params(params)
         x = np.asarray(x, dtype=float).reshape(-1)
         u = np.asarray(u, dtype=float).reshape(-1)
         zero = np.zeros(wire_dim)
@@ -234,7 +235,7 @@ def finite_difference_jacobian(evaluator, target, variable, eps):
             return dg_dt
         # params: one column per element of every float leaf
         result = {}
-        for path, leaf in _float_leaves(params):
+        for path, leaf in float_leaves_of(params):
             leaf = np.asarray(leaf, dtype=float)
 
             def perturbed(z, path=path, leaf=leaf):
@@ -262,11 +263,11 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
     jax = evaluator.jax
     jnp = evaluator.jnp
     wire = variable[1] if variable[0] == "wire" else None
-    probe = evaluator._jac_probe(target, wire)
+    probe = evaluator.probe_of(target, wire)
     vkind, vsel = variable
-    wire_dim = _slice_dim(wire)
+    wire_dim = slice_dim(wire)
     continuous = evaluator._jac_kind != "step"
-    validate = evaluator._jac_validate_params
+    require_params = evaluator.require_params
 
     def jac(x, u, t, params):
         x = jnp.asarray(x, dtype=float).reshape(-1)
@@ -289,7 +290,7 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
         # params: differentiate each float number once (a part held at two paths is one
         # dict), keep the rest fixed; its block is read at every path that reaches it
         numbers = {}
-        for path, leaf in _float_leaves(params):
+        for path, leaf in float_leaves_of(params):
             leaf_and_paths = numbers.setdefault(number_of(params, path), (leaf, []))
             leaf_and_paths[1].append(path)
         values = [jnp.asarray(leaf, dtype=float) for leaf, _ in numbers.values()]
@@ -308,7 +309,7 @@ def forward_mode_jacobian(evaluator, target, variable, eps):
         return result
 
     def call(x, u, t, params):
-        validate(params)
+        require_params(params)
         return jac(x, u, t, params)
 
     return call
@@ -337,9 +338,9 @@ def central_difference(g, z, eps):
     return np.column_stack(columns)
 
 
-def _float_leaves(params):
+def float_leaves_of(params):
     """``(path, leaf)`` pairs of the float leaves; raise when there is nothing to differentiate."""
-    leaves = [(path, leaf) for path, leaf in flatten(params) if _is_float_leaf(leaf)]
+    leaves = [(path, leaf) for path, leaf in flatten(params) if is_float_leaf(leaf)]
     if not leaves:
         raise ValueError(
             f"wrt='params' needs a params dict with float leaves; got {params!r}"
@@ -347,7 +348,8 @@ def _float_leaves(params):
     return leaves
 
 
-def _is_float_leaf(leaf):
+def is_float_leaf(leaf):
+    """Whether a parameter leaf holds floats (a bool or an int does not)."""
     dtype = getattr(leaf, "dtype", None)
     if dtype is not None:
         return np.issubdtype(np.dtype(dtype), np.floating)
@@ -358,12 +360,13 @@ def _is_float_leaf(leaf):
     return np.issubdtype(np.asarray(leaf).dtype, np.floating)
 
 
-def _ravel(value):
+def flat_vector(value):
     """Flatten NumPy or JAX arrays alike (no host copy for tracers)."""
     if hasattr(value, "reshape"):
         return value.reshape(-1)
     return np.asarray(value, dtype=float).reshape(-1)
 
 
-def _slice_dim(sl):
+def slice_dim(sl):
+    """The length of a slice; 0 for ``None`` (no wire)."""
     return 0 if sl is None else sl.stop - sl.start

@@ -41,6 +41,7 @@ from minilink.core.params import (
     require_held_once,
     tree_digest,
 )
+from minilink.core.wiring import check_diagram_params
 
 # Above this many numbers a frozen leaf is passed as an argument, not baked into the executable
 LARGE_LEAF = 1_000
@@ -178,6 +179,11 @@ class Evaluator(JacobianMixin):
     def pairs_held_twice(self) -> list:
         """The pairs of paths at which the compiled tree holds one dict (:func:`~minilink.core.params.held_twice`): the compiled tree is frozen, so they are read once."""
         return held_twice(self._frozen_params)
+
+    def require_params(self, params):
+        """Refuse a params tree naming a block the diagram does not hold (a leaf's tree is its own)."""
+        if params is not None and self.plan is not None:
+            check_diagram_params(params, self._subsystem_ids)
 
     def require_parts_once(self, params):
         """Refuse a tree given to a verb that holds as two dicts a part the compiled tree holds once (``None`` passes)."""
