@@ -14,7 +14,7 @@ from minilink.core.backends import (
     numpy_generator,
     require_jax,
 )
-from minilink.core.inspect import inspect_text, repr_line, repr_pretty
+from minilink.core.inspect import InspectDisplayMixin
 from minilink.core.params import delegated_params, own_params, param_view
 from minilink.core.sets import BoxSet, Set, require_one_sample
 
@@ -23,7 +23,7 @@ from minilink.core.sets import BoxSet, Set, require_one_sample
 ###############################################################################
 
 
-class Distribution(ABC):
+class Distribution(InspectDisplayMixin, ABC):
     """Vector-valued distribution: ``dim``, ``mean``, ``cov``, ``params`` and ``sample(key, n=None, params=None)``.
 
     A duck type, not a probability library: anything with ``dim``, ``sample(key)``
@@ -50,15 +50,6 @@ class Distribution(ABC):
     def cov(self) -> np.ndarray:
         """The covariance of one draw, ``(dim, dim)``, for a law that states it."""
         raise NotImplementedError(f"{type(self).__name__} states no covariance")
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
     @abstractmethod
     def sample(self, key, n=None, params=None):

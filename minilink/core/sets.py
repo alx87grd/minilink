@@ -12,7 +12,7 @@ from minilink.core.backends import (
     numpy_generator,
     require_jax,
 )
-from minilink.core.inspect import inspect_text, repr_line, repr_pretty
+from minilink.core.inspect import InspectDisplayMixin
 from minilink.core.params import (
     delegated_params,
     held_params,
@@ -26,7 +26,7 @@ from minilink.core.params import (
 ###############################################################################
 
 
-class Set(ABC):
+class Set(InspectDisplayMixin, ABC):
     """
     Base class for deterministic vector-valued allowable sets.
 
@@ -105,19 +105,8 @@ class Set(ABC):
         """Return the intersection ``self & other`` of two sets."""
         return IntersectionSet.of(self, other)
 
-    # Display
 
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
-
-
-class InputSet(ABC):
+class InputSet(InspectDisplayMixin, ABC):
     """
     Base class for admissible input sets ``u in U(x, t)``.
 
@@ -165,17 +154,6 @@ class InputSet(ABC):
     def __and__(self, other: "InputSet") -> "IntersectionInputSet":
         """Return the intersection ``self & other`` of two input sets."""
         return IntersectionInputSet.of(self, other)
-
-    # Display
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
 
 class BoxSet(Set):

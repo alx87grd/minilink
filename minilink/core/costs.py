@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from minilink.core.backends import array_module
-from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
+from minilink.core.inspect import InspectDisplayMixin, latex_inspect
 from minilink.core.params import (
     ParamTree,
     assigned_tree,
@@ -21,7 +21,7 @@ from minilink.core.trajectory import Trajectory
 ###############################################################################
 
 
-class CostFunction(ABC):
+class CostFunction(InspectDisplayMixin, ABC):
     """
     Mother class for deterministic planning cost functions.
 
@@ -145,17 +145,6 @@ class CostFunction(ABC):
         return ScaledCost(self, float(weight))
 
     __rmul__ = __mul__
-
-    # Display
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
 
 class QuadraticCost(CostFunction):
@@ -510,7 +499,7 @@ class ScaledCost(CostFunction):
         return params["weight"], params["cost"]
 
 
-class StepCost(ABC):
+class StepCost(InspectDisplayMixin, ABC):
     """
     The cost of a step problem: a stage cost ``c(x, u, k)`` and a terminal cost ``h(x, k)``.
 
@@ -535,15 +524,6 @@ class StepCost(ABC):
     def h(self, x, k=0, params=None):
         """Return the native scalar terminal cost ``h(x, k)``."""
         ...
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
 
 class SampledCost(StepCost):
