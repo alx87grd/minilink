@@ -524,6 +524,30 @@ def test_a_bare_tick_law_is_refused_where_a_nested_box_would_speed_it_up():
         loop.compile()
 
 
+def test_a_plant_in_a_nested_box_is_integrated_on_the_finer_base_clock():
+    def box():
+        plant = Pendulum()
+        plant.x0 = np.array([0.3, 0.0])
+        return (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+
+    loop = SampledDiagramSystem()
+    loop.add_subsystem(box(), "box")
+    loop.add_subsystem(Sine() % 0.05, "fast")
+    assert loop.sample_period == 0.05
+    nested = loop.compute_trajectory(tf=1.0)
+    alone = box().compute_trajectory(tf=1.0, dt=nested.t[1] - nested.t[0])
+    theta = list(loop.state.labels).index("theta")
+    np.testing.assert_allclose(
+        nested.x[theta : theta + 2], alone.x[2:4], rtol=1e-9, atol=1e-12
+    )
+
+
+def test_a_law_built_directly_is_named_as_the_clock_operator_names_it():
+    from minilink.core.discrete.sampled_system import DigitalSystem
+
+    assert DigitalSystem(PID(), 0.01).name == (PID() % 0.01).name == "PID % 0.01"
+
+
 def test_the_mpc_box_has_no_clock_operator_of_its_own():
     from minilink.control import ModelPredictiveController
 

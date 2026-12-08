@@ -505,7 +505,6 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         from minilink.core.discrete.sampled_system import DigitalSystem
 
         sampled = DigitalSystem(self, dt)
-        sampled.name = f"{self.name} % {float(dt):g}"
 
         return sampled
 

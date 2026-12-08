@@ -646,6 +646,15 @@ the release:
     nominal value `u0`, and a deflection `d` sweeps to the bound on its side,
     `u0 + d (u_max - u0)`: a key let go no longer drops a trimmed input to 0. With `u0 = 0`
     nothing changes.
+- 2026-12-08, the core's follow-up:
+  - *Costs.* The sampled cost's `stage_cost_at(x, u, t_k, ...)` →
+    `stage_cost_law(t_k, ...)(x, u)`; `c(x, u, k)` is unchanged.
+  - *Systems on a clock.* `DigitalSystem(block, dt)` is named as `block % dt` names it
+    (`PID % 0.01`, it read `Discretized(PID)`).
+  - *Fixed, JAX value iteration.* A successor exactly on the grid's upper edge read a zero
+    cost-to-go on the JAX backend; it reads the table's value, as the loop does.
+  - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
+    is integrated by a fixed-step formula.
 
 Also gone, with what to write instead:
 

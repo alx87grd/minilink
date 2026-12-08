@@ -577,7 +577,7 @@ class SampledCost(StepCost):
 
         # t_k = t0 + k dt, the period's start
         t_k = t0 + k * dt
-        c = self.stage_cost_at(x, u, t_k, params)
+        c = self.stage_cost_law(t_k, params)(x, u)
 
         return c
 
@@ -602,20 +602,13 @@ class SampledCost(StepCost):
 
         return h_t
 
-    def stage_cost_at(
-        self, x, u, t_k, params=None, plant_params=None, discount_rate=None
-    ):
-        """``c_k`` alone of the period starting at ``t_k``: :meth:`stage_at`'s cost, the plant not stepped where the scheme allows (one Euler step)."""
-        cost = self.stage_cost_law(t_k, params, plant_params, discount_rate)
-
-        return cost(x, u)
-
     def stage_cost_law(self, t_k, params=None, plant_params=None, discount_rate=None):
         """
         ``c(x, u)``: the stage cost of the period starting at ``t_k`` as a function of the pair, its laws built once.
 
-        A table of the period's pairs (value iteration, policy evaluation) builds
-        it once and calls it on every pair; :meth:`stage_cost_at` is one call.
+        :meth:`stage_at`'s cost, the plant not stepped where the scheme allows
+        (one Euler step). A table of the period's pairs (value iteration, policy
+        evaluation) builds it once and calls it on every pair.
         """
         # Lazy import: the step model loads with the first stage
         from minilink.core.compile.evaluators.stepping import stage_cost

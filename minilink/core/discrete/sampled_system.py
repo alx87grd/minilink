@@ -287,6 +287,7 @@ class DigitalSystem(SampledSystem):
 
     def __init__(self, source: System, sample_period: float):
         super().__init__(source, sample_period, solver="euler")
+        self.name = f"{source.name} % {self.sample_period:g}"
 
     @property
     def is_integrated(self) -> bool:
