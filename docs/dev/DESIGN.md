@@ -292,7 +292,7 @@ diagram run (below, `DiagramSystem`): `compute_trajectory(record=…)` keeps eac
 held over its period (the end sample the last tick's) in the trajectory's `signals`,
 `compute_rollout(record=)` the same at the ticks; by default the plant's input `"plant:u"`, so
 `traj.of("plant")`, the plots, the animation and the MPC overlays compute nothing again; the
-planning evaluator's run takes its signals from the same pass (`rollout_with_cost(signals=True)`).
+planning evaluator's run takes its signals from the same pass (`rollout(running_cost=, record=)`).
 The host clock runner records nothing.
 
 The reusable bases are `dynamics/abstraction`: `StateSpaceSystem` builds its matrices

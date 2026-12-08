@@ -98,9 +98,17 @@ class StepEvaluator(Evaluator):
 
         return outputs_from_ports(system, xp.asarray(x), xp.asarray(u), t, params)
 
-    @compiled(static=("n_steps",), host=("running_cost",))
+    @compiled(static=("n_steps", "record"), host=("running_cost",))
     def rollout(
-        self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, running_cost=None
+        self,
+        x0,
+        u_seq=None,
+        params=None,
+        *,
+        n_steps=None,
+        t0=0.0,
+        running_cost=None,
+        record=(),
     ):
         """``[x_0, …, x_N]``, shape ``(N + 1, n)``: the steps run over the rows of ``u_seq``.
 
@@ -112,12 +120,17 @@ class StepEvaluator(Evaluator):
         of the plant's own state and input, integrates the cost beside the
         plant's state over each period by its solver and substeps, the input
         held: the run returns ``(x_samples, C)``, ``C_k`` the running sum of the
-        periods' costs, ``C_0 = 0``.
+        periods' costs, ``C_0 = 0``. ``record`` names signals kept from the
+        cost's own signal pass, ``"path/block:port"`` or ``"plant:u"``: the run
+        then returns ``(x_samples, C, records)``, ``records`` ``(N + 1, r)``,
+        each tick's values stacked in the order named, the end sample holding
+        the last tick's.
         """
         if running_cost is not None:
             return self.cost_rollout(
-                x0, u_seq, params, running_cost, n_steps=n_steps, t0=t0
+                x0, u_seq, params, running_cost, record, n_steps=n_steps, t0=t0
             )
+        require_no_record(record)
         xp = self.xp
         step = self.step
         n = self.n
@@ -394,19 +407,6 @@ class StepDiagramEvaluator(StepEvaluator):
 
         return x_samples, recorded
 
-    def rollout_with_cost(
-        self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
-    ):
-        """``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with ``running_cost=rate``; with ``signals``, each tick's signal buffer too."""
-        if not signals:
-            return self.rollout(
-                x0, u_seq, params, n_steps=n_steps, t0=t0, running_cost=rate
-            )
-
-        return self.cost_rollout(
-            x0, u_seq, params, rate, n_steps=n_steps, t0=t0, signals=True
-        )
-
     def signals(self, x, u, k=0, params=None, *, t0=0.0):
         """The signal buffer at tick ``k``: every block output, flat (:attr:`layout`'s ``outputs``)."""
         x, u = self.float_arrays(x, u)
@@ -461,9 +461,7 @@ class StepDiagramEvaluator(StepEvaluator):
         if params is not None:
             check_diagram_params(params, self._subsystem_ids)
 
-    def cost_rollout(
-        self, x0, u_seq, params, rate, *, n_steps=None, t0=0.0, signals=False
-    ):
+    def cost_rollout(self, x0, u_seq, params, rate, record=(), *, n_steps=None, t0=0.0):
         """
         ``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with the loop's plant carrying its stage cost.
 
@@ -471,13 +469,14 @@ class StepDiagramEvaluator(StepEvaluator):
         cost's integrand ``rate(x_plant, u_plant, τ)`` integrated beside the
         plant's state by its solver and substeps, the input held; ``C_k`` is
         the running sum of the periods' costs, ``C_0 = 0``. The states are
-        :meth:`rollout`'s. With ``signals`` the run also returns each tick's
-        signal buffer from its own pass, ``(N + 1, n_signals)``, the end sample
+        :meth:`rollout`'s. With a ``record`` the run also returns each tick's
+        recorded signals from its own pass, ``(N + 1, r)``, the end sample
         holding the last tick's: nothing is computed again to record it.
         """
         xp = self.xp
         n = self.n
         plant = self.plan.plant_op
+        layout = record_layout(self.plan, record)
 
         x0 = xp.asarray(x0, dtype=float).reshape(n)
         u_seq = self.input_sequence_of(u_seq, n_steps)
@@ -501,18 +500,18 @@ class StepDiagramEvaluator(StepEvaluator):
             z_next = xp.concatenate(
                 [xp.reshape(x_next, (n,)), xp.reshape(z[n] + costs[0], (1,))]
             )
-            if signals:
-                return z_next, buffer
+            if layout:
+                return z_next, self.recorded(layout, buffer, u_f)
             return z_next
 
         z0 = xp.concatenate([x0, xp.zeros(1)])
-        if not signals:
+        if not layout:
             z_samples = iterate(self, transition, z0, (ks, u_seq))
             return z_samples[:, :n], z_samples[:, n]
-        z_samples, buffers = iterate(self, transition, z0, (ks, u_seq), records=True)
-        buffers = xp.concatenate([buffers, buffers[-1:]], axis=0)
+        z_samples, records = iterate(self, transition, z0, (ks, u_seq), records=True)
+        records = xp.concatenate([records, records[-1:]], axis=0)
 
-        return z_samples[:, :n], z_samples[:, n], buffers
+        return z_samples[:, :n], z_samples[:, n], records
 
     def recorded(self, layout, signals, u):
         """The recorded signals of one tick, stacked: each named port's slice, the plant's input."""
@@ -750,6 +749,15 @@ def record_layout(plan, record) -> tuple:
             )
 
     return tuple(layout)
+
+
+def require_no_record(record):
+    """Refuse a record on a run without a running cost: the dense run records a plain run."""
+    if record:
+        raise ValueError(
+            "record= on the per-tick rollout rides the running cost's signal pass: "
+            "give running_cost=, or record a plain run with rollout_dense(record=)"
+        )
 
 
 def time_of(op, k, t_k):

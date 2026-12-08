@@ -178,6 +178,7 @@ class ProblemEvaluator:
         # input, the recorded signals and the free inputs
         self.plant_slice = self.loop.state_index["plant"]
         self.plant_input = plant_input_sources(self.loop, self.evaluator, self.sampled)
+        self.signal_names = signal_names_of(self.evaluator) if self.sampled else ()
         self.subsystem_ids = tuple(self.loop.subsystems)
         self.start_ids = stateful_subsystems_of(self.loop)
         self.draws = problem.is_stochastic or self.loop.is_random
@@ -572,8 +573,15 @@ class ProblemEvaluator:
         loop_params = integer_seeds(loop, loop_params)
         rate = self.cost_rate(params)
         if self.sampled:
-            xs, running, signals = ev.rollout_with_cost(
-                x0_loop, u_seq, loop_params, rate, n_steps=N, t0=t0, signals=True
+            # Every block output, in the buffer's order: the record is the signal buffer
+            xs, running, signals = ev.rollout(
+                x0_loop,
+                u_seq,
+                loop_params,
+                n_steps=N,
+                t0=t0,
+                running_cost=rate,
+                record=self.signal_names,
             )
         elif self.adaptive is None:
             xs, running = ev.rollout(
@@ -1061,6 +1069,14 @@ def signals_along(ev, xs, us, ts, params):
 
     jax = ensure_jax_x64()
     return jax.vmap(lambda x, u, t: ev.signals(x, u, t, params))(xs, us, ts)
+
+
+def signal_names_of(evaluator) -> tuple:
+    """Every block output of a compiled loop as a record name, ``"path/block:port"``, in the signal buffer's order: the record of them all is the buffer."""
+    outputs = evaluator.layout.outputs
+    in_buffer_order = sorted(outputs, key=lambda key: outputs[key].start)
+
+    return tuple(f"{'/'.join(path)}:{port}" for path, port in in_buffer_order)
 
 
 def gather_samples(sources, signals, us, xp):

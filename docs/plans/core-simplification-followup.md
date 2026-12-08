@@ -571,3 +571,9 @@ and after; what stopped.)
   leaf, a clocked law and a sampled loop on both backends, every number identical; the
   two intended differences are a static block's `rollout_batch` and a step leaf's
   diagram verbs (`tick`, `block_input`, `plant_input`), which each class no longer has.
+- **Step 7, the record's form on the tick rollout.** With `running_cost=`, `record=` takes
+  names (`"path/block:port"`, `"plant:u"`) and the run returns their values stacked,
+  `(N + 1, r)`, in the order named. The judge names every block output in the signal
+  buffer's order, so its record is the buffer it read before, and nothing else of its run
+  changes. A record without a running cost is refused: `rollout_dense(record=)` records a
+  plain run.

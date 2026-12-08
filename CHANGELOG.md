@@ -656,6 +656,9 @@ the release:
     or `StepDiagramEvaluator`, each a `StepEvaluator`; `isinstance` on the two base names
     holds as before. A step leaf's evaluator no longer carries the diagram's verbs (`tick`,
     `block_input`, `plant_input`), nor a static block's `rollout_batch`.
+  - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
+    `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
+    evaluator; with a record it returns the named signals of each tick, stacked.
   - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →

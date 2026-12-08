@@ -548,6 +548,34 @@ def test_a_law_built_directly_is_named_as_the_clock_operator_names_it():
     assert DigitalSystem(PID(), 0.01).name == (PID() % 0.01).name == "PID % 0.01"
 
 
+def test_the_tick_rollout_records_named_signals_from_the_running_costs_pass():
+    plant = Pendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+    ev = loop.compile()
+    x0 = np.asarray(loop.x0, dtype=float)
+
+    def rate(x, u, t):
+        return x[0] ** 2 + u[0] ** 2
+
+    xs, C = ev.rollout(x0, n_steps=5, running_cost=rate)
+    xs_r, C_r, records = ev.rollout(
+        x0, n_steps=5, running_cost=rate, record=("controller:u", "plant:u")
+    )
+    np.testing.assert_array_equal(xs_r, xs)
+    np.testing.assert_array_equal(C_r, C)
+    assert records.shape == (6, 2)
+
+    # Each tick's value, the end sample holding the last tick's; the plant reads the law
+    u_nominal = np.asarray(loop.u_nominal, dtype=float)
+    held = [ev.plant_input(xs[k], u_nominal, k)[0] for k in (0, 1, 2, 3, 4, 4)]
+    np.testing.assert_array_equal(records[:, 1], held)
+    np.testing.assert_array_equal(records[:, 0], records[:, 1])
+
+    with pytest.raises(ValueError, match="rides the running cost"):
+        ev.rollout(x0, n_steps=5, record=("plant:u",))
+
+
 def test_the_mpc_box_has_no_clock_operator_of_its_own():
     from minilink.control import ModelPredictiveController
 
