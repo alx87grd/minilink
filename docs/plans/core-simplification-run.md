@@ -491,7 +491,25 @@ Each one was left on the conservative side; the branch works either way.
    `Simulator` were ruled); the intersections' identical `__init__` not merged;
    `compile_program_evaluator` could fold into the class; `DigitalSystem` still displays as
    `Discretized(...)`; a plant on a finer base clock than its own is now accepted (was refused).
-10. **The graphics package** was outside the run. An independent read-only review first, then
+10. **The review pass's proposals** (each changes a public name or behaviour):
+    - remove `StepEvaluator.rollout_with_cost` (its one caller passes `signals=True`; call
+      `cost_rollout` directly);
+    - the default `record="plant"` finds the plant by the id `"plant"` (the simulation facade,
+      `FlowEvaluator.layout.plant`), the step plan by its type: a hand-built loop with its plant
+      under another id records nothing by default;
+    - one `{substeps, solver}` builder for the planning evaluator and the step runs (they
+      disagree on `"rk4"`);
+    - `_USER_SOLVER_MODES`, imported by planning and a test, as a public `SOLVER_PRESETS`;
+    - remove `MathematicalProgramEvaluator.call` (no caller) and keep `vector` alone of the
+      three decision-vector methods;
+    - the shooting read-back on the program's own rollout (about −50 lines; NumPy bits may move);
+    - `reconstruct_result(params=)` and `decision_bounds(boxes_only=False)`, unused options;
+    - `transcribe(dynamics=)` is `f(x, u, t, plant)`, `reconstruct_result(dynamics=)` is
+      `(x, u, t)`: one keyword, two meanings;
+    - one loop-or-scan helper in core for the three (`iterate`, the transcription's `scan` and
+      `knot_map`, the first-order loop);
+    - `assembly.unique_id`, an alias of `costs.unique_term_id`.
+11. **The graphics package** was outside the run. An independent read-only review first, then
     rulings, then its own run?
 
 ### 8.2 Choices taken during the run
@@ -539,4 +557,23 @@ iteration on a time-varying plant differing between NumPy and JAX; a continuous 
 
 ### 8.4 Verification
 
-(The final gates' results.)
+The seeded capture, at the final tip, against the pin taken after the defect fixes: twelve
+cases identical; trajectory optimization and the planner comparison moved by the guarded norm's
+return to `linalg.norm`'s bits (the commit before it reproduces the pin exactly). The costs move
+by at most 5.5e-8 relative (single shooting), 8e-11 (multiple shooting); the largest relative
+moves are on gradient entries near zero at the optimum. The final capture is the new pin.
+
+- Lint, the full pytest and the demo-check bridge with the slow demos: pass.
+- The slow tests: pass but the cart-pole swing-up flagship demo, past its 120 s under four
+  parallel workers; it passes in the bridge run.
+- The regression gates: every accuracy row passes. The speed rows miss the macOS baseline ×4
+  on this cloud machine, the same rows on `dev` and the branch; alternated on the same
+  machine, the two are within noise.
+- The notebook checks and the demos: pass but `showcase_minilink` and
+  `racecar_dynamic_mpc`, past their limits under load; alone, both pass on both sides
+  (`racecar_dynamic_mpc` prints the same).
+- The teaching branch: its notebooks as on `dev`; its scripts pass, four past their limit under
+  load, three of them passing alone with the same answers as `dev`, the fourth past its limit
+  on `dev` too.
+- The workbench branch: checked and updated; its details are in its own commits.
+- The speed check against `dev`: (the final A/B).
