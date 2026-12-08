@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.integrate import solve_ivp
 
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 
@@ -54,6 +53,9 @@ def run_on_the_clock(
 
 def tick_on_the_host(ev, system, x, u, k, t0, params, points, rtol, atol):
     """One tick: the next state and the state at ``points`` instants of the period."""
+    # SciPy's integrator is loaded here: a loop stepped by a fixed-step formula never calls it
+    from scipy.integrate import solve_ivp
+
     h = system.sample_period
     paths = []
 
