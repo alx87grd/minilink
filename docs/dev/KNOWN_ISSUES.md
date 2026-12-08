@@ -42,16 +42,20 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   `method="loop"`.
 
 ### A tree search that never leaves its root cannot be scored
-- **Symptom:** `problem.evaluate(RRTStarPlanner(problem, seed=0, max_iterations=300).solve())`
-  on the pendulum swing-up (`Xf = BallSet([π, 0], 0.3)`, horizon 10 s) raises "u_seq must
-  have shape (N, 1), got (222, 0)": no extension improved on the root, so the best-effort
-  path is the root alone, a plan of one sample with no step (`solution.dt` is `None`), and
-  `Tree.extract_trajectory` builds its input with no channel (`u` of shape `(0, 1)`), which
-  the controller's `TrajectorySource` carries (found 2026-11-11; the message as of
-  2026-12-02).
-- **Workaround:** more iterations (`max_iterations=`), or a check of
-  `solution.record.success` before scoring.
-- **Fix:** TODO, D3's hardening rows: the root-only path holds the plant's nominal input.
+- **Symptom:** when an RRT or RRT* result is the root alone, `problem.evaluate(solution)`
+  raises `ValueError: u_seq must have shape (N, 1), got (222, 0)`. Two ways to get there, on
+  the pendulum (`x0 = [0, 0]`, horizon 10 s, `X` and `U` the plant's boxes, a quadratic
+  cost): the start already in the goal set (`Xf = BallSet([0, 0], 0.3)`, RRT*: `success`
+  true), or a search that adds no edge (`Xf = BallSet([π, 0], 0.3)`,
+  `RRTStarPlanner(problem, seed=0, max_iterations=300)`, or RRT with `max_iterations=0`:
+  `success` false, the best effort the root). The plan is one sample with no step
+  (`solution.dt` is `None`), and `Tree.extract_trajectory` builds its input with no channel
+  (`u` of shape `(0, 1)`), which the controller's `TrajectorySource` carries. The record
+  itself is right: `solution.record.J` is `NaN`. Reproduced on NumPy, 2026-12-08.
+- **Workaround:** check `solution.trajectory.x.shape[1] > 1` before scoring; for a search
+  short of its goal, more iterations (`max_iterations=`).
+- **Fix:** TODO §3, the D3 hardening row "A tree search whose best effort is the root alone":
+  the root-only path holds the plant's nominal input.
 
 ### An MPC loop linearized at rest misses its warm start
 - **Symptom:** an MPC block marks "no plan yet" by its memory equal to the default guess
