@@ -104,9 +104,8 @@ class FixedGridTranscription(Transcription):
         return fixed_grid_dt(require_finite_horizon(problem), self.n_steps)
 
 
-# Shared transcription math: the textbook pieces every fixed-grid transcription
-# needs (the trapezoidal quadrature of the running cost, the trapezoidal
-# collocation defect, one RK4 step between input knots)
+# Shared transcription math: the trapezoidal quadrature of the running cost
+# every fixed-grid transcription needs
 
 
 def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):

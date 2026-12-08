@@ -154,7 +154,7 @@ class ProblemEvaluator:
         if self.sampled:
             dt = sampled_dt_of(self.loop, dt)
             require_loop_knobs(self.adaptive)
-            self.plant_steps = plant_steps_of(solver, substeps)
+            self.plant_steps = plant_knobs_of(solver, substeps)
         self.solver = solver
         self.substeps = 1 if substeps is None else int(substeps)
 
@@ -963,7 +963,7 @@ def require_loop_knobs(adaptive):
         )
 
 
-def plant_steps_of(solver, substeps) -> dict:
+def plant_knobs_of(solver, substeps) -> dict:
     """A sampled loop's compile knobs: its plant at ``substeps`` steps of ``solver`` per period; none when they are the defaults."""
     solver = None if solver == "rk4" else solver
     if solver is None and substeps is None:
