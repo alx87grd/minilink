@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from minilink.core.costs import unique_term_id as unique_id
 from minilink.core.diagram import DiagramSystem
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.discrete.sampled_system import SampledSystem
@@ -461,18 +462,6 @@ def base_system_id(sys) -> str:
         return base_system_id(sys.source)
 
     return type(sys).__name__
-
-
-def unique_id(base: str, existing) -> str:
-    """``base``, else the first of ``base2``, ``base3``, ... not in ``existing``."""
-    if base not in existing:
-        return base
-
-    i = 2
-    while f"{base}{i}" in existing:
-        i += 1
-
-    return f"{base}{i}"
 
 
 # The camera
