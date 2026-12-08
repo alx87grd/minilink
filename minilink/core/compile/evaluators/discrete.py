@@ -20,7 +20,6 @@ from minilink.core.compile.evaluators.base import (
     outputs_from_ports,
     require_jax_evaluator,
     require_jax_traceable,
-    signals_by_name,
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
@@ -263,12 +262,6 @@ class StepEvaluator(Evaluator):
         """The signal buffer at tick ``k``: every block output, flat (:attr:`layout`'s ``outputs``)."""
         x, u = self.float_arrays(x, u)
         return self.port_signals(x, u, k, params, t0=t0)
-
-    def compute_internal_signals_dict(self, x, u, k=0, params=None, *, t0=0.0):
-        """Every block output at ``(x, u, k)``, keyed ``"path/block:port"`` by its nested path: :meth:`signals` read by :attr:`layout`."""
-        signals = self.signals(x, u, k, params, t0=t0)
-
-        return signals_by_name(signals, self.layout)
 
     @functools.cached_property
     def layout(self) -> Layout:

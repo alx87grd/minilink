@@ -536,11 +536,14 @@ def point_outputs(sys, outputs, x_bar, u_bar, t, params):
     if outputs is None:
         return x_bar
 
+    # Lazy import: the compiler loads on first use, not with the analysis verbs
+    from minilink.core.compile.evaluators.base import signals_by_name
+
     # The output ports, and the internal wires only when a selector names one
     evaluator = compiled(sys, "fd")
     ports = evaluator.outputs(x_bar, u_bar, t, params)
     wires = (
-        evaluator.compute_internal_signals_dict(x_bar, u_bar, t)
+        signals_by_name(evaluator.signals(x_bar, u_bar, t), evaluator.layout)
         if any(name not in ports for name, _ in outputs)
         else {}
     )

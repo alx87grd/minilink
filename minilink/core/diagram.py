@@ -154,6 +154,9 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
                 {name: self.port_samples(traj, name, params) for name in ports}
             )
 
+        # Lazy import: a cycle, the compiler reads DiagramSystem from this module
+        from minilink.core.compile.evaluators.base import signals_by_name
+
         evaluator = self.compile(backend="numpy")
 
         # One table per subsystem output port, keyed "sys_id:port_id"
@@ -166,9 +169,8 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         # Every port's value at each sample, from the compiled evaluator
         for i, t in enumerate(traj.t):
-            step_signals = evaluator.compute_internal_signals_dict(
-                traj.x[:, i], traj.u[:, i], t, params
-            )
+            buffer = evaluator.signals(traj.x[:, i], traj.u[:, i], t, params)
+            step_signals = signals_by_name(buffer, evaluator.layout)
             for key, value in step_signals.items():
                 internal_signals[key][:, i] = value
 

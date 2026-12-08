@@ -3,7 +3,7 @@
 Validates that:
 - ``compile()`` produces a working ``FlowEvaluator``
 - ``f()`` matches ``diagram.f()`` (the slow recursive reference)
-- ``signals()`` / ``compute_internal_signals_dict()`` expose the buffer
+- ``signals()`` exposes the buffer, named by ``layout``
 - ``check_algebraic_loops()`` detects loops and ``evaluation_order_of()`` returns a valid order
 - ``build_execution_plan()`` produces a valid ``ExecutionPlan``
 """
@@ -17,6 +17,7 @@ from minilink.control.siso import P
 from minilink.core.backends import array_module
 from minilink.core.assembly import flatten_diagram
 from minilink.core.compile.compiler import compile
+from minilink.core.compile.evaluators.base import signals_by_name
 from minilink.core.compile.plan import build_execution_plan
 from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.compile.plan import ExecutionPlan
@@ -253,10 +254,11 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         buf = self.evaluator.signals(x, u, 0.0)
         self.assertGreater(buf.size, 0)
 
-    def test_compute_internal_signals_dict_plant_y(self):
+    def test_signals_by_name_plant_y(self):
         x = np.array([0.5])
         u = np.array([1.0])
-        d = self.evaluator.compute_internal_signals_dict(x, u, 0.0)
+        ev = self.evaluator
+        d = signals_by_name(ev.signals(x, u, 0.0), ev.layout)
         np.testing.assert_allclose(d["plant:y"], np.array([0.5]), atol=1e-10)
 
     def test_signals_buffer(self):
@@ -285,11 +287,12 @@ class TestDiagramEvaluatorNumPy(unittest.TestCase):
         dx = evaluator.f(np.array([]), np.array([3.0]), 0.0)
         self.assertEqual(dx.shape, (0,))
 
-    def test_compute_internal_signals_dict(self):
-        """compute_internal_signals_dict returns {sys_id:port_id -> array}."""
+    def test_signals_by_name(self):
+        """The buffer named by the layout is {sys_id:port_id -> array}."""
         x = np.array([0.5])
         u = np.array([1.0])
-        signals = self.evaluator.compute_internal_signals_dict(x, u, 0.0)
+        ev = self.evaluator
+        signals = signals_by_name(ev.signals(x, u, 0.0), ev.layout)
         self.assertIsInstance(signals, dict)
         for sys_id, sys in self.diag.subsystems.items():
             for port_id in sys.outputs:
@@ -430,7 +433,7 @@ def test_a_missing_block_in_params_raises(backend):
     p = {**ev.params, "plant": {"k": 2.0}}
     flow.subsystems["controller"].params["Kp"] = 100.0
     np.testing.assert_allclose(np.asarray(ev.f(x, u, 0.0, p)), [3.5])
-    signals = ev.compute_internal_signals_dict(x, u, 0.0, p)
+    signals = signals_by_name(ev.signals(x, u, 0.0, p), ev.layout)
     np.testing.assert_allclose(np.asarray(signals["controller:u"]), [1.75])
     outputs = ev.outputs(x, u, 0.0, p)
     np.testing.assert_allclose(np.asarray(outputs["u_cmd"]), [1.75])
@@ -696,6 +699,7 @@ class TestDiagramEvaluatorParamsJax(unittest.TestCase):
 
 from minilink.blocks.routing import Gain
 from minilink.core.compile.compiler import compile
+from minilink.core.compile.evaluators.base import signals_by_name
 
 try:
     import jax

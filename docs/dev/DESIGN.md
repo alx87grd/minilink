@@ -1142,7 +1142,7 @@ so a renamed subsystem (``loop__plant2`` when the name was taken) still gets its
 
 **`outputs()` are boundary outputs
 only** (dict keyed by port id, not diagram internals); a diagram's internal signals are
-`signals(x, u, t, params=None)` (the buffer) and `compute_internal_signals_dict` (keyed
+`signals(x, u, t, params=None)`, the buffer, which the evaluator's `layout` names (keyed
 `"block:port"`). `h(x, u=None, t=0.0, params=None)` is the output map, the `"y"` port as
 `sys.h` (empty when there is none, a `PID`'s output being its command `"u"`): one contract,
 `h` *is* the `"y"` port on every block, plant and evaluator (`test_output_map.py`).

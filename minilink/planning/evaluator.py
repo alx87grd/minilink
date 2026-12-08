@@ -579,16 +579,16 @@ class ProblemEvaluator:
                 x0_loop, u_seq, loop_params, rate, n_steps=N, t0=t0, signals=True
             )
         elif self.adaptive is None:
-            xs, running = ev.rollout_with_cost(
+            xs, running = ev.rollout(
                 x0_loop,
                 u_seq,
                 t0,
                 dt,
                 loop_params,
-                rate,
                 solver=self.solver,
                 substeps=self.substeps,
                 n_steps=N,
+                running_cost=rate,
             )
         else:
             f_aug = ev.rhs_with_cost(loop_params, "plant", rate)

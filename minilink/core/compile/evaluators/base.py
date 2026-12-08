@@ -327,15 +327,6 @@ def require_plant_path(path):
         )
 
 
-def require_plant_block(evaluator, sys_id):
-    """Refuse a running cost on a block other than the loop's plant."""
-    plant = evaluator.layout.plant
-    if plant is None or (plant and plant != (sys_id,)):
-        raise ValueError(
-            f"the running cost is the plant's; {sys_id!r} is not the loop's plant"
-        )
-
-
 def subsystems_params(diagram, frozen):
     """A diagram's parameters now, by the block ids its compiled tree holds."""
     return ParamTree({sys_id: diagram.subsystems[sys_id].params for sys_id in frozen})

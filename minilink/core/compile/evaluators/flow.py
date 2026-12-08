@@ -27,9 +27,7 @@ from minilink.core.compile.evaluators.base import (
     outputs_from_ports,
     require_held_run,
     require_jax_traceable,
-    require_plant_block,
     require_plant_path,
-    signals_by_name,
     subsystems_params,
 )
 from minilink.core.compile.evaluators.compiled import body_of, compiled
@@ -336,41 +334,6 @@ class FlowEvaluator(Evaluator):
             return z_dot
 
         return f_aug
-
-    def rollout_with_cost(
-        self,
-        x0,
-        u_seq,
-        t0,
-        dt,
-        params,
-        rate,
-        *,
-        sys_id="plant",
-        solver="rk4",
-        substeps=1,
-        n_steps=None,
-    ):
-        """``([x_0 … x_N], [C_0 … C_N])``: :meth:`rollout` with ``running_cost=rate`` on the block ``sys_id``."""
-        require_plant_block(self, sys_id)
-
-        return self.rollout(
-            x0,
-            u_seq,
-            t0,
-            dt,
-            params,
-            solver=solver,
-            substeps=substeps,
-            n_steps=n_steps,
-            running_cost=rate,
-        )
-
-    def compute_internal_signals_dict(self, x, u, t=0.0, params=None):
-        """Every block output at ``(x, u, t)``, keyed ``"block:port"``: :meth:`signals` read by :attr:`layout`."""
-        signals = self.signals(x, u, t, params)
-
-        return signals_by_name(signals, self.layout)
 
     @functools.cached_property
     def layout(self) -> Layout:
