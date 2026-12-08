@@ -237,7 +237,7 @@ class ShootingTranscription(FixedGridTranscription):
         dynamics=None,
     ):
         """``rollout(u) -> x``: the compiled RK4 integrator, or the knot loop (direct mode, system params) on ``dynamics``."""
-        x0 = self.initial_state(problem)
+        x0 = problem.x0
         key = normalize_backend(backend, allow_direct=True)
 
         # A compiled system without explicit params: its own integrator over the grid
@@ -260,10 +260,6 @@ class ShootingTranscription(FixedGridTranscription):
         # Direct mode or explicit system params: step the dynamics per knot
         f = dynamics_function(problem, backend) if dynamics is None else dynamics
         return lambda u: self.rollout_loop(f, u, x0, problem)
-
-    def initial_state(self, problem: PlanningProblem) -> np.ndarray:
-        """The rollout's start: the problem's ``x0``, which a singleton ``X0`` is derived from."""
-        return problem.x0
 
     def rollout_loop(self, f, u, x0, problem: PlanningProblem) -> np.ndarray:
         """The state knots of the input knots ``u`` from ``x0``, one RK4 step per interval."""

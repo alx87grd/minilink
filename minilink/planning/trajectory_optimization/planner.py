@@ -263,7 +263,10 @@ class TrajectoryOptimizationPlanner(Planner):
         z0 = self.transcription.pack_initial_guess(problem, seed)
         compile_t0 = time.perf_counter()
         optimizer = self.build_optimizer(program, z0)
-        warm_bound_form(optimizer)
+
+        # A JAX program's bound form compiled before the timed solve (a NumPy program
+        # compiles nothing)
+        optimizer.compiled.warm()
         compile_s = time.perf_counter() - compile_t0
 
         if verbose:
@@ -652,11 +655,6 @@ class TrajectoryOptimizationIteration:
     J: float
     max_equality_violation: float
     min_inequality_margin: float | None
-
-
-def warm_bound_form(optimizer) -> None:
-    """Compile a JAX program's bound form before a timed solve (a NumPy program compiles nothing)."""
-    optimizer.compiled.warm()
 
 
 ###############################################################################
