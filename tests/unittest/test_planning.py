@@ -453,11 +453,12 @@ class TestPlanningArchitecture(unittest.TestCase):
         self.assertTrue(traj.has_signal("dx"))
         self.assertTrue(traj.has_signal("J"))
 
-    def test_dynamics_function_routes_system_params_through_compiled_evaluator(self):
-        """System params flow through the compiled evaluator's params argument, not direct sys.f."""
+    def test_plant_function_reads_the_plant_params_it_is_given(self):
+        """The plant's ``f(x, u, t, plant)`` runs on the program tree's plant numbers, compiled or direct."""
         from minilink.blocks.basic import Integrator
         from minilink.planning.trajectory_optimization.transcription import (
-            dynamics_function,
+            plant_function,
+            program_tree,
         )
 
         sys = Integrator()
@@ -469,14 +470,15 @@ class TestPlanningArchitecture(unittest.TestCase):
         )
         x = np.array([0.0])
         u = np.array([2.0])
-        f = dynamics_function(problem, "numpy")
-        np.testing.assert_allclose(f(x, u, 0.0), [2.0], atol=1e-12)
+        f = plant_function(problem, "numpy")
+        np.testing.assert_allclose(f(x, u, 0.0, None), [2.0], atol=1e-12)
 
         # The plant's parameters, written through the problem's view, reach f
         problem.params = edited(problem.params, {"plant": {"k": 3.0}})
+        plant = program_tree(problem, ())["plant"]
         for backend in ("numpy", "direct"):
-            f = dynamics_function(problem, backend)
-            np.testing.assert_allclose(f(x, u, 0.0), [6.0], atol=1e-12)
+            f = plant_function(problem, backend)
+            np.testing.assert_allclose(f(x, u, 0.0, plant), [6.0], atol=1e-12)
 
     def test_shooting_packs_trajectory_guess_as_inputs_only(self):
         problem = self.make_single_integrator_problem()

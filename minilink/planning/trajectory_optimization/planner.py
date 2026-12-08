@@ -42,7 +42,7 @@ from minilink.planning.problems import PlanningProblem, require_cost
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
-    plant_functions,
+    plant_function,
 )
 
 _TRANSCRIPTION_PRESETS = frozenset(
@@ -251,12 +251,12 @@ class TrajectoryOptimizationPlanner(Planner):
 
         # The problem transcribed into a program and compiled into an optimizer, every
         # solve (a convenience verb builds; a held compiled planner is planner.compile());
-        # the plant compiled once for the transcription, the read-back and the
-        # iterates; the seed packed into its z0
+        # the plant's f(x, u, t, plant) built once for the transcription, the
+        # read-back and the iterates; the seed packed into its z0
         transcribe_t0 = time.perf_counter()
-        plant, dynamics = plant_functions(problem, backend)
+        dynamics = plant_function(problem, backend)
         program = self.transcription.transcribe(
-            problem, backend=backend, dynamics=plant
+            problem, backend=backend, dynamics=dynamics
         )
         transcribe_s = time.perf_counter() - transcribe_t0
         seed = decision_vector_of(seed, program)
@@ -445,7 +445,7 @@ class TrajectoryOptimizationPlanner(Planner):
         live_plot: bool = False,
         record_history: bool = False,
     ) -> OptimizationProgressCallback | None:
-        """The optimizer's progress hook (``history`` appended to, live plot, user callback) on the solve's compiled ``dynamics``, or ``None``."""
+        """The optimizer's progress hook (``history`` appended to, live plot, user callback) on the plant's ``dynamics``, ``f(x, u, t, plant)``, or ``None``."""
         callback = one_callback(callback)
 
         # The live figure, beside the user's callback when there is one

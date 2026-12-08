@@ -1,8 +1,5 @@
 """Multiple shooting: a trajectory transcribed as knots joined by RK4 shooting defects."""
 
-import numpy as np
-
-from minilink.core.backends import array_module
 from minilink.core.compile.evaluators.stepping import step_body
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
@@ -42,10 +39,3 @@ class MultipleShootingTranscription(DirectCollocationTranscription):
         d = x[:, 1:] - x_next
 
         return d
-
-    def defect_rows(self, d):
-        """The defects ``(n, N)`` as the program's equality rows: interval by interval on NumPy, state by state on JAX."""
-        if array_module(d) is np:
-            return d.T.reshape(-1)
-
-        return d.reshape(-1)

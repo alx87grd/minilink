@@ -5,7 +5,6 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from minilink.core.backends import (
-    BACKEND_DIRECT,
     BACKEND_JAX,
     BACKEND_NUMPY,
     array_module,
@@ -22,7 +21,6 @@ from minilink.optimization.mathematical_program import (
 from minilink.planning.problems import (
     PlanningProblem,
     at_design_point,
-    nominal_plant_params,
     require_cost,
     require_finite_horizon,
 )
@@ -300,38 +298,24 @@ def scan(body, carry, inputs):
     return stacked
 
 
-def dynamics_function(problem: PlanningProblem, backend: str):
-    """Return ``(x, u, t) -> f(x, u, t)`` for a transcription's read-back: the second of :func:`plant_functions`."""
-    _, dynamics = plant_functions(problem, backend)
-
-    return dynamics
-
-
-def plant_functions(problem: PlanningProblem, backend: str):
+def plant_function(problem: PlanningProblem, backend: str):
     """
-    ``(f, dynamics)``: the plant's ``f(x, u, t, plant)`` a program reads, and ``dynamics(x, u, t)`` on the plant's design point for the read-back, from one compile.
+    The plant's ``f(x, u, t, plant)``, as a program and its read-back call it.
 
-    ``"numpy"`` compiles the plant and both read it; ``"jax"`` compiles it for
-    the read-back, while the program reads the system's own ``f``, traced
-    inside the compiled program. The design point is
-    ``nominal_plant_params(problem)`` (``None``: the compiled plant's own
-    numbers), through the evaluator's ``params`` argument. ``"direct"`` calls
-    ``system.f`` without compiling (escape hatch for systems that cannot be
-    compiled).
+    ``"numpy"`` compiles the plant; ``"jax"`` reads the system's own ``f``,
+    traced inside the compiled program; ``"direct"`` calls ``system.f`` without
+    compiling (escape hatch for systems that cannot be compiled). ``plant`` is
+    the plant's parameters, ``None`` for its own numbers.
     """
     key = normalize_backend(backend, allow_direct=True)
-    params = nominal_plant_params(problem)
 
-    # The escape hatch: the system's own f, uncompiled
-    if key == BACKEND_DIRECT:
+    # The plant compiled now, on NumPy; the system's own f otherwise
+    if key == BACKEND_NUMPY:
+        f = problem.sys.compile(backend=key).f
+    else:
         f = problem.sys.f
-        return f, lambda x, u, t: f(x, u, t, params)
 
-    # The plant compiled now: on the params when given, else its frozen form
-    compiled = problem.sys.compile(backend=key).f
-    f = compiled if key == BACKEND_NUMPY else problem.sys.f
-
-    return f, lambda x, u, t: compiled(x, u, t, params)
+    return f
 
 
 def program_tree(problem, roles) -> dict:

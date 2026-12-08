@@ -587,3 +587,16 @@ and after; what stopped.)
   to `smallest_time_constant` read back, for the 77 `System` classes the library builds
   with no argument: identical before and after. The full pytest after this step, the last
   byte-identical one: 3321 passed, 2 skipped.
+- **Step 10, the defects' row order and the read-back.** One commit. On the pendulum
+  swing-up (20 intervals; each transcription on each backend, before and after): NumPy
+  multiple shooting moves, same 23 iterations, J by 1.1e-10 relative, the states by up to
+  1.3e-5 relative and the inputs by 2.3e-5; every other plan's states and inputs are
+  bit-identical, NumPy single shooting included (the plan expected round-off there: the
+  program's rollout and the compiled plant's write the same RK4). The state rates `dx` of
+  a JAX plan move by 4e-16: they are read through the system's own `f`, the one meaning of
+  `dynamics=`, and were read through its compiled form. Beyond the plan: `plant_functions`
+  and `dynamics_function` (the bound form's builders) become one `plant_function`, and
+  `defect_rows`, one line read once, is written where it is read. A JAX read-back no longer
+  compiles the plant: 21 ms → 0.3 ms per call for collocation, 74 ms → 47 ms for single
+  shooting. Textbook check: the diff read next to `dp.py`; `x_{k+1} = RK4(x_k, u_k,
+  u_{k+1})` is written once, in `rollout_function`.

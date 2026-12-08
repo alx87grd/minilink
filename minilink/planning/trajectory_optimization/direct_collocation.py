@@ -9,13 +9,16 @@ from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
 )
-from minilink.planning.problems import PlanningProblem, require_cost
+from minilink.planning.problems import (
+    PlanningProblem,
+    nominal_plant_params,
+    require_cost,
+)
 from minilink.planning.trajectory_optimization.transcription import (
     FixedGridTranscription,
     constraints_of,
-    dynamics_function,
     knot_map,
-    plant_functions,
+    plant_function,
     program_array_module,
     program_backend_for_compile,
     program_tree,
@@ -60,7 +63,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         ``f(x, u, t, plant)`` when the caller holds one.
         """
         xp = program_array_module(backend)
-        f = plant_functions(problem, backend)[0] if dynamics is None else dynamics
+        f = plant_function(problem, backend) if dynamics is None else dynamics
 
         cost = require_cost(problem)
         grid = xp.asarray(self.offsets(problem))
@@ -91,7 +94,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
             x, u = self.unpack(z, problem)
             t = params["t0"] + grid
             defect = self.defect(f, x, u, t, dt, params["plant"])
-            return self.defect_rows(defect)
+            return defect.reshape(-1)
 
         # Then the boundary and path constraints, and the box bounds on the knots
         equalities, inequalities = constraints_of(
@@ -125,10 +128,6 @@ class DirectCollocationTranscription(FixedGridTranscription):
 
         return d
 
-    def defect_rows(self, d):
-        """The defects ``(n, N)`` as the program's equality rows, state by state."""
-        return d.reshape(-1)
-
     def reconstruct_result(
         self,
         result: OptimizationResult,
@@ -136,14 +135,13 @@ class DirectCollocationTranscription(FixedGridTranscription):
         problem: PlanningProblem,
         backend: str = BACKEND_NUMPY,
         dynamics=None,
-        params=None,
     ) -> Trajectory:
-        """Read ``(x, u)`` from the optimizer result.
+        """
+        Read ``(x, u)`` from the optimizer result.
 
-        Prefer a compiled ``dynamics`` callable (a compiled face's);
-        otherwise build one via ``backend``. ``params``, the tree a compiled
-        program was solved with, gives the cost's numbers and the discount of
-        the cost signals; ``None`` reads the program's own tree.
+        ``dynamics`` is the plant's ``f(x, u, t, plant)`` when the caller holds
+        one; the state rates of the record are read with it at the plant's
+        design point.
         """
         x, u = self.unpack(result.z, problem)
 
@@ -151,18 +149,18 @@ class DirectCollocationTranscription(FixedGridTranscription):
         x = np.asarray(x, dtype=float)
         u = np.asarray(u, dtype=float)
         t = np.asarray(self.t(problem), dtype=float)
-        if dynamics is None:
-            dynamics = dynamics_function(problem, backend)
+        f = plant_function(problem, backend) if dynamics is None else dynamics
+        plant = nominal_plant_params(problem)
 
-        # f_k = f(x_k, u_k, t_k) at every knot
+        # ẋ_k = f(x_k, u_k, t_k) at every knot
         dx = np.zeros_like(x)
         for k, t_k in enumerate(t):
-            dx[:, k] = np.asarray(dynamics(x[:, k], u[:, k], float(t_k)), dtype=float)
+            dx[:, k] = np.asarray(f(x[:, k], u[:, k], float(t_k), plant), dtype=float)
 
         # The trajectory, with the cost signals when the problem has a cost
         traj = Trajectory(t=t, x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            params = self.program_params(problem) if params is None else params
+            params = self.program_params(problem)
             traj = traj.with_cost(
                 problem.cost,
                 discount_rate=params["discount_rate"],

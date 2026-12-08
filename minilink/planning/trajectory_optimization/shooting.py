@@ -3,10 +3,7 @@
 import numpy as np
 
 from minilink.core.backends import (
-    BACKEND_DIRECT,
     BACKEND_NUMPY,
-    array_module,
-    normalize_backend,
 )
 from minilink.core.compile.evaluators.stepping import step_body
 from minilink.core.sets import BoxInputSet, BoxSet
@@ -17,14 +14,12 @@ from minilink.optimization.mathematical_program import (
 )
 from minilink.planning.problems import (
     PlanningProblem,
-    nominal_plant_params,
     require_cost,
 )
 from minilink.planning.trajectory_optimization.transcription import (
     FixedGridTranscription,
     constraints_of,
-    dynamics_function,
-    plant_functions,
+    plant_function,
     program_array_module,
     program_backend_for_compile,
     program_tree,
@@ -66,30 +61,12 @@ class ShootingTranscription(FixedGridTranscription):
         one.
         """
         xp = program_array_module(backend)
-        f = plant_functions(problem, backend)[0] if dynamics is None else dynamics
+        f = plant_function(problem, backend) if dynamics is None else dynamics
 
         cost = require_cost(problem)
         grid = xp.asarray(self.offsets(problem))
         dt = xp.asarray(self.dt(problem))
-
-        # x_{k+1} = RK4(x_k, u_k, u_{k+1}) from x_0 = x0, scanned over the intervals
-        def rollout(u, params):
-            t = params["t0"] + grid
-            plant = params["plant"]
-            x0 = params["x0"]
-
-            def dynamics(x, u_k, t_k):
-                return f(x, u_k, t_k, plant)
-
-            def body(x, inputs):
-                u0, u1, t_k = inputs
-                x_next = step_body(dynamics, x, u0, u1, t_k, dt, "rk4", 1)
-                return x_next, x_next
-
-            xs = scan(body, x0, (u[:, :-1].T, u[:, 1:].T, t[:-1]))
-            x = xp.concatenate((x0[:, None], xs.T), axis=1)
-
-            return x
+        rollout = self.rollout_function(problem, backend, f)
 
         # The knots: the input knots of z and the states they roll out
         def knots(z, params):
@@ -144,25 +121,29 @@ class ShootingTranscription(FixedGridTranscription):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> Trajectory:
-        """Roll out the optimized input sequence."""
-        # The program's rollout, and the dynamics for the state rates
-        if dynamics is None:
-            dynamics = dynamics_function(problem, backend)
-        rollout = self.make_rollout(problem, backend, dynamics)
+        """
+        Roll out the optimized input knots with the program's rollout.
+
+        ``dynamics`` is the plant's ``f(x, u, t, plant)`` when the caller holds
+        one; the state rates of the record are read with it.
+        """
+        # The program's rollout, on the program's tree
+        f = plant_function(problem, backend) if dynamics is None else dynamics
+        rollout = self.rollout_function(problem, backend, f)
+        params = self.program_params(problem)
 
         # The optimized input knots, and the states they roll out
-        u = self.unpack(result.z, problem)
-        x = rollout(u)
+        u = np.asarray(self.unpack(result.z, problem), dtype=float)
+        x = np.asarray(rollout(u, params), dtype=float)
 
         # ẋ_k = f(x_k, u_k, t_k) at every knot
         dx = np.zeros_like(x)
         for k, t_k in enumerate(self.t(problem)):
-            dx[:, k] = dynamics(x[:, k], u[:, k], float(t_k))
+            dx[:, k] = f(x[:, k], u[:, k], float(t_k), params["plant"])
 
-        # The trajectory, with the cost's signals when the problem has a cost
+        # The trajectory, with the cost's signals
         traj = Trajectory(t=self.t(problem), x=x, u=u, signals={"dx": dx})
         if problem.cost is not None:
-            params = self.program_params(problem)
             traj = traj.with_cost(
                 problem.cost,
                 discount_rate=params["discount_rate"],
@@ -230,57 +211,32 @@ class ShootingTranscription(FixedGridTranscription):
         """The program's tree: ``x0``, ``t0``, the plant's, the cost's, the discount, and each set it reads by role."""
         return program_tree(problem, shooting_roles(problem))
 
-    def make_rollout(
-        self,
-        problem: PlanningProblem,
-        backend: str,
-        dynamics=None,
-    ):
-        """``rollout(u) -> x``: the compiled RK4 integrator, or the knot loop (direct mode, system params) on ``dynamics``."""
-        x0 = problem.x0
-        key = normalize_backend(backend, allow_direct=True)
+    def rollout_function(self, problem: PlanningProblem, backend: str, f):
+        """``rollout(u, params) -> x``: the state knots of the input knots ``u`` from ``params["x0"]``, one RK4 step per interval on the plant's ``f(x, u, t, plant)``."""
+        xp = program_array_module(backend)
+        grid = xp.asarray(self.offsets(problem))
+        dt = xp.asarray(self.dt(problem))
 
-        # A compiled system without explicit params: its own integrator over the grid
-        if key != BACKEND_DIRECT and nominal_plant_params(problem) is None:
-            evaluator = problem.sys.compile(backend=key)
-            params = None  # the plant's frozen form, on its own numbers
+        # x_{k+1} = RK4(x_k, u_k, u_{k+1}) from x_0 = x0, scanned over the intervals
+        def rollout(u, params):
+            t = params["t0"] + grid
+            plant = params["plant"]
+            x0 = params["x0"]
 
-            def rollout(u):
-                t0 = float(self.t(problem)[0])
-                dt = self.dt(problem)
+            def dynamics(x, u_k, t_k):
+                return f(x, u_k, t_k, plant)
 
-                # x_{k+1} = RK4(x_k, u_k, u_{k+1}), one row per knot, turned to columns
-                x_samples = evaluator.rollout(x0, u.T, t0, dt, params, hold="linear")
-                x = x_samples.T
+            def body(x, inputs):
+                u0, u1, t_k = inputs
+                x_next = step_body(dynamics, x, u0, u1, t_k, dt, "rk4", 1)
+                return x_next, x_next
 
-                return x
+            xs = scan(body, x0, (u[:, :-1].T, u[:, 1:].T, t[:-1]))
+            x = xp.concatenate((x0[:, None], xs.T), axis=1)
 
-            return rollout
+            return x
 
-        # Direct mode or explicit system params: step the dynamics per knot
-        f = dynamics_function(problem, backend) if dynamics is None else dynamics
-        return lambda u: self.rollout_loop(f, u, x0, problem)
-
-    def rollout_loop(self, f, u, x0, problem: PlanningProblem) -> np.ndarray:
-        """The state knots of the input knots ``u`` from ``x0``, one RK4 step per interval."""
-        xp = array_module(u)
-
-        n = int(problem.sys.n)
-        N = self.n_steps
-        t = self.t(problem)
-        dt = self.dt(problem)
-
-        # x_{k+1} = RK4(x_k, u_k, u_{k+1}) from x_0, k = 0 … N − 1
-        x_k = xp.asarray(x0).reshape(n)
-        x_samples = [x_k]
-        for k in range(N):
-            x_k = step_body(f, x_k, u[:, k], u[:, k + 1], float(t[k]), dt, "rk4", 1)
-            x_samples.append(x_k)
-
-        # The state knots, one column per knot
-        x = xp.stack(x_samples, axis=1)
-
-        return x
+        return rollout
 
 
 ###############################################################################

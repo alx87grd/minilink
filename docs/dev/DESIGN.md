@@ -1942,8 +1942,9 @@ with an input box) makes `pv.solve` pure: `jit`, `vmap` over starts, `grad`. The
 last solution; `planner.solve()` stays the offline verb (callbacks, history, live plot, the
 report) and keeps `last_solution` for its shortcuts only (`plot_trajectory`,
 `animate`, `plot_cost`, `controller`, `cost_to_go`, RULES 2.4); no solve and no tool reads it. Single backend-native
-transcription classes; no parallel JAX transcription types. NumPy transcriptions
-build constraints via `dynamics_function` (the compiled evaluator's `f`).
+transcription classes; no parallel JAX transcription types. A transcription reads the
+plant as `f(x, u, t, plant)` (`plant_function`), in the program and in the read-back of
+its trajectory: NumPy transcriptions read the compiled evaluator's `f`.
 **JAX transcriptions** embed `problem.sys.f` directly in the NLP (not the
 evaluator's `f`). `backend="direct"` calls `system.f`
 uncompiled (escape hatch). A `MathematicalProgram` carries the native backend of

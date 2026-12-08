@@ -659,6 +659,10 @@ the release:
   - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
     `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
     evaluator; with a record it returns the named signals of each tick, stacked.
+  - *Trajectory optimization.* A transcription's `dynamics=` is the plant's
+    `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
+    `reconstruct_result(params=)` is gone. Multiple shooting orders its defect rows state
+    by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
   - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it
     overrides `f` or `h`: `System` owns `solver_info` and writes it into
     `smallest_time_constant`. `FastestModeMixin` is gone from a plant's header.
