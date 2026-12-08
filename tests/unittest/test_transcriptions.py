@@ -78,3 +78,56 @@ def test_numpy_and_jax_build_one_program(transcription):
     np.testing.assert_allclose(
         solutions["numpy"].trajectory.u, solutions["jax"].trajectory.u, atol=1e-4
     )
+
+
+def free_end_swing_up():
+    """The pendulum toward upright on a bounded torque, no terminal set: a free end."""
+    from minilink import Pendulum
+
+    plant = Pendulum()
+    cost = QuadraticCost.from_system(
+        plant, x_bar=np.array([np.pi, 0.0]), Q=np.eye(2), R=0.1 * np.eye(1)
+    )
+    problem = PlanningProblem(
+        plant, x0=np.zeros(2), cost=cost, U=plant.input_box, horizon=3.0
+    )
+
+    return problem
+
+
+def plan_cost(problem, transcription, n_steps):
+    """``J*`` of one JAX solve, its plan feasible."""
+    solution = TrajectoryOptimizationPlanner(
+        problem, n_steps=n_steps, transcription=transcription, backend="jax"
+    ).solve()
+    assert solution.record.success
+
+    return solution.record.J
+
+
+def test_multiple_shooting_equals_single_shooting_on_a_free_end():
+    """One RK4 step per interval on both: with no terminal set the two programs share their optimum."""
+    pytest.importorskip("jax")
+    problem = free_end_swing_up()
+
+    J_multiple = plan_cost(problem, "multiple_shooting", 20)
+    J_single = plan_cost(problem, "single_shooting", 20)
+
+    assert J_multiple == pytest.approx(J_single, rel=1e-5)
+
+
+def test_the_three_transcriptions_converge_to_one_cost():
+    """The gap between the three costs shrinks as N doubles: the trapezoid's O(h²) against RK4."""
+    pytest.importorskip("jax")
+    problem = free_end_swing_up()
+    transcriptions = ("direct_collocation", "multiple_shooting", "single_shooting")
+
+    gaps = []
+    for n_steps in (10, 20, 40):
+        costs = [plan_cost(problem, name, n_steps) for name in transcriptions]
+        gaps.append(max(costs) - min(costs))
+
+    # gap(2N) ≤ gap(N) / 3: about the factor 4 of a second-order rule
+    assert gaps[1] <= gaps[0] / 3.0
+    assert gaps[2] <= gaps[1] / 3.0
+    assert gaps[2] < 1e-4 * min(costs)
