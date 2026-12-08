@@ -605,6 +605,22 @@ the release:
     the run verb's `substeps=` and `solver=` integrate it (`with_plant_steps`, `replace_plant`
     and `plant_steps_of` are gone).
   - *Wiring.* `resolve_standard_feedback` and `StandardFeedbackWiring` are gone (no caller).
+  - *Simulator.* `solver_warnings=` is gone from `Simulator` and `compute_trajectory`: the
+    advisories are always issued, and Python's warning filters silence them or make them
+    errors. `Simulator.last_traj`, `last_solve_time_s` and `last_debug`, and the solver
+    backends' `last_debug` and `last_solve_ivp_solution`, are gone: the run's counters go to
+    the verbose panel. The solver presets are the functions `integrate_euler`,
+    `integrate_rk4` and `integrate_scipy`.
+  - *Live session.* `game(max_steps=n)` → `game(tf=...)` (`RealtimeSimulator` keeps both). A
+    headless run keeps the finest automatic step.
+  - *Evaluators.* `ev.compute_internal_signals_dict(x, u, t)` →
+    `signals_by_name(ev.signals(x, u, t), ev.layout)` (of
+    `minilink.core.compile.evaluators.base`); the flow evaluator's `rollout_with_cost` →
+    `ev.rollout(..., running_cost=...)`.
+  - *Fixed, live input in hold mode.* A released key or a centred stick gives the port's
+    nominal value `u0`, and a deflection `d` sweeps to the bound on its side,
+    `u0 + d (u_max - u0)`: a key let go no longer drops a trimmed input to 0. With `u0 = 0`
+    nothing changes.
 
 Also gone, with what to write instead:
 
