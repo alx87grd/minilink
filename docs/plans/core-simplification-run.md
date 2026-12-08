@@ -576,4 +576,21 @@ moves are on gradient entries near zero at the optimum. The final capture is the
   load, three of them passing alone with the same answers as `dev`, the fourth past its limit
   on `dev` too.
 - The workbench branch: checked and updated; its details are in its own commits.
-- The speed check against `dev`: (the final A/B).
+- The full pytest on the final tip: pass (two workers; four workers lost the container twice).
+- The speed check against `dev`, the two sides alternated on one cloud machine (four cores),
+  each case's median over 5 to 9 rounds; the limits are 5 % warm and 10 % cold:
+  - same speed: simulation, linearize, the traced MPC, MPPI, the racecar MPC, the optimizer,
+    value iteration (444 → 447 s cold, 443 → 439 s warm), PPO, SAC;
+  - **slower, confirmed on a repeat** (a stop of §7, not yet profiled):
+    - NumPy trajectory optimization, the same iterations on both sides (17 and 23): direct
+      collocation 0.481 → 0.509 s (+6 %), multiple shooting 1.913 → 2.125 s (+11 %), warm,
+      median of 9 solves; the suspect is the program the two backends share running its
+      JAX forms (the loop in place of `scan`, the `where` guards) on NumPy;
+    - the sampled loops' first call: 0.43 → 0.55 s (+28 %); repeated calls the same;
+    - the linear design's repeated calls: 1.41 → 1.51 s (+7 %);
+  - the full trajectory-optimization case takes 15.6 → 23.9 s (+53 %): most of it is more
+    work, the branch converging where `dev` stops (JAX collocation and multiple shooting
+    infeasible after one iteration, single shooting at SLSQP's 100-iteration cap; 242 → 468
+    iterations in all), the rest the slowdown above.
+- The branch waits on these three slowdowns before its pull request: profile each, then fix
+  or take them to the maintainer.
