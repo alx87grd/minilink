@@ -8,6 +8,8 @@ and the open questions close it (§10 to §12). Its decision ids carry the `MS-`
 (docs/plans/README.md). The row and its "done when": [TODO.md](TODO.md) §1.12; the size
 orientations: §1 below.
 
+**Written against** release `0.4.0`: a name or file the core simplification has since merged, moved or removed is cited as it was (CHANGELOG, "Unreleased").
+
 ## 1. The goal and the rulings
 
 **The goal:** a surface designed from the core outward, small enough that the maintainer

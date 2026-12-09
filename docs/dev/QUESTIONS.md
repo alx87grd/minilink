@@ -18,7 +18,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 - **Context:** the API settlement before the demo rebuild (PR #139, merged 2026-11-11) logged
   names it did not touch, because no ruling listed them; each is a public name, so each
   waits for you. They are small and independent; the rebuilt demos would meet the last.
-  1. `StepEvaluator.block_input(path, x, u, k)`, a public method of the compiled
+  1. `StepDiagramEvaluator.block_input(path, x, u, k)`, a public method of the compiled
      evaluator (DESIGN §4, one test, the MPC drawing helper): it reads a subsystem's input,
      where ruling 1 made "subsystem" the word for a system placed in a diagram.
   2. `TrajectoryOptimizationPlanner.transcription_options()`, the verbose print's line: it
@@ -97,7 +97,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
      `generalized_d(q, v, u, params, t)`, `rear_wheel_ground_torque(v, w, delta, params, q, t)`.
      On the 3-D car it sits before `params`, as on `f`: `contact_forces(x, t, params)`. The
      trailing form keeps the project folders' positional calls working; those rungs
-     (`BicycleDynTauRate`, `BicycleDynServo`, `BicycleDynEngine`) therefore still read the
+     therefore still read the
      road at `t = 0`.
   2. *The numbers and the command limits written twice.* The 3-D car is a model of its own,
      so the 23 default numbers it shares with the drivetrain bicycle, `bound_commands`,
@@ -121,8 +121,8 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 ## The architecture
 
 ### Does the planning framework get a package of its own?
-- **Context:** `minilink.planning` is the largest package (19 637 lines, the core is 17 988;
-  measured 2026-12-02). A third of it is not a planner: the 13 files at its top level (7 329
+- **Context:** `minilink.planning` is the largest package (18 864 lines, the core is 17 585;
+  measured 2026-12-09). A third of it is not a planner: the 13 files at its top level (7 329
   lines) are the
   framework every planner shares: the problem (`problems.py`, `step_problems.py`,
   `step_model.py`), the evaluation (`evaluator.py`, `evaluation.py`, `comparison.py`), the

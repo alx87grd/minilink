@@ -11,6 +11,153 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
+
+**Breaking:**
+
+- 2026-12-08, the core on fewer pieces:
+  - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
+    100 iterations now converges); `optimizer.program_evaluator` →
+    `optimizer.compiled`, one `MathematicalProgramEvaluator` for NumPy and JAX
+    (`NumpyMathematicalProgramEvaluator` and `JaxMathematicalProgramEvaluator` are gone).
+  - *Derivatives.* The linearizing functions' `eps` defaults to `None` (exact under JAX,
+    central differences of `1e-6` otherwise), and a given `eps` means central differences of
+    that step on both backends (it was ignored under JAX); `method="jax"` still
+    differentiates exactly.
+  - *MPPI.* `control_cost=` and `params["method"]["control_cost"]` → `alpha=` and
+    `params["method"]["alpha"]`; the old name raises.
+  - *Value iteration.* `clean_infeasible_set(tol=1.0)`, an absolute margin → `tol=1e-6`,
+    relative to the out-of-bound cost; a flagged node keeps its nominal action.
+  - *RRT.* `record.path_cost` → `record.path_length` (the tree's edge lengths); `record.J` is
+    the path's cost on the problem, `NaN` without a cost or for the root alone.
+  - *Compile.* `compile(flatten=True)` → `flatten_diagram(diagram)`, then `compile()`;
+    `compile_diagram`, `compile_step_diagram` → `diagram.compile()` (one `compile` builds every
+    evaluator); the evaluator classes `DynamicEvaluator`, `DiagramEvaluator`, `StaticEvaluator`
+    and `StepDiagramEvaluator` → `FlowEvaluator` and `StepEvaluator`, the two `compile` returns.
+  - *Systems on a clock.* `SampledSystem(source, dt, kind=...)` → `DigitalSystem`, a law on the
+    computer's clock (`block % dt`), and `DiscretizedSystem`, a model of physics
+    (`plant.discretize(dt)`); `SampledSystem` is their base and is not built directly; `kind=`,
+    `.kind` and `is_plant` → `isinstance` on the two types; `NativeSampledSystem` is a
+    `DigitalSystem`. A sampled loop holds the user's plant (`roles(loop).plant is plant`), and
+    the run verb's `substeps=` and `solver=` integrate it (`with_plant_steps`, `replace_plant`
+    and `plant_steps_of` are gone). `on_the_loop_clock(blocks, plant)`, which wrapped the plant
+    on the loop's clock, is gone: a hand-built loop takes the plant as is, in
+    `loop_algebra(blocks, plant)()`, the diagram class the loop's blocks call for.
+  - *Wiring.* `resolve_standard_feedback` and `StandardFeedbackWiring` are gone (no caller).
+  - *Simulator.* `solver_warnings=` is gone from `Simulator` and `compute_trajectory`: the
+    advisories are always issued, and Python's warning filters silence them or make them
+    errors. `Simulator.last_traj`, `last_solve_time_s` and `last_debug`, and the solver
+    backends' `last_debug` and `last_solve_ivp_solution`, are gone: the run's counters go to
+    the verbose panel. The solver presets are the functions `integrate_euler`,
+    `integrate_rk4` and `integrate_scipy`.
+  - *Live session.* `game(max_steps=n)` → `game(tf=...)` (`RealtimeSimulator` keeps both). A
+    headless run keeps the finest automatic step.
+  - *Evaluators.* `ev.compute_internal_signals_dict(x, u, t)` →
+    `signals_by_name(ev.signals(x, u, t), ev.layout)` (of
+    `minilink.core.compile.evaluators.base`); the flow evaluator's `rollout_with_cost` →
+    `ev.rollout(..., running_cost=...)`.
+  - *Trajectory optimization.* The compiled trajectory planner's `optimizer_at` is gone: its
+    face binds a new tree to its one compiled program on NumPy as on JAX
+    (`planner.solve(params=)`); `problem_at` stays. A transcription's
+    `transcribe(problem, dynamics=f)` takes the plant's `f(x, u, t, plant)`, the parameters an
+    argument, no longer the closed `(x, u, t) -> f`. NumPy direct collocation lowers only a
+    true box (`BoxSet`, `BoxInputSet`) to the decision bounds, as JAX does: another set
+    contributes its margins alone, no longer its bounding box as bounds too.
+  - *Fixed, NumPy single shooting.* A problem with no state set `X` got rows of infinite
+    margins on NumPy, and SLSQP stopped at its start ("Inequality constraints
+    incompatible"); NumPy now solves the program JAX solves (the power-limited cart:
+    J 8.0 at `u = 0` → 4.9103, as on JAX).
+  - *Fixed, with no change of name.* The automatic solver no longer switches a JAX run
+    to RK4 on a grid of 10 000 points or more, so NumPy and JAX agree (`solver="rk4"` still
+    asks for it); value iteration's table and JAX backups charge an inadmissible pair its
+    penalty alone, as the loop does, so the three methods agree at the edge of the feasible
+    set; `lqr_trajectory`'s Riccati sweep holds `A` and `B` at each interval's mean
+    (second order), no longer at its left knot; `minimal=True` keeps the full model with a
+    warning when the minimal realization fails, instead of raising; the ball's margin, the
+    sphere's and the box's distance have finite gradients at the centre and inside the box
+    on JAX (they were `NaN`).
+  - *Fixed, live input in hold mode.* A released key or a centred stick gives the port's
+    nominal value `u0`, and a deflection `d` sweeps to the bound on its side,
+    `u0 + d (u_max - u0)`: a key let go no longer drops a trimmed input to 0. With `u0 = 0`
+    nothing changes.
+- 2026-12-08, the core's follow-up:
+  - *Costs.* The sampled cost's `stage_cost_at(x, u, t_k, ...)` →
+    `stage_cost_law(t_k, ...)(x, u)`; `c(x, u, k)` is unchanged.
+  - *Systems on a clock.* `DigitalSystem(block, dt)` is named as `block % dt` names it
+    (`PID % 0.01`, it read `Discretized(PID)`).
+  - *Evaluators.* `compile` returns one class per kind of system: `DynamicEvaluator`,
+    `DiagramEvaluator` and `StaticEvaluator`, each a `FlowEvaluator`, and `StepEvaluator`
+    or `StepDiagramEvaluator`, each a `StepEvaluator`; `isinstance` on the two base names
+    holds as before. A step leaf's evaluator no longer carries the diagram's verbs (`tick`,
+    `block_input`, `plant_input`), and a static block's evaluator has no `rollout_batch`.
+  - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
+    `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
+    evaluator; with a record it returns the named signals of each tick, stacked.
+  - *Fixed.* `discretize(plant, 0.1).compute_trajectory(tf, dt=0.01)`, a discretized plant
+    run on a finer step, returns its dense run (it raised on the trajectory's shape).
+  - *Trajectory optimization.* A transcription's `dynamics=` is the plant's
+    `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
+    `reconstruct_result(params=)` is gone. `transcription.dynamics_function` and
+    `plant_functions` → `plant_function`; `ShootingTranscription.make_rollout` and
+    `rollout_loop` → `rollout_function`. `MathematicalProgramEvaluator.call` and its
+    `decision_vector(z)` method are gone: `ev.vector(z)`. Multiple shooting orders its defect rows state
+    by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
+  - *Evaluation.* With `dt` omitted, `problem.evaluate(solution)` and `problem.compare`
+    run a continuous loop on its automatic step, as they do for a block; they took
+    `solution.dt`, the planner's step, before. The default `J` of a planner's answer moves: pass
+    `dt=solution.dt` for the old number.
+  - *Automatic step.* One rule in three cases: the `dt=` given; else 0.1 times the
+    smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms. A system that
+    states no time constant reads `solver_info["smallest_time_constant"] == inf` and is
+    simulated on 1 ms: it read `0.001` and took 0.1 ms. In a diagram a block that states
+    nothing bounds no step: it pinned the diagram to 0.1 ms when it had states.
+    `core.system.DEFAULT_SMALLEST_TIME_CONSTANT` is gone. Pass `dt=` for a finer grid.
+  - *Fixed.* Single shooting on JAX returns its trajectory as NumPy arrays, as the other
+    transcriptions do.
+  - *A block's trajectory.* `traj.of("plant")` is the plant's part of a loop's trajectory;
+    the MPC module's `plant_run(traj, loop)` is gone (`traj.of("plant")`, or
+    `loop.subsystem_trajectory("plant", traj)` for a trajectory that kept no input). One
+    method, `diagram.subsystem_trajectory(path, traj)`, replaces `core.diagram.subsystem_trajectory`
+    and `sampled_diagram.plant_and_trajectory_of`; `loop.compute_cost(cost, of="plant")` now
+    also scores a sampled loop's rollout that recorded no input.
+  - *Real-time simulation.* The plant's steps in one frame are counted as everywhere else,
+    `⌈frame / dt⌉`, steps of at most `sim_dt`: a frame of 1/30 s at `sim_dt = 0.01` takes 4
+    steps (it took 3, each longer than asked).
+  - *The learning record.* `record.scored_gamma` → `record.problem_gamma`: the problem's
+    discount per period, beside `gamma`, the training's; the record prints "evaluated on the
+    problem's cost".
+  - *Collocation's bounds.* `decision_bounds(problem)` has no `boxes_only=`: a box `X` or `U`
+    gives the bounds, any other set is a constraint of the program.
+  - *Step simulations.* Internal names: `simulation.discrete.step_runs` →
+    `step_simulations` (`rollout_ticks`, `trajectory_dense`);
+    `ProblemEvaluator.run` → `simulate`.
+  - *Batch of rollouts.* `system.rollout_batch(x0, ...)` → `system.compute_rollout_batch(x0, ...)`,
+    beside `compute_rollout`; a compiled evaluator's `ev.rollout_batch` is unchanged.
+  - *Solver hints.* A block's time constant is a plain number, written once when the block
+    is built: `sys.solver_info["smallest_time_constant"]`. It no longer follows `params`
+    edited afterwards (a pendulum's length, an LTI block's `A`): write the number by hand,
+    or pass `dt=`. A number written by hand is kept on every block (a catalog plant and a
+    linear block replaced it at the next read). `System.fastest_mode()` and
+    `FastestModeMixin` are gone; a plant with a formula of its own writes its result in
+    `__init__`.
+    A subclass of `StateSpaceSystem` of your own states none unless its constructor ends
+    with `self.solver_info["smallest_time_constant"] = self.time_constant()` (it was read
+    from `A` at each use): without it a fixed-step simulation takes the 1 ms default.
+  - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
+    `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
+    `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →
+    `subsystem_trajectory`.
+  - *Evaluation.* A trajectory that is not finite reports `feasibility_margin` and
+    `reachability_margin` of `-inf`, on a continuous problem as on a step problem (a
+    continuous one reported the margins of the zero state); `failed`, `reached` and `J` are
+    unchanged.
+  - *Fixed, JAX value iteration.* A successor exactly on the grid's upper edge read a zero
+    cost-to-go on the JAX backend; it reads the table's value, as the loop does.
+  - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
+    is integrated by a fixed-step formula.
+
 ## 0.4.0
 
 One vocabulary and one shape per kind of object across the tools. Every rename lands with no
@@ -581,147 +728,6 @@ the release:
 - 2026-12-03: `Boat2D`'s input box is the thrusters' force, `[-10000, 10000]` N surge and
   `[-1000, 1000]` N sway (it was `±5`).
 
-- 2026-12-08, the core on fewer pieces:
-  - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
-    100 iterations now converges); `optimizer.program_evaluator` →
-    `optimizer.compiled`, one `MathematicalProgramEvaluator` for NumPy and JAX
-    (`NumpyMathematicalProgramEvaluator` and `JaxMathematicalProgramEvaluator` are gone).
-  - *Derivatives.* The linearizing functions' `eps` defaults to `None` (exact under JAX,
-    central differences of `1e-6` otherwise), and a given `eps` means central differences of
-    that step on both backends (it was ignored under JAX); `method="jax"` still
-    differentiates exactly.
-  - *MPPI.* `control_cost=` and `params["method"]["control_cost"]` → `alpha=` and
-    `params["method"]["alpha"]`; the old name raises.
-  - *Value iteration.* `clean_infeasible_set(tol=1.0)`, an absolute margin → `tol=1e-6`,
-    relative to the out-of-bound cost; a flagged node keeps its nominal action.
-  - *RRT.* `record.path_cost` → `record.path_length` (the tree's edge lengths); `record.J` is
-    the path's cost on the problem, `NaN` without a cost or for the root alone.
-  - *Compile.* `compile(flatten=True)` → `flatten_diagram(diagram)`, then `compile()`;
-    `compile_diagram`, `compile_step_diagram` → `diagram.compile()` (one `compile` builds every
-    evaluator); the evaluator classes `DynamicEvaluator`, `DiagramEvaluator`, `StaticEvaluator`
-    and `StepDiagramEvaluator` → `FlowEvaluator` and `StepEvaluator`, the two `compile` returns.
-  - *Systems on a clock.* `SampledSystem(source, dt, kind=...)` → `DigitalSystem`, a law on the
-    computer's clock (`block % dt`), and `DiscretizedSystem`, a model of physics
-    (`plant.discretize(dt)`); `SampledSystem` is their base and is not built directly; `kind=`,
-    `.kind` and `is_plant` → `isinstance` on the two types; `NativeSampledSystem` is a
-    `DigitalSystem`. A sampled loop holds the user's plant (`roles(loop).plant is plant`), and
-    the run verb's `substeps=` and `solver=` integrate it (`with_plant_steps`, `replace_plant`
-    and `plant_steps_of` are gone). `on_the_loop_clock(blocks, plant)`, which wrapped the plant
-    on the loop's clock, is gone: a hand-built loop takes the plant as is, in
-    `loop_algebra(blocks, plant)()`, the diagram class the loop's blocks call for.
-  - *Wiring.* `resolve_standard_feedback` and `StandardFeedbackWiring` are gone (no caller).
-  - *Simulator.* `solver_warnings=` is gone from `Simulator` and `compute_trajectory`: the
-    advisories are always issued, and Python's warning filters silence them or make them
-    errors. `Simulator.last_traj`, `last_solve_time_s` and `last_debug`, and the solver
-    backends' `last_debug` and `last_solve_ivp_solution`, are gone: the run's counters go to
-    the verbose panel. The solver presets are the functions `integrate_euler`,
-    `integrate_rk4` and `integrate_scipy`.
-  - *Live session.* `game(max_steps=n)` → `game(tf=...)` (`RealtimeSimulator` keeps both). A
-    headless run keeps the finest automatic step.
-  - *Evaluators.* `ev.compute_internal_signals_dict(x, u, t)` →
-    `signals_by_name(ev.signals(x, u, t), ev.layout)` (of
-    `minilink.core.compile.evaluators.base`); the flow evaluator's `rollout_with_cost` →
-    `ev.rollout(..., running_cost=...)`.
-  - *Trajectory optimization.* The compiled trajectory planner's `optimizer_at` is gone: its
-    face binds a new tree to its one compiled program on NumPy as on JAX
-    (`planner.solve(params=)`); `problem_at` stays. A transcription's
-    `transcribe(problem, dynamics=f)` takes the plant's `f(x, u, t, plant)`, the parameters an
-    argument, no longer the closed `(x, u, t) -> f`. NumPy direct collocation lowers only a
-    true box (`BoxSet`, `BoxInputSet`) to the decision bounds, as JAX does: another set
-    contributes its margins alone, no longer its bounding box as bounds too.
-  - *Fixed, NumPy single shooting.* A problem with no state set `X` got rows of infinite
-    margins on NumPy, and SLSQP stopped at its start ("Inequality constraints
-    incompatible"); NumPy now solves the program JAX solves (the power-limited cart:
-    J 8.0 at `u = 0` → 4.9103, as on JAX).
-  - *Fixed, with no change of name.* The automatic solver no longer switches a JAX run
-    to RK4 on a grid of 10 000 points or more, so NumPy and JAX agree (`solver="rk4"` still
-    asks for it); value iteration's table and JAX backups charge an inadmissible pair its
-    penalty alone, as the loop does, so the three methods agree at the edge of the feasible
-    set; `lqr_trajectory`'s Riccati sweep holds `A` and `B` at each interval's mean
-    (second order), no longer at its left knot; `minimal=True` keeps the full model with a
-    warning when the minimal realization fails, instead of raising; the ball's margin, the
-    sphere's and the box's distance have finite gradients at the centre and inside the box
-    on JAX (they were `NaN`).
-  - *Fixed, live input in hold mode.* A released key or a centred stick gives the port's
-    nominal value `u0`, and a deflection `d` sweeps to the bound on its side,
-    `u0 + d (u_max - u0)`: a key let go no longer drops a trimmed input to 0. With `u0 = 0`
-    nothing changes.
-- 2026-12-08, the core's follow-up:
-  - *Costs.* The sampled cost's `stage_cost_at(x, u, t_k, ...)` →
-    `stage_cost_law(t_k, ...)(x, u)`; `c(x, u, k)` is unchanged.
-  - *Systems on a clock.* `DigitalSystem(block, dt)` is named as `block % dt` names it
-    (`PID % 0.01`, it read `Discretized(PID)`).
-  - *Evaluators.* `compile` returns one class per kind of system: `DynamicEvaluator`,
-    `DiagramEvaluator` and `StaticEvaluator`, each a `FlowEvaluator`, and `StepEvaluator`
-    or `StepDiagramEvaluator`, each a `StepEvaluator`; `isinstance` on the two base names
-    holds as before. A step leaf's evaluator no longer carries the diagram's verbs (`tick`,
-    `block_input`, `plant_input`), and a static block's evaluator has no `rollout_batch`.
-  - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
-    `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
-    evaluator; with a record it returns the named signals of each tick, stacked.
-  - *Fixed.* `discretize(plant, 0.1).compute_trajectory(tf, dt=0.01)`, a discretized plant
-    run on a finer step, returns its dense run (it raised on the trajectory's shape).
-  - *Trajectory optimization.* A transcription's `dynamics=` is the plant's
-    `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
-    `reconstruct_result(params=)` is gone. `transcription.dynamics_function` and
-    `plant_functions` → `plant_function`; `ShootingTranscription.make_rollout` and
-    `rollout_loop` → `rollout_function`. `MathematicalProgramEvaluator.call` and its
-    `decision_vector(z)` method are gone: `ev.vector(z)`. Multiple shooting orders its defect rows state
-    by state on NumPy as on JAX: a NumPy plan moves at the solver's round-off.
-  - *Evaluation.* With `dt` omitted, `problem.evaluate(solution)` and `problem.compare`
-    run a continuous loop on its automatic step, as they do for a block; they took
-    `solution.dt`, the planner's step, before. The default `J` of a planner's answer moves: pass
-    `dt=solution.dt` for the old number.
-  - *Automatic step.* One rule in three cases: the `dt=` given; else 0.1 times the
-    smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms. A system that
-    states no time constant reads `solver_info["smallest_time_constant"] == inf` and is
-    simulated on 1 ms: it read `0.001` and took 0.1 ms. In a diagram a block that states
-    nothing bounds no step: it pinned the diagram to 0.1 ms when it had states.
-    `core.system.DEFAULT_SMALLEST_TIME_CONSTANT` is gone. Pass `dt=` for a finer grid.
-  - *Fixed.* Single shooting on JAX returns its trajectory as NumPy arrays, as the other
-    transcriptions do.
-  - *A block's trajectory.* `traj.of("plant")` is the plant's part of a loop's trajectory;
-    the MPC module's `plant_run(traj, loop)` is gone (`traj.of("plant")`, or
-    `loop.subsystem_trajectory("plant", traj)` for a trajectory that kept no input). One
-    method, `diagram.subsystem_trajectory(path, traj)`, replaces `core.diagram.subsystem_trajectory`
-    and `sampled_diagram.plant_and_trajectory_of`; `loop.compute_cost(cost, of="plant")` now
-    also scores a sampled loop's rollout that recorded no input.
-  - *Real-time simulation.* The plant's steps in one frame are counted as everywhere else,
-    `⌈frame / dt⌉`, steps of at most `sim_dt`: a frame of 1/30 s at `sim_dt = 0.01` takes 4
-    steps (it took 3, each longer than asked).
-  - *The learning record.* `record.scored_gamma` → `record.problem_gamma`: the problem's
-    discount per period, beside `gamma`, the training's; the record prints "evaluated on the
-    problem's cost".
-  - *Collocation's bounds.* `decision_bounds(problem)` has no `boxes_only=`: a box `X` or `U`
-    gives the bounds, any other set is a constraint of the program.
-  - *Step simulations.* Internal names: `simulation.discrete.step_runs` →
-    `step_simulations` (`rollout_ticks`, `trajectory_dense`, `simulate_on_the_clock`);
-    `ProblemEvaluator.run` → `simulate`.
-  - *Batch of rollouts.* `system.rollout_batch(x0, ...)` → `system.compute_rollout_batch(x0, ...)`,
-    beside `compute_rollout`; a compiled evaluator's `ev.rollout_batch` is unchanged.
-  - *Solver hints.* A block's time constant is a plain number, written once when the block
-    is built: `sys.solver_info["smallest_time_constant"]`. It no longer follows `params`
-    edited afterwards (a pendulum's length, an LTI block's `A`): write the number by hand,
-    or pass `dt=`. A number written by hand is kept on every block (a catalog plant and a
-    linear block replaced it at the next read). `System.fastest_mode()` and
-    `FastestModeMixin` are gone; a plant with a formula of its own writes its result in
-    `__init__`.
-    A subclass of `StateSpaceSystem` of your own states none unless its constructor ends
-    with `self.solver_info["smallest_time_constant"] = self.time_constant()` (it was read
-    from `A` at each use): without it a fixed-step simulation takes the 1 ms default.
-  - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
-    `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
-    `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →
-    `subsystem_trajectory`.
-  - *Evaluation.* A trajectory that is not finite reports `feasibility_margin` and
-    `reachability_margin` of `-inf`, on a continuous problem as on a step problem (a
-    continuous one reported the margins of the zero state); `failed`, `reached` and `J` are
-    unchanged.
-  - *Fixed, JAX value iteration.* A successor exactly on the grid's upper edge read a zero
-    cost-to-go on the JAX backend; it reads the table's value, as the loop does.
-  - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
-    is integrated by a fixed-step formula.
-
 Also gone, with what to write instead:
 
 - the three car classes that were one plant in another look: `KinematicCar` →
@@ -741,7 +747,7 @@ Also gone, with what to write instead:
 
 **Added:** the car ladder's upper rungs, `DrivetrainBicycle`, `SuspensionCar3D`, `FormulaCar3D`
 and `OffRoadCar3D`; the path-tracking law `Stanley`; `BouncingSpheres` (contact); the
-planner's compiled face and the MPC on it (DESIGN §6); the scoring layer on its two layers
+planner's compiled face (DESIGN §6) and the MPC on it (DESIGN §4); the scoring layer on its two layers
 (DESIGN §6); `CHANGELOG.md`.
 
 **Removed from the repository-only experimental tier** (no stability promise, not in the

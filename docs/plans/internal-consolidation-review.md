@@ -4,6 +4,7 @@
 of the library can be consolidated and simplified while every user-facing feature stays. It
 was briefed with the code and the rules, not with an agent's conclusions, and told not to
 repeat [surface-review.md](surface-review.md), which covers what to drop.  
+**Written against** release `0.4.0`: a name or file the core simplification has since merged, moved or removed is cited as it was (CHANGELOG, "Unreleased").  
 **What it is not:** a decision. Nothing here has been applied; every change to a public name
 or behaviour below is the maintainer's.  
 **Where it sits:** an input of the consolidation (TODO §1.12), beside

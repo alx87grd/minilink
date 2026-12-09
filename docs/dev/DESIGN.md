@@ -2178,7 +2178,7 @@ named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
   `renderer="plotly"`. The grid and line animations take axes the same way. A record's `spec` describes what its
   own call drew: a figure drawn on by several plots is not described by one record.
   Several plots as one description, drawn once on any renderer, is
-  `overlay(spec, layers_by_panel)` on descriptions built with `renderer=None`.
+  `overlay(spec, layers_by_panel)` (`graphical/figure.py`) on descriptions built with `renderer=None`.
 - **`show=`** is a yes or a no, `True` by default: a plot shows the figure it makes. `False`
   is strict, in a script, a console and a notebook alike: the figure is shown by its
   record's `.show()`. On axes it is given a plot only draws, whatever `show` says: that

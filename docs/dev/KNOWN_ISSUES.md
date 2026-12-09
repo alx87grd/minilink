@@ -4,7 +4,7 @@ Defects and surprising behaviour a user can hit in the code today, each reproduc
 names the symptom, a minimal reproduction, a workaround, and the workboard row that fixes it
 (or the design question it waits on, in [QUESTIONS.md](QUESTIONS.md)). The fix is planned work
 in [TODO.md](../plans/TODO.md); this list is the index, and an entry leaves it when its fix
-lands. Last checked against the code: 2026-12-04, every entry read in the code and the NumPy-only ones
+lands. Last checked against the code: 2026-12-08, every entry read in the code and the NumPy-only ones
 reproduced (a cloud machine without JAX or SciPy); the
 full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 
@@ -58,8 +58,8 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   backend. The engine is chosen by `method=` (`"table"` or `"loop"`); `backend=` picks the
   array module (`"numpy"` or `"jax"`).
 - **Workaround:** `DynamicProgrammingPlanner(..., method="loop")`.
-- **Fix:** the notebook's edit on teaching's `core-simplification` branch, which passes
-  `method="loop"`.
+- **Fix:** merged in teaching's `dev`, which passes `method="loop"`; it reaches teaching's
+  `main` with the next release pin.
 
 ### A tree search that never leaves its root cannot be scored
 - **Symptom:** when an RRT or RRT* result is the root alone, `problem.evaluate(solution)`
