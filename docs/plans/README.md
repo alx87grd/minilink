@@ -52,5 +52,7 @@ workboard id: a plan's own steps (`NS-1`, `CBF-2`, `RS-3`). Workboard ids (`A5`,
 | [cbf-safety-filter.md](cbf-safety-filter.md) | Control barrier functions: SDF interpolation, DCBF with slacks, HOCBF, the safety-filter block; the barrier a `Field` |
 | [rl-reward-scaling.md](rl-reward-scaling.md) | Automatic reward scaling for the RL planner (RS-1–RS-4) |
 | [core-simplification-review.md](core-simplification-review.md) | An independent first pass on the core simplification (2026-12-07): the clean-room proposal read against the code and the course material; what is an accident of growth and simplifies, what has a reason and stays, a suggested order |
+| [core-simplification-assessment.md](core-simplification-assessment.md) | Is the core as simple as it should get? The release, the clean-room prototype and the simplified tree compared area by area and across modules: where to stop, and the three structures worth simplifying (the sampled problem, the walk of a diagram, the orchestrators that run a system over time) |
+| [graphical-simplification.md](graphical-simplification.md) | A plan to consolidate `minilink/graphical/` with no demo feature lost: the code with no caller, one mechanism for geometry that changes in time, one outline per primitive for the flat renderers, and the questions that wait for the maintainer |
 
 Landed or superseded plan docs are deleted. Their history is git.

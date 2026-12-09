@@ -694,12 +694,6 @@ the release:
     problem's cost".
   - *Collocation's bounds.* `decision_bounds(problem)` has no `boxes_only=`: a box `X` or `U`
     gives the bounds, any other set is a constraint of the program.
-  - *Internal helpers merged.* One of each: `core.options.caller_stacklevel` and
-    `import_pygame`, the evaluators' `input_sequence_of`, `steps_per_period` (the
-    step model's `substeps_of` is gone), the rule of `record=` (`recorded_names`), and
-    `planning.evaluation.plant_trajectory_of(traj, problem=None)`; the MPC plots read the
-    plant's trail as `traj.of("plant")`.
-    `core.backends.is_concrete(value)` is the one test of a value against a tracer.
   - *Step simulations.* Internal names: `simulation.discrete.step_runs` →
     `step_simulations` (`rollout_ticks`, `trajectory_dense`, `simulate_on_the_clock`);
     `ProblemEvaluator.run` → `simulate`.
@@ -712,6 +706,9 @@ the release:
     linear block replaced it at the next read). `System.fastest_mode()` and
     `FastestModeMixin` are gone; a plant with a formula of its own writes its result in
     `__init__`.
+    A subclass of `StateSpaceSystem` of your own states none unless its constructor ends
+    with `self.solver_info["smallest_time_constant"] = self.time_constant()` (it was read
+    from `A` at each use): without it a fixed-step simulation takes the 1 ms default.
   - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →

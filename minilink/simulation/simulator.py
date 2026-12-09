@@ -280,8 +280,7 @@ class Simulator:
         """
         Build time samples on [t0, tf] and return (time_vector, dt, len).
 
-        Explicit ``n_samples`` or ``dt`` win (``n_samples`` if both are set, with a
-        logged warning). With neither, the automatic grid depends on the
+        An explicit ``n_samples`` or ``dt`` wins; both together are refused. With neither, the automatic grid depends on the
         solver: fixed-step solvers (:data:`FIXED_STEP_SOLVERS`) integrate on
         the grid, so ``dt`` is :func:`~minilink.core.system.automatic_step_of`:
         the system's smallest time constant scaled by

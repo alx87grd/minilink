@@ -27,8 +27,7 @@ import numpy as np
 
 from minilink.core.backends import BACKEND_AUTO, BACKEND_NUMPY
 from minilink.core.compile.compiler import build_on_auto
-from minilink.core.discrete.sampled_system import steps_per_period
-from minilink.core.system import DynamicSystem, automatic_step_of
+from minilink.core.system import DynamicSystem, automatic_step_of, steps_per_period
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeInput, RealtimeOutput
 from minilink.simulation.realtime.live_plot import LiveSignalPlotOutput

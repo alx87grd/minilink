@@ -1329,8 +1329,9 @@ smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms, when no bloc
 one (`τ_min = ∞`). The step is rounded down so it divides every hold period of the loop.
 A block states its time constant as a plain number, written once when it is built:
 `sys.solver_info["smallest_time_constant"] = τ`. A linear block writes it from its
-eigenvalues (`τ = 1 / max |λᵢ|`, `fastest_time_constant`: an LTI or state-space block's `A`,
-an observer's `A − L C`, a PID's derivative filters; an all-zero spectrum, an integrator,
+eigenvalues (`τ = 1 / max |λᵢ|`, `fastest_time_constant`: an LTI or linearized system's `A`
+and the linear catalog plants', by `time_constant()`, which a user's own state-space subclass
+calls in its constructor once its parameters are set, or it states none; an observer's `A − L C`, a PID's derivative filters; an all-zero spectrum, an integrator,
 states none); a catalog plant writes its own from its linearization at the nominal point by a
 closed formula (the pendulum's `√((m l² + I)/(m g l))`, the cart-pole's unstable pole, the
 dynamic bicycle's tire modes at rest); the drivetrain bicycle, the 3-D car and their presets
@@ -1339,9 +1340,11 @@ solver hint, not a mode of the model (their standstill modes come from the slip 
 with a time constant of its own writes it (`SlidingMode`'s `1/λ`). A system that states
 nothing has `τ = ∞`; no plant is linearized automatically. The number is the block's as
 built: `params` edited afterwards do not move it, so a model whose physics change a lot
-takes a number written by hand, or `dt=` at the simulation. A diagram's hints alone are
-derived at each read, the smallest time constant its subsystems state (`∞` when none does),
-so a hint belongs on the subsystem: one set by hand on the diagram is replaced.
+takes a number written by hand, or `dt=` at the simulation. Two hints are derived at each
+read: a diagram's, the smallest time constant its subsystems state (`∞` when none does), so a
+hint belongs on the subsystem and one set by hand on the diagram is replaced; and the sample
+period of a block that holds a signal (a noise source, a stochastic policy), read from its
+`params`.
 `StaticSimulator` shares the 10001-point default.
 
 **Three owners of a start.** A system owns its `x0`; a diagram's `x0` is a view

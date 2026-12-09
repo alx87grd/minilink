@@ -63,7 +63,7 @@ The five rejections:
   - the stiff SciPy preset: keep `scipy` only;
   - `port=`: drop it at the middle point too.
 - **Round 1 missed about 45 real reasons, and they fall into six families:**
-  1. **Research use it never searched.** jaxnet appears in 17 of them: its rigid bodies on `GeneralizedMechanicalSystem`, its hand-wired sampled loop, `discretize(substeps=)`, `minimal=False`, the Meshcat pipelining, `Rod`, `render`, `renderer=None` on the live session, `l-bfgs`. Workbench appears in several more.
+  1. **Research use it never searched.** jaxnet appears in 17 of them: `GeneralizedMechanicalSystem`, a hand-wired sampled loop, `discretize(substeps=)`, `minimal=False`, the Meshcat pipelining, `Rod`, `render`, `renderer=None` on the live session, `l-bfgs`. Workbench appears in several more.
   2. **Rulings recorded only in deleted review or plan docs.** The shared-parameters rulings (2026-11-29), R141 (the step problem), R142 (the running cost), R147 (the host clock runner), R148 and R170 (the planner's parameters and compiled face), R63 (two impedance classes), R3 (the array twins), PP-D2/D5/D14 (the finite-horizon law), the maintainer's failure-keyword amendment (2026-10-29).
   3. **Defects the hard set never meets.** A Python `9.0` against a `np.float64` forced a 4 to 5 s retrace. A shared part gave `jax.grad` half its derivative. Value iteration ignored a finite horizon. SciPy's pole placement refuses a repeated pole with one input. The minimal realization crashes on large models.
   4. **The maintainer's own commits of 2026-12-03, after round 1's prototypes ran.** `examples/pendulum_mpc_autotuning.py` (single shooting, `adam`, `n_iterations`). The `poles` call in the drone flagship.
@@ -126,18 +126,18 @@ Columns:
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. One compiled evaluator | evaluator fold 2026-10-24; "Compile once" 2026-10-28 (`compile-once.md`) | one body per backend; no retrace on a number's type; frozen and parametric forms | J (`compile`, `rollout` under `grad`); T 3 scripts; W 2; tut 05, 06, 08 | mixed | `test_compile_forms.py`: today 2 traces in 7 calls; bare `jax.jit` 6; behind a 10-line boundary 1; frozen form gains nothing (18.8 µs both) | **confirmed, amended:** add the canonical boundary and a device snapshot; NumPy speed in budget; drop the frozen form and the large-leaf branch | ≈450–560 (round 1: 420–520) |
+| 1. One compiled evaluator | evaluator fold 2026-10-24; "Compile once" 2026-10-28 (`compile-once.md`) | one body per backend; no retrace on a number's type; frozen and parametric forms | J (`compile`, `rollout` under `grad`); T 3 scripts; W; tut 05, 06, 08 | mixed | `test_compile_forms.py`: today 2 traces in 7 calls; bare `jax.jit` 6; behind a 10-line boundary 1; frozen form gains nothing (18.8 µs both) | **confirmed, amended:** add the canonical boundary and a device snapshot; NumPy speed in budget; drop the frozen form and the large-leaf branch | ≈450–560 (round 1: 420–520) |
 | 1b. Rollout families, 25 methods | `rollout_batch` 2026-11-24 | DESIGN parameters rule 4 (a tree of runs) | planning, MPPI, trajectory optimization, J | real / acc | none needed | confirmed: one `rollout`, `vmap` over one run axis | in 1 |
-| 2. Interpreted reference evaluation | 2026-06 diagram tier; `flatten_diagram` 2026-10-25 | RULES 1.5 parity oracle; silently the run path of every nested diagram | every hand-nested diagram (J's rig and loops) | acc | `test_nested_reference.py`: a 1 s RK4 run makes 400 interpreted calls; NumPy 2.3× slower | **confirmed (a), corrected:** drop; compile walks nested diagrams by path; `flatten=` goes; reword RULES 1.5 | −≈320 |
-| 3a. Plant integrated in the tick, no `kind="plant"` | loop grammar 624dde7fb, 2026-10-29 | split three meanings of one class | J `test_solvers.py` (hand-wired loop; the FEM net is the clocked block) | real reason, met by accretion | `test_jaxnet_sampled.py`: core A without a wrapper matches to 2.1e-14; today refuses the bare plant; core B cannot express it | **confirmed, amended:** a general hand-wired sampled diagram (core A), not core B's `@`-only class | as round 1 |
+| 2. Interpreted reference evaluation | 2026-06 diagram tier; `flatten_diagram` 2026-10-25 | RULES 1.5 parity oracle; silently the run path of every nested diagram | every hand-nested diagram (J's nested diagrams) | acc | `test_nested_reference.py`: a 1 s RK4 run makes 400 interpreted calls; NumPy 2.3× slower | **confirmed (a), corrected:** drop; compile walks nested diagrams by path; `flatten=` goes; reword RULES 1.5 | −≈320 |
+| 3a. Plant integrated in the tick, no `kind="plant"` | loop grammar 624dde7fb, 2026-10-29 | split three meanings of one class | J (a hand-wired sampled loop) | real reason, met by accretion | `test_jaxnet_sampled.py`: core A without a wrapper matches to 2.1e-14; today refuses the bare plant; core B cannot express it | **confirmed, amended:** a general hand-wired sampled diagram (core A), not core B's `@`-only class | as round 1 |
 | 3b. Multi-rate | 6bb633faf, 2026-10-28 | two teaching scripts | tut advanced 01, W log | real | none needed | confirmed | in 3a |
 | 3c. `kind=` | 624dde7fb | three meanings | J test | acc | as 3a | confirmed drop | −10 |
-| 3d. `discretize(substeps=)` | SM-2, 2026-10-23 | a model integrated finely, recorded at its period | J `femnet_tow`, `getting_started` | real | read: core A Euler-steps any clocked continuous block | **amended:** keep `substeps`; a clocked block steps by its own solver | +5–10 |
+| 3d. `discretize(substeps=)` | SM-2, 2026-10-23 | a model integrated finely, recorded at its period | J | real | read: core A Euler-steps any clocked continuous block | **amended:** keep `substeps`; a clocked block steps by its own solver | +5–10 |
 | 3e. Exact hold | SM-2 | matrix-exponential step | GRO860 notes' candidate exercise; estimation plan (discrete Kalman) | mixed | none needed | **amended:** do not design out; a 15-line `(A_d, B_d)` function | ≈15–26 |
 | 3f. `NativeSampledSystem` | 2026-10-28; orphaned 2026-10-29; signature ruled 2026-11-11 | the delayed MPC law | none | acc | none needed | confirmed drop (yours: you ruled its signature) | −72 |
-| 4a. Parameter descriptors | shared-parameters series 2026-11-29; ruling 2026-12-01 | assignment writes in place | J `NetStep` expects sharing and gets a copy; W one file | acc if the ruling is reversed | read | **amended:** plain attributes, sharing by building on one dict; reverses the 2026-12-01 ruling (yours) | −75 |
-| 4b. Shared part held once | the same series; DESIGN parameters rule 2 | three defects: an edit at one path, half a gradient, a family on one block | planning problem; W's MPC "seven friction ports" | **real** | `test_shared_part.py` on core A: ẍ = −3 (−4 due), grad −1/−1 (−2), family wrong; a 30-line boundary restores them | **amended:** keep the invariant (pytree registration, split-tree refusal, path helpers) | ≈130–150 (today 510) |
-| 4c. Path helpers | the same series | name a number by path | `J.program(wrt=…)`, W 4 files | real | none needed | confirmed in core | in 4b |
+| 4a. Parameter descriptors | shared-parameters series 2026-11-29; ruling 2026-12-01 | assignment writes in place | J expects sharing and gets a copy; W | acc if the ruling is reversed | read | **amended:** plain attributes, sharing by building on one dict; reverses the 2026-12-01 ruling (yours) | −75 |
+| 4b. Shared part held once | the same series; DESIGN parameters rule 2 | three defects: an edit at one path, half a gradient, a family on one block | planning problem; W's MPC | **real** | `test_shared_part.py` on core A: ẍ = −3 (−4 due), grad −1/−1 (−2), family wrong; a 30-line boundary restores them | **amended:** keep the invariant (pytree registration, split-tree refusal, path helpers) | ≈130–150 (today 510) |
+| 4c. Path helpers | the same series | name a number by path | `J.program(wrt=…)`, W | real | none needed | confirmed in core | in 4b |
 | 5. Running cost integration | c3ffd6731; core-vision decision R142, 2026-10-27 | one J for judge, value iteration and learners, one plant evaluation a step | judge, value iteration, RL | mixed | `test_running_cost.py`: caller side matches to 6.5e-16 but costs 2,000 extra signal passes | **amended:** one `rate=` hook on core's rollout; six functions go | ≈15–25 in core |
 | 6. Linear systems as one class | pyro `statespace.py`; ruling 11 (cc8a0b9e2); Q1 697446cf8 | the 6.27 rad defect | T `frequency_response`, `cartpole_lqr`; 2 tut; J `linearize` | mixed | `test_linear_one_class.py`: point-ignoring `f` ends at 6.13 rad; merged base and ruling-11 subclass byte-identical | **amended:** one `StateSpaceSystem` base plus `LinearizedSystem` subclass; drop `LTISystem`, `ConstantMatrices`, `OperatingPoint` | ≈270 (today 361) |
 | 7. Facades | 322726530, 50bc746a3 | a verb only where it applies | `TestFacadeMixinMRO`; every `help()` | mixed | none needed | **amended:** one section of delegations per kind, on `System`, `DynamicSystem`, `StepSystem`; no mixins | ≈240 (today 1,082) |
@@ -148,8 +148,8 @@ Columns:
 | 9iii. Wider `y` | 9fcbf3729 | `PID @ pendulum` reads θ | T `frequency_response` teaches the `Demux` | real | none needed | confirmed as B, with a visible `Demux`; A's refusal rejected | +≈10 |
 | 9iv. `Demux` or slicing | 46297c6f1 | a block the student sees | as 9iii | real | none needed | confirmed: `Demux` | ±0 |
 | 9v. `autowire`, `expose` | ec283821c | wire by name | T, W, tut; the library's `lqg` box | real / convenience | none needed | confirmed at middle; hard cut rejected | ≈145 |
-| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py`; 63a36f597 | body-frame `q̇ = N(q) v` | **J** `RigidBody`, `Boat`, `Door`, `Gate`, `Aquarius`; T three boat scripts; robotics notes | **real** | `test_mechanical_child.py`: a 13-line child byte-identical on 5 bodies | **amended:** a child of `MechanicalSystem`; (b) rejected | ≈30 (today 115) |
-| 11. Blocks and math objects | various (see §3) | see §3 | `Step` T 13, tut 5; `OutputField` W 3; field verbs all called | mostly real | none needed | **(a) confirmed, amended:** four field adapters as four types sharing a body; one shaping class per shape, one name | ≈1,550 |
+| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py`; 63a36f597 | body-frame `q̇ = N(q) v` | **J**; T three boat scripts; robotics notes | **real** | `test_mechanical_child.py`: a 13-line child byte-identical on 5 bodies | **amended:** a child of `MechanicalSystem`; (b) rejected | ≈30 (today 115) |
+| 11. Blocks and math objects | various (see §3) | see §3 | `Step` T 13, tut 5; `OutputField` W; field verbs all called | mostly real | none needed | **(a) confirmed, amended:** four field adapters as four types sharing a body; one shaping class per shape, one name | ≈1,550 |
 
 ### Cross-cutting rules and simulation
 
@@ -164,7 +164,7 @@ Columns:
 | Sim 7. `u(t)` at RK4's stages | 732d4d9ab ruling | the textbook RK4 | tut 01 | real | none needed | confirmed keep | as round 1 |
 | Sim 8. A constant `u`: one solve | 732d4d9ab | none of its own | `test_suspension_car` | acc | `test_constant_u.py`: 2.60 → 0.01 s; 48 → 0.04 s, inside tolerance | confirmed | as round 1 |
 | Sim 9. `port=` | 2026-04 sketch | a general input mode | none | acc | none needed | confirmed; the middle drops it too | −≈15 |
-| Sim 10. Live options | a556cf96b | pyro's game semantics; test bounds | **J** `headless.py` (`renderer=None`, `input=None`, `tf=`), `trawl_game` (`sim_dt=`) | mixed | read | **amended:** the drops stand; those four keywords stay at every point | +≈10 hard cut |
+| Sim 10. Live options | a556cf96b | pyro's game semantics; test bounds | **J** (`renderer=None`, `input=None`, `tf=`, `sim_dt=`) | mixed | read | **amended:** the drops stand; those four keywords stay at every point | +≈10 hard cut |
 | Sim 11. Released key | pyro `sys2game` (`u[j] = 0.0`) | "natural for forces" | `Plane3D.__main__` | acc | `test_released_key.py`: today the plane falls 20 → 0.40 m; nominal holds 20.01 m | confirmed, stronger | 0 |
 | Rule 1. One-value keyword | — | — | `renderer=` (3 values), `method=` (planned), `is_3d=` (4 examples, GRO501 C5.5, J ×5, W) | mixed | read | **amended:** the rule in §5.3 | 0 |
 | Rule 2. Plotting code location | control, graphics reports | — | courses call `plot_*` methods; pyro had them on the system | real (verbs) / acc (imports) | none needed | confirmed in form: a method delegating to a plotting module | 0 |
@@ -177,14 +177,14 @@ Columns:
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Fold `planner.compile()` | 6820389bf; R148, made the record by R166 | a planner's pure face, as `sys.compile()` | MPC; tut 02, 08; W supervisor; benchmarks | mixed | none needed | **amended:** keep the face as a separate object, trimmed | ≈110 (today 244) |
+| 1. Fold `planner.compile()` | 6820389bf; R148, made the record by R166 | a planner's pure face, as `sys.compile()` | MPC; tut 02, 08; W; benchmarks | mixed | none needed | **amended:** keep the face as a separate object, trimmed | ≈110 (today 244) |
 | 2. Multiple shooting | 0a4fc40ea, the maintainer, 2026-04-28 | ROADMAP §4.1, §3; robotics notes | none in code | real (roadmap, notes) | `test_multiple_shooting.py`: J matches to 8.3e-7 | **amended:** keep at middle (≈30) | ≈30 (today 110) |
 | 3. One body on `xp` | April prototypes | build order | — | acc | ran on both backends in round 1 | confirmed | −250–370 |
 | 4. Merge the failure keywords | pyro `cf.INF`; R172; the maintainer's amendment 2026-10-29 | the tools' finite stand-in versus the judge's report | T `boat_parking_ppo.py` (`failure_cost` alone); GRO860 2; T 1; tut 2; showcase | **real** | `test_failure_switch.py`: the judge's mean J moves 16.68 → 27.93 silently | **rejected** | keep ≈10 |
 | 5a. `criterion=` | 245eabb1f; R143 | risk-sensitive objective | planned MPPI stochastic row; robust problem row | mixed | none needed | **amended:** keep at middle | +25 |
 | 5b. `X0=` | R177 (0aff7c41d) | fixed two homes for the start | tests only | mixed | none needed | confirmed drop, as reopening R177 | as round 1 |
 | 6. `StepPlanningProblem` | R141 | native discrete problems | tut 01, 04, 05, 06, 08; tests; v0.5 Gymnasium row | mixed | none run | **amended:** one class that is the step model, two constructors | ≈340 (today 630) |
-| 7. Planner rebuild | R148, R170, 2026-11-05 rulings, CONSTITUTION §6 | every number a leaf | W supervisor; tut 02, 07, 08 | mixed | none needed | **amended:** keep `params`, `solve(params=)`, `solution.params`, `guess=`; drop the rebuild machinery | +≈27 |
+| 7. Planner rebuild | R148, R170, 2026-11-05 rulings, CONSTITUTION §6 | every number a leaf | W; tut 02, 07, 08 | mixed | none needed | **amended:** keep `params`, `solve(params=)`, `solution.params`, `guess=`; drop the rebuild machinery | +≈27 |
 | 8. Optimizer methods | April prototypes | second order; derivative layer | benchmarks; tut 07 | acc | none needed | confirmed; keep `gd`, `adam`, `n_iterations`, `l-bfgs` everywhere and `callback=` | +5 |
 | 9. `as_step_system`, `live_plot` | R149; April demo; pyro `dynamic_plot` | convergence as stability; watching a solve | T 2 + showcase; T 2 auto-tuning | real | none needed | confirmed; one live plot (a callback) | ≈−30 |
 
@@ -198,7 +198,7 @@ Columns:
 | 3. `approximation.py` | d4cf33a8c | one notebook, deleted the next day | none | acc | none needed | confirmed delete | −≈110 |
 | 4. Search, middle | `rrt-search.md`; pyro UGV | pyro's RRT, live tree | T `rrt_star_live.py` (kept 2026-12-02), 2 more; robotics notes | mixed | `rrt_nearest.py`: k-d tree 67.6 s against 25.6 s | **amended:** middle plus a live-drawing callback | +≈25–40 |
 | 5. RL | 245eabb1f; cdef123a8 | ladder notebook (deleted) | website "PPO / SAC"; S50; tabular demo request; PP-D11 | mixed | none | **amended:** PPO plus options; REINFORCE, actor-critic, UCB go; tabular and SAC put to you | +250 / +260 if kept |
-| 6. MPC block | 7a46d8a8b; PP-D7 | face contract; dual rate | T 3 + 7 overlays; W 2 | real | none needed | confirmed; two test-only helpers private | ≈270 |
+| 6. MPC block | 7a46d8a8b; PP-D7 | face contract; dual rate | T 3 + 7 overlays; W | real | none needed | confirmed; two test-only helpers private | ≈270 |
 | 7. LQR planner knobs | ad1dd34a7 | a mirror of `lqr()` | tests | acc | none needed | confirmed | ≈105 |
 
 ### Control and analysis
@@ -207,7 +207,7 @@ Columns:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. Linearize first | 10fabe4b0 | uniform signature | tut `advanced_05` | acc | none needed | confirmed | ≈−160 |
 | 2. z-domain | dropped 2026-10-17; R122, R175 | convergence is stability; digital PID poles | tut `advanced_01`; TODO §4; research | real (root locus and step in z: acc) | none needed | **amended:** keep, carried once; root locus and step in z go at middle | −≈30 |
-| 3. `minimal=` | 752c9305d | the way out of cancellation | **J** `minirig_analysis`, `trawl_analysis` | **real** | `test_minimal_jaxnet.py`: today's default crashes (`LinAlgError`); `minimal=False` gives 276 poles; prototype loses half | **rejected drop;** fix the crash too | +≈10 |
+| 3. `minimal=` | 752c9305d | the way out of cancellation | **J** | **real** | `test_minimal_jaxnet.py`: today's default crashes (`LinAlgError`); `minimal=False` keeps every pole; prototype loses half | **rejected drop;** fix the crash too | +≈10 |
 | 4. One `TrajectoryFeedback` | 2026-09-15 | finite-horizon notebook; gain past the end | GRO860 `cartpole_lqr`; `LQRPlanner` | mixed | `test_one_trajectory_feedback.py`: 31.3 off past the horizon without the end gain | **amended:** one class with an optional gain past the end | +8 |
 | 5. Merge `JointImpedance` | R63, 2026-10-23 | two laws, two classes | T 2; robotics notes; pyro `JointPD`/`EndEffectorPD` | **real** | none needed | **rejected** | +≈35 |
 | 6. `IntegralImpedance` | 2026-06; 2026-10-15 rulings; ruling 9 | rate-measured PID | T 2 auto-tuning; pyro `JointPID` (GMC714 demo); planned robot PID | **real** | none needed | **rejected drop** | +62 |
@@ -224,17 +224,17 @@ Columns:
 
 | Proposal | Origin | Reason it was built | Users beyond the hard set | Class | Test | Revised verdict | Lines |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. `FigureSpec`, Plotly static | 2026-05 (the maintainer); 5e3db71e7; f93f30ac0; ruling 2026-11-24 | hover in Colab | T `frequency_response` (14 calls), `sensitivity_functions` (4); J `minirig_analysis`; tut 2 | mixed | read at call sites | **amended:** keep `renderer="plotly"` on the line plots through a three-layer line description; fields on matplotlib | +≈200 over the middle |
-| 2. Plotly animation | df0eb4458 | browser animation | tut 2; W commented | acc | none needed | confirmed drop (reopens the ruling's scope) | −633 |
+| 1. `FigureSpec`, Plotly static | 2026-05 (the maintainer); 5e3db71e7; f93f30ac0; ruling 2026-11-24 | hover in Colab | T `frequency_response` (14 calls), `sensitivity_functions` (4); J; tut 2 | mixed | read at call sites | **amended:** keep `renderer="plotly"` on the line plots through a three-layer line description; fields on matplotlib | +≈200 over the middle |
+| 2. Plotly animation | df0eb4458 | browser animation | tut 2; no W call | acc | none needed | confirmed drop (reopens the ruling's scope) | −633 |
 | 3. Plotly live plot | d2d72efb6 | measured frame budget | 2 games, W | real | `test_live_plot.py`: 140 ms against 1.3 ms | confirmed, reason corrected | ≈120 |
-| 4. Meshcat one pose per frame | 0f36c9107, dfd87742d | 98 round trips a frame | **J** trawl rig (524 frames) | mixed | `test_meshcat_live.py`: rig unpipelined 131 ms, today 66, pipelined 54 | **amended:** one pose per frame and keep pipelining; drop hand packing | +45 / −25 |
+| 4. Meshcat one pose per frame | 0f36c9107, dfd87742d | 98 round trips a frame | **J** (many frames) | mixed | `test_meshcat_live.py`: on a large model, unpipelined about twice as slow as today, pipelined faster | **amended:** one pose per frame and keep pipelining; drop hand packing | +45 / −25 |
 | 5. Layered frames | 2026-11-24 | measured speed | README and website GIFs | real | round 1 and check-2 | confirmed | 237 |
 | 6. 3-D matplotlib | cbca510d2 (pyro port) | pyro's 3-D views | catalog `cartpole.py` main | mixed | `test_3d_matplotlib.py`: today's default view looks straight down | confirmed drop; catalog main to Meshcat | −≈130 |
 | 7. One time-varying mechanism | 3d3f49d96, a1bb7344f | MPC horizon | W log | acc | none needed | confirmed | as round 1 |
 | 8. Seven shapes | 2026-03 on | per-renderer classes | **J** `Rod` ×4 modules, `ExtrudedPolygon`; course `ode_simulation` | mixed | read: the bridge loses `Rod`'s radius | **amended:** add `Rod`, `ExtrudedPolygon` helpers | +≈10 |
-| 9. Diagram look | 97caf6a23; ea2bfdb6e; ac451c7a6 | look; Mermaid backend (deleted) | J nested diagrams | real / acc | `test_nested_diagram.py`: 41 against 46 nodes | confirmed middle; dropping rerouting is a look choice (yours) | ≈160 |
+| 9. Diagram look | 97caf6a23; ea2bfdb6e; ac451c7a6 | look; Mermaid backend (deleted) | J nested diagrams | real / acc | `test_nested_diagram.py`: five boundary nodes added | confirmed middle; dropping rerouting is a look choice (yours) | ≈160 |
 | 10. `camera=` | 2026 | an explicit view | J ×5, `make_assets.py` ×4, showcase | real | prototype ignores it | confirmed; the callable form can go | 2 |
-| 11. `sys.render` | 2b38196b8 (pyro `show`) | draw a state with no run | **J** `femnet_static`, `getting_started`, `headless.py` | real, simpler shape exists | `test_render_one_frame.py`: one-sample `animate` sends the same 1,111 commands | **amended:** keep as a facade over `animate`; `Animator.render_frame` goes | +5 |
+| 11. `sys.render` | 2b38196b8 (pyro `show`) | draw a state with no run | **J** | real, simpler shape exists | `test_render_one_frame.py`: one-sample `animate` sends the same commands | **amended:** keep as a facade over `animate`; `Animator.render_frame` goes | +5 |
 
 ---
 
@@ -251,10 +251,10 @@ Each case below gives two lines of history, then what is kept. They are numbered
    - *History:* the plan builds `StateOperation(f_func=sys.f)` per subsystem, so with the default `flatten=False` every nested diagram runs interpreted: 400 calls on a 1 s RK4 run, 2.3 times slower on NumPy.
    - *Kept:* nothing of it. The compile must walk nested diagrams by path, and `DiagramSystem.f` calls the compile.
 3. **The hand-wired sampled loop.**
-   - *History:* jaxnet builds a sampled diagram with `add_subsystem`/`connect`, where the clocked block is an implicit FEM net (`NetStep`) with its own port names. Today refuses a bare plant there, and core B's `@`-only class cannot express it.
+   - *History:* jaxnet builds a sampled diagram with `add_subsystem`/`connect`, where the clocked block is not a controller and has its own port names. Today refuses a bare plant there, and core B's `@`-only class cannot express it.
    - *Kept:* core A's general wiring.
 4. **`discretize(…, substeps=)`.**
-   - *History:* jaxnet's `femnet_tow` and getting-started notebook run `discretize(rig, 0.1, solver="rk4", substeps=100)`: a 1 ms net recorded every 0.1 s (jaxnet 7407a03).
+   - *History:* jaxnet runs `discretize(sys, Δ, solver="rk4", substeps=N)`: a model integrated finely and recorded at its period.
    - *Kept:* `substeps`, and a clocked continuous block stepped by its own solver (core A Euler-steps it).
 5. **The exact hold.**
    - *History:* no caller, but the GRO860 notes list "discrétiser exactement (bloqueur d'ordre zéro) … comparer à Euler" as a candidate exercise, and the estimation plan builds the discrete Kalman filter on it.
@@ -296,7 +296,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* R147 makes `compute_trajectory(solver="scipy")` on a sampled loop the cross-check. `sampled-path.md` §8.3 names the host runner "the execution shell" for the v0.5 realtime and hardware-in-the-loop work, and neither core prototype keeps its seam.
     - *Kept:* a per-tick host entry with a pluggable plant advance, about 15 lines in core.
 17. **The live session's headless keywords.**
-    - *History:* jaxnet's `tests/headless.py` drives every live demo with `renderer=None, input=None, tf=`, and `trawl_game` passes `sim_dt=`.
+    - *History:* jaxnet's headless tests use `renderer=None, input=None, tf=`, and a jaxnet game passes `sim_dt=`.
     - *Kept:* all four, at every point.
 18. **`Simulator.last_debug`.**
     - *History:* RULES 2.4 (2026-11-04) names it as an allowed diagnostic; `benchmarks/simulation.py` reads it for `nfev` and `njev`.
@@ -329,7 +329,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* R148, R170, the one-parameters rulings of 2026-11-05 and CONSTITUTION §6. Round 1's own prototype keeps `solve(params=)`.
     - *Kept:* `planner.params`, `solve(params=)`, `solution.params`. The rebuild machinery is dropped.
 27. **`guess=`.**
-    - *History:* workbench's supervisor uses it. Pyro seeds collocation with an RRT path (`set_initial_trajectory_guest(rrt.traj)`), and the robotics notes teach the same.
+    - *History:* workbench uses it. Pyro seeds collocation with an RRT path (`set_initial_trajectory_guest(rrt.traj)`), and the robotics notes teach the same.
     - *Kept:* `guess=` taking a `Trajectory` or a solution.
 28. **`callback=` on `Optimizer.solve`.**
     - *History:* three teaching scripts pass it, and the program `live_plot` plugs into it; pyro had `display_callback`.
@@ -362,7 +362,7 @@ Each case below gives two lines of history, then what is kept. They are numbered
 ### Control
 
 36. **`minimal=`.**
-    - *History:* jaxnet's two analysis notebooks pass `minimal=False` ("the map keeps every mode"), and today's default crashes on the 276-state rig.
+    - *History:* jaxnet passes `minimal=False`, and today's default crashes on its large model.
     - *Kept:* the keyword, with a fix for the crash.
 37. **`JointImpedance` as its own class.**
     - *History:* R63 (2026-10-23) deleted exactly the merged form; GMC714 week 4 and the robotics notes teach the two laws apart.
@@ -389,10 +389,10 @@ Each case below gives two lines of history, then what is kept. They are numbered
     - *History:* the maintainer wrote "or "plotly" (hover; the one to use in Colab)" on 2026-09-07. GRO501's neighbouring notebooks `frequency_response` and `sensitivity_functions` teach it, and jaxnet copies the switch.
     - *Kept:* Plotly on the line plots, about +200 over the middle instead of round 1's +1,000 to 1,450.
 44. **Meshcat pipelining.**
-    - *History:* jaxnet draws its net as one rod per frame (524 frames); one pose per frame does not cut its messages. Without the pipelining the prototype is 131 ms a frame against today's 66.
+    - *History:* jaxnet draws many frames of one shape each; one pose per frame does not cut its messages, and the pipelining matters there.
     - *Kept:* the pipelined window (48 lines).
 45. **`Rod`, `ExtrudedPolygon` and `sys.render`.**
-    - *History:* jaxnet imports both shapes in five modules and draws equilibria with `render`; pyro's `show(q)` was the same verb.
+    - *History:* jaxnet uses both shapes and `render`; pyro's `show(q)` was the same verb.
     - *Kept:* two helper names and a thin `render` facade.
 
 Also corrected without changing the verdict:
@@ -470,7 +470,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
    - **Pick (b)** (check-1).
 4. **The live game's physics step depends on the machine.**
    - Options: (a) the automatic step, warning when a frame runs late; (b) today.
-   - **Pick (a).** jaxnet's `trawl_game` passes `sim_dt=` and does not move.
+   - **Pick (a).** jaxnet passes `sim_dt=` and does not move.
 5. **The automatic RK4 on JAX breaks gate 2.** **Pick:** drop it (a compliance fix). jaxnet always names `solver="rk4"`.
 6. **Value iteration at the edge of the feasible set.** **Pick:** all three fixes (failure as a terminal `INF`, a relative cleanup tolerance, the cap on policy evaluation). Seven GRO860 heatmaps change at their edge cells.
 7. **Where `A(t)` is held in the Riccati sweep.**
@@ -485,7 +485,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
 10. **GRO860 `grid_world`'s exercise passes `backend="loop"`, which the planner refuses.**
     - Round 2 keeps the loop engine, so the fix is the notebook's keyword (`method="loop"`), between terms.
     - Add the KNOWN_ISSUES entry now; it is still missing.
-11. **New: `minimal=True` crashes on large models** (`LinAlgError` on jaxnet's 276-state rig: `minreal` forms `Aⁿ⁻¹B`).
+11. **New: `minimal=True` crashes on large models** (`LinAlgError` on jaxnet's large model: `minreal` forms `Aⁿ⁻¹B`).
     - Options: (a) a reduction that never forms `Aⁿ⁻¹B` (staircase); (b) fall back to the raw realization with the existing warning; (c) leave it.
     - **Pick (b) now:** a few lines, and no small-model number moves. (a) is for later, if wanted.
 12. **New: `Plane3D`'s own game falls when the player lets go** (20 m → 0.40 m in 5 s), because a released key commands 0, not the trim thrust. Fixed by the simulation decision on the released key (§5.4).
@@ -503,7 +503,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
    - Context: today 2,438 lines (nine evaluator classes over three plans, per-method jitting, a frozen form). Every other area's prototype leans on the small surface.
    - Options: (a) one `Compiled` class and one rollout; (b) the split kept, two classes (≈1,500); (c) today.
    - Cost of (a):
-     - the consumers are rewritten: planning, MPPI, trajectory optimization, the SciPy solver, three teaching scripts, two workbench files, tutorials 05, 06, 08;
+     - the consumers are rewritten: planning, MPPI, trajectory optimization, the SciPy solver, three teaching scripts, workbench, tutorials 05, 06, 08;
      - jaxnet's `compute_internal_signals_dict` and `rollout(…, params)` under `grad`.
    - **Pick (a), amended.** The class keeps:
      - the canonical boundary and the device snapshot (§3, 1);
@@ -536,7 +536,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
    - (ii) **The descriptors.**
      - Context: your ruling of 2026-12-01 says "an assignment declares numbers, never structure", so `obj.params = {...}` writes into the dict already held. That is about 75 lines of descriptors.
      - Options:
-       - (a) reverse it to "an assignment rebinds; two objects share by being built on one dict or by an item write". jaxnet's `NetStep` (`self.params = net.params`, documented as "the net's own") then gets what it promises. One workbench file that reassigns `car.params` must be checked.
+       - (a) reverse it to "an assignment rebinds; two objects share by being built on one dict or by an item write". jaxnet, where a block is assigned another's `params`, then gets what it expects. A workbench file that reassigns a plant's `params` must be checked.
        - (b) keep the ruling and the descriptors.
      - **Pick (a).** It reverses your ruling, so it is your decision.
 5. **Where the running cost is integrated.**
@@ -576,7 +576,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
       - (b) drop it with `Boat2D` and `Plane3D`: it breaks jaxnet and three teaching scripts;
       - (c) a child class (the open TODO row).
     - **Pick (c)** (§3, 14), about 30 lines, `H` the one mass-matrix name.
-    - jaxnet renames `def M` to `def H` in two files, and the boat scripts read `x2q`, unless the child keeps `M` and `x2qv` as aliases. That choice is yours.
+    - jaxnet renames `def M` to `def H`, and the boat scripts read `x2q`, unless the child keeps `M` and `x2qv` as aliases. That choice is yours.
 11. **Blocks and math objects.**
     - **Pick (a):** reviewer B's middle, every standard block kept (`Step` in 13 teaching files, 5 tutorials). The hard cut is rejected.
     - Amended twice (§3, 15):
@@ -595,7 +595,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
    - Applications:
      - `renderer=` on the line plots keeps matplotlib, Plotly and `None`;
      - `method=` on the RL planner keeps `"ppo"`, with SAC open (§5.4);
-     - `is_3d=` loses its effect once the 3-D matplotlib animation goes. Then either remove it with its callers between terms (4 examples, GRO501's `racecar_toward_mpc`, teaching, jaxnet ×5, workbench), or keep the 3-D matplotlib animation. Remove.
+     - `is_3d=` loses its effect once the 3-D matplotlib animation goes. Then either remove it with its callers between terms (4 examples, GRO501's `racecar_toward_mpc`, teaching, jaxnet, workbench), or keep the 3-D matplotlib animation. Remove.
    - This rule overrides core-2's "accept `expose_state` silently for a release": a warning instead.
 2. **Where plotting code lives.**
    - **Pick:** the verb stays a method on the object (courses call `planner.plot_cost_to_go`; pyro had the plots on the system class).
@@ -626,7 +626,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
 
 1. **Solver classes:** remove them.
 2. **SciPy presets:** `scipy` only.
-   - Round 1's `scipy` plus `scipy_stiff` is rejected: no course teaches stiffness, and jaxnet handles its stiff net in the model.
+   - Round 1's `scipy` plus `scipy_stiff` is rejected: no course teaches stiffness, and jaxnet handles its stiffness in the model.
    - `test_suspension_car` moves to `scipy` (it passes, with energy drift 1.1e-14).
    - The benchmark's truth becomes `rk4` at a fine `dt`, or its own `solve_ivp`.
 3. **`solver_warnings=`:** drop it; give the warnings their own category.
@@ -768,7 +768,7 @@ Each decision gives its context, the options with their cost, and the pick. A nu
   - `compute_internal_signals_dict`;
   - `rollout(…, params)`;
   - `kind="plant"` no longer needed;
-  - `NetStep`'s sharing (decision 4(ii)).
+  - the sharing of `params` between two blocks (decision 4(ii)).
 
   Its `dev` pins minilink `dev`, so it moves when `dev` moves.
 
@@ -824,14 +824,14 @@ Read only, branch `dev-alex`. I checked each fact below by grep; the batches rea
   - the live-search callback;
   - tabular learning and SAC.
 - **Read, not run:**
-  - jaxnet's towed trawl on core A (the Euler-stepping of a clocked block is read from the code);
+  - jaxnet's main model on core A (the Euler-stepping of a clocked block is read from the code);
   - core B on jaxnet's loops;
   - `boat_parking_ppo.py`;
   - the RL scripts and the Stable-Baselines3 notebooks;
   - the GRO860 notebooks themselves;
   - Ipopt (`cyipopt` not installed);
-  - jaxnet's own tests under the mechanical child class (`Aquarius` not built).
-- **Extrapolated:** the prototype on teaching's full 4-D value-iteration grid (about 35 min and about 14 GB), from two smaller grids. The trawl notebook's `minimal=True` crash is inferred from the 276-state rig's cause.
+  - jaxnet's own tests under the mechanical child class.
+- **Extrapolated:** the prototype on teaching's full 4-D value-iteration grid (about 35 min and about 14 GB), from two smaller grids. The `minimal=True` crash on jaxnet's largest model is inferred from the smaller one's cause.
 - **Unknown:**
   - why the prototype's MPPI clearance is lower (only the exit rule is ruled out);
   - why the k-d tree grew a different tree;
@@ -840,7 +840,7 @@ Read only, branch `dev-alex`. I checked each fact below by grep; the batches rea
 - **Speed:** one machine (4 shared cores), mostly single runs or medians of 7 to 40, often with another agent running.
   - Meshcat ran without a browser.
   - The live plot ran on Agg, not the maintainer's window.
-  - The large ratios (constant input, Meshcat on the rig, the 4-D build, the live plot) are far outside noise; the small ones are direction only.
+  - The large ratios (constant input, Meshcat on a large model, the 4-D build, the live plot) are far outside noise; the small ones are direction only.
 - **Branches:** teaching and workbench were read through `origin/dev-alex` or a checkout containing it; one batch notes 15 files that differ in teaching's local branch. GMC714's own lab notebooks and GRO501's staff notebooks (an older API) were not runnable.
 - **History:** several rulings (R141, R148, R142, R147, R177, the failure-keyword amendment) were read from deleted review and plan docs recovered from git, and the amendment from a run log rather than a ruling record. I checked one disputed ruling myself (R3, 3eaac7f63); the others rest on the batches' reads.
 - **The synthesis itself:** I did not re-run any batch test. The figures and test results are the batches'; the line totals are this synthesis's arithmetic over them (`totals_r2.py`).

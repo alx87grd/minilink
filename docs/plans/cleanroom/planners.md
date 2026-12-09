@@ -54,7 +54,7 @@ The hard set touches the area in five places. I re-checked the inventories again
   - `rrt_star_live.py` and `rrt_holonomic_obstacles.py` use RRT\*, the steering extender and the live plot;
   - `mpc_dual_rate.py` uses `PlanFollower`;
   - `cartpole_value_iteration.py` uses the JAX value-iteration engine on a 4-D grid.
-- *Workbench:* uses MPPI, the MPC block and its overlays (`dynamic_supervisor`).
+- *Workbench:* uses MPPI, the MPC block and its overlays.
 - *No code cell anywhere* (examples, course, tutorials, teaching, workbench) calls: tabular learning, REINFORCE, actor-critic, SAC, `LinearApproximator` or the feature classes, Dubins, `lqr_matrices`, `ExplorationPolicy`, `gae`, `returns_to_go`.
 - *The inventory's traces* confirm `dp_jax.py`, `approximation.py` and `rrt_star.py` run 0 lines across the examples and tutorials.
 
@@ -252,7 +252,7 @@ Today: 666 / 396 lines. Prototype: 292 / 214.
 
 **What it is for.**
 - GRO501's "sampling planner in the same MPC block";
-- workbench's driver;
+- workbench;
 - the planned stochastic branch, which is a design constraint: the rollout should take a noise draw.
 
 The environment layer is a layer built in the wrong order here: MPPI reads `reward` and negates it back to a cost (`c = -reward`).

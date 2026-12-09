@@ -373,10 +373,7 @@ def controller_trajectory_of(solution, dt=None) -> Trajectory:
 
 def plain_plant_trajectory_of(loop_traj) -> Trajectory:
     """The plant's part of a loop's run (a logged plant run as it is) as plain arrays, its signals left out."""
-    # Lazy import: the evaluation module reads the results
-    from minilink.planning.evaluation import plant_trajectory_of
-
-    run = plant_trajectory_of(loop_traj)
+    run = loop_traj.of("plant") if "plant" in loop_traj.roles else loop_traj
     plant_traj = Trajectory(
         t=np.asarray(run.t), x=np.asarray(run.x), u=np.asarray(run.u)
     )

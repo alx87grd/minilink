@@ -1662,6 +1662,38 @@ def test_a_diagram_run_records_the_plants_input_from_the_run_itself(run):
     assert bare.roles["plant"]["u"] is None
 
 
+def test_a_linear_system_built_from_a_traced_matrix_states_no_time_constant():
+    jax = pytest.importorskip("jax")
+    import jax.numpy as jnp
+
+    from minilink.dynamics.abstraction.state_space import LTISystem, StateSpaceSystem
+
+    B = jnp.array([[0.0], [1.0]])
+
+    def acceleration(k):
+        sys = LTISystem(jnp.array([[0.0, 1.0], [-k, -0.5]]), B)
+        return sys.f(jnp.array([1.0, 0.0]), jnp.zeros(1))[1]
+
+    # ẍ = −k x − 0.5 ẋ at x = 1: d/dk = −1, through the constructor
+    assert float(jax.grad(acceleration)(2.0)) == pytest.approx(-1.0)
+
+    # A subclass writes its own hint, once its parameters are set
+    class Oscillator(StateSpaceSystem):
+        def __init__(self):
+            super().__init__(state_dim=2, input_dim=1, output_dim=2)
+            self.params = {"k": 400.0}
+            self.solver_info["smallest_time_constant"] = self.time_constant()
+
+        def A(self, t=0.0, params=None):
+            params = self.params if params is None else params
+            return np.array([[0.0, 1.0], [-params["k"], 0.0]])
+
+        def B(self, t=0.0, params=None):
+            return np.array([[0.0], [1.0]])
+
+    assert Oscillator().solver_info["smallest_time_constant"] == pytest.approx(0.05)
+
+
 def test_record_names_all_and_the_refusals():
     loop = _pid_pendulum()
     every = loop.compute_trajectory(tf=0.5, record="all")
@@ -1670,6 +1702,10 @@ def test_record_names_all_and_the_refusals():
             assert every.has_signal(f"{sys_id}:{port_id}")
     named = loop.compute_trajectory(tf=0.5, record=("controller:u",))
     assert named.signal_names == ("x", "u", "controller:u")
+    as_array = loop.compute_trajectory(
+        tf=0.5, record=np.array(["controller:u", "plant:u"])
+    )
+    assert as_array.has_signal("controller:u") and as_array.has_signal("plant:u")
 
     with pytest.raises(ValueError, match="a sequence of names"):
         loop.compute_trajectory(tf=0.5, record="controller:u")

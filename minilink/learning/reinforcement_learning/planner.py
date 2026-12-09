@@ -70,7 +70,7 @@ class ReinforcementLearningPlanner(Planner):
     running cost at each period's start (``reward="stage"``: ``−c_k``, the stage
     cost of the problem's step model): a failure (leaving ``X`` or ``U``) is
     charged the problem's failure cost, leaving the training zone truncates the
-    episode; the record says what it trained on, the score is the problem's. The
+    episode; the record says what it trained on, and it is evaluated on the problem's cost. The
     discount ``γ`` is the problem's own per period unless ``gamma=`` overrides
     it, a training hyperparameter the record states beside the problem's.
     ``solve`` returns the learned law as a
@@ -716,7 +716,7 @@ class ReinforcementLearningRecord:
     stay internal to the algorithms. ``gamma`` is the discount per period the
     training used, ``problem_gamma`` the problem's, the one its evaluation uses; the record says when they differ.
     ``reward`` is what the training rewarded: ``"running"`` (``−g dt``) or
-    ``"stage"`` (``−c_k``); the score is always the problem's cost.
+    ``"stage"`` (``−c_k``); the evaluation is always on the problem's cost.
     """
 
     method: str

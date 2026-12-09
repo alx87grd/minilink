@@ -14,7 +14,12 @@ from minilink.core.compile.evaluators.stepping import (
 )
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.params import DelegatedParams, own_params
-from minilink.core.system import DynamicSystem, System, automatic_step_of
+from minilink.core.system import (
+    DynamicSystem,
+    System,
+    automatic_step_of,
+    steps_per_period,
+)
 
 SAMPLED_SOLVERS = ("rk4", "euler", "exact")
 
@@ -456,16 +461,6 @@ def sampled_substeps(plant, sample_period) -> int:
     dt = automatic_step_of(plant.solver_info)
 
     return steps_per_period(sample_period, dt)
-
-
-def steps_per_period(sample_period, dt) -> int:
-    """``n = ⌈Δ / Δt⌉``: the steps of at most ``dt`` that make up one period (a multiple's round)."""
-    dt = positive_period(dt)
-
-    # n = ⌈Δ / Δt⌉, a multiple of Δt landing on its round despite the division
-    n = int(np.ceil(float(sample_period) / dt - 1e-9))
-
-    return max(1, n)
 
 
 ###############################################################################

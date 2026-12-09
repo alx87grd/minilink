@@ -51,7 +51,7 @@ Seconds per script (one run each, today first, so today pays the JAX warm-up; no
 **Usage by tier** (`usage.py`; one file counts once; hard = examples, games and the 20 course notebooks; tutorial = minilink's `tutorials/`; teaching = the rest of the teaching repository):
 
 - **No user in any tier:** `linearize_matrices`, `controllability_matrix`, `observability_matrix` (used internally), `modal_analysis`, the `poles` verb, `TimeVaryingFeedback` and `TrajectoryFeedback` by name (built by the design verbs), `GaussianPolicy`, `SquashedGaussianPolicy`, `angle_features`, `NeuralPolicy`'s `squash` / `show_setpoint` / `setpoint_plant` / `task_target`, `region_of_attraction(method="simulation")`, `basin=`, `K_after`, `e_int_min` / `e_int_max`, `y_filt0`.
-- **Tutorial or teaching only:** `nyquist` / `plot_nyquist`, `frequency_response`, `step_info`, the four sensitivity functions, `OutputReference`, `P`, `PD`, `Impedance`, `IntegralImpedance`, `JointImpedance`, `TaskKinematic` and its nullspace twin, `ComputedTorque`, `SlidingMode`, the four path-tracking laws (teaching `driving/` and workbench `dynamic_supervisor`), diagram wires as `of=` (only `examples/triage`), the z-domain (tutorial `advanced/01`).
+- **Tutorial or teaching only:** `nyquist` / `plot_nyquist`, `frequency_response`, `step_info`, the four sensitivity functions, `OutputReference`, `P`, `PD`, `Impedance`, `IntegralImpedance`, `JointImpedance`, `TaskKinematic` and its nullspace twin, `ComputedTorque`, `SlidingMode`, the four path-tracking laws (teaching `driving/` and workbench), diagram wires as `of=` (only `examples/triage`), the z-domain (tutorial `advanced/01`).
 - **`after="stationary"`** appears only in the *prose* of the course notebook `cartpole_lqr`, never in a call.
 
 ## 3. The proposed shape
@@ -185,7 +185,7 @@ The middle point scores ++ on readability: each law reads as its equation.
 
 ### 4.11 Path tracking (today 311)
 
-*For:* teaching `driving/` (4 scripts) and workbench's `dynamic_supervisor` prototype. No hard requirement or tutorial uses it.
+*For:* teaching `driving/` (4 scripts) and a workbench prototype. No hard requirement or tutorial uses it.
 - **Hard cut:** drop.
 - **Middle:** keep. Research uses it, and driving is a topic the teaching repository is growing into.
 - **Light trim:** keep.

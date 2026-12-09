@@ -53,7 +53,7 @@ Every piece of material follows minilink at one of three levels, and the level d
 
 | Level | Material | Pinned to | The pin moves |
 | --- | --- | --- | --- |
-| **Frozen** | workbench `log/` | one exact minilink commit | never |
+| **Frozen** | the workbench log | one exact minilink commit | never |
 | **Stable** | teaching `main` (the public links), workbench `main` (prototypes, course material) | a minilink release, from PyPI (`minilink[full]==0.4.0`) | to a patch release during a term; to a new minor release between terms |
 | **Following** | teaching `dev`, workbench `dev`, twin branches | minilink `dev` (a twin: the minilink branch of its name) | with every change of minilink `dev` |
 
@@ -119,17 +119,17 @@ outside the active course moves ahead. Kept in reserve.
 
 - **A demo while the code moves.** Two conda environments: `minilink` (the editable install of
   the local checkout, whatever branch it is on) and `minilink-stable` (`minilink[full]` at the
-  release pin, `reference/envs/minilink-stable.yml`). A demo runs from the workbench's `main` in
+  release pin). A demo runs from the workbench's `main` in
   `minilink-stable`, whatever state the minilink checkout is in.
   A prototype reaches `main` once it runs on a released minilink; one that needs a feature of
   `dev` reaches it with the next release.
-- **Course material** (`courses/`) follows teaching: pinned to the same release on `main`,
+- **Course material** follows teaching: pinned to the same release on `main`,
   moved between terms or by a patch release.
-- **The log is frozen, and each entry runs on Colab.** `python archive.py <script> "<note>"`
+- **The log is frozen, and each entry runs on Colab.** An archive script
   freezes a script: it refuses when the local minilink has uncommitted changes or a commit not
-  on GitHub, copies the script to `log/<year>/<MM-DD>_<name>/`, and writes a header (the date,
-  the note, `# minilink: <commit>`, and the versions of JAX, NumPy and SciPy it ran with). Beside
-  it, `run.ipynb`: a title cell, one install cell
+  on GitHub, copies the script into the log, and writes a header (the date,
+  the note, the minilink commit, and the versions of JAX, NumPy and SciPy it ran with). Beside
+  it, a notebook: a title cell, one install cell
   (`%pip install "minilink[full] @ git+https://github.com/alx87grd/minilink@<commit>"` and the
   recorded versions), the script embedded (workbench is private, so a Colab session never
   clones it), and a cell that runs it. Opened on Colab, the entry runs on a fresh machine at its
@@ -149,7 +149,7 @@ outside the active course moves ahead. Kept in reserve.
    at the pin; `dev` created from `main` and `main` pinned to the release; CI on `main` and
    `dev` at every push, `dev` nightly against minilink `dev`.
 4. **workbench:** a `dev` branch;
-   `reference/envs/minilink-stable.yml`; `archive.py` and the log rule in its README.
+   the stable environment file; the archive script and the log rule in its README.
 
 **Checked for step 3** (the ruling of 2026-10-25 chose `git clone -b <tag>` because notebooks
 imported the examples tree by path): on 2026-11-20 no teaching notebook imports from

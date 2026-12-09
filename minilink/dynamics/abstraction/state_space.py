@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from minilink.core.backends import array_module
+from minilink.core.backends import array_module, is_concrete
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.system import DynamicSystem, fastest_time_constant
 
@@ -82,6 +82,19 @@ class StateSpaceSystem(DynamicSystem):
         y = C @ x + D @ u
 
         return y
+
+    def time_constant(self) -> float:
+        """The fastest mode of ``A`` at the default parameters: ``τ = 1 / max |λᵢ(A)|`` (``∞`` when every λ is zero); a subclass writes it to its solver hints once its parameters are set."""
+        A = self.A()
+
+        # A traced A has no value to read: it states none
+        if not is_concrete(A):
+            return np.inf
+
+        # τ = 1 / max |λᵢ(A)|
+        tau = fastest_time_constant(np.linalg.eigvals(np.asarray(A, dtype=float)))
+
+        return tau
 
 
 class ConstantMatrices:
@@ -199,10 +212,8 @@ class LTISystem(ConstantMatrices, StateSpaceSystem):
         # Parameters: the four matrices
         self.params = {"A": A, "B": B, "C": C, "D": D}
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def __str__(self):
         return f"{super().__str__()}\n{matrices_text(self)}"
@@ -259,10 +270,8 @@ class LinearizedSystem(OperatingPoint, ConstantMatrices, StateSpaceSystem):
         # The nominal point: x̄, and ū on the input
         self.set_nominal_point()
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params

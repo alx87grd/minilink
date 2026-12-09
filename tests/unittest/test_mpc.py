@@ -720,6 +720,22 @@ def test_the_plants_trajectory_carries_the_input_the_loop_fed_it():
     np.testing.assert_allclose(plant.u[0], [2.0 * (1.0 - tick_y[k]) for k in ticks])
 
 
+def test_the_overlays_rebuild_the_plants_trail_of_a_trajectory_without_roles():
+    from minilink.core.trajectory import Trajectory
+
+    planner = integrator_planner()
+    mpc = ModelPredictiveController(planner, delay=False)
+    loop = (mpc % 0.2) @ planner.problem.sys
+    loop.subsystems["plant"].x0 = np.array([0.5])
+    rollout = loop.compute_rollout(5)
+
+    # The states alone, as a logged trajectory: the loop names the plant's slice
+    bare = Trajectory(t=rollout.t, x=rollout.x, u=rollout.u)
+    assert len(mpc_animation_overlays(bare, mpc, loop=loop)) == len(
+        mpc_animation_overlays(rollout, mpc, loop=loop)
+    )
+
+
 def test_the_plants_trajectory_reads_open_ports_boxes_and_a_late_clock():
     from minilink import PD, Gain, NoisyPendulum, P, closed_loop
     from minilink import Integrator

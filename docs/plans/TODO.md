@@ -272,11 +272,18 @@ public name unless its row says so.
   disturbance sources the RL environment uses (it refuses them today). Done when the step
   model has one constructor path and the RL, value-iteration and step-problem captures are
   byte-identical.
-- [ ] **One rule for how `dt` meets a horizon** **[ask — core]**: four rules today.
-  `steps_of` refuses a `dt` that does not divide the horizon, `dt_grid` shortens the last step,
-  `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
-  and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
-  or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
+- [ ] **One rule for how `dt` meets a horizon** **[ask — core]**: three rules for a step that
+  does not divide its duration. On `T = 1.0`, `dt = 0.3`: the sampled loops, the automatic
+  step and the real-time simulation round up and shrink the step (`n = ⌈T/dt⌉`, four steps of
+  0.25, `steps_per_period`); the simulator's grid keeps `dt` and shortens the last step (0.3,
+  0.3, 0.3, 0.1, `dt_grid`); `batch_time_grid` rounds to nearest and takes three steps of
+  0.333, longer than asked; the planning judge refuses (`steps_of`). Measured on every
+  example, tutorial and course notebook and script that run headless (62 files make such a
+  call): none passes a `dt` that fails to divide its duration under the last three rules, so
+  the choice changes no demo. Options: round up everywhere a step is numerical, and keep the
+  refusal where `dt` is a controller's period (recommended: a step never exceeds the one asked,
+  the grid stays uniform and ends on `tf`, and one helper serves all); shorten the last step
+  everywhere; refuse everywhere. Done when ruled and one helper serves them.
 - [ ] **Every catalog plant states its time constant**: 23 state none and are simulated on
   the 1 ms default step (`Acrobot`, `DoublePendulum`, the rotating cart-poles, the
   manipulators, `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket, planes
@@ -665,10 +672,7 @@ pillar names it.
   "Sets"), with `OutputField`, `least_margins`, `resample` and every bicycle's `x` port, so
   the workbench's copy of them can be deleted and the
   prototype import minilink instead (`least_margins`, `OutputField`, `resample`,
-  `from_waypoints`, `&` on its input sets; `OffRoadBicycle` its numbers and look on
-  `DrivetrainBicycle`, whose `ltr`, `h_cg`, `track` and lifted body it then inherits;
-  `OffRoadKinematicBicycle` keeps its own load transfer). A scratch copy so ported ran every
-  demo but the MPC lap to the original's last digit. Done when the prototype imports
+  `from_waypoints`, `&` on its input sets, `DrivetrainBicycle`). Done when the prototype imports
   minilink and its local copy is gone.
 
 **Workspace geometry.** Design: [geometry-module.md](geometry-module.md). Baselines first, as
@@ -738,9 +742,7 @@ each plan states.
   choice). Useful to GMC714, not required: the labs need no second arm description
   (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
   stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
-  package archived in the workbench: its extraction of `H`, `C`, `g` from the energies and its
-  export to a numeric plant carry over; its own frame model and DH chain
-  (`model.py`) give way to the shared description.
+  package archived in the workbench, moved onto the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
     2026-12-04. The library side is decided: every missing piece is a row of this section
@@ -779,7 +781,7 @@ each plan states.
   - [ ] **The constant-speed kinematic car** (S80), ruled 2026-12-04: a catalog plant beside
     `KinematicBicycle`, state `[x, y, θ]`, the steering its one input, the speed a parameter
     (from the workbench copy). The GMC714
-    lateral-control lab writes its law on a single-input plant. Done when the two GMC714
+    lateral-control lab writes its law on a single-input plant. Done when the GMC714
     lateral scripts of the workbench run on it.
   - [ ] **The plane's lift curve** (S81), ruled 2026-12-04: `Plane2D.plot_lift_curve()`, the
     lift coefficient `C_l(α)` against the angle of attack from the plant's own `Cl`, on the one
@@ -1046,9 +1048,8 @@ One line each; open a plan doc only when a design needs a writeup.
   (`closed_loop`'s `disturbance=` and `noise=` add summing junctions today, so the cost sees
   `u + d` as the plant's command, a known limit).
 - Vehicle view ports (`pose` / `bodyvel` on `DynamicBicycle` for impedance / PID).
-- **[ask]** Simon's curve speed scaler in the path-tracking project: `PathTracking` in
-  the path-tracking project (in the workbench) holds `vx_ref` constant;
-  Simon's LOS caps it by the heading change ahead along the path (the weighted sum of
+- **[ask]** Simon's curve speed scaler in the path-tracking project (in the workbench):
+  Simon's LOS caps the reference speed by the heading change ahead along the path (the weighted sum of
   `|Δψ|` over a look-ahead window, mapped to a speed limit through lookup tables). Source:
   PR #99, `minilink/control/guidance_los_coupled.py` (`compute_curve_demand_norm`,
   `speed_limit_from_curve_demand`). Weigh the tables against the one-parameter textbook cap
@@ -1058,7 +1059,7 @@ One line each; open a plan doc only when a design needs a writeup.
 - A sample stride on the fixed-step solvers (`compute_trajectory(..., substeps=k)`: `k` RK4
   steps per stored sample, the scan keeping only the samples): a stiff model stepped at
   0.5 ms over 40 s stores 80k states today, which is what pushed jaxnet to keep its own
-  decimated `lax.scan` rollout beside `Simulator`.
+  rollout beside `Simulator`.
 - Cross-fidelity `lift` / `project` maps on the car ladder (a July 2026 draft, in git history).
 - `RobustPlanningProblem` (set-bounded uncertainty, minimax criterion) only when a minimax
   consumer exists; the path-integral planner's `"worst_case"` branch (CVaR over plant draws,

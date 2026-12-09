@@ -15,6 +15,7 @@ from minilink.core.discrete.sampled_system import (
 )
 from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.system import DynamicSystem
+from minilink.core.trajectory import Trajectory
 from minilink.core.wiring import (
     WiredDiagramMixin,
     require_x0_size,
@@ -182,14 +183,6 @@ class SampledDiagramSystem(StepDiagramSystem):
 
         return plant.animate(self.subsystem_trajectory("plant", traj), **options)
 
-    def continuous_plant(self):
-        """The loop's continuous plant, ``None`` for a loop of step blocks alone."""
-        op = self.compile().plan.plant_op
-        if op is None:
-            return None
-
-        return getattr(op.system, "source", op.system)
-
     def rebuilt_trajectory(self, path, traj, params=None):
         """
         The plant's trajectory with the input the loop fed it, gathered again at each tick.
@@ -198,9 +191,6 @@ class SampledDiagramSystem(StepDiagramSystem):
         gathers at each tick, held over the samples of its period, the end
         sample holding the last tick's. Another block's input is not rebuilt.
         """
-        # Lazy import: a real cycle, the trajectory module reads the systems
-        from minilink.core.trajectory import Trajectory
-
         ev = self.compile()
         op = ev.plan.plant_op
         if path != "plant" or op is None:
@@ -230,6 +220,14 @@ class SampledDiagramSystem(StepDiagramSystem):
     ###########################################################################
     # Internal machinery
     ###########################################################################
+
+    def continuous_plant(self):
+        """The loop's continuous plant, ``None`` for a loop of step blocks alone."""
+        op = self.compile().plan.plant_op
+        if op is None:
+            return None
+
+        return getattr(op.system, "source", op.system)
 
     def require_subsystem(self, sys, sys_id):
         """Refuse a second continuous block with states: the loop has one plant, every other block joins it on a clock."""

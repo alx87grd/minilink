@@ -30,7 +30,7 @@ I judged eleven proposals: items 6, 7, 8 (split in two), 9 (split into its five 
 
 **Where round 1 missed a real reason, one line each:**
 
-1. **`GeneralizedMechanicalSystem`.** jaxnet builds every rigid body on it (`RigidBody`, `Boat`, and through `RigidBody` `Door`, `Gate`, `Aquarius`). Teaching `dev-alex` has three boat-parking scripts on `Boat2DWithCurrent`. The robotics notes teach the body-frame form (`M_b ν̇ + C_b(ν) ν = τ_b`, `J(q) q̇ = ν`) as a form of its own.
+1. **`GeneralizedMechanicalSystem`.** jaxnet builds its rigid bodies on it. Teaching `dev-alex` has three boat-parking scripts on `Boat2DWithCurrent`. The robotics notes teach the body-frame form (`M_b ν̇ + C_b(ν) ν = τ_b`, `J(q) q̇ = ν`) as a form of its own.
 2. **`closed_loop`'s `Sum` insertion and its `True` inputs.** They were built for the sensitivity notebook. The GRO501 guide asks students to check their law in simulation under a force disturbance and a speed-measurement noise on the nonlinear model (`core.tex`, lines 214 to 239). The prototype cannot build that loop.
 3. **The per-kind facades.** A verb is absent where it does not apply (a `Gain` has no `game` or `plot_phase_plane`; a continuous plant has no `compute_rollout`). A test pins this, and it is what a student sees in `help()` and in tab completion.
 4. **The merge rule.** Nesting a plant box under `plant` keeps the role. Under B's rule, `K @ (Saturation >> pendulum)` holds no block named `plant`. That role is what `traj.of("plant")`, the animation camera and the observer's wiring look for.
@@ -48,15 +48,15 @@ Lines are code lines and, apart from the item-10 child class, are estimated; "to
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 6. Linear systems as one class | pyro `statespace.py` (one `StateSpaceSystem`, delta `linearize`); cc8a0b9e2 (2026-11-10, ruling 11); 697446cf8 (2026-11-11, discrete models are tick laws); 517b75063 (`OperatingPoint` mixin) | the 6.27 rad defect: a deviation model whose `f` ignored `x̄` | `deviation_model` in teaching (`frequency_response`, `cartpole_lqr`) and two tutorials; `LTISystem` named in 1 teaching notebook and 1 tutorial; jaxnet calls `linearize` | mixed: the ruling is real; five classes and two mixins are accretion | `test_linear_one_class.py`: a point-ignoring `f` ends at 6.1316 rad; a merged `StateSpace` base is byte-identical to `LTISystem`; a ruling-11 subclass with no mixin is byte-identical to `LinearizedSystem` (final angle π); `SingleMass` on the base is byte-identical | **amended**: one `StateSpaceSystem` base (matrices read `params`, `LTISystem` and `ConstantMatrices` folded in) plus `LinearizedSystem` as its ruling-11 subclass with `deviation_model()`; the step pair the same way, with no `period` | today 361; B's middle ≈ 200; amended ≈ 270 |
 | 7. Facades as one section of delegations | 322726530 (2026-07-09, per-kind mixins "to avoid isinstance routers"); 50bc746a3 (2026-10-24, split by category); pyro: verbs as methods on one base | a verb present only on the kinds it applies to | `TestFacadeMixinMRO` in `test_diagrams.py`; every student's `help()` | mixed: the per-kind visibility is real; eight mixins split by category are accretion | none needed: the test states the contract, and placing a section on its class keeps it by construction | **amended**: one section of two-line delegations per kind, on `System`, `DynamicSystem` and `StepSystem` themselves; no mixins; the sampled runner moves to `simulation/` | today 1 082; middle ≈ 220; amended ≈ 240 |
-| 8a. Drop `expose_state` (the state always readable as `x`) | a0108445c (2026-10-13): filters "no longer expose x" for `@`'s name rule | keep a filter's state out of the port list that `@` read roles from | teaching `step_fibonacci.py`, `particle_gymnasium_sb3.ipynb`; tutorial `core/01`; workbench `log/` only (6 files, counted) | accretion of the explicit-port design | none needed: under the implicit `x`, `@` wires `x` only to a law that reads `x`, so a filter's state cannot be picked up | **confirmed**: the keyword is accepted silently for a release; DESIGN states the implicit port | about −40 mentions |
-| 8b. Default dependencies: "all" for a law, none for a plant's `y` | the default `()` on `add_output_port` | an output reads no input unless declared | 28 plant ports (`DynamicBicycle`, `SuspensionCar3D`, `DrivetrainBicycle`, `BicycleDynRate`, workbench `OffRoad*`) | mixed | `count_output_dependencies.py`, rerun on `dev-alex` exports: 109 calls, 29 undeclared, 28 of them on state-holding classes | **amended**: the default follows the system's kind, not the port's name (any port of a system with a state: `()`; a stateless block: `"all"`), plus the compile check | ±0 |
+| 8a. Drop `expose_state` (the state always readable as `x`) | a0108445c (2026-10-13): filters "no longer expose x" for `@`'s name rule | keep a filter's state out of the port list that `@` read roles from | teaching `step_fibonacci.py`, `particle_gymnasium_sb3.ipynb`; tutorial `core/01`; workbench's log only (counted) | accretion of the explicit-port design | none needed: under the implicit `x`, `@` wires `x` only to a law that reads `x`, so a filter's state cannot be picked up | **confirmed**: the keyword is accepted silently for a release; DESIGN states the implicit port | about −40 mentions |
+| 8b. Default dependencies: "all" for a law, none for a plant's `y` | the default `()` on `add_output_port` | an output reads no input unless declared | 28 plant ports (`DynamicBicycle`, `SuspensionCar3D`, `DrivetrainBicycle`, `BicycleDynRate`, workbench's plants) | mixed | `count_output_dependencies.py`, rerun on `dev-alex` exports: 109 calls, 29 undeclared, 28 of them on state-holding classes | **amended**: the default follows the system's kind, not the port's name (any port of a system with a state: `()`; a stateless block: `"all"`), plus the compile check | ±0 |
 | 9(i). One merge rule for the operators | a0108445c: "only @ nests … pid @ (sat >> plant) keeps the roles" | roles kept through a plant box | no caller of `@ (a >> b)` in examples, tutorials, teaching, workbench or jaxnet; one test (`test_diagrams.py` line 503) | mixed: a real reason with no caller | `test_merge_rule_plant_box.py`: today `['controller', 'plant']`; the prototype gives `['InvertedPendulum', 'Saturation', 'controller']` with no `plant` | **amended**: merge on the controller side; the plant side keeps the role `plant` (nested, or the box's last block named `plant`) | ±0 |
 | 9(ii). `closed_loop` and `feedback`: drop the `Sum` insertion and the boolean switches | 99dfd70f0, c7ecb57b5 (2026-10-10, the four sensitivity functions and their notebook); eb7bfebbe (2026-10-14, by role) | the load and noise sensitivities simulated and linearised on a plant with no `d` or `n` | teaching `sensitivity_functions.ipynb` (cell 22: `disturbance=True, noise=True` on `SingleMass`); the GRO501 guide's two specifications | **real reason** | `test_loop_disturbance_noise.py`: today `d → y` is `PS` and `n → y` is `−T` to 1.9e-15; the prototype raises `KeyError` for both the PID and the LQR | **amended**: keep `feedback(L)`, `filter=`, the reference source **and** the `Sum` insertion with `True` edge inputs (`sum_into`, about 15 lines, plus two branches) | B's middle +≈ 30 |
 | 9(iii). An error-driven law on a wider `y` | 9fcbf3729 (2026-09-07: "visible Demux when a scalar error meets a vector output"); pyro's PID refused a mismatched `y` | `PID @ pendulum` reads θ | teaching `frequency_response.ipynb` (teaches the `Demux`), `pid_anti_windup.py`, `sensitivity_functions.ipynb` | **real reason** | none needed: the case runs today (`PID @ InvertedPendulum` builds `controller, demux, error, plant`) | **confirmed as B**: keep the rule and the visible `Demux`, and state it in `@`'s docstring; A's refusal rejected | +≈ 10 over the prototype's slice |
 | 9(iv). `Demux` or slicing in `connect` | 46297c6f1 (2026-06-13) | a block the student sees | as 9(iii) | real reason | none needed | **confirmed**: `Demux` | ±0 |
-| 9(v). `autowire`, `expose` | ec283821c (2026-05-27, "optional shortcuts and autowiring") | wire by name | `autowire`: teaching `kinematic_nullspace_five_link.py`, workbench `dynamic_supervisor/estimation.py`, tutorial `core/01`. `expose`: the library's `lqg` box and `plant_box_with_state` | `expose`: real (the library builds on it); `autowire`: a convenience with three users | none needed | **confirmed** at the middle point (keep both); the hard cut rejected | autowire ≈ 90, expose ≈ 55 |
-| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py` (2024, a sibling of `MechanicalSystem`, under `Boat2D`, `RigidBody2D`, `DynamicBicycle`); 63a36f597 (2026-05-11, the port) | the body-frame form `q̇ = N(q) v` | **jaxnet**: `RigidBody` (6 dof, Euler angles), `Boat`, `Door`, `Gate`, `Aquarius`; **teaching**: three boat-parking scripts (`x2qv`); the robotics notes | **real reason**; `pos ≠ dof` never passed (accretion) | `test_mechanical_child.py`: a 13-line child of `MechanicalSystem` gives `f` byte-identical for `Boat2D`, `Plane3D`, jaxnet's `Boat`, `Door`, `Gate` (50 draws each); an `N = I` hook keeps a pendulum byte-identical too | **amended**: option (c), a child of `MechanicalSystem` (the TODO row), `H` the one mass-matrix name; (b) rejected; (a) works but writes `q̇ = N(q) v` on every pendulum page | today 115; amended ≈ 30 |
-| 11. Blocks and math objects | `Step` (pyro: `t2u` on every system); `CallableSet` 3a45ac9c9 (2026-04-25); `Particles` 245eabb1f (2026-09-10, RL); field adapters 253686e38 (2026-10-28); shaping classes d0eabf3fe (2026-10-29, "every number a parameter"); `OutputField`, `IntersectionInputSet` be5577145 (2026-11-27, "ported from the workbench's dynamic-supervisor prototype"); `SampledCost` 6b56be108 (the step problem) | see each | `Step(`: 13 teaching files, 5 tutorials; `OutputField`: workbench 3; `Particles`: 2 tutorials, workbench 1; the four field verbs all called (`as_cost`: 6 examples or tutorials, 5 teaching, 2 workbench) | mostly real; second names are accretion | none needed for the blocks (usage counts); the field and shaping points rest on the code and the ruling | **(a) confirmed, amended twice**: the four field adapters stay four types sharing one body (not one class with modes); shaping keeps one class per shape as the holder of its numbers, one public name each. `SampledCost`'s fate goes with the step problem (another batch) | middle ≈ 1 500; amended ≈ 1 550 |
+| 9(v). `autowire`, `expose` | ec283821c (2026-05-27, "optional shortcuts and autowiring") | wire by name | `autowire`: teaching `kinematic_nullspace_five_link.py`, workbench, tutorial `core/01`. `expose`: the library's `lqg` box and `plant_box_with_state` | `expose`: real (the library builds on it); `autowire`: a convenience with three users | none needed | **confirmed** at the middle point (keep both); the hard cut rejected | autowire ≈ 90, expose ≈ 55 |
+| 10. `GeneralizedMechanicalSystem` | pyro `rigidbody.py` (2024, a sibling of `MechanicalSystem`, under `Boat2D`, `RigidBody2D`, `DynamicBicycle`); 63a36f597 (2026-05-11, the port) | the body-frame form `q̇ = N(q) v` | **jaxnet**: its rigid bodies; **teaching**: three boat-parking scripts (`x2qv`); the robotics notes | **real reason**; `pos ≠ dof` never passed (accretion) | `test_mechanical_child.py`: a 13-line child of `MechanicalSystem` gives `f` byte-identical for `Boat2D`, `Plane3D` and three of jaxnet's bodies (50 draws each); an `N = I` hook keeps a pendulum byte-identical too | **amended**: option (c), a child of `MechanicalSystem` (the TODO row), `H` the one mass-matrix name; (b) rejected; (a) works but writes `q̇ = N(q) v` on every pendulum page | today 115; amended ≈ 30 |
+| 11. Blocks and math objects | `Step` (pyro: `t2u` on every system); `CallableSet` 3a45ac9c9 (2026-04-25); `Particles` 245eabb1f (2026-09-10, RL); field adapters 253686e38 (2026-10-28); shaping classes d0eabf3fe (2026-10-29, "every number a parameter"); `OutputField`, `IntersectionInputSet` be5577145 (2026-11-27, ported from a workbench prototype); `SampledCost` 6b56be108 (the step problem) | see each | `Step(`: 13 teaching files, 5 tutorials; `OutputField`: workbench; `Particles`: 2 tutorials, workbench; the four field verbs all called (`as_cost`: 6 examples or tutorials, 5 teaching, workbench) | mostly real; second names are accretion | none needed for the blocks (usage counts); the field and shaping points rest on the code and the ruling | **(a) confirmed, amended twice**: the four field adapters stay four types sharing one body (not one class with modes); shaping keeps one class per shape as the holder of its numbers, one public name each. `SampledCost`'s fate goes with the step problem (another batch) | middle ≈ 1 500; amended ≈ 1 550 |
 
 ## 3. The evidence, proposal by proposal
 
@@ -97,7 +97,7 @@ The keyword exists because `x` was an explicit port and `@` read roles off port 
 
 - teaching: `discrete_time/step_fibonacci.py` and `reinforcement_learning/particle_gymnasium_sb3.ipynb`;
 - tutorial `core/01`;
-- workbench, only in frozen `log/` entries (6 files, among them `12-03_jax_physics_engine`, which postdates round 1);
+- workbench, only in frozen log entries;
 - jaxnet: none.
 
 **Verdict.** Confirmed. The keyword is accepted silently for a release, and DESIGN states the implicit port.
@@ -108,7 +108,7 @@ The keyword exists because `x` was an explicit port and `@` read roles off port 
 
 - 109 `add_output_port` calls in classes, 29 of them leaving `dependencies` to today's default `()`;
 - 11 are in classes whose header names a state-holding base;
-- the other 18 (listed in the run) are all plants through inheritance (`DrivetrainBicycle`, `BicycleDynRate`, workbench's `OffRoadBicycle`), except `Source`.
+- the other 18 (listed in the run) are all plants through inheritance (`DrivetrainBicycle`, `BicycleDynRate`, a workbench plant), except `Source`.
 
 So 28 of the 29 are extra plant outputs. A default chosen by the port's name ("none for a plant's `y`", "all" otherwise) would make them feedthroughs. Closed on through a loop, each would then be reported as an algebraic loop.
 
@@ -167,7 +167,7 @@ pyro's `ClosedLoopSystem` had a reference only (`t2r`), with no disturbance or n
 `autowire` came in with ec283821c (2026-05-27, "optional shortcuts and autowiring") and is about 80 lines in `operators.py`, plus the method. Its callers on `dev-alex`:
 
 - teaching `robotic/kinematic_nullspace_five_link.py` (`(ref_q + (ref_p >> (ctl @ arm))).autowire(strict=True)`);
-- workbench `prototypes/dynamic_supervisor/supervisor/estimation.py`;
+- workbench;
 - tutorial `core/01` (4 mentions);
 - jaxnet: none.
 
@@ -187,7 +187,7 @@ pyro had no diagrams; `ctl + sys` built a `ClosedLoopSystem`.
 
 **Users round 1 did not see.**
 
-- **jaxnet** (research, `dev`, 2026-12-01): `RigidBody(AttachableSystem, GeneralizedMechanicalSystem)` with 6 dof, ZYX Euler angles and `N(q) = blockdiag(R, E)`. `Door`, `Gate` and `Aquarius` build on it, and so does its own `Boat`. Both base classes override `M`, `N`, `C`, `g`, `d` and `generalized_force`.
+- **jaxnet** (research, `dev`, 2026-12-01): its rigid bodies build on `GeneralizedMechanicalSystem` and override `M`, `N`, `C`, `g`, `d` and `generalized_force`.
 - **teaching `dev-alex`:**
   - three scripts subclass `Boat2DWithCurrent` and read `x2qv`: `control/boat_parking_cascade.py`, `mpc/boat_parking_mpc.py`, `reinforcement_learning/boat_parking_ppo.py`;
   - they were added on 2026-12-03 (2d86310) and port pyro's boat demos (`demos_by_system/boat/boat_position_controller.py`, `boat_with_ppo_demo.py`);
@@ -196,14 +196,14 @@ pyro had no diagrams; `ctl + sys` built a `ClosedLoopSystem`.
 
 **Accretion inside it.** `pos ≠ dof` is never passed, in pyro or in minilink. Apart from that and the labels, the class duplicates `MechanicalSystem` line for line, with `M` for `H` and `x2qv` for `x2q`.
 
-**Test.** `test_mechanical_child.py`. A child of today's `MechanicalSystem`, 13 code lines, that adds `N(q)` and writes `q̇ = N(q) v`, with the mass matrix read as `H`, gives `f` byte-identical to today on 50 random states each for `Boat2D`, `Plane3D` and jaxnet's `Boat`, `Door` and `Gate`. Option (a), an `N = I` hook inside `MechanicalSystem`, also keeps a pendulum byte-identical.
+**Test.** `test_mechanical_child.py`. A child of today's `MechanicalSystem`, 13 code lines, that adds `N(q)` and writes `q̇ = N(q) v`, with the mass matrix read as `H`, gives `f` byte-identical to today on 50 random states each for `Boat2D`, `Plane3D` and three of jaxnet's bodies. Option (a), an `N = I` hook inside `MechanicalSystem`, also keeps a pendulum byte-identical.
 
 **Verdict.** Amended to option (c), the child class that TODO's open mechanical-hierarchy row proposes. It keeps the course's two forms as two pages: the parent states `q̇ = v`, the child states only what differs.
 
 - B's option (b) is rejected: it breaks jaxnet and three teaching scripts.
 - Option (a) is numerically sound, but it writes `q̇ = N(q) v` on every pendulum's page, where the GRO501 student reads `q̇ = v`.
 
-What the child changes for its users: jaxnet renames `def M` to `def H` in two files, and teaching's boat scripts call `x2q` in place of `x2qv`, unless the child keeps those names.
+What the child changes for its users: jaxnet renames `def M` to `def H`, and teaching's boat scripts call `x2q` in place of `x2qv`, unless the child keeps those names.
 
 ### 11. The blocks and the math objects
 
@@ -214,15 +214,15 @@ What the child changes for its users: jaxnet renames `def M` to `def H` in two f
 
 **`OutputField` and `IntersectionInputSet`.** be5577145 (2026-11-27):
 
-> An actuator box and a limit that reads the input now share one U … OutputField(system, port, entry) is one entry of an output port as a field … Ported from the workbench's dynamic-supervisor prototype.
+> An actuator box and a limit that reads the input now share one U … OutputField(system, port, entry) is one entry of an output port as a field …
 
-That is a research reason (a power limit as a constraint), and workbench uses `OutputField` in 3 files. Keep both. The two intersection classes exist because `Set.margin(z)` and `InputSet.margin(u, x)` are two interfaces. Making them one class means merging those interfaces first: mixed, and not this batch's call.
+That is a research reason (a power limit as a constraint), and workbench uses `OutputField`. Keep both. The two intersection classes exist because `Set.margin(z)` and `InputSet.margin(u, x)` are two interfaces. Making them one class means merging those interfaces first: mixed, and not this batch's call.
 
 **The four field adapters** (253686e38). `as_set`, `as_input_set`, `as_cost` and `as_terminal_cost` are all called:
 
-- `as_set`: 1 tutorial, 2 teaching, 1 workbench, 4 library;
-- `as_input_set`: 1 tutorial, 1 workbench, 1 library;
-- `as_cost`: 6 examples or tutorials, 5 teaching, 2 workbench, 7 library;
+- `as_set`: 1 tutorial, 2 teaching, workbench, 4 library;
+- `as_input_set`: 1 tutorial, workbench, 1 library;
+- `as_cost`: 6 examples or tutorials, 5 teaching, workbench, 7 library;
 - `as_terminal_cost`: 2 tutorials.
 
 They are four entries of the problem (X, U(x), g, h); pyro's `CostFunction` likewise held `g` and `h` on one object. Their bodies repeat one margin computation and one shaped value. Amended: keep the four types and verbs, and share the body in two helpers, about 40 lines saved. "One adapter" would need a mode keyword (CONSTITUTION §4.4).
@@ -235,12 +235,12 @@ They are four entries of the problem (X, U(x), g, h); pyro's `CostFunction` like
 
 ## 4. What I could not verify
 
-- **jaxnet:** its own tests were not run under the child class; only `f` was compared, on three of its bodies. `Aquarius` was not constructed.
+- **jaxnet:** its own tests were not run under the child class; only `f` was compared, on three of its bodies.
 - **The merge rule:** the plant-side amendment was not prototyped. Its effect on `plot_diagram` figures in notebooks was not checked.
 - **The per-kind facade sections** were not prototyped. The verdict rests on the MRO test and on placement.
 - **The dependency count** reads class headers. A plant whose base is not named in its header was found only by reading the list of 18 by hand. Whether any of the 28 plant ports actually reads `u` (a mis-declaration the compile check would catch) was not tested.
 - **Line estimates:** every revised figure is estimated except the item-10 child class (13 code lines, measured).
-- **Workbench `log/`** entries were counted, not read.
+- **Workbench log** entries were counted, not read.
 - **Teaching and workbench `dev-alex`** were read through `origin/dev-alex` (`git grep`, `git show`, `git archive`), because the local checkouts are on another branch.
 - **pyro** was read, not run. The GMC714 scripts in workbench that still run on pyro were not checked against these verdicts.
 - **Items 6 to 8:** their history reads come from the interrupted first attempt (its journal) and the commit messages re-read here. The plan docs of that time were not reopened.

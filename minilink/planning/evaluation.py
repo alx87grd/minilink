@@ -294,7 +294,7 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     evaluator's; a logged run, which has none, is scored by the trapezoid on
     its samples. On the trajectory's array module.
     """
-    run = plant_trajectory_of(traj, problem)
+    run = plant_trajectory_of(problem, traj)
     xp = array_module(run.x)
 
     # A loop's run carries its running cost: its score is the evaluator's;
@@ -349,13 +349,11 @@ def least_margins(constraints: dict, traj: Trajectory) -> dict:
 ###############################################################################
 
 
-def plant_trajectory_of(traj, problem=None):
-    """The plant's trajectory in ``traj``: its ``plant`` role, else ``traj`` itself, a logged plant trajectory (checked against ``problem``'s plant when one is given)."""
+def plant_trajectory_of(problem, traj):
+    """The plant's trajectory in ``traj``: its ``plant`` role, else ``traj`` when it is a logged plant trajectory."""
     if "plant" in traj.roles:
         require_recorded_input(traj, "plant")
         return traj.of("plant")
-    if problem is None:
-        return traj
 
     plant = problem.sys
     sizes = (int(traj.x.shape[0]), int(traj.u.shape[0]))

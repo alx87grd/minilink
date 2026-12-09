@@ -182,9 +182,9 @@ class ProblemEvaluator:
         self.free_inputs = () if self.held_plan else tuple(self.loop.inputs)
         require_free_names(self.free_inputs, self.subsystem_ids)
 
-        # The forms generated once: the run and the batch of runs, jitted on JAX
+        # The forms generated once: one simulation and the batch of trials, jitted on JAX
         # at their first call, by the layout of the run axis
-        self.runs_fn = {}
+        self.trials_fn = {}
         self.simulate_fn = None
 
         # The run's numbers, taken now: a held evaluator runs on them unless a call
@@ -726,14 +726,14 @@ class ProblemEvaluator:
         # A leaf with the run axis is mapped, the others are shared; one jitted
         # form per layout, a structure
         layout = (trajectories, tuple(flat_leaves(axes)))
-        if layout not in self.runs_fn:
+        if layout not in self.trials_fn:
             batched = jax.vmap(
                 lambda p, c, b: self.evaluate_trial(p, trajectories, c, b),
                 in_axes=(axes, None, None),
             )
-            self.runs_fn[layout] = jax.jit(batched)
+            self.trials_fn[layout] = jax.jit(batched)
 
-        rows, trajs = self.runs_fn[layout](params, failure_cost, bound)
+        rows, trajs = self.trials_fn[layout](params, failure_cost, bound)
         n_trials = params["x0"].shape[0]
 
         return rows, unbatch(trajs, n_trials) if trajectories else None
@@ -982,13 +982,12 @@ def automatic_dt_of(loop, horizon):
     ``dt = horizon / ⌈horizon / Δt⌉``, the largest step under it that ends on the horizon.
     """
     # A real cycle: the system module imports the compile chain, which loads after this one
-    from minilink.core.system import automatic_step_of
+    from minilink.core.system import automatic_step_of, steps_per_period
 
     step = automatic_step_of(loop.solver_info)
 
-    # n = ⌈horizon / Δt⌉ periods, a multiple landing on its round despite the division
-    n = max(1, int(np.ceil(horizon / step - 1e-9)))
-    dt = horizon / n
+    # dt = horizon / n, n = ⌈horizon / Δt⌉
+    dt = horizon / steps_per_period(horizon, step)
 
     return dt
 

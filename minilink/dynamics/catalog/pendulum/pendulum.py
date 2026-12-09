@@ -59,7 +59,12 @@ class Pendulum(MechanicalSystem):
         d = self.params["d"]
 
         H = m * l**2 + I
-        A = np.array([[0.0, 1.0], [-m * gravity * l / H, -d / H]])
+        # fmt: off
+        A = np.array([
+            [0.0,                    1.0   ],
+            [-m * gravity * l / H,  -d / H ],
+        ])
+        # fmt: on
         self.solver_info["smallest_time_constant"] = fastest_time_constant(
             np.linalg.eigvals(A)
         )

@@ -224,12 +224,12 @@ alternates the two sides and repeats a borderline line before calling it a regre
 
 **Behavior-preserving refactor runs** (readability and textbook passes, restructures):
 
-The behaviour to preserve is what a user sees: the demos, the examples, the tutorials, the
-teaching notebooks and what the tests assert. An internal method, helper or layer is free to
+The behaviour to preserve is what a user sees (RULES 7.7): the demos, the examples, the
+tutorials, the teaching notebooks and what the tests assert of them. An internal method, helper or layer is free to
 merge, move or disappear. Two helpers that do one job are a redundancy to merge, and a name
 that collides with another is a reason to ask why there are two, before any renaming.
 
-1. Read the tests first; they are the output contract. Keep every asserted name working (a property can replace an attribute).
+1. Read the tests first; they are the output contract. Keep every asserted name a user can reach working (a property can replace an attribute); a test of an internal helper follows the helper.
 2. Before touching code, capture a seeded baseline to JSON in the scratchpad: every branch the change touches (each algorithm family, each adapter path, each random-draw path, repeated calls), with timing fields left out. Run it twice and `cmp` the files to prove it is deterministic.
 3. One concern per step. After each: ruff, the targeted tests, the baseline again, `cmp` against the first capture. The baseline is a detector, not the bar: a number that moves is explained (RULES 7.7 says which edits move one) and reported, and kept when the change is the simpler code; a change of behaviour a user sees gets its own test and a CHANGELOG line.
 4. Before redesigning a shape callers consume, count what they actually read across the library, examples, tests and benchmarks. Before naming a domain object, check the course notes' own vocabulary.
@@ -244,7 +244,8 @@ checkout's path silently measures the wrong tree.
 written plan):
 
 1. One feature branch, one commit per row, one PR at the end; never merge it.
-2. The plan names when to stop and ask: a behaviour-preserving step moves a number; speed is
+2. The plan names when to stop and ask: a behaviour-preserving step moves a number that cannot
+   be explained, or changes what a demo does; speed is
    slower than `dev` beyond noise and cannot be fixed; a CONSTITUTION change; a rebase conflict;
    an ambiguous ruling that would change a public name. Every other open choice takes the
    recommended option and is logged ("decisions taken during the run") in the plan doc and the PR.

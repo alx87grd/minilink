@@ -415,6 +415,8 @@ class PygameInput(RealtimeInput):
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
 def input_port_bounds(sys):
     """Concatenated ``(lower, upper)`` bounds across input ports, flat ``u`` order."""
     if sys.m == 0:

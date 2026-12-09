@@ -4,7 +4,6 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.kinematics import translation
-from minilink.core.system import fastest_time_constant
 from minilink.dynamics.abstraction.state_space import StateSpaceSystem
 from minilink.graphical.animation.primitives import (
     Arrow,
@@ -38,10 +37,8 @@ class SingleMass(StateSpaceSystem):
         # Graphics
         self.camera_scale = 4.0
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
@@ -148,10 +145,8 @@ class TwoMass(StateSpaceSystem):
         # Graphics
         self.camera_scale = 5.0
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
@@ -285,10 +280,8 @@ class ThreeMass(StateSpaceSystem):
         # Graphics
         self.camera_scale = 6.0
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
@@ -422,10 +415,8 @@ class FloatingTwoMass(TwoMass):
         # Parameters: no ground spring
         self.params["k1"] = 0.0
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|, of the chain without its ground spring
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints: of the chain without its ground spring
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
 
 class FloatingThreeMass(ThreeMass):
@@ -437,10 +428,8 @@ class FloatingThreeMass(ThreeMass):
         # Parameters: no ground spring
         self.params["k1"] = 0.0
 
-        # Solver hints: τ = 1 / max |λᵢ(A)|, of the chain without its ground spring
-        self.solver_info["smallest_time_constant"] = fastest_time_constant(
-            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-        )
+        # Solver hints: of the chain without its ground spring
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
 
 ###############################################################################

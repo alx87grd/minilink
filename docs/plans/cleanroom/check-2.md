@@ -61,7 +61,7 @@ Nothing outside `cleanroom/check-2/` was edited. I wrote no library math. I did 
     - teaching `rrt_pendulum_swingup.py` and `rrt_holonomic_obstacles.py` call `plot_tree` / `animate_search`;
     - teaching `mppi_pendulum.py` calls `plot_sampled_futures`;
     - three teaching RL scripts pass `features=` (one also `log_std_init=`);
-    - workbench's `dynamic_supervisor` wires the MPC's `x_ref` port.
+    - workbench wires the MPC's `x_ref` port.
   - **Graphics:** the course notebook `ode_simulation` imports `ground_line`, which the prototype's helpers do not provide.
 - **Kept only because a pattern exists today.**
   - Control keeps `controllability_matrix` and `observability_matrix` (no caller anywhere) as "array twins", but drops `linearize_matrices` on the same evidence. TODO's root-list row already lists the four `*_gain` twins as having no example use.
@@ -90,7 +90,7 @@ The two methods agree on every set counted here.
   - the rest of teaching;
   - workbench;
   - ROADMAP and TODO.
-- `call_keywords.py` parses every `.py` file and notebook code cell, and lists calls by name with the keywords they pass. Every hit a judgement rests on was then read by hand. Several regex hits are false: python-control's `sys.poles()` and `ct.pzmap(plot=True)` in `numpy_state_space`; a `path_cost` local in workbench; the trajectory optimizer's `callback=`.
+- `call_keywords.py` parses every `.py` file and notebook code cell, and lists calls by name with the keywords they pass. Every hit a judgement rests on was then read by hand. Several regex hits are false: python-control's `sys.poles()` and `ct.pzmap(plot=True)` in `numpy_state_space`; a local variable in workbench; the trajectory optimizer's `callback=`.
 
 ## 3. The other planners
 
@@ -147,8 +147,8 @@ The two methods agree on every set counted here.
 | Dubins | nothing | nothing; TODO's convergence list already proposes the cut | confirmed |
 | `animate_search`, the richer `plot_tree` | tutorials | also teaching `rrt_pendulum_swingup.py` and `rrt_holonomic_obstacles.py` | **incomplete** |
 | Traced or tuned MPC | tutorials `core_07`, `advanced_03`, `advanced_05` | also teaching `auto_tuning/mpc_autotuning.py` (`problem.compile(mpc % DT)`, `wrt=["controller.solve.cost.Q", …]`) | **incomplete** |
-| `x_ref` / `u_ref` ports | planners whose plan carries states | workbench `prototypes/dynamic_supervisor/supervisor/drivers.py`: `diagram.connect("mpc", "x_ref", …)`; teaching `mpc_dual_rate.py` | **incomplete**: a research use |
-| `PlanFollower`, `reference_pad` | `mpc_dual_rate.py` | the same, plus workbench `log/2026/11-10` entries (`reference_pad`) | confirmed |
+| `x_ref` / `u_ref` ports | planners whose plan carries states | workbench connects the MPC's `x_ref` port; teaching `mpc_dual_rate.py` | **incomplete**: a research use |
+| `PlanFollower`, `reference_pad` | `mpc_dual_rate.py` | the same, plus workbench log entries (`reference_pad`) | confirmed |
 | `plot_sampled_futures` | tutorials | also teaching `mpc/mppi_pendulum.py` | **incomplete** |
 | SAC, REINFORCE, actor-critic, tabular learning | no code caller | No code caller. Tutorial `advanced_04`'s text advertises `method="sac"`; `core_08` lists `TabularLearningPlanner` in its table. Both need an edit. | confirmed |
 | RL planner options | hard cut: "breaks nothing found" | `features=` in teaching `cartpole_swing_up_rl.py`, `pendulum_swing_up_rl.py` and `rocket_landing_rl.py` (the last also `log_std_init=`), and in tutorials `advanced_04` and `showcase` | **incomplete**: if the hard cut drops the options, these break; the middle point restores them |
@@ -162,7 +162,7 @@ The two methods agree on every set counted here.
 4. **RRT's `path_cost` on the problem's cost.** The fact is confirmed: the kinodynamic edge cost is the duration `T`; the steering edge cost is the steering length. **The pick needs a second look** because of RRT\* (section 1, collision 4). Option: report `∫ g dt` in the record where the problem has a cost, and keep path length as RRT\*'s rewiring criterion. Decide it together with decision 9.
 5. **MPPI's `control_cost`.** The fact is confirmed: the docstring reads "α: 0 charges the information term, 1 turns it off". **The pick needs a second look**:
    - the course notebook's comment and its stated cost assume α = 1;
-   - five call sites pass 1.0: the example, the course notebook, two teaching scripts, and workbench's driver.
+   - five call sites pass 1.0: the example, the course notebook, two teaching scripts, and workbench.
 
    Whichever reading the maintainer takes, the name should change (`alpha`, or a new name for a weight), so that old calls fail loudly rather than flip.
 6. **One engine.** The pick may stand, but its evidence is incomplete: the course text and exercise, a second JAX teaching script, and the 4-D memory cost. Put it to the maintainer against ROADMAP §5.5 explicitly.
@@ -171,7 +171,7 @@ The two methods agree on every set counted here.
 9. **Search at the middle point.** Holds. GMC714's RRT is kept.
 10. **PPO only, `method=` kept.** Seven call sites pass `method="ppo"`, so keeping the keyword avoids breaking them. But it is a keyword with one accepted value, kept for a planned feature; graphics' decision 1 argues the opposite for `renderer=`. The run needs one rule.
 11. **MPPI rolls out on the problem directly.** Unverified, with one caution: the prototype that lacks the exit rule is the one whose clearance is lower on eight seeds.
-12. **Keep the MPC architecture.** Confirmed: the lap is identical. The report says why the clean design arrived at today's shape. Keep `inputs=` (workbench's two prototypes and two tutorials pass it; the prototype has it).
+12. **Keep the MPC architecture.** Confirmed: the lap is identical. The report says why the clean design arrived at today's shape. Keep `inputs=` (workbench's prototypes and two tutorials pass it; the prototype has it).
 13. **Drop the `LQRPlanner` knobs.** Confirmed: no call passes any of them.
 
 ### 3.5 Against the bar
@@ -213,7 +213,7 @@ The two methods agree on every set counted here.
 | Sensitivity functions (hard cut) | teaching `sensitivity_functions`, ROADMAP §4.2 green | the same | confirmed |
 | `OutputReference` (hard cut) | teaching `state_space_design`, ROADMAP §4.2 green | the same | confirmed |
 | `IntegralImpedance` (middle) | two teaching scripts | `auto_tuning/pid_autotuning_origram.py`, `pid_autotuning_animation.py`; its signature was set by the maintainer's ruling 9 (ROADMAP v0.4, "the impedance laws take the PID family's signature") | confirmed; the decision should cite the recent ruling |
-| `Impedance` | tutorials `basics_01`, `basics_02` | also tutorials `core_02` and `showcase`, teaching `classical_family.py` and `pendulum_sys_id.py`, workbench's first hello-world | incomplete (kept in the middle point) |
+| `Impedance` | tutorials `basics_01`, `basics_02` | also tutorials `core_02` and `showcase`, teaching `classical_family.py` and `pendulum_sys_id.py`, workbench | incomplete (kept in the middle point) |
 | The GMC714 laws (hard cut) | ROADMAP §4.3 | 8 teaching scripts, 2 examples, the `showcase` tutorial | confirmed; "not recommended" holds |
 | Path-tracking laws (hard cut: drop) | teaching `driving/`, workbench | the same, plus the maintainer's ruling 10 (ROADMAP §5.4, "the path-tracking laws take the plant") and a v0.5 item ("the path-tracking laws on a `Track`") | the hard-cut point designs out planned work; the report's pick (keep) is right |
 | The analysis plots' `title=`, `renderer=`, `ax=` | teaching `frequency_response`, `sensitivity_functions`; tutorial `core_09` | the same | confirmed |
@@ -257,16 +257,16 @@ The two methods agree on every set counted here.
 | Drop | The report's "needed by" | Found | Verdict |
 | --- | --- | --- | --- |
 | The figure description and Plotly on static plots | tutorials `core_09`, `basics_01`; two teaching notebooks only if switched | the same. But both teaching notebooks pass `renderer=RENDERER`: if the keyword leaves the static verbs (the report's suggestion), they fail even on `"matplotlib"`. The maintainer ruled on 2026-11-24 that Plotly stays. | **the ruling is uncited**; breaks incomplete for the keyword |
-| The Plotly animation renderer | `core_09`; workbench commented only | workbench: commented `animate(renderer="plotly")` lines only; the same ruling | confirmed; ruling uncited |
-| 3-D matplotlib scene animation | nothing anywhere | every `animate`/`game(is_3d=True)` passes `renderer="meshcat"`; workbench's `is_3d=True` calls are its own `plot_cost_field` | confirmed |
-| `HorizonPolyline`, `TrajectoryPolyline`, `SceneHistory` | `mpc/viz.py`; archived workbench | also workbench `log/2026/11-19_mpc_path`, and the **planners prototype's** overlays | confirmed; cross-area (§6) |
-| `Rod`, `Plane`, `ExtrudedPolygon`, `TorqueArrow`, `CustomLine` | catalog pages; archived workbench | workbench `log/2026/11-11_pathtracking_E26` (5 files) imports them | confirmed (archived log) |
+| The Plotly animation renderer | `core_09`; no workbench call | no workbench call; the same ruling | confirmed; ruling uncited |
+| 3-D matplotlib scene animation | nothing anywhere | every `animate`/`game(is_3d=True)` passes `renderer="meshcat"`; workbench's `is_3d=True` calls are on `plot_cost_field` | confirmed |
+| `HorizonPolyline`, `TrajectoryPolyline`, `SceneHistory` | `mpc/viz.py`; archived workbench | also a workbench log entry, and the **planners prototype's** overlays | confirmed; cross-area (§6) |
+| `Rod`, `Plane`, `ExtrudedPolygon`, `TorqueArrow`, `CustomLine` | catalog pages; archived workbench | a workbench log entry imports them | confirmed (archived log) |
 | Course names kept: `Box`, `Arrow`, `spring_between`, `Line`, `Point`, `Circle`, `point_pose` | — | course `ode_simulation` also imports **`ground_line`**; the prototype's helpers have no such name | **missed**: a course import break unless the helper stays |
 | `camera=` | showcase tutorial | the same (twice); `core_01`'s API table | confirmed |
 | `sys.render` | nothing in the hard set | `core_01`'s API table only; the course's `env.render()` is Gymnasium's | confirmed |
 | `plot_input_output_map` | one tutorial | `basics_02` (code), `core_01` (table) | confirmed |
 | The diagram topology layer | tests only | no caller outside tests | confirmed |
-| Plotly live plot (kept) | two games, workbench friction | the same | confirmed |
+| Plotly live plot (kept) | two games, a workbench prototype | the same | confirmed |
 
 ### 5.4 Against the bar, and in the other direction
 

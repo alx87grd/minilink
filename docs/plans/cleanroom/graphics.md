@@ -135,7 +135,7 @@ The inventories ran headless, so their coverage undercounts the show paths and t
 - Hard set: no static plot is drawn with Plotly. The two games use Plotly only for the live plot.
 - Tutorials: `basics_01_minilink` and `core_09_plots_and_animations` pass `renderer="plotly"`; `core_09` builds a `FigureSpec` by hand.
 - Teaching, off the course lists: `control/frequency_response.ipynb` and `sensitivity_functions.ipynb` keep `RENDERER = "matplotlib"` with Plotly as a commented choice, "hover; the one to use in Colab".
-- Workbench: only commented lines.
+- Workbench: no call.
 
 **What a fresh design does.** It draws matplotlib directly. The verbs keep `ax=` composition, which is what the notebooks use (`scene.plot(...).axes`, `ax.plot_wireframe`).
 
@@ -157,7 +157,7 @@ The inventories ran headless, so their coverage undercounts the show paths and t
 | --- | --- | --- | --- |
 | Signal names: `x`, `u`, `"block:port"`; block outputs the run did not record, filled by `reconstruct_internal_signals`; nested `"a/b/c:port"`; `(System, port)` pairs; state and port labels | hard (`robot_arm_impedance` passes pairs; course notebooks pass `"plant:x"`, `"controller:u"`, `"speed"`, a set) | `x`, `u`, `"block:port"`, trajectory signals. Block outputs are evaluated sample by sample, where today calls core's vectorized reconstruction. | Add pairs and nested paths (~25). Call core's reconstruction. |
 | Colours: state blue, input red, other signals from one palette, a lighter shade per component (45 lines) | looks, all courses | colour cycle | Keep (cheap, one look across courses). |
-| Live plot, three handle kinds: matplotlib; Plotly `FigureWidget`; Plotly page polled from a localhost HTTP server (168 lines for Plotly) | hard: `game_udes_racecar` and `game_offroad` pass `plot_renderer="plotly"`; workbench friction prototype | **not prototyped** | One rolling plot per library (~120, est.). See §6, decision 3. |
+| Live plot, three handle kinds: matplotlib; Plotly `FigureWidget`; Plotly page polled from a localhost HTTP server (168 lines for Plotly) | hard: `game_udes_racecar` and `game_offroad` pass `plot_renderer="plotly"`; a workbench prototype | **not prototyped** | One rolling plot per library (~120, est.). See §6, decision 3. |
 | Separate live plots for RRT (59), trajectory optimization (48) and the realtime simulator (163) in other areas | tutorials (RRT), trajectory optimization's `verbose` live view | — | One live plot that each calls. |
 
 ### 3.4 Phase plane: 259 lines; prototype 30 + the verb's 25
@@ -199,7 +199,7 @@ The prototype drew value iteration's control law from the grid, not through this
 | Matplotlib | 579 + 237 (layered frames) | 69 (+21 shared with pygame) | **3-D scene animation (mplot3d)**: a branch in every primitive case, ~130 lines est. Layered player, GIF and MP4 writers with one palette. `view_init` from the camera. | 3-D: **nothing** (no example, notebook, tutorial or workbench file animates in 3-D with matplotlib; every `is_3d=True` animation is Meshcat). Layered frames: classroom speed (§1). |
 | Meshcat | 947 | 86 | Pipelined ZMQ socket and hand-packed pose messages (~150); one pose per shape (98 commands per frame); page reuse in the flipbook (~70, worth 30% of clip size); polylines as strip meshes with dashes, because WebGL ignores line width (~110); camera eye, orbit from the game's keys, world slide to follow a frame (~80); Colab live iframe; backdrop | Hard: two MPC examples, the UR5 arm, three games, `racecar_toward_mpc`. **Follow, orbit and thick lines are needed** (estimated in §2). **The pipelining is not**: it patches the per-shape design. |
 | pygame | 292 | 45 | 800 × 600 window, ESC to quit, outlined boxes (the prototype fills them) | hard: `game_cartpole` |
-| Plotly | 633 | 0 | Whole renderer (2-D and 3-D, a figure with frames, an HTML page) | tutorials (`core_09`, twice); workbench, commented lines only |
+| Plotly | 633 | 0 | Whole renderer (2-D and 3-D, a figure with frames, an HTML page) | tutorials (`core_09`, twice); no workbench call |
 
 ### 3.9 Meshes and the catalog
 
@@ -224,7 +224,7 @@ Lines are code lines: today's are measured, the rest are estimates (est.) unless
 
 | Point | Lines | Lost | Breaks | Scores |
 | --- | --- | --- | --- | --- |
-| **Hard cut** | ~235 | `Rod`, `Plane`, `ExtrudedPolygon`, `TorqueArrow`, `CustomLine` as classes (they become shapes and helpers); `HorizonPolyline`, `TrajectoryPolyline`, `SceneHistory` (the MPC overlays build lines); `animate(camera=)`; `sys.render` | every catalog plant page (rewritten onto the shapes); `planning/trajectory_optimization/mpc/viz.py`; the showcase tutorial (`camera=`); workbench `log/2026` entries that import `graphical.animation.primitives` (archived, not requirements) | 5 / 4 / 4 / 4 |
+| **Hard cut** | ~235 | `Rod`, `Plane`, `ExtrudedPolygon`, `TorqueArrow`, `CustomLine` as classes (they become shapes and helpers); `HorizonPolyline`, `TrajectoryPolyline`, `SceneHistory` (the MPC overlays build lines); `animate(camera=)`; `sys.render` | every catalog plant page (rewritten onto the shapes); `planning/trajectory_optimization/mpc/viz.py`; the showcase tutorial (`camera=`); workbench log entries that import `graphical.animation.primitives` (archived, not requirements) | 5 / 4 / 4 / 4 |
 | **Middle** | ~260 | As above, `camera=` kept | catalog pages, `mpc/viz.py` | 4 / 4 / 4 / 4 |
 | **Light trim** | ~950 | Today's 12 primitives kept; `points_at(t)` folded into overlays; camera layers 3 and 4 merged | `mpc/viz.py` | 3 / 3 / 3 / 4 |
 
@@ -273,8 +273,8 @@ The overall totals and scores of the three points are in §5. Light trim keeps e
    - Context: 825 lines, plus description-building in 15 modules of other areas. The hard set never draws a static plot with Plotly.
    - Options: (a) drop both, and plots draw matplotlib directly; (b) drop the description, keep `plot_trajectory(renderer="plotly")` for hover in Colab; (c) keep both.
    - **Pick (a)**, with (b) if you want hover in Colab. A keyword with one accepted value (`renderer="matplotlib"`) can then leave the static verbs too. That is a public name: say whether it stays as a checked keyword.
-2. **The Plotly animation renderer** (633 lines; tutorial `core_09` only; workbench only commented). **Pick: drop.**
-3. **Plotly for the live signal plot of the games** (hard: two games, the workbench friction prototype). **Pick: keep**, as the live plot's second library, reusing nothing from the static path.
+2. **The Plotly animation renderer** (633 lines; tutorial `core_09` only; no workbench call). **Pick: drop.**
+3. **Plotly for the live signal plot of the games** (hard: two games, a workbench prototype). **Pick: keep**, as the live plot's second library, reusing nothing from the static path.
    - The reason, which I could not verify headless: the games already run a pygame window and a Meshcat browser page, and a browser plot avoids a third windowing loop.
    - Option to compare: matplotlib only.
 4. **Meshcat sends one pose per frame instead of one per shape.**

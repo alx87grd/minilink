@@ -25,7 +25,7 @@ The open design questions of the built cars (the 3-D car's rear axle, the public
 | Friction | two owners, multiplied: the tire's `mu` and the terrain's `friction(x, y, t)` |
 | Load transfer | never in the single track's equations (the bicycles keep static axle loads; each dynamic rung reports the rigid car's ratios as its `ltr` output, fed back nowhere); on the double track only, always an exact continuous model, never a lag on the acceleration |
 | Equations | on each plant's own page (RULES 7.8); the rungs share only the generic blocks of `tires.py` and `terrain.py` |
-| Project folders | the workbench's `car_trajopt` and `pathtracking` (out of minilink since 2026-12-02) are read only |
+| Project folders | the workbench's car projects (out of minilink since 2026-12-02) are read only |
 
 ## 2. The tire and slip switch
 
@@ -66,7 +66,7 @@ Three moves, decided together, one commit each, after the maintainer's pass over
 
 | Defect | Where |
 | --- | --- |
-| Two slip regularizations near standstill in the catalog (a third, `max(|vx|, |ωR|, ε)`, in the workbench's projects, outside this repository) | move 2 |
+| Two slip regularizations near standstill in the catalog (a third in the workbench's projects, outside this repository) | move 2 |
 | Gradient kinks in the optimization plants: the `|vx| + ε` slip, the hard friction circle | moves 1 and 2 |
 | The reverse-mode gradient of `LinearSaturation` at zero slip is NaN (measured: `jax.grad` of `Fy` in `α` at 0) | move 1 |
 | `DynamicBicycle` is neutral-steer by default: one shared `Ca` and `a = b` give `K = m/L (b/Ca_f − a/Ca_r) = 0` | move 1: the brush law reads one stiffness per axle |
@@ -202,8 +202,7 @@ Designed for, none scheduled.
 - **`QuarterCar` on the corner law and the terrain:** to review, weighed against keeping its
   own equations readable on one page. It stays a standalone demo plant until then.
 - **More presets** of the 3-D car, one per look.
-- **The workbench projects' duplicates** of catalog code (the point, the kinematic bicycle, the
-  engine and servo rungs, the linear and Pacejka tires): decided when the projects are next
+- **The workbench projects' duplicates** of catalog code: decided when the projects are next
   touched.
 
 ## 7. The demo that waits

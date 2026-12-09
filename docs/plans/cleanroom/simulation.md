@@ -133,7 +133,7 @@ Who uses which feature:
 - **No reader at all:** the automatic RK4 on JAX; its threshold constant is read nowhere else.
 - **Default of `game()`:** the gamepad camera orbit (`camera_axes`).
 - **`game_udes_racecar`:** relies on the default key axes.
-- **Workbench:** 2 prototypes use `PygameInput`.
+- **Workbench:** its prototypes use `PygameInput`.
 
 ## 5. The spectrum, module by module
 
@@ -165,7 +165,7 @@ Hard-cut lines are measured on the prototype; middle and light-trim lines are es
 | Middle (recommended) | ~10 in the library, 59 moved to `tests/` | the runner stays as the tests' cross-check |
 | Light trim | ~90 | |
 
-**5.5 The live session (370 today).** What it is for: the four games, workbench's friction and supervisor prototypes, the v0.5 hardware-in-the-loop runner, and the recorder of human demonstrations after v1.0. The recorder needs the returned trajectory and a pilot, kept at every point. Hardware in the loop needs an output; a duck-typed `output=` keeps that door open without the base classes. The wall-clock step choice is the one piece here that changes numbers.
+**5.5 The live session (370 today).** What it is for: the four games, workbench's prototypes, the v0.5 hardware-in-the-loop runner, and the recorder of human demonstrations after v1.0. The recorder needs the returned trajectory and a pilot, kept at every point. Hardware in the loop needs an output; a duck-typed `output=` keeps that door open without the base classes. The wall-clock step choice is the one piece here that changes numbers.
 
 | Point | Lines | Notes |
 |---|---|---|

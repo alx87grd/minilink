@@ -65,7 +65,7 @@ What each point breaks:
 4. **Merge `penalize_failure` into `failure_cost`.** `failure_cost=None` means no charge. Both course users already pass both keywords together.
 5. **Drop `criterion=` and `X0=`.** Nobody writes either; the evaluation still reports mean, spread, worst and CVaR.
 6. **Drop `StepPlanningProblem`; `discretize` returns the step model.** Whether the RL environment merges into the step model is shared with the other planners' review.
-7. **Drop the planner rebuild (`solve(params=)`, `planner.params`, `solution.params`).** Workbench's supervisor switches to `solve_z`.
+7. **Drop the planner rebuild (`solve(params=)`, `planner.params`, `solution.params`).** Workbench switches to `solve_z`.
 8. **The step an open-loop plan is scored on.** I'd use the solution's own step capped by the automatic step, which fixes the 2.3 % low score above.
 9. **Optimizer methods.** Drop `"trust-constr"` and `use_hessian`; replace `program_evaluator` with two functions on the program.
 10. **Keep `as_step_system` and `live_plot`** (48 lines each). The first is the roadmap's "convergence as stability", the second the showcase's picture.

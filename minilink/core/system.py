@@ -700,10 +700,21 @@ def automatic_step_of(solver_info) -> float:
     # Δt = T_s / n, n = ⌈T_s / Δt⌉: the largest step under it that divides the period
     # (a multiple landing on its round despite the division, as a loop's substeps)
     if period is not None:
-        n = max(1, int(np.ceil(period / dt - 1e-9)))
-        dt = period / n
+        dt = period / steps_per_period(period, dt)
 
     return dt
+
+
+def steps_per_period(period, dt) -> int:
+    """``n = ⌈T / Δt⌉``: the steps of at most ``dt`` that make up ``period`` (a multiple's round)."""
+    dt = float(dt)
+    if dt <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt}")
+
+    # n = ⌈T / Δt⌉, a multiple of Δt landing on its round despite the division
+    n = int(np.ceil(float(period) / dt - 1e-9))
+
+    return max(1, n)
 
 
 def fastest_time_constant(eigenvalues) -> float:

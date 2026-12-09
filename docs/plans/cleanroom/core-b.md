@@ -111,7 +111,7 @@ through it unchanged.
 
 Code lines on today's files; "who needs it" from the inventories and a code search of the
 requirement scripts, the tutorials, the rest of the teaching repository and workbench
-(`prototypes/`, `log/2026/`). "Hard" means a hard requirement uses it.
+(its prototypes and log). "Hard" means a hard requirement uses it.
 
 ### 4.1 The compile (today 2 438 code lines; prototype 284)
 
@@ -133,7 +133,7 @@ requirement scripts, the tutorials, the rest of the teaching repository and work
 | Today | Lines | What it is | Who needs it |
 | --- | ---: | --- | --- |
 | `wiring.WiredDiagramMixin`: `add_subsystem`, `connect`, `connect_new_output_port`, validation | ≈ 250 | the diagram's API | hard; the prototype's is ≈ 70 |
-| `expose`, `autowire`, `disconnect`, `of(block)`, `subsystem_id`, `subsystem_signal` | ≈ 150 | name-based wiring and lookup | tutorials (`core/01_systems`), workbench (`autowire`, 3 files); `disconnect` nothing |
+| `expose`, `autowire`, `disconnect`, `of(block)`, `subsystem_id`, `subsystem_signal` | ≈ 150 | name-based wiring and lookup | tutorials (`core/01_systems`), workbench (`autowire`); `disconnect` nothing |
 | The interpreted reference: `DiagramSystem.f`, `WiredDiagramMixin.h`, `get_local_input`, `compute_subsystem_output_port`, `get_subsystem_input_port` | ≈ 120 | the diagram walked through its wiring at every call, beside the compile | tests (`test_flatten_diagram`, parity tests); RULES 1.5 asks for compile-versus-reference parity; no script |
 | `bubble_solver_info`, `solver_info` | ≈ 55 | the hints the simulator picks its solver and step from | hard, indirectly (every automatic run); the prototype reports sample periods only (est. +30) |
 | A diagram's geometry: `tf`, `get_kinematic_geometry`, `get_dynamic_geometry`, camera hints (`assembly.propagate_animation_camera` and three helpers) | ≈ 110 | a diagram animates its subsystems | hard (every loop's `animate()`); not prototyped, est. +60 |
@@ -156,7 +156,7 @@ requirement scripts, the tutorials, the rest of the teaching repository and work
 
 | Today | Lines | What it is | Who needs it |
 | --- | ---: | --- | --- |
-| `params.py`: `ParamTree` (a dict subclass registered as a pytree), `own_params`, `held_params`, `param_view`, `delegated_params`, `OwnParams`; path helpers (`lookup`, `with_leaf`, `set_leaf`, `checked`, `require_complete`, `canonical_tree`, `tree_digest`, `write_in_place`, `merged_once`, …) | 510 | identity-keeping parameter assignment, path edits, checks | hard: `params[...]` reads and edits (a plain dict suffices); the path helpers by planning (`J.program(["controller.Kp"])`) and workbench (3 files); the descriptors exist so that a diagram holding a subsystem's dict sees a reassigned one |
+| `params.py`: `ParamTree` (a dict subclass registered as a pytree), `own_params`, `held_params`, `param_view`, `delegated_params`, `OwnParams`; path helpers (`lookup`, `with_leaf`, `set_leaf`, `checked`, `require_complete`, `canonical_tree`, `tree_digest`, `write_in_place`, `merged_once`, …) | 510 | identity-keeping parameter assignment, path edits, checks | hard: `params[...]` reads and edits (a plain dict suffices); the path helpers by planning (`J.program(["controller.Kp"])`) and workbench; the descriptors exist so that a diagram holding a subsystem's dict sees a reassigned one |
 | `signals.py`: `VectorSignal`, `InputPort`, `OutputPort`, dimension inference from metadata | 180 | the port model | hard; the prototype's `Port` is one class of 40 lines |
 | `system.py` beyond the prototype: `solver_info`, camera attributes, `realize`, label helpers, a `__getattr__` guard for a subclass that forgot `super().__init__` | ≈ 170 | hints, graphics, UX | camera and skin: hard (attributes); the guard: student UX (middle) |
 | `facades/` as eight mixins (`SystemSimulation`, `DynamicSimulation`, `StepSimulation`, `SystemAnalysis`, `LinearAnalysis`, `DynamicAnalysis`, `StepAnalysis`, the plotting and animation pairs) | 1 082 | every verb on a system | hard (the verbs); their bodies carry recording policy (`recorded_names`, `plant_op_of`, `stepped_view`, `scored_trajectory`, `batch_time_grid`) that belongs to the tools |
@@ -199,7 +199,7 @@ files that stop working at that point (the library's own tests aside).
 
 | Point | Lines | What is lost | Breaks | Simplicity / readability / modularity / verbs |
 | --- | ---: | --- | --- | --- |
-| Hard cut | ≈ 260 (159 M; printing, hints, camera, guard E) | `ParamTree` and the descriptors (a diagram reads `{id: sub.params}` live instead); dimension inference from labels; LaTeX reprs | workbench `prototypes/dynamic_supervisor` (`held_params`, `member_keys`, `with_leaf`: 2 files) | + / + / + / 0 |
+| Hard cut | ≈ 260 (159 M; printing, hints, camera, guard E) | `ParamTree` and the descriptors (a diagram reads `{id: sub.params}` live instead); dimension inference from labels; LaTeX reprs | workbench (`held_params`, `member_keys`, `with_leaf`) | + / + / + / 0 |
 | Middle | ≈ 380 E | the descriptors; the path helpers kept (`lookup`, `with_leaf`, `checked`) for planning and workbench; the `super().__init__` guard kept | none known | + / + / + / 0 |
 | Light trim | ≈ 1 000 E | nothing: `ParamTree` kept, the descriptors merged into one, `exports`/`options` folded | none | 0 / + / 0 / 0 |
 
@@ -211,7 +211,7 @@ the student who opens `System`.
 
 | Point | Lines | What is lost | Breaks | Scores |
 | --- | ---: | --- | --- | --- |
-| Hard cut | ≈ 330 (211 M; diagram geometry and camera 60 E, solver hints 30 E, checks 30 E) | `autowire`, `expose`, `disconnect`, `of(block)`, `subsystem_id`; `closed_loop`'s `reference=`, `filter=`, port switches, `Sum` insertion; `feedback()`; the interpreted reference | `tutorials/core/01_systems`, `tutorials/basics/02_analyze_and_control` (`feedback`, `filter=`), two teaching `control/` scripts (`closed_loop(reference=...)`), workbench (`autowire`, 3 files) | + / + / + / − (`feedback` is a textbook verb, `T = L/(1+L)`) |
+| Hard cut | ≈ 330 (211 M; diagram geometry and camera 60 E, solver hints 30 E, checks 30 E) | `autowire`, `expose`, `disconnect`, `of(block)`, `subsystem_id`; `closed_loop`'s `reference=`, `filter=`, port switches, `Sum` insertion; `feedback()`; the interpreted reference | `tutorials/core/01_systems`, `tutorials/basics/02_analyze_and_control` (`feedback`, `filter=`), two teaching `control/` scripts (`closed_loop(reference=...)`), workbench (`autowire`) | + / + / + / − (`feedback` is a textbook verb, `T = L/(1+L)`) |
 | Middle | ≈ 520 E | the reference interpreter; `disconnect`; the flatten machinery | none known (the parity tests need another oracle: hand-written `f`s) | + / + / + / 0 |
 | Light trim | ≈ 1 200 E | `roles.py` folded into the operators; `assembly`'s flattening deleted (the compile walks paths) | none | 0 / + / + / 0 |
 
@@ -266,8 +266,8 @@ keeps every verb.
 
 | Point | Lines | What is lost | Breaks |
 | --- | ---: | --- | --- |
-| Hard cut | ≈ 60 (27 M; `with_cost` 15 E, `signal` and checks 15 E) | `save`/`load`, `resample`, `at`, pytree registration | tutorials (`core/01`, `09`), workbench (`at`: 5 files, `resample`: 3) |
-| Middle | ≈ 120 E | `save`/`load` | one tutorial, one workbench entry |
+| Hard cut | ≈ 60 (27 M; `with_cost` 15 E, `signal` and checks 15 E) | `save`/`load`, `resample`, `at`, pytree registration | tutorials (`core/01`, `09`), workbench (`at`, `resample`) |
+| Middle | ≈ 120 E | `save`/`load` | one tutorial, a workbench entry |
 | Light trim | ≈ 200 E | `SampledSignals` merged | none |
 
 ### 5.G Linear systems and the mechanical bases (today 720)
@@ -299,7 +299,7 @@ blocks; a hard cut that drops `Step` breaks eleven teaching scripts to save 15 l
 
 | Point | Lines | What is lost | Breaks |
 | --- | ---: | --- | --- |
-| Hard cut | ≈ 1 100 E | `SampledCost`/`StepCost`, `CallableSet`, `OutputField`, `Particles`, `inverse_barrier`/`occupancy`, `g_max`/`h_max` (`EllipsoidSet` stays: `region_of_attraction` returns it) | tutorials `core/03`, `core/04`; workbench (`OutputField` 2 files, barrier shapings 10) |
+| Hard cut | ≈ 1 100 E | `SampledCost`/`StepCost`, `CallableSet`, `OutputField`, `Particles`, `inverse_barrier`/`occupancy`, `g_max`/`h_max` (`EllipsoidSet` stays: `region_of_attraction` returns it) | tutorials `core/03`, `core/04`; workbench (`OutputField`, barrier shapings) |
 | Middle | ≈ 1 500 E | the four field adapters as one; shaping as functions only; one intersection class | none known |
 | Light trim | ≈ 1 800 E | the duplicated intersection, the class-plus-factory shaping | none |
 

@@ -4,7 +4,7 @@ Facts, not verdicts: what the two courses teach and in which order, what the res
 teaching repository covers, what the maintainer's workbench builds on minilink, and where the
 roadmap points. It sits beside the primary sources, which stay the authority: the notebooks
 (`/home/user/teaching`, commit `3b7442e`, `origin/dev-alex`), workbench
-(`/home/user/workbench`, branch `claude/inspiring-mayer-ks1ito`, commit `9542731`),
+(`/home/user/workbench`),
 [ROADMAP](../../dev/ROADMAP.md) and [TODO](../TODO.md) on this branch. The
 calls each course notebook makes, with their option values and the library lines they
 execute, are in [courses.md](https://github.com/alx87grd/minilink/blob/claude/cleanroom-run/cleanroom/requirements/courses.md) and [courses.json](https://github.com/alx87grd/minilink/blob/claude/cleanroom-run/cleanroom/requirements/courses.json).
@@ -84,7 +84,7 @@ two-link, three-link and UR5 manipulators; `Impedance`, `TaskImpedance`, `JointI
 `ComputedTorque`, `SlidingMode`, a custom `DynamicSystem` for the adaptive law;
 `LongitudinalTorqueCar`, `DynamicBicycle`, `linearize`; `TrajectoryOptimizationPlanner`,
 `RRTPlanner`, `QuadraticCost` on `Pendulum` and `CartPole`. Its gate: these tools carry one
-stable teaching name when v0.4 merges. Workbench's `courses/gmc714/` holds two pyro scripts.
+stable teaching name when v0.4 merges. Workbench holds GMC714's pyro scripts.
 
 ## 2. The rest of the teaching repository at a glance
 
@@ -120,24 +120,23 @@ eleven topic folders for this repository (`repository-structure.md` §1).
 
 ## 3. What workbench builds on minilink
 
-The maintainer's private repository (README): `log/` (quick tests by date, frozen with
-`archive.py` at the library commit they ran on), `reference/` (tool tutorials, environment
-files), `prototypes/` (growing ideas), `courses/` (private course material). `courses/` holds
-no minilink import (GMC714's two scripts import pyro; GRO203 and GRO211 material is plain
-Python). The minilink imports, by folder (from the syntax trees of every `.py` and `.ipynb`):
+The maintainer's private repository: a log (quick tests by date, frozen at the library commit
+they ran on), reference material, prototypes (growing ideas) and private course material. The
+course material holds no minilink import. The minilink imports, by part (from the syntax trees
+of every `.py` and `.ipynb`):
 
 | Where | What it is | minilink modules and names it imports |
 | --- | --- | --- |
-| `prototypes/dynamic_supervisor/` (16 files) | Checks a geometric path-tracking law against what an off-road car can do on the road ahead: the corridor, rocks, load transfer, grip. Drivers: Stanley, pure pursuit, line of sight under a speed supervisor, kinematic and dynamic MPC, MPPI; an on-board friction estimate on its clock. | root: `DiagramSystem`, `DynamicSystem`, `System`, `Demux`, `Gain`, `PI`, `HeadingController`, `LineOfSight`, `PurePursuit`, `Stanley`, `PlanningProblem`, `QuadraticCost`, `TrajectoryOptimizationPlanner`; `control.ModelPredictiveController`; `planning`: `MPPIPlanner`, `ReferenceTrack`, `Scene`, `TrackCorridorOverlay`, `least_margins`, `quadratic_excess`, `quadratic_hinge`; `planning.spatial.collision`: `mount`, `point_probe`, `Sphere`; `planning.trajectory_optimization.mpc.mpc_animation_overlays`; `core`: `SampledSystem`, `discrete.sampled_diagram.SampledDiagramSystem`, `closed_loop.on_the_loop_clock`, `assembly` (`add_system_to_diagram`, `algebra_of`, `propagate_animation_camera`), `backends` (`array_module`, `require_jax`, `require_jax_numpy`), `fields.Field`, `sets` (`BoxSet`, `InputSet`, `Set`), `params` (`held_params`, `member_keys`, `with_leaf`), `geometry` (`Sphere`, `circuit_waypoints`, `PolylinePath`, `vertices_of`), `kinematics` (`SE2`, `translation`); `dynamics.catalog.vehicles`: `DrivetrainBicycle`, `terrain.Terrain`, `tires` (`BrushTire`, `GRIP_FLOOR`); `graphical.catalog.car_skins_3d.offroad_car_skin_3d`; `optimization.Optimizer`; `simulation.realtime.PygameInput`. It also carries a local `minilink_proto` (`least_margins`, `OutputField`, `from_waypoints`, `guarded_norm`, `resample`, `InputIntersection`, load-transfer helpers) that TODO §4 plans to delete once it imports minilink's own. |
-| `prototypes/friction/` (4 files) | Online tire–ground friction estimation (slips, forces, friction, grip budget) as a diagram of blocks; an MPC round the circuit planning with the estimated friction. | root: `DiagramSystem`, `DynamicSystem`, `System`, `PlanningProblem`, `QuadraticCost`, `TrajectoryOptimizationPlanner`, `UdeSRacecarDyn`, `WhiteNoise`; `control.ModelPredictiveController`; `core.backends.array_module`; `graphical.catalog.racecar_skin_3d`; `planning`: `ReferenceTrack`, `Scene`, `Sphere`, `car_outline`, `circuit_waypoints`, `from_waypoints`, `mount`, `point_probe`, `quadratic_excess`, `quadratic_hinge`; `planning.trajectory_optimization.mpc` (`mpc_animation_overlays`, `plant_run`); `simulation.realtime.PygameInput`. |
-| `log/2026/` (13 entries, minilink era) | Archived quick tests: a hand-wired pendulum loop; minimal sampled MPC on a car (JAX and NumPy); MPC slalom, MPC on a circuit, MPC along a path with spatial costs, a spatial MPC stack; lane-change trajectory optimization on the bicycle; path tracking (E26 project) with an MPC and a PID cascade; diagram auto-wiring; a neural controller trained through the rollout with JAX. | `BicycleDynRate`, `DynamicBicycle`, `UdeSRacecar`, `KinematicBicycle`; `ModelPredictiveController`, `TrajectoryOptimizationPlanner`, `DirectCollocationTranscription`, `default_initial_trajectory`; `QuadraticCost`, `core.shaping` (`inverse_barrier`, `quadratic_excess`, `quadratic_hinge`); `planning.spatial` (`Scene`, `ReferenceTrack`, `mount`, `point_probe`, `car_outline`, `disc`, `plot_cost_field`, `TrackCorridorOverlay`, `grid.pad_bounds`); `core.geometry` (`Sphere`, `from_waypoints`); `core.kinematics.SE2`; `core.backends` (`configure_jax`, `array_module`, `require_jax_numpy`); `core.trajectory.Trajectory`, `core.signals.VectorSignal`; `graphical.animation.primitives` and `graphical.catalog` skins and `SceneHistory`; `MathematicalProgram`, `Optimizer`, `MLP`, `Integrator`, `Mux`; `Pendulum`, `Impedance`, `Step`. |
-| `log/2022`–`log/2025` (21 entries) | The pyro era and other libraries. | none |
+| a prototype | a research prototype | root: `DiagramSystem`, `DynamicSystem`, `System`, `Demux`, `Gain`, `PI`, `HeadingController`, `LineOfSight`, `PurePursuit`, `Stanley`, `PlanningProblem`, `QuadraticCost`, `TrajectoryOptimizationPlanner`; `control.ModelPredictiveController`; `planning`: `MPPIPlanner`, `ReferenceTrack`, `Scene`, `TrackCorridorOverlay`, `least_margins`, `quadratic_excess`, `quadratic_hinge`; `planning.spatial.collision`: `mount`, `point_probe`, `Sphere`; `planning.trajectory_optimization.mpc.mpc_animation_overlays`; `core`: `SampledSystem`, `discrete.sampled_diagram.SampledDiagramSystem`, `closed_loop.on_the_loop_clock`, `assembly` (`add_system_to_diagram`, `algebra_of`, `propagate_animation_camera`), `backends` (`array_module`, `require_jax`, `require_jax_numpy`), `fields.Field`, `sets` (`BoxSet`, `InputSet`, `Set`), `params` (`held_params`, `member_keys`, `with_leaf`), `geometry` (`Sphere`, `circuit_waypoints`, `PolylinePath`, `vertices_of`), `kinematics` (`SE2`, `translation`); `dynamics.catalog.vehicles`: `DrivetrainBicycle`, `terrain.Terrain`, `tires` (`BrushTire`, `GRIP_FLOOR`); `graphical.catalog.car_skins_3d.offroad_car_skin_3d`; `optimization.Optimizer`; `simulation.realtime.PygameInput`. It also carries local copies of minilink names that TODO §4 plans to delete once it imports minilink's own. |
+| a second prototype | a research prototype | root: `DiagramSystem`, `DynamicSystem`, `System`, `PlanningProblem`, `QuadraticCost`, `TrajectoryOptimizationPlanner`, `UdeSRacecarDyn`, `WhiteNoise`; `control.ModelPredictiveController`; `core.backends.array_module`; `graphical.catalog.racecar_skin_3d`; `planning`: `ReferenceTrack`, `Scene`, `Sphere`, `car_outline`, `circuit_waypoints`, `from_waypoints`, `mount`, `point_probe`, `quadratic_excess`, `quadratic_hinge`; `planning.trajectory_optimization.mpc` (`mpc_animation_overlays`, `plant_run`); `simulation.realtime.PygameInput`. |
+| the log, minilink era | archived quick tests | `BicycleDynRate`, `DynamicBicycle`, `UdeSRacecar`, `KinematicBicycle`; `ModelPredictiveController`, `TrajectoryOptimizationPlanner`, `DirectCollocationTranscription`, `default_initial_trajectory`; `QuadraticCost`, `core.shaping` (`inverse_barrier`, `quadratic_excess`, `quadratic_hinge`); `planning.spatial` (`Scene`, `ReferenceTrack`, `mount`, `point_probe`, `car_outline`, `disc`, `plot_cost_field`, `TrackCorridorOverlay`, `grid.pad_bounds`); `core.geometry` (`Sphere`, `from_waypoints`); `core.kinematics.SE2`; `core.backends` (`configure_jax`, `array_module`, `require_jax_numpy`); `core.trajectory.Trajectory`, `core.signals.VectorSignal`; `graphical.animation.primitives` and `graphical.catalog` skins and `SceneHistory`; `MathematicalProgram`, `Optimizer`, `MLP`, `Integrator`, `Mux`; `Pendulum`, `Impedance`, `Step`. |
+| the log, before minilink | the pyro era and other libraries | none |
 
 Option values written in workbench's minilink calls (a text search of
-`keyword="value"` over `prototypes/`, `log/2026/`, `courses/`): `transcription="direct_collocation"`
-15, `backend="jax"` 14, `backend="numpy"` 1, `renderer="meshcat"` 13, `renderer="matplotlib"` 5,
-`renderer="plotly"` 3, `method="slsqp"` 11, `method="ipopt"` 3, `method="gd"` 1,
-`solver="euler"` 3.
+`keyword="value"`): `transcription="direct_collocation"`,
+`backend="jax"`, `backend="numpy"`, `renderer="meshcat"`, `renderer="matplotlib"`,
+`renderer="plotly"`, `method="slsqp"`, `method="ipopt"`, `method="gd"`,
+`solver="euler"`.
 
 ## 4. The direction
 

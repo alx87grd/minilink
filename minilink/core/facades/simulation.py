@@ -374,7 +374,7 @@ class StepSimulation:
             ``"plant:u"``; ``"all"`` every block output and the plant's input.
             The host clock runner (``solver="scipy"``) records nothing.
         """
-        # Tools import core (DESIGN §3): the step runs load on first use
+        # Tools import core (DESIGN §3): the step simulations load on first use
         from minilink.simulation.discrete.step_simulations import trajectory_dense
 
         traj = trajectory_dense(
@@ -442,7 +442,7 @@ class StepSimulation:
         Trajectory
             The ticks ``(t, x, u)``, also stored in :attr:`traj`.
         """
-        # Tools import core (DESIGN §3): the step runs load on first use
+        # Tools import core (DESIGN §3): the step simulations load on first use
         from minilink.simulation.discrete.step_simulations import rollout_ticks
 
         traj = rollout_ticks(
@@ -497,7 +497,9 @@ def diagram_record(system, record) -> tuple:
         for port_id in block.outputs
     ]
     names = recorded_names(record, plant_input, all_names)
-    if record not in (None, "plant", "all"):
+
+    # Names given by hand: the system must have signals to record
+    if record is not None and not isinstance(record, str):
         require_signals_to_record(system)
 
     return names
@@ -522,8 +524,7 @@ def require_signals_to_record(system):
 
 
 def evaluated_trajectory(system, of, traj):
-    """The trajectory a cost shortcut scores: the system's own, or one block's inside it (its recorded run, else reconstructed)."""
-    # A real cycle through minilink.core.system
+    """The trajectory a cost shortcut scores: the system's own, or one block's inside it (``subsystem_trajectory``: as recorded, else rebuilt)."""
     traj = system.traj if traj is None else traj
     if traj is None:
         raise ValueError(

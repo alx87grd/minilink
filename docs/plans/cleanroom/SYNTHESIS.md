@@ -245,7 +245,7 @@ Meshcat sends one pose per frame instead of one per shape: 98 to 11 commands, an
 | --- | --- | --- | --- |
 | Size at the middle | ≈ 2,950 | ≈ 4,500 | Estimates outside the spine. The gap is in blocks (A 290, B 520), linear and mechanical (240 vs 450) and the math objects (1,000 vs 1,500). B keeps every standard block, `Step` included: B calls it "the honest floor", since `Step` is the first block of 11 teaching files. |
 | The interpreted reference evaluation | dropped | kept test-only while RULES 1.5 asks for compile-versus-reference parity | A RULES question as much as a code one. |
-| Parameter path helpers (`lookup`, `with_leaf`, `checked`) | not kept; workbench breaks | kept in core | Workbench uses them in 4 files, not 2. |
+| Parameter path helpers (`lookup`, `with_leaf`, `checked`) | not kept; workbench breaks | kept in core | Workbench uses them more than first counted. |
 | Where the running cost lives | a block of the loop (an augmented state `ż = g`), visible on `plot_diagram` and in `traj.of` | on the caller's side, about ten lines | The trajectory-optimization reviewer keeps it in core's evaluators, for the better quadrature, byte-identical. Decide once and book the lines once. |
 | Facade form | one line per verb with `**options` | two-line delegations with the keywords written out | A's form hides the keywords from `help()` (RULES 2.5); prefer B's. |
 | Linear class | `LinearSystem(A, B, C, D, x̄, ū)`; **the prototype's `f` ignores `x̄`** | `StateSpaceSystem` reading `params`, plus a discrete twin | Neither states ruling 11's own-coordinate model. A's prototype reintroduces the 6.27 rad defect that ruling 11 fixed. |
@@ -321,7 +321,7 @@ Meshcat sends one pose per frame instead of one per shape: 98 to 11 commands, an
    - Pick: (a). Check-2 confirmed it, and found the converged reference does not depend on the interpolant.
 
 8. **MPPI's `control_cost`.**
-   - Context: today it is Williams et al.'s α in `λ(1 − α) Σ uᵀΣ⁻¹ε`, so 1.0 turns the term off. Five call sites pass 1.0: the example, the GRO860 `racecar_toward_mpc`, two teaching scripts, and workbench's driver. The course notebook's comment and equations assume the term is off. Read as a weight, it makes the car crawl: 10.1 m instead of 23.1 m.
+   - Context: today it is Williams et al.'s α in `λ(1 − α) Σ uᵀΣ⁻¹ε`, so 1.0 turns the term off. Five call sites pass 1.0: the example, the GRO860 `racecar_toward_mpc`, two teaching scripts, and workbench. The course notebook's comment and equations assume the term is off. Read as a weight, it makes the car crawl: 10.1 m instead of 23.1 m.
    - Options:
      - (a) rename it `alpha`, keeping today's numbers;
      - (b) read it as the weight `1 − α` under the same name, with the callers passing 0.0;
@@ -347,7 +347,7 @@ Every other area's prototype assumes the outcome of these.
    - Cost of (a): every consumer of the evaluator is rewritten on the small surface:
      - the planning evaluator, MPPI, trajectory optimization and the SciPy solver, which reach about 25 evaluator methods;
      - teaching scripts that call evaluator methods: `pid_autotuning_animation.py`, `cartpole_rollout_gradients.ipynb`, `pendulum_sys_id.py`;
-     - workbench (`neural_controller_jax`, `mpc_path`);
+     - workbench;
      - tutorials 05, 06 and 08.
    - The compile-time shape check, the feedthrough probe and the `super().__init__()` guard stay at every point (ROADMAP §4.1 gate 1).
    - Picks: (a), both reviewers.
@@ -368,7 +368,7 @@ Every other area's prototype assumes the outcome of these.
 
 4. **Parameters as plain dicts.**
    - Options:
-     - (a) plain dicts, with the path helpers moved out of core: workbench's 4 files break;
+     - (a) plain dicts, with the path helpers moved out of core: workbench breaks;
      - (b) plain dicts, with `lookup`, `with_leaf` and `checked` kept in core;
      - (c) today's `ParamTree` and descriptors.
    - Picks: A (a); B (b). Check-1: B's helpers also serve `J.program(["controller.Kp"])`.
@@ -397,7 +397,7 @@ Every other area's prototype assumes the outcome of these.
    - Pick: (a). Check-1 flags (b) as an options bag on the verb interface. No public name changes.
 
 8. **The state always readable as `x`, and dropping `expose_state`.** Output dependencies default to "all" for a law and none for a plant's `y`, with one compile check.
-   - Cost: the keyword is accepted silently for a release. Callers: `particle_gymnasium_sb3` (GRO860, read not run), `teaching/discrete_time/step_fibonacci.py` (missed by A), and workbench's car trajectory-optimization ladder.
+   - Cost: the keyword is accepted silently for a release. Callers: `particle_gymnasium_sb3` (GRO860, read not run), `teaching/discrete_time/step_fibonacci.py` (missed by A), and workbench.
    - DESIGN must state the implicit `x` port.
    - Picks: both converge; A frames it as a decision.
 
@@ -485,7 +485,7 @@ Take each rule once, then apply it everywhere.
 #### The planning problem and trajectory optimization
 
 1. **Fold `compile()` and its separate object into the planner's own methods.**
-   - Cost: tutorial 08's table changes, and workbench's `pv.` calls (5 files) become renames. The MPC block, which belongs to the planners area, reads this face.
+   - Cost: tutorial 08's table changes, and workbench's `pv.` calls become renames. The MPC block, which belongs to the planners area, reads this face.
    - Check-1: this adds five public methods to every planner, and `solve_z` is not a textbook word. It is a verb-interface choice.
    - Pick: fold.
 2. **Transcriptions.**
@@ -499,7 +499,7 @@ Take each rule once, then apply it everywhere.
 5. **Drop `criterion=` and `X0=`.** No user. Pick: drop.
 6. **Drop `StepPlanningProblem`; `discretize` returns the step model.** It is built through `discretize` in tutorials 01, 05 and 06. Pick: drop, decided with the rollout environment (§5.3, rule 5).
 7. **Drop the planner rebuild** (`solve(params=)`, `planner.params`, `solution.params`).
-   - Cost: tutorials 07 and 08, and workbench's supervisor.
+   - Cost: tutorials 07 and 08, and workbench.
    - Pick: drop.
 8. **Optimizer methods.**
    - Pick: drop `"trust-constr"` and `use_hessian`, and replace `program_evaluator` with two functions. TODO's Ipopt row carries the future of the Hessian.
@@ -539,7 +539,7 @@ Take each rule once, then apply it everywhere.
    - Check-2: the planner options `features=` and `log_std_init=` are used by three teaching RL scripts and two tutorials, so the middle must keep them.
 6. **The MPC block.**
    - Pick: keep today's architecture, with traceability (tuning `wrt="controller.solve.cost.Q"`), `x_ref` / `u_ref`, `PlanFollower` and `inputs=`. Cut its non-traceable helpers.
-   - Check-2 found more users: teaching's `mpc_autotuning.py` (a traced, tuned MPC), workbench's supervisor wiring `x_ref`, and teaching's `mppi_pendulum.py` (`plot_sampled_futures`).
+   - Check-2 found more users: teaching's `mpc_autotuning.py` (a traced, tuned MPC), workbench wiring `x_ref`, and teaching's `mppi_pendulum.py` (`plot_sampled_futures`).
 7. **The LQR planner's knobs.** Pick: drop `n_samples`, `t`, `method`, `eps` and the `x_bar` / `u_bar` overrides, none of which any call passes. Keep discounting and the stationary gain past the horizon.
 
 #### Control and analysis
@@ -578,7 +578,7 @@ Take each rule once, then apply it everywhere.
      - (c) keep both.
    - Cost of (a) and (b): this reopens the maintainer's ruling of 2026-11-24, "Plotly stays". The measured use is two tutorials (`core_09`, `basics_01`) and two teaching notebooks, the latter only if switched.
    - Pick: (a). Check-2: present it as reopening the ruling.
-2. **The Plotly animation renderer** (633 lines). Its only user is `core_09`; workbench has only commented-out calls. Pick: drop. The same ruling applies.
+2. **The Plotly animation renderer** (633 lines). Its only user is `core_09`; workbench does not call it. Pick: drop. The same ruling applies.
 3. **Plotly for the games' live signal plot.**
    - Pick: keep it, as the live plot's second library.
    - Its stated reason, that it avoids a third windowing loop, is unmeasured.
@@ -636,10 +636,10 @@ Take each rule once, then apply it everywhere.
 
 - **Core:**
   - `autowire(strict=True)` in `teaching/robotic/kinematic_nullspace_five_link.py`;
-  - `Trajectory.resample` in `teaching/driving/{pure_pursuit,stanley,los}_racecar.py` and workbench's friction MPC;
+  - `Trajectory.resample` in `teaching/driving/{pure_pursuit,stanley,los}_racecar.py` and workbench;
   - `expose_state` in `teaching/discrete_time/step_fibonacci.py`;
   - the evaluator-method callers among the teaching scripts (§5.2, decision 1);
-  - core B's "workbench `at`: 5 files", which are `PolylinePath.at`, not `Trajectory.at`.
+  - core B's count of workbench `at` calls, which are `PolylinePath.at`, not `Trajectory.at`.
 - **Trajectory optimization:** `penalize_failure` in one DP and one SB3 GRO860 notebook, a teaching RL script and three tutorials.
 - **Other planners:**
   - the traced MPC in teaching's `mpc_autotuning.py`;
@@ -647,7 +647,7 @@ Take each rule once, then apply it everywhere.
   - `plot_tree` and `animate_search` in two teaching RRT scripts;
   - `plot_sampled_futures` in `mppi_pendulum.py`;
   - `features=` and `log_std_init=` in three teaching RL scripts;
-  - `x_ref` in workbench's supervisor.
+  - `x_ref` in workbench.
 - **Control:** `lqr_gain_schedule` in `cartpole_lqr`; `Impedance`'s other users (tutorials `core_02` and `showcase`, two teaching scripts, workbench).
 - **Graphics:** `ground_line` in `ode_simulation`; `renderer=RENDERER` in two teaching notebooks.
 

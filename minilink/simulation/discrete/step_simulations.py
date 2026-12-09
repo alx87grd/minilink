@@ -9,9 +9,10 @@ import numpy as np
 from minilink.core.compile.plan import PLANT_INPUT
 from minilink.core.diagram import subsystem_layouts
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
-from minilink.core.discrete.sampled_system import SampledSystem, steps_per_period
+from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.facades.simulation import recorded_names
 from minilink.core.options import caller_stacklevel
+from minilink.core.system import steps_per_period
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.discrete.clock_runner import simulate_on_the_clock
 

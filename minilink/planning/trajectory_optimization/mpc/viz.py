@@ -61,8 +61,8 @@ def mpc_animation_overlays(
         The MPC box (its compiled face reads the plans).
     loop : SampledDiagramSystem, optional
         The loop the run is of, for a run that records its state only
-        (``loop.compute_trajectory``): the plan and the plant's path are read
-        from their state slices.
+        (``loop.compute_trajectory``): the plan is read from its state slice,
+        the plant's trajectory rebuilt through the loop.
     block : str, optional
         The path of the block holding the plan in the loop
         (``"controller/memory"`` for ``mpc % dt @ plant``); default: the block
@@ -90,7 +90,7 @@ def mpc_animation_overlays(
     list
         Overlay drawables for ``animate(overlays=...)``.
     """
-    traj = rollout.of("plant") if traj is None else traj
+    traj = plant_trajectory_in(rollout, loop) if traj is None else traj
 
     # The receding horizons: one plan per tick, in absolute time
     mpc_plans = mpc_plans_from_rollout(rollout, mpc, loop=loop, block=block)
@@ -226,7 +226,7 @@ def plot_sampled_futures(
     ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the run.
     """
     futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=n_shown)
-    plant = rollout.of("plant")
+    plant = plant_trajectory_in(rollout, loop)
     spec = sampled_futures_figure(
         futures,
         plant,
@@ -387,6 +387,14 @@ def require_samples(pv):
             f"{type(pv).__name__} draws no samples: sampled futures are a sampling "
             "planner's (MPPIPlanner)"
         )
+
+
+def plant_trajectory_in(rollout, loop):
+    """The plant's trajectory in a loop's: its role, or with ``loop`` given, as recorded else rebuilt through it."""
+    if loop is None:
+        return rollout.of("plant")
+
+    return loop.subsystem_trajectory("plant", rollout)
 
 
 def plan_history_of(rollout, mpc, loop, block):

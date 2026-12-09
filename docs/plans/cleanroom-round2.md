@@ -24,7 +24,7 @@ the area report recommends:
    ruling that shaped it (DESIGN, ROADMAP, TODO, QUESTIONS, KNOWN_ISSUES, and their history),
    and the tests added with it: a test that failed before the change encodes its reason.
 2. **Who uses it, beyond the hard requirements:** the tutorials, all of the teaching repository,
-   all of workbench (its `log/` entries are frozen and only counted), the research repository
+   all of workbench (its log entries are frozen and only counted), the research repository
    `alx87grd/jaxnet` (below), the tests, the benchmarks, the docs, and the roadmap's planned
    work.
 3. **The reason, classified:**
@@ -42,9 +42,7 @@ the area report recommends:
    rejected; and, where the real reason could be met more simply than today, that simpler
    shape.
 
-**jaxnet, read only.** `alx87grd/jaxnet` (towed fishing gear: boat, warps, doors, a
-finite-element net, underwater planes, controllers, as one minilink `DiagramSystem` under JAX,
-animated in Meshcat, with a live game) is a research user of minilink outside the course: its
+**jaxnet, read only.** `alx87grd/jaxnet` is a research user of minilink outside the course: its
 blocks build on `GeneralizedMechanicalSystem`, `System`, `DynamicSystem`, `DiagramSystem`,
 `SampledSystem`, `SampledDiagramSystem`, `StepSystem`, `discretize`, `Gain`, the kinematics
 (`SE`, `Rx`, `Ry`, `Rz`, `translation`), `array_module`, `evaluation_order_of`, the animation
@@ -52,7 +50,7 @@ primitives and meshes, `RealtimeSimulator` with `PygameInput`, `MathematicalProg
 `Optimizer`, `Gaussian` and `linearize`. Its `dev` pins minilink `dev` and imports by deep
 paths. It is evidence of what the library is for,
 weighed like workbench: not a hard requirement, never edited, its demos and tests run only to
-check a case (its `tests/` mirror each demo headless). The checkout is `/home/user/jaxnet`.
+check a case. The checkout is `/home/user/jaxnet`.
 
 **The most recent branch of every repository.** Usage is read where the work is newest: minilink
 `dev-alex` (merged into `claude/cleanroom-run` before the run, so each worktree holds today's
@@ -78,7 +76,7 @@ Each source answers a different question; a verdict names the sources it rests o
 | The predecessor | `SherbyRobotics/pyro` (read only, branch `dev-alex`, in `/home/user/sherbyrobotics/pyro`): the library minilink replaces, with `dynamic`, `control`, `planning`, `analysis`, `kinematic` and its examples; `docs/plans/pyro-port-remaining.md` tracks what was ported | how a feature looked before minilink, which pyro capability a minilink piece was built to carry over, and what the GMC714 scripts still run on |
 | The maintainer's own framing | `alx87grd/alx87grd.github.io` (the personal website, read only, branch `master`): the minilink project page `projects/minilink.html`, the teaching material page `material.html`, the GRO860 and GMC714 course pages, the research projects | how the maintainer presents minilink and its place among his research and courses; which minilink notebooks and pages the site links to students |
 | The courses | teaching `courses/*.md` and their notebooks, all of teaching's topic folders | what students run, and the topics teaching is growing into |
-| The research | workbench (`prototypes/`, `courses/`; `log/` only counted), jaxnet | what minilink is used for beyond the course, and what that use leans on |
+| The research | workbench (prototypes, course material; the log only counted), jaxnet | what minilink is used for beyond the course, and what that use leans on |
 | minilink's own use | `examples/`, `tutorials/`, `tests/`, `benchmarks/` | the hard requirements, the soft ones, and what a test protects |
 | The direction | ROADMAP §3 (the releases and the path to v1.0), §2, TODO §4 onward | planned work a design must not block |
 | Round 1 | `cleanroom/<area>/` (design, prototype, report), the checks, the synthesis | the proposal itself, its measured lines, and a prototype to test the old case on |

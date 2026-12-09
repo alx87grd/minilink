@@ -741,13 +741,14 @@ concrete formatting, ordered by the cost of being wrong:
   constitution) aim for zero links. A table of "related documents" inside a doc
   usually means the content is in the wrong file. Do not weave "see also" tables,
   comment pointers, or section anchors that go stale on rename.
-- **7.7 Refactors that keep the numbers.** Renaming locals, naming temporaries, moving pure
+- **7.7 What a refactor preserves, and which edits move a number.** Renaming locals, naming temporaries, moving pure
   statements, and extracting helpers leave the traced computation unchanged, so results stay
   bit-identical. Reordering arithmetic (`a * b * c` into `a * (b * c)`), changing a pytree's
   structure or leaf order (a sum over leaves), changing PRNG key splits, or reordering seeded
   construction all change floating-point results even when the mathematics is equal. A
-  seeded baseline (AGENTS.md) detects such a move, and a number that moves is explained; what a
-  refactor must preserve is what the demos, the examples and the notebooks do.
+  seeded baseline (AGENTS.md) detects such a move, and a number that moves is explained. What a
+  refactor must preserve is what a user sees: what the demos, the examples, the tutorials and
+  the teaching notebooks do, and what the tests assert of them.
 - **7.8 One owner, but a textbook law is not a helper.** Logic written twice (identical once
   named alike) gets one owner: a shared module helper, or a base class when one class truly
   is the other. A textbook law is the exception: it stays in the body of every method that

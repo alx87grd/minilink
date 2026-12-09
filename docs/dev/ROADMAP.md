@@ -42,7 +42,7 @@ is TODO's. *Now* is one phrase.
 
 | Chapter | Now | Planned |
 | --- | --- | --- |
-| **Modelling and the catalog** | `System`, diagrams, the mechanical family, about fifty plants on both backends, the car ladder to the 3-D car | the catalog trimmed to the supported plants; the classic first plants (DC motor, tank, ball and beam, quadrotor); one mechanism description (DH or URDF) feeding the dynamics, the kinematics and the drawing; external engines as leaves (MJX; jaxnet's finite-element net is one, outside) |
+| **Modelling and the catalog** | `System`, diagrams, the mechanical family, about fifty plants on both backends, the car ladder to the 3-D car | the catalog trimmed to the supported plants; the classic first plants (DC motor, tank, ball and beam, quadrotor); one mechanism description (DH or URDF) feeding the dynamics, the kinematics and the drawing; external engines as leaves (MJX; jaxnet's model is one, outside) |
 | **Simulation and the sampled loop** | the continuous simulator, the step model, the sampled loop with `%` | the realtime runner on the pure blocks: game mode and hardware in the loop; recorded human demonstrations (the behavior-cloning pipeline) |
 | **Analysis and classical control** | linearize, Bode, root locus, margins, sensitivities, PID family, lead | traceable linear analysis (gradients of margins and poles in the parameters); Nichols, overlays |
 | **State-space control and estimation** | LQR (infinite, finite, along a trajectory), placement, observers, Kalman, LQG by role | LQG as a planner; the EKF, the time-varying and discrete Kalman filters; the estimation problem; online parameter estimators (recursive least squares, gradient laws); H∞ synthesis |
