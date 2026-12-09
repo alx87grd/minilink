@@ -90,7 +90,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
   schedule's time grid fails when `t` is a Python float; done when the every-leaf gradient
   check of [test-suite-review.md](test-suite-review.md) (G3) passes on both (KNOWN_ISSUES).
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
-  open step, V1 step 8):
+  open step):
   - the robust-tuning and identification demos run on the export;
   - the metric objective and the margin-floor example wait for S73, a §4 row.
 
@@ -333,7 +333,7 @@ Not on the core's path; it runs beside it. The course material stays on `main` u
 names, fewer demos, prototypes labelled as such. It extends D2 and runs before D1.3, so the
 demo sweep touches fewer files. **Nothing leaves without the maintainer's ruling** (RULES 7.1),
 and nothing leaves before his pass over the demos and features (§1.12), which is what "one demo
-per feature" (K4) became: the moves and removals below are drafted for his review, not applied.
+per feature" became: the moves and removals below are drafted for his review, not applied.
 
 - [ ] **The catalog clean-up** (K8): two import layers and support by test.
   - **The car part** (K8-0; design: [vehicle-models.md](vehicle-models.md)) is built: one car
@@ -642,7 +642,7 @@ pillar names it.
   realtime demo runs the same blocks the judge scores and matches the scan at the ticks.
 
 - [ ] **Identification and experiment design** (C4) (its design states which fitting route it takes and
-  flags it for the behavior-cloning decision): identification is V1's program export
+  flags it for the behavior-cloning decision): identification is the cost's program export
   (`J.program(wrt=["plant.…"])` and the `Optimizer`) with a data-mismatch cost (`identification/fitting.py` on `rollout_batch`; physical params and NN
   weights are one verb), its first data consumer; experiment-design
   helpers (the PRBS / chirp inputs would live in `blocks/sources.py`).
@@ -654,7 +654,7 @@ pillar names it.
   `LQRPlanner`: the controller is the `lqg` box, the record holds `K`, `L`, both Riccati matrices
   and the poles, the cost-to-go the certainty-equivalent form; `Q_n = B_w W B_wᵀ`,
   `R_n = D_v V D_vᵀ` from `linearize_matrices(sys, wrt="d")` / `wrt="n"` and the blocks'
-  `psd`. With RN-4. Design: [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §5.
+  `psd`. Design: [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §5.
 
 - [ ] **Plans as policies: the faces and the MPC protocol** (`PP-7` to `PP-9`; ruled,
   design [plans-as-policies.md](plans-as-policies.md), the contracts of its first two changes
@@ -830,7 +830,7 @@ each plan states.
   sensitivity peaks $M_s = \max_\omega |S(j\omega)|$ and $M_t = \max_\omega |T(j\omega)|$
   (and their smooth `logsumexp` surrogates over $\omega$) as traceable metrics on
   `sensitivity` / `complementary_sensitivity`, providing a smooth, crossover-free robustness
-  bound for NLP gain tuning. Independent of V1 (needs
+  bound for NLP gain tuning. Independent of the cost's program export (needs
   only the jacobian), self-contained for a cloud agent. Done when `jax.grad` of the phase
   margin and of each closed-loop pole of `PID() @ Pendulum()` with respect to a gain and to
   the mass matches a central difference, and the NumPy callers see no change.
@@ -928,9 +928,9 @@ each plan states.
   the P4 row (§3).
 - [ ] **The classic first plants** (S71): DC motor, tank / thermal first-order-plus-delay
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
-  catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
+  catalog both-backends contract test; LQI beside the `N` matrix. Done when each has a
   one-line demo.
-- C4 (identification, experiment design) is a §4 row, as V1's program export with
+- C4 (identification, experiment design) is a §4 row, as the cost's program export with
   a data cost.
 
 ### v0.9 — the reference site
