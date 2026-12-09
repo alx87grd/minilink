@@ -72,7 +72,7 @@ class ReinforcementLearningPlanner(Planner):
     charged the problem's failure cost, leaving the training zone truncates the
     episode; the record says what it trained on, the score is the problem's. The
     discount ``γ`` is the problem's own per period unless ``gamma=`` overrides
-    it, a training hyperparameter the record states beside the scored one.
+    it, a training hyperparameter the record states beside the problem's.
     ``solve`` returns the learned law as a
     :class:`~minilink.planning.results.PlanningSolution`; asked to evaluate, it
     also rolls the law out and scores it by Monte Carlo on the problem's own
@@ -243,10 +243,10 @@ class ReinforcementLearningPlanner(Planner):
 
         # Trained on the stage cost with a discount of its own: the stage integral at
         # the same rate, ρ = −ln γ / dt, so one discount runs inside and between
-        # periods; the score's discount stays the problem's
-        self.scored_gamma = float(self.env.model.gamma)
+        # periods; the evaluation's discount stays the problem's
+        self.problem_gamma = float(self.env.model.gamma)
         stage_on_own_rate = self.env.reward == "stage" and is_continuous(problem)
-        if stage_on_own_rate and self.gamma != self.scored_gamma:
+        if stage_on_own_rate and self.gamma != self.problem_gamma:
             rate = -math.log(self.gamma) / self.dt if self.gamma > 0.0 else math.inf
             self.env = RolloutEnvironment(
                 problem.replace(discount_rate=rate),
@@ -683,7 +683,7 @@ class ReinforcementLearningPlanner(Planner):
             weights_finite=weights_finite,
             history=history,
             gamma=float(self.gamma),
-            scored_gamma=self.scored_gamma,
+            problem_gamma=self.problem_gamma,
             reward=self.env.reward,
         )
 
@@ -714,7 +714,7 @@ class ReinforcementLearningRecord:
     positive and falling. ``history`` holds one dict per learning iteration
     (``n_timesteps``, the mean episode cost ``J``, ``n_episodes``, the algorithm's losses); returns
     stay internal to the algorithms. ``gamma`` is the discount per period the
-    training used, ``scored_gamma`` the problem's, the one its score uses; the record says when they differ.
+    training used, ``problem_gamma`` the problem's, the one its evaluation uses; the record says when they differ.
     ``reward`` is what the training rewarded: ``"running"`` (``−g dt``) or
     ``"stage"`` (``−c_k``); the score is always the problem's cost.
     """
@@ -727,7 +727,7 @@ class ReinforcementLearningRecord:
     weights_finite: bool
     history: list
     gamma: float | None = None
-    scored_gamma: float | None = None
+    problem_gamma: float | None = None
     reward: str = "running"
 
     @property
@@ -739,24 +739,24 @@ class ReinforcementLearningRecord:
 
     @property
     def discount_differs(self) -> bool:
-        """The training discount is not the scored one: an override."""
-        if self.gamma is None or self.scored_gamma is None:
+        """The training discount is not the problem's: an override."""
+        if self.gamma is None or self.problem_gamma is None:
             return False
 
-        return self.gamma != self.scored_gamma
+        return self.gamma != self.problem_gamma
 
     def __str__(self) -> str:
         trained_on = "-g dt" if self.reward == "running" else "-c_k"
         line = (
             f"{self.method}: {self.n_timesteps} plant steps in "
             f"{self.train_time_s:.1f} s, mean episode cost {self.mean_episode_cost:.2f}; trained on "
-            f"{trained_on}, scored on the problem's cost"
+            f"{trained_on}, evaluated on the problem's cost"
             f"{solve_time_text(self.solve_time_s)}"
         )
         if self.discount_differs:
             line += (
-                f"; trained at gamma={self.gamma:g} per period, scored at "
-                f"gamma={self.scored_gamma:g} (the problem's)"
+                f"; trained at gamma={self.gamma:g} per period, evaluated at "
+                f"gamma={self.problem_gamma:g} (the problem's)"
             )
 
         return line

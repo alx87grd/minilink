@@ -13,6 +13,7 @@ from minilink.core.backends import (
     BACKEND_NUMPY,
     array_module,
     ensure_jax_x64,
+    is_concrete,
 )
 from minilink.core.compile.evaluators.base import batch_axes_of, member_params
 from minilink.core.compile.evaluators.stepping import require_step_knobs
@@ -508,7 +509,8 @@ class ProblemEvaluator:
 
         cost_params = params["cost"]
         rate = params["discount_rate"]
-        traced = numbers_key(cost_params) is None or not is_concrete_number(rate)
+        leaves = [leaf for _, leaf in flatten(cost_params or {})]
+        traced = not all(is_concrete(value) for value in (*leaves, rate))
         if traced:
             return self.failure_cost, self.cost_bound
 
@@ -655,7 +657,7 @@ class ProblemEvaluator:
 
         return True
 
-    def held_inputs(self, params, xp):
+    def boundary_input(self, params, xp):
         """The loop's boundary input: each free input's parameter, stacked in port order."""
         if not self.free_inputs:
             return xp.zeros(0)
@@ -673,7 +675,7 @@ class ProblemEvaluator:
         before), the last at ``t_N``: on the plan's own grid, its ``u_k``.
         """
         if not self.held_plan:
-            u = self.held_inputs(params, xp)
+            u = self.boundary_input(params, xp)
             us = xp.broadcast_to(u, (ts.shape[0], u.size))
             return us
 
@@ -1084,16 +1086,6 @@ def gather_samples(sources, signals, us, xp):
     return xp.concatenate(pieces, axis=1)
 
 
-def is_concrete_number(value) -> bool:
-    """Whether ``value`` is a number with a value on the host (a traced one has none)."""
-    try:
-        float(value)
-    except TypeError:  # a tracer cannot be concretized
-        return False
-
-    return True
-
-
 def horizon_of(problem, episode_length):
     """The length of a run: the finite horizon, else ``episode_length``; ``None`` when neither is given (the default run)."""
     if problem.horizon_kind() == "finite":
@@ -1320,19 +1312,6 @@ def require_undrawn(base, wrt, laws):
                 f"{path!r} is drawn by the law at {law!r}: each run draws it, so "
                 "it cannot be tuned; tune it on the problem without that law"
             )
-
-
-def numbers_key(tree):
-    """A hashable key of the values of a tree's leaves, ``None`` when one has no value (a tracer)."""
-    entries = []
-    for path, leaf in flatten(tree or {}):
-        try:
-            value = np.asarray(leaf, dtype=float)
-        except TypeError:  # a tracer has no value
-            return None
-        entries.append((path, value.shape, value.tobytes()))
-
-    return tuple(entries)
 
 
 def stateful_subsystems_of(loop):

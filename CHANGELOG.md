@@ -689,11 +689,17 @@ the release:
   - *Real-time simulation.* The plant's steps in one frame are counted as everywhere else,
     `⌈frame / dt⌉`, steps of at most `sim_dt`: a frame of 1/30 s at `sim_dt = 0.01` takes 4
     steps (it took 3, each longer than asked).
+  - *The learning record.* `record.scored_gamma` → `record.problem_gamma`: the problem's
+    discount per period, beside `gamma`, the training's; the record prints "evaluated on the
+    problem's cost".
+  - *Collocation's bounds.* `decision_bounds(problem)` has no `boxes_only=`: a box `X` or `U`
+    gives the bounds, any other set is a constraint of the program.
   - *Internal helpers merged.* One of each: `core.options.caller_stacklevel` and
     `import_pygame`, the evaluators' `input_sequence_of`, `steps_per_period` (the
     step model's `substeps_of` is gone), the rule of `record=` (`recorded_names`), and
     `planning.evaluation.plant_trajectory_of(traj, problem=None)`; the MPC plots read the
     plant's trail as `traj.of("plant")`.
+    `core.backends.is_concrete(value)` is the one test of a value against a tracer.
   - *Step simulations.* Internal names: `simulation.discrete.step_runs` →
     `step_simulations` (`rollout_ticks`, `trajectory_dense`, `simulate_on_the_clock`);
     `ProblemEvaluator.run` → `simulate`.

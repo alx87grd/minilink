@@ -277,13 +277,6 @@ public name unless its row says so.
   `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
   and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
   or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
-- [ ] **`scored_gamma`** **[ask — names]**: the RL record's field is the last name that says
-  "score"; the vocabulary's word is "evaluated". Options: rename with a CHANGELOG line, or
-  keep. Done when ruled.
-- [ ] **`decision_bounds(boxes_only=)`** **[ask]**: collocation passes `boxes_only=True`;
-  the default (any set's bounding box) is read by one test, on the intersection of a box and
-  a callable set. Options: drop the option, the method returning a box's bounds only (that
-  test's set then bounds nothing), or keep it. Done when ruled.
 - [ ] **Every catalog plant states its time constant**: 23 state none and are simulated on
   the 1 ms default step (`Acrobot`, `DoublePendulum`, the rotating cart-poles, the
   manipulators, `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket, planes

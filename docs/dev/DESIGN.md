@@ -1617,7 +1617,7 @@ the problem**: a tool may plan or train on a modified copy of it and its record 
 the modification, but the score is always the problem's. RL *trains* on `r_k = −g(x_k, u_k, t_k)
 dt`, one call of the cost's `g` at the period's start (`reward="stage"`: `−c_k`, the step model's stage
 cost `∫₀^dt e^{−ρτ} g dτ`, the score's), with per-step factor `gamma`; `exp(-rho t)` is not folded
-into the reward (that would discount twice); its record says "trained on −g dt, scored on the
+into the reward (that would discount twice); its record says "trained on −g dt, evaluated on the
 problem's cost". A tool's own discount (value iteration's `gamma`, RL's `gamma` with the stage
 reward) is internal and consistent: the tool plans on the problem at `ρ_tool = −ln γ / dt`, the
 stage integral and the step both, names it in its record, and its policy is scored at the
@@ -1846,7 +1846,7 @@ scores the learned law by `evaluate`, the law as it is handed out). The heads dr
 key or at a `CounterKey(seed, k)`; the collectors carry one policy seed per episode and draw
 tick `k = ⌊t/dt⌋` at it, the draw `GaussianPolicy(..., seed=)` makes. The discount is
 the step model's `γ` (the problem's `e^{−ρ dt}`) unless `gamma=` overrides it, and the record (`gamma`,
-`scored_gamma`) says when the two differ. The environment reads the step model only: its `N`
+`problem_gamma`) says when the two differ. The environment reads the step model only: its `N`
 (an episode's ticks on a finite horizon), its `γ` and its cost bound over the episode (the
 failure charge). So a `StepPlanningProblem` trains through its own step model, on its own clock
 (no `dt`: a native one's period is one tick, its time the tick `t0 + k`; a discretized one's

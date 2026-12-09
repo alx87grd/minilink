@@ -101,7 +101,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
             problem, constrained_roles(problem), knots, grid, pin_start=True
         )
         equalities = [dynamics_residual, *equalities]
-        lower, upper = self.decision_bounds(problem, boxes_only=True)
+        lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
             n_z=self.decision_dimension(problem),
@@ -225,13 +225,13 @@ class DirectCollocationTranscription(FixedGridTranscription):
         return self.t(problem)
 
     def decision_bounds(
-        self, problem: PlanningProblem, *, boxes_only=False
+        self, problem: PlanningProblem
     ) -> tuple[np.ndarray, np.ndarray]:
-        """Build box bounds on the packed decision vector when sets expose boxes.
+        """
+        The bounds ``lower ≤ z ≤ upper`` on the packed decision vector: the boxes ``X`` and ``U``.
 
-        ``boxes_only``: the bounds of a true box only (the program, whose other
-        sets are leaves of its tree: a moved set's compile-time box would stay
-        in the bounds).
+        A set that is not a box puts no bound: it is a constraint of the
+        program and a leaf of its tree, free to move with its numbers.
         """
         n = int(problem.sys.n)
         n_knots = self.n_knots
@@ -241,14 +241,14 @@ class DirectCollocationTranscription(FixedGridTranscription):
         upper = np.full(n_z, np.inf)
 
         # The state box on every state knot
-        X_box = box_bounds(problem.X, BoxSet, boxes_only)
-        if X_box is not None:
+        if isinstance(problem.X, BoxSet):
+            X_box = problem.X.bounding_box()
             lower[: n * n_knots] = np.repeat(X_box.lower, n_knots)
             upper[: n * n_knots] = np.repeat(X_box.upper, n_knots)
 
         # The input box on every input knot
-        U_box = box_bounds(problem.U, BoxInputSet, boxes_only)
-        if U_box is not None:
+        if isinstance(problem.U, BoxInputSet):
+            U_box = problem.U.bounding_box()
             start = n * n_knots
             lower[start:] = np.repeat(U_box.lower, n_knots)
             upper[start:] = np.repeat(U_box.upper, n_knots)
@@ -271,14 +271,6 @@ class DirectCollocationTranscription(FixedGridTranscription):
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def box_bounds(set_, box_type, boxes_only):
-    """The set's bounding box for the decision bounds: any set's, or with ``boxes_only`` a true box's (else ``None``)."""
-    if boxes_only and not isinstance(set_, box_type):
-        return None
-
-    return set_.bounding_box()
 
 
 def constrained_roles(problem) -> tuple[str, ...]:

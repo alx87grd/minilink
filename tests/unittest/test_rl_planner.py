@@ -971,8 +971,8 @@ def test_the_record_states_a_training_discount_that_is_not_the_scored_one():
     )
     prob = problem(horizon=np.inf, discount_rate=0.5)
     derived = ReinforcementLearningPlanner(prob, **kwargs).solve(n_timesteps=16).record
-    assert derived.gamma == derived.scored_gamma == np.exp(-prob.discount_rate * 0.1)
-    assert not derived.discount_differs and "scored at" not in str(derived)
+    assert derived.gamma == derived.problem_gamma == np.exp(-prob.discount_rate * 0.1)
+    assert not derived.discount_differs and "evaluated at" not in str(derived)
 
     override = ReinforcementLearningPlanner(prob, gamma=0.9, **kwargs)
     record = override.solve(n_timesteps=16).record
@@ -1093,7 +1093,7 @@ def test_an_rl_planner_trains_on_a_native_grid_world_through_its_step_model():
     trained = score(solution.controller)
 
     assert solution.success and solution.record.reward == "stage"
-    assert solution.record.gamma == solution.record.scored_gamma == 0.9
+    assert solution.record.gamma == solution.record.problem_gamma == 0.9
     assert solution.cost_to_go is not None
     assert trained.signals["J"][0, -1] < untrained.signals["J"][0, -1]
     assert np.max(np.abs(trained.x[:, -1] - [5.0, 3.0])) < np.max(

@@ -2407,9 +2407,12 @@ def test_rrt_star_defaults_its_extender_and_metric_like_rrt():
     np.testing.assert_array_equal(star_controls, plain_controls)
 
 
-def test_collocation_bounds_survive_an_intersection():
-    """``X = bounds & free`` keeps the box in the decision bounds; the rest stays a margin."""
+def test_collocation_bounds_are_the_boxes_only():
+    """A box ``X`` is lowered to the decision bounds; ``X = box & free`` puts none and is a constraint."""
     from minilink.core.sets import CallableSet
+    from minilink.planning.trajectory_optimization.direct_collocation import (
+        constrained_roles,
+    )
     from minilink.planning.trajectory_optimization.direct_collocation import (
         DirectCollocationTranscription,
     )
@@ -2449,9 +2452,14 @@ def test_collocation_bounds_survive_an_intersection():
     transcription = DirectCollocationTranscription(n_steps=4)
     lower_boxed, upper_boxed = transcription.decision_bounds(boxed)
     lower_mixed, upper_mixed = transcription.decision_bounds(mixed)
-    np.testing.assert_allclose(lower_mixed, lower_boxed)
-    np.testing.assert_allclose(upper_mixed, upper_boxed)
-    assert np.all(np.isfinite(lower_mixed))
+    n_state_knots = 2 * transcription.n_knots
+
+    # A box is lowered to the bounds; a box met with another set is a constraint
+    assert np.all(np.isfinite(lower_boxed)) and np.all(np.isfinite(upper_boxed))
+    assert np.all(np.isinf(lower_mixed[:n_state_knots]))
+    assert np.all(np.isinf(upper_mixed[:n_state_knots]))
+    np.testing.assert_allclose(lower_mixed[n_state_knots:], lower_boxed[n_state_knots:])
+    assert "X" in constrained_roles(mixed) and "X" not in constrained_roles(boxed)
 
 
 def test_box_probes_stay_at_the_solver_boundary():

@@ -248,6 +248,16 @@ def numpy_generator(key) -> np.random.Generator:
     return np.random.default_rng(key)
 
 
+def is_concrete(value) -> bool:
+    """Whether ``value`` has a value on the host: a number or an array, not a tracer."""
+    try:
+        np.asarray(value, dtype=float)
+    except TypeError:  # a tracer cannot be concretized
+        return False
+
+    return True
+
+
 @functools.lru_cache(maxsize=1)
 def register_jax_pytrees() -> None:
     """Register the core records (:class:`~minilink.core.trajectory.Trajectory`, :class:`~minilink.core.params.ParamTree`) as JAX pytrees, once."""
