@@ -746,7 +746,8 @@ concrete formatting, ordered by the cost of being wrong:
   bit-identical. Reordering arithmetic (`a * b * c` into `a * (b * c)`), changing a pytree's
   structure or leaf order (a sum over leaves), changing PRNG key splits, or reordering seeded
   construction all change floating-point results even when the mathematics is equal. A
-  behavior-preserving refactor proves itself with a seeded baseline (AGENTS.md).
+  seeded baseline (AGENTS.md) detects such a move, and a number that moves is explained; what a
+  refactor must preserve is what the demos, the examples and the notebooks do.
 - **7.8 One owner, but a textbook law is not a helper.** Logic written twice (identical once
   named alike) gets one owner: a shared module helper, or a base class when one class truly
   is the other. A textbook law is the exception: it stays in the body of every method that

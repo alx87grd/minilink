@@ -224,12 +224,17 @@ alternates the two sides and repeats a borderline line before calling it a regre
 
 **Behavior-preserving refactor runs** (readability and textbook passes, restructures):
 
+The behaviour to preserve is what a user sees: the demos, the examples, the tutorials, the
+teaching notebooks and what the tests assert. An internal method, helper or layer is free to
+merge, move or disappear. Two helpers that do one job are a redundancy to merge, and a name
+that collides with another is a reason to ask why there are two, before any renaming.
+
 1. Read the tests first; they are the output contract. Keep every asserted name working (a property can replace an attribute).
 2. Before touching code, capture a seeded baseline to JSON in the scratchpad: every branch the change touches (each algorithm family, each adapter path, each random-draw path, repeated calls), with timing fields left out. Run it twice and `cmp` the files to prove it is deterministic.
-3. One concern per step. After each: ruff, the targeted tests, the baseline again, `cmp` against the first capture. Byte-identical is the bar (RULES 7.7); an intended change gets its own test instead.
+3. One concern per step. After each: ruff, the targeted tests, the baseline again, `cmp` against the first capture. The baseline is a detector, not the bar: a number that moves is explained (RULES 7.7 says which edits move one) and reported, and kept when the change is the simpler code; a change of behaviour a user sees gets its own test and a CHANGELOG line.
 4. Before redesigning a shape callers consume, count what they actually read across the library, examples, tests and benchmarks. Before naming a domain object, check the course notes' own vocabulary.
 5. Never edit modules while a background sweep imports them; write the next edit as a script in the scratchpad and apply it once the sweep reports.
-6. Finish with lint, full `pytest`, the affected demos, and the notebook checks.
+6. Finish with lint, full `pytest`, the affected demos, and the notebook checks: these are the bar.
 
 A baseline script run from a worktree imports that worktree's code only with its path first
 (`PYTHONPATH=$PWD`, or the script's `sys.path` repointed): a script that inserts the main
@@ -250,7 +255,7 @@ written plan):
 
 - **Review pass** (at the end of a run, or when asked): re-read CONSTITUTION (§1, the vision)
   and RULES first; review every file the branch changed against `dev`, top rung of the review
-  ladder first; fix with the seeded baselines byte-identical; report what moved and why.
+  ladder first; fix with the seeded baselines as the detector; report what moved and why.
 - **Independent reviewers**: two, each briefed with the code and the rules, never the agent's
   conclusions: one hunts correctness bugs and reproduces each before reporting it; one judges
   architecture and simplicity against CONSTITUTION and RULES and splits its findings into fixes
