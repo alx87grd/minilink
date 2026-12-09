@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
-import os
 import warnings
 from dataclasses import replace
 
@@ -16,6 +14,7 @@ from minilink.analysis.linearization import (
     discrete_period,
     siso_matrices,
 )
+from minilink.core.options import caller_stacklevel
 from minilink.graphical.common.plot_result import PlotResult
 from minilink.graphical.control import style
 from minilink.graphical.figure import FigureSpec, Note, Panel, RefLine, Trace, draw
@@ -581,20 +580,6 @@ def minimal_channel(A, B, C, D, minimal):
         )
 
     return A_min, B_min, C_min, D_min
-
-
-def caller_stacklevel():
-    """``stacklevel`` of the first frame outside minilink, so a warning names the user's line."""
-    package = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-    # One level per frame inside minilink, from this function's caller outward
-    frame, level = inspect.currentframe().f_back, 1
-    while frame is not None and os.path.abspath(frame.f_code.co_filename).startswith(
-        package
-    ):
-        frame, level = frame.f_back, level + 1
-
-    return level
 
 
 # Figures

@@ -139,7 +139,7 @@ def case_simulation():
         out[f"{name}.auto"] = trajectory_numbers(traj)
     x0 = np.stack([np.array([a, 0.0]) for a in np.linspace(-2.0, 2.0, 8)])
     for backend in ("numpy", "jax"):
-        batch = Pendulum().rollout_batch(x0, tf=3.0, dt=0.01, backend=backend)
+        batch = Pendulum().compute_rollout_batch(x0, tf=3.0, dt=0.01, backend=backend)
         out[f"rollout_batch.{backend}"] = numbers(batch)
     return out
 

@@ -27,7 +27,7 @@ import numpy as np
 
 from minilink.core.backends import BACKEND_AUTO, BACKEND_NUMPY
 from minilink.core.compile.compiler import build_on_auto
-from minilink.core.compile.evaluators.stepping import substeps_of
+from minilink.core.discrete.sampled_system import steps_per_period
 from minilink.core.system import DynamicSystem, automatic_step_of
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeInput, RealtimeOutput
@@ -309,7 +309,7 @@ class RealtimeSimulator:
                     u = np.asarray(u, dtype=float).reshape(evaluator.m)
 
                 x = evaluator.step(
-                    x, u, t, dt=dt_hold, substeps=substeps_of(dt_hold, sim_dt)
+                    x, u, t, dt=dt_hold, substeps=steps_per_period(dt_hold, sim_dt)
                 )
                 x = np.asarray(x, dtype=float)  # native array → NumPy boundary
                 t += dt_hold
@@ -432,7 +432,7 @@ class RealtimeSimulator:
 
         def _one_frame():
             x_out = evaluator.step(
-                x, u, t, dt=frame_dt, substeps=substeps_of(frame_dt, sim_dt_probe)
+                x, u, t, dt=frame_dt, substeps=steps_per_period(frame_dt, sim_dt_probe)
             )
             if getattr(evaluator, "backend", "numpy") == "jax":
                 import jax
@@ -505,7 +505,11 @@ class RealtimeSimulator:
         discarded.
         """
         x_warm = self.evaluator.step(
-            x, u, t, dt=self.frame_dt, substeps=substeps_of(self.frame_dt, self.sim_dt)
+            x,
+            u,
+            t,
+            dt=self.frame_dt,
+            substeps=steps_per_period(self.frame_dt, self.sim_dt),
         )
         outputs_warm = None
         if self.output is not None and self.output.needs_boundary_outputs:

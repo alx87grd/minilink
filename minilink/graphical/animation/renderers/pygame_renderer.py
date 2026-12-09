@@ -7,6 +7,7 @@ from itertools import product
 import matplotlib.colors as mcolors
 import numpy as np
 
+from minilink.core.options import import_pygame
 from minilink.graphical.animation.primitives import (
     Arrow,
     Box,
@@ -21,16 +22,6 @@ from minilink.graphical.animation.primitives import (
     world_to_camera,
 )
 from minilink.graphical.animation.renderers.renderer import AnimationRenderer
-
-
-def _import_pygame():
-    try:
-        import pygame
-    except ImportError as e:
-        raise ImportError(
-            "pygame is required for renderer='pygame'. Install with: pip install pygame"
-        ) from e
-    return pygame
 
 
 def _color_to_rgb(color) -> tuple[int, int, int]:
@@ -290,7 +281,7 @@ class PygameRenderer(AnimationRenderer):
         camera,
         title: str | None = None,
     ) -> None:
-        self.pygame = _import_pygame()
+        self.pygame = import_pygame("renderer='pygame'")
         self.pygame.init()
         self.is_3d = is_3d
         self.show = show

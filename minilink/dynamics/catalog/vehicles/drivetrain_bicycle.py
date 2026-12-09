@@ -87,7 +87,7 @@ class DrivetrainBicycle(DynamicBicycle):
     The default numbers are the full-size car of :class:`DynamicBicycle` (its mass,
     inertia, geometry and drag, its ``Ca`` and ``Ck`` over the static loads), with a
     100 kW drive, a road-car steering servo, a rear axle of 10 kg m^2 and a slip
-    floor of 0.5 m/s, so a fixed-step run takes about 1 ms steps (:meth:`fastest_mode`).
+    floor of 0.5 m/s, so a fixed-step run takes about 1 ms steps (:meth:`stable_time_constant`).
     Its track and the height of its centre of gravity, :class:`DynamicBicycle`'s, are the
     3-D car's, 1.6 m and 0.55 m.
     """
@@ -133,6 +133,9 @@ class DrivetrainBicycle(DynamicBicycle):
             self.wheel_angle_rates = self.rolling_angle_rates
         else:
             self.wheel_angle_rates = self.no_wheel_angle_rates
+
+        # Solver hints: the step an explicit simulation takes stably at rest
+        self.solver_info["smallest_time_constant"] = self.stable_time_constant()
 
         # Ports: the two commands within their limits, as two named ports or one
         # stacked port (the planning / trajectory-optimization convention); the state
@@ -400,8 +403,8 @@ class DrivetrainBicycle(DynamicBicycle):
 
         return ltr
 
-    def fastest_mode(self) -> float:
-        """The solver hint, in seconds: ten times the largest step an explicit run takes stably.
+    def stable_time_constant(self) -> float:
+        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit run takes stably.
 
         A fixed-step run without a step of its own takes ``Δt = 0.1 τ`` from this hint.
         The tire modes are stiffest at rest, where the slip denominators sit on their
@@ -544,6 +547,7 @@ class DrivetrainBicycle(DynamicBicycle):
         """A preset's numbers written over the car's own; the command limits follow."""
         self.params.update(numbers)
         self.bound_commands()
+        self.solver_info["smallest_time_constant"] = self.stable_time_constant()
 
     def bound_commands(self):
         """The command ports' limits, ``+- P_max`` and ``+- delta_max``, from ``params``."""

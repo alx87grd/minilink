@@ -1064,7 +1064,9 @@ def test_the_saturated_linear_tire_given_runs_on_its_own_numbers():
     np.testing.assert_allclose(
         given.compute_tire_physics(v, u), default.compute_tire_physics(v, u), rtol=1e-12
     )
-    assert given.fastest_mode() == pytest.approx(default.fastest_mode(), rel=1e-12)
+    assert given.solver_info["smallest_time_constant"] == pytest.approx(
+        default.solver_info["smallest_time_constant"], rel=1e-12
+    )
 
 
 def test_the_terrain_friction_scales_every_tire_in_one_line():

@@ -25,7 +25,6 @@ from minilink.control import ModelPredictiveController, PlanFollower
 from minilink.planning.trajectory_optimization.mpc import (
     mpc_animation_overlays,
     mpc_plans_from_rollout,
-    plant_run,
 )
 from minilink.core.compile.plan import nested_layout
 from minilink.planning.trajectory_optimization.mpc.predictive import warm_guess
@@ -425,7 +424,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
         # The plan readers find the boxed MPC; the plant's input is the command
         plans = mpc_plans_from_rollout(run, self.mpc, loop=loop)
         assert [round(t, 9) for t, _ in plans] == [0.0, 0.2, 0.4, 0.6, 0.8]
-        assert plant_run(run, loop).u.shape == (1, run.t.size)
+        assert loop.subsystem_trajectory("plant", run).u.shape == (1, run.t.size)
 
     def test_the_read_backs_solve_nothing_again(self):
         # The run records the plant's input: the plant's run, the plan readers, the
@@ -441,7 +440,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
             autospec=True,
             side_effect=self.pv.solve.__func__,
         ) as solve:
-            plant_run(run, loop)
+            loop.subsystem_trajectory("plant", run)
             mpc_plans_from_rollout(run, self.mpc, loop=loop)
             mpc_animation_overlays(run, self.mpc, loop=loop)
             loop.animate(run, show=False)
@@ -485,7 +484,7 @@ class TestTheWarmStartedMPC(unittest.TestCase):
         run = loop.compute_trajectory(tf=0.6, dt=0.05)
         plans = mpc_plans_from_rollout(run, self.mpc, loop=loop)
         assert [round(t, 9) for t, _ in plans] == [0.0, 0.2, 0.4]
-        assert plant_run(run, loop).u.shape == (1, run.t.size)
+        assert loop.subsystem_trajectory("plant", run).u.shape == (1, run.t.size)
 
 
 @pytest.mark.optional
@@ -705,13 +704,12 @@ class TestTheMPCsSeamFixes(unittest.TestCase):
         assert [round(t, 9) for t, _ in plans] == [0.0, 0.2, 0.4]
 
 
-def test_plant_run_carries_the_input_the_loop_fed_the_plant():
+def test_the_plants_trajectory_carries_the_input_the_loop_fed_it():
     from minilink import P, Integrator
-    from minilink.planning.trajectory_optimization.mpc import plant_run
 
     loop = (P(2.0, ports="reference") % 0.1) @ Integrator()
     run = loop.compute_trajectory(tf=0.5, u=np.array([1.0]), dt=0.1 / 2)
-    plant = plant_run(run, loop)
+    plant = loop.subsystem_trajectory("plant", run)
 
     # u = 2 (r − y) at each tick, held over its period and the last over the end
     # sample; x the plant's own slice
@@ -722,20 +720,19 @@ def test_plant_run_carries_the_input_the_loop_fed_the_plant():
     np.testing.assert_allclose(plant.u[0], [2.0 * (1.0 - tick_y[k]) for k in ticks])
 
 
-def test_plant_run_reads_open_ports_boxes_and_a_late_clock():
+def test_the_plants_trajectory_reads_open_ports_boxes_and_a_late_clock():
     from minilink import PD, Gain, NoisyPendulum, P, closed_loop
     from minilink import Integrator
-    from minilink.planning.trajectory_optimization.mpc import plant_run
 
     # An open disturbance port reads its nominal value
     noisy = closed_loop(PD(2.0, 0.1) % 0.1, NoisyPendulum(), noise=True)
     run = noisy.compute_trajectory(tf=0.5)
-    assert plant_run(run, noisy).u.shape == (3, run.t.size)
+    assert noisy.subsystem_trajectory("plant", run).u.shape == (3, run.t.size)
 
     # A command from a box: u = 3 · 2 (r − y) at each tick
     boxed = closed_loop((P(2.0) % 0.1) >> (Gain([3.0]) % 0.1), Integrator())
     run = boxed.compute_trajectory(tf=0.5, u=np.array([1.0]), dt=0.1)
-    plant = plant_run(run, boxed)
+    plant = boxed.subsystem_trajectory("plant", run)
     np.testing.assert_allclose(
         plant.u[0, :-1], 6.0 * (1.0 - plant.x[0, :-1]), atol=1e-12
     )
@@ -744,7 +741,7 @@ def test_plant_run_reads_open_ports_boxes_and_a_late_clock():
     # A clock started late: the tick of a sample is its index
     late = (P(2.0) % 1e-3) @ Integrator()
     run = late.compute_trajectory(tf=1e5 + 0.01, u=np.array([1.0]), t0=1e5, dt=1e-3)
-    plant = plant_run(run, late)
+    plant = late.subsystem_trajectory("plant", run)
     np.testing.assert_allclose(
         plant.u[0, :-1], 2.0 * (1.0 - plant.x[0, :-1]), atol=1e-12
     )

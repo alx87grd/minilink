@@ -15,7 +15,7 @@ ATOL = 1e-12
 ###############################################################################
 
 
-def run_on_the_clock(
+def simulate_on_the_clock(
     system, u_steps, *, x0, t0=0.0, params=None, points=1, rtol=RTOL, atol=ATOL
 ):
     """

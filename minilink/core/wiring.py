@@ -365,6 +365,28 @@ class WiredDiagramMixin:
 
     # Gather: one block's state, input and params from the diagram's
 
+    def subsystem_trajectory(self, path, traj, params=None):
+        """
+        The trajectory of one block inside the diagram's own ``traj``.
+
+        As recorded when ``traj`` holds the block's input
+        (:meth:`~minilink.core.trajectory.Trajectory.of`), else rebuilt through
+        the diagram (:meth:`rebuilt_trajectory`). ``path`` is a block id, or
+        ``"a/b"`` for a block inside a nested diagram; ``params`` is the tree
+        the trajectory was made with (``None``: the blocks' current numbers).
+        """
+        recorded = traj.roles.get(path)
+        if recorded is not None and recorded["u"] is not None:
+            return traj.of(path)
+
+        return self.rebuilt_trajectory(path, traj, params)
+
+    def rebuilt_trajectory(self, path, traj, params=None):
+        """A block's trajectory with its input computed again from ``traj``: refused where the diagram has no way to."""
+        raise ValueError(
+            f"this trajectory records no input for {path!r}: record=({path + ':u'!r},)"
+        )
+
     def get_local_state(self, x, sys_id):
         """Extract one subsystem's state from the stacked state vector."""
         start, end = self.state_index[sys_id]

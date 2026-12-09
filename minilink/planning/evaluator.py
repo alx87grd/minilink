@@ -184,7 +184,7 @@ class ProblemEvaluator:
         # The forms generated once: the run and the batch of runs, jitted on JAX
         # at their first call, by the layout of the run axis
         self.runs_fn = {}
-        self.run_fn = None
+        self.simulate_fn = None
 
         # The run's numbers, taken now: a held evaluator runs on them unless a call
         # gives a tree (a later edit of the problem is a new compile's)
@@ -306,9 +306,9 @@ class ProblemEvaluator:
 
         # One jitted run on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
-            return self.run_compiled(params)
+            return self.simulate_compiled(params)
 
-        return self.run(params)
+        return self.simulate(params)
 
     def __call__(self, params=None):
         """``J(p)``: the objective of :meth:`evaluate` at ``params``, one run's cost or the criterion over a tree of runs, so ``jax.grad(J)(p)`` is its gradient."""
@@ -478,14 +478,14 @@ class ProblemEvaluator:
             criterion=criterion_of(self.problem),
         )
 
-    def run_compiled(self, params):
-        """:meth:`run` jitted once, at its first call: the recorded run in one dispatch."""
+    def simulate_compiled(self, params):
+        """:meth:`simulate` jitted once, at its first call: the recorded run in one dispatch."""
         jax = ensure_jax_x64()
 
-        if self.run_fn is None:
-            self.run_fn = jax.jit(self.run)
+        if self.simulate_fn is None:
+            self.simulate_fn = jax.jit(self.simulate)
 
-        return self.run_fn(params)
+        return self.simulate_fn(params)
 
     def failure_cost_and_bound(self, params):
         """
@@ -543,7 +543,7 @@ class ProblemEvaluator:
 
         return x0_loop
 
-    def run(self, params) -> Trajectory:
+    def simulate(self, params) -> Trajectory:
         """One run of the loop at the tree of one run, from its start ``x0``: the loop's trajectory, signals recorded."""
         ev = self.evaluator
         loop = self.loop
@@ -690,7 +690,7 @@ class ProblemEvaluator:
 
     def evaluate_trial(self, params, trajectories, failure_cost, bound):
         """One trial's row of the record (and its trajectory when ``trajectories``)."""
-        traj = self.run(params)
+        traj = self.simulate(params)
         plant_traj = traj.of("plant")
 
         row = evaluation_row(

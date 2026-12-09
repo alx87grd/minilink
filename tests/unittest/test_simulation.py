@@ -921,7 +921,7 @@ class TestRealtimeSimulator(unittest.TestCase):
 
         inp = PygameInput(joystick_axes=[(1, 1.0), (0, -1.0)], camera_rate=2.0)
         with patch(
-            "minilink.simulation.realtime.pygame_input._import_pygame",
+            "minilink.simulation.realtime.pygame_input.import_pygame",
             return_value=fake_pygame,
         ):
             inp.open(sys)
@@ -979,7 +979,7 @@ class TestRealtimeSimulator(unittest.TestCase):
 
         inp = PygameInput(mode="hold", key_axes=[("up", "down")])
         with patch(
-            "minilink.simulation.realtime.pygame_input._import_pygame",
+            "minilink.simulation.realtime.pygame_input.import_pygame",
             return_value=fake_pygame,
         ):
             inp.open(sys)
@@ -1106,14 +1106,11 @@ def test_the_game_signal_plot_is_plotly_when_installed_else_matplotlib():
 
 
 class DeclaredPendulum(Pendulum):
-    """A pendulum whose time constant is given: ``τ = tau``, read live."""
+    """A pendulum whose time constant is given: ``τ = tau``."""
 
     def __init__(self, tau):
         super().__init__()
-        self.tau = tau
-
-    def fastest_mode(self):
-        return self.tau
+        self.solver_info["smallest_time_constant"] = tau
 
 
 class UndeclaredPlant(DynamicSystem):
@@ -1181,11 +1178,12 @@ class TestAutomaticTimeGrid(unittest.TestCase):
 
         plant = DeclaredPendulum(0.01)
         loop = StateFeedback(np.array([[10.0, 2.0]])) @ plant
-        plant.tau = 0.5
+        plant.solver_info["smallest_time_constant"] = 0.5
 
         alone = Simulator(plant, tf=1.0, solver="euler", verbose=False)
         closed = Simulator(loop, tf=1.0, solver="euler", verbose=False)
-        np.testing.assert_array_equal(closed.t, alone.t)  # dt = 0.05, not 1e-4
+        self.assertAlmostEqual(closed.dt, 0.05)
+        np.testing.assert_array_equal(closed.t, alone.t)
 
         plant.solver_info["discontinuous_behavior"] = True
         with warnings.catch_warnings():
@@ -1255,11 +1253,11 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             1.0 / np.max(np.abs(np.linalg.eigvals(A))),
         )
 
-        # The current params, not the ones at construction
+        # A plain number, written at construction: new matrices do not move it
         lti.params["A"] = 10.0 * A
         self.assertAlmostEqual(
             lti.solver_info["smallest_time_constant"],
-            1.0 / np.max(np.abs(np.linalg.eigvals(10.0 * A))),
+            1.0 / np.max(np.abs(np.linalg.eigvals(A))),
         )
 
         # An observer: the eigenvalues of A − L C
@@ -1290,14 +1288,14 @@ class TestAutomaticTimeGrid(unittest.TestCase):
             SingleMass(mass=1.0, k=4.0).solver_info["smallest_time_constant"], 0.5
         )
 
-        # The step follows the plant's own numbers
+        # The number is the plant's as built; new physics take a number written by hand
+        tau = pendulum.solver_info["smallest_time_constant"]
         pendulum.params["gravity"] = 4.0 * g
         sim = Simulator(pendulum, tf=1.0, solver="rk4", verbose=False)
-        self.assertAlmostEqual(
-            sim.dt,
-            AUTO_DT_SCALE * np.sqrt((m * l**2 + I) / (4.0 * m * g * l)),
-            places=3,
-        )
+        self.assertAlmostEqual(sim.dt, AUTO_DT_SCALE * tau, places=3)
+        pendulum.solver_info["smallest_time_constant"] = 0.5 * tau
+        sim = Simulator(pendulum, tf=1.0, solver="rk4", verbose=False)
+        self.assertAlmostEqual(sim.dt, AUTO_DT_SCALE * 0.5 * tau, places=3)
 
     def test_a_hold_period_is_never_a_time_constant(self):
         from minilink import WhiteNoise

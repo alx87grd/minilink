@@ -549,9 +549,9 @@ from minilink.graphical.animation.renderers.meshcat_renderer import (
     page_visibility,
     polyline_strip_mesh,
 )
+from minilink.core.options import import_pygame
 from minilink.graphical.animation.renderers.pygame_renderer import (
     PygameCanvas,
-    _import_pygame,
 )
 
 
@@ -565,7 +565,7 @@ def _has_meshcat():
 
 def _has_pygame():
     try:
-        _import_pygame()
+        import_pygame("renderer='pygame'")
     except ImportError:
         return False
     return True
@@ -759,7 +759,7 @@ class TestVisualizationOptionalImports(unittest.TestCase):
 
     def test_import_pygame_reports_extra_when_missing(self):
         try:
-            pygame = _import_pygame()
+            pygame = import_pygame("renderer='pygame'")
         except ImportError as exc:
             self.assertIn("pip install pygame", str(exc))
         else:
@@ -1066,7 +1066,7 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
 class TestPygameOptionalSmoke(unittest.TestCase):
     @pytest.mark.skipif(not _has_pygame(), reason="pygame not installed")
     def test_canvas_maps_world_coordinates_to_screen(self):
-        pygame = _import_pygame()
+        pygame = import_pygame("renderer='pygame'")
         pygame.init()
         try:
             surface = pygame.Surface((100, 100))
@@ -1077,7 +1077,7 @@ class TestPygameOptionalSmoke(unittest.TestCase):
 
     @pytest.mark.skipif(not _has_pygame(), reason="pygame not installed")
     def test_canvas_draws_point_to_surface(self):
-        pygame = _import_pygame()
+        pygame = import_pygame("renderer='pygame'")
         pygame.init()
         try:
             surface = pygame.Surface((100, 100))

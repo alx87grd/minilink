@@ -218,18 +218,6 @@ class StepEvaluator(Evaluator):
     # Internal machinery
     ###########################################################################
 
-    def input_sequence_of(self, u_seq, n_steps):
-        """The step inputs as a ``(N, m)`` array; the nominal input repeated when None."""
-        xp = self.xp
-        if u_seq is None:
-            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (int(n_steps), 1))
-
-        u_seq = xp.asarray(u_seq, dtype=float)
-        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
-            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
-
-        return u_seq
-
     def rollout_inputs_of(self, n_steps, u):
         """The rollout's inputs ``(m, n_steps + 1)``: the nominal one, a constant (a scalar on one input), an ``(m, n_steps)`` sequence or ``u(k)``."""
         if n_steps < 0:

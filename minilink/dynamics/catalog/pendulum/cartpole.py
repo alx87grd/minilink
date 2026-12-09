@@ -61,24 +61,15 @@ class CartPole(MechanicalSystem):
         self.line_width = 1.5
         self.camera_scale = 10.0
 
-    def fastest_mode(self) -> float:
-        """The solver hint: the time constant of the pole's unstable mode about the upright, in seconds.
+        # Solver hints: the pole falling from the upright as e^{λt},
+        # λ² = g (m₁ + m₂) / (m₁ l), l the distance to its centre of gravity: τ = 1 / λ
+        m1 = self.params["m1"]
+        m2 = self.params["m2"]
+        lcg = self.params["lcg"]
+        gravity = self.params["gravity"]
 
-        Linearized about ``θ = π`` the pole falls as ``e^{λt}``, ``λ = √(g (m₁ + m₂) / (m₁ l))``,
-        ``l`` the distance to the pole's centre of gravity: ``τ = 1 / λ``.
-        """
-        params = self.params
-
-        m1 = params["m1"]
-        m2 = params["m2"]
-        lcg = params["lcg"]
-        gravity = params["gravity"]
-
-        # λ² = g (m₁ + m₂) / (m₁ l), the unstable pole of the upright
         lam = float(np.sqrt(gravity * (m1 + m2) / (m1 * lcg)))
-        tau = 1.0 / lam
-
-        return tau
+        self.solver_info["smallest_time_constant"] = 1.0 / lam
 
     def H(self, q, params=None):
         params = self.params if params is None else params

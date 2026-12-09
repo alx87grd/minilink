@@ -49,8 +49,9 @@ class LowPass(StepSystem):
 class FastPendulum(Pendulum):
     """A pendulum whose time constant is given: 5 ms, so a 10 ms period takes 20 plant steps."""
 
-    def fastest_mode(self):
-        return 0.005
+    def __init__(self):
+        super().__init__()
+        self.solver_info["smallest_time_constant"] = 0.005
 
 
 def digital_pid_problem():

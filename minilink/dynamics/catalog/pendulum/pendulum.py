@@ -50,27 +50,19 @@ class Pendulum(MechanicalSystem):
         self.camera_target = np.array([0.0, 0.0, 0.0])
         self.camera_plot_axes = (0, 1)
 
-    def fastest_mode(self) -> float:
-        """The solver hint: the time constant of the swing about the hanging rest, in seconds.
+        # Solver hints: the swing about the hanging rest, (m l² + I) θ̈ = −m g l θ − d θ̇
+        # on the state [θ, θ̇], τ = 1 / max |λᵢ(A)|, √(l/g) for a point mass
+        m = self.params["m"]
+        l = self.params["l"]
+        I = self.params["I"]
+        gravity = self.params["gravity"]
+        d = self.params["d"]
 
-        With no damping the swing's modes are ``±i √(m g l / (m l² + I))``, so
-        ``τ = √((m l² + I) / (m g l))``, ``√(l/g)`` for a point mass; the damping
-        ``d`` moves them, and the upright's modes have the same magnitude.
-        """
-        params = self.params
-
-        m = params["m"]
-        l = params["l"]
-        I = params["I"]
-        gravity = params["gravity"]
-        d = params["d"]
-
-        # (m l² + I) θ̈ = −m g l θ − d θ̇, linearized about θ = 0 on the state [θ, θ̇]
         H = m * l**2 + I
         A = np.array([[0.0, 1.0], [-m * gravity * l / H, -d / H]])
-        tau = fastest_time_constant(np.linalg.eigvals(A))
-
-        return tau
+        self.solver_info["smallest_time_constant"] = fastest_time_constant(
+            np.linalg.eigvals(A)
+        )
 
     def H(self, q, params=None):
         params = self.params if params is None else params

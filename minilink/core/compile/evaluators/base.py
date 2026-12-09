@@ -149,6 +149,18 @@ class Evaluator(JacobianMixin):
         """Every boundary output port at ``(x, u, t)``; ``params=None`` reads the compiled ones."""
         raise NotImplementedError
 
+    def input_sequence_of(self, u_seq, rows):
+        """The input sequence as a ``(rows, m)`` array; the nominal input repeated when None."""
+        xp = self.xp
+        if u_seq is None:
+            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (int(rows), 1))
+
+        u_seq = xp.asarray(u_seq, dtype=float)
+        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
+            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
+
+        return u_seq
+
     def h(self, x, u=None, t=0.0, params=None):
         """
         The output map ``y = h(x, u, t; p)``: the ``"y"`` port, as ``sys.h``; empty when there is none.

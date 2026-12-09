@@ -176,6 +176,35 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
 
         return traj.with_signals(internal_signals)
 
+    def rebuilt_trajectory(self, path, traj, params=None) -> Trajectory:
+        """
+        The trajectory of one block as the block saw it, rebuilt from the diagram's own.
+
+        ``x`` is the block's own state and ``u`` the input it received from the
+        diagram (connected signals, boundary inputs, or nominal values), at each
+        sample of ``traj``; the input is recomputed from the stored states on
+        ``params``. A nested block is rebuilt one level at a time.
+        """
+        sys_id, _, rest = path.partition("/")
+        sys_id = self.subsystem_id(sys_id)
+        subsystem = self.subsystems[sys_id]
+
+        # The block's own state, and the input the diagram fed it, at each sample
+        x = np.zeros((subsystem.n, traj.n_samples))
+        u = np.zeros((subsystem.m, traj.n_samples))
+        for k, t in enumerate(traj.t):
+            x[:, k] = self.get_local_state(traj.x[:, k], sys_id)
+            u[:, k] = self.get_local_input(
+                traj.x[:, k], traj.u[:, k], t, sys_id, params=params
+            )
+        block_traj = Trajectory(t=traj.t, x=x, u=u)
+        inner_params = None if params is None else params[sys_id]
+
+        if not rest:
+            return block_traj
+
+        return subsystem.rebuilt_trajectory(rest, block_traj, inner_params)
+
     def port_samples(self, traj: Trajectory, name: str, params=None) -> np.ndarray:
         """
         One signal's value at every sample of ``traj``, ``(dim, N)``.
@@ -194,7 +223,7 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
             inner = self.subsystems[sys_id]
             inner_params = None if params is None else params[sys_id]
             return inner.port_samples(
-                subsystem_trajectory(self, outer, traj, params),
+                self.rebuilt_trajectory(outer, traj, params),
                 f"{rest}:{port_id}",
                 inner_params,
             )
@@ -238,35 +267,6 @@ def require_flow_subsystem(sys, sys_id):
             "a flow DiagramSystem: a StepSystem belongs in a StepDiagramSystem, "
             "or on a clock in a sampled loop: block % dt @ plant"
         )
-
-
-def subsystem_trajectory(diagram, path, traj, params=None) -> Trajectory:
-    """
-    The run of one block of ``diagram`` as the block saw it, reconstructed from the diagram's run.
-
-    ``x`` is the block's own state and ``u`` the input it received from the
-    diagram (connected signals, boundary inputs, or nominal values), at each
-    sample of ``traj``; the input is recomputed from the stored states on
-    ``params``, the tree the run was made with (``None``: the blocks' current
-    numbers). ``path`` is a block id, or ``"a/b"`` for a block inside a nested
-    diagram, one level at a time.
-    """
-    sys_id, _, rest = path.partition("/")
-    sys_id = diagram.subsystem_id(sys_id)
-    subsystem = diagram.subsystems[sys_id]
-
-    # The block's own state, and the input the diagram fed it, at each sample
-    x = np.zeros((subsystem.n, traj.n_samples))
-    u = np.zeros((subsystem.m, traj.n_samples))
-    for k, t in enumerate(traj.t):
-        x[:, k] = diagram.get_local_state(traj.x[:, k], sys_id)
-        u[:, k] = diagram.get_local_input(
-            traj.x[:, k], traj.u[:, k], t, sys_id, params=params
-        )
-    run = Trajectory(t=traj.t, x=x, u=u)
-    inner_params = None if params is None else params[sys_id]
-
-    return run if not rest else subsystem_trajectory(subsystem, rest, run, inner_params)
 
 
 def subsystem_layouts(diagram, recorded=(), offset=0, prefix=""):

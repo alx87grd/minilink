@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
+settlement (PR #139) left, three questions on the car ladder, three on the architecture, one on the vision and one toward v1.0.
 
 ## The API
 
@@ -120,34 +120,6 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 
 ## The architecture
 
-### How does a system state its time constant?
-- **Context:** the automatic step is one rule: the `dt=` given, else `0.1 τ_min` of the
-  blocks that state a time constant, else 1 ms (DESIGN §5). What is not settled is how a
-  block states `τ`. Three forms live side by side: a plain entry written once in the
-  dict, `solver_info["smallest_time_constant"] = 0.05` (the first design; a custom plant
-  does this); a `fastest_mode()` method read from the current `params` (12 catalog
-  plants), which the getter writes into the dict at each read; and a `solver_info`
-  property pair of the class's own (10 classes: the linear blocks from their eigenvalues,
-  the PID family, the observers, the sampled systems, the sources, the diagram). On a
-  plant of the last two forms a hint written by hand is replaced at the next read,
-  silently.
-- **Options:**
-  1. One plain number, written in `__init__`: the simplest to read and to override, and
-     it goes stale when `params` change after construction (a pendulum's length edited,
-     an LTI block's `A`); the 10 property pairs and the 12 methods leave, the diagram
-     keeps its one derived read.
-  2. One method, `fastest_mode()`, on every block that has a mode: never stale; the dict
-     entry is then an output, and a hand-written hint needs a refusal or a rule of
-     precedence.
-  3. As it stands: a plain number for a custom plant, a method where the hint follows
-     `params`.
-- **Recommendation:** review it as a whole before choosing, with the callers counted: how
-  many blocks' `τ` really moves with `params` in the tutorials, the examples and the
-  course notebooks, and what a stale hint costs there.
-- **Blocks:** the row "Every catalog plant states its time constant" (TODO §1.14), which
-  takes the form this settles.
-- **Answer:**
-
 ### Does the planning framework get a package of its own?
 - **Context:** `minilink.planning` is the largest package (19 637 lines, the core is 17 988;
   measured 2026-12-02). A third of it is not a planner: the 13 files at its top level (7 329
@@ -230,7 +202,7 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Answer:**
 
 ### A batch of runs as one `Trajectory`
-- **Context:** `t, xs = system.rollout_batch(...)` returns arrays, `xs[member, sample,
+- **Context:** `t, xs = system.compute_rollout_batch(...)` returns arrays, `xs[member, sample,
   state]`, while one run is a `Trajectory` whose `x` is `(n, N)`: the index order differs
   between the two. `Evaluation.trajectories` is a list of `Trajectory`, one per trial, split
   from one batched pytree. Measured on a cloud CPU (warm, median of 7): building 1000
@@ -239,7 +211,7 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
   `Trajectory` (`x` of shape `(B, n, N)`, `t` shared), which the plots and `with_cost` would
   learn to read.
 - **Recommendation:** reopen when a second tool needs batched runs; then the batched
-  `Trajectory` for both `rollout_batch` and `Evaluation.trajectories`.
+  `Trajectory` for both `compute_rollout_batch` and `Evaluation.trajectories`.
 - **Blocks:** nothing.
 - **Answer:**
 

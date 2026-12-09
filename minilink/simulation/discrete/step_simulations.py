@@ -1,4 +1,4 @@
-"""The run verbs of a step system: its ticks, and on a clock the dense run with the plant's substeps."""
+"""The simulations of a step system: the rollout of its ticks, and on a clock the dense trajectory with the plant's substeps."""
 
 from __future__ import annotations
 
@@ -10,17 +10,17 @@ from minilink.core.compile.plan import PLANT_INPUT
 from minilink.core.diagram import subsystem_layouts
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.discrete.sampled_system import SampledSystem, steps_per_period
-from minilink.core.facades.simulation import require_record_names
+from minilink.core.facades.simulation import recorded_names
 from minilink.core.options import caller_stacklevel
 from minilink.core.trajectory import Trajectory
-from minilink.simulation.discrete.clock_runner import run_on_the_clock
+from minilink.simulation.discrete.clock_runner import simulate_on_the_clock
 
 ###############################################################################
 # Public API
 ###############################################################################
 
 
-def run_dense(
+def trajectory_dense(
     system,
     tf,
     u=None,
@@ -36,7 +36,7 @@ def run_dense(
     """
     The run of a system on a clock with its continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
 
-    The scan of :func:`run_ticks`, its value at each tick the tick value bit
+    The scan of :func:`rollout_ticks`, its value at each tick the tick value bit
     for bit; inside each period the plant shows its substep ends and every
     other block its state at the tick, the input held. ``solver="scipy"``
     runs the host clock runner on the same blocks, the plant integrated
@@ -51,15 +51,15 @@ def run_dense(
     n_steps = int(round((float(tf) - float(t0)) / h))
     warn_off_tick_end(tf, t0, h, n_steps)
     host = solver == "scipy"
-    run, steps = stepped_run(system, dt, None if host else solver)
-    ev = run.compile(backend="numpy" if host else backend, verbose=verbose, **steps)
+    stepped, steps = stepped_system(system, dt, None if host else solver)
+    ev = stepped.compile(backend="numpy" if host else backend, verbose=verbose, **steps)
     x0 = x0 if x0 is not None else system.x0
     u_samples = ev.rollout_inputs_of(n_steps, u)
     u_steps = u_samples[:, :n_steps].T
     S = ev.dense_points
 
     # What the run records: the named signals, and a loop's plant input
-    record = recorded_names(record, ev, host)
+    record = loop_record(record, ev, host)
     signals = {}
 
     # The scan with its substeps, or the host runner on the same blocks
@@ -76,7 +76,7 @@ def run_dense(
     elif not host:
         xs = ev.rollout_dense(x0, u_steps, ev.call_params(), n_steps=n_steps, t0=t0)
     else:
-        xs = run_on_the_clock(run, u_steps, x0=x0, t0=t0, points=S)
+        xs = simulate_on_the_clock(stepped, u_steps, x0=x0, t0=t0, points=S)
 
     # t = t0 + (k + j/S) Δ, the input held over each period
     t = t0 + h * np.arange(n_steps * S + 1) / S
@@ -94,7 +94,7 @@ def run_dense(
     return traj
 
 
-def run_ticks(
+def rollout_ticks(
     system,
     n_steps,
     u=None,
@@ -114,8 +114,8 @@ def run_ticks(
     :meth:`~minilink.core.facades.simulation.StepSimulation.compute_rollout`.
     """
     # The run's setup: the compiled system, the inputs per tick
-    run, steps = stepped_run(system, dt)
-    ev = run.compile(backend=backend, verbose=verbose, **steps)
+    stepped, steps = stepped_system(system, dt)
+    ev = stepped.compile(backend=backend, verbose=verbose, **steps)
     x0 = x0 if x0 is not None else system.x0
     u_samples = ev.rollout_inputs_of(n_steps, u)
     u_steps = u_samples[:, :n_steps].T
@@ -123,7 +123,7 @@ def run_ticks(
     # What the run records: the named signals, and a loop's plant input
     if record is not None and record != "plant":
         require_clocked_signals_to_record(system)
-    record = recorded_names(record, ev, False)
+    record = loop_record(record, ev, False)
     signals = {}
 
     # x_{k+1} = step(x_k, u_k, k) for k = 0 … N − 1, at the ticks' times; a
@@ -200,8 +200,8 @@ def warn_off_tick_end(tf, t0, h, n_steps):
         )
 
 
-def stepped_run(system, dt=None, solver=None):
-    """``(run, steps)``: the system to compile and its compile's plant knobs, its continuous plant integrated at the step ``dt`` by ``solver``."""
+def stepped_system(system, dt=None, solver=None):
+    """``(stepped, steps)``: the system to compile and its compile's plant knobs, its continuous plant integrated at the step ``dt`` by ``solver``."""
     if dt is None and solver is None:
         return system, {}
     if isinstance(system, SampledDiagramSystem):
@@ -226,24 +226,13 @@ def require_clocked_signals_to_record(system):
         )
 
 
-def recorded_names(record, ev, host) -> tuple:
-    """
-    The signals a sampled loop's run records.
-
-    ``"plant"`` the plant's input when the loop has a plant; ``None`` nothing;
-    ``"all"`` every block output and the plant's input; else the names given.
-    The host clock runner records nothing, and refuses names.
-    """
-    plant = ev.layout.plant
-    if record is None or (host and record == "plant"):
+def loop_record(record, ev, host) -> tuple:
+    """The names a sampled loop's simulation records; the host clock runner records nothing, and refuses names."""
+    plant_input = PLANT_INPUT if ev.layout.plant is not None else None
+    if host and record == "plant":
         return ()
-    if isinstance(record, str) and record == "plant":
-        return (PLANT_INPUT,) if plant is not None else ()
-    if isinstance(record, str) and record == "all":
-        names = all_output_names(ev) + ((PLANT_INPUT,) if plant is not None else ())
-    else:
-        require_record_names(record)
-        names = tuple(record)
+    all_names = all_output_names(ev) + (() if plant_input is None else (plant_input,))
+    names = recorded_names(record, plant_input, all_names)
     if host:
         require_no_record(names)
 

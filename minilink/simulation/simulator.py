@@ -285,7 +285,8 @@ class Simulator:
         solver: fixed-step solvers (:data:`FIXED_STEP_SOLVERS`) integrate on
         the grid, so ``dt`` is :func:`~minilink.core.system.automatic_step_of`:
         the system's smallest time constant scaled by
-        :data:`~minilink.core.system.AUTO_DT_SCALE`, rounded down to a divisor
+        :data:`~minilink.core.system.AUTO_DT_SCALE` (:data:`~minilink.core.system.DEFAULT_STEP`
+        when the system states none), rounded down to a divisor
         of the sample period when a block holds a signal; adaptive solvers pick
         their own steps, so the grid is only a reporting resolution with
         :data:`~minilink.simulation.time_grid.DEFAULT_N_SAMPLES` points.

@@ -68,7 +68,7 @@ class Transcription(ABC):
         backend: str = BACKEND_NUMPY,
         dynamics=None,
     ) -> Trajectory:
-        """Convert an optimizer result back into a trajectory; ``dynamics`` the compiled ``(x, u, t) -> f`` when the caller holds one."""
+        """Convert an optimizer result back into a trajectory; ``dynamics`` the plant's ``f(x, u, t, plant)`` when the caller holds one."""
         ...
 
     @abstractmethod

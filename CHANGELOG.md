@@ -659,6 +659,8 @@ the release:
   - *Step evaluator.* `ev.rollout_with_cost(x0, u_seq, params, rate, ...)` →
     `ev.rollout(x0, u_seq, params, ..., running_cost=rate, record=names)`, as on the flow
     evaluator; with a record it returns the named signals of each tick, stacked.
+  - *Fixed.* `discretize(plant, 0.1).compute_trajectory(tf, dt=0.01)`, a discretized plant
+    run on a finer step, returns its dense run (it raised on the trajectory's shape).
   - *Trajectory optimization.* A transcription's `dynamics=` is the plant's
     `f(x, u, t, plant)` in `transcribe` and in `reconstruct_result`;
     `reconstruct_result(params=)` is gone. `transcription.dynamics_function` and
@@ -678,9 +680,32 @@ the release:
     `core.system.DEFAULT_SMALLEST_TIME_CONSTANT` is gone. Pass `dt=` for a finer grid.
   - *Fixed.* Single shooting on JAX returns its trajectory as NumPy arrays, as the other
     transcriptions do.
-  - *Solver hints.* A plant states its fastest mode by overriding `fastest_mode()`, as it
-    overrides `f` or `h`: `System` owns `solver_info` and writes it into
-    `smallest_time_constant`. `FastestModeMixin` is gone.
+  - *A block's trajectory.* `traj.of("plant")` is the plant's part of a loop's trajectory;
+    the MPC module's `plant_run(traj, loop)` is gone (`traj.of("plant")`, or
+    `loop.subsystem_trajectory("plant", traj)` for a trajectory that kept no input). One
+    method, `diagram.subsystem_trajectory(path, traj)`, replaces `core.diagram.subsystem_trajectory`
+    and `sampled_diagram.plant_and_trajectory_of`; `loop.compute_cost(cost, of="plant")` now
+    also scores a sampled loop's rollout that recorded no input.
+  - *Real-time simulation.* The plant's steps in one frame are counted as everywhere else,
+    `⌈frame / dt⌉`, steps of at most `sim_dt`: a frame of 1/30 s at `sim_dt = 0.01` takes 4
+    steps (it took 3, each longer than asked).
+  - *Internal helpers merged.* One of each: `core.options.caller_stacklevel` and
+    `import_pygame`, the evaluators' `input_sequence_of`, `steps_per_period` (the
+    step model's `substeps_of` is gone), the rule of `record=` (`recorded_names`), and
+    `planning.evaluation.plant_trajectory_of(traj, problem=None)`; the MPC plots read the
+    plant's trail as `traj.of("plant")`.
+  - *Step simulations.* Internal names: `simulation.discrete.step_runs` →
+    `step_simulations` (`rollout_ticks`, `trajectory_dense`, `simulate_on_the_clock`);
+    `ProblemEvaluator.run` → `simulate`.
+  - *Batch of rollouts.* `system.rollout_batch(x0, ...)` → `system.compute_rollout_batch(x0, ...)`,
+    beside `compute_rollout`; a compiled evaluator's `ev.rollout_batch` is unchanged.
+  - *Solver hints.* A block's time constant is a plain number, written once when the block
+    is built: `sys.solver_info["smallest_time_constant"]`. It no longer follows `params`
+    edited afterwards (a pendulum's length, an LTI block's `A`): write the number by hand,
+    or pass `dt=`. A number written by hand is kept on every block (a catalog plant and a
+    linear block replaced it at the next read). `System.fastest_mode()` and
+    `FastestModeMixin` are gone; a plant with a formula of its own writes its result in
+    `__init__`.
   - *Vocabulary.* In a name, what a simulation returns is a trajectory and what
     `problem.evaluate` computes is an evaluation: `planning.evaluation.score_run` →
     `evaluation_row`, `plant_run_of` → `plant_trajectory_of`, `core.diagram.subsystem_run` →

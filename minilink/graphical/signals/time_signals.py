@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from minilink.core.diagram import DiagramSystem, subsystem_trajectory
+from minilink.core.diagram import DiagramSystem
 from minilink.core.system import System
 from minilink.graphical.common.environment import allow_tall_stacked_figures
 from minilink.graphical.common.labels import label_with_unit
@@ -321,7 +321,7 @@ def subsystem_path(diagram, subsystem):
 def nested_signal(sys, traj, name):
     """Sample the output ``"a/b/c:port"`` of a nested block along ``traj``: ``(values, labels, units)``.
 
-    The trajectory is narrowed one diagram level at a time (``subsystem_trajectory``)
+    The trajectory is narrowed one diagram level at a time (``rebuilt_trajectory``)
     to the diagram holding the block, whose internal signals give the port.
     """
     path, port_id = name.rsplit(":", 1)
@@ -332,7 +332,7 @@ def nested_signal(sys, traj, name):
     diagram_traj = traj
     for sys_id in outer:
         inner = diagram.subsystems[sys_id]
-        diagram_traj = subsystem_trajectory(diagram, sys_id, diagram_traj)
+        diagram_traj = diagram.rebuilt_trajectory(sys_id, diagram_traj)
         diagram = inner
 
     # The port among the internal signals of the diagram holding the block

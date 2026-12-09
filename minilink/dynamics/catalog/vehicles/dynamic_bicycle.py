@@ -206,6 +206,9 @@ class DynamicBicycle(DynamicSystem):
         self.camera_follow_frame = "body"
         self.camera_scale = 10.0
 
+        # Solver hints: the fastest tire mode at rest
+        self.solver_info["smallest_time_constant"] = self.tire_time_constant()
+
     @property
     def track(self) -> float:
         """The track [m], a view of ``params["track"]``: the load transfer's and the drawn wheels'."""
@@ -544,8 +547,8 @@ class DynamicBicycle(DynamicSystem):
 
         return tau_ground
 
-    def fastest_mode(self) -> float:
-        """The solver hint: the fastest tire mode of the body at rest, in seconds.
+    def tire_time_constant(self) -> float:
+        """The fastest tire mode of the body at rest, in seconds.
 
         At rest the slip denominators sit on their floor ``v_eps``, where
         the tires are stiffest: the body's velocities ``[vx, vy, r]`` then relax on

@@ -135,7 +135,7 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         self.x0 = np.zeros(self.n)
         self.params = {}
 
-        # Solver hints used by the high-level simulation shortcuts
+        # Solver hints: plain numbers, each written once by the block that knows it
         self.solver_info = {
             "smallest_time_constant": np.inf,
             "discontinuous_behavior": False,
@@ -158,30 +158,6 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         # Graphics: the backdrop hint read by the meshcat viewer, whether its
         # ground grid and axes are drawn (``False`` for an underwater scene)
         self.scene_grid = True
-
-    # Solver hints
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
-
-    def fastest_mode(self) -> float:
-        """
-        The time constant of the system's fastest mode, in seconds: the hint ``smallest_time_constant``.
-
-        A plant states its physics by overriding it, from its ``params``; a
-        system that does not keeps the hint it was given, ``∞`` when it was
-        given none.
-        """
-        return self.own_solver_info.get("smallest_time_constant", np.inf)
 
     # Structural model: the dimensions the ports define
 

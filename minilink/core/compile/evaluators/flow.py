@@ -214,7 +214,9 @@ class DynamicEvaluator(FlowEvaluator):
 
         f = self.rhs_of(params)
         x0 = xp.asarray(x0, dtype=float).reshape(self.n)
-        u_seq = self.input_sequence_of(u_seq, n_steps, hold)
+        # A linear hold reads one more row: the input at the end of the last period
+        rows = n_steps + 1 if hold == "linear" and n_steps is not None else n_steps
+        u_seq = self.input_sequence_of(u_seq, rows)
         u_start, u_end = held_inputs(u_seq, hold)
         ks = self.indices(u_start.shape[0])
 
@@ -337,7 +339,7 @@ class DynamicEvaluator(FlowEvaluator):
         f_aug = self.rhs_with_cost(params, sys_id, rate)
 
         x0 = xp.asarray(x0, dtype=float).reshape(n)
-        u_seq = self.input_sequence_of(u_seq, n_steps, "zoh")
+        u_seq = self.input_sequence_of(u_seq, n_steps)
         u_start, u_end = held_inputs(u_seq, "zoh")
         ks = self.indices(u_start.shape[0])
 
@@ -355,19 +357,6 @@ class DynamicEvaluator(FlowEvaluator):
         f = self.f
 
         return lambda x, u, t: f(x, u, t, params)
-
-    def input_sequence_of(self, u_seq, n_steps, hold):
-        """The input sequence as a ``(rows, m)`` array; the nominal input repeated when None."""
-        xp = self.xp
-        if u_seq is None:
-            rows = int(n_steps) + (1 if hold == "linear" else 0)
-            return xp.tile(xp.asarray(self._u_nominal, dtype=float), (rows, 1))
-
-        u_seq = xp.asarray(u_seq, dtype=float)
-        if u_seq.ndim != 2 or u_seq.shape[1] != self.m:
-            raise ValueError(f"u_seq must have shape (N, {self.m}), got {u_seq.shape}")
-
-        return u_seq
 
 
 class DiagramEvaluator(DynamicEvaluator):

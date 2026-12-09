@@ -32,17 +32,6 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 
 ## Simulation
 
-### A discretized plant run with a finer `dt` fails
-- **Symptom:** `discretize(Pendulum(), 0.1).compute_trajectory(tf=0.5, dt=0.01)` raises
-  `ValueError: x must have shape (n, N) where N == t.size`. The run integrates a copy refined
-  to ten substeps a period (`with_steps`), while the count of dense points it keeps is read
-  from the original block's one substep (`dense_points_of`,
-  `simulation/discrete/step_runs.py`). Without `dt=`, or with `compute_rollout(5, dt=0.01)`,
-  the run is right. Reproduced on NumPy, 2026-12-08.
-- **Workaround:** put the substeps in the block, `discretize(plant, 0.1, substeps=10)`, and
-  run it without `dt=`; or `compute_rollout(n_steps, dt=0.01)`.
-- **Fix:** TODO §3, the D3 hardening row "A discretized plant run with a finer `dt`".
-
 ### `LongitudinalTorqueCar` does not converge on a fixed step near standstill
 - **Symptom:** from its default start (0.01 m/s), `LongitudinalTorqueCar().compute_trajectory(
   tf=2.0, solver="rk4")` gives another wheel speed at each step tried: 0.0, 0.056 and

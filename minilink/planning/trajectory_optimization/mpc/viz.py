@@ -6,10 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.core.discrete.sampled_diagram import (
-    plant_and_trajectory_of,
-    samples_per_period,
-)
+from minilink.core.discrete.sampled_diagram import samples_per_period
 from minilink.core.trajectory import Trajectory
 from minilink.graphical.animation.drawables import Overlay, SceneHistory
 from minilink.graphical.animation.primitives import (
@@ -19,7 +16,6 @@ from minilink.graphical.animation.primitives import (
 )
 from minilink.graphical.colormaps import colormap_rgb
 from minilink.graphical.figure import FigureSpec, Panel, Trace, draw
-from minilink.planning.evaluation import require_recorded_input
 from minilink.planning.trajectory_optimization.compiled import require_state_knots
 
 if TYPE_CHECKING:
@@ -94,7 +90,7 @@ def mpc_animation_overlays(
     list
         Overlay drawables for ``animate(overlays=...)``.
     """
-    traj = plant_trail_of(rollout, loop) if traj is None else traj
+    traj = rollout.of("plant") if traj is None else traj
 
     # The receding horizons: one plan per tick, in absolute time
     mpc_plans = mpc_plans_from_rollout(rollout, mpc, loop=loop, block=block)
@@ -230,7 +226,7 @@ def plot_sampled_futures(
     ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the run.
     """
     futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=n_shown)
-    plant = plant_trail_of(rollout, loop)
+    plant = rollout.of("plant")
     spec = sampled_futures_figure(
         futures,
         plant,
@@ -325,27 +321,6 @@ class SampledFutures(Overlay):
         return {WORLD: lines}
 
 
-def plant_run(rollout: Trajectory, loop=None, params=None) -> Trajectory:
-    """
-    The plant's run inside a loop's run: its role, else its slice of ``loop`` (a sampled loop's ``compute_trajectory``).
-
-    With ``loop``, ``x`` is the plant's state slice and ``u`` the input the
-    loop fed it, as its compiled plan gathers it at each tick (an open port at
-    its nominal value) and held over the period, so the run can be handed on as
-    the plant's own (a block inside a plant that is itself a diagram is
-    ``rollout.of("plant/<id>")``). ``params`` is the tree the run was made with (``None``: the
-    loop's own). A dense run reads ``u`` from its record; a state-only run gathers
-    each tick's input through the plan (a zero-delay MPC solves again).
-    """
-    if loop is None:
-        require_recorded_input(rollout, "plant")
-        return rollout.of("plant")
-
-    _, run = plant_and_trajectory_of(loop, rollout, params)
-
-    return run
-
-
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -412,21 +387,6 @@ def require_samples(pv):
             f"{type(pv).__name__} draws no samples: sampled futures are a sampling "
             "planner's (MPPIPlanner)"
         )
-
-
-def plant_trail_of(rollout, loop):
-    """The plant's states for the executed trail, with no block evaluated again (its role with no ``loop``)."""
-    if loop is None:
-        return rollout.of("plant")
-
-    return Trajectory(t=rollout.t, x=plant_states_of(rollout, loop), u=rollout.u)
-
-
-def plant_states_of(rollout, loop):
-    """The plant's state slice of a sampled loop's run: the plan's plant, at any depth."""
-    plant_op = loop.compile().plan.plant_op
-
-    return rollout.x[plant_op.local_x_slice]
 
 
 def plan_history_of(rollout, mpc, loop, block):

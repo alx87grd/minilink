@@ -176,11 +176,56 @@ class SampledDiagramSystem(StepDiagramSystem):
             traj = self.traj if self.traj is not None else self.compute_trajectory()
 
         # The plant's own run, drawn by the continuous plant it samples
-        plant, plant_traj = plant_and_trajectory_of(self, traj)
+        plant = self.continuous_plant()
         if plant is None:
             return super().animate(traj, **options)
 
-        return plant.animate(plant_traj, **options)
+        return plant.animate(self.subsystem_trajectory("plant", traj), **options)
+
+    def continuous_plant(self):
+        """The loop's continuous plant, ``None`` for a loop of step blocks alone."""
+        op = self.compile().plan.plant_op
+        if op is None:
+            return None
+
+        return getattr(op.system, "source", op.system)
+
+    def rebuilt_trajectory(self, path, traj, params=None):
+        """
+        The plant's trajectory with the input the loop fed it, gathered again at each tick.
+
+        ``x`` is the plant's state slice; ``u`` the input the compiled plan
+        gathers at each tick, held over the samples of its period, the end
+        sample holding the last tick's. Another block's input is not rebuilt.
+        """
+        # Lazy import: a real cycle, the trajectory module reads the systems
+        from minilink.core.trajectory import Trajectory
+
+        ev = self.compile()
+        op = ev.plan.plant_op
+        if path != "plant" or op is None:
+            return super().rebuilt_trajectory(path, traj, params)
+        t0 = float(traj.t[0])
+        n_samples = traj.t.size
+
+        # S = the samples per period of this trajectory: a dense one's substeps, a rollout's one
+        S = samples_per_period(traj, self.sample_period)
+
+        # u_k = the plant's gathered input at tick k, held over the samples of its period
+        # and, for the last tick, over the end sample
+        ticks = np.minimum(np.arange(n_samples) // S, (n_samples - 1) // S - 1)
+        u = np.zeros((int(op.u_dim), n_samples))
+        for k in np.unique(ticks):
+            samples = np.flatnonzero(ticks == k)
+            first = samples[0]
+            u_k = ev.plant_input(
+                traj.x[:, first], traj.u[:, first], int(k), params, t0=t0
+            )
+            u[:, samples] = np.asarray(u_k).reshape(-1, 1)
+
+        x = traj.x[op.local_x_slice]
+
+        return Trajectory(t=traj.t, x=x, u=u)
 
     ###########################################################################
     # Internal machinery
@@ -344,50 +389,6 @@ def plant_on_clock(plant, base, substeps, solver):
 def has_continuous_states(sys) -> bool:
     """Whether ``sys`` is a continuous system with states: a loop's plant."""
     return isinstance(sys, DynamicSystem) and sys.n > 0
-
-
-def plant_and_trajectory_of(loop, rollout, params=None):
-    """
-    ``(plant, run)``: the loop's plant and its run inside the loop's dense run, ``(None, None)`` with no plant.
-
-    ``run.x`` is the plant's state slice; ``run.u`` the input the loop fed it,
-    held over each period: the run's recorded ``"plant:u"`` when it has one (a
-    dense run records it, nothing is computed again), else gathered by the
-    compiled plan at each tick; the end sample holds the last tick's input, as
-    the record does. ``params`` is the tree the run was made with (``None``:
-    the loop's own).
-    """
-    # Lazy import: a real cycle, the trajectory module reads the systems
-    from minilink.core.trajectory import Trajectory
-
-    ev = loop.compile()
-    op = ev.plan.plant_op
-    if op is None:
-        return None, None
-    plant = getattr(op.system, "source", op.system)
-    if "plant" in rollout.roles and rollout.roles["plant"]["u"] is not None:
-        return plant, rollout.of("plant")
-    t0 = float(rollout.t[0])
-    n_samples = rollout.t.size
-
-    # S = the samples per period of this run: the dense run's substeps, a ticks run's one
-    S = samples_per_period(rollout, loop.sample_period)
-
-    # u_k = the plant's gathered input at tick k, held over the samples of its period
-    # and, for the last tick, over the end sample
-    ticks = np.minimum(np.arange(n_samples) // S, (n_samples - 1) // S - 1)
-    u = np.zeros((int(op.u_dim), n_samples))
-    for k in np.unique(ticks):
-        samples = np.flatnonzero(ticks == k)
-        first = samples[0]
-        u_k = ev.plant_input(
-            rollout.x[:, first], rollout.u[:, first], int(k), params, t0=t0
-        )
-        u[:, samples] = np.asarray(u_k).reshape(-1, 1)
-
-    x = rollout.x[op.local_x_slice]
-
-    return plant, Trajectory(t=rollout.t, x=x, u=u)
 
 
 def samples_per_period(rollout, period) -> int:

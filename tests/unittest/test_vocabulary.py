@@ -233,7 +233,14 @@ RETIRED_NAMES = {
     "minilink.planning.comparison.score_entries": "evaluate_entries",
     "minilink.planning.comparison.nominal_score_of": "nominal_evaluation_of",
     "minilink.planning.results.plain_plant_run_of": "plain_plant_trajectory_of",
-    "minilink.core.diagram.subsystem_run": "subsystem_trajectory",
+    "minilink.core.diagram.subsystem_run": "diagram.subsystem_trajectory(path, traj)",
+    "minilink.core.diagram.subsystem_trajectory": (
+        "diagram.subsystem_trajectory(path, traj)"
+    ),
+    "minilink.core.discrete.sampled_diagram.plant_and_trajectory_of": (
+        'loop.subsystem_trajectory("plant", traj)'
+    ),
+    "minilink.planning.trajectory_optimization.mpc.viz.plant_run": 'traj.of("plant")',
     "minilink.core.facades.simulation.scored_trajectory": "evaluated_trajectory",
     "minilink.planning.problems.PlanningProblem.has_goal": "problem.Xf is not None",
     "minilink.planning.problems.PlanningProblem.has_cost": "problem.cost is not None",

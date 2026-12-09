@@ -277,12 +277,9 @@ public name unless its row says so.
   `batch_time_grid` rounds and can take a longer step than asked (against DESIGN's ceiling),
   and a transcription takes `N`. Options: refuse everywhere, shorten the last step everywhere,
   or round down to the ceiling everywhere. Done when ruled and one helper serves the four.
-- [ ] **"Run" as a verb in method names** **[ask — names]**: `ProblemEvaluator.run`,
-  `run_on_the_clock`, `run_ticks`, `run_dense`, `stepped_run`; and the names the vocabulary
-  change left because a tutorial or a tool calls them: the MPC module's `plant_run`, the RL
-  record's `scored_gamma`, the module `simulation/discrete/step_runs.py`. The textbook verb
-  is "simulate", the nouns "trajectory" and "evaluation". Options: rename with a CHANGELOG
-  line each, or keep. Done when ruled.
+- [ ] **`scored_gamma`** **[ask — names]**: the RL record's field is the last name that says
+  "score"; the vocabulary's word is "evaluated". Options: rename with a CHANGELOG line, or
+  keep. Done when ruled.
 - [ ] **`decision_bounds(boxes_only=)`** **[ask]**: collocation passes `boxes_only=True`;
   the default (any set's bounding box) is read by one test, on the intersection of a box and
   a callable set. Options: drop the option, the method returning a box's bounds only (that
@@ -360,14 +357,14 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
   under `minilink/experimental/` but `c_export`'s flagship smoke (the JAX regression job), and
   `pip wheel` ships nothing under it.
-- [ ] **The rest of the catalog declares its time constant**: `fastest_mode()` exists on the
-  pendulum, the cart-pole, the dynamic and drivetrain bicycles and the 3-D car. Every other
-  catalog plant (the arms and manipulators, the drones, the boats, the mass-spring-damper's
-  nonlinear kin, the oscillators and the three-body set, which state a fixed constant today)
-  gets a `fastest_mode()` read from its `params`, from its linearization at the nominal point
-  by a closed formula. The kinematic bicycle declares none (a zero spectrum): an input box
-  gives it one (the row above). Done when a sweep of the catalog shows no plant on the 1 ms
-  default but the undeclared custom ones.
+- [ ] **The rest of the catalog states its time constant**: the pendulum, the cart-pole, the
+  dynamic and drivetrain bicycles, the 3-D car and the linear blocks write theirs at
+  construction (DESIGN §5). Every other catalog plant (the arms and manipulators, the drones,
+  the boats, the mass-spring-damper's nonlinear kin, the oscillators and the three-body set,
+  which write a fixed constant today) writes `solver_info["smallest_time_constant"]` in its
+  `__init__`, from its linearization at the nominal point by a closed formula. The kinematic
+  bicycle states none (a zero spectrum): an input box gives it one (the row above). Done when
+  a sweep of the catalog shows no plant on the 1 ms  default but the undeclared custom ones.
 - [ ] **The path-tracking laws take the plant** (v0.4; the maintainer's ruling 10 of
   2026-11-10; `control/geometric.py`): `PurePursuit(plant, path, *, lookahead=…)` and its
   siblings (`Stanley`, `LineOfSight`) read the wheelbase, the steering limit, the measurement
@@ -470,7 +467,7 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 
 - [ ] **Native reporting the demos hand-roll** (D1.1) (agent lane, plotting): an `Optimizer`
   convergence plot (`nonconvex_iterates.py`); two planners' trees or solutions side by side
-  (`holonomic_robot_rrt_vs_rrt_star.py`); a `rollout_batch` family plot (`rollout_param_family.py`);
+  (`holonomic_robot_rrt_vs_rrt_star.py`); a `compute_rollout_batch` family plot (`rollout_param_family.py`);
   a 3-D phase plot (`lorenz_attractor.py`). Each one `plot_*` on the plotting contract
   (`renderer=`, `show=`, `ax=`, a `PlotResult`) or a `__str__`, with a test; DESIGN §7 lists
   them.
@@ -524,11 +521,6 @@ wait for his pass over the demos and features (§1.12):
   `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
   ten minutes. A coarser plane on NumPy, or one vectorized NumPy rollout over the plane. Its
   test draws a 15 × 15 plane meanwhile.
-- [ ] **A discretized plant run with a finer `dt`** (KNOWN_ISSUES, Simulation; agent lane):
-  `discretize(plant, 0.1).compute_trajectory(tf=0.5, dt=0.01)` fails on the trajectory's
-  shape: `dense_points_of` (`simulation/discrete/step_runs.py`) reads the original block's
-  substeps while `rollout_dense` runs the refined copy from `with_steps`. Done when the count
-  is read from the block that runs, with a test against `compute_rollout(n, dt=0.01)`.
 - [ ] **The plant's input in a continuous loop's record** (KNOWN_ISSUES, Simulation; agent
   lane): `record="all"` on `controller @ plant` keeps no `plant:u`, and
   `traj.of("plant").u` is empty, unlike the sampled loop. Done when the continuous run records

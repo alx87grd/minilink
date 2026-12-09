@@ -95,6 +95,9 @@ class StateObserver(DynamicSystem):
             labels=self.state.labels,
         )
 
+        # Solver hints: τ = 1 / max |λᵢ(A − L C)|
+        self.solver_info["smallest_time_constant"] = fastest_time_constant(self.poles)
+
     @property
     def poles(self):
         """Eigenvalues of ``A − L C``: the poles of the estimation error."""
@@ -105,18 +108,6 @@ class StateObserver(DynamicSystem):
         poles = np.linalg.eigvals(A - L @ C)
 
         return poles
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant ``1 / max |λᵢ(A − L C)|`` read from the current ``params``."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = fastest_time_constant(self.poles)
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     def f(self, x, u, t=0, params=None):
         params = self.params if params is None else params

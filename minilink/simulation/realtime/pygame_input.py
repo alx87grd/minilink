@@ -8,6 +8,7 @@ import warnings
 
 import numpy as np
 
+from minilink.core.options import import_pygame
 from minilink.simulation.realtime.io import RealtimeInput
 
 # (positive, negative) pygame key names assigned to input components in flat
@@ -164,7 +165,7 @@ class PygameInput(RealtimeInput):
         # Allow SDL2 to read joystick/gamepad axes even when a browser or
         # external renderer window has OS focus.
         os.environ.setdefault("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1")
-        pygame = _import_pygame()
+        pygame = import_pygame("PygameInput")
         has_external_surface = (
             pygame.display.get_init() and pygame.display.get_surface() is not None
         )
@@ -414,18 +415,6 @@ class PygameInput(RealtimeInput):
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-
-def _import_pygame():
-    try:
-        import pygame
-    except ImportError as e:
-        raise ImportError(
-            "pygame is required for PygameInput. Install with: pip install pygame"
-        ) from e
-    return pygame
-
-
 def input_port_bounds(sys):
     """Concatenated ``(lower, upper)`` bounds across input ports, flat ``u`` order."""
     if sys.m == 0:

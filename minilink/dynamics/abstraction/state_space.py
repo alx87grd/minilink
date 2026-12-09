@@ -63,20 +63,6 @@ class StateSpaceSystem(DynamicSystem):
         """Feedthrough matrix ``D``; defaults to zero."""
         return zeros_on(self.B(t, params), (self.p, self.m))
 
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant ``1 / max |λᵢ(A)|`` at ``t = 0``, read from the current ``params``."""
-        eigenvalues = np.linalg.eigvals(np.asarray(self.A(), dtype=float))
-
-        info = self.own_solver_info
-        info["smallest_time_constant"] = fastest_time_constant(eigenvalues)
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
-
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params
 
@@ -213,6 +199,11 @@ class LTISystem(ConstantMatrices, StateSpaceSystem):
         # Parameters: the four matrices
         self.params = {"A": A, "B": B, "C": C, "D": D}
 
+        # Solver hints: τ = 1 / max |λᵢ(A)|
+        self.solver_info["smallest_time_constant"] = fastest_time_constant(
+            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
+        )
+
     def __str__(self):
         return f"{super().__str__()}\n{matrices_text(self)}"
 
@@ -267,6 +258,11 @@ class LinearizedSystem(OperatingPoint, ConstantMatrices, StateSpaceSystem):
 
         # The nominal point: x̄, and ū on the input
         self.set_nominal_point()
+
+        # Solver hints: τ = 1 / max |λᵢ(A)|
+        self.solver_info["smallest_time_constant"] = fastest_time_constant(
+            np.linalg.eigvals(np.asarray(self.A(), dtype=float))
+        )
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params

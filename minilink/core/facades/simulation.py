@@ -220,7 +220,7 @@ class DynamicSimulation:
             backend=backend,
             verbose=verbose,
         )
-        traj = sim.solve(u=u, port=port, record=recorded_names_of(self, record))
+        traj = sim.solve(u=u, port=port, record=diagram_record(self, record))
         if hasattr(self, "state_index"):
             # A diagram's run: every block's state slice, the inputs recorded
             traj = Trajectory(
@@ -241,7 +241,7 @@ class DynamicSimulation:
 
         return traj
 
-    def rollout_batch(
+    def compute_rollout_batch(
         self,
         x0,
         tf=None,
@@ -276,7 +276,8 @@ class DynamicSimulation:
             Start time in seconds (default ``0.0``).
         dt : float, optional
             Integration step in seconds; defaults to the system's automatic
-            step (``AUTO_DT_SCALE * smallest_time_constant``).
+            step (``AUTO_DT_SCALE * smallest_time_constant``, or ``DEFAULT_STEP``
+            when the system states no time constant).
         n_steps : int, optional
             Number of integration steps (mutually exclusive with ``tf``).
         params : dict, optional
@@ -358,7 +359,8 @@ class StepSimulation:
         dt : float, optional
             The plant's integration step, ``⌈Δ / dt⌉`` steps per period (a loop
             with a continuous plant); ``None`` is the automatic step,
-            ``AUTO_DT_SCALE`` times the plant's smallest time constant.
+            ``AUTO_DT_SCALE`` times the plant's smallest time constant, or
+            ``DEFAULT_STEP`` when it states none.
         solver : None, "rk4", "euler" or "scipy"
             ``None``: the scan with the plant's own formula (RK4); ``"rk4"`` or
             ``"euler"``: the scan with that formula; ``"scipy"``: the host clock
@@ -373,9 +375,9 @@ class StepSimulation:
             The host clock runner (``solver="scipy"``) records nothing.
         """
         # Tools import core (DESIGN §3): the step runs load on first use
-        from minilink.simulation.discrete.step_runs import run_dense
+        from minilink.simulation.discrete.step_simulations import trajectory_dense
 
-        traj = run_dense(
+        traj = trajectory_dense(
             self,
             tf,
             u,
@@ -441,9 +443,9 @@ class StepSimulation:
             The ticks ``(t, x, u)``, also stored in :attr:`traj`.
         """
         # Tools import core (DESIGN §3): the step runs load on first use
-        from minilink.simulation.discrete.step_runs import run_ticks
+        from minilink.simulation.discrete.step_simulations import rollout_ticks
 
-        traj = run_ticks(
+        traj = rollout_ticks(
             self,
             n_steps,
             u,
@@ -467,25 +469,38 @@ class StepSimulation:
 ###############################################################################
 
 
-def recorded_names_of(system, record):
-    """The names a run records: ``"plant"`` the plant's input when there is one, ``None`` nothing, ``"all"`` every output port, else the names given."""
-    diagram = hasattr(system, "state_index")
+def recorded_names(record, plant_input, all_names) -> tuple:
+    """
+    The names a simulation records.
+
+    ``"plant"`` is the plant's input, ``plant_input``, when there is one;
+    ``None`` nothing; ``"all"`` is ``all_names``; else the names given.
+    """
     if record is None:
         return ()
     if isinstance(record, str) and record == "plant":
-        return ("plant:u",) if diagram and "plant" in system.subsystems else ()
+        return (plant_input,) if plant_input is not None else ()
     if isinstance(record, str) and record == "all":
-        if not diagram:
-            return ()
-        return tuple(
-            f"{sys_id}:{port_id}"
-            for sys_id, block in system.subsystems.items()
-            for port_id in block.outputs
-        )
+        return tuple(all_names)
     require_record_names(record)
-    require_signals_to_record(system)
 
     return tuple(record)
+
+
+def diagram_record(system, record) -> tuple:
+    """The names a continuous system's simulation records: a diagram's block ports, nothing on a leaf."""
+    blocks = system.subsystems if hasattr(system, "state_index") else {}
+    plant_input = "plant:u" if "plant" in blocks else None
+    all_names = [
+        f"{sys_id}:{port_id}"
+        for sys_id, block in blocks.items()
+        for port_id in block.outputs
+    ]
+    names = recorded_names(record, plant_input, all_names)
+    if record not in (None, "plant", "all"):
+        require_signals_to_record(system)
+
+    return names
 
 
 def require_record_names(record):
@@ -509,8 +524,6 @@ def require_signals_to_record(system):
 def evaluated_trajectory(system, of, traj):
     """The trajectory a cost shortcut scores: the system's own, or one block's inside it (its recorded run, else reconstructed)."""
     # A real cycle through minilink.core.system
-    from minilink.core.diagram import DiagramSystem, subsystem_trajectory
-
     traj = system.traj if traj is None else traj
     if traj is None:
         raise ValueError(
@@ -523,22 +536,13 @@ def evaluated_trajectory(system, of, traj):
             f"of= names a block inside a diagram; {system.name!r} is not a diagram"
         )
 
-    # The block's run as recorded (its input among the signals), else rebuilt
-    # from the diagram's states on a continuous diagram
     path = of if isinstance(of, str) else system.subsystem_id(of)
-    recorded = traj.roles.get(path)
-    if recorded is not None and recorded["u"] is not None:
-        return traj.of(path)
-    if not isinstance(system, DiagramSystem):
-        raise ValueError(
-            f"this run records no input for {path!r}: record=({path + ':u'!r},)"
-        )
 
-    return subsystem_trajectory(system, path, traj)
+    return system.subsystem_trajectory(path, traj)
 
 
 def batch_time_grid(system, tf, t0, dt, n_steps, u):
-    """Resolve ``(t, dt, n_steps)`` for :meth:`DynamicSimulation.rollout_batch`."""
+    """Resolve ``(t, dt, n_steps)`` for :meth:`DynamicSimulation.compute_rollout_batch`."""
     # A real cycle through minilink.core.system
     from minilink.core.system import automatic_step_of
 
