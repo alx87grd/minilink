@@ -178,6 +178,7 @@ def plan_of(diagram, verbose=False, *, substeps=None, solver=None):
             validate_equation_shapes(
                 subsystem, label=f"{subsystem.name} ({'/'.join(path)})"
             )
+        warn_wide_holds(diagram)
         return build_step_execution_plan(diagram, substeps=substeps, solver=solver)
 
     # A flow diagram holds no step block, a tick diagram no continuous one
@@ -353,6 +354,29 @@ def input_rows(system):
         start += int(port.dim)
 
     return rows
+
+
+# A held output wider than this is announced: it is a state of the loop, carried and
+# recorded at every sample
+WIDE_HOLD = 1000
+
+
+def warn_wide_holds(diagram):
+    """Warn when a sampled loop holds an output of more than ``WIDE_HOLD`` numbers: a block on a clock slower than the loop's base tick keeps each output as state."""
+    boxes = [((), diagram), *iter_subsystems(diagram)]
+    for box_path, box in boxes:
+        for (path, port_id), (start, stop) in getattr(box, "hold_index", {}).items():
+            if stop - start > WIDE_HOLD:
+                block = "/".join((*box_path, *path))
+                warnings.warn(
+                    f"the loop holds the output {port_id!r} of {block!r} "
+                    f"({stop - start} numbers) as state, the block's clock being "
+                    "slower than the loop's base tick: a run carries and records it "
+                    "at every sample. A static block needs no clock of its own (it "
+                    "is read at its reader's ticks); otherwise record fewer signals "
+                    "(record=[...])",
+                    stacklevel=2,
+                )
 
 
 def warn_shared_seeds(diagram):

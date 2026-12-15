@@ -1,5 +1,7 @@
 """The sampled loop: blocks on clocks composed into a step diagram, one pure map on the base tick."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -744,3 +746,19 @@ def test_a_plant_wired_by_hand_is_the_loops_plant():
     )
     with pytest.raises(TypeError, match="beside its plant 'plant'"):
         by_hand.add_subsystem(Integrator(), "second")
+
+
+def test_a_wide_output_held_by_a_slow_clock_is_announced():
+    """A block slower than the loop's base tick keeps its outputs as state: a wide one is announced at compile, a narrow one is not."""
+
+    def loop(width):
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(Gain(np.eye(1)) % 0.01, "fast")
+        loop.add_subsystem(Gain(np.ones((width, 1))) % 0.1, "slow")
+        return loop
+
+    with pytest.warns(UserWarning, match="holds the output 'y' of 'slow'"):
+        loop(1500).compile(backend="numpy")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        loop(10).compile(backend="numpy")
