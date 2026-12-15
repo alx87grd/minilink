@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.core.geometry import Box, Inflated, Sphere, Union
+from minilink.core.geometry import Box, DistanceGrid, Inflated, Sphere, Union
 from minilink.graphical.figure import (
     Contour,
     FigureSpec,
@@ -402,7 +402,7 @@ def default_bounds(scene, *, padding: float = 0.75):
 
 
 def shape_bounds(shape):
-    """The ``((x_lo, x_hi), (y_lo, y_hi))`` box of a sphere, box, inflated shape or union."""
+    """The ``((x_lo, x_hi), (y_lo, y_hi))`` box of a sphere, box, distance grid, inflated shape or union."""
     if isinstance(shape, Sphere):
         center = np.asarray(shape.center, dtype=float)
         radius = float(shape.radius)
@@ -417,6 +417,14 @@ def shape_bounds(shape):
             (float(lower[0]), float(upper[0])),
             (float(lower[1]), float(upper[1])),
         )
+    if isinstance(shape, DistanceGrid):
+        # The table's four corners, turned with the grid
+        H, W = shape.values.shape
+        x, y, theta = shape.pose
+        q = np.array([[0.0, 0.0], [W, 0.0], [W, H], [0.0, H]]) * shape.cell
+        xs = x + np.cos(theta) * q[:, 0] - np.sin(theta) * q[:, 1]
+        ys = y + np.sin(theta) * q[:, 0] + np.cos(theta) * q[:, 1]
+        return ((float(xs.min()), float(xs.max())), (float(ys.min()), float(ys.max())))
     if isinstance(shape, Inflated):
         (x_bounds, y_bounds) = shape_bounds(shape.base)
         radius = float(shape.radius)
@@ -446,7 +454,7 @@ def field_bounds(field):
 
 
 def shape_outlines(shape, pad=0.0, n=100):
-    """The closed outlines ``(x, y)`` of a sphere, box, inflated shape or union, grown by ``pad``."""
+    """The closed outlines ``(x, y)`` of a sphere, box, distance grid, inflated shape or union, grown by ``pad``."""
     if isinstance(shape, Sphere):
         center = np.asarray(shape.center, dtype=float)
         return [circle(center[0], center[1], float(shape.radius) + pad, n)]
@@ -454,6 +462,9 @@ def shape_outlines(shape, pad=0.0, n=100):
         lower = np.asarray(shape.lower, dtype=float)
         upper = np.asarray(shape.upper, dtype=float)
         return [rounded_box(lower, upper, pad, n)]
+    if isinstance(shape, DistanceGrid):
+        # Grown by pad, a tabulated distance is its level pad
+        return shape.outlines(level=pad)
     if isinstance(shape, Inflated):
         # An inflated shape is its base grown by the inflation radius
         return shape_outlines(shape.base, pad + float(shape.radius), n)

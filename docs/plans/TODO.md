@@ -723,15 +723,13 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   `dev-perception`): `Source(value=0.9, port="r")`, the size read from the value; the size
   stays the first argument (`Source(2)`, zeros), so no call changes.
 - [ ] **A tabulated signed distance as a shape** (go, 2026-12-15; a new public name,
-  `GridShape`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
+  `DistanceGrid`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
   its table, the pose `(x, y, θ)` of its corner and cell size numbers in `params`, so a map, a costmap or a learned
   distance is an obstacle a `Scene` takes and a plan's cost differentiates. In
-  `core/geometry/shapes.py`. Options:
-  the value outside the table a parameter (free space by default), or the edge's value held.
+  `core/geometry/shapes.py`.
   Done when a disc's table matches the disc's own distance within a cell and its gradient
-  traces under JAX. Taken: the value outside the table is a parameter, free space by
-  default. Left: its drawing (`plot_scene` and the scene's overlay refuse a shape they do
-  not know).
+  traces under JAX. Taken: the edge held outside the table, or `outside=` a number, the
+  rule of `GridField`. Drawn by its boundary, `grid.outlines()`, in `plot_scene` and the scene's skin.
 - [ ] **A block's own drawing over a sampled loop's run** (in review, branch `dev-perception`): a sampled loop animates its plant
   only, so any other block with a `get_dynamic_geometry` needs an overlay written by hand
   that rebuilds the block's input along the run. One overlay for any block of a loop
@@ -767,7 +765,7 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
 - [ ] **Overlay lines at the scene's scale** (go, 2026-12-15; in review, branch
   `dev-perception`): Meshcat draws a line as a ribbon of 1.6 cm per unit of `linewidth`, a
   hairline on a scene tens of metres wide. One factor, `line_scale=`, on every line of the
-  MPC's overlays, the corridor and the sampled futures; `horizon_linewidth=` stays.
+  MPC's overlays, the corridor and the sampled futures, the one keyword for their width.
 - [ ] **A page on building a large diagram** **[maintainer]** (a new page under `docs/`):
   blocks with named ports, `autowire().expose(...)`, `diagram.of(path)`, named cost terms
   (`SumCost.of(rocks=...)`) so a leaf's path survives a reordering, binding a plan's leaves

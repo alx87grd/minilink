@@ -109,7 +109,7 @@ class BlockOverlay(Overlay):
     this overlay, on the signals of the run it read::
 
         traj = loop.compute_trajectory(tf=10.0, record=("plant:u", "plant:pose"))
-        sensor_view = BlockOverlay(sensor, traj.t, traj.signals["plant:pose"])
+        sensor_view = BlockOverlay(sensor, traj.t, traj.signal("plant:pose"))
         loop.animate(traj, overlays=[sensor_view])
 
     The block's drawing methods are called at each frame, on those signals; a
@@ -231,7 +231,7 @@ def shape_to_primitives(shape, *, color, opacity):
     """Map a planning :class:`~minilink.core.geometry.Shape` to graphic primitives."""
     # Lazy import: the core shapes load on first use, not with the overlays
     from minilink.core.geometry import Box as GeomBox
-    from minilink.core.geometry import Inflated, Union
+    from minilink.core.geometry import DistanceGrid, Inflated, Union
     from minilink.core.geometry import Sphere as GeomSphere
 
     # A sphere as a filled circle at its centre, on the plane when it is planar
@@ -263,6 +263,13 @@ def shape_to_primitives(shape, *, color, opacity):
             center[0], center[1], center[2] if center.size > 2 else 0.0
         )
         return [box]
+
+    # A distance grid as its boundary, the curves where the table is zero
+    if isinstance(shape, DistanceGrid):
+        return [
+            CustomLine(np.column_stack([x, y, np.zeros(len(x))]), color=color)
+            for x, y in shape.outlines()
+        ]
 
     # An inflated sphere is the larger sphere; any other inflated shape draws its base
     if isinstance(shape, Inflated):

@@ -135,15 +135,16 @@ class Box(Shape):
         return sdf
 
 
-class GridShape(Shape):
+class DistanceGrid(Shape):
     """
     The planar solid where a tabulated signed distance is negative: a map, a costmap, a learned distance.
 
     The table gives the signed distance at the centres of a grid of square
     cells, placed in the world by the pose of its corner; between four
-    centres it is read bilinearly, and past the outer centres it is
-    ``outside``. The table, the grid's pose and the cell's side are numbers:
-    a new map or a moved grid is a new ``params``, never a new shape.
+    centres it is read bilinearly; past the outer centres the edge is held,
+    or the distance is ``outside`` when a number is given. The table, the
+    grid's pose and the cell's side are numbers: a new map or a moved grid is
+    a new ``params``, never a new shape.
 
     Parameters
     ----------
@@ -156,27 +157,24 @@ class GridShape(Shape):
     cell : float
         The cells' side.
     outside : float, optional
-        The distance read past the outer centres. Defaults to the table's
-        largest value: free space.
+        The distance read past the outer centres, in place of the edge's.
     """
 
     def __init__(self, values, pose=(0.0, 0.0, 0.0), cell=0.1, outside=None):
         values = np.asarray(values, dtype=float)
         require_table(values)
         pose = np.asarray(pose, dtype=float).reshape(3).copy()
-        outside = float(np.max(values) if outside is None else outside)
 
-        self.params = {
-            "values": values,
-            "pose": pose,
-            "cell": float(cell),
-            "outside": outside,
-        }
+        # A value outside the table is structure: the leaf is there when given
+        self.has_outside = outside is not None
+
+        self.params = {"values": values, "pose": pose, "cell": float(cell)}
+        if self.has_outside:
+            self.params["outside"] = float(outside)
 
     values = param_view("values")
     pose = param_view("pose")
     cell = param_view("cell")
-    outside = param_view("outside")
 
     @property
     def dim(self) -> int:
@@ -184,14 +182,13 @@ class GridShape(Shape):
 
     def sdf(self, p, t=0.0, params=None):
         params = self.params if params is None else params
-        xp = array_module(p, params["values"])
+        xp = array_module(p, *params.values())
 
         values = xp.asarray(params["values"])
         pose = xp.asarray(params["pose"])
         origin = pose[:2]
         theta = pose[2]
         cell = params["cell"]
-        outside = params["outside"]
         H, W = values.shape
 
         # The point in the grid's frame: q = R(−θ)(p − origin)
@@ -221,11 +218,52 @@ class GridShape(Shape):
             + a * b * values[j + 1, i + 1]
         )
 
-        # Past the outer centres the table says nothing
-        inside = (col >= 0.0) & (col <= W - 1.0) & (row >= 0.0) & (row <= H - 1.0)
-        sdf = xp.where(inside, d, outside)
+        # A number past the outer centres, when one is given
+        if self.has_outside:
+            # To a rounding of the turn, so an outer centre reads its table value
+            eps = 1e-9
+            inside = (
+                (col >= -eps)
+                & (col <= W - 1.0 + eps)
+                & (row >= -eps)
+                & (row <= H - 1.0 + eps)
+            )
+            d = xp.where(inside, d, params["outside"])
 
-        return sdf
+        return d
+
+    def outlines(self, level=0.0):
+        """
+        The closed curves where the tabulated distance is ``level``, in the world: the solid's boundary at 0.
+
+        Each is ``(x, y)``, two arrays; a solid that reaches the table's border
+        is closed along it. The curves are those of the table read bilinearly,
+        so they are the boundary of what :meth:`sdf` calls inside, on the table.
+        """
+        # Lazy import: the contour tracer loads on first use, not with the core
+        from contourpy import contour_generator
+
+        values = np.asarray(self.values, dtype=float)
+        x, y, theta = np.asarray(self.pose, dtype=float)
+        cell = float(self.cell)
+        H, W = values.shape
+
+        # The table with a free border half a cell out, which closes every curve
+        free = max(float(np.max(values)), level) + 1.0
+        padded = np.pad(values, 1, constant_values=free)
+        columns = np.concatenate([[0.0], np.arange(W) + 0.5, [W]]) * cell
+        rows = np.concatenate([[0.0], np.arange(H) + 0.5, [H]]) * cell
+
+        # In the world: p = corner + R(θ) q
+        c = np.cos(theta)
+        s = np.sin(theta)
+        curves = []
+        for q in contour_generator(columns, rows, padded).lines(level):
+            curves.append(
+                (x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1])
+            )
+
+        return curves
 
 
 class Union(Shape):

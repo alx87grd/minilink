@@ -214,8 +214,6 @@ def wire_by_name(diagram, *, strict=False, expected_open=(), stacklevel=4):
     # The algebraic-loop check, on the wired diagram
     diagram.check_algebraic_loops()
 
-    return diagram
-
 
 def as_composition_diagram(sys, algebra) -> DiagramSystem:
     """A diagram operand as a copy, a leaf as a diagram with its inputs on the edge, in ``algebra``."""

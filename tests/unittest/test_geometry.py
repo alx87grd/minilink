@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from minilink.core.geometry import Box, GridShape, Inflated, Sphere, Union
+from minilink.core.geometry import Box, DistanceGrid, Inflated, Sphere, Union
 
 
 def test_sphere_sdf_sign_and_value():
@@ -133,7 +133,7 @@ def disc_table(cell=0.1):
     centres = origin[0] + (np.arange(60) + 0.5) * cell
     X, Y = np.meshgrid(centres, centres)
     values = np.hypot(X - disc.center[0], Y - disc.center[1]) - disc.radius
-    return disc, GridShape(values, (*origin, 0.0), cell)
+    return disc, DistanceGrid(values, (*origin, 0.0), cell)
 
 
 def test_a_tabulated_disc_is_the_disc_within_a_cell():
@@ -144,11 +144,17 @@ def test_a_tabulated_disc_is_the_disc_within_a_cell():
     assert grid.dim == 2
     exact = np.array([disc.sdf(point) for point in points])
     assert np.max(np.abs(grid.sdf(points) - exact)) < 0.5 * grid.cell
-    # At a centre the table is read as it is; past the outer centres, free space
+    # At a centre the table is read as it is; past the outer centres the edge is
+    # held, or the number given
     origin = grid.pose[:2]
     centre = origin + (np.array([5, 7]) + 0.5) * grid.cell
     assert grid.sdf(centre) == pytest.approx(grid.values[7, 5])
-    assert grid.sdf(np.array([50.0, 0.0])) == np.max(grid.values)
+    assert grid.sdf(np.array([50.0, 0.0])) == pytest.approx(
+        grid.sdf(np.array([2.95, 0.0]))
+    )
+    free = DistanceGrid(grid.values, grid.pose, grid.cell, outside=9.0)
+    assert free.sdf(np.array([50.0, 0.0])) == 9.0
+    assert free.sdf(centre) == grid.sdf(centre)
     assert grid.contains(np.array([0.33, -0.17]))
     assert not grid.contains(np.array([2.5, 2.5]))
     # A shape like any other: in a union, inflated
@@ -159,12 +165,42 @@ def test_a_tabulated_disc_is_the_disc_within_a_cell():
     # The same table turned about its corner reads the turned point
     theta = 0.7
     R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
-    turned = GridShape(grid.values, (*origin, theta), grid.cell)
+    turned = DistanceGrid(grid.values, (*origin, theta), grid.cell)
     q = points[:20]
     assert np.allclose(turned.sdf(origin + (q - origin) @ R.T), grid.sdf(q))
 
     with pytest.raises(ValueError, match="at least 2"):
-        GridShape(np.zeros((1, 5)))
+        DistanceGrid(np.zeros((1, 5)))
+
+
+def test_a_tabulated_disc_is_drawn_by_its_boundary():
+    from minilink.planning.spatial.plotting import plot_scene
+    from minilink.planning.spatial.scene import Scene
+
+    disc, grid = disc_table()
+
+    # One closed curve, on the disc's circle within a cell
+    (curve,) = grid.outlines()
+    x, y = curve
+    assert (x[0], y[0]) == (x[-1], y[-1])
+    radius = np.hypot(x - disc.center[0], y - disc.center[1])
+    assert np.max(np.abs(radius - disc.radius)) < 0.5 * grid.cell
+    # Grown by a margin, its level at the margin
+    (grown,) = grid.outlines(level=0.3)
+    radius = np.hypot(grown[0] - disc.center[0], grown[1] - disc.center[1])
+    assert np.max(np.abs(radius - disc.radius - 0.3)) < 0.5 * grid.cell
+
+    # A solid that reaches the table's border is closed along it
+    wall = DistanceGrid(np.tile(np.linspace(-1.0, 1.0, 8), (8, 1)), cell=0.5)
+    (curve,) = wall.outlines()
+    assert (curve[0][0], curve[1][0]) == (curve[0][-1], curve[1][-1])
+
+    # A scene holding it is plotted, and drawn in an animation
+    scene = Scene(obstacles=[grid, grid.inflate(0.2)])
+    result = plot_scene(scene, show=False)
+    assert result.figure is not None
+    skin = scene.as_visualizer().get_kinematic_geometry()
+    assert len(next(iter(skin.values()))) == 2
 
 
 def test_a_tabulated_disc_traces_and_differentiates_in_its_point_and_its_table():
@@ -188,3 +224,21 @@ def test_a_tabulated_disc_traces_and_differentiates_in_its_point_and_its_table()
         lambda v: grid.sdf(jnp.asarray(p), params={**grid.params, "values": v})
     )(jnp.asarray(grid.values))
     assert float(jnp.sum(d_table)) == pytest.approx(1.0)
+
+    # The gradient in the grid's place, the point an array of NumPy: minus the normal
+    d_pose = jax.grad(lambda pose: grid.sdf(p, params={**grid.params, "pose": pose}))(
+        jnp.asarray(grid.pose)
+    )
+    assert np.allclose(np.asarray(d_pose[:2]), -normal, atol=0.05)
+
+    # The number past the table is a leaf too; a turned grid reads its outer centres
+    turned = DistanceGrid(grid.values, (1.0, 2.0, 0.3), grid.cell, outside=9.0)
+    d_outside = jax.grad(
+        lambda o: turned.sdf(
+            np.array([50.0, 50.0]), params={**turned.params, "outside": o}
+        )
+    )(9.0)
+    assert float(d_outside) == 1.0
+    c, s = np.cos(0.3), np.sin(0.3)
+    corner_centre = np.array([1.0, 2.0]) + 0.5 * turned.cell * np.array([c - s, s + c])
+    assert turned.sdf(corner_centre) == pytest.approx(turned.values[0, 0])

@@ -204,8 +204,6 @@ def test_the_port_is_a_direct_feedthrough():
     loop.connect("plant", "y", "pi", "u_max")
     loop.check_algebraic_loops()
 
-    from minilink import Gain
-
     loop = DiagramSystem()
     loop.add_subsystem(limited_pi(), "pi")
     loop.add_subsystem(Gain(np.eye(1)), "gain")

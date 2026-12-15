@@ -160,9 +160,8 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 
 **Added:**
 
-- `mpc_animation_overlays(horizon_linewidth=, horizon_style=)`: the line of the receding
-  horizons; a scene tens of metres wide reads better with a wider, solid line than with the
-  default thin dashes.
+- `mpc_animation_overlays(horizon_style=)`: the line style of the receding horizons; a
+  scene tens of metres wide reads better with a solid line than with the default dashes.
 - `block.param_ports({leaf: port})`: a view of a block that reads leaves of its `params`
   from input ports, the block untouched (`PurePursuit(path).param_ports({"path.waypoints":
   "waypoints"})`, `PI(...).param_ports({"u_max": "u_max"})`): a number another block
@@ -170,9 +169,11 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 - `find_steady_motion(sys, x_guess, u_guess, zero=, free=)` (`minilink.analysis`): the
   trim of a plant, `(x, u)` where the rates named in `zero` vanish over the states and
   inputs named in `free`: a car's cruise, which `find_equilibrium` cannot give.
-- `GridShape(values, pose, cell)` (`minilink.core.geometry`): a planar solid from a
-  table of signed distances on a grid placed by the pose `(x, y, θ)` of its corner, read bilinearly: a
-  map or a costmap as an obstacle.
+- `DistanceGrid(values, pose, cell)` (`minilink.core.geometry`): a planar solid from a
+  table of signed distances on a grid placed by the pose `(x, y, θ)` of its corner, read
+  bilinearly, its edge held past the table or `outside=` a number there: a map or a costmap
+  as an obstacle. `plot_scene` and a scene's animation skin draw it by its boundary,
+  `grid.outlines()`.
 - `diagram.of("mpc")` finds a block inside nested diagrams by its id alone when one block
   carries it (two of one id are refused, with their paths), and a path crosses a diagram on
   a clock (`"controller/mpc"`).

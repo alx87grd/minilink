@@ -10,7 +10,7 @@ from minilink.core.geometry.paths import (
 )
 from minilink.core.geometry.shapes import (
     Box,
-    GridShape,
+    DistanceGrid,
     Inflated,
     Shape,
     Sphere,
@@ -19,7 +19,7 @@ from minilink.core.geometry.shapes import (
 
 __all__ = [
     "Box",
-    "GridShape",
+    "DistanceGrid",
     "Inflated",
     "PolylinePath",
     "ReferencePath",

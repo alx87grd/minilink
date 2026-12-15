@@ -43,7 +43,6 @@ def mpc_animation_overlays(
     reference_pad: float | None = None,
     scene_color: str = "tab:red",
     scene_opacity: float = 0.45,
-    horizon_linewidth: float = 2.0,
     horizon_style="--",
     line_scale: float = 1.0,
     samples: int | None = None,
@@ -83,9 +82,8 @@ def mpc_animation_overlays(
         path in ``x`` by this padding on each end.
     scene_color, scene_opacity
         Passed to :meth:`~minilink.planning.spatial.scene.Scene.as_visualizer`.
-    horizon_linewidth, horizon_style
-        The line of the receding horizons; a scene tens of metres wide reads
-        better with a wider, solid line.
+    horizon_style
+        The line style of the receding horizons.
     line_scale : float, optional
         Multiplies the width of every line of these overlays (the horizon, the
         trail, the reference, the corridor, the sampled futures): a line is
@@ -116,7 +114,7 @@ def mpc_animation_overlays(
         "horizon": HorizonPolyline(
             mpc_plans,
             color="#ef6c00",
-            linewidth=horizon_linewidth * line_scale,
+            linewidth=2.0 * line_scale,
             style=horizon_style,
         ),
     }

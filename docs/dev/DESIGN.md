@@ -1073,9 +1073,9 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   The horizon, the discount, the sets and the failure cost are the problem's.
 - Geometry (`core/geometry/shapes.py`; the rest of its package is in §3): `Shape.sdf(p)` is the signed distance to a workspace
   *solid* — `< 0` inside (occupied), the dual of an allowable `Set` (`margin ≥ 0`).
-  Primitives `Sphere`/`Box`/`Union`/`Inflated`, and `GridShape`, a planar signed distance
+  Primitives `Sphere`/`Box`/`Union`/`Inflated`, and `DistanceGrid`, a planar signed distance
   tabulated at the centres of a grid placed by the pose of its corner, and read bilinearly
-  (`{"values", "pose", "cell", "outside"}`: a new map is a new `params`); native-array math path (NumPy and
+  (`{"values", "pose", "cell"}` and, as given, `outside`, the distance past the table in place of the held edge: a new map is a new `params`); native-array math path (NumPy and
   JAX-traceable). `sdf(p, t=0.0, params=None)` reads the shape's own numbers when `params` is
   `None` (`{"center", "radius"}` on a sphere, `{"lower", "upper"}` on a box, the members'
   trees by class name on a union, `{"base", "radius"}` on an inflated shape). Foundation for hard obstacles in a :class:`~minilink.planning.spatial.scene.Scene`,
