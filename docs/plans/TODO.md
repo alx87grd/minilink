@@ -719,11 +719,9 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   Ruled out (2026-12-15): `@` matching every port by name. To investigate:
   `closed_loop(controller, plant, ...)` with the signals to wire named. Done when its
   options are written, one is ruled, and a test closes a two-input plant under a clock.
-- [ ] **A constant source with its value** (go, 2026-12-15) **[ask]** on its form:
-  `Source(1, port="r")` holds zeros, and its value is set on the next line
-  (`source.params["value"] = ...`). Options: `Source(value, port=)`, the size read from the
-  value (changes the first argument, an integer size today); a `value=` keyword beside the
-  size. Done when a constant on a named port is one line in a demo.
+- [ ] **A constant source with its value** (go, 2026-12-15; in review, branch
+  `dev-perception`): `Source(value=0.9, port="r")`, the size read from the value; the size
+  stays the first argument (`Source(2)`, zeros), so no call changes.
 - [ ] **A tabulated signed distance as a shape** (go, 2026-12-15; a new public name,
   `GridShape`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
   its table, corner and cell size numbers in `params`, so a map, a costmap or a learned
@@ -764,10 +762,10 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   carried and recorded at every sample, gigabytes over a run, without a word. Warn once at
   compile above a size, naming the block and the remedy
   (no clock of its own: a static block is read at its reader's ticks).
-- [ ] **Overlay lines at the scene's scale** (go, 2026-12-15): Meshcat draws a line as a ribbon of 1.6 cm per
-  unit of `linewidth`, a hairline on a scene tens of metres wide. The MPC's horizon takes
-  its width (`horizon_linewidth=`); the corridor's edges and the trail are written in. One
-  scale for an animation's overlay lines, or the two keywords. **[ask]**
+- [ ] **Overlay lines at the scene's scale** (go, 2026-12-15; in review, branch
+  `dev-perception`): Meshcat draws a line as a ribbon of 1.6 cm per unit of `linewidth`, a
+  hairline on a scene tens of metres wide. One factor, `line_scale=`, on every line of the
+  MPC's overlays, the corridor and the sampled futures; `horizon_linewidth=` stays.
 - [ ] **A page on building a large diagram** **[maintainer]** (a new page under `docs/`):
   blocks with named ports, `autowire().expose(...)`, `diagram.of(path)`, named cost terms
   (`SumCost.of(rocks=...)`) so a leaf's path survives a reordering, binding a plan's leaves

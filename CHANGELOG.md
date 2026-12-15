@@ -179,6 +179,11 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 - `box.expose(*names, autowire=True)`: a group wired by name and its edge named in one call;
   the warning lists only an input neither wired nor exposed, where `autowire()` then
   `expose(...)` warns of the inputs the second call exposes.
+- `Source(value=0.9, port="mu_hat")`: a constant source takes its value, which sets its size;
+  `Source(2)` still holds two zeros, and `Source(2, value=0.9)` the value on each channel.
+- `mpc_animation_overlays(line_scale=)`, `TrackCorridorOverlay(line_scale=)` and
+  `SampledFutures(line_scale=)`: one factor on the width of every overlay line, for a scene
+  tens of metres wide in a 3-D view.
 - `BlockOverlay(block, t, u, x=None)` (`minilink.graphical.animation.drawables`): a block's
   own drawing along a run, beside the plant's, in `animate(overlays=[...])`: a sensor's field
   of view, a perceived path, at the input the block read at each frame.
