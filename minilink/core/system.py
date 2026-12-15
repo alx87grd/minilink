@@ -350,6 +350,25 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
 
         return self
 
+    def param_ports(self, bindings):
+        """
+        Return this block reading some of its numbers from input ports: ``PI(...).param_ports({"u_max": "u_max"})``.
+
+        ``bindings`` maps a leaf of ``params`` (a dotted path) to the name of a
+        new input port, sized as the leaf: the block's equations are evaluated
+        on its tree with those leaves read from the ports, ``f(x, u, t; p[w])``.
+        A port left unwired reads the leaf's own value. The block itself is not
+        modified: the result is a view that shares its state and its ``params``.
+        Put a block on its clock after binding (``block.param_ports({...}) % dt``).
+        See :class:`~minilink.core.param_ports.ParamPorts`.
+        """
+        # A real cycle: the view imports System from this module
+        from minilink.core.param_ports import param_ports_of
+
+        view = param_ports_of(self, bindings)
+
+        return view
+
     @property
     def u_nominal(self):
         """
