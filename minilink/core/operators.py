@@ -152,7 +152,18 @@ def autowire(
     ports at creation (``rename_ports``).
     """
     require_diagram(diagram)
+    wire_by_name(diagram, strict=strict)
 
+    return diagram
+
+
+###############################################################################
+# Internal machinery
+###############################################################################
+
+
+def wire_by_name(diagram, *, strict=False, expected_open=(), stacklevel=4):
+    """Connect each open input to the one output of its name and size; warn of the inputs left open, those named in ``expected_open`` aside (``stacklevel``: the frames from the warning up to the caller's line)."""
     # Each open input takes the one output of another block with its name and size;
     # none, or several, leave it open (a d or an n quietly reads its nominal value)
     decisions = []
@@ -172,6 +183,8 @@ def autowire(
             if len(candidates) == 1:
                 source_id, source_port = candidates[0]
                 decisions.append((source_id, source_port, target_id, input_id))
+            elif input_id in expected_open:
+                continue
             elif len(candidates) > 1:
                 rendered = ", ".join(f"{s}:{p}" for s, p in candidates)
                 open_inputs.append(
@@ -191,7 +204,7 @@ def autowire(
         warnings.warn(
             "autowire left these inputs unconnected (wire them with connect): "
             + "; ".join(open_inputs),
-            stacklevel=3,
+            stacklevel=stacklevel,
         )
 
     # The connections, once every input is decided
@@ -202,11 +215,6 @@ def autowire(
     diagram.check_algebraic_loops()
 
     return diagram
-
-
-###############################################################################
-# Internal machinery
-###############################################################################
 
 
 def as_composition_diagram(sys, algebra) -> DiagramSystem:

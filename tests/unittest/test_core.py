@@ -375,6 +375,42 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "neither an open input nor an output"):
             Integrator().__add__(Integrator()).expose("bogus")
 
+    def test_expose_wires_by_name_first_when_asked(self):
+        import warnings
+
+        def group():
+            sensor = Gain(np.eye(1)).rename_ports(u="pose", y="scan")
+            filter_ = Gain(np.eye(1)).rename_ports(u="scan", y="estimate")
+            law = Gain(np.eye(1)).rename_ports(u="estimate", y="command")
+            box = DiagramSystem()
+            for sys_id, block in (
+                ("sensor", sensor),
+                ("filter", filter_),
+                ("law", law),
+            ):
+                box.add_subsystem(block, sys_id)
+            return box
+
+        # The two calls warn of the input the second one exposes
+        with self.assertWarnsRegex(UserWarning, "no output named 'pose'"):
+            two_calls = group().autowire().expose("pose", "command")
+
+        # The one call is silent, and wires the same box
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            box = group().expose("pose", "command", autowire=True)
+        self.assertEqual(box.connections, two_calls.connections)
+        self.assertEqual(list(box.inputs), ["pose"])
+        self.assertEqual(list(box.outputs), ["command"])
+
+        # An input neither wired nor exposed still warns: a misspelt port
+        misspelt = group()
+        misspelt.add_subsystem(Gain(np.eye(1)).rename_ports(u="scam"), "reader")
+        with self.assertWarnsRegex(UserWarning, "no output named 'scam'") as caught:
+            misspelt.expose("pose", "command", autowire=True)
+        self.assertNotIn("'pose'", str(caught.warning))
+        self.assertEqual(caught.filename, __file__)
+
     def test_a_mechanical_plant_closes_on_its_state_y(self):
         plant = TwoLinkManipulator()
         self.assertFalse({"q", "dq"} & set(plant.outputs))  # y is [q; dq]

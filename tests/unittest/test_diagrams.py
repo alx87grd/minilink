@@ -769,6 +769,34 @@ class TestWiringMixin(unittest.TestCase):
         self.assertEqual(mass_nested.u.shape, (0, nested_traj.n_samples))
         self.assertIs(nested.of("inner/plant"), mass)
 
+    def test_a_block_is_found_by_its_id_alone_when_one_carries_it(self):
+        from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
+
+        def group(**blocks):
+            diagram = DiagramSystem()
+            for sys_id, block in blocks.items():
+                diagram.add_subsystem(block, sys_id)
+            return diagram
+
+        # Two levels down, the middle one on a clock
+        law, filter_a, filter_b = Integrator(), Integrator(), Integrator()
+        controller = group(inner=group(law=law, filter=filter_a), filter=filter_b)
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(controller % 0.1, "controller")
+        loop.add_subsystem(Integrator(), "plant")
+
+        self.assertIs(loop.of("law"), law)
+        self.assertIs(loop.of("controller/inner/law"), law)
+        self.assertIs(loop.of("controller/filter"), filter_b)
+        with self.assertRaisesRegex(ValueError, "2 blocks are named 'filter'"):
+            loop.of("filter")
+        with self.assertRaisesRegex(ValueError, "no block 'motor'"):
+            loop.of("motor")
+        with self.assertRaisesRegex(ValueError, "not a diagram"):
+            loop.of("plant/law")
+        # A block of the diagram's own level comes before a deeper one of its id
+        self.assertIs(controller.of("filter"), filter_b)
+
     def test_a_block_selector_refuses_an_unknown_id(self):
         diagram = _build_closed_loop()
         traj = diagram.compute_trajectory(tf=0.1, dt=0.05, verbose=False)

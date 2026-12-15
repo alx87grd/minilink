@@ -244,7 +244,7 @@ class WiredDiagramMixin:
         # Wired from the subsystem port it exposes
         self.connect(source_sys_id, source_port_id, "output", output_port_id)
 
-    def expose(self, *names):
+    def expose(self, *names, autowire=False):
         """
         Put inside ports on the diagram's edge, by name: ``box.expose("r", "y", "u")``.
 
@@ -256,7 +256,18 @@ class WiredDiagramMixin:
         refused. Call it once the box is wired (after ``autowire`` or
         ``connect``: an input already connected is not open) and complete.
         Returns the diagram, for chaining.
+
+        ``autowire=True`` wires the box by name first, then exposes: a group
+        built in one call, ``box.expose("pose", "y", autowire=True)``. The
+        inputs named here are meant to stay open inside, so the warning lists
+        only an input that is neither wired nor exposed.
         """
+        if autowire:
+            # A real cycle: the operators import DiagramSystem, built on this mixin
+            from minilink.core.operators import wire_by_name
+
+            wire_by_name(self, expected_open=names, stacklevel=3)
+
         for name in names:
             open_inputs = [
                 (sys_id, port_id)
@@ -327,13 +338,27 @@ class WiredDiagramMixin:
         return matches[0]
 
     def of(self, block):
-        """The block of this diagram named by its id or role, ``diagram.of("plant")``, or a block inside a nested diagram by its path, ``"inner/plant"``."""
-        sys_id, _, rest = (
-            block.partition("/") if isinstance(block, str) else (block, "", "")
-        )
+        """
+        The block of this diagram named by its id or role, ``diagram.of("plant")``.
+
+        A block inside a nested diagram is named by its path,
+        ``"controller/mpc"``, through a diagram on a clock as through a plain
+        one, or by its id alone, ``"mpc"``, when one block inside carries it:
+        an id two blocks carry is refused with their paths. A block of this
+        diagram's own level comes before one deeper of the same id.
+        """
+        if not isinstance(block, str):
+            return self.subsystems[self.subsystem_id(block)]
+
+        # An id alone that no block of this level carries: the one block inside that does
+        sys_id, _, rest = block.partition("/")
+        if not rest and sys_id not in self.subsystems:
+            return block_named(self, sys_id)
+
+        # A path: its first id here, the rest in the diagram that block holds
         subsystem = self.subsystems[self.subsystem_id(sys_id)]
 
-        return subsystem if not rest else subsystem.of(rest)
+        return subsystem if not rest else diagram_in(subsystem, sys_id).of(rest)
 
     def subsystem_signal(self, subsystem, port_id: str) -> str:
         """Return ``'{sys_id}:{port_id}'`` for a subsystem output port."""
@@ -915,6 +940,46 @@ def require_new_subsystem(sys, sys_id, subsystems):
             f"once (its params have one home): add a copy under {sys_id!r}, "
             "copy.deepcopy(block)"
         )
+
+
+def diagram_in(block, sys_id):
+    """The diagram a block holds: the block itself, or the diagram it puts on a clock."""
+    inner = block if hasattr(block, "subsystems") else getattr(block, "source", None)
+    if not hasattr(inner, "subsystems"):
+        raise ValueError(f"{sys_id!r} is a block, not a diagram: it holds no block")
+
+    return inner
+
+
+def paths_named(diagram, sys_id, prefix=()):
+    """The ``(path, block)`` of every block inside ``diagram`` whose id is ``sys_id``, through nested diagrams and diagrams on a clock."""
+    found = []
+    for child_id, child in diagram.subsystems.items():
+        path = (*prefix, child_id)
+        if child_id == sys_id:
+            found.append(("/".join(path), child))
+        inner = (
+            child if hasattr(child, "subsystems") else getattr(child, "source", None)
+        )
+        if hasattr(inner, "subsystems"):
+            found.extend(paths_named(inner, sys_id, path))
+
+    return found
+
+
+def block_named(diagram, sys_id):
+    """The one block inside ``diagram`` whose id is ``sys_id``; refuse an id no block carries, or several do."""
+    found = paths_named(diagram, sys_id)
+    if not found:
+        require_known_id(sys_id, diagram.subsystems)
+    if len(found) > 1:
+        paths = [path for path, _ in found]
+        raise ValueError(
+            f"{len(found)} blocks are named {sys_id!r} in this diagram: {paths}; "
+            "name one by its path"
+        )
+
+    return found[0][1]
 
 
 def require_known_id(sys_id, subsystems):
