@@ -45,6 +45,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "wheel_box": (_SHAPES, "wheel_box"),
     # Overlays
     "SceneHistory": (_DRAWABLES, "SceneHistory"),
+    "BlockOverlay": (_DRAWABLES, "BlockOverlay"),
     # Skins
     "car_skin_2d": (_SKINS, "car_skin_2d"),
     "car_skin_3d": (_SKINS, "car_skin_3d"),

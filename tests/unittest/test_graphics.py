@@ -437,10 +437,13 @@ class TestCameraFollowWorld(unittest.TestCase):
 
 from minilink.core.geometry import Box as GeomBox
 from minilink.core.trajectory import Trajectory
+from minilink.core.system import System
 from minilink.graphical.animation.drawables import (
+    BlockOverlay,
     SceneHistory,
     require_overlay,
 )
+from minilink.graphical.animation.visualization import WORLD as WORLD_FRAME
 from minilink.graphical.animation.primitives import (
     CustomLine,
     HorizonPolyline,
@@ -521,6 +524,40 @@ class TestAnimatorOverlays(unittest.TestCase):
             overlays=[history],
         )
         self.assertEqual(len(frame["primitives"]), 1)
+
+    def test_block_overlay_draws_the_block_at_the_frames_sample(self):
+        class Pointer(System):
+            """A static block that draws a line from the origin to its input."""
+
+            def __init__(self):
+                super().__init__()
+                self.add_input_port("p", dim=2)
+
+            def get_dynamic_geometry(self, x, u, t=0, params=None):
+                tip = [float(u[0]), float(u[1]), 0.0]
+                return {WORLD_FRAME: [CustomLine([[0.0, 0.0, 0.0], tip], color="k")]}
+
+        t = np.array([0.0, 1.0, 2.0])
+        u = np.array([[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]])
+        overlay = BlockOverlay(Pointer(), t, u)
+
+        # Held between two samples, the last one past the end
+        for time, tip in ((0.0, 1.0), (0.5, 1.0), (1.0, 2.0), (9.0, 3.0)):
+            (line,) = overlay.get_dynamic_geometry(time)[WORLD_FRAME]
+            self.assertEqual(np.asarray(line.pts)[-1, 0], tip)
+
+        sys = DynamicSystem(0)
+        frame = Animator(sys).resolve_frame(
+            np.array([]),
+            np.array([]),
+            1.5,
+            kinematic=sys.get_kinematic_geometry(),
+            overlays=[overlay],
+        )
+        self.assertEqual(len(frame["primitives"]), 1)
+
+        with self.assertRaisesRegex(ValueError, "reads 2 inputs at 3 times"):
+            BlockOverlay(Pointer(), t, u[:1])
 
     def test_scene_visualizer_draws_obstacle(self):
         scene = Scene(obstacles=[GeomBox(np.array([1.0, 2.0]), np.array([3.0, 4.0]))])
