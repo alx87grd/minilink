@@ -226,6 +226,21 @@ def with_leaf(tree, path, value):
     return rebuilt(tree, {id(holder): {**holder, last: value}})
 
 
+def with_leaves(tree, leaves):
+    """
+    A copy of ``tree`` with each leaf of ``leaves`` (path → value) replaced: :func:`with_leaf` for several leaves, in one walk of the tree.
+
+    Two leaves of one dict are replaced in one copy of it; the sharing is kept
+    as :func:`with_leaf` keeps it.
+    """
+    replaced = {}
+    for path, value in leaves.items():
+        holder, last = holder_of(tree, path)
+        replaced.setdefault(id(holder), dict(holder))[last] = value
+
+    return rebuilt(tree, replaced)
+
+
 # Sharing: one number at two paths
 
 

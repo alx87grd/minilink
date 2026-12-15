@@ -26,6 +26,7 @@ from minilink.core.params import (
     require_named_once,
     tree_digest,
     with_leaf,
+    with_leaves,
 )
 
 # The cart's boxes are open and its plan reads a law's mean: both are announced
@@ -52,6 +53,15 @@ def test_a_part_held_twice_stays_one_dict_through_every_tree_function():
         assert tree["cost"]["path"]["terrain"] is tree["plant"]["terrain"]
         np.testing.assert_array_equal(tree["cost"]["path"]["terrain"]["s"], [9.0])
     np.testing.assert_array_equal(inner["s"], [1.0])  # the parts untouched
+
+    # Several leaves in one walk are the same tree as one leaf at a time, shared parts kept
+    one_walk = with_leaves(view, {"plant.terrain.s": np.array([9.0]), "plant.k": 4.0})
+    in_turn = with_leaf(
+        with_leaf(view, "plant.terrain.s", np.array([9.0])), "plant.k", 4.0
+    )
+    assert tree_digest(one_walk) == tree_digest(in_turn)
+    assert one_walk["U"]["field"] is one_walk["plant"]
+    assert one_walk["cost"]["path"]["terrain"] is one_walk["plant"]["terrain"]
 
     # The part given as one dict merges; given as two dicts, equal or not, it is refused
     merged = merge_known(view, copy.deepcopy(view))
