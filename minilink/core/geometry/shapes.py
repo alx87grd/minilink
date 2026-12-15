@@ -135,6 +135,102 @@ class Box(Shape):
         return sdf
 
 
+class GridShape(Shape):
+    """
+    The planar solid where a tabulated signed distance is negative: a map, a costmap, a learned distance.
+
+    The table gives the signed distance at the centres of a grid of square
+    cells, placed in the world by its corner and its heading; between four
+    centres it is read bilinearly, and past the outer centres it is
+    ``outside``. The table, the grid's corner, its heading and the cell's side
+    are numbers: a new map or a moved grid is a new ``params``, never a new
+    shape.
+
+    Parameters
+    ----------
+    values : array_like, shape ``(H, W)``
+        The signed distance at the cell centres, rows along the grid's ``y``,
+        columns along its ``x``; ``H`` and ``W`` at least 2.
+    origin : array_like, shape ``(2,)``
+        The grid's corner in the world.
+    cell : float
+        The cells' side.
+    theta : float
+        The heading of the grid's ``x`` axis in the world [rad], about its corner.
+    outside : float, optional
+        The distance read past the outer centres. Defaults to the table's
+        largest value: free space.
+    """
+
+    def __init__(self, values, origin=(0.0, 0.0), cell=0.1, theta=0.0, outside=None):
+        values = np.asarray(values, dtype=float)
+        require_table(values)
+        origin = np.asarray(origin, dtype=float).reshape(2).copy()
+        outside = float(np.max(values) if outside is None else outside)
+
+        self.params = {
+            "values": values,
+            "origin": origin,
+            "theta": float(theta),
+            "cell": float(cell),
+            "outside": outside,
+        }
+
+    values = param_view("values")
+    origin = param_view("origin")
+    theta = param_view("theta")
+    cell = param_view("cell")
+    outside = param_view("outside")
+
+    @property
+    def dim(self) -> int:
+        return 2
+
+    def sdf(self, p, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(p, params["values"])
+
+        values = xp.asarray(params["values"])
+        origin = xp.asarray(params["origin"])
+        theta = params["theta"]
+        cell = params["cell"]
+        outside = params["outside"]
+        H, W = values.shape
+
+        # The point in the grid's frame: q = R(−θ)(p − origin)
+        dp = xp.asarray(p, dtype=float) - origin
+        c = xp.cos(theta)
+        s = xp.sin(theta)
+        qx = c * dp[..., 0] + s * dp[..., 1]
+        qy = -s * dp[..., 0] + c * dp[..., 1]
+
+        # In cell-centre indices: the centre (j, i) is at q = (i + ½, j + ½) cell
+        col = qx / cell - 0.5
+        row = qy / cell - 0.5
+
+        # The four centres round the point, held at the table's edge, and the point's place a, b between them
+        col_held = xp.clip(col, 0.0, W - 1.0)
+        row_held = xp.clip(row, 0.0, H - 1.0)
+        i = xp.clip(xp.floor(col_held), 0, W - 2).astype(int)
+        j = xp.clip(xp.floor(row_held), 0, H - 2).astype(int)
+        a = col_held - i
+        b = row_held - j
+
+        # d = (1 − a)(1 − b) d₀₀ + a (1 − b) d₀₁ + (1 − a) b d₁₀ + a b d₁₁
+        d = (
+            (1.0 - a) * (1.0 - b) * values[j, i]
+            + a * (1.0 - b) * values[j, i + 1]
+            + (1.0 - a) * b * values[j + 1, i]
+            + a * b * values[j + 1, i + 1]
+        )
+
+        # Past the outer centres the table says nothing
+        inside = (col >= 0.0) & (col <= W - 1.0) & (row >= 0.0) & (row <= H - 1.0)
+        sdf = xp.where(inside, d, outside)
+
+        return sdf
+
+
 class Union(Shape):
     """
     Union of several shapes, with ``sdf = min`` over the members.
@@ -225,6 +321,14 @@ class Inflated(Shape):
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def require_table(values):
+    """Refuse a table that is not ``(H, W)`` with ``H`` and ``W`` at least 2."""
+    if values.ndim != 2 or min(values.shape) < 2:
+        raise ValueError(
+            f"values must be an (H, W) table, H and W at least 2; got {values.shape}"
+        )
 
 
 def require_members(shapes):

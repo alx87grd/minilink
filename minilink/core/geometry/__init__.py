@@ -8,10 +8,18 @@ from minilink.core.geometry.paths import (
     is_closed,
     resample,
 )
-from minilink.core.geometry.shapes import Box, Inflated, Shape, Sphere, Union
+from minilink.core.geometry.shapes import (
+    Box,
+    GridShape,
+    Inflated,
+    Shape,
+    Sphere,
+    Union,
+)
 
 __all__ = [
     "Box",
+    "GridShape",
     "Inflated",
     "PolylinePath",
     "ReferencePath",

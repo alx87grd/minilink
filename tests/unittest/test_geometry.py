@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from minilink.core.geometry import Box, Inflated, Sphere, Union
+from minilink.core.geometry import Box, GridShape, Inflated, Sphere, Union
 
 
 def test_sphere_sdf_sign_and_value():
@@ -124,3 +124,66 @@ def test_the_round_shapes_and_the_box_give_the_norm_to_the_last_bit():
         d = np.maximum(np.array([0.0, -1.0]) - p, p - np.array([2.0, 0.0]))
         outside = np.linalg.norm(np.maximum(d, 0.0))
         assert box.sdf(p) == outside + min(np.max(d), 0.0)
+
+
+def disc_table(cell=0.1):
+    """A disc's signed distance tabulated at the centres of a grid of ``cell``, and the disc."""
+    disc = Sphere(np.array([0.33, -0.17]), 1.5)
+    origin = np.array([-3.0, -3.0])
+    centres = origin[0] + (np.arange(60) + 0.5) * cell
+    X, Y = np.meshgrid(centres, centres)
+    values = np.hypot(X - disc.center[0], Y - disc.center[1]) - disc.radius
+    return disc, GridShape(values, origin, cell)
+
+
+def test_a_tabulated_disc_is_the_disc_within_a_cell():
+    disc, grid = disc_table()
+    rng = np.random.default_rng(0)
+    points = rng.uniform(-2.5, 2.5, size=(500, 2))
+
+    assert grid.dim == 2
+    exact = np.array([disc.sdf(point) for point in points])
+    assert np.max(np.abs(grid.sdf(points) - exact)) < 0.5 * grid.cell
+    # At a centre the table is read as it is; past the outer centres, free space
+    centre = grid.origin + (np.array([5, 7]) + 0.5) * grid.cell
+    assert grid.sdf(centre) == pytest.approx(grid.values[7, 5])
+    assert grid.sdf(np.array([50.0, 0.0])) == np.max(grid.values)
+    assert grid.contains(np.array([0.33, -0.17]))
+    assert not grid.contains(np.array([2.5, 2.5]))
+    # A shape like any other: in a union, inflated
+    both = grid | Sphere(np.array([2.5, 2.5]), 0.2)
+    assert both.contains(np.array([2.5, 2.5]))
+    assert grid.inflate(0.3).sdf(points[0]) == pytest.approx(grid.sdf(points[0]) - 0.3)
+
+    # The same table turned about its corner reads the turned point
+    theta = 0.7
+    R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
+    turned = GridShape(grid.values, grid.origin, grid.cell, theta=theta)
+    q = points[:20]
+    assert np.allclose(turned.sdf(grid.origin + (q - grid.origin) @ R.T), grid.sdf(q))
+
+    with pytest.raises(ValueError, match="at least 2"):
+        GridShape(np.zeros((1, 5)))
+
+
+def test_a_tabulated_disc_traces_and_differentiates_in_its_point_and_its_table():
+    jax = pytest.importorskip("jax")
+    jnp = jax.numpy
+    disc, grid = disc_table()
+    p = np.array([1.4, 0.9])
+
+    # The gradient in the point: the disc's unit normal, to the table's resolution
+    normal = (p - disc.center) / np.linalg.norm(p - disc.center)
+    gradient = jax.grad(lambda q: grid.sdf(q))(jnp.asarray(p))
+    assert np.allclose(np.asarray(gradient), normal, atol=0.05)
+    assert float(grid.sdf(jnp.asarray(p))) == pytest.approx(float(grid.sdf(p)))
+
+    # The table and the corner are numbers: a moved grid is a new params
+    moved = {**grid.params, "origin": grid.origin + np.array([1.0, 0.0])}
+    assert float(grid.sdf(p + np.array([1.0, 0.0]), params=moved)) == pytest.approx(
+        float(grid.sdf(p))
+    )
+    d_table = jax.grad(
+        lambda v: grid.sdf(jnp.asarray(p), params={**grid.params, "values": v})
+    )(jnp.asarray(grid.values))
+    assert float(jnp.sum(d_table)) == pytest.approx(1.0)
