@@ -43,6 +43,8 @@ def mpc_animation_overlays(
     reference_pad: float | None = None,
     scene_color: str = "tab:red",
     scene_opacity: float = 0.45,
+    horizon_linewidth: float = 2.0,
+    horizon_style="--",
     samples: int | None = None,
 ) -> list:
     """
@@ -80,6 +82,9 @@ def mpc_animation_overlays(
         path in ``x`` by this padding on each end.
     scene_color, scene_opacity
         Passed to :meth:`~minilink.planning.spatial.scene.Scene.as_visualizer`.
+    horizon_linewidth, horizon_style
+        The line of the receding horizons; a scene tens of metres wide reads
+        better with a wider, solid line.
     samples : int, optional
         For a sampling planner (MPPI): draw each tick's ``samples`` heaviest
         sampled futures, shaded by weight, and the plan they moved to
@@ -105,8 +110,8 @@ def mpc_animation_overlays(
         "horizon": HorizonPolyline(
             mpc_plans,
             color="#ef6c00",
-            linewidth=2.0,
-            style="--",
+            linewidth=horizon_linewidth,
+            style=horizon_style,
         ),
     }
     if trail:

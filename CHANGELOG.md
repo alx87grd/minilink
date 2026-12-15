@@ -158,6 +158,12 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
   - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
     is integrated by a fixed-step formula.
 
+**Added:**
+
+- `mpc_animation_overlays(horizon_linewidth=, horizon_style=)`: the line of the receding
+  horizons; a scene tens of metres wide reads better with a wider, solid line than with the
+  default thin dashes.
+
 ## 0.4.0
 
 One vocabulary and one shape per kind of object across the tools. Every rename lands with no
