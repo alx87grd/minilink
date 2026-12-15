@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import warnings
 from math import gcd
 
 import numpy as np
@@ -14,7 +15,7 @@ from minilink.core.discrete.sampled_system import (
     sampled_substeps,
 )
 from minilink.core.discrete.step_diagram import StepDiagramSystem
-from minilink.core.system import DynamicSystem
+from minilink.core.system import DynamicSystem, System
 from minilink.core.trajectory import Trajectory
 from minilink.core.wiring import (
     WiredDiagramMixin,
@@ -154,10 +155,15 @@ class SampledDiagramSystem(StepDiagramSystem):
         show=True,
     ):
         """
-        Animate the loop's plant on its own run: its states, and the input the loop held on it each period.
+        Animate the loop on its own run: its plant, and every other block that draws.
 
-        The loop's blocks are evaluated once per tick to read the plant's input
-        (a pure MPC solves once per tick), never once per frame. A loop with no
+        The plant is drawn at its states and the input the loop held on it each
+        period. Another block with a drawing (a sensor's field of view, a path
+        it perceives) is drawn beside it at the input it read
+        (:meth:`block_overlays`), from what the run holds: no block of the
+        computer is evaluated to draw, so a controller never solves again. A
+        run that does not record the plant's input reads it once per tick (a
+        pure MPC solves once per tick), never once per frame. A loop with no
         plant (a computer alone) animates as any diagram. The keywords are
         :meth:`~minilink.core.facades.animation.SystemAnimation.animate`'s.
         """
@@ -181,7 +187,71 @@ class SampledDiagramSystem(StepDiagramSystem):
         if plant is None:
             return super().animate(traj, **options)
 
-        return plant.animate(self.subsystem_trajectory("plant", traj), **options)
+        # The other blocks that draw, each at the input it read, under the caller's overlays
+        plant_traj = self.subsystem_trajectory("plant", traj)
+        options["overlays"] = [
+            *self.block_overlays(traj, plant_traj),
+            *(overlays or []),
+        ]
+
+        return plant.animate(plant_traj, **options)
+
+    def block_overlays(self, traj, plant_traj=None):
+        """
+        The drawing of every block beside the plant along ``traj``: one overlay per block that draws.
+
+        A block's input along the run is read, port by port, from what the run
+        holds: a recorded signal, an output of the plant (computed from its
+        state), an output the loop holds as state, an input on the loop's
+        edge, or the port's nominal value when it is open. No block of the
+        computer is evaluated. A block that reads the plant is drawn at the
+        plant's output of each frame, moving with it between two ticks; one
+        that reads a held output changes at the ticks. A block whose input comes from an output the
+        run does not hold is left out, with a warning that names the signal to
+        record; so is a block with states of its own.
+        """
+        # Lazy import: the graphics load on first use, not with the core
+        from minilink.graphical.animation.drawables import BlockOverlay
+
+        if plant_traj is None:
+            plant_traj = self.subsystem_trajectory("plant", traj)
+        plant = self.continuous_plant()
+
+        overlays = []
+        left_out = []
+        for chain, ids, block in drawing_blocks(self):
+            # The plant draws itself, the blocks inside it included
+            if ids[0] == "plant":
+                continue
+            path = "/".join(ids)
+            if block.n:
+                left_out.append(f"{path!r} has states of its own")
+                continue
+
+            # u = the block's ports stacked, each along the run
+            rows = []
+            for port_id, port in block.inputs.items():
+                source = source_of_input(chain, ids, port_id)
+                signal = signal_along(self, plant, traj, plant_traj, source, port)
+                if signal is None:
+                    name = f"{'/'.join(source[0])}:{source[1]}"
+                    left_out.append(
+                        f"{path!r} reads {port_id!r} from {name!r}, which this run "
+                        f"does not hold (record=({name!r},))"
+                    )
+                    break
+                rows.append(signal)
+            else:
+                u = np.vstack(rows) if rows else np.zeros((0, traj.t.size))
+                overlays.append(BlockOverlay(block, traj.t, u))
+
+        if left_out:
+            warnings.warn(
+                "the animation leaves out the drawing of: " + "; ".join(left_out),
+                stacklevel=3,
+            )
+
+        return overlays
 
     def rebuilt_trajectory(self, path, traj, params=None):
         """
@@ -273,6 +343,103 @@ class SampledDiagramSystem(StepDiagramSystem):
             [state.nominal_value, np.zeros(self.hold_dim)]
         )
         self.n = start
+
+
+def draws(block) -> bool:
+    """Whether a block has a drawing of its own: a skin, or a drawing method it defines; a block on a clock, as its source."""
+    source = getattr(block, "source", None)
+    if isinstance(source, System):
+        return draws(source)
+    if getattr(block, "skin", None) is not None:
+        return True
+
+    return any(
+        getattr(type(block), hook) is not getattr(System, hook)
+        for hook in ("tf", "get_kinematic_geometry", "get_dynamic_geometry")
+    )
+
+
+def diagram_inside(block):
+    """The diagram a block holds, itself or the one it puts on a clock; ``None`` for a leaf."""
+    inner = block if hasattr(block, "subsystems") else getattr(block, "source", None)
+
+    return inner if hasattr(inner, "subsystems") else None
+
+
+def drawing_blocks(diagram, chain=(), ids=()):
+    """``(chain, ids, block)`` of every leaf block that draws: ``ids`` its path, ``chain[i]`` the diagram that holds ``ids[i]``."""
+    chain = (*chain, diagram)
+    for sys_id, block in diagram.subsystems.items():
+        inner = diagram_inside(block)
+        if inner is not None:
+            yield from drawing_blocks(inner, chain, (*ids, sys_id))
+        elif draws(block):
+            yield chain, (*ids, sys_id), block
+
+
+def source_of_input(chain, ids, port_id):
+    """
+    Where the input ``port_id`` of the block ``ids`` comes from, through the boxes' edges.
+
+    ``(ids, port)`` of a leaf block's output; ``((), port)`` for an input on
+    the loop's own edge; ``None`` for an open port.
+    """
+    source = chain[-1].connections[ids[-1]][port_id]
+    if source is None:
+        return None
+    source_id, source_port = source
+
+    # From the box's edge: the same question one level up, on the box's own input
+    if source_id == "input":
+        if len(chain) == 1:
+            return (), source_port
+        return source_of_input(chain[:-1], ids[:-1], source_port)
+
+    # From a block of this level: its output, followed inside while it is a box; the
+    # plant is one block, whatever it holds
+    chain, ids = chain, (*ids[:-1], source_id)
+    while (inner := diagram_inside(chain[-1].subsystems[ids[-1]])) is not None:
+        if ids == ("plant",):
+            break
+        inner_id, source_port = inner.connections["output"][source_port]
+        chain, ids = (*chain, inner), (*ids, inner_id)
+
+    return ids, source_port
+
+
+def signal_along(loop, plant, traj, plant_traj, source, port):
+    """The signal ``source`` along ``traj`` as ``(dim, N)``, from what the run holds; ``None`` when it holds none."""
+    n_samples = traj.t.size
+
+    # An open port reads its nominal value
+    if source is None:
+        return np.tile(np.reshape(port.nominal_value, (-1, 1)), (1, n_samples))
+    ids, source_port = source
+
+    # An input on the loop's edge
+    if not ids:
+        return traj.u[loop.get_input_port_slice(source_port)]
+
+    # A recorded signal
+    name = f"{'/'.join(ids)}:{source_port}"
+    if name in traj.signals:
+        return traj.signals[name]
+
+    # An output of the plant: y = h(x, u, t) at each sample
+    if ids == ("plant",):
+        output = plant.outputs[source_port]
+        samples = [
+            output.compute(plant_traj.x[:, i], plant_traj.u[:, i], plant_traj.t[i])
+            for i in range(n_samples)
+        ]
+        return np.asarray(samples, dtype=float).reshape(n_samples, -1).T
+
+    # An output the loop holds as state
+    if (ids, source_port) in loop.hold_index:
+        start, stop = loop.hold_index[(ids, source_port)]
+        return traj.x[start:stop]
+
+    return None
 
 
 def require_no_hold_start(diagram, labels) -> None:

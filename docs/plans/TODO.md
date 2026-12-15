@@ -738,8 +738,11 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   (`graphical/`); the MPC's plan and fan overlays are the same pattern and
   could be written on it. Built as `BlockOverlay(block, t, u, x=None)`, on the signals the
   caller names: a sampled loop's run records outputs and the plant's input, not another
-  block's input, so the block is not found by its path. Left, if wanted: the input rebuilt
-  from the loop's wiring. Done when a static block's drawing follows the run in an
+  block's input, so the block is not found by its path. The input found through the loop's
+  wiring is the sampled loop's own `animate` (in review, branch
+  `dev-perception`), which draws every block that draws from what the run holds, no
+  controller evaluated. Left: a drawing block with states of its own (a run names the plant's
+  state slice alone), and a static block's unrecorded output, which is not computed again. Done when a static block's drawing follows the run in an
   animation test, headless.
 - [ ] **A block found by its id in a nested diagram** (ruled 2026-12-15; in review, branch
   `dev-perception`): `diagram.of("mpc")` takes an id alone when one block inside carries it,
