@@ -31,6 +31,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     ),
     "discretize": ("minilink.analysis.discretization", "discretize"),
     "find_equilibrium": ("minilink.analysis.equilibria", "find_equilibrium"),
+    "find_steady_motion": ("minilink.analysis.equilibria", "find_steady_motion"),
     "frequency_response": ("minilink.analysis.frequency", "frequency_response"),
     "jacobian": ("minilink.analysis.derivatives", "jacobian"),
     "linearize": ("minilink.analysis.linearization", "linearize"),

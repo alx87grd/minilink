@@ -213,6 +213,7 @@ class TestPublicImports(unittest.TestCase):
 BAND_PATTERN_DEVIATIONS = {
     "jacobian": "names the function and the variable first: jacobian(sys, of, wrt, ...)",
     "find_equilibrium": "names its guess x_guess where the others take x_bar",
+    "find_steady_motion": "names its guesses x_guess and u_guess, as find_equilibrium",
     "step_info": "reads a sampled response: step_info(time, y)",
     "controllability_matrix": "the arrays twin of controllability, as lqr_gain: (A, B)",
     "observability_matrix": "the arrays twin of observability, as lqr_gain: (A, C)",

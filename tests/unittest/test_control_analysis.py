@@ -4,7 +4,7 @@ import unittest
 import warnings
 import numpy as np
 import pytest
-from minilink.analysis.equilibria import find_equilibrium
+from minilink.analysis.equilibria import find_equilibrium, find_steady_motion
 from minilink.analysis.linearization import linearize, linearize_matrices
 from minilink.analysis.structural import (
     controllability,
@@ -250,6 +250,45 @@ class TestEquilibria(unittest.TestCase):
     def test_pendulum_hanging_equilibrium(self):
         x_eq = find_equilibrium(Pendulum(), x_guess=[0.3, 0.0])
         np.testing.assert_allclose(x_eq, [0.0, 0.0], atol=1e-06)
+
+    def test_a_cars_cruise_is_a_steady_motion_not_an_equilibrium(self):
+        from minilink.dynamics.catalog.vehicles.drivetrain_bicycle import (
+            DrivetrainBicycle,
+        )
+
+        car = DrivetrainBicycle()
+        v = 8.0
+        x_guess = np.array(
+            [1.0, 2.0, 0.3, v, 0.0, 0.0, v / car.params["r_r"], 0.0, 100.0]
+        )
+        u_guess = np.array([100.0, 0.0])
+
+        # Its position keeps moving: no state cancels every rate
+        with self.assertRaises(RuntimeError):
+            find_equilibrium(car, x_guess, u_guess)
+
+        # The wheel rate and the power that hold the speed, the pose and the speed given
+        x, u = find_steady_motion(
+            car,
+            x_guess,
+            u_guess,
+            zero=("vx", "w_rear", "P"),
+            free=("w_rear", "P", "P_cmd"),
+        )
+        dx = car.f(x, u, 0.0)
+        np.testing.assert_allclose(dx[[3, 4, 5, 6, 7, 8]], 0.0, atol=1e-6)
+        np.testing.assert_allclose(dx[0:2], v * np.array([np.cos(0.3), np.sin(0.3)]))
+        np.testing.assert_allclose(x[[0, 1, 2, 3]], [1.0, 2.0, 0.3, v])
+        self.assertGreater(u[0], 0.0)
+        self.assertAlmostEqual(u[0], x[8])
+
+    def test_a_steady_motion_with_every_state_free_is_the_equilibrium(self):
+        x, u = find_steady_motion(Pendulum(), x_guess=[3.0, 0.0])
+        np.testing.assert_allclose(x, [np.pi, 0.0], atol=1e-6)
+        np.testing.assert_allclose(u, [0.0])
+
+        with self.assertRaisesRegex(ValueError, "need as many unknowns"):
+            find_steady_motion(Pendulum(), zero=("theta",), free=())
 
     def test_the_guess_defaults_to_the_nominal_state_not_x0(self):
         pendulum = Pendulum()
