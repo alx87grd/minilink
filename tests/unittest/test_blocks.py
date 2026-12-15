@@ -14,6 +14,20 @@ class TestBlocks(unittest.TestCase):
         y = s.h(x=[], u=[], t=0)
         np.testing.assert_array_equal(y, np.array([3.0, 4.0]))
 
+    def test_a_constant_source_takes_its_value(self):
+        mu_hat = Source(value=0.9, port="mu_hat")
+        self.assertEqual(mu_hat.dim, 1)
+        np.testing.assert_array_equal(
+            mu_hat.outputs["mu_hat"].compute([], [], 0), [0.9]
+        )
+        np.testing.assert_array_equal(Source(value=[1.0, 2.0]).h([], []), [1.0, 2.0])
+        np.testing.assert_array_equal(Source(3, value=0.5).h([], []), [0.5, 0.5, 0.5])
+        np.testing.assert_array_equal(Source(2).h([], []), [0.0, 0.0])
+        with self.assertRaisesRegex(TypeError, "its size or its value"):
+            Source()
+        with self.assertRaises(ValueError):
+            Source(3, value=[1.0, 2.0])
+
     def test_step_source(self):
         step = Step(
             initial_value=np.array([0.0]), final_value=np.array([1.0]), step_time=2.0
