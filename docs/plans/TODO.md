@@ -44,6 +44,11 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    (§1.10). The small rows of §1.1, §1.2, §1.7, §1.11 and §1.14 run beside the pass. **No feature
    is deleted before the pass**, and every removal candidate on this board waits for it.
 
+**The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
+(§1.14), the clean-up lane (§2) and the simplification of the tests and the benchmarks wait,
+each until he reopens it; their rows stay as they are. Features (§4) land on `dev` now, the
+"Large diagrams" group first, without waiting for `0.4.1`.
+
 **How the work flows.**
 - **Status:** `0.4.0` shipped (2026-12-05), `0.3.0` before it (2026-10-30); §1.1 to §1.10 are
   the v0.3 core's leftovers, by workstream, §1.11 to §1.14 the clean surface's own rows.
@@ -303,7 +308,7 @@ public name unless its row says so.
   feature lost, the code with no caller first, and lists the questions that wait for the
   maintainer (its section 6). A figure has no seeded capture: the bar is the visual
   checklist. Done when the questions are answered and the steps the answers keep have landed.
-- [ ] **The core's remaining structure** **[ask — core]**:
+- [ ] **The core's remaining structure** **[ask — core]** (paused, §1's plan):
   [core-simplification-assessment.md](core-simplification-assessment.md) names three
   structures worth simplifying (the sampled problem's layers, the walks of a diagram, the
   orchestrators that run a system over time) and where to stop. Done when the maintainer
@@ -632,7 +637,7 @@ wait for his pass over the demos and features (§1.12):
 ## 4. Features on the core
 
 Features built on the finished core, not intertwined with it. None carries a release: each
-lands after v0.4.1, when the maintainer picks it; the rows are independent and run in any order. A row that reads a core
+lands when the maintainer picks it (§1's plan: features land now, the clean-up paused); the rows are independent and run in any order. A row that reads a core
 pillar names it.
 
 - [ ] **The realtime runner on the pure blocks**: game mode and hardware in
@@ -687,48 +692,79 @@ pillar names it.
 **Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
 on several clocks, signals as wide as a map, a controller that reads what other blocks
 compute. The wiring itself needs nothing new (`autowire().expose(...)`, `diagram.of(path)`
-and `SumCost.of(name=...)` cover it); these rows are what is missing.
+and `SumCost.of(name=...)` cover it); these rows are what is missing. Order: the two
+agent-managed rows that touch no public name first (the MPC's one walk, the wide-output
+warning); then the block's drawing; the rows marked **[ask]** each after its ruling, the
+parameter port before the path-tracking laws take the plant (§2), which reads it.
 
-- [ ] **A parameter read from a port** **[ask — core]**: the open question of that name in
-  [QUESTIONS.md](../dev/QUESTIONS.md). Done when its ruling lands, a path-tracking law reads
-  its path from a port without a subclass, and a test compares it with the law built on that
-  path.
-- [ ] **A tabulated signed distance as a shape** **[ask — core]** (a new public name,
-  `GridShape`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
+- [ ] **A parameter read from a port** (ruled 2026-12-15: a wrapping block) (in review, branch `dev-perception`):
+  `block.param_ports({leaf: port})` returns a view of the block that reads those leaves of
+  its `params` from input ports, the source untouched, as `block % dt` returns a view on a
+  clock; it is the MPC's `inputs=` made general. A static source gives a static view, a
+  source with a flow a dynamic one. Three limits in its docstring: a number read at
+  construction does not follow its port; the equations carry no term in the port's rate;
+  a planner's model takes its varying numbers through the MPC's `inputs=`. Done when a
+  path-tracking law reads its path from a port without a subclass, and a test compares it
+  with the law built on that path.
+- [ ] **A steady motion of a plant** (ruled 2026-12-15: a tool of `analysis`, no method on
+  the blocks yet) (in review, branch `dev-perception`): `find_steady_motion(sys, x_guess, u_guess, zero=, free=)` beside
+  `find_equilibrium`, returning `(x, u)`: the rates named in `zero` vanish, the states and
+  inputs named in `free` are solved for, the rest held at the guesses. `find_equilibrium`
+  asks `f = 0` on every state, so a car cruising or an aircraft in level flight, whose
+  position keeps moving, has no answer there. Done when a test finds the drivetrain
+  bicycle's cruise at a speed, and the fixed point of a pendulum comes out of the same
+  call.
+- [ ] **A loop closed on blocks with named ports** **[ask — core]**: the open question
+  "`controller @ plant` on blocks with named ports" in [QUESTIONS.md](../dev/QUESTIONS.md).
+  Ruled out (2026-12-15): `@` matching every port by name. To investigate:
+  `closed_loop(controller, plant, ...)` with the signals to wire named. Done when its
+  options are written, one is ruled, and a test closes a two-input plant under a clock.
+- [ ] **A constant source with its value** (go, 2026-12-15) **[ask]** on its form:
+  `Source(1, port="r")` holds zeros, and its value is set on the next line
+  (`source.params["value"] = ...`). Options: `Source(value, port=)`, the size read from the
+  value (changes the first argument, an integer size today); a `value=` keyword beside the
+  size. Done when a constant on a named port is one line in a demo.
+- [ ] **A tabulated signed distance as a shape** (go, 2026-12-15; a new public name,
+  `GridShape`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
   its table, corner and cell size numbers in `params`, so a map, a costmap or a learned
   distance is an obstacle a `Scene` takes and a plan's cost differentiates. In
   `core/geometry/shapes.py`, world-aligned (no rotation until a use asks for one). Options:
   the value outside the table a parameter (free space by default), or the edge's value held.
   Done when a disc's table matches the disc's own distance within a cell and its gradient
-  traces under JAX.
-- [ ] **A block's own drawing over a sampled loop's run**: a sampled loop animates its plant
+  traces under JAX. Taken: the value outside the table is a parameter, free space by
+  default. Left: its drawing (`plot_scene` and the scene's overlay refuse a shape they do
+  not know).
+- [ ] **A block's own drawing over a sampled loop's run** (in review, branch `dev-perception`): a sampled loop animates its plant
   only, so any other block with a `get_dynamic_geometry` needs an overlay written by hand
   that rebuilds the block's input along the run. One overlay for any block of a loop
-  (`graphical/`), named by its path; the MPC's plan and fan overlays are the same pattern and
-  could be written on it. Done when a static block's drawing follows the run in an
+  (`graphical/`); the MPC's plan and fan overlays are the same pattern and
+  could be written on it. Built as `BlockOverlay(block, t, u, x=None)`, on the signals the
+  caller names: a sampled loop's run records outputs and the plant's input, not another
+  block's input, so the block is not found by its path. Left, if wanted: the input rebuilt
+  from the loop's wiring. Done when a static block's drawing follows the run in an
   animation test, headless.
-- [ ] **A block or a signal found by name in a nested diagram** **[ask]**: `diagram.of(path)`
-  needs the whole path (`"controller/mpc"`), through nesting and clocks. A script that draws
-  or records "the MPC, wherever it sits" walks the diagram by hand. Options: `of` accepts a
-  bare name when exactly one block inside carries it, refused when several do; or a second
-  method that returns the path. Done when a test finds a block two levels down under a clock.
-- [ ] **The MPC binds its leaves in one walk**: `bound_tree` calls `with_leaf` once per bound
+- [ ] **A block found by its id in a nested diagram** (ruled 2026-12-15; in review, branch
+  `dev-perception`): `diagram.of("mpc")` takes an id alone when one block inside carries it,
+  refused with the paths when several do; a path crosses a diagram on a clock. Left: the
+  same for a run (`traj.of("mpc")`) and for a recorded signal's name.
+- [ ] **The MPC binds its leaves in one walk** (in review, branch `dev-perception`): `bound_tree` calls `with_leaf` once per bound
   leaf, each a rebuild of the whole tree: about seven rebuilds per tick and 13 % of an MPPI
   loop's wall time (cProfile, warm, one run, an Apple laptop). One walk that replaces every
   bound leaf. No public change. Done when the MPC and MPPI baselines `cmp` and the share is
   measured again.
-- [ ] **`autowire().expose(...)` without a warning**: `expose` is called "once the box is
-  wired", and `autowire` warns about every input it leaves open, which are the ones `expose`
-  then puts on the edge. Options: `autowire` stays silent on an input a later `expose`
-  takes (it cannot know), `expose(...)` wires by name first when asked
-  (`expose(..., autowire=True)`), or the warning goes and `strict=True` stays the check.
-  **[ask]**
-- [ ] **A warning when a clocked block holds a wide output**: a block on a clock slower than
+- [ ] **`expose(..., autowire=True)`** (ruled 2026-12-15: the warning stays; in review,
+  branch `dev-perception`): `expose` is
+  called "once the box is wired", and `autowire` warns about every input it leaves open,
+  which are the ones `expose` then puts on the edge, so a group built right always warns.
+  `expose(..., autowire=True)` wires by name first and warns only on an input neither wired
+  nor exposed; `autowire()` alone keeps its warning. Done when a group built in that one call
+  is silent, and a misspelt port still warns.
+- [ ] **A warning when a clocked block holds a wide output** (in review, branch `dev-perception`): a block on a clock slower than
   the loop's base tick holds its outputs as state, so a wide one (a map, an image) is
   carried and recorded at every sample, gigabytes over a run, without a word. Warn once at
   compile above a size, naming the block and the remedy
   (no clock of its own: a static block is read at its reader's ticks).
-- [ ] **Overlay lines at the scene's scale**: Meshcat draws a line as a ribbon of 1.6 cm per
+- [ ] **Overlay lines at the scene's scale** (go, 2026-12-15): Meshcat draws a line as a ribbon of 1.6 cm per
   unit of `linewidth`, a hairline on a scene tens of metres wide. The MPC's horizon takes
   its width (`horizon_linewidth=`); the corridor's edges and the trail are written in. One
   scale for an animation's overlay lines, or the two keywords. **[ask]**
@@ -1032,6 +1068,9 @@ each plan states.
 ## 6. Ideas
 
 One line each; open a plan doc only when a design needs a writeup.
+
+- **Automatic scaling in trajectory optimization**: an option of the transcription that scales each state and input to order one (from the bounds, the nominal values or the guess) before the solver sees it, and scales the plan back. A plant whose input is in watts beside one in radians is otherwise rescaled by hand, in a subclass with scaled units and a gain on each side of the controller.
+- **The MPC's command on the plant's named input ports** (maybe): `ModelPredictiveController` gives one stacked `u`, so a plant with several named inputs needs a `Demux` after it. The MPC could carry one output per input port of the plan's model, as the plant names them.
 
 - **The value-iteration speed gate times the cost table and the sweeps apart**: its one solve line holds both, and the table is three quarters of a NumPy solve (0.33 s of 0.44 s on the gate's grid), so a slowdown of the sweeps alone hides in it.
 - **H∞ synthesis** (optional; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.

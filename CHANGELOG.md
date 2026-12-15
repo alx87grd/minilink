@@ -163,6 +163,32 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 - `mpc_animation_overlays(horizon_linewidth=, horizon_style=)`: the line of the receding
   horizons; a scene tens of metres wide reads better with a wider, solid line than with the
   default thin dashes.
+- `block.param_ports({leaf: port})`: a view of a block that reads leaves of its `params`
+  from input ports, the block untouched (`PurePursuit(path).param_ports({"path.waypoints":
+  "waypoints"})`, `PI(...).param_ports({"u_max": "u_max"})`): a number another block
+  computes arrives as a signal.
+- `find_steady_motion(sys, x_guess, u_guess, zero=, free=)` (`minilink.analysis`): the
+  trim of a plant, `(x, u)` where the rates named in `zero` vanish over the states and
+  inputs named in `free`: a car's cruise, which `find_equilibrium` cannot give.
+- `GridShape(values, origin, cell, theta=)` (`minilink.core.geometry`): a planar solid from a
+  table of signed distances on a grid placed by its corner and heading, read bilinearly: a
+  map or a costmap as an obstacle.
+- `diagram.of("mpc")` finds a block inside nested diagrams by its id alone when one block
+  carries it (two of one id are refused, with their paths), and a path crosses a diagram on
+  a clock (`"controller/mpc"`).
+- `box.expose(*names, autowire=True)`: a group wired by name and its edge named in one call;
+  the warning lists only an input neither wired nor exposed, where `autowire()` then
+  `expose(...)` warns of the inputs the second call exposes.
+- `BlockOverlay(block, t, u, x=None)` (`minilink.graphical.animation.drawables`): a block's
+  own drawing along a run, beside the plant's, in `animate(overlays=[...])`: a sensor's field
+  of view, a perceived path, at the input the block read at each frame.
+- A sampled loop warns at compile when it holds an output of more than 1000 numbers as
+  state: a block on a clock slower than the loop's base tick keeps each output, which a run
+  then carries and records at every sample.
+
+**Faster:** an MPC block binds its leaves in one walk of the plan's tree, not one per leaf
+(a tree of 160 leaves with 5 bound: 177 µs → 48 µs per tick, median of 7 × 200 calls, an
+Apple laptop).
 
 ## 0.4.0
 

@@ -120,7 +120,7 @@ state-feedback block):
 | Package | Role |
 | --- | --- |
 | `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory; `clock_runner.py`: the host clock runner of a sampled loop); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
-| `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria`, `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
+| `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner, the tabular learners) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
@@ -705,7 +705,8 @@ returns nothing; also a diagram method) and `evaluation_order_of` (the port orde
 compilers read); `DiagramSystem` adds flow-only `f`,
 `compile` and `reconstruct_internal_signals`; the wiring methods reach `DiagramSystem` through
 the mixin, `diagram.of("plant")` the subsystem by its id or role (a path, `"inner/plant"`, inside a
-nested diagram) and `subsystem_id` a subsystem or its id. **One subsystem selector on every run:** a
+nested diagram or one on a clock; or its id alone, `"mpc"`, when one block inside carries it,
+two of one id refused with their paths) and `subsystem_id` a subsystem or its id. **One subsystem selector on every run:** a
 diagram's run carries `roles`, every subsystem's state slice by id (a nested subsystem by its path), so
 `traj.of("plant")` is the plant's own `(t, x, u)` by static indexing on a continuous loop as on
 a sampled one; the input is the recorded signal `"<subsystem>:u"`, else empty, `(0, N)`.
@@ -762,10 +763,17 @@ measurement (``noise_sum``); `@` keeps the single input ``r``),
 with the same name and size, an output may feed several inputs, and an input
 with no match or several stays open and is listed in a warning (`strict=True`
 raises); a disturbance `d` or a noise `n` left open reads its nominal value
-silently. It never inserts a block.
+silently. It never inserts a block. `box.expose(*names, autowire=True)` wires by name, then
+puts the named ports on the edge: the inputs it exposes are meant to stay open inside, so the
+warning lists only an input neither wired nor exposed.
 Sources name their signal at creation (`Step(port="r")`), blocks their ports
 with `rename_ports` (the renames of one call apply at once; a collision with an
-untouched port is refused). `+` and `>>` lay a diagram operand out flat; only
+untouched port is refused). A block reads numbers of its `params` from input ports with
+`block.param_ports({leaf: port})`: a view of the block (`ParamPorts`, `core/param_ports.py`)
+that carries its ports and one more input per leaf, and evaluates its equations on its tree
+with those leaves read from the ports, `f(x, u, t; p[w])`; the block is not modified, an
+unwired port reads the leaf's own value, and a block is bound before it is put on a clock.
+`+` and `>>` lay a diagram operand out flat; only
 `@` nests, a box on either side under its role name as one subsystem.
 Explicit `add_subsystem` / `connect` remains canonical for general topology;
 `add_subsystem(sys)` without an id takes the operators' default (the block's `id`, else its
@@ -1058,7 +1066,9 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   The horizon, the discount, the sets and the failure cost are the problem's.
 - Geometry (`core/geometry/shapes.py`; the rest of its package is in §3): `Shape.sdf(p)` is the signed distance to a workspace
   *solid* — `< 0` inside (occupied), the dual of an allowable `Set` (`margin ≥ 0`).
-  Primitives `Sphere`/`Box`/`Union`/`Inflated`; native-array math path (NumPy and
+  Primitives `Sphere`/`Box`/`Union`/`Inflated`, and `GridShape`, a planar signed distance
+  tabulated at the centres of a grid placed by its corner and heading, and read bilinearly
+  (`{"values", "origin", "theta", "cell", "outside"}`: a new map is a new `params`); native-array math path (NumPy and
   JAX-traceable). `sdf(p, t=0.0, params=None)` reads the shape's own numbers when `params` is
   `None` (`{"center", "radius"}` on a sphere, `{"lower", "upper"}` on a box, the members'
   trees by class name on a union, `{"base", "radius"}` on an inflated shape). Foundation for hard obstacles in a :class:`~minilink.planning.spatial.scene.Scene`,
