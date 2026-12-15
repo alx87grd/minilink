@@ -14,7 +14,7 @@ from minilink.graphical.animation.visualization import WORLD
 
 
 class TrackCorridorOverlay(Overlay):
-    """Corridor edge and dashed centerline polylines for 2-D animation."""
+    """Corridor edge and dashed centerline polylines for 2-D animation; ``line_scale`` multiplies their widths."""
 
     def __init__(
         self,
@@ -23,6 +23,7 @@ class TrackCorridorOverlay(Overlay):
         n_samples: int = 200,
         corridor_edge: str = "#9aa3af",
         centerline: str = "#5c6570",
+        line_scale: float = 1.0,
     ):
         # The centerline and both corridor edges, sampled along the track
         center, upper, lower = track_boundaries(track, n_samples=n_samples)
@@ -33,19 +34,19 @@ class TrackCorridorOverlay(Overlay):
                 CustomLine(
                     line3(upper),
                     color=corridor_edge,
-                    linewidth=1.6,
+                    linewidth=1.6 * line_scale,
                     style="-",
                 ),
                 CustomLine(
                     line3(lower),
                     color=corridor_edge,
-                    linewidth=1.6,
+                    linewidth=1.6 * line_scale,
                     style="-",
                 ),
                 CustomLine(
                     line3(center),
                     color=centerline,
-                    linewidth=1.1,
+                    linewidth=1.1 * line_scale,
                     style=(0, (5, 4)),
                 ),
             ]

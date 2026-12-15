@@ -45,6 +45,7 @@ def mpc_animation_overlays(
     scene_opacity: float = 0.45,
     horizon_linewidth: float = 2.0,
     horizon_style="--",
+    line_scale: float = 1.0,
     samples: int | None = None,
 ) -> list:
     """
@@ -85,6 +86,11 @@ def mpc_animation_overlays(
     horizon_linewidth, horizon_style
         The line of the receding horizons; a scene tens of metres wide reads
         better with a wider, solid line.
+    line_scale : float, optional
+        Multiplies the width of every line of these overlays (the horizon, the
+        trail, the reference, the corridor, the sampled futures): a line is
+        drawn at a fixed width in the scene's units by a 3-D renderer, a
+        hairline on a scene tens of metres wide.
     samples : int, optional
         For a sampling planner (MPPI): draw each tick's ``samples`` heaviest
         sampled futures, shaded by weight, and the plan they moved to
@@ -110,7 +116,7 @@ def mpc_animation_overlays(
         "horizon": HorizonPolyline(
             mpc_plans,
             color="#ef6c00",
-            linewidth=horizon_linewidth,
+            linewidth=horizon_linewidth * line_scale,
             style=horizon_style,
         ),
     }
@@ -120,7 +126,7 @@ def mpc_animation_overlays(
             window="prefix",
             color="#1565c0",
             style="--",
-            linewidth=1.0,
+            linewidth=1.0 * line_scale,
         )
 
     # A dashed y = 0 reference spanning the executed path in x, padded at each end
@@ -132,7 +138,7 @@ def mpc_animation_overlays(
         history_layers["reference"] = CustomLine(
             points,
             color="k",
-            linewidth=1.0,
+            linewidth=1.0 * line_scale,
             style="--",
         )
 
@@ -143,11 +149,11 @@ def mpc_animation_overlays(
         # Lazy import: the spatial package loads when a track is drawn, not with MPC
         from minilink.planning.spatial.overlays import TrackCorridorOverlay
 
-        overlays.append(TrackCorridorOverlay(track))
+        overlays.append(TrackCorridorOverlay(track, line_scale=line_scale))
     if scene is not None:
         overlays.append(scene.as_visualizer(color=scene_color, opacity=scene_opacity))
     if futures is not None:
-        overlays.append(SampledFutures(futures))
+        overlays.append(SampledFutures(futures, line_scale=line_scale))
     overlays.append(SceneHistory(**history_layers))
 
     return overlays
@@ -294,13 +300,15 @@ class SampledFutures(Overlay):
 
     A future's weight sets its hue, its alpha (matplotlib) and its ribbon
     width (meshcat, which keeps the hue and drops the alpha). ``futures`` is
-    :func:`mpc_sampled_futures`; ``axes`` the two states drawn in the plane.
+    :func:`mpc_sampled_futures`; ``axes`` the two states drawn in the plane;
+    ``line_scale`` multiplies the lines' widths.
     """
 
-    def __init__(self, futures, *, axes=(0, 1), cmap="Blues"):
+    def __init__(self, futures, *, axes=(0, 1), cmap="Blues", line_scale=1.0):
         self.futures = futures
         self.axes = list(axes)
         self.cmap = cmap
+        self.line_scale = float(line_scale)
 
     def get_dynamic_geometry(self, t=0.0, params=None):
         # Lazy import: the world frame's name loads with the animation
@@ -315,12 +323,16 @@ class SampledFutures(Overlay):
                     *colormap_rgb(self.cmap, 0.35 + 0.65 * weight),
                     0.1 + 0.6 * weight,
                 ),
-                linewidth=0.6 + 1.2 * weight,
+                linewidth=(0.6 + 1.2 * weight) * self.line_scale,
             )
             for x_path, weight in zip(fan["futures"], weights)
         ]
         lines.append(
-            CustomLine(fan["plan"][:, self.axes], color="black", linewidth=2.0)
+            CustomLine(
+                fan["plan"][:, self.axes],
+                color="black",
+                linewidth=2.0 * self.line_scale,
+            )
         )
 
         return {WORLD: lines}

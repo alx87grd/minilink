@@ -2505,6 +2505,11 @@ def test_a_track_draws_and_overlays_its_corridor_at_half_width_from_the_centerli
     geometry = TrackCorridorOverlay(track, n_samples=5).get_kinematic_geometry()
     edges = [line.pts[:, 1] for line in geometry["world"]]
     np.testing.assert_allclose(edges, [[1.5] * 5, [-1.5] * 5, [0.0] * 5])
+    wide = TrackCorridorOverlay(track, n_samples=5, line_scale=4.0)
+    np.testing.assert_allclose(
+        [line.linewidth for line in wide.get_kinematic_geometry()["world"]],
+        [4.0 * line.linewidth for line in geometry["world"]],
+    )
 
     # The plot: the same three polylines on one axes
     import matplotlib.pyplot as plt
