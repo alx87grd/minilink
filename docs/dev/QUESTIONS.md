@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, three questions on the car ladder, three on the architecture, one on the vision and one toward v1.0.
+settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
 
 ## The API
 
@@ -213,6 +213,72 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 - **Recommendation:** reopen when a second tool needs batched runs; then the batched
   `Trajectory` for both `compute_rollout_batch` and `Evaluation.trajectories`.
 - **Blocks:** nothing.
+- **Answer:**
+
+### A parameter read from a port
+- **Context:** a block's numbers live in `params` and its signals arrive on ports. A loop
+  where one block computes what another holds as a number needs that number to arrive as a
+  signal: a friction estimate that sets a controller's saturation, the path a perception
+  gives a path-tracking law, the map a plan's cost reads. The MPC block does it for its plan,
+  `ModelPredictiveController(planner, inputs={leaf: port})`, and no other block can: the
+  need is met elsewhere by a subclass that adds a port and overrides the block's equations
+  to rebuild `params`.
+- **Code, today and under option 1:**
+  ```python
+  # Today: the MPC only
+  mpc = ModelPredictiveController(planner, inputs={"x0": "x_hat", "plant.m": "m_hat"})
+
+  # Option 1: any block, at creation, as rename_ports
+  law = PurePursuit(path, wheelbase=2.0).param_ports({"path.waypoints": "waypoints"})
+  pi = PI(Kp=2.0, Ki=1.0, u_min=-5.0, u_max=5.0).param_ports({"u_max": "u_max"})
+  ```
+- **Numbers:** a prototype of option 1 is 25 lines (`add_input_port` per leaf, then `f` and
+  each output evaluated on the tree with the leaves replaced by `with_leaf`). Checked on
+  three cases: a pure pursuit reading its waypoints from a port gives the command of a
+  hand-written subclass, bit for bit, on two paths; a PI's limit read from a port saturates
+  the command and holds the integrator; the same PI's command differentiates through the
+  port under `jax.grad`; and a loop with the port exposed compiles and simulates on NumPy and
+  JAX, an unwired port reading the block's own number. The same prototype, written in place
+  (the instance's `f` and port functions replaced by closures), fails four checks: a
+  `copy.deepcopy` of the block reads the original's numbers; the block does not pickle; a
+  mechanical plant, whose equations size the actuator matrix from `self.m`, raises on the
+  added port; and a number written to `params` after the call does not reach an unwired
+  port. A block given to a planner as its model shows the port as a command to optimize,
+  under every option that adds a port.
+- **Options:**
+  1. *A method on every system,* in place and at creation, as `rename_ports` is. The block
+     gains one input port per leaf, sized as the leaf, its nominal value the leaf's (an
+     unwired port reads the block's number, silently); each output's dependencies gain the
+     new ports; the block's own equations are not touched and still read `u` by position.
+     Costs: one method on `System`; the instance's `f` and port functions become closures
+     over the class's, with the four failures above.
+  2. *A wrapping block,* as `%` wraps a block on a clock: the method returns a new block
+     that holds the source untouched, carries its ports plus one per leaf, and calls the
+     source's equations on `u` without the added ports and on the tree with the leaves
+     replaced. A copy, a pickle and a block that reads `self.m` all work, the source being
+     unchanged, and its `params` are the wrapper's, at the same place in a diagram's tree.
+     A prototype (about 250 lines with its docstrings) passes the four checks the in-place one fails,
+     runs on a clock and in a compiled loop on NumPy and JAX, and adds 2 µs to a 31 µs call
+     (median of 7 × 2000 calls, an Apple laptop); `linearize` gives one more column of `B`
+     per bound leaf, the sensitivity to it. Costs: a class that forwards the state, `x0`,
+     the labels, the solver's numbers and the drawing, as the clocked wrapper does, and a
+     second one for a source with a flow, the library telling one by its type.
+  3. *In the wiring:* a connection may end on a parameter,
+     `diagram.connect("perception", "waypoints", "law", param="path.waypoints")`. No port is
+     added to the block. Costs: the diagram and its `compile` learn a second kind of edge,
+     which CONSTITUTION §5 ranks against (the continuous core is not complicated).
+  4. *Nothing:* a block that needs it declares its own port in a subclass. Costs nothing in
+     the library; each case is 20 to 40 lines and an override of `f` and of the control law.
+- **Recommendation:** option 2 behind option 1's call: `block.param_ports({...})` returns
+  the wrapping block, as `block % dt` does. It is the MPC's `inputs=` made general and
+  stays inside the contract (a parameter's value varies at run time, the structure does
+  not). Three limits stated in its docstring: a structural number and a number read at
+  construction (a table built in `__init__`, the solver's time constant) do not follow the
+  port; the equations are evaluated at the port's value and carry no term in its rate; and
+  a planner's model takes its varying numbers through the MPC's `inputs=`, not a port. The
+  name is part of the decision: `param_ports` here, beside `rename_ports`.
+- **Blocks:** a path port on the path-tracking laws; the MPC's own binding could then be
+  written on it.
 - **Answer:**
 
 ## The vision

@@ -684,6 +684,59 @@ pillar names it.
   `from_waypoints`, `&` on its input sets, `DrivetrainBicycle`). Done when the prototype imports
   minilink and its local copy is gone.
 
+**Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
+on several clocks, signals as wide as a map, a controller that reads what other blocks
+compute. The wiring itself needs nothing new (`autowire().expose(...)`, `diagram.of(path)`
+and `SumCost.of(name=...)` cover it); these rows are what is missing.
+
+- [ ] **A parameter read from a port** **[ask — core]**: the open question of that name in
+  [QUESTIONS.md](../dev/QUESTIONS.md). Done when its ruling lands, a path-tracking law reads
+  its path from a port without a subclass, and a test compares it with the law built on that
+  path.
+- [ ] **A tabulated signed distance as a shape** **[ask — core]** (a new public name,
+  `GridShape`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
+  its table, corner and cell size numbers in `params`, so a map, a costmap or a learned
+  distance is an obstacle a `Scene` takes and a plan's cost differentiates. In
+  `core/geometry/shapes.py`, world-aligned (no rotation until a use asks for one). Options:
+  the value outside the table a parameter (free space by default), or the edge's value held.
+  Done when a disc's table matches the disc's own distance within a cell and its gradient
+  traces under JAX.
+- [ ] **A block's own drawing over a sampled loop's run**: a sampled loop animates its plant
+  only, so any other block with a `get_dynamic_geometry` needs an overlay written by hand
+  that rebuilds the block's input along the run. One overlay for any block of a loop
+  (`graphical/`), named by its path; the MPC's plan and fan overlays are the same pattern and
+  could be written on it. Done when a static block's drawing follows the run in an
+  animation test, headless.
+- [ ] **A block or a signal found by name in a nested diagram** **[ask]**: `diagram.of(path)`
+  needs the whole path (`"controller/mpc"`), through nesting and clocks. A script that draws
+  or records "the MPC, wherever it sits" walks the diagram by hand. Options: `of` accepts a
+  bare name when exactly one block inside carries it, refused when several do; or a second
+  method that returns the path. Done when a test finds a block two levels down under a clock.
+- [ ] **The MPC binds its leaves in one walk**: `bound_tree` calls `with_leaf` once per bound
+  leaf, each a rebuild of the whole tree: about seven rebuilds per tick and 13 % of an MPPI
+  loop's wall time (cProfile, warm, one run, an Apple laptop). One walk that replaces every
+  bound leaf. No public change. Done when the MPC and MPPI baselines `cmp` and the share is
+  measured again.
+- [ ] **`autowire().expose(...)` without a warning**: `expose` is called "once the box is
+  wired", and `autowire` warns about every input it leaves open, which are the ones `expose`
+  then puts on the edge. Options: `autowire` stays silent on an input a later `expose`
+  takes (it cannot know), `expose(...)` wires by name first when asked
+  (`expose(..., autowire=True)`), or the warning goes and `strict=True` stays the check.
+  **[ask]**
+- [ ] **A warning when a clocked block holds a wide output**: a block on a clock slower than
+  the loop's base tick holds its outputs as state, so a wide one (a map, an image) is
+  carried and recorded at every sample, gigabytes over a run, without a word. Warn once at
+  compile above a size, naming the block and the remedy
+  (no clock of its own: a static block is read at its reader's ticks).
+- [ ] **Overlay lines at the scene's scale**: Meshcat draws a line as a ribbon of 1.6 cm per
+  unit of `linewidth`, a hairline on a scene tens of metres wide. The MPC's horizon takes
+  its width (`horizon_linewidth=`); the corridor's edges and the trail are written in. One
+  scale for an animation's overlay lines, or the two keywords. **[ask]**
+- [ ] **A page on building a large diagram** **[maintainer]** (a new page under `docs/`):
+  blocks with named ports, `autowire().expose(...)`, `diagram.of(path)`, named cost terms
+  (`SumCost.of(rocks=...)`) so a leaf's path survives a reordering, binding a plan's leaves
+  to ports, what a run records.
+
 **Workspace geometry.** Design: [geometry-module.md](geometry-module.md). Baselines first, as
 each plan states.
 
