@@ -729,15 +729,13 @@ gathered again at each tick (`rebuilt_trajectory`, which, with `reconstruct_inte
 takes `params=`, the run's tree, and reads the subsystems' current numbers without it). Scoring a
 run whose plant input was not recorded (`evaluate_trajectory`, the MPC overlays) is refused,
 naming `record=("plant:u",)`.
-**What a diagram's animation draws:** every block that has a drawing. A continuous diagram
-evaluates itself at each frame: each signal is a function of the state at that instant. A
-sampled loop cannot (a held command is the controller's answer to the state at the last tick,
-and a controller may be a solve), so it draws from what the run holds: the plant at its states
-and its recorded input, and each other block that draws (`loop.block_overlays(traj)`, one
-`BlockOverlay` each) at an input read from a recorded signal, a plant output computed from the
-plant's state, an edge input, or an open port's nominal value. No block of the computer is evaluated to draw. A block that reads the plant moves with
-it between two ticks. A block whose input the run does not hold, or with states of its own, is
-left out, with a warning that names the signal to record.
+**What a diagram's animation draws:** a continuous diagram draws every block that has a
+drawing, evaluating itself at each frame: each signal is a function of the state at that
+instant. A sampled loop cannot (a held command is the controller's answer to the state at the
+last tick, and a controller may be a solve), so it draws its plant, at its states and its
+recorded input. Another block of the loop is drawn when asked, by a `BlockOverlay(block, t, u,
+x=None)` built on the signals of the run it read and passed in `animate(overlays=[...])`:
+nothing of the computer is drawn, or evaluated, unless named.
 Every `System` has the two cost shortcuts over that path:
 `sys.compute_cost(cost, *, of=None, traj=None)` returns `J` as a number and
 `sys.plot_cost(...)` plots the running cost and `J(t)`; `of=None` scores the
@@ -1076,8 +1074,8 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
 - Geometry (`core/geometry/shapes.py`; the rest of its package is in §3): `Shape.sdf(p)` is the signed distance to a workspace
   *solid* — `< 0` inside (occupied), the dual of an allowable `Set` (`margin ≥ 0`).
   Primitives `Sphere`/`Box`/`Union`/`Inflated`, and `GridShape`, a planar signed distance
-  tabulated at the centres of a grid placed by its corner and heading, and read bilinearly
-  (`{"values", "origin", "theta", "cell", "outside"}`: a new map is a new `params`); native-array math path (NumPy and
+  tabulated at the centres of a grid placed by the pose of its corner, and read bilinearly
+  (`{"values", "pose", "cell", "outside"}`: a new map is a new `params`); native-array math path (NumPy and
   JAX-traceable). `sdf(p, t=0.0, params=None)` reads the shape's own numbers when `params` is
   `None` (`{"center", "radius"}` on a sphere, `{"lower", "upper"}` on a box, the members'
   trees by class name on a union, `{"base", "radius"}` on an inflated shape). Foundation for hard obstacles in a :class:`~minilink.planning.spatial.scene.Scene`,

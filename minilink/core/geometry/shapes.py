@@ -140,45 +140,41 @@ class GridShape(Shape):
     The planar solid where a tabulated signed distance is negative: a map, a costmap, a learned distance.
 
     The table gives the signed distance at the centres of a grid of square
-    cells, placed in the world by its corner and its heading; between four
+    cells, placed in the world by the pose of its corner; between four
     centres it is read bilinearly, and past the outer centres it is
-    ``outside``. The table, the grid's corner, its heading and the cell's side
-    are numbers: a new map or a moved grid is a new ``params``, never a new
-    shape.
+    ``outside``. The table, the grid's pose and the cell's side are numbers:
+    a new map or a moved grid is a new ``params``, never a new shape.
 
     Parameters
     ----------
     values : array_like, shape ``(H, W)``
         The signed distance at the cell centres, rows along the grid's ``y``,
         columns along its ``x``; ``H`` and ``W`` at least 2.
-    origin : array_like, shape ``(2,)``
-        The grid's corner in the world.
+    pose : array_like, shape ``(3,)``
+        The grid's frame in the world, ``(x, y, θ)``: its corner, and the
+        heading of its ``x`` axis [rad].
     cell : float
         The cells' side.
-    theta : float
-        The heading of the grid's ``x`` axis in the world [rad], about its corner.
     outside : float, optional
         The distance read past the outer centres. Defaults to the table's
         largest value: free space.
     """
 
-    def __init__(self, values, origin=(0.0, 0.0), cell=0.1, theta=0.0, outside=None):
+    def __init__(self, values, pose=(0.0, 0.0, 0.0), cell=0.1, outside=None):
         values = np.asarray(values, dtype=float)
         require_table(values)
-        origin = np.asarray(origin, dtype=float).reshape(2).copy()
+        pose = np.asarray(pose, dtype=float).reshape(3).copy()
         outside = float(np.max(values) if outside is None else outside)
 
         self.params = {
             "values": values,
-            "origin": origin,
-            "theta": float(theta),
+            "pose": pose,
             "cell": float(cell),
             "outside": outside,
         }
 
     values = param_view("values")
-    origin = param_view("origin")
-    theta = param_view("theta")
+    pose = param_view("pose")
     cell = param_view("cell")
     outside = param_view("outside")
 
@@ -191,8 +187,9 @@ class GridShape(Shape):
         xp = array_module(p, params["values"])
 
         values = xp.asarray(params["values"])
-        origin = xp.asarray(params["origin"])
-        theta = params["theta"]
+        pose = xp.asarray(params["pose"])
+        origin = pose[:2]
+        theta = pose[2]
         cell = params["cell"]
         outside = params["outside"]
         H, W = values.shape

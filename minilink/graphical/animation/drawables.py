@@ -104,10 +104,16 @@ class BlockOverlay(Overlay):
     """
     A block's own drawing along a run: its frames and geometry at the input and state it had at the frame's time.
 
-    The drawing of a block that is not the system animated: a sensor's field of
-    view, a path it perceives, a target it tracks, on the signals it read. A
-    sampled loop's animation builds one for each of its blocks that draws; one
-    built by hand draws a block the animated system does not hold. Between two
+    A sampled loop's animation draws its plant. Another block that draws (a
+    sensor's field of view, a path it perceives, a target it tracks) is added as
+    this overlay, on the signals of the run it read::
+
+        traj = loop.compute_trajectory(tf=10.0, record=("plant:u", "plant:pose"))
+        sensor_view = BlockOverlay(sensor, traj.t, traj.signals["plant:pose"])
+        loop.animate(traj, overlays=[sensor_view])
+
+    The block's drawing methods are called at each frame, on those signals; a
+    drawing that calls the block's own law evaluates it there. Between two
     samples the block is drawn at the earlier one.
 
     Parameters

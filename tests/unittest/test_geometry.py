@@ -133,7 +133,7 @@ def disc_table(cell=0.1):
     centres = origin[0] + (np.arange(60) + 0.5) * cell
     X, Y = np.meshgrid(centres, centres)
     values = np.hypot(X - disc.center[0], Y - disc.center[1]) - disc.radius
-    return disc, GridShape(values, origin, cell)
+    return disc, GridShape(values, (*origin, 0.0), cell)
 
 
 def test_a_tabulated_disc_is_the_disc_within_a_cell():
@@ -145,7 +145,8 @@ def test_a_tabulated_disc_is_the_disc_within_a_cell():
     exact = np.array([disc.sdf(point) for point in points])
     assert np.max(np.abs(grid.sdf(points) - exact)) < 0.5 * grid.cell
     # At a centre the table is read as it is; past the outer centres, free space
-    centre = grid.origin + (np.array([5, 7]) + 0.5) * grid.cell
+    origin = grid.pose[:2]
+    centre = origin + (np.array([5, 7]) + 0.5) * grid.cell
     assert grid.sdf(centre) == pytest.approx(grid.values[7, 5])
     assert grid.sdf(np.array([50.0, 0.0])) == np.max(grid.values)
     assert grid.contains(np.array([0.33, -0.17]))
@@ -158,9 +159,9 @@ def test_a_tabulated_disc_is_the_disc_within_a_cell():
     # The same table turned about its corner reads the turned point
     theta = 0.7
     R = np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]])
-    turned = GridShape(grid.values, grid.origin, grid.cell, theta=theta)
+    turned = GridShape(grid.values, (*origin, theta), grid.cell)
     q = points[:20]
-    assert np.allclose(turned.sdf(grid.origin + (q - grid.origin) @ R.T), grid.sdf(q))
+    assert np.allclose(turned.sdf(origin + (q - origin) @ R.T), grid.sdf(q))
 
     with pytest.raises(ValueError, match="at least 2"):
         GridShape(np.zeros((1, 5)))
@@ -179,7 +180,7 @@ def test_a_tabulated_disc_traces_and_differentiates_in_its_point_and_its_table()
     assert float(grid.sdf(jnp.asarray(p))) == pytest.approx(float(grid.sdf(p)))
 
     # The table and the corner are numbers: a moved grid is a new params
-    moved = {**grid.params, "origin": grid.origin + np.array([1.0, 0.0])}
+    moved = {**grid.params, "pose": grid.pose + np.array([1.0, 0.0, 0.0])}
     assert float(grid.sdf(p + np.array([1.0, 0.0]), params=moved)) == pytest.approx(
         float(grid.sdf(p))
     )

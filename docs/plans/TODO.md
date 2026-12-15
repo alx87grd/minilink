@@ -724,9 +724,9 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   stays the first argument (`Source(2)`, zeros), so no call changes.
 - [ ] **A tabulated signed distance as a shape** (go, 2026-12-15; a new public name,
   `GridShape`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
-  its table, corner and cell size numbers in `params`, so a map, a costmap or a learned
+  its table, the pose `(x, y, θ)` of its corner and cell size numbers in `params`, so a map, a costmap or a learned
   distance is an obstacle a `Scene` takes and a plan's cost differentiates. In
-  `core/geometry/shapes.py`, world-aligned (no rotation until a use asks for one). Options:
+  `core/geometry/shapes.py`. Options:
   the value outside the table a parameter (free space by default), or the edge's value held.
   Done when a disc's table matches the disc's own distance within a cell and its gradient
   traces under JAX. Taken: the value outside the table is a parameter, free space by
@@ -738,11 +738,10 @@ parameter port before the path-tracking laws take the plant (§2), which reads i
   (`graphical/`); the MPC's plan and fan overlays are the same pattern and
   could be written on it. Built as `BlockOverlay(block, t, u, x=None)`, on the signals the
   caller names: a sampled loop's run records outputs and the plant's input, not another
-  block's input, so the block is not found by its path. The input found through the loop's
-  wiring is the sampled loop's own `animate` (in review, branch
-  `dev-perception`), which draws every block that draws from what the run holds, no
-  controller evaluated. Left: a drawing block with states of its own (a run names the plant's
-  state slice alone), and a static block's unrecorded output, which is not computed again. Done when a static block's drawing follows the run in an
+  block's input, so the block is not found by its path. Drawing every block of a sampled
+  loop by default, its input traced through the wiring, was built and withdrawn
+  (2026-12-15): three times the overlay's code, and a drawing that calls its block's law
+  evaluates it at every frame, so a controller is drawn only when named. Done when a static block's drawing follows the run in an
   animation test, headless.
 - [ ] **A block found by its id in a nested diagram** (ruled 2026-12-15; in review, branch
   `dev-perception`): `diagram.of("mpc")` takes an id alone when one block inside carries it,

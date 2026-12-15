@@ -765,8 +765,8 @@ def test_a_wide_output_held_by_a_slow_clock_is_announced():
         loop(10).compile(backend="numpy")
 
 
-def drawing_loop(marker_reads="plant", plant_id="plant"):
-    """A loop ``controller % dt @ plant`` with a static block that draws; the controller counts its calls."""
+def test_a_block_of_a_sampled_loop_is_drawn_by_an_overlay_on_the_runs_signals():
+    from minilink.graphical.animation.drawables import BlockOverlay
     from minilink.graphical.animation.primitives import CustomLine
 
     class CountingGain(System):
@@ -794,79 +794,26 @@ def drawing_loop(marker_reads="plant", plant_id="plant"):
             return {"world": [CustomLine([[0.0, 0.0, 0.0], tip], color="k")]}
 
     controller = CountingGain()
+    marker = Marker()
     plant = Integrator()
     plant.x0 = np.array([1.0])
     loop = SampledDiagramSystem()
-    loop.add_subsystem(plant, plant_id)
+    loop.add_subsystem(plant, "plant")
     loop.add_subsystem(controller % 0.1, "controller")
-    loop.add_subsystem(Marker(), "marker")
-    loop.connect(plant_id, "y", "controller", "y")
-    loop.connect("controller", "u", plant_id, "u")
-    if marker_reads == "plant":
-        loop.connect(plant_id, "y", "marker", "p")
-    else:
-        loop.connect("controller", "u", "marker", "p")
-    return loop, controller
-
-
-@pytest.mark.parametrize("plant_id", ["plant", "robot"])
-def test_a_sampled_loop_draws_its_other_blocks_and_never_calls_the_controller(plant_id):
-    loop, controller = drawing_loop(plant_id=plant_id)
-    traj = loop.compute_trajectory(tf=1.0, verbose=False)
+    loop.add_subsystem(marker, "marker")
+    loop.connect("plant", "y", "controller", "y")
+    loop.connect("controller", "u", "plant", "u")
+    loop.connect("plant", "y", "marker", "p")
+    traj = loop.compute_trajectory(tf=1.0, verbose=False, record=("plant:u", "plant:y"))
     calls = controller.calls
     assert calls > 0
 
-    # The marker, at the plant's output it read: computed from the plant's state
-    (overlay,) = loop.block_overlays(traj)
-    plant_traj = loop.subsystem_trajectory("plant", traj)
-    for i in (0, traj.t.size // 2, traj.t.size - 1):
-        (line,) = overlay.get_dynamic_geometry(traj.t[i])["world"]
-        assert np.asarray(line.pts)[-1, 0] == pytest.approx(plant_traj.x[0, i])
+    # The marker at the plant's output it read, along the run
+    overlay = BlockOverlay(marker, traj.t, traj.signals["plant:y"])
+    i = traj.t.size // 2
+    (line,) = overlay.get_dynamic_geometry(traj.t[i])["world"]
+    assert np.asarray(line.pts)[-1, 0] == pytest.approx(traj.signals["plant:y"][0, i])
 
     # The whole animation, every frame resolved: the controller is not called once
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        loop.animate(traj, show=False)
-    assert controller.calls == calls
-
-
-def test_a_law_written_on_its_tick_has_no_drawing_of_its_own():
-    from minilink.core.discrete.sampled_diagram import draws
-    from minilink.core.discrete.sampled_system import NativeSampledSystem
-
-    class Accumulator(NativeSampledSystem):
-        """``x_{k+1} = x_k + dt u_k``, ``y = −2 x``."""
-
-        def __init__(self):
-            super().__init__(1, sample_period=0.1, input_dim=1, output_dim=1)
-
-        def update(self, x, u, t, params=None):
-            return x + self.sample_period * u
-
-        def h(self, x, u, t=0.0, params=None):
-            return -2.0 * x
-
-    assert not draws(Accumulator())
-
-
-def test_a_drawing_fed_by_the_controller_needs_its_signal_recorded():
-    # Not held by the run: left out with the signal to record, the controller not called
-    loop, controller = drawing_loop(marker_reads="controller")
-    traj = loop.compute_trajectory(tf=1.0, verbose=False)
-    calls = controller.calls
-    with pytest.warns(UserWarning, match="record=\\('controller:u',\\)"):
-        assert loop.block_overlays(traj) == []
-    assert controller.calls == calls
-
-    # Recorded: drawn at the command the controller gave, still without a call
-    recorded = loop.compute_trajectory(
-        tf=1.0, verbose=False, record=("plant:u", "controller:u")
-    )
-    calls = controller.calls
-    (overlay,) = loop.block_overlays(recorded)
-    (line,) = overlay.get_dynamic_geometry(0.55)["world"]
-    k = int(np.searchsorted(recorded.t, 0.55, side="right") - 1)
-    assert np.asarray(line.pts)[-1, 0] == pytest.approx(
-        recorded.signals["controller:u"][0, k]
-    )
+    loop.animate(traj, overlays=[overlay], show=False)
     assert controller.calls == calls
