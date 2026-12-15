@@ -6,7 +6,15 @@ import pickle
 import numpy as np
 import pytest
 
-from minilink import PI, DiagramSystem, Integrator, Pendulum, PurePursuit, Stanley
+from minilink import (
+    PI,
+    DiagramSystem,
+    Gain,
+    Integrator,
+    Pendulum,
+    PurePursuit,
+    Stanley,
+)
 from minilink.core.geometry.paths import from_waypoints
 
 S = np.linspace(0.0, 20.0, 41)
@@ -68,6 +76,19 @@ def test_a_plant_whose_mass_is_on_a_port_is_the_plant_at_that_mass():
     )
     assert not np.allclose(
         bound.f(x, np.array([0.4, 1.0]), 0.0), heavy.f(x, np.array([0.4]), 0.0)
+    )
+
+
+def test_the_views_h_is_the_sources_at_the_ports_value():
+    view = Gain(2.0 * np.eye(2)).param_ports({"K": "K"})
+    u = np.array([1.0, 2.0])
+    K = np.array([[3.0, 0.0], [0.0, 3.0]])
+
+    y = view.h(np.zeros(0), np.concatenate([u, K.ravel()]), 0.0)
+
+    np.testing.assert_allclose(y, K @ u)
+    np.testing.assert_allclose(
+        y, view.outputs["y"].compute(np.zeros(0), np.concatenate([u, K.ravel()]), 0.0)
     )
 
 

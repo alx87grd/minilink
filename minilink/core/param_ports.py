@@ -34,11 +34,8 @@ class ParamPorts(System):
 
     The source's equations are ``dx = f(x, u, t; p)`` and ``y = h(x, u, t; p)``.
     The view stacks the bound leaves after the source's input, ``u = (u_s, w)``,
-    and evaluates the source on its own input and on its tree with those leaves
-    replaced::
-
-        dx = f(x, u_s, t; p[w])
-        y  = h(x, u_s, t; p[w])
+    and evaluates the source on its own input ``u_s`` and on its tree with those
+    leaves replaced, ``p[w]``.
 
     It carries the source's state, ports, labels and drawing, and one more input
     port per bound leaf, sized as the leaf; a port left unwired reads the leaf's
@@ -160,6 +157,11 @@ class ParamPorts(System):
             i += size
 
         return u_s, with_leaves(params, leaves)
+
+    def h(self, x, u, t=0, params=None):
+        u_s, params = self.split(u, params)
+
+        return self.source.h(x, u_s, t, params)
 
     # Display: the source's drawing, on the bound tree
 

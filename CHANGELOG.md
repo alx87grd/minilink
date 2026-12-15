@@ -157,6 +157,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     cost-to-go on the JAX backend; it reads the table's value, as the loop does.
   - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
     is integrated by a fixed-step formula.
+- 2026-12-15, a sampled loop's animation: `animate` draws every block that has a drawing,
+  beside its plant (a sensor's field of view, a path it perceives), where it drew the plant
+  alone. An overlay written by hand for such a block draws it twice: remove it.
 
 **Added:**
 
@@ -184,11 +187,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 - `mpc_animation_overlays(line_scale=)`, `TrackCorridorOverlay(line_scale=)` and
   `SampledFutures(line_scale=)`: one factor on the width of every overlay line, for a scene
   tens of metres wide in a 3-D view.
-- A sampled loop's `animate` draws every block that has a drawing, beside its plant (a
-  sensor's field of view, a path it perceives), where it drew the plant alone; an overlay
-  written by hand for such a block now draws it twice, and can go. The drawing is read from
-  the run (`loop.block_overlays(traj)`): no controller is evaluated, and a block whose input
-  the run does not hold is left out with a warning that names the signal to record.
+- `loop.block_overlays(traj)`: a sampled loop's blocks that draw, beside its plant, as
+  overlays read from the run: no controller is evaluated, and a block whose input the run
+  does not hold is left out with a warning that names the signal to record.
 - `BlockOverlay(block, t, u, x=None)` (`minilink.graphical.animation.drawables`): a block's
   own drawing along a run, beside the plant's, in `animate(overlays=[...])`: a sensor's field
   of view, a perceived path, at the input the block read at each frame.

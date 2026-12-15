@@ -365,7 +365,9 @@ def warn_wide_holds(diagram):
     """Warn when a sampled loop holds an output of more than ``WIDE_HOLD`` numbers: a block on a clock slower than the loop's base tick keeps each output as state."""
     boxes = [((), diagram), *iter_subsystems(diagram)]
     for box_path, box in boxes:
-        for (path, port_id), (start, stop) in getattr(box, "hold_index", {}).items():
+        if not isinstance(box, SampledDiagramSystem):
+            continue
+        for (path, port_id), (start, stop) in box.hold_index.items():
             if stop - start > WIDE_HOLD:
                 block = "/".join((*box_path, *path))
                 warnings.warn(

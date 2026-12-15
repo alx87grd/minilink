@@ -735,8 +735,7 @@ sampled loop cannot (a held command is the controller's answer to the state at t
 and a controller may be a solve), so it draws from what the run holds: the plant at its states
 and its recorded input, and each other block that draws (`loop.block_overlays(traj)`, one
 `BlockOverlay` each) at an input read from a recorded signal, a plant output computed from the
-plant's state, an output the loop holds as state, an edge input, or an open port's nominal
-value. No block of the computer is evaluated to draw. A block that reads the plant moves with
+plant's state, an edge input, or an open port's nominal value. No block of the computer is evaluated to draw. A block that reads the plant moves with
 it between two ticks. A block whose input the run does not hold, or with states of its own, is
 left out, with a warning that names the signal to record.
 Every `System` has the two cost shortcuts over that path:

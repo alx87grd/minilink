@@ -104,13 +104,11 @@ class BlockOverlay(Overlay):
     """
     A block's own drawing along a run: its frames and geometry at the input and state it had at the frame's time.
 
-    A loop's animation draws its plant. Another block that draws (a sensor's
-    field of view, a path it perceives, a target it tracks) is added as this
-    overlay, on the signals of the run it read::
-
-        traj = loop.compute_trajectory(tf=10.0, record=("plant:pose",))
-        sensor_view = BlockOverlay(sensor, traj.t, traj.signals["plant:pose"])
-        loop.animate(traj, overlays=[sensor_view])
+    The drawing of a block that is not the system animated: a sensor's field of
+    view, a path it perceives, a target it tracks, on the signals it read. A
+    sampled loop's animation builds one for each of its blocks that draws; one
+    built by hand draws a block the animated system does not hold. Between two
+    samples the block is drawn at the earlier one.
 
     Parameters
     ----------
@@ -123,8 +121,6 @@ class BlockOverlay(Overlay):
         The block's stacked input at each time.
     x : array, shape ``(n, N)``, optional
         The block's state at each time; a static block has none.
-
-    Between two samples the block is drawn at the earlier one.
     """
 
     def __init__(self, block, t, u, x=None):
@@ -137,9 +133,9 @@ class BlockOverlay(Overlay):
 
     def sample(self, t):
         """``(x_k, u_k, t_k)``: the block's state and input at the last sample at or before ``t``."""
-        k = int(
-            np.clip(np.searchsorted(self.t, t, side="right") - 1, 0, self.t.size - 1)
-        )
+        # The last sample at or before t, the first one before the run starts
+        k = np.searchsorted(self.t, t, side="right") - 1
+        k = int(np.clip(k, 0, self.t.size - 1))
 
         return self.x[:, k], self.u[:, k], self.t[k]
 

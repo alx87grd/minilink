@@ -74,9 +74,9 @@ def find_steady_motion(
 
     A vehicle in steady motion is not an equilibrium, its position keeps
     moving: a car cruising, an aircraft in level flight. Some rates are zero,
-    some states and inputs are unknown, and the rest are given::
-
-        f_i(x, u, t) = 0   for i in zero,   over the entries of (x, u) in free
+    some states and inputs are unknown, and the rest are given: the rates
+    ``f_i`` named in ``zero`` are cancelled over the entries of ``(x, u)``
+    named in ``free``.
 
     Parameters
     ----------

@@ -765,9 +765,8 @@ def test_a_wide_output_held_by_a_slow_clock_is_announced():
         loop(10).compile(backend="numpy")
 
 
-def drawing_loop(marker_reads="plant"):
+def drawing_loop(marker_reads="plant", plant_id="plant"):
     """A loop ``controller % dt @ plant`` with a static block that draws; the controller counts its calls."""
-    from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
     from minilink.graphical.animation.primitives import CustomLine
 
     class CountingGain(System):
@@ -798,20 +797,21 @@ def drawing_loop(marker_reads="plant"):
     plant = Integrator()
     plant.x0 = np.array([1.0])
     loop = SampledDiagramSystem()
-    loop.add_subsystem(plant, "plant")
+    loop.add_subsystem(plant, plant_id)
     loop.add_subsystem(controller % 0.1, "controller")
     loop.add_subsystem(Marker(), "marker")
-    loop.connect("plant", "y", "controller", "y")
-    loop.connect("controller", "u", "plant", "u")
+    loop.connect(plant_id, "y", "controller", "y")
+    loop.connect("controller", "u", plant_id, "u")
     if marker_reads == "plant":
-        loop.connect("plant", "y", "marker", "p")
+        loop.connect(plant_id, "y", "marker", "p")
     else:
         loop.connect("controller", "u", "marker", "p")
     return loop, controller
 
 
-def test_a_sampled_loop_draws_its_other_blocks_and_never_calls_the_controller():
-    loop, controller = drawing_loop()
+@pytest.mark.parametrize("plant_id", ["plant", "robot"])
+def test_a_sampled_loop_draws_its_other_blocks_and_never_calls_the_controller(plant_id):
+    loop, controller = drawing_loop(plant_id=plant_id)
     traj = loop.compute_trajectory(tf=1.0, verbose=False)
     calls = controller.calls
     assert calls > 0
@@ -824,8 +824,29 @@ def test_a_sampled_loop_draws_its_other_blocks_and_never_calls_the_controller():
         assert np.asarray(line.pts)[-1, 0] == pytest.approx(plant_traj.x[0, i])
 
     # The whole animation, every frame resolved: the controller is not called once
-    loop.animate(traj, show=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        loop.animate(traj, show=False)
     assert controller.calls == calls
+
+
+def test_a_law_written_on_its_tick_has_no_drawing_of_its_own():
+    from minilink.core.discrete.sampled_diagram import draws
+    from minilink.core.discrete.sampled_system import NativeSampledSystem
+
+    class Accumulator(NativeSampledSystem):
+        """``x_{k+1} = x_k + dt u_k``, ``y = −2 x``."""
+
+        def __init__(self):
+            super().__init__(1, sample_period=0.1, input_dim=1, output_dim=1)
+
+        def update(self, x, u, t, params=None):
+            return x + self.sample_period * u
+
+        def h(self, x, u, t=0.0, params=None):
+            return -2.0 * x
+
+    assert not draws(Accumulator())
 
 
 def test_a_drawing_fed_by_the_controller_needs_its_signal_recorded():

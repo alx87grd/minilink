@@ -943,12 +943,19 @@ def require_new_subsystem(sys, sys_id, subsystems):
 
 
 def diagram_in(block, sys_id):
-    """The diagram a block holds: the block itself, or the diagram it puts on a clock."""
-    inner = block if hasattr(block, "subsystems") else getattr(block, "source", None)
-    if not hasattr(inner, "subsystems"):
+    """The diagram a block holds; refuse a leaf, which holds no block."""
+    inner = diagram_inside(block)
+    if inner is None:
         raise ValueError(f"{sys_id!r} is a block, not a diagram: it holds no block")
 
     return inner
+
+
+def diagram_inside(block):
+    """The diagram a block holds, itself or the one it puts on a clock; ``None`` for a leaf."""
+    inner = block if hasattr(block, "subsystems") else getattr(block, "source", None)
+
+    return inner if hasattr(inner, "subsystems") else None
 
 
 def paths_named(diagram, sys_id, prefix=()):
@@ -958,10 +965,8 @@ def paths_named(diagram, sys_id, prefix=()):
         path = (*prefix, child_id)
         if child_id == sys_id:
             found.append(("/".join(path), child))
-        inner = (
-            child if hasattr(child, "subsystems") else getattr(child, "source", None)
-        )
-        if hasattr(inner, "subsystems"):
+        inner = diagram_inside(child)
+        if inner is not None:
             found.extend(paths_named(inner, sys_id, path))
 
     return found
