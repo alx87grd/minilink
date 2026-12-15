@@ -681,95 +681,28 @@ pillar names it.
   baselines `cmp` and `test_planning_solution.py`, `test_rl_tabular.py` and
   `test_rl_planner.py` pass.
 
-- [ ] **The workbench's prototype on minilink's own input sets** (workbench side, not from a
-  minilink session): `InputSet.__and__` and `IntersectionInputSet` are in `dev` (DESIGN §4,
-  "Sets"), with `OutputField`, `least_margins`, `resample` and every bicycle's `x` port, so
-  the workbench's copy of them can be deleted and the
-  prototype import minilink instead (`least_margins`, `OutputField`, `resample`,
-  `from_waypoints`, `&` on its input sets, `DrivetrainBicycle`). Done when the prototype imports
-  minilink and its local copy is gone.
-
 **Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
 on several clocks, signals as wide as a map, a controller that reads what other blocks
 compute. The wiring itself needs nothing new (`autowire().expose(...)`, `diagram.of(path)`
-and `SumCost.of(name=...)` cover it); these rows are what is missing. Order: the two
-agent-managed rows that touch no public name first (the MPC's one walk, the wide-output
-warning); then the block's drawing; the rows marked **[ask]** each after its ruling, the
-parameter port before the path-tracking laws take the plant (§2), which reads it.
+and `SumCost.of(name=...)` cover it); these rows are what is missing.
 
-- [ ] **A parameter read from a port** (ruled 2026-12-15: a wrapping block) (in review, branch `dev-perception`):
-  `block.param_ports({leaf: port})` returns a view of the block that reads those leaves of
-  its `params` from input ports, the source untouched, as `block % dt` returns a view on a
-  clock; it is the MPC's `inputs=` made general. A static source gives a static view, a
-  source with a flow a dynamic one. Three limits in its docstring: a number read at
-  construction does not follow its port; the equations carry no term in the port's rate;
-  a planner's model takes its varying numbers through the MPC's `inputs=`. Done when a
-  path-tracking law reads its path from a port without a subclass, and a test compares it
-  with the law built on that path.
-- [ ] **A steady motion of a plant** (ruled 2026-12-15: a tool of `analysis`, no method on
-  the blocks yet) (in review, branch `dev-perception`): `find_steady_motion(sys, x_guess, u_guess, zero=, free=)` beside
-  `find_equilibrium`, returning `(x, u)`: the rates named in `zero` vanish, the states and
-  inputs named in `free` are solved for, the rest held at the guesses. `find_equilibrium`
-  asks `f = 0` on every state, so a car cruising or an aircraft in level flight, whose
-  position keeps moving, has no answer there. Done when a test finds the drivetrain
-  bicycle's cruise at a speed, and the fixed point of a pendulum comes out of the same
-  call.
 - [ ] **A loop closed on blocks with named ports** **[ask — core]**: the open question
   "`controller @ plant` on blocks with named ports" in [QUESTIONS.md](../dev/QUESTIONS.md).
   Ruled out (2026-12-15): `@` matching every port by name. To investigate:
   `closed_loop(controller, plant, ...)` with the signals to wire named. Done when its
   options are written, one is ruled, and a test closes a two-input plant under a clock.
-- [ ] **A constant source with its value** (go, 2026-12-15; in review, branch
-  `dev-perception`): `Source(value=0.9, port="r")`, the size read from the value; the size
-  stays the first argument (`Source(2)`, zeros), so no call changes.
-- [ ] **A tabulated signed distance as a shape** (go, 2026-12-15; a new public name,
-  `DistanceGrid`) (in review, branch `dev-perception`): a `Shape` whose `sdf` reads a table of distances at cell centres bilinearly,
-  its table, the pose `(x, y, θ)` of its corner and cell size numbers in `params`, so a map, a costmap or a learned
-  distance is an obstacle a `Scene` takes and a plan's cost differentiates. In
-  `core/geometry/shapes.py`.
-  Done when a disc's table matches the disc's own distance within a cell and its gradient
-  traces under JAX. Taken: the edge held outside the table, or `outside=` a number, the
-  rule of `GridField`. Drawn by its boundary, `grid.outlines()`, in `plot_scene` and the scene's skin.
-- [ ] **A block's own drawing over a sampled loop's run** (in review, branch `dev-perception`): a sampled loop animates its plant
-  only, so any other block with a `get_dynamic_geometry` needs an overlay written by hand
-  that rebuilds the block's input along the run. One overlay for any block of a loop
-  (`graphical/`); the MPC's plan and fan overlays are the same pattern and
-  could be written on it. Built as `BlockOverlay(block, t, u, x=None)`, on the signals the
-  caller names: a sampled loop's run records outputs and the plant's input, not another
-  block's input, so the block is not found by its path. Drawing every block of a sampled
-  loop by default, its input traced through the wiring, was built and withdrawn
-  (2026-12-15): three times the overlay's code, and a drawing that calls its block's law
-  evaluates it at every frame, so a controller is drawn only when named. Done when a static block's drawing follows the run in an
-  animation test, headless.
-- [ ] **A block found by its id in a nested diagram** (ruled 2026-12-15; in review, branch
-  `dev-perception`): `diagram.of("mpc")` takes an id alone when one block inside carries it,
-  refused with the paths when several do; a path crosses a diagram on a clock. Left: the
-  same for a run (`traj.of("mpc")`) and for a recorded signal's name.
-- [ ] **The MPC binds its leaves in one walk** (in review, branch `dev-perception`): `bound_tree` calls `with_leaf` once per bound
-  leaf, each a rebuild of the whole tree: about seven rebuilds per tick and 13 % of an MPPI
-  loop's wall time (cProfile, warm, one run, an Apple laptop). One walk that replaces every
-  bound leaf. No public change. Done when the MPC and MPPI baselines `cmp` and the share is
-  measured again.
-- [ ] **`expose(..., autowire=True)`** (ruled 2026-12-15: the warning stays; in review,
-  branch `dev-perception`): `expose` is
-  called "once the box is wired", and `autowire` warns about every input it leaves open,
-  which are the ones `expose` then puts on the edge, so a group built right always warns.
-  `expose(..., autowire=True)` wires by name first and warns only on an input neither wired
-  nor exposed; `autowire()` alone keeps its warning. Done when a group built in that one call
-  is silent, and a misspelt port still warns.
-- [ ] **A warning when a clocked block holds a wide output** (in review, branch `dev-perception`): a block on a clock slower than
-  the loop's base tick holds its outputs as state, so a wide one (a map, an image) is
-  carried and recorded at every sample, gigabytes over a run, without a word. Warn once at
-  compile above a size, naming the block and the remedy
-  (no clock of its own: a static block is read at its reader's ticks).
-- [ ] **Overlay lines at the scene's scale** (go, 2026-12-15; in review, branch
-  `dev-perception`): Meshcat draws a line as a ribbon of 1.6 cm per unit of `linewidth`, a
-  hairline on a scene tens of metres wide. One factor, `line_scale=`, on every line of the
-  MPC's overlays, the corridor and the sampled futures, the one keyword for their width.
+- [ ] **A block found by its id in a run** **[ask]**: `diagram.of("mpc")` finds a block
+  inside nested diagrams by its id. Left: the same for a run (`traj.of("mpc")`) and for a
+  recorded signal's name, and a query that answers where a block is, or that it is absent,
+  without raising: `paths_named` in `core/wiring.py` does it and is not public. Options:
+  a `diagram.path_of("mpc")` that gives `None` when absent; `paths_named` made public as
+  it is. Done when a caller tests for a block and names its signal without an import from
+  `core/wiring.py`.
 - [ ] **A page on building a large diagram** **[maintainer]** (a new page under `docs/`):
   blocks with named ports, `autowire().expose(...)`, `diagram.of(path)`, named cost terms
   (`SumCost.of(rocks=...)`) so a leaf's path survives a reordering, binding a plan's leaves
-  to ports, what a run records.
+  to ports (`inputs=`, `block.param_ports({...})`), `expose(..., autowire=True)`, what a
+  run records, a block drawn by a `BlockOverlay`.
 
 **Workspace geometry.** Design: [geometry-module.md](geometry-module.md). Baselines first, as
 each plan states.
