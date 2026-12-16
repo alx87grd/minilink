@@ -100,18 +100,25 @@ def test_a_scenario_runs_from_the_runner_with_its_values_and_timings(monkeypatch
         harness.run_scenario("fake", "huge")
 
 
-def test_the_table_runs_every_option_and_keeps_a_failure_as_a_cell(tmp_path, capsys):
+def test_the_table_runs_every_row_and_keeps_a_failure_as_a_row(tmp_path, capsys):
     cells = harness.table(
         {"one": 1.0, "two": 2.0},
-        {"double": lambda x: 2 * x, "inverse": lambda x: 1 / (x - 1.0)},
+        lambda x: {"double": 2 * x, "inverse": 1 / (x - 1.0)},
         title="Options",
         save=tmp_path / "table",
     )
 
     assert cells["two"] == {"double": 4.0, "inverse": 1.0}
-    assert cells["one"]["inverse"] == "error: ZeroDivisionError"
-    assert "| two | 4 | 1 |" in capsys.readouterr().out
+    assert cells["one"]["failed"].startswith("ZeroDivisionError")
+    assert "| two | 4 | 1 |  |" in capsys.readouterr().out
     assert (tmp_path / "table.md").exists() and (tmp_path / "table.json").exists()
+
+
+def test_timed_gives_the_last_result_and_a_warm_time_no_longer_than_cold():
+    calls = []
+    result, cold_s, warm_s = harness.timed(lambda: calls.append(1) or len(calls))
+    assert result == 4 and len(calls) == 4
+    assert cold_s >= 0 and warm_s >= 0
 
 
 # The host record

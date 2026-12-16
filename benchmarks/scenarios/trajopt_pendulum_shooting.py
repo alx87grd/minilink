@@ -21,14 +21,15 @@ TOLERANCE = {
 }  # (rtol, atol)
 
 
-def scenario(size="full"):
+def swing_up_problem():
+    """The pendulum swing-up: from hanging to a ball around upright."""
     plant = Pendulum()
     plant.state.lower = np.array([-2.0 * np.pi, -8.0])
     plant.state.upper = np.array([2.0 * np.pi, 8.0])
 
     x_up = np.array([np.pi, 0.0])
     cost = QuadraticCost.from_system(plant, x_bar=x_up, Q=np.eye(2), R=0.1 * np.eye(1))
-    problem = PlanningProblem(
+    return PlanningProblem(
         plant,
         x0=np.zeros(2),
         cost=cost,
@@ -37,8 +38,11 @@ def scenario(size="full"):
         Xf=BallSet(x_up, 0.3),
         horizon=5.0,
     )
+
+
+def scenario(size="full"):
     planner = TrajectoryOptimizationPlanner(
-        problem,
+        swing_up_problem(),
         n_steps=SIZES[size],
         transcription="multiple_shooting",
         backend="numpy",

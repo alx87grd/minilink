@@ -132,25 +132,41 @@ def report(scenario):
     print_verdicts(record, judge(record, host_id))
 
 
-def table(rows, columns, *, title, save=None):
-    """Run every row through every column and print one table.
+def timed(call, repeats=WARM_REPEATS):
+    """Call ``call()`` once cold and ``repeats`` times warm: the last result and the seconds.
 
-    ``rows`` maps a row's label to its options, ``columns`` maps a column's label to a
-    function ``column(options) -> number or text``. With ``save``, the table is also
-    written as Markdown and JSON next to that path.
+    Returns ``(result, cold_s, warm_s)``, the warm time the fastest of the warm calls.
+    """
+    durations = []
+    for _ in range(1 + repeats):
+        start = time.perf_counter()
+        result = call()
+        durations.append(time.perf_counter() - start)
+    return result, durations[0], min(durations[1:])
+
+
+def table(rows, run, *, title, save=None):
+    """Run every row and print one table of what each run gives.
+
+    ``rows`` maps a row's label to its options; ``run(options)`` returns the row's cells,
+    a dict from a column's label to a number or a text. The columns are the labels in the
+    order they first appear, a ``failed`` column last: a row whose run raises shows its error
+    there and the table goes on. With ``save``, the table is also written as Markdown
+    and JSON next to that path.
     """
     cells = {}
-    for row, options in rows.items():
-        cells[row] = {}
-        for column, compute in columns.items():
-            try:
-                cells[row][column] = compute(options)
-            except (
-                Exception
-            ) as error:  # a failing option is a cell, not the end of the table
-                cells[row][column] = f"error: {type(error).__name__}"
+    for label, options in rows.items():
+        print(f"  {label} ...", flush=True)
+        try:
+            cells[label] = dict(run(options))
+        except (
+            Exception
+        ) as error:  # a failing option is a row, not the end of the table
+            cells[label] = {"failed": f"{type(error).__name__}: {error}"[:80]}
 
-    text = markdown_table(title, cells, list(columns))
+    columns = list(dict.fromkeys(c for row in cells.values() for c in row))
+    columns.sort(key=lambda c: c == "failed")  # the failures last
+    text = markdown_table(title, cells, columns)
     print(text)
     if save is not None:
         save = Path(save)

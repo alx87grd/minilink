@@ -19,7 +19,8 @@ TOLERANCE = {
 }  # (rtol, atol)
 
 
-def scenario(size="full"):
+def swing_up_problem():
+    """The pendulum swing-up with a bounded torque, its cost quadratic about upright."""
     plant = Pendulum()
     plant.inputs["u"].lower[0] = -5.0
     plant.inputs["u"].upper[0] = 5.0
@@ -29,18 +30,40 @@ def scenario(size="full"):
     cost = QuadraticCost.from_system(
         plant, x_bar=np.array([-np.pi, 0.0]), Q=np.eye(2), R=np.eye(1), S=10 * np.eye(2)
     )
-    problem = PlanningProblem(plant, cost=cost, U=plant.input_box)
+    return PlanningProblem(plant, cost=cost, U=plant.input_box)
 
-    # The grid and its transition table, built once on JAX for both backends
+
+def grid_of(problem, n_nodes):
+    """The grid of ``n_nodes`` per axis and its transition table, built on JAX."""
+    return StateSpaceGrid(
+        problem,
+        x_grid=(n_nodes, n_nodes),
+        u_grid=(21,),
+        dt=0.05,
+        precompute_backend="jax",
+    )
+
+
+def sweeps_planner(problem, grid, n_sweeps, backend, method="table"):
+    """A planner that runs exactly ``n_sweeps`` sweeps (``tol = 0``): its work is known."""
+    return DynamicProgrammingPlanner(
+        problem,
+        grid=grid,
+        tol=0.0,
+        max_iterations=n_sweeps,
+        out_of_bound_cost=500.0,
+        method=method,
+        backend=backend,
+    )
+
+
+def scenario(size="full"):
+    problem = swing_up_problem()
+
+    # The grid, built once for both backends
     n_nodes = SIZES[size]
     grid = measure(
-        lambda: StateSpaceGrid(
-            problem,
-            x_grid=(n_nodes, n_nodes),
-            u_grid=(21,),
-            dt=0.05,
-            precompute_backend="jax",
-        ),
+        lambda: grid_of(problem, n_nodes),
         lambda grid: {
             "x_next_abs_sum": np.sum(np.abs(grid.x_next)),
             "n_feasible": np.sum(grid.action_ok),
@@ -50,20 +73,9 @@ def scenario(size="full"):
         unit="pairs",
     )
 
-    # A fixed number of sweeps (tol = 0), so a run's work is known
-    def planner(backend, n_sweeps):
-        return DynamicProgrammingPlanner(
-            problem,
-            grid=grid,
-            tol=0.0,
-            max_iterations=n_sweeps,
-            out_of_bound_cost=500.0,
-            backend=backend,
-        )
-
     for backend, n_sweeps in SWEEPS.items():
         measure(
-            planner(backend, n_sweeps).solve,
+            sweeps_planner(problem, grid, n_sweeps, backend).solve,
             lambda solution, backend=backend: {
                 f"J_sum_{backend}": np.sum(solution.record.J),
                 f"J_max_{backend}": np.max(solution.record.J),
@@ -75,8 +87,10 @@ def scenario(size="full"):
 
     # The backends agree after the same sweeps: max |ΔJ| / max(|J|, 1), and the share of
     # nodes whose greedy action differs
-    numpy_record = planner("numpy", SWEEPS["numpy"]).solve().record
-    jax_record = planner("jax", SWEEPS["numpy"]).solve().record
+    numpy_record = (
+        sweeps_planner(problem, grid, SWEEPS["numpy"], "numpy").solve().record
+    )
+    jax_record = sweeps_planner(problem, grid, SWEEPS["numpy"], "jax").solve().record
     J_numpy, J_jax = np.asarray(numpy_record.J), np.asarray(jax_record.J)
 
     return {
