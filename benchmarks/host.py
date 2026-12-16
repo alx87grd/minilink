@@ -81,7 +81,7 @@ THREAD_VARIABLES = (
 )
 # The shared libraries that do the linear algebra and the threading, by file name
 NATIVE_LIBRARY = re.compile(
-    r"^lib(blas|cblas|lapack|blis|openblas|scipy_openblas\w*|mkl_\w+|gomp|omp|iomp5)\b"
+    r"^lib(blas|cblas|lapack|blis|openblas\w*|scipy_openblas\w*|mkl_\w+|gomp|omp|iomp5)\b"
     r"|^(Accelerate|vecLib|libBLAS|libLAPACK)\b"
 )
 
@@ -173,12 +173,16 @@ def loaded_paths():
 
 
 def library_name(path):
-    """A library's file name without its directory, version or hash: ``libblis``."""
+    """A library's file name without its directory, version or hash: ``libblis``.
+
+    ``libopenblasp-r0.3.34.so`` is ``libopenblasp``, ``libscipy_openblas-6bb31eeb.so``
+    is ``libscipy_openblas``.
+    """
     name = Path(path).name
     if ".framework" in path:
         return path.split(".framework")[0].rsplit("/", 1)[-1]
     name = re.split(r"\.(so|dylib|dll)\b", name)[0]
-    return re.sub(r"-[0-9a-f]{8}$", "", name)
+    return re.sub(r"-(r?[0-9][0-9.]*|[0-9a-f]{8})$", "", name)
 
 
 def git(root, *args):

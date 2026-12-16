@@ -197,6 +197,20 @@ def test_a_run_outside_the_pinned_speed_environment_says_how(monkeypatch, tmp_pa
     ]
 
 
+def test_the_native_libraries_are_named_without_version_or_hash():
+    paths = {
+        "/env/lib/libopenblasp-r0.3.34.so": "libopenblasp",
+        "/env/lib/libblis.so.4.0.0": "libblis",
+        "/site/numpy.libs/libscipy_openblas64_-6bb31eeb.so": "libscipy_openblas64_",
+        "/env/lib/libgomp.so.1.0.0": "libgomp",
+    }
+
+    for path, name in paths.items():
+        assert host.library_name(path) == name
+        assert host.NATIVE_LIBRARY.match(name)
+    assert not host.NATIVE_LIBRARY.match("_decomp_update.cpython-313-x86_64-linux-gnu")
+
+
 def test_the_environment_changes_name_what_differs_and_ignore_what_was_not_recorded():
     then = {
         "python": "3.12.7",
