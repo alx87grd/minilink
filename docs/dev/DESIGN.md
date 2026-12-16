@@ -2031,13 +2031,7 @@ stage times on a finite horizon, `LookupPolicy(grid, pi_stages, t)`);
 `GridField` on the planner's grid and numbers (`J_pi(x)` reads it,
 `planner.plot_cost_to_go(field=J_pi)` draws it). A grid passed to the planner is built on the problem's own `X`
 and `U` (the same objects, a `problem.replace(...)` copy included; another problem's sets are
-refused), so the loop and table engines and the policy evaluation read one owner. **Function approximation**
-(`dynamic_programming/approximation.py`): linear-in-the-weights fits `f_hat(x | w) = wᵀφ(x)` with fixed
-features — `QuadraticFeatures(x_bar)` (a quadratic form, the LQR shape; `quadratic_form(w)` reads
-`(c, b, S)` back) and `RadialBasisFeatures` (Gaussian bumps, `on_grid` for a mesh of centres),
-stacked with `+` — and a `LinearApproximator` that fits by least squares (`fit`) or one
-stochastic-gradient step per sample (`sgd_step`): a cost-to-go fitted from value
-iteration, or learned online.
+refused), so the loop and table engines and the policy evaluation read one owner.
 
 **Spatial scene** (`planning/spatial/`): two domains — **workspace** `p ∈ ℝ²/ℝ³` and
 **state** `x`. On W: hard `Shape` obstacles and soft `WorkspaceField` sources live in

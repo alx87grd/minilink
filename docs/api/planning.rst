@@ -106,6 +106,3 @@ Dynamic programming
 
 .. automodule:: minilink.planning.dynamic_programming.lqr
    :members:
-
-.. automodule:: minilink.planning.dynamic_programming.approximation
-   :members:

@@ -9,11 +9,6 @@ from minilink.core.costs import QuadraticCost, TimeCost
 from minilink.core.diagram import DiagramSystem
 from minilink.core.system import DynamicSystem
 from minilink.planning.dynamic_programming import dp_jax, plotting
-from minilink.planning.dynamic_programming.approximation import (
-    LinearApproximator,
-    QuadraticFeatures,
-    RadialBasisFeatures,
-)
 from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
 from minilink.planning.dynamic_programming.dp import (
     DynamicProgrammingPlanner,
@@ -703,50 +698,6 @@ class TestDynamicProgrammingPlotting(unittest.TestCase):
             planner.evaluate_policy(Integrator())
 
 
-class TestFunctionApproximation(unittest.TestCase):
-    def test_quadratic_features_recover_an_exact_quadratic(self):
-        x_bar = np.array([1.0, -2.0])
-        S = np.array([[2.0, 0.5], [0.5, 3.0]])
-        b = np.array([0.3, -0.7])
-        rng = np.random.default_rng(0)
-        X = rng.uniform(-3.0, 3.0, size=(60, 2))
-        dx = X - x_bar
-        y = 4.0 + dx @ b + np.einsum("ij,jk,ik->i", dx, S, dx)
-
-        features = QuadraticFeatures(x_bar)
-        approx = LinearApproximator(features)
-        w = approx.fit(X, y)
-
-        c_hat, b_hat, S_hat = features.quadratic_form(w)
-        self.assertAlmostEqual(c_hat, 4.0)
-        np.testing.assert_allclose(b_hat, b, atol=1e-9)
-        np.testing.assert_allclose(S_hat, S, atol=1e-9)
-        np.testing.assert_allclose(approx(X), y, atol=1e-9)
-        self.assertAlmostEqual(approx(X[0]), y[0])
-
-    def test_radial_bases_on_a_grid_and_concatenation(self):
-        rbf = RadialBasisFeatures.on_grid([-1.0, -1.0], [1.0, 1.0], (3, 5))
-        self.assertEqual(rbf.n_features, 15)
-        self.assertAlmostEqual(rbf.sigma, 1.0)  # largest mesh spacing
-        self.assertAlmostEqual(rbf.phi(rbf.centers[4])[4], 1.0)
-        both = QuadraticFeatures(np.zeros(2)) + rbf
-        self.assertEqual(both.n_features, 6 + 15)
-        self.assertEqual(both.matrix(rbf.centers).shape, (15, 21))
-
-    def test_sgd_steps_move_toward_the_least_squares_weights(self):
-        rng = np.random.default_rng(1)
-        X = rng.uniform(-1.0, 1.0, size=(200, 1))
-        y = 1.0 + 2.0 * X[:, 0]
-        features = QuadraticFeatures(np.zeros(1))
-        target = LinearApproximator(features).fit(X, y)
-
-        online = LinearApproximator(features)
-        for _ in range(20):
-            for x_i, y_i in zip(X, y):
-                online.sgd_step(x_i, y_i, eta=0.1)
-        np.testing.assert_allclose(online.w, target, atol=1e-3)
-
-
 class TestPolicyEvaluationField(unittest.TestCase):
     def test_the_policys_cost_to_go_is_a_grid_field_drawn_by_the_planner(self):
         import matplotlib
@@ -1266,24 +1217,3 @@ def test_clean_infeasible_set_flags_within_a_relative_tolerance_of_the_penalty()
 
     assert record.J[0] == INF
     assert record.J[1] == (1.0 - 1e-5) * INF
-
-
-def test_two_feature_sets_added_stack_their_bases():
-    """``φ(x) = [φ_1(x); φ_2(x)]``, the sizes summed, one row per state in ``Φ``."""
-    from minilink.planning.dynamic_programming.approximation import (
-        ConcatenatedFeatures,
-        QuadraticFeatures,
-        RadialBasisFeatures,
-    )
-
-    quadratic = QuadraticFeatures([0.0, 0.0])
-    bumps = RadialBasisFeatures.on_grid([-1.0, -1.0], [1.0, 1.0], (2, 2))
-    both = quadratic + bumps
-    x = np.array([0.3, -0.4])
-
-    assert isinstance(both, ConcatenatedFeatures)
-    assert both.n_features == quadratic.n_features + bumps.n_features
-    np.testing.assert_array_equal(
-        both.phi(x), np.concatenate((quadratic.phi(x), bumps.phi(x)))
-    )
-    assert both.matrix(np.ones((3, 2))).shape == (3, both.n_features)

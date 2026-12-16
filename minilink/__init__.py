@@ -149,18 +149,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.planning.dynamic_programming.lookup_policy",
         "LookupPolicy",
     ),
-    "QuadraticFeatures": (
-        "minilink.planning.dynamic_programming.approximation",
-        "QuadraticFeatures",
-    ),
-    "RadialBasisFeatures": (
-        "minilink.planning.dynamic_programming.approximation",
-        "RadialBasisFeatures",
-    ),
-    "LinearApproximator": (
-        "minilink.planning.dynamic_programming.approximation",
-        "LinearApproximator",
-    ),
     "Gaussian": ("minilink.core.distributions", "Gaussian"),
     "Uniform": ("minilink.core.distributions", "Uniform"),
     "ReinforcementLearningPlanner": (

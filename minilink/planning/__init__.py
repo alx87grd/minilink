@@ -9,7 +9,6 @@ from minilink.core.exports import lazy_facade
 #     from minilink.planning import PlanningProblem, TrajectoryOptimizationPlanner
 #     from minilink.planning import StateSpaceGrid, DynamicProgrammingPlanner, LQRPlanner
 #     from minilink.planning import Uniform, Evaluation
-#     from minilink.planning import QuadraticFeatures, LinearApproximator
 #
 # The defining modules stay importable (``minilink.planning.problems``, ...). Each
 # exported name maps to its (module path, attribute).
@@ -50,19 +49,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "LookupPolicy": (
         "minilink.planning.dynamic_programming.lookup_policy",
         "LookupPolicy",
-    ),
-    # Function approximation (cost-to-go fits, approximate dynamic programming)
-    "QuadraticFeatures": (
-        "minilink.planning.dynamic_programming.approximation",
-        "QuadraticFeatures",
-    ),
-    "RadialBasisFeatures": (
-        "minilink.planning.dynamic_programming.approximation",
-        "RadialBasisFeatures",
-    ),
-    "LinearApproximator": (
-        "minilink.planning.dynamic_programming.approximation",
-        "LinearApproximator",
     ),
     # Evaluation: a controller on a problem, one run or the problem's draws
     "evaluate_trajectory": ("minilink.planning.evaluation", "evaluate_trajectory"),
