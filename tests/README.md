@@ -73,7 +73,7 @@ gates the scenarios against another commit; `--keep-going` runs on past a failur
 | **Daily** | [`tests/run/run_contract_tests.py`](run/run_contract_tests.py) |
 | **Before push** | [`tests/run/run_pre_push.py`](run/run_pre_push.py) |
 | **After sim/trajopt/MPC/value-iteration work** | [`tests/run/run_regression_gates.py`](run/run_regression_gates.py): the scenarios at `tiny`; set `AGAINST = "dev"` to compare with `dev` |
-| **One scenario** | its file in [`benchmarks/scenarios/`](../benchmarks/scenarios/), or [`benchmarks/run_all.py`](../benchmarks/run_all.py) |
+| **One scenario** | its file in [`benchmarks/scenarios/`](../benchmarks/scenarios/), or [`benchmarks/run_all.py`](../benchmarks/run_all.py); to save a report, [`benchmarks/run_save_all.py`](../benchmarks/run_save_all.py) |
 | **Demo/catalog sanity** | [`tests/run/run_demo_checks.py`](run/run_demo_checks.py) |
 | **Notebook smoke** | [`tests/run/run_notebook_checks.py`](run/run_notebook_checks.py) |
 | **Pick one check** | [`tests/run/run_checks.py`](run/run_checks.py) — set `CHECK = "contract_tests"` at top |

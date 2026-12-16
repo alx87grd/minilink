@@ -9,7 +9,7 @@ the pip package; the modules import minilink exactly as a user does.
 
 | User | Entry | What happens |
 | --- | --- | --- |
-| The maintainer | open a scenario, `scenarios/mpc_racecar.py`, and Run; or [`run_all.py`](run_all.py), a list of names at the top | that scenario's numbers on this machine, beside the known hosts' |
+| The maintainer | open a scenario, `scenarios/mpc_racecar.py`, and Run; or [`run_all.py`](run_all.py), a list of names at the top; [`run_save_all.py`](run_save_all.py) runs a list and saves the machine's report | that scenario's numbers on this machine, beside the known hosts'; the saved report |
 | An agent | `python -m benchmarks check` | every scenario at `tiny`, gated: pass or fail per number, the host named first, the exit code |
 | CI | the `medium` job's scenarios part: `python -m benchmarks check --size tiny --against <base>` | the change against its base in the same job; the report uploaded as an artifact |
 
@@ -133,7 +133,8 @@ returns the row's cells, and a row that raises shows its error and the table goe
 | `harness.py` | `measure`, a scenario's run in a fresh process, `report`, `table` |
 | `host.py` | the host record and its detection |
 | `gate.py` | the rules, the values and the baselines |
-| `run_all.py` | the maintainer's file: a list of scenario names |
+| `run_all.py` | the maintainer's file: a list of scenario names, run and gated |
+| `run_save_all.py` | the same list, run and saved as this machine's report (and, on request, its baseline) |
 | `scenarios/` | the twelve scenarios |
 | `comparisons/` | the six comparisons |
 | `values.json` | the committed values and ratios, by scenario and size |
