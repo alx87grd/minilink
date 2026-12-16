@@ -41,7 +41,6 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "feedback",
         "LQRPlanner",
         "ReinforcementLearningPlanner",
-        "TabularLearningPlanner",
         "NeuralPolicy",
         "Evaluation",
         "Gaussian",
@@ -185,12 +184,7 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "LinearizedSystem",
         "LinearizedStepSystem",
     ),
-    "minilink.learning": (
-        "ReinforcementLearningPlanner",
-        "TabularLearningPlanner",
-        "EpsilonGreedy",
-        "UCB",
-    ),
+    "minilink.learning": ("ReinforcementLearningPlanner",),
 }
 
 # Design verbs the band facade re-exports from their defining module.

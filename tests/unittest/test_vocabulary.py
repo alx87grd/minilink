@@ -112,9 +112,7 @@ RETIRED = {
         "method",
         (
             "ReinforcementLearningPlanner",
-            "TabularLearningPlanner",
             "ReinforcementLearningRecord",
-            "TabularLearningRecord",
         ),
     ),
     "algorithm_kwargs": ("method_numbers", None),
@@ -137,13 +135,12 @@ RETIRED = {
         (
             "DynamicProgrammingPlanner",
             "DynamicProgrammingOptions",
-            "TabularLearningPlanner",
         ),
     ),
     "get_controller": ("controller", None),
     "value_at": (
         "cost_to_go",
-        ("Planner", "DynamicProgrammingPlanner", "TabularLearningPlanner"),
+        ("Planner", "DynamicProgrammingPlanner"),
     ),
     "plot_solution": ("plot_trajectory", None),
     "animate_solution": ("animate", None),
@@ -205,7 +202,6 @@ RETIRED = {
     "save_path": ("file_name", None),
     "plot_policy_field": ("plot_control_law_field", None),
     "plot_value": ("plot_cost_to_go", ("StateSpaceGrid",)),
-    "eta": ("learning_rate", ("TabularLearningPlanner",)),
     "train_time": ("train_time_s", None),
     "solver_success": ("optimizer_success", None),
     "input_port_id": ("port", None),
@@ -305,14 +301,8 @@ RETIRED_NAMES = {
     "minilink.planning.evaluation.Evaluation.cost": (
         "raw_cost (J is the raw cost plus the failure cost of a failed or missed run)"
     ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningRecord.cost": (
-        "mean_episode_cost"
-    ),
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord.cost": (
         "mean_episode_cost"
-    ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.result": (
-        "solution.record.J and solution.record.pi"
     ),
     # The RL planner speaks minilink's words (the maintainer's ruling 18 of 2026-11-10)
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.learn": (
@@ -350,12 +340,6 @@ RETIRED_NAMES = {
     "minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.tables": (
         "planner.last_solution.record.J and .pi"
     ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.tables": (
-        "planner.last_solution.record.J and .pi"
-    ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.greedy_tables": (
-        "Q.min(axis=1) and Q.argmin(axis=1)"
-    ),
     # The smaller ones (the maintainer's ruling 22 of 2026-11-11)
     "minilink.blocks.sources.Source.plot_signal": (
         "source.compute_trajectory(tf=...), then source.plot_trajectory()"
@@ -363,10 +347,6 @@ RETIRED_NAMES = {
     # A path is read at an arc length, not drawn from (the maintainer's ruling 22 of 2026-11-11)
     "minilink.core.geometry.paths.ReferencePath.sample": "at",
     "minilink.core.geometry.paths.PolylinePath.sample": "at",
-    # One verb on both learners (the maintainer's ruling of 2026-11-11)
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.learn": (
-        "solve(n_episodes=), which continues the learning from the table as it stands"
-    ),
     # Four words, one meaning each (the maintainer's ruling 17b of 2026-11-10): cost the
     # object, J a scalar, objective the criterion over draws, cost_to_go the function
     "minilink.optimization.mathematical_program.OptimizationResult.cost": "J",
@@ -378,9 +358,6 @@ RETIRED_NAMES = {
     ),
     "minilink.planning.trajectory_optimization.path_integral.MPPIRecord.cost": "J",
     "minilink.planning.search.tree.Node.cost": "cost_to_come",
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningRecord.episode_cost": (
-        "mean_episode_cost"
-    ),
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord.episode_cost": (
         "mean_episode_cost"
     ),
@@ -732,28 +709,7 @@ def test_a_diagram_connects_quietly_and_a_program_holds_its_start():
 
 
 def test_the_learners_history_says_J():
-    """A learner's per-episode (tabular) and per-iteration (RL) history writes its cost as J."""
-    import numpy as np
-
-    from minilink import PlanningProblem, QuadraticCost
-    from minilink.dynamics.catalog.equations import DoubleIntegrator
-    from minilink.learning.reinforcement_learning import TabularLearningPlanner
-
-    plant = DoubleIntegrator()
-    plant.state.lower, plant.state.upper = np.array([-1.0, -1.0]), np.array([1.0, 1.0])
-    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-1.0]), np.array([1.0])
-    problem = PlanningProblem(
-        plant,
-        cost=QuadraticCost.from_system(plant),
-        horizon=np.inf,
-        X=plant.state.box,
-        U=plant.input_box,
-    )
-    learner = TabularLearningPlanner(problem, x_grid=(5, 5), u_grid=(3,), dt=0.2)
-    record = learner.solve(n_episodes=2).record
-    for entry in record.history:
-        assert "J" in entry and "cost" not in entry
-
+    """A learner's per-iteration history writes its cost as J."""
     planner = rl_planner(batch_size=16)
     for entry in planner.solve(n_timesteps=16).record.history:
         assert "J" in entry and "cost" not in entry
@@ -1060,7 +1016,6 @@ VERB_WORKFLOW = {
     "RRTPlanner": SEARCH_DISPLAY,
     "RRTStarPlanner": SEARCH_DISPLAY | {"record_history", "history_stride"},
     "ReinforcementLearningPlanner": {"verbose"},
-    "TabularLearningPlanner": {"verbose"},
 }
 
 

@@ -43,7 +43,7 @@ class Planner(ABC):
     Concrete planners live in family subpackages: ``trajectory_optimization/``,
     ``search/`` (RRT family) and ``dynamic_programming/`` (dynamic programming)
     here, and ``minilink.learning``'s ``reinforcement_learning/`` (the neural
-    and the tabular learners). Every ``solve`` returns a
+    learner). Every ``solve`` returns a
     :class:`~minilink.planning.results.PlanningSolution` and stores it as
     :attr:`last_solution`; the :class:`~minilink.planning.problems.PlanningProblem`
     stays declarative and does not solve itself.
@@ -336,7 +336,7 @@ def planner_at(planner, params) -> Planner:
     A method number the tree leaves at the planner's value is not given: it
     is derived again on the new problem (the discount factor follows a new
     rate); a number the tree changes is given. The host planners solve
-    through it (value iteration, tabular learning, LQR, RRT, RRT*); a planner
+    through it (value iteration, LQR, RRT, RRT*); a planner
     with a compiled face (trajectory optimization, MPPI) solves at a tree
     through the face.
     """

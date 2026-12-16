@@ -53,7 +53,7 @@ class PlanningSolution:
         frozen record; its ``sys`` is a live reference, not a snapshot.
     controller : System
         The block you run, as it is. A feedback law (LQR, value iteration,
-        tabular and deep learning) reads the state: ``controller @ plant``
+        deep learning) reads the state: ``controller @ plant``
         closes the loop, continuous. An open-loop plan (trajectory
         optimization, MPPI, RRT) is a source such as a
         :class:`~minilink.blocks.sources.TrajectorySource`: ``controller >>
@@ -61,7 +61,7 @@ class PlanningSolution:
     record : record
         The planner's account of the solve, one dataclass per planner
         (``TrajectoryOptimizationRecord``, ``TreeSearchRecord``,
-        ``ValueIterationRecord``, ``TabularLearningRecord``,
+        ``ValueIterationRecord``,
         ``ReinforcementLearningRecord``, ``RiccatiRecord``, ``MPPIRecord``),
         each with a ``success`` flag and a one-line ``str``.
     trajectory : Trajectory, optional
@@ -71,15 +71,14 @@ class PlanningSolution:
     cost_to_go : Field, optional
         ``J(x)``, the method's own estimate under its own model, where the
         method produces one: a :class:`~minilink.core.fields.GridField` for
-        dynamic programming and tabular learning (the failure cost past its
+        dynamic programming (the failure cost past its
         grid), a :class:`~minilink.core.fields.QuadraticField` for a
         linear-quadratic design (``J(x, t=t)`` on a finite horizon), the
         critic's field for a learned law (when it estimates the problem's own
         discount). On a stochastic problem it is the expected cost-to-go when
         the method takes the distributions.
     dt : float, optional
-        The planner's own step: the grid's for value iteration and tabular
-        learning, the environment's for deep learning, the linear-quadratic
+        The planner's own step: the grid's for value iteration, the environment's for deep learning, the linear-quadratic
         design's, an open-loop plan's own knots; ``None`` when the planner has
         none. The planner's views integrate a feedback law on it;
         ``problem.evaluate(solution)`` does not read it, and takes the loop's
@@ -220,7 +219,7 @@ class PlanningSolution:
         """
         Draw the feedback law, input ``u_axis`` over the state axes ``x_axis`` and ``y_axis``: a :class:`~minilink.graphical.common.plot_result.PlotResult`.
 
-        A grid planner's law (value iteration, tabular learning) is its table
+        A grid planner's law (value iteration) is its table
         on the grid's own nodes; any other law is the controller's own
         :meth:`~minilink.core.facades.plotting.SystemPlotting.plot_control_law`
         swept over ``bounds``, the problem's constraint set (or the plant's

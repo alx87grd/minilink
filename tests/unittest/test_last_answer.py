@@ -112,7 +112,6 @@ RECORDS = (
     "minilink.planning.search.rrt.TreeSearchRecord",
     "minilink.planning.trajectory_optimization.path_integral.MPPIRecord",
     "minilink.planning.trajectory_optimization.planner.TrajectoryOptimizationRecord",
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningRecord",
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord",
 )
 
@@ -139,7 +138,6 @@ def test_a_solve_times_itself_on_its_record():
         QuadraticCost,
     )
     from minilink.dynamics.catalog.equations import DoubleIntegrator
-    from minilink.learning.reinforcement_learning import TabularLearningPlanner
     from minilink.planning.search.extenders import KinodynamicExtender
     from minilink.planning.search.rrt import RRTPlanner
     from tests.unittest.planning_helpers import make_holonomic_obstacle_problem
@@ -167,7 +165,6 @@ def test_a_solve_times_itself_on_its_record():
         DynamicProgrammingPlanner(grid_problem, gamma=0.9, **grid).solve_steps(3),
         LQRPlanner(regulator).solve(),
         RRTPlanner(search_problem, extender=extender, max_iterations=5).solve(),
-        TabularLearningPlanner(grid_problem, gamma=0.9, **grid).solve(n_episodes=3),
     )
     for solution in solutions:
         solve_time_s = solution.record.solve_time_s

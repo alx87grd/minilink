@@ -17,6 +17,11 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 
 **Breaking:**
 
+- Features removed, each with no demo, tutorial or course notebook that used it:
+  - *The tabular learners.* `TabularLearningPlanner`, `QLearning`, `SARSA`,
+    `MonteCarloControl`, `EpsilonGreedy` and `UCB` are gone, with
+    `minilink.learning.reinforcement_learning.tabular`; value iteration on the same grid
+    (`DynamicProgrammingPlanner`) and the neural learner (`ReinforcementLearningPlanner`) stay.
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →

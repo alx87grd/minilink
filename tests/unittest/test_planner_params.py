@@ -15,7 +15,6 @@ from minilink import (
     RRTStarPlanner,
 )
 from minilink.core.sets import BallSet
-from minilink.learning import TabularLearningPlanner
 from minilink.planning.planner import planner_at
 from tests.unittest.planning_helpers import edited
 
@@ -65,10 +64,6 @@ PLANNERS = {
         ),
         {"gamma": 0.9},
     ),
-    "tabular": (
-        lambda **k: TabularLearningPlanner(regulation(), **GRID, **k),
-        {"learning_rate": 0.5},
-    ),
     "LQR": (
         lambda **k: LQRPlanner(reach().replace(Xf=None), **k),
         {"x_bar": X_UP},
@@ -82,13 +77,6 @@ PLANNERS = {
         {"radius_constant": 2.0},
     ),
 }
-
-
-def solve_of(planner, **kwargs):
-    """One solve: the tabular learner learns a few episodes, the others solve."""
-    if isinstance(planner, TabularLearningPlanner):
-        return planner.solve(20, **kwargs)
-    return planner.solve(**kwargs)
 
 
 def fingerprint(solution):
@@ -119,8 +107,8 @@ def test_a_solve_at_a_tree_is_the_planner_built_there(name):
         if value is not None
     }
 
-    at_tree = solve_of(planner, params=edited(planner.params, {"method": numbers}))
-    built_there = solve_of(build(**numbers))
+    at_tree = planner.solve(params=edited(planner.params, {"method": numbers}))
+    built_there = build(**numbers).solve()
 
     np.testing.assert_allclose(fingerprint(at_tree), fingerprint(built_there))
     for key, value in before.items():
@@ -142,13 +130,12 @@ def test_an_unknown_number_is_refused_with_the_known_ones():
         vi.solve(params={"method": {"learning_rate": 0.1}})
 
 
-@pytest.mark.parametrize("name", ["value iteration", "tabular"])
-def test_the_shortcuts_read_the_solution_a_solve_at_a_tree_returned(name):
+def test_the_shortcuts_read_the_solution_a_solve_at_a_tree_returned():
     """One last answer (RULES 2.4): the planner's shortcuts follow ``last_solution``, never older tables."""
-    build, numbers = PLANNERS[name]
+    build, numbers = PLANNERS["value iteration"]
     planner = build()
-    solve_of(planner)
-    solution = solve_of(planner, params=edited(planner.params, {"method": numbers}))
+    planner.solve()
+    solution = planner.solve(params=edited(planner.params, {"method": numbers}))
     x = np.array([0.5, 0.0])
 
     assert solution is planner.last_solution
@@ -168,7 +155,6 @@ def test_every_planner_takes_params_by_keyword_only():
         LQRPlanner,
         RRTPlanner,
         RRTStarPlanner,
-        TabularLearningPlanner,
         TrajectoryOptimizationPlanner,
         MPPIPlanner,
     )
@@ -238,7 +224,6 @@ def test_every_planner_takes_verbose_off_by_default():
         LQRPlanner,
         RRTPlanner,
         RRTStarPlanner,
-        TabularLearningPlanner,
         TrajectoryOptimizationPlanner,
         MPPIPlanner,
         ReinforcementLearningPlanner,
@@ -273,15 +258,44 @@ def test_solve_steps_takes_a_tree_as_solve_does():
     assert at_tree is planner.last_solution
 
 
+def small_learner():
+    """A small RL planner on a bounded pendulum, built without training."""
+    pytest.importorskip("jax")
+    import warnings
+
+    from minilink import ReinforcementLearningPlanner
+
+    plant = Pendulum()
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
+    problem = PlanningProblem(
+        plant,
+        x0=[0.1, 0.0],
+        cost=QuadraticCost.from_system(plant),
+        U=plant.input_box,
+        horizon=np.inf,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the default discount's notice
+        return ReinforcementLearningPlanner(
+            problem,
+            dt=0.1,
+            hidden=(4,),
+            n_rollouts=2,
+            n_steps_per_update=8,
+            batch_size=16,
+        )
+
+
+@pytest.mark.jax
 def test_the_learning_curve_and_a_sources_signal_take_show():
     import matplotlib
 
     matplotlib.use("Agg")
     from minilink import Step
 
-    build, _ = PLANNERS["tabular"]
-    planner = build()
-    solve_of(planner)
+    planner = small_learner()
+    planner.solve(n_timesteps=16)
     # A session with a window: show=False shows nothing, the default shows once
     with (
         mock.patch("minilink.graphical.common.show.show_in_window") as shown,
@@ -297,17 +311,17 @@ def test_the_learning_curve_and_a_sources_signal_take_show():
         assert not shown.called
         planner.plot_learning_curve()
         assert shown.call_count == 1
-    assert ax.get_xlabel() == "episode"
+    assert ax.get_xlabel() == "timesteps"
 
 
+@pytest.mark.jax
 def test_the_learning_curve_draws_on_plotly():
     pytest.importorskip("plotly")
-    build, _ = PLANNERS["tabular"]
-    planner = build()
-    solve_of(planner)
+    planner = small_learner()
+    planner.solve(n_timesteps=16)
     result = planner.plot_learning_curve(renderer="plotly", show=False)
     assert result.renderer == "plotly"
-    assert [trace.type for trace in result.figure.data] == ["scatter", "scatter"]
+    assert [trace.type for trace in result.figure.data] == ["scatter"]
 
 
 @pytest.mark.jax

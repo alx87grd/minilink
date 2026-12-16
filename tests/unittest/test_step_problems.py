@@ -309,7 +309,6 @@ def test_a_grid_world_solves_by_value_iteration_as_a_step_problem():
 def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_run():
     import copy
 
-    from minilink.learning import TabularLearningPlanner
     from minilink.planning import DynamicProgrammingPlanner
 
     vi = DynamicProgrammingPlanner(
@@ -370,10 +369,6 @@ def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_ru
     assert len({tuple(x) for x in report.x0}) == 3
     with pytest.raises(ValueError, match="needs n_trials"):
         spread.problem.evaluate(spread)
-
-    # The tabular learner rounds a continuous plant: a step problem goes to value iteration
-    with pytest.raises(NotImplementedError, match="DynamicProgrammingPlanner"):
-        TabularLearningPlanner(grid_world(), x_grid=(7, 7), u_grid=(3, 3))
 
 
 class TimedTerminal(QuadraticCost):

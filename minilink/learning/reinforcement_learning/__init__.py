@@ -1,4 +1,4 @@
-"""Reinforcement learning as policy-family planners: tabular on a grid, neural in pure JAX."""
+"""Reinforcement learning as a policy-family planner, neural in pure JAX."""
 
 from minilink.learning.reinforcement_learning.algorithms import (
     PPO,
@@ -16,14 +16,6 @@ from minilink.learning.reinforcement_learning.planner import (
     ReinforcementLearningPlanner,
 )
 from minilink.learning.reinforcement_learning.policy import ExplorationPolicy
-from minilink.learning.reinforcement_learning.tabular import (
-    SARSA,
-    UCB,
-    EpsilonGreedy,
-    MonteCarloControl,
-    QLearning,
-    TabularLearningPlanner,
-)
 from minilink.planning.environment import RolloutEnvironment
 
 __all__ = [
@@ -38,10 +30,4 @@ __all__ = [
     "advantages",
     "gae",
     "returns_to_go",
-    "TabularLearningPlanner",
-    "QLearning",
-    "SARSA",
-    "MonteCarloControl",
-    "EpsilonGreedy",
-    "UCB",
 ]

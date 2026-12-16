@@ -8,7 +8,6 @@ from minilink.blocks import TrajectorySource
 from minilink.core.sets import BallSet, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.dynamics.catalog.equations import DoubleIntegrator
-from minilink.learning.reinforcement_learning import TabularLearningPlanner
 from minilink.planning import (
     PlanningSolution,
     Uniform,
@@ -218,20 +217,13 @@ def double_integrator_problem():
     )
 
 
-@pytest.mark.parametrize("make", ["dp", "tabular"])
-def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
+def test_grid_laws_are_scored_and_drawn_as_handed_out():
     from minilink.planning.results import drawn_trajectory_of
 
     problem = double_integrator_problem()
     grid = dict(x_grid=(11, 11), u_grid=(3,), dt=0.2)
-    if make == "dp":
-        planner = DynamicProgrammingPlanner(problem, gamma=0.9, tol=1e-6, **grid)
-        solution = planner.solve()
-    else:
-        planner = TabularLearningPlanner(
-            problem, gamma=0.9, solver="euler", seed=0, **grid
-        )
-        solution = planner.solve(n_episodes=300)
+    planner = DynamicProgrammingPlanner(problem, gamma=0.9, tol=1e-6, **grid)
+    solution = planner.solve()
     scored = problem.evaluate(solution)
 
     # A feedback law: no plan, the controller handed out as it is, a lookup block
@@ -1226,7 +1218,6 @@ def test_the_planning_plots_take_one_keyword_set_and_return_a_plot_result():
             Planner,
             LQRPlanner,
             DynamicProgrammingPlanner,
-            TabularLearningPlanner,
         ):
             planner_set = dict(inspect.signature(getattr(planner, name)).parameters)
             planner_set.pop("field", None)  # value iteration's one extra
@@ -1321,7 +1312,6 @@ ROUND_TRIP_NAMES = (
     "rrt*",
     "trajectory optimization",
     "mppi",
-    "tabular learning",
 )
 NEEDS_JAX = ("mppi",)
 
@@ -1361,10 +1351,6 @@ def round_trip_planner(name):
         "mppi": lambda: (
             MPPIPlanner(move_problem(), dt=0.1, n_rollouts=64, n_iterations=2),
             {},
-        ),
-        "tabular learning": lambda: (
-            TabularLearningPlanner(infinite, solver="euler", seed=2, **grid),
-            {"n_episodes": 20},
         ),
     }
 

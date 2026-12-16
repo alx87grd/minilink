@@ -167,10 +167,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.learning.reinforcement_learning.planner",
         "ReinforcementLearningPlanner",
     ),
-    "TabularLearningPlanner": (
-        "minilink.learning.reinforcement_learning.tabular",
-        "TabularLearningPlanner",
-    ),
     "Evaluation": ("minilink.planning.evaluation", "Evaluation"),
     "RRTPlanner": ("minilink.planning.search.rrt", "RRTPlanner"),
     "KinodynamicExtender": (

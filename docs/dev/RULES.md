@@ -80,7 +80,7 @@ concrete formatting, ordered by the cost of being wrong:
   its run returned (`tests/unittest/test_last_answer.py` lists every reader). An engine that
   tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
   state are not run state: what a method learned and reuses on its next run (the RL weights,
-  the tabular `Q`, the RRT tree), and diagnostics of the machinery that no tool reads
+  the RRT tree), and diagnostics of the machinery that no tool reads
   (`last_program` and `last_optimizer` on trajectory optimization). A new exception needs a
   reason of `sys.traj`'s weight.
 - **2.5 A core object, else arrays, else ask.** A math or control tool returns, in order: a core
@@ -151,7 +151,7 @@ concrete formatting, ordered by the cost of being wrong:
   | The method's numbers, as keywords (`Optimizer`, trajectory optimization, the RL planner) | `**method_numbers` | `**algorithm_kwargs`, `**method_kwargs` |
   | A planner's record | `solution.record` | `solution.solver` |
   | The block the RL planner trains, given and read back (the actor of actor-critic; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
-  | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` and the tabular learner's `solve(n_episodes=)` continue their training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
+  | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` continues its training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
   | A grid planner's tables, `J` and `pi` by node | `solution.record.J`, `solution.record.pi` | `DynamicProgrammingResult`, `planner.result`, `ValueTables`, `planner.tables` |
   | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |
   | A record's counts: tree nodes, iterations | `n_nodes`, `n_iterations` | `nodes`, `tree_nodes`, `iterations` |
