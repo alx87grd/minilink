@@ -125,7 +125,7 @@ state-feedback block):
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
-| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment.yml`) |
+| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
 
 **Experimental tier** — unproven modules under `experimental/`:
 

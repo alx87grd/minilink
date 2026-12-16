@@ -1,7 +1,11 @@
 # The minilink environment: everything the courses use, the dev tools included.
 #   conda env create -f environment.yml && conda activate minilink
 #   conda env config vars set PYTHONPATH="$PWD" && conda deactivate && conda activate minilink
-# CI tests Python 3.10–3.13. Conda-forge names differ from PyPI where noted.
+# CI tests Python 3.10–3.13.
+#
+# Conda provides Python and what is not a Python wheel: Graphviz's binaries and Ipopt with
+# its binding. SciPy, JAX and the rest come from PyPI's wheels.
+# PyTorch and Stable-Baselines3, for the Stable-Baselines3 bridge: environment-bridge.yml.
 
 name: minilink
 channels:
@@ -9,48 +13,47 @@ channels:
 dependencies:
   - python=3.13
   - pip
-
-  # Core
-  - numpy
-  - scipy
-  - matplotlib
   - graphviz          # Graphviz binaries (dot)
-  - python-graphviz   # `import graphviz` in graphical/diagrams/dot.py
-
-  # JAX
-  - jax
-  - jaxlib
-
-  # Animation
-  - meshcat-python    # PyPI name: meshcat
-  - pygame
-
-  # Plotly
-  - plotly
-
-  # Ipopt
   - ipopt             # native solver library
-  - cyipopt           # `from cyipopt import minimize_ipopt`
+  - cyipopt           # `from cyipopt import minimize_ipopt` (no wheel on PyPI)
 
-  # Reinforcement learning (Stable-Baselines3 and torch for its teaching notebooks)
-  - gymnasium
-  - pytorch
-  - stable-baselines3
+  - pip:
+      # Core (NumPy is conda's, with Ipopt's binding)
+      - scipy
+      - matplotlib
+      - graphviz        # `import graphviz` in graphical/diagrams/dot.py
 
-  # Dev tools
-  - pytest
-  - pytest-cov
-  - ruff
-  - pre-commit
-  - nbstripout
-  - python-build      # PyPI name: build
-  - twine
-  - sphinx
-  - furo
+      # JAX
+      - jax
+      - jaxlib
 
-  # Notebooks
-  - ipython
-  - ipykernel
-  - jupyter
-  - jupyterlab
-  - notebook
+      # Animation
+      - meshcat
+      - pygame
+
+      # Plotly
+      - plotly
+
+      # Gymnasium interface
+      - gymnasium
+
+      # Dev tools
+      - pytest
+      - pytest-cov
+      - pytest-xdist
+      - ruff
+      - pre-commit
+      - nbstripout
+      - build
+      - twine
+      - sphinx
+      - furo
+      - nbclient
+      - nbformat
+
+      # Notebooks
+      - ipython
+      - ipykernel
+      - jupyter
+      - jupyterlab
+      - notebook

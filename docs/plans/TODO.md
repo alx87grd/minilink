@@ -214,6 +214,24 @@ the surface, the internals, the API and the tests. The order and the size orient
   put to the maintainer one at a time, with the code it has of its own: an option whose two
   backends or two cases share one body costs nothing to keep and is not a cut. One commit per
   ruling, the CHANGELOG line in it.
+- [ ] **The conda environment on pip wheels, checked off the Mac** **[ask]**:
+  `environment.yml` takes SciPy, JAX and the Python tools from PyPI's wheels; conda keeps
+  Python, Graphviz and Ipopt with its binding (which brings conda's NumPy).
+  `environment-bridge.yml` adds PyTorch and Stable-Baselines3 on top, for `SB3Controller`.
+  Measured on an Apple-silicon Mac with the benchmark scenarios, same versions, the build
+  source alone changed: the conda-forge builds ran the planners 3 to 6 times slower (cart-pole
+  collocation 0.69 s against 0.29 s, racecar MPC 1.15 s against 0.19 s, a batch of rollouts
+  0.44 s against 0.065 s), an OpenMP thread pool on small problems and the conda-forge
+  `jaxlib` build; PyTorch from pip aborts with Ipopt's binding in one process (two OpenMP
+  runtimes), so the bridge takes it from conda. On the Mac the standard environment passes
+  the suite, the tutorial notebooks and the scenarios' speed gate, and the bridge trains a
+  Stable-Baselines3 policy and simulates it through `SB3Controller`. Left: the two files built
+  and the same checks run on Linux (and Windows where a runner allows), and the speed of
+  conda-forge against wheels measured there. Open for the maintainer: the install's second
+  line sets `PYTHONPATH`, which a notebook kernel started by an IDE may not see; the option is
+  `pip install -e . --no-deps` in its place, in README and the file's header. A speed
+  baseline belongs to an environment as well as a machine: it is recorded again when the
+  environment changes. Done when Linux is checked and the install line is ruled.
 - [ ] **The benchmarks and the tests rebuilt**:
   [tests-and-benchmarks.md](tests-and-benchmarks.md), its seven open points ruled by the
   maintainer (2026-12-15).
