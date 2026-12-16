@@ -13,8 +13,8 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 ### `ComputedTorque` cannot drive an underactuated plant
 - **Symptom:** `ComputedTorque(CartPole()) @ CartPole()` fails at wiring: "Port dimension
   mismatch: controller:u has dim 2, plant:u has dim 1". The law outputs one torque per
-  coordinate, which fits only when `B = I`; the boat and the 3-D plane (body-frame velocities)
-  are refused as not mechanical.
+  coordinate, which fits only when `B = I`; the boat (body-frame velocities)
+  is refused as not mechanical.
 - **Workaround:** a fully actuated plant, or the allocation `u = B⁺ τ` in a custom block.
 - **Fix:** the one-mechanical-family work (TODO §2, S32), postponed until the maintainer
   reviews the mechanical hierarchy: a model-based law then refuses an underactuated plant at

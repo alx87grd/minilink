@@ -13,11 +13,10 @@ from minilink.dynamics.catalog.aerial.drone import (
     Drone2DWithSideThruster,
     SpeedControlledDrone2D,
 )
-from minilink.dynamics.catalog.aerial.plane import Plane2D, Plane3D
+from minilink.dynamics.catalog.aerial.plane import Plane2D
 from minilink.dynamics.catalog.aerial.rocket import Rocket
 from minilink.dynamics.catalog.equations.integrators import (
     DoubleIntegrator,
-    TripleIntegrator,
 )
 from minilink.dynamics.catalog.equations.oscillators import Lorenz, VanDerPol
 from minilink.dynamics.catalog.astro.three_body import ThreeBody
@@ -61,10 +60,6 @@ class TestCatalogSmoke(unittest.TestCase):
     def test_low_risk_equation_reference_values(self):
         np.testing.assert_allclose(
             DoubleIntegrator().f(np.array([2.0, 4.0]), np.array([3.0])), [4.0, 3.0]
-        )
-        np.testing.assert_allclose(
-            TripleIntegrator().f(np.array([2.0, 4.0, 6.0]), np.array([3.0])),
-            [4.0, 6.0, 3.0],
         )
         np.testing.assert_allclose(
             VanDerPol(mu=0.5).f(np.array([1.0, 2.0]), np.array([0.0])), [2.0, -1.0]
@@ -197,7 +192,7 @@ class TestCatalogSmoke(unittest.TestCase):
     def test_plane_inverse_dynamics_without_u_reads_the_nominal_input(self):
         # Model-based controllers call inverse_dynamics(q, v, a) without u;
         # the control-surface loads then come from the u port's nominal value.
-        for plane in (Plane2D(), Plane3D()):
+        for plane in (Plane2D(),):
             q = np.zeros(plane.dof)
             v = np.zeros(plane.dof)
             v[0] = 10.0
@@ -395,7 +390,6 @@ from minilink.dynamics.catalog.manipulators.arms import (
     FiveLinkManipulator,
     OneLinkManipulator,
     KinematicManipulator,
-    ThreeLinkManipulator,
     TwoLinkManipulator,
     planar_joint_positions,
 )
@@ -404,7 +398,6 @@ from minilink.dynamics.catalog.manipulators.ur5 import UR5Manipulator
 _MANIPULATORS = (
     OneLinkManipulator,
     TwoLinkManipulator,
-    ThreeLinkManipulator,
     FiveLinkManipulator,
     UR5Manipulator,
 )
@@ -465,14 +458,6 @@ class TestManipulatorCatalog(unittest.TestCase):
         q = np.array([0.2, -0.1])
         tip, _ = planar_joint_positions(q, arm.lengths())
         np.testing.assert_allclose(arm.forward_kinematics(q), tip[-1])
-
-    def test_three_link_fk_matches_tf_end_effector(self):
-        arm = ThreeLinkManipulator()
-        q = np.array([0.1, -0.2, 0.15])
-        x = arm.q2x(q, np.zeros(3))
-        fk = arm.forward_kinematics(q)
-        tip = arm.tf(x, np.zeros(3))["joint3"][:3, 3]
-        np.testing.assert_allclose(fk, tip)
 
     def test_ur5_zero_pose_matches_standard_dh_chain(self):
         arm = UR5Manipulator()
@@ -673,7 +658,6 @@ class TestBicycleDynRate(unittest.TestCase):
 
 # The params family: a method reads the params it is given
 
-from minilink.dynamics.catalog.manipulators.arms import ThreeLinkManipulator
 from minilink.dynamics.catalog.pendulum.cartpole import (
     RotatingCartPole,
     UnderactuatedRotatingCartPole,
@@ -722,11 +706,6 @@ PARAMS_CASES = [
     (stored(TwoLinkManipulator), "h_pdot", "l2", 0.4),
     (stored(TwoLinkManipulator), "tf", "l1", 0.7),
     (stored(TwoLinkManipulator), "get_dynamic_geometry", "l1", 0.7),
-    (stored(ThreeLinkManipulator), "forward_kinematics", "l1", 1.4),
-    (stored(ThreeLinkManipulator), "J", "l3", 1.4),
-    (stored(ThreeLinkManipulator), "h_p", "l2", 1.4),
-    (stored(ThreeLinkManipulator), "h_pdot", "l3", 1.4),
-    (stored(ThreeLinkManipulator), "tf", "l2", 1.4),
     (stored(FiveLinkManipulator), "forward_kinematics", "l", np.full(5, 0.6)),
     (stored(FiveLinkManipulator), "J", "l", np.full(5, 0.6)),
     (stored(FiveLinkManipulator), "h_p", "l", np.full(5, 0.6)),

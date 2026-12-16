@@ -2157,12 +2157,10 @@ class TestGifExport(unittest.TestCase):
 
 def catalog_skins():
     from minilink import KinematicBicycle, UR5Manipulator
-    from minilink.dynamics.catalog.aerial.plane import Plane3D
-    from minilink.graphical.catalog import car_skin_2d, plane_skin_3d, ur5_skin
+    from minilink.graphical.catalog import car_skin_2d, ur5_skin
 
     return [
         (KinematicBicycle, car_skin_2d),
-        (Plane3D, plane_skin_3d),
         (UR5Manipulator, ur5_skin),
     ]
 
@@ -2200,7 +2198,7 @@ def test_the_line_primitives_span_what_their_docstrings_state():
 
 
 def test_the_solid_primitives_hold_their_declared_extents():
-    from minilink.graphical.catalog import ExtrudedPolygon, plane_airframe_3d, wheel_box
+    from minilink.graphical.catalog import ExtrudedPolygon, wheel_box
 
     # A wheel: a flat box of the given length and width
     wheel = wheel_box(length=0.5, width=0.2)
@@ -2212,9 +2210,6 @@ def test_the_solid_primitives_hold_their_declared_extents():
     assert vertices.shape == (6, 3)
     np.testing.assert_allclose(vertices[:3, 2], -1.0)
     np.testing.assert_allclose(vertices[3:, 2], 1.0)
-
-    # The airframe: fuselage, wing and the two tails
-    assert len(plane_airframe_3d()) == 4
 
 
 def test_the_poses_place_a_unit_primitive_between_two_points():

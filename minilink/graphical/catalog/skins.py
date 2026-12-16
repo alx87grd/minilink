@@ -10,7 +10,6 @@ from minilink.graphical.catalog.shapes import (
     Rod,
     Sphere,
     link_pose_3d,
-    plane_airframe_3d,
 )
 from minilink.graphical.meshes import TriangleMesh
 
@@ -150,60 +149,6 @@ def car_skin_3d(plant, color="#151922"):
         look["wheel_rr"] = [wheel_rr]
 
     return look
-
-
-def plane_skin_3d(plant, color="#2f6fed"):
-    """3-D aircraft look: ground plane plus solid fuselage / wing / tails.
-
-    Frame keys: ``world`` (ground) and ``body`` (airframe solids with the c.g.
-    at the body-frame origin). Reads length / span / lever arms from plant
-    graphic attrs and ``params`` when present.
-    """
-    # The drawing attributes, then the aerodynamic parameters, with the defaults
-    # of a bare plant
-    params = plant.params or {}
-    length = float(getattr(plant, "length", params.get("length", 2.0)))
-    width = float(getattr(plant, "width", length / 10.0))
-    l_cg = float(getattr(plant, "l_cg", 0.6 * length))
-    span = float(getattr(plant, "span", params.get("b_w", max(1.5 * length, 1.0))))
-    l_w = float(params.get("l_w", 0.0))
-    l_t = float(params.get("l_t", 0.45 * length))
-    s_w = float(params.get("S_w", 0.2))
-    s_t = float(params.get("S_t", 0.05))
-    ar = float(params.get("AR", 5.0))
-
-    # The aerodynamic chords c = √(S / AR), with AR and c² floored at 10⁻⁶
-    chord_w_aero = float(np.sqrt(max(s_w / max(ar, 1e-6), 1e-6)))
-    chord_t_aero = float(np.sqrt(max(s_t / max(ar, 1e-6), 1e-6)))
-
-    # The drawn chords, a bit larger than the aerodynamic ones so the wing reads clearly
-    chord_w = max(chord_w_aero, 0.12 * length)
-    chord_t = max(chord_t_aero, 0.08 * length)
-
-    # The ground, in the world frame
-    ground_size = float(getattr(plant, "ground_plane_size", 200.0))
-    ground = ground_plane(ground_size)
-
-    # The airframe solids, and a dot at the c.g.
-    airframe = plane_airframe_3d(
-        length=length,
-        width=width,
-        l_cg=l_cg,
-        span=span,
-        chord_w=chord_w,
-        chord_t=chord_t,
-        span_t=0.35 * span,
-        fin_height=0.22 * length,
-        l_w=l_w,
-        l_t=l_t,
-        color=color,
-    )
-    center = Sphere(radius=0.04 * length, color="black", opacity=1.0)
-
-    return {
-        "world": [ground],
-        "body": airframe + [center],
-    }
 
 
 def ur5_skin(plant):
