@@ -237,7 +237,7 @@ the surface, the internals, the API and the tests. The order and the size orient
   with PyPI's CUDA build (540 MB); the bridge file now asks for `pytorch>=2.8`, and conda
   gives 2.15 with MKL (NumPy's BLAS moves to MKL in the bridge, LLVM's OpenMP is the one
   runtime loaded, the twelve scenarios run in the same time as the standard environment, the
-  PPO and Ipopt check passes); and a long run's values (the arm's impedance
+  PPO and Ipopt check passes, and is a test, `TestStableBaselines3Bridge`, run in the nightly); and a long run's values (the arm's impedance
   run, the MPC lap) move with the environment on one machine, as with the processor. Speed,
   the twelve scenarios at `tiny`, the two arrangements alternated, the fastest of two rounds:
   a sweep takes 127 s on the wheels and 230 s on conda-forge; the batch family 22 times

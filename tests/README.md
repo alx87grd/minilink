@@ -239,7 +239,8 @@ runners and CI) shows no figure, whatever `show=` asks.
 - `visualization`: tests requiring `meshcat` or `pygame`
 - `plotting`: tests requiring `plotly`
 - `ipopt`: tests requiring `cyipopt`
-- `rl`: tests requiring `gymnasium`
+- `rl`: tests requiring `gymnasium`; the Stable-Baselines3 bridge test also needs
+  `stable_baselines3` and skips without it (the nightly installs it)
 - `slow`: a test over ~15 s on a 4-worker run; `tests/conftest.py` deselects it
   unless `--runslow` is given, so the per-change runs (`pytest`, CI's `fast` job) skip it
   and the nightly run, the release check (`publish.yml`) and the `medium` job's demo-check

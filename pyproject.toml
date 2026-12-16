@@ -125,7 +125,7 @@ markers = [
     "visualization: tests that require meshcat or pygame",
     "plotting: tests that require Plotly",
     "ipopt: tests that require cyipopt",
-    "rl: tests that require Gymnasium",
+    "rl: tests that require Gymnasium (the bridge test also Stable-Baselines3)",
     "slow: tests over ~15 s, deselected unless --runslow (nightly and release runs)",
 ]
 

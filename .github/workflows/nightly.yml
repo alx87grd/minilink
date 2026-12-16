@@ -73,8 +73,8 @@ jobs:
     - name: Install system dependencies
       run: sudo apt-get update && sudo apt-get install -y graphviz coinor-libipopt-dev libblas-dev liblapack-dev pkg-config
 
-    # Stable-Baselines3 is not a minilink extra: the SB3 notebooks need it and
-    # torch, installed from the CPU wheel index (the default wheel pulls CUDA).
+    # Stable-Baselines3 is not a minilink extra: the bridge test trains a policy with
+    # it, on torch from the CPU wheel index (the default wheel pulls CUDA).
     - name: Install dependencies (full optional stack)
       run: |
         python -m pip install --upgrade pip
