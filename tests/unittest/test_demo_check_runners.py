@@ -11,7 +11,7 @@ Notebook smoke checks run in the CI ``regression`` job (and via
 
 ``TestDemoCheckManifests`` checks the data those runners read (``requires``
 lists, demo and notebook ids) and that the ``tests/run`` regression launcher
-runs the CI job's gate.
+runs the levels' scenarios check.
 """
 
 from __future__ import annotations
@@ -219,17 +219,15 @@ class TestDemoCheckManifests(unittest.TestCase):
                 for close_id in close_ids:
                     self.assertIn(close_id, stderr.getvalue())
 
-    def test_regression_launcher_runs_the_ci_jobs_gate(self):
-        workflow = (REPO_ROOT / ".github/workflows/test.yml").read_text(
-            encoding="utf-8"
-        )
+    def test_regression_launcher_runs_the_levels_scenarios_check(self):
+        from tests.run.levels import CHECKS
+
+        scenarios = next(check for check in CHECKS if check.name == "scenarios")
         with mock.patch.object(launcher, "run_command", return_value=0) as run:
             launcher.run_regression(against="dev")
         launcher_args = run.call_args.args[0][1:]
 
-        self.assertEqual(launcher_args[:2], ["-m", "benchmarks"])
-        self.assertIn(" ".join(["python", *launcher_args[:-2]]), workflow)
-        self.assertEqual(launcher_args[-2:], ["--against", "dev"])
+        self.assertEqual(launcher_args, [*scenarios.command[1:], "--against", "dev"])
 
 
 if __name__ == "__main__":
