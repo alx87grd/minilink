@@ -73,11 +73,6 @@
     "requires": []
   },
   {
-    "id": "diagram_compiling",
-    "path": "benchmarks/manual/diagram_compiling.py",
-    "requires": []
-  },
-  {
     "id": "c_export",
     "path": "minilink/experimental/c_export/pid.py",
     "requires": [

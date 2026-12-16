@@ -308,19 +308,20 @@ is set up (tests/README.md, "Setup").
 | Docs/markdown only | skip pytest |
 | Any change touching math | the textbook check against `dp.py` (above), stated in the report, plus the row that fits |
 | Narrow module + tests already updated | "Narrow module change" |
-| Cross-cutting or before handoff/push | "Cross-cutting or handoff" |
+| Cross-cutting or before handoff/push | "Cross-cutting or handoff" (the fast level) |
 | A change to what a slow test covers (`@pytest.mark.slow`), or before a release | "Slow tests" |
-| Compile backend, simulator, trajopt, MPC or value-iteration changes | "Regression gates, CI flags" |
-| Big review pass (compile backend, `Simulator`, trajectory optimization, or cross-cutting dynamics changes) | "Regression gates, full local" (its `--update` rule included) |
+| Compile backend, simulator, trajopt, MPC, MPPI, value-iteration or learning changes | "Scenarios against the base" |
+| Before a handoff that opens a pull request | "Medium level, before a handoff" |
+| Big review pass (compile backend, `Simulator`, trajectory optimization, or cross-cutting dynamics changes) | "Scenarios at full size" (the `--update-values` rule included) |
 | Teaching notebooks | "Notebook change" |
 
 Optional extras (not required every push): "Headless pygame"; the graphics visual
 checklist and "Demo-check change" when graphical or user-facing demos changed; "Docs
 build" only when editing `docs/` or docstrings (separate Docs workflow; warnings fail it).
 
-**Long runs at the right step.** The full `pytest`, the notebook sweep and the regression
-gates each take tens of minutes on a cloud machine; spend them once per handoff, not once
-per commit:
+**Long runs at the right step.** The full `pytest`, the notebook sweep and the
+scenarios at full size each take tens of minutes on a cloud machine; spend them once per
+handoff, not once per commit:
 
 - **A series of commits on one branch** (a sweep, a multi-step refactor): after each commit,
   the narrow rows only (the touched modules' test files, `test_vocabulary.py`, the touched

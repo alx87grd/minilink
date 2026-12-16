@@ -14,10 +14,10 @@ from benchmarks.scenarios.value_iteration_pendulum import (
     swing_up_problem,
 )
 
-GRID_SIZES = (51, 101, 201, 301)  # nodes per axis
+GRID_SIZES = (21, 51, 101, 201, 301)  # nodes per axis
 N_SWEEPS = 20
 ENGINES = (("loop", "numpy"), ("table", "numpy"), ("table", "jax"))
-LOOP_UP_TO = 51  # nodes per axis
+LOOP_UP_TO = 21  # nodes per axis: the textbook loop is slow beyond
 
 
 def main():

@@ -2,9 +2,9 @@
 
 Run from the repository root::
 
-    python benchmarks/public_names.py              # the table, one row per public object
-    python benchmarks/public_names.py --untested   # the public names no test file uses
-    python benchmarks/public_names.py --json OUT   # the rows as JSON
+    python tests/unittest/public_names.py              # the table, one row per public object
+    python tests/unittest/public_names.py --untested   # the public names no test file uses
+    python tests/unittest/public_names.py --json OUT   # the rows as JSON
 
 A public object is one exported by a facade's ``__all__`` (keyed by identity, so a
 name re-exported by several facades is one row). A file uses it when it imports it
@@ -25,7 +25,7 @@ import sys
 import types
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 FACADES = (
     "minilink",

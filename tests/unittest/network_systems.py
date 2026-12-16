@@ -1,4 +1,4 @@
-"""Network-style synthetic systems for benchmark workloads."""
+"""Synthetic network systems: chains and dense diagrams of small blocks, for the flatten tests."""
 
 import numpy as np
 

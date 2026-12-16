@@ -1,4 +1,4 @@
-"""Basic reusable benchmark systems."""
+"""A pendulum written twice, on NumPy and on JAX, for the tests of a subclassed plant."""
 
 import numpy as np
 
