@@ -119,7 +119,7 @@ state-feedback block):
 
 | Package | Role |
 | --- | --- |
-| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory; `clock_runner.py`: the host clock runner of a sampled loop); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
+| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
@@ -163,8 +163,7 @@ state-feedback block):
   `control.design` and `control.state`: it solves with the design verb and returns its
   state-feedback law.
 - **Exception:** `core/facades/simulation.py` imports `simulation.discrete.step_simulations`
-  lazily: a step system's `compute_rollout` and `compute_trajectory` run there (the host
-  clock runner beside them).
+  lazily: a step system's `compute_rollout` and `compute_trajectory` run there.
 - **Exception:** `graphical/diagrams/` imports `blocks.routing.Sum`, to draw a summing
   junction.
 - A new import across libraries needs an exception here, with its reason.
@@ -260,7 +259,7 @@ simulator's, one rule (`automatic_step_of`, §5 "Automatic grid"): RK4 at
 `dt=` at the run verbs (`loop.compute_trajectory(tf, dt=0.01)`, `loop.compute_rollout(N,
 dt=0.01)`) and `substeps=` at the compiles (`loop.compile(substeps=20)`,
 `problem.compile(mpc % Δ, substeps=20)`) choose another, `solver=` beside them (`"rk4"`,
-`"euler"`; `"scipy"` the host runner). More than `UNROLLED_SUBSTEPS` substeps run in one rolled
+`"euler"`). More than `UNROLLED_SUBSTEPS` substeps run in one rolled
 `lax.scan` under JAX. A sampled diagram holds at most one continuous system, found by its type,
 never by id: two are refused ("compose them into one continuous system first"). The refusals
 of the grammar, each naming the fix: a clocked plant under a continuous law
@@ -283,8 +282,7 @@ bare tick law; the firing is a `lax.cond` on the tick on JAX, a branch on NumPy,
 `where`. A bare tick law reads the base count of the loop it runs in, so a tick law designed
 for a rate names it (`filt % 0.01`); one inside a nested box clocked slower than the loop's base
 is refused at compile, since it would tick faster there than in its box alone. The loop's plant
-(the one continuous system, at any depth) is what the dense run keeps the substeps of and the
-host runner integrates adaptively; the dense run, the substeps and the host runner exist exactly
+(the one continuous system, at any depth) is what the dense run keeps the substeps of; the dense run and the substeps exist exactly
 when the loop has one. Signals propagate within the tick: a delay is a
 block. A run records signals from its own signal pass, by the one `record=` rule of every
 diagram run (below, `DiagramSystem`): `compute_trajectory(record=…)` keeps each tick's value
@@ -292,7 +290,6 @@ held over its period (the end sample the last tick's) in the trajectory's `signa
 `compute_rollout(record=)` the same at the ticks; by default the plant's input `"plant:u"`, so
 `traj.of("plant")`, the plots, the animation and the MPC overlays compute nothing again; the
 planning evaluator's run takes its signals from the same pass (`rollout(running_cost=, record=)`).
-The host clock runner records nothing.
 
 The reusable bases are `dynamics/abstraction`: `StateSpaceSystem` builds its matrices
 through methods `A(t, params)`, `B(t, params)`, `C(t, params)`, `D(t, params)`
@@ -647,7 +644,7 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
   which a method binds, is `Optimizer.adapter`; `renderer=` is the drawing library on every
   drawing verb (`plot_renderer=` on `game` and the realtime simulator).
 - **One word for a run's origin:** `t0`, on every runner (`compute_trajectory`,
-  `Simulator`, the evaluator's `rollout`, the host clock runner, the realtime
+  `Simulator`, the evaluator's `rollout`, the realtime
   run, the gym bridge). A trajectory's first sample is its `t0` property.
 - **Two words for two times.** `dt` is the step of a computation and names it at every
   call (`discretize(sys, dt)`, `sys % dt`, `problem.discretize(dt)`, the evaluator's `step(…, dt=)`);
@@ -1225,7 +1222,7 @@ row of `u_seq` (shape `(N, m)`) and `hold="linear"` reads `N + 1` knots, linear 
 them; `u_seq=None` holds the nominal input for `n_steps` periods; `rollout` returns
 `[x_0, …, x_N]`, `t_k = t₀ + k dt`. `discretize`, the RL environment, the gym bridge,
 value iteration (`StateSpaceGrid.successor`), shooting, the fixed-step solvers, RRT,
-the Lyapunov sampler, the problem evaluator, the host clock runner and the realtime simulator all
+the Lyapunov sampler, the problem evaluator and the realtime simulator all
 call them, or the one-period formula they share (`step_body`). The adaptive
 SciPy solver adapts `f` for `solve_ivp` itself (`simulation/solvers/scipy_ivp.py`).
 `discretize(sys, dt, *, solver="rk4", substeps=1) -> DiscretizedSystem` (its method facade
@@ -1263,8 +1260,7 @@ returns `(x_samples, C)`, `C` the cumulative `∫ g(x_p, u_p, t) dt` of the plan
 and input at each sample, `C_0 = 0` (a leaf's own `x` and `u`; a sampled loop's plant over
 each period). A flow evaluator takes no record beside a running cost; a sampled loop's
 `rollout(running_cost=g, record=names)` returns `(x_samples, C, records)`, each tick's signals,
-and its record without a running cost is `rollout_dense(record=)`. A sampled loop's `step(..., plant=advance)` takes its plant over the period by
-the caller's integrator (the host runner). A function given to `running_cost=` or `plant=`
+and its record without a running cost is `rollout_dense(record=)`. A function given to `running_cost=`
 runs the method uncompiled, inside the caller's own trace.
 
 Keep `ExecutionPlan.output_slices` and `external_output_slices` aligned.
@@ -1291,9 +1287,7 @@ Keep `ExecutionPlan.output_slices` and `external_output_slices` aligned.
   `round((tf − t0) / Δ)` ticks (a loop stops on a tick: a `tf` off the ticks is warned, naming
   the end the run reaches) (the evaluator's
   `rollout_dense`, `(N·S + 1, n)`, `S` the plant's substeps, `⌈Δ / dt⌉` when `dt` is given), equal to the ticks bit for
-  bit at the ticks, and `solver="scipy"` the host clock runner
-  (`simulation/discrete/clock_runner.py`: the same blocks ticked on the host, the plant integrated
-  by `solve_ivp` between the held inputs, NumPy), the cross-check; a tick law refuses it
+  bit at the ticks; a tick law refuses it
 
 `animate` / `plot_trajectory` live on `SystemAnimation` / `SystemPlotting` for continuous and static
 systems; a sampled loop caches its run on ``self.traj`` alike.

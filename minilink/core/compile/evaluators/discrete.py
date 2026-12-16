@@ -310,19 +310,17 @@ class StepDiagramEvaluator(StepEvaluator):
 
         self.init_jacobians(diagram, "step", state_fn=None, outputs_fn=None, plan=plan)
 
-    @compiled(host=("plant",))
-    def step(self, x, u, k=0, params=None, *, t0=0.0, plant=None):
+    @compiled
+    def step(self, x, u, k=0, params=None, *, t0=0.0):
         """``x_{k+1} = step(x, u, k; p)``; ``params=None`` reads the compiled parameters.
 
         ``t0`` is the clock's origin of a sampled diagram (its tick ``k`` at
-        ``t0 + k·Δ``). ``plant``, a function
-        ``plant(system, x_p, u_p, t, p) -> x_p⁺``, takes the loop's plant over
-        the period in place of its own step: the host runner's integrator.
+        ``t0 + k·Δ``).
         """
         self.require_params(params)
         x, u = self.float_arrays(x, u)
         signals = self.port_signals(x, u, k, params, t0=t0)
-        return self.next_from_signals(x, u, k, params, signals, t0=t0, advance=plant)
+        return self.next_from_signals(x, u, k, params, signals, t0=t0)
 
     @compiled
     def tick(self, x, u, k=0, params=None, *, t0=0.0):
@@ -581,7 +579,7 @@ class StepDiagramEvaluator(StepEvaluator):
 
         ``advance(system, x, u, t, params)``, when given, takes the loop's plant
         (a continuous plant on the base clock) over the period in place of its
-        own step: the host clock runner's adaptive integrator.
+        own step: the dense run's substeps, the cost's quadrature.
         """
         xp = self.xp
         dtype = self.dtype

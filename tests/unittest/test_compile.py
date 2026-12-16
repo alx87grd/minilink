@@ -1704,21 +1704,6 @@ def test_the_layout_names_the_state_the_outputs_and_the_plant_by_path():
     assert layout.plant is not None and layout.divisors[layout.plant] == 1
 
 
-def test_the_plant_hook_takes_the_plant_over_the_period():
-    """step(plant=...) advances the loop's plant by the caller's integrator: a plant held still stays put."""
-    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
-
-    loop = (P(2.0) % 0.05) @ Pendulum()
-    ev = loop.compile()
-    x = np.asarray(loop.x0, dtype=float) + 0.3
-    sl = ev.layout.state[ev.layout.plant]
-
-    x_next = ev.step(x, np.zeros(ev.m), 0, plant=lambda sys, x_p, u_p, t, p: x_p)
-
-    np.testing.assert_array_equal(x_next[sl], x[sl])
-    assert not np.array_equal(ev.step(x, np.zeros(ev.m), 0)[sl], x[sl])
-
-
 def test_the_plant_knobs_are_refused_outside_a_sampled_diagram():
     from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 

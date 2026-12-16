@@ -340,9 +340,7 @@ class StepSimulation:
         The same scan as :meth:`compute_rollout`, its value at each tick the tick
         value bit for bit; inside each period the plant shows its substep ends
         and every other block its state at the tick, the input held.
-        ``solver="scipy"`` runs the host clock runner instead: the same blocks
-        ticked on the host and the plant integrated adaptively between the
-        ticks, the cross-check (NumPy). A loop of step systems (no continuous
+        A loop of step systems (no continuous
         plant) has only its ticks: it refuses, naming :meth:`compute_rollout`.
 
         Parameters
@@ -361,10 +359,9 @@ class StepSimulation:
             with a continuous plant); ``None`` is the automatic step,
             ``AUTO_DT_SCALE`` times the plant's smallest time constant, or
             ``DEFAULT_STEP`` when it states none.
-        solver : None, "rk4", "euler" or "scipy"
+        solver : None, "rk4" or "euler"
             ``None``: the scan with the plant's own formula (RK4); ``"rk4"`` or
-            ``"euler"``: the scan with that formula; ``"scipy"``: the host clock
-            runner.
+            ``"euler"``: the scan with that formula.
         record : "plant", None, sequence of str or "all"
             Signals kept from the run's own signal pass, in the trajectory's
             ``signals``: ``"plant"`` (the default) the plant's input
@@ -372,7 +369,6 @@ class StepSimulation:
             the read-backs (plots, animation, overlays) compute nothing again;
             ``None`` nothing; names, ``"path/block:port"`` (a block's output) or
             ``"plant:u"``; ``"all"`` every block output and the plant's input.
-            The host clock runner (``solver="scipy"``) records nothing.
         """
         # Tools import core (DESIGN §3): the step simulations load on first use
         from minilink.simulation.discrete.step_simulations import trajectory_dense

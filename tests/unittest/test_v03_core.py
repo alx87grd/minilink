@@ -207,11 +207,9 @@ def test_script_03_loop_the_run_verbs_and_the_score_give_one_run():
     scored = pe.trajectory()
     ticks = loop.compute_rollout(200)
     dense = loop.compute_trajectory(tf=2.0)
-    host = loop.compute_trajectory(tf=2.0, solver="scipy")
 
     np.testing.assert_array_equal(scored.x, ticks.x)
     np.testing.assert_array_equal(dense.x[:, ::S], ticks.x)
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-7)
 
 
 # Script 10

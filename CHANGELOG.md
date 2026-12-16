@@ -35,6 +35,10 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     five-link arms, the UR5 and `DoubleIntegrator` stay.
   - *Mesh tools.* `load_collada`, `refine` and `split_by_radius` of
     `minilink.graphical.meshes` are gone; `load_stl` and the mesh primitives stay.
+  - *The adaptive run of a sampled loop.* `compute_trajectory(solver="scipy")` on a sampled
+    loop is refused: the run takes `None`, `"rk4"` or `"euler"`, and a finer `dt=` gives a
+    more accurate plant. `simulate_on_the_clock` and the compiled step's `plant=` are gone.
+    A continuous system's `solver="scipy"` is unchanged.
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →

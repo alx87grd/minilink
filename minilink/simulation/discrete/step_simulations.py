@@ -14,7 +14,6 @@ from minilink.core.facades.simulation import recorded_names
 from minilink.core.options import caller_stacklevel
 from minilink.core.system import steps_per_period
 from minilink.core.trajectory import Trajectory
-from minilink.simulation.discrete.clock_runner import simulate_on_the_clock
 
 ###############################################################################
 # Public API
@@ -39,9 +38,7 @@ def trajectory_dense(
 
     The scan of :func:`rollout_ticks`, its value at each tick the tick value bit
     for bit; inside each period the plant shows its substep ends and every
-    other block its state at the tick, the input held. ``solver="scipy"``
-    runs the host clock runner on the same blocks, the plant integrated
-    adaptively between the ticks. The arguments are those of
+    other block its state at the tick, the input held. The arguments are those of
     :meth:`~minilink.core.facades.simulation.StepSimulation.compute_trajectory`.
     """
     require_continuous_underneath(system)
@@ -51,20 +48,19 @@ def trajectory_dense(
     h = system.sample_period
     n_steps = int(round((float(tf) - float(t0)) / h))
     warn_off_tick_end(tf, t0, h, n_steps)
-    host = solver == "scipy"
-    stepped, steps = stepped_system(system, dt, None if host else solver)
-    ev = stepped.compile(backend="numpy" if host else backend, verbose=verbose, **steps)
+    stepped, steps = stepped_system(system, dt, solver)
+    ev = stepped.compile(backend=backend, verbose=verbose, **steps)
     x0 = x0 if x0 is not None else system.x0
     u_samples = ev.rollout_inputs_of(n_steps, u)
     u_steps = u_samples[:, :n_steps].T
     S = ev.dense_points
 
     # What the run records: the named signals, and a loop's plant input
-    record = loop_record(record, ev, host)
+    record = loop_record(record, ev)
     signals = {}
 
-    # The scan with its substeps, or the host runner on the same blocks
-    if not host and record:
+    # The scan with its substeps
+    if record:
         xs, signals = ev.rollout_dense(
             x0,
             u_steps,
@@ -74,10 +70,8 @@ def trajectory_dense(
             record=record,
         )
         signals = {name: np.asarray(v, dtype=float).T for name, v in signals.items()}
-    elif not host:
-        xs = ev.rollout_dense(x0, u_steps, ev.call_params(), n_steps=n_steps, t0=t0)
     else:
-        xs = simulate_on_the_clock(stepped, u_steps, x0=x0, t0=t0, points=S)
+        xs = ev.rollout_dense(x0, u_steps, ev.call_params(), n_steps=n_steps, t0=t0)
 
     # t = t0 + (k + j/S) Δ, the input held over each period
     t = t0 + h * np.arange(n_steps * S + 1) / S
@@ -124,7 +118,7 @@ def rollout_ticks(
     # What the run records: the named signals, and a loop's plant input
     if record is not None and record != "plant":
         require_clocked_signals_to_record(system)
-    record = loop_record(record, ev, False)
+    record = loop_record(record, ev)
     signals = {}
 
     # x_{k+1} = step(x_k, u_k, k) for k = 0 … N − 1, at the ticks' times; a
@@ -178,11 +172,11 @@ def require_continuous_underneath(system):
 
 
 def require_run_solver(solver):
-    """Refuse a solver the dense run does not have: the scan (``None``, ``"rk4"``, ``"euler"``) or the host runner (``"scipy"``)."""
-    if solver not in (None, "rk4", "euler", "scipy"):
+    """Refuse a solver the dense run does not have: the scan takes ``None``, ``"rk4"`` or ``"euler"``."""
+    if solver not in (None, "rk4", "euler"):
         raise ValueError(
-            f"solver must be None, 'rk4' or 'euler' (the scan with its substeps) or "
-            f"'scipy' (the host clock runner with an adaptive plant), got {solver!r}"
+            f"solver must be None, 'rk4' or 'euler' (the scan with its substeps), "
+            f"got {solver!r}"
         )
 
 
@@ -227,31 +221,17 @@ def require_clocked_signals_to_record(system):
         )
 
 
-def loop_record(record, ev, host) -> tuple:
-    """The names a sampled loop's simulation records; the host clock runner records nothing, and refuses names."""
+def loop_record(record, ev) -> tuple:
+    """The names a sampled loop's simulation records."""
     plant_input = PLANT_INPUT if ev.layout.plant is not None else None
-    if host and record == "plant":
-        return ()
     all_names = all_output_names(ev) + (() if plant_input is None else (plant_input,))
-    names = recorded_names(record, plant_input, all_names)
-    if host:
-        require_no_record(names)
 
-    return names
+    return recorded_names(record, plant_input, all_names)
 
 
 def all_output_names(ev) -> tuple:
     """Every block output of a compiled step system, ``"path/block:port"``."""
     return tuple(f"{'/'.join(path)}:{port_id}" for path, port_id in ev.layout.outputs)
-
-
-def require_no_record(names):
-    """Refuse a record on the host clock runner: it ticks the blocks on the host, outside the scan."""
-    if names:
-        raise ValueError(
-            "record= keeps signals from the scan's own signal pass; the host clock "
-            "runner (solver='scipy') has none: run the scan (solver=None)"
-        )
 
 
 def plant_roles_of(ev, signals) -> dict:

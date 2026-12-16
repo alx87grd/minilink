@@ -95,13 +95,11 @@ def test_a_computer_alone_reads_seconds_and_linearizes_to_a_tick_law():
     np.testing.assert_allclose(phase, phase_law)
 
 
-def test_the_sampled_loop_runs_its_ticks_its_dense_run_and_the_host_runner():
+def test_the_sampled_loop_runs_its_ticks_and_its_dense_run():
     loop = (pid() % 0.01) @ pendulum()
     ticks = loop.compute_rollout(20, dt=0.002)
     dense = loop.compute_trajectory(tf=0.2, dt=0.002, record=["controller:u"])
-    host = loop.compute_trajectory(tf=0.2, dt=0.002, solver="scipy")
     np.testing.assert_array_equal(dense.x[:, ::5], ticks.x)
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-6)
     assert dense.has_signal("controller:u") and "plant" in dense.roles
 
     # A ticks run records the plant's input and its role too
@@ -141,8 +139,8 @@ def test_a_plants_euler_model_on_the_computer_is_never_adaptive():
     predictor = Pendulum() % 0.01
     assert isinstance(predictor, DigitalSystem) and not predictor.is_integrated
     ticks = predictor.compute_rollout(5)
-    host = predictor.compute_trajectory(tf=0.05, solver="scipy")
-    np.testing.assert_array_equal(host.x, ticks.x)
+    dense = predictor.compute_trajectory(tf=0.05)
+    np.testing.assert_array_equal(dense.x, ticks.x)
 
 
 def test_the_models_for_the_discrete_tools():

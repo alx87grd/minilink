@@ -211,11 +211,33 @@ def test_the_dense_run_is_the_loop_re_clocked_at_its_substeps():
     np.testing.assert_allclose(dense.x[a:b], fine.x[c:d], rtol=1e-12, atol=1e-14)
 
 
-def test_the_host_clock_runner_agrees_within_its_tolerance():
-    loop = a_digital_pid_on_a_pendulum()
-    dense = loop.compute_trajectory(tf=1.0)
-    host = loop.compute_trajectory(tf=1.0, solver="scipy")
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-8)
+def test_the_run_is_the_law_held_over_each_period_on_the_plants_ode():
+    """``u_k = K_p (r − θ(t_k))`` held on ``[t_k, t_k + Δ]``, ``ẋ = f(x, u_k, t)`` integrated adaptively between the ticks."""
+    from scipy.integrate import solve_ivp
+
+    plant = Pendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    dt, Kp, r, n_steps = 0.05, 8.0, 0.5, 20
+    loop = (P(Kp) % dt) @ plant
+    loop.inputs["r"].nominal_value = np.array([r])
+
+    # By hand: the law at each tick, the plant over the period
+    x = plant.x0.copy()
+    by_hand = [x]
+    for k in range(n_steps):
+        u = np.array([Kp * (r - x[0])])
+        period = (k * dt, (k + 1) * dt)
+        x = solve_ivp(
+            lambda t, z: plant.f(z, u, t), period, x, rtol=1e-10, atol=1e-12
+        ).y[:, -1]
+        by_hand.append(x)
+
+    ticks = loop.compute_rollout(n_steps)
+    dense = loop.compute_trajectory(tf=n_steps * dt)
+    S = loop.compile().plan.dense_points
+    a, b = loop.state_index["plant"]
+    np.testing.assert_allclose(ticks.x[a:b].T, by_hand, atol=1e-6)
+    np.testing.assert_array_equal(dense.x[:, ::S], ticks.x)
 
 
 def test_a_tick_law_has_no_continuous_time():
@@ -264,29 +286,6 @@ def test_the_seconds_face_is_the_evaluators_step():
 
 
 @pytest.mark.parametrize(
-    "loop, dt",
-    [
-        (lambda: multi_rate_computer_on_an_integrator(), None),
-        (lambda: (SlidingModeOf(Pendulum()) % 0.05) @ Pendulum(), 0.005),
-    ],
-)
-def test_the_host_runner_agrees_on_the_hybrid_demos(loop, dt):
-    loop = loop()
-    u = np.ones(loop.m) if loop.m else None
-    dense = loop.compute_trajectory(tf=1.0, u=u, dt=dt)
-    host = loop.compute_trajectory(tf=1.0, u=u, dt=dt, solver="scipy")
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-6)
-
-
-def SlidingModeOf(plant):
-    """The sampled sliding-mode demo's law on its plant, the reference at the origin."""
-    from minilink import SlidingMode
-
-    plant.x0 = np.array([np.pi + 0.25, 0.0])
-    return SlidingMode(plant, lam=2.0, gain=8.0, nab=0.15)
-
-
-@pytest.mark.parametrize(
     "block",
     [
         lambda: discretize(linearize(Pendulum()), 0.01, solver="exact"),
@@ -298,9 +297,7 @@ def test_a_block_with_nothing_to_integrate_has_one_point_per_period(block):
     h = block.sample_period
     ticks = block.compute_rollout(5, u=np.ones(block.m))
     dense = block.compute_trajectory(tf=5 * h, u=np.ones(block.m))
-    host = block.compute_trajectory(tf=5 * h, u=np.ones(block.m), solver="scipy")
     np.testing.assert_array_equal(dense.x, ticks.x)
-    np.testing.assert_array_equal(host.x, ticks.x)
 
 
 def test_the_plant_is_found_by_kind_never_by_id():
@@ -604,18 +601,6 @@ def test_the_mpc_box_has_no_clock_operator_of_its_own():
     from minilink.control import ModelPredictiveController
 
     assert "__mod__" not in vars(ModelPredictiveController)
-
-
-def test_the_host_runner_lands_on_the_period_end_for_any_substep_count():
-    # Δ = 0.05 with 3 substeps puts the last sample an ulp past the period's end in
-    # floating point; the runner's grid ends on the period exactly
-    plant = Pendulum()
-    plant.x0 = np.array([0.3, 0.0])
-    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.05) @ plant
-    host = loop.compute_trajectory(tf=0.2, dt=0.05 / 3, solver="scipy")
-    dense = loop.compute_trajectory(tf=0.2, dt=0.05 / 3)
-    assert host.t.shape == dense.t.shape
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-4)
 
 
 def test_a_lone_sampled_plant_is_integrated_once_per_period_in_the_dense_run():
