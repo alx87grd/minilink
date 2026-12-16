@@ -40,9 +40,9 @@ def check(args):
     with base_checkout(args.against) as base_root:
         records, verdicts = [], {}
         for name in names:
-            record, base = run_alternating(name, args.size, base_root, args.rounds)
+            record, base = run_alternating(name, args.size, base_root)
             records.append(record)
-            verdicts[name] = judged(record, host["host_id"], base, args.factor, changed)
+            verdicts[name] = judged(record, host["host_id"], base, changed)
             gate.print_verdicts(record, verdicts[name], host["host_id"])
 
     if args.update_values:
@@ -134,15 +134,6 @@ def parser():
     run.add_argument("--host", help="this machine's id (default: detected)")
     run.add_argument("--against", help="a commit to compare the warm times with")
     run.add_argument(
-        "--rounds", type=int, default=3, help="alternating runs per side with --against"
-    )
-    run.add_argument(
-        "--factor",
-        type=float,
-        default=gate.AGAINST_FACTOR,
-        help="the slowdown against the base that fails",
-    )
-    run.add_argument(
         "--update-values",
         action="store_true",
         help="write this run's values as the committed reference",
@@ -226,7 +217,7 @@ def base_checkout(ref):
             )
 
 
-def run_alternating(name, size, base_root, rounds):
+def run_alternating(name, size, base_root):
     """This checkout's record, and the base's warm times and values, run in turn.
 
     Without a base the scenario runs once. With one, each round runs both sides, the
@@ -236,7 +227,7 @@ def run_alternating(name, size, base_root, rounds):
         return run_in_process(name, size), None
 
     head_runs, base_runs = [], []
-    for round_index in range(rounds):
+    for round_index in range(gate.AGAINST_ROUNDS):
         sides = [("head", None), ("base", base_root)]
         for side, root in sides if round_index % 2 == 0 else reversed(sides):
             record = run_in_process(name, size, library_root=root)
@@ -258,7 +249,7 @@ def warm_times(records):
     return times
 
 
-def judged(record, host_id, base, factor, environment_changed=False):
+def judged(record, host_id, base, environment_changed=False):
     if "error" in record:
         return [("run", "fail", record["error"])]
     verdicts = gate.judge(record, host_id, base and base["values"], environment_changed)
@@ -270,7 +261,7 @@ def judged(record, host_id, base, factor, environment_changed=False):
             verdicts += [
                 (f"{name}.against", status, text)
                 for name, status, text in gate.judge_against(
-                    record["warm_s_rounds"], base_times, factor
+                    record["warm_s_rounds"], base_times
                 )
             ]
     return verdicts

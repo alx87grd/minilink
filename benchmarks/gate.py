@@ -23,6 +23,7 @@ WARM_FACTOR = 2.0  # warm time against a quiet named host's baseline
 COLD_FACTOR = 5.0  # cold time: it moves with the JAX version
 RATIO_FACTOR = 3.0  # JAX against NumPy: a collapse, not a drift
 AGAINST_FACTOR = 1.5  # warm time against the base commit, on the same machine
+AGAINST_ROUNDS = 3  # alternating runs a side, the fastest of each compared
 SECONDS_FLOOR = 0.05  # [s] a warm time under it is mostly noise, and is not gated
 
 
