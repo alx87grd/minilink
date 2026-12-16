@@ -31,9 +31,9 @@ def main() -> int:
                     return code
             return _common.run_pytest()
         case "regression_gates":
-            return _common.run_regression(ci_mode=False)
+            return _common.run_regression()
         case "regression_gates_ci":
-            return _common.run_regression(ci_mode=True)
+            return _common.run_regression(against="dev")
         case "demo_checks":
             code = _common.run_demo_check_script(
                 "tests/demo_checks/run_catalog_checks.py",

@@ -174,7 +174,7 @@ jobs:
 
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       SDL_VIDEODRIVER: dummy
       MPLBACKEND: Agg
@@ -182,6 +182,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Set up Python 3.12
       uses: actions/setup-python@v5
@@ -209,15 +211,32 @@ jobs:
       if: ${{ !cancelled() }}
       run: pytest --runslow tests/unittest/test_demo_check_runners.py
 
+    # The scenarios at tiny against the base, run alternately in this job: a pull
+    # request's base branch, or the commit a push replaced (benchmarks/README.md)
+    - name: The commit to compare with
+      id: base
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+        elif [ -n "${{ github.event.before }}" ] && ! echo "${{ github.event.before }}" | grep -q '^0*$'; then
+          echo "ref=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Regression gates
       if: ${{ !cancelled() }}
       env:
         PYTHONPATH: ${{ github.workspace }}
       run: |
-        python benchmarks/run_regression_check.py --suite all --tiny \
-          --factor 10 \
-          --speed-gate-suffixes solve_s,nlp_s,speedup \
-          --speed-slack-s 0.1
+        python -m benchmarks check --size tiny --json benchmarks/reports/check_tiny.json \
+          ${{ steps.base.outputs.ref && format('--against {0}', steps.base.outputs.ref) || '' }}
+
+    - name: Upload the scenarios' report
+      if: ${{ always() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: scenarios-tiny-${{ github.sha }}
+        path: benchmarks/reports/check_tiny.json
+        if-no-files-found: ignore
 
   # Teaching notebooks with the full stack: execute code cells, fail on error
   notebooks:

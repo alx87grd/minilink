@@ -11,7 +11,7 @@ Notebook smoke checks run in the CI ``regression`` job (and via
 
 ``TestDemoCheckManifests`` checks the data those runners read (``requires``
 lists, demo and notebook ids) and that the ``tests/run`` regression launcher
-passes the CI job's flags.
+runs the CI job's gate.
 """
 
 from __future__ import annotations
@@ -219,18 +219,17 @@ class TestDemoCheckManifests(unittest.TestCase):
                 for close_id in close_ids:
                     self.assertIn(close_id, stderr.getvalue())
 
-    def test_regression_launcher_ci_mode_matches_ci_workflow(self):
+    def test_regression_launcher_runs_the_ci_jobs_gate(self):
         workflow = (REPO_ROOT / ".github/workflows/test.yml").read_text(
             encoding="utf-8"
         )
-        command = re.search(
-            r"python benchmarks/run_regression_check\.py((?:.*\\\n)*.*)", workflow
-        )
-        ci_args = command.group(1).replace("\\\n", " ").split()
         with mock.patch.object(launcher, "run_command", return_value=0) as run:
-            launcher.run_regression(ci_mode=True)
-        launcher_args = run.call_args.args[0][2:]
-        self.assertEqual(launcher_args, ci_args)
+            launcher.run_regression(against="dev")
+        launcher_args = run.call_args.args[0][1:]
+
+        self.assertEqual(launcher_args[:2], ["-m", "benchmarks"])
+        self.assertIn(" ".join(["python", *launcher_args[:-2]]), workflow)
+        self.assertEqual(launcher_args[-2:], ["--against", "dev"])
 
 
 if __name__ == "__main__":
