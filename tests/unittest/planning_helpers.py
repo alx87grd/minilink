@@ -41,3 +41,35 @@ def edited(tree, changes):
         set_leaf(tree, path, value)
 
     return tree
+
+
+def small_rl_planner(**method_numbers):
+    """A small RL planner on a bounded pendulum, built without training."""
+    import warnings
+
+    import pytest
+
+    pytest.importorskip("jax")
+    from minilink import Pendulum, QuadraticCost
+    from minilink.learning import ReinforcementLearningPlanner
+
+    plant = Pendulum()
+    plant.inputs["u"].lower = np.array([-4.0])
+    plant.inputs["u"].upper = np.array([4.0])
+    problem = PlanningProblem(
+        plant,
+        x0=[0.1, 0.0],
+        cost=QuadraticCost.from_system(plant),
+        U=plant.input_box,
+        horizon=np.inf,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # the default discount's notice
+        return ReinforcementLearningPlanner(
+            problem,
+            dt=0.1,
+            hidden=(4,),
+            n_rollouts=2,
+            n_steps_per_update=8,
+            **method_numbers,
+        )

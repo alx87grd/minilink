@@ -7,6 +7,8 @@ import warnings
 
 import pytest
 
+from tests.unittest.planning_helpers import small_rl_planner
+
 # The facades the surface is read from; the plants' own physics symbols are their textbook's
 FACADES = (
     "minilink",
@@ -613,39 +615,9 @@ def test_a_search_keeps_its_counts_on_its_record_only():
         assert not hasattr(planner, retired), f"RRTStarPlanner.{retired}"
 
 
-def rl_planner(**method_numbers):
-    """A small RL planner on a bounded pendulum, built without training."""
-    pytest.importorskip("jax")
-    import numpy as np
-
-    from minilink import Pendulum, PlanningProblem, QuadraticCost
-    from minilink.learning import ReinforcementLearningPlanner
-
-    plant = Pendulum()
-    plant.inputs["u"].lower = np.array([-4.0])
-    plant.inputs["u"].upper = np.array([4.0])
-    problem = PlanningProblem(
-        plant,
-        x0=[0.1, 0.0],
-        cost=QuadraticCost.from_system(plant),
-        U=plant.input_box,
-        horizon=np.inf,
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # the default discount's notice
-        return ReinforcementLearningPlanner(
-            problem,
-            dt=0.1,
-            hidden=(4,),
-            n_rollouts=2,
-            n_steps_per_update=8,
-            **method_numbers,
-        )
-
-
 def test_the_rl_planner_reads_back_its_sizes_in_its_own_words():
     """Ruling 18: the parallel rollouts and each one's periods per update, never n_envs or n_steps."""
-    planner = rl_planner()
+    planner = small_rl_planner()
     assert (planner.n_rollouts, planner.n_steps_per_update) == (2, 8)
     for retired in ("n_envs", "n_steps"):
         assert not hasattr(planner, retired), f"ReinforcementLearningPlanner.{retired}"
@@ -710,7 +682,7 @@ def test_a_diagram_connects_quietly_and_a_program_holds_its_start():
 
 def test_the_learners_history_says_J():
     """A learner's per-iteration history writes its cost as J."""
-    planner = rl_planner(batch_size=16)
+    planner = small_rl_planner(batch_size=16)
     for entry in planner.solve(n_timesteps=16).record.history:
         assert "J" in entry and "cost" not in entry
 

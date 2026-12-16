@@ -16,7 +16,7 @@ from minilink import (
 )
 from minilink.core.sets import BallSet
 from minilink.planning.planner import planner_at
-from tests.unittest.planning_helpers import edited
+from tests.unittest.planning_helpers import edited, small_rl_planner
 
 X_UP = np.array([np.pi, 0.0])
 
@@ -258,35 +258,6 @@ def test_solve_steps_takes_a_tree_as_solve_does():
     assert at_tree is planner.last_solution
 
 
-def small_learner():
-    """A small RL planner on a bounded pendulum, built without training."""
-    pytest.importorskip("jax")
-    import warnings
-
-    from minilink import ReinforcementLearningPlanner
-
-    plant = Pendulum()
-    plant.inputs["u"].lower = np.array([-4.0])
-    plant.inputs["u"].upper = np.array([4.0])
-    problem = PlanningProblem(
-        plant,
-        x0=[0.1, 0.0],
-        cost=QuadraticCost.from_system(plant),
-        U=plant.input_box,
-        horizon=np.inf,
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # the default discount's notice
-        return ReinforcementLearningPlanner(
-            problem,
-            dt=0.1,
-            hidden=(4,),
-            n_rollouts=2,
-            n_steps_per_update=8,
-            batch_size=16,
-        )
-
-
 @pytest.mark.jax
 def test_the_learning_curve_and_a_sources_signal_take_show():
     import matplotlib
@@ -294,7 +265,7 @@ def test_the_learning_curve_and_a_sources_signal_take_show():
     matplotlib.use("Agg")
     from minilink import Step
 
-    planner = small_learner()
+    planner = small_rl_planner(batch_size=16)
     planner.solve(n_timesteps=16)
     # A session with a window: show=False shows nothing, the default shows once
     with (
@@ -317,7 +288,7 @@ def test_the_learning_curve_and_a_sources_signal_take_show():
 @pytest.mark.jax
 def test_the_learning_curve_draws_on_plotly():
     pytest.importorskip("plotly")
-    planner = small_learner()
+    planner = small_rl_planner(batch_size=16)
     planner.solve(n_timesteps=16)
     result = planner.plot_learning_curve(renderer="plotly", show=False)
     assert result.renderer == "plotly"

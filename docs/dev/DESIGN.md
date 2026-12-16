@@ -1203,7 +1203,7 @@ holds it on the device (`jax.device_put(tree)`) and transfers nothing. No cache 
 run per call; the frozen form's only per-call work is one `is None` test. A tree holding a leaf
 of more than 1000 numbers (a network's weights) always goes as an argument, never as
 constants. The frozen form earns its keep: with the tree as an argument a 1000-step rollout is
-13 % slower on a PID loop (13 leaves), 23 % on a three-link arm (20) and 42 % on the racecar
+13 % slower on a PID loop (13 leaves) and 42 % on the racecar
 (29), because XLA folds the parameter-only algebra out of the scan body. A value sweep on one
 held tool compiles the parametric form once (`sim.solve(params=p)`). A tool built inside a
 planner's solve reads the problem's numbers at that solve (`evaluator.call_params()`, once per
