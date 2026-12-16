@@ -284,6 +284,29 @@ benchmark, moves beside the test that uses it.
 - **The synthetic fixture systems** stay only where scenario 3 uses them.
 - **The old suites, baselines and host profiles** are deleted once the new gate is green in CI.
 
+**For the tests' rebuild, the old accuracy numbers no scenario took** (their values in the
+old baselines, `git show dev:benchmarks/baselines/<suite>.json` on a commit before the
+deletion). Each is a textbook check for the math layer, against a closed form or a tight
+reference rather than a pinned output:
+
+- simulation: the final state and checkpoints of the double pendulum and the showcase
+  pendulum under RK4 against a tight SciPy reference (`rel_err_l2`, `truth.x_tf`,
+  `checkpoint_t*`), and the long pendulum and the dense diagram on JAX against it;
+- compile: the compiled `f` of the dense diagram against `diagram.f` (`dx_residual`), now
+  also a value of `compile_dense_diagram`;
+- optimization: `success` of SLSQP on Rosenbrock and the equality circle, now rows of the
+  `optimizer_methods` comparison with their distance to the optimum;
+- trajectory optimization: the rebuilt cart-pole and pendulum problems and the parametric
+  bicycle (`success`, `cost`, `x_tf`, checkpoints): a rebuild of a problem gives the same
+  plan;
+- MPC: the sampled loop, the host loop on the planner's face and the dual-rate loop on the
+  bicycle give the same trajectory (`x_tf`, checkpoints).
+
+Ported as scenario tolerances: the value-iteration agreement of JAX with NumPy
+(`max_rel_dJ` within 0.01, policy disagreement within 0.02). Not ported: the cart-pole
+showcase cost (another problem than the collocation scenario's) and every number of
+seconds.
+
 ## 5. The tests, rebuilt
 
 ### 5.1 The layers
