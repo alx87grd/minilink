@@ -225,13 +225,28 @@ the surface, the internals, the API and the tests. The order and the size orient
   `jaxlib` build; PyTorch from pip aborts with Ipopt's binding in one process (two OpenMP
   runtimes), so the bridge takes it from conda. On the Mac the standard environment passes
   the suite, the tutorial notebooks and the scenarios' speed gate, and the bridge trains a
-  Stable-Baselines3 policy and simulates it through `SB3Controller`. Left: the two files built
-  and the same checks run on Linux (and Windows where a runner allows), and the speed of
-  conda-forge against wheels measured there. Open for the maintainer: the install's second
-  line sets `PYTHONPATH`, which a notebook kernel started by an IDE may not see; the option is
+  Stable-Baselines3 policy and simulates it through `SB3Controller`. On Linux (an Intel Xeon
+  at 2.3 GHz, 4 cores, Miniforge's conda) both files build, the standard environment in 40 s;
+  in it the full suite, the eighteen tutorial notebooks, the flagship examples and Ipopt pass,
+  a notebook runs on the environment's own kernel, and `benchmarks check --size tiny` passes
+  every one-step value. The bridge trains a PPO policy through `Sys2Gym` and simulates it
+  through `SB3Controller` beside Ipopt and JAX in one process, one OpenMP runtime (GNU's)
+  loaded in either import order. Three findings there: NumPy resolves to BLIS with the
+  reference LAPACK, not OpenBLAS (OpenBLAS pinned measures the same speed); the bridge's
+  conda PyTorch resolves to 2.6, under Stable-Baselines3's `torch>=2.8`, so pip replaces it
+  with PyPI's CUDA build (540 MB), which runs; and a long run's values (the arm's impedance
+  run, the MPC lap) move with the environment on one machine, as with the processor. Speed,
+  the twelve scenarios at `tiny`, the two arrangements alternated, the fastest of two rounds:
+  a sweep takes 127 s on the wheels and 230 s on conda-forge; the batch family 22 times
+  slower on conda-forge, the PID gradient 2.6 times, the racecar's JAX loop 1.4 times, the
+  MPC lap 0.7 times; `OMP_NUM_THREADS=1` changes none of it. Left: Windows. Open for the
+  maintainer: the bridge's PyTorch on Linux (`pytorch>=2.8` in the bridge file keeps it from
+  conda, 2.15 with MKL, which also moves NumPy's BLAS to MKL; or PyPI's CPU wheel); and the
+  install's second line, which sets `PYTHONPATH`: a notebook kernel started by an IDE without
+  the environment's activation does not see it (reproduced on Linux); the option is
   `pip install -e . --no-deps` in its place, in README and the file's header. A speed
   baseline belongs to an environment as well as a machine: it is recorded again when the
-  environment changes. Done when Linux is checked and the install line is ruled.
+  environment changes. Done when the bridge's PyTorch and the install line are ruled.
 - [ ] **The benchmarks and the tests rebuilt**:
   [tests-and-benchmarks.md](tests-and-benchmarks.md), its seven open points ruled by the
   maintainer (2026-12-15).
