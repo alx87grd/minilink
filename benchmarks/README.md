@@ -15,7 +15,9 @@ the pip package; the modules import minilink exactly as a user does.
 
 ## The commands
 
-From the repo root, in an environment with JAX (the full install of the README).
+From the repo root, in an environment with JAX (the full install of the README). A
+baseline is recorded in the pinned speed environment (below); a check runs anywhere and
+says when it is not in it.
 
 ```bash
 python -m benchmarks check                                  # every scenario, tiny, gated
@@ -79,6 +81,24 @@ When the software differs from the one in this host's baseline (a version, an in
 BLAS, a thread variable; the environment's name aside), the run says what changed and its
 seconds are printed, not gated: record the baseline again in the new environment. Values
 are gated as before.
+
+**The speed environment is pinned.** The scenarios need only numpy, SciPy, JAX and
+matplotlib, so the environment every baseline is recorded in is a set of pip wheels at
+exact versions, [`requirements.txt`](requirements.txt), on Python 3.13: the same binaries
+on every machine. It is created once per machine, outside the repository:
+
+```bash
+python3.13 -m venv ~/.venvs/minilink-bench
+~/.venvs/minilink-bench/bin/pip install -r benchmarks/requirements.txt
+~/.venvs/minilink-bench/bin/pip install -e . --no-deps
+~/.venvs/minilink-bench/bin/python -m benchmarks report --size tiny --host mac_m3 --save-baseline
+~/.venvs/minilink-bench/bin/python -m benchmarks report --size full --host mac_m3 --save-baseline
+```
+
+CI's scenarios run in it too. A run in another environment prints how it differs from the
+pins, and, where it differs from the baseline's environment, its seconds are not gated. A
+change of a pinned version changes the speed environment: every known host records its
+baseline again in it.
 
 ## The scenarios
 

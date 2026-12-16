@@ -11,6 +11,8 @@ import numpy as np
 
 BENCHMARKS_DIR = Path(__file__).resolve().parent
 VALUES_FILE = BENCHMARKS_DIR / "values.json"
+SPEED_ENVIRONMENT = BENCHMARKS_DIR / "requirements.txt"
+SPEED_PYTHON = "3.13"
 BASELINES_DIR = BENCHMARKS_DIR / "baselines"
 
 # The rules, by kind of number
@@ -226,6 +228,29 @@ def environment_changes(now, then):
     if old_env["threads"] != new_env["threads"]:
         changes.append(f"threads {old_env['threads']} -> {new_env['threads']}")
     return changes
+
+
+def outside_speed_environment(host):
+    """How this run's software differs from the pinned speed environment: ``[]`` inside it.
+
+    The pins are ``requirements.txt``'s exact versions and Python's minor version; each
+    package is also asked to come from pip, as the file installs it.
+    """
+    pins = dict(
+        line.split("==", 1)
+        for line in SPEED_ENVIRONMENT.read_text(encoding="utf-8").splitlines()
+        if "==" in line and not line.startswith("#")
+    )
+    differences = []
+    if not host["python"].startswith(SPEED_PYTHON + "."):
+        differences.append(f"Python {host['python']}, pinned {SPEED_PYTHON}")
+    sources = host.get("environment", {}).get("sources", {})
+    for name, version in host["packages"].items():
+        if name in pins and version != pins[name]:
+            differences.append(f"{name} {version}, pinned {pins[name]}")
+        elif name in pins and sources.get(name) not in (None, "pip"):
+            differences.append(f"{name} from {sources[name]}, pinned from pip")
+    return differences
 
 
 def known_hosts():

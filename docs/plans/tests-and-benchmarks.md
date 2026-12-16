@@ -518,6 +518,8 @@ waits: the first run can start.
    OpenMP libraries loaded, the thread variables. When it differs from the baseline's, the
    seconds are printed, not gated, and the run asks for the baseline again. Ruled after the
    same versions measured 22 times apart on one scenario between conda-forge builds and pip
-   wheels on one machine.
+   wheels on one machine. The baselines are recorded in one pinned speed environment, pip
+   wheels at exact versions on Python 3.13 (`benchmarks/requirements.txt`), where CI's
+   scenarios run too; a change of a pin records every baseline again.
 8. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

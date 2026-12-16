@@ -174,6 +174,29 @@ def test_the_host_record_names_the_machine_the_software_and_the_commit():
     assert record["date"].endswith("+00:00")
 
 
+def test_a_run_outside_the_pinned_speed_environment_says_how(monkeypatch, tmp_path):
+    pins = tmp_path / "requirements.txt"
+    pins.write_text("# the pins\nnumpy==2.5.5\njax==0.12.1\n", encoding="utf-8")
+    monkeypatch.setattr(gate, "SPEED_ENVIRONMENT", pins)
+    monkeypatch.setattr(gate, "SPEED_PYTHON", "3.13")
+
+    def host_with(python, numpy, source):
+        return {
+            "python": python,
+            "packages": {"numpy": numpy, "jax": "0.12.1", "torch": None},
+            "environment": {"sources": {"numpy": source, "jax": "pip"}},
+        }
+
+    assert gate.outside_speed_environment(host_with("3.13.18", "2.5.5", "pip")) == []
+    assert gate.outside_speed_environment(host_with("3.12.7", "2.5.0", "conda")) == [
+        "Python 3.12.7, pinned 3.13",
+        "numpy 2.5.0, pinned 2.5.5",
+    ]
+    assert gate.outside_speed_environment(host_with("3.13.1", "2.5.5", "conda")) == [
+        "numpy from conda, pinned from pip"
+    ]
+
+
 def test_the_environment_changes_name_what_differs_and_ignore_what_was_not_recorded():
     then = {
         "python": "3.12.7",

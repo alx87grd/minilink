@@ -252,7 +252,17 @@ def judged(record, host_id, base, args, environment_changed=False):
 
 
 def print_environment_changes(host):
-    """Say what changed in the software since this host's baseline: ``True`` if anything."""
+    """Say what changed in the software since this host's baseline: ``True`` if anything.
+
+    Also says when the run is not in the pinned speed environment.
+    """
+    outside = gate.outside_speed_environment(host)
+    if outside:
+        print(
+            "environment: not the pinned speed environment ("
+            + "; ".join(outside)
+            + "): see benchmarks/requirements.txt"
+        )
     baseline = gate.load_baseline(host["host_id"])
     if baseline is None or "host" not in baseline:
         return False
