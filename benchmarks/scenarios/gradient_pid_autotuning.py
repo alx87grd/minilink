@@ -3,7 +3,7 @@
 import jax
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import PID, Optimizer, Pendulum, PlanningProblem, QuadraticCost
 
 SIZES = {"tiny": 5.0, "full": 20.0}  # the horizon [s]
@@ -65,4 +65,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

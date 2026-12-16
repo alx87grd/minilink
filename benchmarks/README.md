@@ -125,7 +125,7 @@ small problem says nothing of a GPU.
 `measure` once per timed call, a `TOLERANCE` for a value that may move across processors, a
 `LONG_RUN` naming the values after a loop or a training beside a one-step value that checks
 the same math, and
-`if __name__ == "__main__": report(scenario)`; its name in `harness.SCENARIOS`; then
+`if __name__ == "__main__": check(scenario)`; its name in `harness.SCENARIOS`; then
 `python -m benchmarks check NAME --update-values` for both sizes. A `tiny` call lasts a few
 tenths of a second warm, a few seconds at most: a time of milliseconds is mostly noise.
 

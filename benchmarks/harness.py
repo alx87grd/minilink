@@ -126,7 +126,7 @@ def run_in_process(name, size="tiny", *, library_root=None, timeout=1800):
         return json.loads(out.read_text(encoding="utf-8"))
 
 
-def report(scenario):
+def check(scenario):
     """Run a scenario from its own file and print its numbers beside the known hosts'.
 
     The size is ``full`` unless ``--size tiny`` is given on the command line.

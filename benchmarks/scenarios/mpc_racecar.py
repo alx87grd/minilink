@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import (
     PlanningProblem,
     QuadraticCost,
@@ -116,4 +116,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)
