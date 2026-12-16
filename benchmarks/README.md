@@ -30,7 +30,7 @@ python benchmarks/scenarios/mpc_racecar.py --size tiny      # one scenario from 
 `check --update-values` writes the scenarios' values and JAX-over-NumPy ratios as the
 committed reference, [`values.json`](values.json): run it only after an intentional change,
 and read the diff before committing it. A known host's long-run values are its own, written
-by `report --save-baseline`.
+by `report --save-baseline`; `values.json` keeps them for reading only.
 
 ## What a scenario measures
 
@@ -49,7 +49,7 @@ by `report --save-baseline`.
 | Number | Compared with | Rule |
 | --- | --- | --- |
 | A one-step value (one evaluation, one integration step, one converged solve) | [`values.json`](values.json), the same on every host | the scenario's `TOLERANCE` per value, else `rtol = 1e-6`; a failure on any host |
-| A long run's value (the end of a closed loop or a training, named in the scenario's `LONG_RUN`): another processor's rounding grows along it | this host's own, in its baseline; else `values.json` | the same tolerance; a failure on any host |
+| A long run's value (the end of a closed loop or a training, named in the scenario's `LONG_RUN`): another processor's rounding grows along it | with `--against`, the base commit's run beside it; else this host's own, in its baseline | the same tolerance; on a host with no baseline of its own and no `--against`, printed and not gated |
 | `repeats_equal` | `True` | a failure on any host |
 | JAX against NumPy, in the same run | the ratio in `values.json` | fails under a third of it; gated on every host |
 | `warm_s` | this host's baseline, `baselines/<host_id>.json` | over twice the baseline fails, on a quiet named machine only; a time under 0.05 s is not gated |

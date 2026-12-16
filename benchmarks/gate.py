@@ -25,40 +25,53 @@ AGAINST_FACTOR = 1.5  # warm time against the base commit, on the same machine
 SECONDS_FLOOR = 0.05  # [s] a warm time under it is mostly noise, and is not gated
 
 
-def judge(record, host_id):
+def judge(record, host_id, base_values=None):
     """The verdicts on one scenario run, each ``(number, status, text)``.
 
     ``status`` is ``"fail"``, ``"pass"``, ``"new"`` (nothing to compare with) or
-    ``"info"`` (printed, never gated).
+    ``"info"`` (printed, never gated). ``base_values`` are the base commit's values from
+    the same machine, given when the run compares against a base.
     """
     name, size = record["scenario"], record["size"]
     reference = load_values().get(name, {}).get(size, {})
     committed = reference.get("values", {})
     long_run = long_run_of(name)
-    own = {k: v for k, v in own_values(host_id, name, size).items() if k in long_run}
+    own = own_values(host_id, name, size)
     tolerance = tolerance_of(name)
     verdicts = []
 
-    # Accuracy: a one-step value against the committed one, the same on every host; a
-    # long run's against this host's own, else the committed one
+    # Accuracy: a one-step value against the committed one, the same on every host. A
+    # long run's rounding grows with the processor and the libraries, so its value is
+    # gated only against the same machine: the base commit's run beside it, else this
+    # host's baseline; on any other machine it is printed
     for key, value in record["values"].items():
-        if key in own:
+        gated = True
+        if key in long_run and base_values is not None and key in base_values:
+            expected, source = base_values[key], " on the base"
+        elif key in long_run and key in own:
             expected, source = own[key], f" on {host_id}"
         elif key in committed:
             expected, source = committed[key], ""
+            gated = key not in long_run
         else:
             verdicts.append((key, "new", f"{format_value(value)} (no committed value)"))
             continue
         rtol, atol = tolerance.get(key, (DEFAULT_RTOL, DEFAULT_ATOL))
         ok = values_match(value, expected, rtol, atol)
-        verdicts.append(
-            (
-                key,
-                "pass" if ok else "fail",
-                f"{format_value(value)} against {format_value(expected)}{source} "
-                f"(rtol {rtol:g}, atol {atol:g})",
-            )
+        text = (
+            f"{format_value(value)} against {format_value(expected)}{source} "
+            f"(rtol {rtol:g}, atol {atol:g})"
         )
+        if not gated:
+            verdicts.append(
+                (
+                    key,
+                    "info",
+                    text + ", a long run, and this host has no value of its own",
+                )
+            )
+        else:
+            verdicts.append((key, "pass" if ok else "fail", text))
 
     # Repeatability: the three warm calls bit for bit
     for timing_name, timing in record["timings"].items():

@@ -178,7 +178,7 @@ the twelve scenarios on that machine.
 | Number | Compared with | Rule |
 | --- | --- | --- |
 | Accuracy, one step (one evaluation, one integration step, one converged solve) | one committed value, the same on every host | a tolerance per number; a failure on any host is a failure |
-| Accuracy, a long run (a closed loop, a training) | the host's own value in its baseline, else the committed one | the same |
+| Accuracy, a long run (a closed loop, a training) | the base commit's beside it under `--against`, else the host's own value in its baseline, else printed only | the same |
 | `repeats_equal` | `True` | a failure on any host |
 | `warm_s`, the rates | **the baseline of this host** | slower than a factor of 2 fails, on a quiet named machine (the Mac); never used on the GitHub machine |
 | JAX against NumPy, in the same run | the baseline's ratio | a ratio is nearly independent of the machine: gated on every host |
@@ -508,6 +508,10 @@ waits: the first run can start.
    scenario also gives a one-step value, held on every host: the racecar's first RK4 step,
    the MPC's first plan solved to convergence (the loop's loose stop moves its first command
    by 300 % under a 1e-13 change of the start; converged, by 2e-8), MPPI's first plan, and
-   the untrained PPO law.
+   the untrained PPO law. A host with no baseline of its own (a GitHub runner, whose
+   processor model changes between runs) gates a long run's values only against the base
+   commit run beside it (`--against`); otherwise they are printed. Ruled after the MPC lap
+   ended 11 % apart on an AMD EPYC runner, and the arm's run moved between a pip and a
+   conda environment on one machine.
 8. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

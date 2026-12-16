@@ -207,8 +207,9 @@ def test_accuracy_passes_within_its_tolerance_and_fails_outside(committed):
     )
     failing = gate.judge(record_of({"J": 10.1, "x": [1.2, 2.0]}), "h")
 
-    assert statuses(passing) == {"J": "pass", "x": "pass", "new": "new"}
-    assert statuses(failing) == {"J": "fail", "x": "fail"}
+    # x is a long run and "h" has no baseline: printed against the committed, not gated
+    assert statuses(passing) == {"J": "pass", "x": "info", "new": "new"}
+    assert statuses(failing) == {"J": "fail", "x": "info"}
 
 
 def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_against_the_committed(
@@ -226,6 +227,18 @@ def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_agai
 
     assert statuses(on_mac) == {"J": "pass", "x": "pass"}
     assert statuses(committed_x) == {"J": "fail", "x": "fail"}
+
+
+def test_against_a_base_a_long_run_value_is_checked_against_the_base_run_beside_it(
+    committed,
+):
+    base = {"J": 10.0, "x": [7.0, 8.0]}
+
+    same = gate.judge(record_of({"J": 10.0, "x": [7.0, 8.0]}), "h", base)
+    moved = gate.judge(record_of({"J": 10.0, "x": [1.0, 2.0]}), "h", base)
+
+    assert statuses(same) == {"J": "pass", "x": "pass"}
+    assert statuses(moved) == {"J": "pass", "x": "fail"}
 
 
 def test_a_baseline_keeps_the_long_run_values_only(monkeypatch, tmp_path, committed):

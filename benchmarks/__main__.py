@@ -39,11 +39,9 @@ def check(args):
     with base_checkout(args.against) as base_root:
         records, verdicts = [], {}
         for name in names:
-            record, base_times = run_alternating(
-                name, args.size, base_root, args.rounds
-            )
+            record, base = run_alternating(name, args.size, base_root, args.rounds)
             records.append(record)
-            verdicts[name] = judged(record, host["host_id"], base_times, args)
+            verdicts[name] = judged(record, host["host_id"], base, args)
             gate.print_verdicts(record, verdicts[name])
 
     if args.update_values:
@@ -202,7 +200,7 @@ def base_checkout(ref):
 
 
 def run_alternating(name, size, base_root, rounds):
-    """This checkout's record, and the base's warm times per timing, run in turn.
+    """This checkout's record, and the base's warm times and values, run in turn.
 
     Without a base the scenario runs once. With one, each round runs both sides, the
     order swapped every round, so a drift of the machine falls on both.
@@ -219,7 +217,9 @@ def run_alternating(name, size, base_root, rounds):
 
     head = next((r for r in head_runs if "error" in r), head_runs[-1])
     head = dict(head, warm_s_rounds=warm_times(head_runs))
-    return head, warm_times(base_runs)
+    finished = [r for r in base_runs if "error" not in r]
+    base_values = finished[-1]["values"] if finished else {}
+    return head, {"times": warm_times(base_runs), "values": base_values}
 
 
 def warm_times(records):
@@ -231,11 +231,12 @@ def warm_times(records):
     return times
 
 
-def judged(record, host_id, base_times, args):
+def judged(record, host_id, base, args):
     if "error" in record:
         return [("run", "fail", record["error"])]
-    verdicts = gate.judge(record, host_id)
-    if base_times is not None:
+    verdicts = gate.judge(record, host_id, base and base["values"])
+    if base is not None:
+        base_times = base["times"]
         if not base_times:
             verdicts.append(("against", "new", "the base cannot run this scenario"))
         else:
