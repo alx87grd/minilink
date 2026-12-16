@@ -47,13 +47,3 @@ def sample_grid(
             Z[j, i] = float(fn(np.array([x, y]), t, params))
 
     return xs, ys, Z
-
-
-def pad_bounds(bounds, padding: float):
-    """Expand axis-aligned ``((x_lo, x_hi), (y_lo, y_hi))`` bounds by ``padding``."""
-    (x_lo, x_hi), (y_lo, y_hi) = bounds
-    pad = float(padding)
-
-    padded = ((x_lo - pad, x_hi + pad), (y_lo - pad, y_hi + pad))
-
-    return padded

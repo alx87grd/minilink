@@ -490,11 +490,6 @@ class StepExecutionPlan:
     params: dict
     plant_paths: tuple[tuple[str, ...], ...] = ()
 
-    def output_slice_of(self, path, port_id) -> slice:
-        """The signal buffer's slice of the leaf at ``path`` (its keys in the nested diagram), port ``port_id``."""
-        flat_id = next(f for f, p in self.paths.items() if p == tuple(path))
-        return self.output_slices[(flat_id, port_id)]
-
     @cached_property
     def plant_op(self):
         """The state advance of the loop's plant: the one continuous system, integrated inside every base period, else ``None``.

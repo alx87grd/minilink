@@ -1691,11 +1691,8 @@ class TestPlotlySignalPlot(unittest.TestCase):
 
     def test_stacked_figsize_caps_height_for_popup_layout(self):
         from minilink.graphical.common.matplotlib_style import (
-            SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP,
-            SIGNAL_PLOT_ROW_HEIGHT,
             TRAJECTORY_MAX_FIG_HEIGHT_POPUP,
             TRAJECTORY_ROW_HEIGHT,
-            signal_stack_figsize,
             trajectory_stack_figsize,
         )
 
@@ -1704,10 +1701,6 @@ class TestPlotlySignalPlot(unittest.TestCase):
         self.assertEqual(h_tall, TRAJECTORY_ROW_HEIGHT * n)
         _, h_cap = trajectory_stack_figsize(n, allow_tall=False)
         self.assertEqual(h_cap, TRAJECTORY_MAX_FIG_HEIGHT_POPUP)
-        _, h_sig = signal_stack_figsize(n, allow_tall=True)
-        self.assertEqual(h_sig, SIGNAL_PLOT_ROW_HEIGHT * n)
-        _, h_sig_cap = signal_stack_figsize(n, allow_tall=False)
-        self.assertEqual(h_sig_cap, SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP)
 
 
 class TestLineOpacity(unittest.TestCase):
@@ -2019,24 +2012,6 @@ class TestPlotControlLaw(unittest.TestCase):
 
 class TestAutoFitCamera(unittest.TestCase):
     """``camera_scale=None`` fits the view to the drawn geometry (DESIGN §7)."""
-
-    def test_bounding_radius_of_primitives(self):
-        from minilink.graphical.animation.primitives import (
-            Box,
-            Circle,
-            Plane,
-            Rod,
-            bounding_radius,
-        )
-
-        self.assertAlmostEqual(bounding_radius(Rod(length=2.0, radius=0.1)), 2.1)
-        self.assertAlmostEqual(
-            bounding_radius(Circle(radius=0.5, center=(1.0, 0.0, 0.0))), 1.5
-        )
-        self.assertAlmostEqual(
-            bounding_radius(Box(length_x=2.0, length_y=0.0, length_z=0.0)), 1.0
-        )
-        self.assertIsNone(bounding_radius(Plane()))
 
     def test_animation_camera_frames_the_whole_trajectory(self):
         from minilink.core.kinematics import translation

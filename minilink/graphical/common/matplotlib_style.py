@@ -23,11 +23,6 @@ TRAJECTORY_ROW_HEIGHT = 1.35
 # Cap total figure height (inches) for console / pop-up windows; no cap in notebooks.
 TRAJECTORY_MAX_FIG_HEIGHT_POPUP = 8.0
 
-# Stacked specialized signal plots.
-SIGNAL_PLOT_FIG_WIDTH = 6.0
-SIGNAL_PLOT_ROW_HEIGHT = 1.5
-SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP = 8.0
-
 
 ###############################################################################
 # Public API
@@ -44,19 +39,6 @@ def trajectory_stack_figsize(
     h = TRAJECTORY_ROW_HEIGHT * float(n_rows)
     if not allow_tall:
         h = min(h, TRAJECTORY_MAX_FIG_HEIGHT_POPUP)
-    return (w, h)
-
-
-def signal_stack_figsize(
-    n_rows: int,
-    *,
-    allow_tall: bool,
-) -> tuple[float, float]:
-    """Return ``(width, height)`` for stacked signal subplots."""
-    w = SIGNAL_PLOT_FIG_WIDTH
-    h = SIGNAL_PLOT_ROW_HEIGHT * float(n_rows)
-    if not allow_tall:
-        h = min(h, SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP)
     return (w, h)
 
 

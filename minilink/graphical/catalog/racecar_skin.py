@@ -474,23 +474,6 @@ def racecar_skin_2d(
     return geometry
 
 
-def frame_axes_skin(plant=None, length=0.04, links=None):
-    """Debug look: an RGB triad (x red, y green, z blue) at every link frame.
-
-    Set it as the plant's skin to check that the meshes sit in their joint frames.
-    """
-    geometry = {}
-    for link in links or LINKS:
-        geometry[link] = [
-            Line(np.array([[0.0, 0.0, 0.0], axis]), color=color, linewidth=2.0)
-            for axis, color in zip(
-                length * np.eye(3), ("#d62728", "#2ca02c", "#1f77b4")
-            )
-        ]
-
-    return geometry
-
-
 # The scene: the ground the car drives on
 
 

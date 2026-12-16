@@ -39,6 +39,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     loop is refused: the run takes `None`, `"rk4"` or `"euler"`, and a finer `dt=` gives a
     more accurate plant. `simulate_on_the_clock` and the compiled step's `plant=` are gone.
     A continuous system's `solver="scipy"` is unchanged.
+  - *Helpers with no caller.* `frame_axes_skin`, `pad_bounds`, `bounding_radius`,
+    `signal_stack_figsize`, and the UR5's aliases `forward_dynamics_aba` and
+    `inverse_dynamics_rnea` (`forward_dynamics` and `inverse_dynamics` are those algorithms).
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →

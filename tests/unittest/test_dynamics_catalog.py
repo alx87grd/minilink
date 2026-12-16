@@ -501,12 +501,6 @@ class TestManipulatorCatalog(unittest.TestCase):
             tau_rnea = arm.inverse_dynamics(q, v, qdd, u)
             tau_matrix = arm.inverse_dynamics_matrix(q, v, qdd, u)
             np.testing.assert_allclose(tau_rnea, tau_matrix, rtol=0.0, atol=1e-10)
-            np.testing.assert_allclose(
-                tau_rnea,
-                arm.inverse_dynamics_rnea(q, v, qdd, u),
-                rtol=0.0,
-                atol=1e-12,
-            )
 
     def test_ur5_forward_inverse_dynamics_roundtrip(self):
         arm = UR5Manipulator()
