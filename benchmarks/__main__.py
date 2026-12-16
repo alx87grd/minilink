@@ -108,7 +108,11 @@ def compare(args):
 
 
 def parser():
-    top = argparse.ArgumentParser(prog="python -m benchmarks", description=__doc__)
+    top = argparse.ArgumentParser(
+        prog="python -m benchmarks",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     commands = top.add_subparsers(required=True)
 
     run = commands.add_parser("check", help="run the scenarios and gate them")
