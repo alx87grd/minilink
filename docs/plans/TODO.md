@@ -45,8 +45,9 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    is deleted before the pass**, and every removal candidate on this board waits for it.
 
 **The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
-(§1.14), the clean-up lane (§2) and the simplification of the tests and the benchmarks wait,
-each until he reopens it; their rows stay as they are. Features (§4) land on `dev` now, the
+(§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
+are. The rebuild of the tests and the benchmarks is reopened, its plan ruled
+([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
 "Large diagrams" group first, without waiting for `0.4.1`.
 
 **How the work flows.**
@@ -195,7 +196,8 @@ The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
 cut of whole features is on `dev` (CHANGELOG, "Features removed"; what was measured and ruled,
 [consolidation.md](consolidation.md) §13). Every other removal candidate on this board (the
 catalog and experimental moves of §2, the consolidation picks of §3, the cuts of §6) waits for
-his ruling. The next steps, in order, are the three rows below.
+his ruling. The next steps are the two rows below, each waiting for his word; the structural merges are
+ruled in §1.14 ("The sampled problem as one object").
 Ruled already: the value-iteration animations (`animate_cost_to_go`, `animate_control_law`)
 stay, the maintainer uses them in class.
 
@@ -212,16 +214,19 @@ the surface, the internals, the API and the tests. The order and the size orient
   put to the maintainer one at a time, with the code it has of its own: an option whose two
   backends or two cases share one body costs nothing to keep and is not a cut. One commit per
   ruling, the CHANGELOG line in it.
-- [ ] **The second structural round**: the merges of [consolidation.md](consolidation.md)
-  §13.5 and §8.1 (the sampled problem, the walk of a diagram, the orchestrators; 3 000 to
-  4 000 lines by the assessment). No feature leaves; each merge is a behaviour-preserving
-  refactor with its seeded baseline (AGENTS, "Behavior-preserving refactor runs"), proposed to
-  the maintainer before it is run when it changes a core object's shape.
-- [ ] **The tests of options no consumer reaches** **[ask]**: about 7 900 test lines exist
-  only for code no consumer runs, in files whose code stays
-  ([consolidation.md](consolidation.md) §13.5, §13.6), beside the 2 700 lines that check words
-  and conventions. Whether they are cut before the test layers are ruled (§9.2 there) is the
-  maintainer's call; the tests' clean slate below follows it.
+- [ ] **The benchmarks and the tests rebuilt**:
+  [tests-and-benchmarks.md](tests-and-benchmarks.md), its seven open points ruled by the
+  maintainer (2026-12-15).
+  The benchmarks from scratch: twelve scenarios written like demos (a tool on a plant, cold
+  and warm times, the result repeated), the host known and one baseline per known machine,
+  the reports saved with the date, the machine and the commit, the side-by-side comparisons
+  apart; three entries, the maintainer's file, an agent's command, CI. The tests as a
+  hybrid: the files of the right shape kept, the rest rebuilt package by package under a
+  coverage and a mutation check, the tests of words and of options no consumer reaches
+  ([consolidation.md](consolidation.md) §13.5, §13.6) deleted. A ladder of three levels (fast, medium, long), one
+  entry per level for the maintainer, an agent and CI. Two overnight runs, each a feature branch and a
+  pull request: the benchmarks and the ladder first, the tests once it is merged.
+  Done when the new gate is green in CI and the old benchmarks and test files are gone.
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
@@ -323,11 +328,24 @@ public name unless its row says so.
   feature lost, the code with no caller first, and lists the questions that wait for the
   maintainer (its section 6). A figure has no seeded capture: the bar is the visual
   checklist. Done when the questions are answered and the steps the answers keep have landed.
-- [ ] **The core's remaining structure** **[ask — core]** (paused, §1's plan):
-  [core-simplification-assessment.md](core-simplification-assessment.md) names three
-  structures worth simplifying (the sampled problem's layers, the walks of a diagram, the
-  orchestrators that run a system over time) and where to stop. Done when the maintainer
-  picks which to take on, each then a row of its own.
+- [ ] **The sampled problem as one object, with the next feature that needs it**
+  **[ask — core]**: of the three structures
+  [core-simplification-assessment.md](core-simplification-assessment.md) names, this one is
+  kept and the other two are dropped as refactors of their own. The whole round was 1 200 to
+  2 000 lines of 79 300 by the assessment's estimates, through compile, the simulator and the
+  planners' numbers; only the sampled problem's five layers (`PlanningProblem` →
+  `StepPlanningProblem` → `StepModel` → `SampledCost` → `RolloutEnvironment`) cost more than
+  lines: `problem.discretize(dt).evaluate(...)` is refused where `problem.evaluate(...)`
+  runs, and each feature on "the problem at `dt`" has to choose a layer. It is not run as a
+  clean-up: it is the first step of the next feature built there (deep Q-learning, the
+  discrete Kalman filter, an MPC on the pure face), with the two independent design reviewers
+  a core object's shape asks for (AGENTS) and a seeded capture of value iteration, MPPI and
+  PPO. Dropped: one sweep for the flow and the step diagrams (the two plans stay two simple
+  parallel copies; a shared sweep puts a clock branch in the hottest path), and a shared grid
+  and record for the orchestrators (its one user-visible part is the rule for a step that
+  does not divide the duration, the row "One rule for how `dt` meets a horizon" below). Open
+  at any time, an hour: the two fixed-step solver backends (`rk4_fixed.py`, `euler_fixed.py`)
+  as one class. Done when the feature that opens it lands on the one object.
 - [ ] **A set that is not a box, as bounds on `U`** **[ask]**: shooting bounds the input by
   any set's `bounding_box()`; collocation bounds only a true box and leaves another set to
   its constraint rows. Options: both bound only a true box (the constraint rows carry the
