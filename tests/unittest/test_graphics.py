@@ -2013,6 +2013,14 @@ class TestPlotControlLaw(unittest.TestCase):
 class TestAutoFitCamera(unittest.TestCase):
     """``camera_scale=None`` fits the view to the drawn geometry (DESIGN §7)."""
 
+    def test_a_backdrop_plane_is_left_out_of_the_fit(self):
+        from minilink.graphical.animation.primitives import bounding_points
+        from minilink.graphical.catalog import Plane, Rod
+
+        self.assertIsNone(bounding_points(Plane()))
+        pts, pad = bounding_points(Rod(length=2.0, radius=0.1))
+        self.assertAlmostEqual(float(np.max(np.linalg.norm(pts, axis=1)) + pad), 2.1)
+
     def test_animation_camera_frames_the_whole_trajectory(self):
         from minilink.core.kinematics import translation
         from minilink.graphical.animation.primitives import Box
