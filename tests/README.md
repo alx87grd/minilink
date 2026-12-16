@@ -130,7 +130,8 @@ the same on `dev` and `dev-alex`) and from its button: the full optional stack (
 Ipopt, Stable-Baselines3) with the slow, Ipopt and learning tests, every example and every
 notebook (`run_notebook_checks.py --all`: those marked `smoke: false` in
 `notebook_overrides.json` too, except those marked `nightly: false`, run only by name), the
-scenarios at `full` with their report uploaded, the other Pythons and the laptops.
+scenarios at `full` with their report and the GitHub machine's baseline uploaded, the
+other Pythons and the laptops.
 `publish.yml` runs on a `0.*` tag: its **`check`** job (ruff + `pytest --runslow`) and
 **`build`** job (sdist and wheel, checked) must pass before **`publish`** uploads to PyPI;
 `docs.yml` deploys the Sphinx site from `main`.

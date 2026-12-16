@@ -63,6 +63,7 @@ CHECKS = (
         "fast",
         (*PYTEST, "-n", "auto", f"--ignore={DEMO_BRIDGE}"),
         jobs=("fast-full",),
+        ci_extra=("--durations=20",),
         local=False,
     ),
     Check("demo-check bridge", "fast", (*PYTEST, DEMO_BRIDGE), jobs=("fast-basic",)),
@@ -130,6 +131,17 @@ CHECKS = (
         "long",
         ("python", "-m", "benchmarks", "report", "--size", "full"),
         jobs=("long-scenarios",),
+        ci_extra=("--save-baseline", "--shared-machine"),
+    ),
+    # The GitHub machine's times at tiny, for its baseline: the scenarios at full above
+    # write the rest of it; on a local machine the medium level runs these
+    Check(
+        "scenarios tiny, the machine's baseline",
+        "long",
+        ("python", "-m", "benchmarks", "report", "--size", "tiny"),
+        jobs=("long-scenarios",),
+        ci_extra=("--save-baseline", "--shared-machine"),
+        local=False,
     ),
     Check(
         "every example",

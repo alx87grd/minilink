@@ -9,7 +9,7 @@ from minilink.control import Stanley
 from minilink.planning import circuit_waypoints, from_waypoints
 
 # Simulated time per backend [s], each a few tenths of a second of compute at tiny
-SIZES = {"tiny": {"numpy": 0.5, "jax": 8.0}, "full": {"numpy": 4.0, "jax": 60.0}}
+SIZES = {"tiny": {"numpy": 0.5, "jax": 24.0}, "full": {"numpy": 4.0, "jax": 60.0}}
 DT = 0.001  # [s]
 
 # A final state after seconds of a closed loop: another processor's rounding grows along it

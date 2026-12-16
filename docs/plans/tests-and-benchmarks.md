@@ -484,15 +484,23 @@ command for the maintainer afterwards (`python -m benchmarks report --host mac_m
 The seven answers the draft waited for, each recorded in the section it shapes. Nothing
 waits: the first run can start.
 
-1. **The twelve scenarios** (section 4.3): ruled, the arm's dynamics in place of SAC. Open
-   only if a first timing shows one does not fit its `tiny` budget.
-2. **Seconds in CI:** ruled, the change against its base in the same job (section 4.4). The
-   factor of 1.5 is a first value: the run reports the spread of a commit against itself on
-   the GitHub machine, and the factor is set from it.
+1. **The twelve scenarios** (section 4.3): ruled, the arm's dynamics in place of SAC. The
+   `tiny` budget holds on the fastest GitHub runner too: the arm's JAX calls and the
+   racecar's JAX loop are sized up until they last a few tenths of a second there.
+2. **Seconds in CI:** ruled, the change against its base in the same job (section 4.4), at a
+   factor of 1.5 with three alternating rounds a side, the fastest of each side compared. The
+   measured spread of one library against itself: within 0.76 to 1.25 on the cloud agent's
+   machine, 0.73 to 1.41 on GitHub, the widest the multiple-shooting solve on NumPy; a third
+   round narrows every timing's minimum without a rule of its own for one scenario.
 3. **The saved reports:** ruled, committed for named hosts, the GitHub machine's as artifacts
-   only (section 4.6).
+   only (section 4.6). The GitHub machine still gets a baseline, never gated in seconds: the
+   nightly run writes it at both sizes, and it is committed by hand, so a run elsewhere prints
+   its times beside the GitHub machine's.
 4. **The Colab entry:** ruled, a documented one-liner in `benchmarks/README.md` (section 4.6).
 5. **The repository-rule tests:** ruled, reduced as in section 5.6.
-6. **The ladder's triggers:** ruled, as section 6 writes them.
+6. **The ladder's triggers:** ruled, as section 6 writes them. A push to a branch with an open
+   pull request runs `fast` twice, once for the push and once for the pull request: kept, so
+   a branch without a pull request still has CI. The full install's test run prints its
+   twenty slowest tests, the means to find what slows it.
 7. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

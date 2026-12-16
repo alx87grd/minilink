@@ -52,7 +52,7 @@ and read the diff before committing it.
 | JAX against NumPy, in the same run | the ratio in `values.json` | fails under a third of it; gated on every host |
 | `warm_s` | this host's baseline, `baselines/<host_id>.json` | over twice the baseline fails, on a quiet named machine only; a time under 0.05 s is not gated |
 | `cold_s` | this host's baseline | over five times fails, on the same machines: compile time moves with the JAX version |
-| `warm_s`, with `--against REF` | the other commit, run alternating with this one in the same minutes | over 1.5 times the other's fails: CI's speed gate, where no stored second is gated |
+| `warm_s`, with `--against REF` | the other commit, run alternating with this one in the same minutes, three rounds a side, the fastest of each side compared | over 1.5 times the other's fails: CI's speed gate, where no stored second is gated |
 
 **The machine is known.** Every run reads a host record: a short name, the machine, its
 accelerator, the software and the commit. The name is given (`--host mac_m3`) or detected:
@@ -65,7 +65,7 @@ regression.
 
 | File | Tool on a plant | `tiny` | `full` |
 | --- | --- | --- | --- |
-| `simulation_racecar_loop` | a diagram closed loop (Stanley steering, PI speed) on the dynamic racecar, NumPy and JAX | under a second simulated | eight times longer |
+| `simulation_racecar_loop` | a diagram closed loop (Stanley steering, PI speed) on the dynamic racecar, NumPy and JAX | a short run, longer on JAX | runs of a few laps |
 | `simulation_batch_family` | `rollout_batch` on the pendulum, plain and over a family of rod lengths | 2 000 rollouts | 20 000 |
 | `compile_dense_diagram` | compiling a large random diagram and calling its `f`, NumPy and JAX | 50 blocks | 200 |
 | `trajopt_cartpole_collocation` | direct collocation on the cart-pole swing-up, JAX | 20 intervals | 40 |
@@ -74,7 +74,7 @@ regression.
 | `mppi_racecar` | MPPI on the kinematic model, closed on the racecar | 1 s | 8 s |
 | `value_iteration_pendulum` | value iteration on the pendulum grid, NumPy and JAX, and their agreement | 101 × 101 | 201 × 201 |
 | `ppo_drone` | a PPO training to hover the planar drone | 64 environments, one update | 1 024, four |
-| `dynamics_ur5_arm` | the UR5's `f` and inverse dynamics, and an impedance loop, NumPy and JAX | a few thousand calls | ten times more |
+| `dynamics_ur5_arm` | the UR5's `f` and inverse dynamics, and an impedance loop, NumPy and JAX | thousands of calls, more on JAX | three to ten times more |
 | `gradient_pid_autotuning` | `jax.grad` through a PID loop on the pendulum, and the tuning by `Optimizer` | 5 s horizon | 20 s |
 | `evaluation_cartpole_lqg` | `problem.evaluate` of an LQG compensator over random starts, JAX | 200 trials | 5 000 |
 
@@ -93,7 +93,9 @@ tenths of a second warm, a few seconds at most: a time of milliseconds is mostly
 `reports/<date>_<host>_<commit>_full.json` and the same as a Markdown table. A named host's
 report (the Mac, a Colab GPU, a workstation) is committed, so the machines' history reads
 on GitHub; an unknown host's is left untracked. The GitHub machine's reports are artifacts
-of their job, never committed. `--save-baseline` also writes `baselines/<host_id>.json`
+of their job, never committed; the nightly run also writes its baseline at both sizes,
+`baselines/github_ubuntu.json` (its seconds never gated), uploaded with the report and
+committed by hand when the machine's times are worth refreshing. `--save-baseline` also writes `baselines/<host_id>.json`
 (`--shared-machine` for a machine whose seconds should not be gated).
 
 **On Colab,** two lines in a cell, on a GPU runtime:

@@ -9,7 +9,7 @@ from minilink.core.backends import require_jax
 # Calls of f and of the inverse dynamics, and the impedance run's simulated time [s],
 # each a few tenths of a second at tiny
 SIZES = {
-    "tiny": {"numpy": (300, 0.05), "jax": (3_000, 1.0)},
+    "tiny": {"numpy": (300, 0.05), "jax": (10_000, 3.0)},
     "full": {"numpy": (3_000, 0.5), "jax": (30_000, 10.0)},
 }
 

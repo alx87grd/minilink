@@ -122,7 +122,7 @@ def parser():
     run.add_argument("--host", help="this machine's id (default: detected)")
     run.add_argument("--against", help="a commit to compare the warm times with")
     run.add_argument(
-        "--rounds", type=int, default=2, help="alternating runs per side with --against"
+        "--rounds", type=int, default=3, help="alternating runs per side with --against"
     )
     run.add_argument(
         "--factor",

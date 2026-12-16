@@ -114,12 +114,15 @@ jobs:
     - name: Long checks, the scenarios at full size
       run: python -m tests.run --job long-scenarios
 
-    - name: Upload the report
+    # The reports, and the GitHub machine's baseline to commit by hand
+    - name: Upload the report and the baseline
       if: ${{ always() }}
       uses: actions/upload-artifact@v4
       with:
         name: scenarios-full-${{ github.sha }}
-        path: benchmarks/reports/
+        path: |
+          benchmarks/reports/
+          benchmarks/baselines/github_ubuntu.json
         if-no-files-found: ignore
 
   pythons:
