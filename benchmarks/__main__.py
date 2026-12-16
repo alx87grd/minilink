@@ -44,7 +44,7 @@ def check(args):
             )
             records.append(record)
             verdicts[name] = judged(record, host["host_id"], base_times, args)
-            print_verdicts(record, verdicts[name])
+            gate.print_verdicts(record, verdicts[name])
 
     if args.update_values:
         gate.update_values([r for r in records if "error" not in r])
@@ -251,18 +251,6 @@ def print_host(host):
         f"{host['packages']['jax']}) at {host['commit']}"
         + (" with changes" if host["dirty"] else "")
     )
-
-
-def print_verdicts(record, verdicts):
-    if "error" in record:
-        print(f"\n{record['scenario']} ({record['size']}): ERROR\n{record['error']}")
-        return
-    gate.print_record(record)
-    for number, status, text in verdicts:
-        if status != "pass" or number.endswith(".against"):
-            print(f"  {status.upper():<5} {number}: {text}")
-    n_pass = sum(1 for v in verdicts if v[1] == "pass")
-    print(f"  {n_pass} numbers pass")
 
 
 def summary(verdicts):

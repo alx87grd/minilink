@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -218,6 +219,19 @@ def print_record(record, host_id=None):
         print(f"  {key} = {format_value(value)}")
 
 
+def print_verdicts(record, verdicts):
+    """A scenario run, then every verdict but a pass, and the against-base ratios."""
+    if "error" in record:
+        print(f"\n{record['scenario']} ({record['size']}): ERROR\n{record['error']}")
+        return
+    print_record(record)
+    for number, status, text in verdicts:
+        if status != "pass" or number.endswith(".against"):
+            print(f"  {status.upper():<5} {number}: {text}")
+    n_pass = sum(1 for v in verdicts if v[1] == "pass")
+    print(f"  {n_pass} numbers pass")
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
@@ -246,5 +260,12 @@ def format_value(value):
 
 
 def write_json(path, data):
+    """``data`` as indented JSON, each list of numbers on one line."""
+    text = json.dumps(data, indent=1)
+    text = re.sub(r"\[\s*([-+0-9.eE,\s]*?)\s*\]", one_line, text)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def one_line(match):
+    return "[" + ", ".join(match.group(1).split()).replace(",,", ",") + "]"
