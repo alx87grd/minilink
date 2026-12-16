@@ -49,12 +49,21 @@ CHECKS = (
         "tests",
         "fast",
         (*PYTEST, "-n", "auto", f"--ignore={DEMO_BRIDGE}"),
-        jobs=("fast-basic", "fast-full"),
+        jobs=("fast-basic",),
         ci_extra=(
             "--cov=minilink",
             "--cov-report=term",
             "--cov-report=markdown-append:$GITHUB_STEP_SUMMARY",
         ),
+    ),
+    # The same tests on the full install, JAX's included, without the coverage whose
+    # tracing slows them; on a local machine the run above is this one
+    Check(
+        "tests, full install",
+        "fast",
+        (*PYTEST, "-n", "auto", f"--ignore={DEMO_BRIDGE}"),
+        jobs=("fast-full",),
+        local=False,
     ),
     Check("demo-check bridge", "fast", (*PYTEST, DEMO_BRIDGE), jobs=("fast-basic",)),
     Check(
