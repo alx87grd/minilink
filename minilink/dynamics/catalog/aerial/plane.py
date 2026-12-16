@@ -1,4 +1,4 @@
-"""Aircraft: the planar plane with an elevator, and the six-DoF plane with elevator, aileron and rudder."""
+"""Aircraft: the planar plane with an elevator."""
 
 import numpy as np
 

@@ -649,7 +649,7 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
 - **Two words for two times.** `dt` is the step of a computation and names it at every
   call (`discretize(sys, dt)`, `sys % dt`, `problem.discretize(dt)`, the evaluator's `step(…, dt=)`);
   `sample_period` is the clock a block holds and names it on every such block (the sampled
-  system, the noise sources, the seeded policy). `discretize(plant, dt, substeps=4)` shows the
+  system, the noise sources). `discretize(plant, dt, substeps=4)` shows the
   two: the period above, the integration step `dt / 4` underneath. A noise block's period is
   never a `dt`: its physics does not change with the tool's step.
 - **Diagram params are nested by subsystem id**: `{"plant": {…}, "controller": {…}}`,
@@ -1353,7 +1353,7 @@ built: `params` edited afterwards do not move it, so a model whose physics chang
 takes a number written by hand, or `dt=` at the simulation. Two hints are derived at each
 read: a diagram's, the smallest time constant its subsystems state (`∞` when none does), so a
 hint belongs on the subsystem and one set by hand on the diagram is replaced; and the sample
-period of a block that holds a signal (a noise source, a stochastic policy), read from its
+period of a block that holds a signal (a noise source), read from its
 `params`.
 `StaticSimulator` shares the 10001-point default.
 

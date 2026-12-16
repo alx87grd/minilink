@@ -291,7 +291,7 @@ class SquashedGaussianHead:
 
 def unit_normal(key, shape):
     """``ε ~ N(0, I)`` of ``shape``: the library's cipher at ``(seed, k)`` for a counter key, else ``jax.random.normal``."""
-    # A counter key: ε = F(seed, k), the seeded policy block's draw
+    # A counter key: ε = F(seed, k)
     if is_counter_key(key):
         jnp = require_jax_numpy()
         p = math.prod(shape)
