@@ -74,7 +74,7 @@ gates the scenarios against another commit; `--keep-going` runs on past a failur
 | **A level** | [`run_fast.py`](run/run_fast.py), [`run_medium.py`](run/run_medium.py), [`run_long.py`](run/run_long.py) |
 | **Daily** | [`tests/run/run_contract_tests.py`](run/run_contract_tests.py) |
 | **Before push** | [`tests/run/run_pre_push.py`](run/run_pre_push.py) |
-| **After sim/trajopt/MPC/value-iteration work** | [`tests/run/run_regression_gates.py`](run/run_regression_gates.py): the scenarios at `tiny`; set `AGAINST = "dev"` to compare with `dev` |
+| **After sim/trajopt/MPC/value-iteration work** | [`benchmarks/run_all.py`](../benchmarks/run_all.py): the scenarios at `tiny`; set `AGAINST = "dev"` to compare with `dev` |
 | **One scenario** | its file in [`benchmarks/scenarios/`](../benchmarks/scenarios/), or [`benchmarks/run_all.py`](../benchmarks/run_all.py); to save a report, [`benchmarks/run_save_all.py`](../benchmarks/run_save_all.py) |
 | **Demo/catalog sanity** | [`tests/run/run_demo_checks.py`](run/run_demo_checks.py) |
 | **Notebook smoke** | [`tests/run/run_notebook_checks.py`](run/run_notebook_checks.py) |
@@ -143,7 +143,7 @@ machine's baseline uploaded, the other Pythons and the laptops.
 | Layer | Purpose | Human IDE (`tests/run/`) | Agent / CI | Level |
 | --- | --- | --- | --- | --- |
 | **Contract tests** | API types, shapes, compile/sim/MPC behavior | `run_contract_tests.py` | `pytest` | fast |
-| **Scenarios** | Speed and accuracy of the compute-heavy tools | `run_regression_gates.py`, a scenario's file | `python -m benchmarks check` | medium (`tiny`), long (`full`) |
+| **Scenarios** | Speed and accuracy of the compute-heavy tools | `benchmarks/run_all.py`, a scenario's file | `python -m benchmarks check` | medium (`tiny`), long (`full`) |
 | **Graphics contract** | Draw-list + headless PNG checks | (in contract tests) | `test_flagship_graphics_contract.py` (in `pytest`) | fast |
 | **Graphics visual** | You confirm Meshcat/MPL/Plotly locally | `tests/demo_checks/run_graphics_visual_check.py` | local | — |
 | **Demo checks** | Catalog + flagship demos must not throw | `run_demo_checks.py` | `run_catalog_checks.py`, `run_flagship_demos.py` | fast (catalog), medium (flagships), long (every example) |
