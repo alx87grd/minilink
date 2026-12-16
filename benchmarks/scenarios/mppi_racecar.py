@@ -23,7 +23,7 @@ PERIOD = 0.1  # [s]
 # A lap of sampled plans: another processor's rounding can move one, so each machine
 # checks the lap against its own; one plan from the start, every machine alike
 LONG_RUN = ("x_final",)
-TOLERANCE = {"x_final": (1e-3, 1e-4)}  # (rtol, atol)
+TOLERANCE = {"x_final": (1e-3, 1e-4)}
 
 
 def scenario(size="full"):

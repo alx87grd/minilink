@@ -19,7 +19,7 @@ TOLERANCE = {
     "iterations": (0.0, 20.0),
     "x_final": (0.0, 1e-6),
     "u_peak": (1e-4, 0.0),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):

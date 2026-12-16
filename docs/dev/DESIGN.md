@@ -2288,6 +2288,6 @@ clip keyframes the slide alongside the bodies. One backdrop hint sits
 beside the camera's: `scene_grid=False` hides the viewer's ground grid and axes
 (an underwater or open-sea scene); the flat renderers ignore it.
 
-The benchmarks live in repo-root `benchmarks/` (`python -m benchmarks`, its twelve
+The benchmarks live in repo-root `benchmarks/` (`python -m benchmarks`, its
 scenarios, comparisons, committed values and host baselines) — outside the shipped
 package, importing minilink like an external user, and not a public contract.

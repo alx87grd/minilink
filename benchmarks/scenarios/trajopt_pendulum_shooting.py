@@ -18,7 +18,7 @@ TOLERANCE = {
     "J": (1e-4, 0.0),
     "iterations": (0.0, 10.0),
     "x_final": (1e-4, 1e-6),
-}  # (rtol, atol)
+}
 
 
 def swing_up_problem():

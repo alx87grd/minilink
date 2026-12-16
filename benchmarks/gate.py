@@ -16,9 +16,8 @@ SPEED_PYTHON = "3.13"
 BASELINES_DIR = BENCHMARKS_DIR / "baselines"
 
 # The rules, by kind of number
-DEFAULT_RTOL = (
-    1e-6  # an accuracy number, relative, unless its scenario's TOLERANCE says
-)
+# An accuracy number, relative, unless its scenario's TOLERANCE says
+DEFAULT_RTOL = 1e-6
 DEFAULT_ATOL = 1e-9
 WARM_FACTOR = 2.0  # warm time against a quiet named host's baseline
 COLD_FACTOR = 5.0  # cold time: it moves with the JAX version
@@ -270,6 +269,32 @@ def outside_speed_environment(host):
     return differences
 
 
+def print_environment_changes(host):
+    """Say what changed in the software since this host's baseline: ``True`` if anything.
+
+    Also says when the run is not in the pinned speed environment.
+    """
+    outside = outside_speed_environment(host)
+    if outside:
+        print(
+            "environment: not the pinned speed environment ("
+            + "; ".join(outside)
+            + "): see benchmarks/requirements.txt"
+        )
+    baseline = load_baseline(host["host_id"])
+    if baseline is None or "host" not in baseline:
+        return False
+    changes = environment_changes(host, baseline["host"])
+    if changes:
+        print(
+            "environment: changed since the baseline ("
+            + "; ".join(changes)
+            + "): times are printed, not gated; record the baseline again with "
+            f"`report --host {host['host_id']} --save-baseline`"
+        )
+    return bool(changes)
+
+
 def known_hosts():
     """The hosts with a committed baseline, by id."""
     return sorted(
@@ -322,12 +347,12 @@ def print_record(record, host_id=None):
         print(f"  {key} = {format_value(value)}")
 
 
-def print_verdicts(record, verdicts):
+def print_verdicts(record, verdicts, host_id=None):
     """A scenario run, then every verdict but a pass, and the against-base ratios."""
     if "error" in record:
         print(f"\n{record['scenario']} ({record['size']}): ERROR\n{record['error']}")
         return
-    print_record(record)
+    print_record(record, host_id)
     for number, status, text in verdicts:
         if status != "pass" or number.endswith(".against"):
             print(f"  {status.upper():<5} {number}: {text}")

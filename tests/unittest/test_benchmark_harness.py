@@ -41,7 +41,6 @@ def test_measure_records_a_cold_and_a_warm_call_and_returns_the_last_result(
     assert result == 7.0
     assert harness.VALUES == {"y": 7.0}
     assert timing["repeats_equal"]
-    assert timing["warm_s"] <= timing["cold_s"] + timing["warm_s"]
     assert timing["compile_s"] == pytest.approx(
         max(timing["cold_s"] - timing["warm_s"], 0.0)
     )
@@ -75,7 +74,7 @@ def test_a_value_is_given_once_per_scenario(fresh_record):
 def test_values_compare_bit_for_bit_nan_included():
     a = harness.numbers_of({"x": np.array([1.0, np.nan]), "J": np.float64(2.0)})
 
-    assert a == {"x": [1.0, float("nan")], "J": 2.0} or np.isnan(a["x"][1])
+    assert a["J"] == 2.0 and a["x"][0] == 1.0 and np.isnan(a["x"][1])
     assert harness.same_bits(a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0}))
     assert not harness.same_bits(
         a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0 + 1e-16 * 4})

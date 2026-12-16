@@ -11,7 +11,7 @@ N_GRADIENTS = 50
 DT = 0.01  # [s]
 
 # An optimum: another processor's rounding can move the iterations, not the gains
-TOLERANCE = {"J_tuned": (1e-4, 0.0), "gains": (1e-3, 1e-6)}  # (rtol, atol)
+TOLERANCE = {"J_tuned": (1e-4, 0.0), "gains": (1e-3, 1e-6)}
 
 
 def scenario(size="full"):

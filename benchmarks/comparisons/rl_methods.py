@@ -6,7 +6,7 @@ spent a quarter, half and all of it. A lower cost is a better law.
 
 import numpy as np
 
-from benchmarks.harness import REPO_ROOT, table
+from benchmarks.harness import COMPARISON_REPORTS, table
 from benchmarks.scenarios.ppo_drone import HoverCost
 from minilink import (
     Drone2D,
@@ -80,7 +80,7 @@ def main():
         rows,
         run,
         title="Reinforcement learning methods",
-        save=REPO_ROOT / "benchmarks" / "reports" / "comparisons" / "rl_methods",
+        save=COMPARISON_REPORTS / "rl_methods",
     )
 
 

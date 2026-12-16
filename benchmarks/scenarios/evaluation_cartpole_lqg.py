@@ -8,12 +8,12 @@ from minilink.control import lqg
 
 SIZES = {"tiny": 200, "full": 5_000}  # trials
 
-# Means over noisy runs: another processor's rounding grows along each
+# Means over noisy runs: a mean moves with the order of its sum
 TOLERANCE = {
     "J_mean": (1e-6, 0.0),
     "J_std": (1e-5, 0.0),
     "J_max": (1e-5, 0.0),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):

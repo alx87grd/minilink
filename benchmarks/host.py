@@ -36,7 +36,6 @@ def host_record(host_id=None):
         "python": platform.python_version(),
         "packages": {name: version_of(name) for name in PACKAGES},
         "environment": environment_record(),
-        "ipopt": importlib.util.find_spec("cyipopt") is not None,
         "commit": commit,
         "dirty": dirty,
         "date": datetime.datetime.now(datetime.timezone.utc).isoformat(

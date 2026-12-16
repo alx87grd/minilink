@@ -8,7 +8,12 @@ of work where a scenario sizes them apart. ``--size full`` runs the full sizes.
 import sys
 
 from benchmarks.gate import ratios_of
-from benchmarks.harness import REPO_ROOT, SCENARIOS, run_in_process, table
+from benchmarks.harness import (
+    COMPARISON_REPORTS,
+    SCENARIOS,
+    run_in_process,
+    table,
+)
 
 
 def pairs_of(record):
@@ -53,7 +58,7 @@ def main(size="tiny"):
         rows,
         run,
         title=f"NumPy and JAX on the scenarios ({size})",
-        save=REPO_ROOT / "benchmarks" / "reports" / "comparisons" / f"backends_{size}",
+        save=COMPARISON_REPORTS / f"backends_{size}",
     )
     print(f"\nOn one backend only: {', '.join(one_backend)}")
 

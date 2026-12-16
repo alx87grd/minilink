@@ -5,7 +5,7 @@ defects, which single shooting has none of. A row whose method is not installed 
 its error.
 """
 
-from benchmarks.harness import REPO_ROOT, table, timed
+from benchmarks.harness import COMPARISON_REPORTS, table, timed
 from benchmarks.scenarios.trajopt_pendulum_shooting import swing_up_problem
 from minilink import TrajectoryOptimizationPlanner
 
@@ -48,7 +48,7 @@ def main():
         rows,
         run,
         title="Transcriptions of the pendulum swing-up",
-        save=REPO_ROOT / "benchmarks" / "reports" / "comparisons" / "transcriptions",
+        save=COMPARISON_REPORTS / "transcriptions",
     )
 
 

@@ -29,7 +29,7 @@ TOLERANCE = {
     "x_final": (1e-3, 1e-4),
     "J_first_plan": (1e-6, 0.0),
     "u_first_plan": (1e-5, 1e-8),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):

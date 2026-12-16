@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 from benchmarks import gate
-from benchmarks.harness import REPO_ROOT, SCENARIOS, run_in_process
+from benchmarks.harness import REPO_ROOT, SCENARIOS, SIZES, run_in_process
 from benchmarks.host import host_record
 
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
@@ -34,7 +34,7 @@ def check(args):
     """Run the scenarios and gate them: exit 1 when a number fails."""
     host = host_record(args.host)
     print_host(host)
-    changed = print_environment_changes(host)
+    changed = gate.print_environment_changes(host)
     names = require_names(args.names)
 
     with base_checkout(args.against) as base_root:
@@ -42,8 +42,8 @@ def check(args):
         for name in names:
             record, base = run_alternating(name, args.size, base_root, args.rounds)
             records.append(record)
-            verdicts[name] = judged(record, host["host_id"], base, args, changed)
-            gate.print_verdicts(record, verdicts[name])
+            verdicts[name] = judged(record, host["host_id"], base, args.factor, changed)
+            gate.print_verdicts(record, verdicts[name], host["host_id"])
 
     if args.update_values:
         gate.update_values([r for r in records if "error" not in r])
@@ -58,7 +58,7 @@ def report(args):
     """Run the scenarios once each and save the machine's report: never gated."""
     host = host_record(args.host)
     print_host(host)
-    print_environment_changes(host)
+    gate.print_environment_changes(host)
     names = require_names(args.names)
 
     records = []
@@ -118,7 +118,7 @@ def parser():
     run = commands.add_parser("check", help="run the scenarios and gate them")
     run.set_defaults(command=check)
     run.add_argument("names", nargs="*", help="scenarios to run (default: all)")
-    run.add_argument("--size", choices=("tiny", "full"), default="tiny")
+    run.add_argument("--size", choices=SIZES, default="tiny")
     run.add_argument("--host", help="this machine's id (default: detected)")
     run.add_argument("--against", help="a commit to compare the warm times with")
     run.add_argument(
@@ -140,7 +140,7 @@ def parser():
     save = commands.add_parser("report", help="save this machine's report")
     save.set_defaults(command=report)
     save.add_argument("names", nargs="*", help="scenarios to run (default: all)")
-    save.add_argument("--size", choices=("tiny", "full"), default="full")
+    save.add_argument("--size", choices=SIZES, default="full")
     save.add_argument("--host", help="this machine's id (default: detected)")
     save.add_argument(
         "--save-baseline",
@@ -246,7 +246,7 @@ def warm_times(records):
     return times
 
 
-def judged(record, host_id, base, args, environment_changed=False):
+def judged(record, host_id, base, factor, environment_changed=False):
     if "error" in record:
         return [("run", "fail", record["error"])]
     verdicts = gate.judge(record, host_id, base and base["values"], environment_changed)
@@ -258,36 +258,10 @@ def judged(record, host_id, base, args, environment_changed=False):
             verdicts += [
                 (f"{name}.against", status, text)
                 for name, status, text in gate.judge_against(
-                    record["warm_s_rounds"], base_times, args.factor
+                    record["warm_s_rounds"], base_times, factor
                 )
             ]
     return verdicts
-
-
-def print_environment_changes(host):
-    """Say what changed in the software since this host's baseline: ``True`` if anything.
-
-    Also says when the run is not in the pinned speed environment.
-    """
-    outside = gate.outside_speed_environment(host)
-    if outside:
-        print(
-            "environment: not the pinned speed environment ("
-            + "; ".join(outside)
-            + "): see benchmarks/requirements.txt"
-        )
-    baseline = gate.load_baseline(host["host_id"])
-    if baseline is None or "host" not in baseline:
-        return False
-    changes = gate.environment_changes(host, baseline["host"])
-    if changes:
-        print(
-            "environment: changed since the baseline ("
-            + "; ".join(changes)
-            + "): times are printed, not gated; record the baseline again with "
-            f"`report --host {host['host_id']} --save-baseline`"
-        )
-    return bool(changes)
 
 
 def print_host(host):

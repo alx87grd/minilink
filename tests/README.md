@@ -38,14 +38,14 @@ tests/
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
 benchmarks/
-  scenarios/             ← the twelve gated scenarios
-  comparisons/           ← the six side-by-side tables, never gated
+  scenarios/             ← the gated scenarios
+  comparisons/           ← the side-by-side tables, never gated
   values.json            ← the committed values and ratios
   baselines/             ← one file per known host
   requirements.txt       ← the pinned speed environment the baselines are recorded in
 ```
 
-The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the eleven examples (the games aside) and two scripts outside `examples/`.
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the examples (the games aside) and two scripts outside `examples/`.
 
 ### The three levels
 

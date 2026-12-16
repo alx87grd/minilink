@@ -6,7 +6,7 @@ the saved samples; the evaluations are the solver's own count of calls to f.
 
 import numpy as np
 
-from benchmarks.harness import REPO_ROOT, table, timed
+from benchmarks.harness import COMPARISON_REPORTS, table, timed
 from minilink import Pendulum, Simulator
 from minilink.simulation.simulator import SOLVER_PRESETS
 
@@ -53,7 +53,7 @@ def main():
         rows,
         run,
         title="ODE solvers on a swinging pendulum",
-        save=REPO_ROOT / "benchmarks" / "reports" / "comparisons" / "ode_solvers",
+        save=COMPARISON_REPORTS / "ode_solvers",
     )
 
 

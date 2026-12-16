@@ -20,7 +20,7 @@ LONG_RUN = ("mean_episode_cost", "u_at_hover")
 TOLERANCE = {
     "mean_episode_cost": (0.05, 0.0),
     "u_at_hover": (0.0, 0.05),
-}  # (rtol, atol)
+}
 
 
 class HoverCost(CostFunction):

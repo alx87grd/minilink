@@ -15,7 +15,7 @@ DT = 0.001  # [s]
 # A final state after seconds of a closed loop: another processor's rounding grows along it,
 # so each machine checks it against its own; one step from the start, every machine alike
 LONG_RUN = ("x_final_numpy", "x_final_jax")
-TOLERANCE = {"x_final_numpy": (1e-4, 1e-6), "x_final_jax": (1e-4, 1e-6)}  # (rtol, atol)
+TOLERANCE = {"x_final_numpy": (1e-4, 1e-6), "x_final_jax": (1e-4, 1e-6)}
 
 
 def scenario(size="full"):

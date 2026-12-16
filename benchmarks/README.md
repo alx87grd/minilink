@@ -1,7 +1,7 @@
 # Benchmarks
 
-Twelve scenarios guard the speed and the accuracy of minilink's compute-heavy tools, each a
-tool on a plant written like a demo. The same scripts benchmark a machine, and six
+The scenarios guard the speed and the accuracy of minilink's compute-heavy tools, each a
+tool on a plant written like a demo. The same scripts benchmark a machine, and the
 comparisons put the options of a tool side by side. Not collected by pytest, not shipped in
 the pip package; the modules import minilink exactly as a user does.
 
@@ -103,20 +103,20 @@ baseline again in it.
 
 ## The scenarios
 
-| File | Tool on a plant | `tiny` | `full` |
-| --- | --- | --- | --- |
-| `simulation_racecar_loop` | a diagram closed loop (Stanley steering, PI speed) on the dynamic racecar, NumPy and JAX | a short run, longer on JAX | runs of a few laps |
-| `simulation_batch_family` | `rollout_batch` on the pendulum, plain and over a family of rod lengths | 2 000 rollouts | 20 000 |
-| `compile_dense_diagram` | compiling a large random diagram and calling its `f`, NumPy and JAX | 50 blocks | 200 |
-| `trajopt_cartpole_collocation` | direct collocation on the cart-pole swing-up, JAX | 20 intervals | 40 |
-| `trajopt_pendulum_shooting` | multiple shooting on the pendulum swing-up, NumPy (the Basic install's path) | 10 intervals | 25 |
-| `mpc_racecar` | trajectory-optimization MPC in a sampled loop on the dynamic racecar | 0.5 s | 8 s |
-| `mppi_racecar` | MPPI on the kinematic model, closed on the racecar | 1 s | 8 s |
-| `value_iteration_pendulum` | value iteration on the pendulum grid, NumPy and JAX, and their agreement | 101 × 101 | 201 × 201 |
-| `ppo_drone` | a PPO training to hover the planar drone | 64 environments, one update | 1 024, four |
-| `dynamics_ur5_arm` | the UR5's `f` and inverse dynamics, and an impedance loop, NumPy and JAX | thousands of calls, more on JAX | three to ten times more |
-| `gradient_pid_autotuning` | `jax.grad` through a PID loop on the pendulum, and the tuning by `Optimizer` | 5 s horizon | 20 s |
-| `evaluation_cartpole_lqg` | `problem.evaluate` of an LQG compensator over random starts, JAX | 200 trials | 5 000 |
+| File | Tool on a plant | What the size sets (`SIZES` in the file) |
+| --- | --- | --- |
+| `simulation_racecar_loop` | a diagram closed loop (Stanley steering, PI speed) on the dynamic racecar, NumPy and JAX | the simulated time |
+| `simulation_batch_family` | `rollout_batch` on the pendulum, plain and over a family of rod lengths | the rollouts |
+| `compile_dense_diagram` | compiling a large random diagram and calling its `f`, NumPy and JAX | the blocks |
+| `trajopt_cartpole_collocation` | direct collocation on the cart-pole swing-up, JAX | the intervals |
+| `trajopt_pendulum_shooting` | multiple shooting on the pendulum swing-up, NumPy (the Basic install's path) | the intervals |
+| `mpc_racecar` | trajectory-optimization MPC in a sampled loop on the dynamic racecar | the simulated time |
+| `mppi_racecar` | MPPI on the kinematic model, closed on the racecar | the simulated time |
+| `value_iteration_pendulum` | value iteration on the pendulum grid, NumPy and JAX, and their agreement | the nodes per axis |
+| `ppo_drone` | a PPO training to hover the planar drone | the environments and the updates |
+| `dynamics_ur5_arm` | the UR5's `f` and inverse dynamics, and an impedance loop, NumPy and JAX | the calls |
+| `gradient_pid_autotuning` | `jax.grad` through a PID loop on the pendulum, and the tuning by `Optimizer` | the horizon |
+| `evaluation_cartpole_lqg` | `problem.evaluate` of an LQG compensator over random starts, JAX | the trials |
 
 The `full` sizes take a large batch where a GPU pays (the rollouts, the PPO environments): a
 small problem says nothing of a GPU.
@@ -177,8 +177,8 @@ returns the row's cells, and a row that raises shows its error and the table goe
 | `gate.py` | the rules, the values and the baselines |
 | `run_all.py` | the maintainer's file: a list of scenario names, run and gated |
 | `run_save_all.py` | the same list, run and saved as this machine's report (and, on request, its baseline) |
-| `scenarios/` | the twelve scenarios |
-| `comparisons/` | the six comparisons |
+| `scenarios/` | the scenarios |
+| `comparisons/` | the comparisons |
 | `values.json` | the committed values and ratios, by scenario and size |
 | `baselines/` | one file per known host |
 | `reports/` | the named hosts' saved reports |

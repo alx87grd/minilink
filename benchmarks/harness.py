@@ -16,6 +16,12 @@ import numpy as np
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SIZES = ("tiny", "full")
 WARM_REPEATS = 3
+COMPARISON_REPORTS = REPO_ROOT / "benchmarks" / "reports" / "comparisons"
+
+
+# The timings of the scenario being run, by the name given to ``measure``, and its values
+RECORD = {}
+VALUES = {}
 
 
 def measure(call, values, *, name="run", work=None, unit=None):
@@ -126,12 +132,7 @@ def report(scenario):
     The size is ``full`` unless ``--size tiny`` is given on the command line.
     """
     # Lazy import: the gate reads the baselines, the scenario files only the harness
-    from benchmarks.gate import (
-        environment_changes,
-        judge,
-        load_baseline,
-        print_verdicts,
-    )
+    from benchmarks.gate import judge, print_environment_changes, print_verdicts
     from benchmarks.host import host_record
 
     size = "tiny" if "--size" in sys.argv and "tiny" in sys.argv else "full"
@@ -139,13 +140,11 @@ def report(scenario):
     host = host_record()
     host_id = host["host_id"]
     print(f"host: {host_id}")
-    baseline = load_baseline(host_id)
-    changed = bool(baseline and environment_changes(host, baseline.get("host", {})))
-    if changed:
-        print("environment: changed since the baseline, times are printed, not gated")
+    changed = print_environment_changes(host)
 
     record = run_scenario(name, size)
-    print_verdicts(record, judge(record, host_id, environment_changed=changed))
+    verdicts = judge(record, host_id, environment_changed=changed)
+    print_verdicts(record, verdicts, host_id)
 
 
 def timed(call, repeats=WARM_REPEATS):
@@ -175,9 +174,8 @@ def table(rows, run, *, title, save=None):
         print(f"  {label} ...", flush=True)
         try:
             cells[label] = dict(run(options))
-        except (
-            Exception
-        ) as error:  # a failing option is a row, not the end of the table
+        # A failing option is a row, not the end of the table
+        except Exception as error:
             cells[label] = {"failed": f"{type(error).__name__}: {error}"[:80]}
 
     columns = list(dict.fromkeys(c for row in cells.values() for c in row))
@@ -194,7 +192,7 @@ def table(rows, run, *, title, save=None):
     return cells
 
 
-# The twelve scenarios, in the order of the plan's table
+# The scenarios
 SCENARIOS = (
     "simulation_racecar_loop",
     "simulation_batch_family",
@@ -214,10 +212,6 @@ SCENARIOS = (
 ###############################################################################
 # Internal machinery
 ###############################################################################
-
-# The timings of the scenario being run, by the name given to ``measure``, and its values
-RECORD = {}
-VALUES = {}
 
 
 def import_root(scratch, library_root):
