@@ -720,6 +720,7 @@ def test_the_plants_trajectory_carries_the_input_the_loop_fed_it():
     np.testing.assert_allclose(plant.u[0], [2.0 * (1.0 - tick_y[k]) for k in ticks])
 
 
+@pytest.mark.jax
 def test_the_overlays_rebuild_the_plants_trail_of_a_trajectory_without_roles():
     from minilink.core.trajectory import Trajectory
 

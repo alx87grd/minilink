@@ -365,7 +365,7 @@ class TestMechanicalSystemJax(unittest.TestCase):
         )
 
     def test_jax_pendulum_subclasses_numpy_reference(self):
-        from benchmarks.systems.basic import JaxPendulum, NumpyPendulum
+        from tests.unittest.pendulum_twins import JaxPendulum, NumpyPendulum
 
         self.assertTrue(issubclass(JaxPendulum, NumpyPendulum))
         p = JaxPendulum(gravity=9.81, length=1.0, damping=0.05)
@@ -373,7 +373,7 @@ class TestMechanicalSystemJax(unittest.TestCase):
 
     def test_jax_pendulum_f_matches_numpy(self):
         jnp = pytest.importorskip("jax.numpy")
-        from benchmarks.systems.basic import JaxPendulum, NumpyPendulum
+        from tests.unittest.pendulum_twins import JaxPendulum, NumpyPendulum
 
         np_sys = NumpyPendulum(gravity=9.81, length=1.0, damping=0.1)
         jx_sys = JaxPendulum(gravity=9.81, length=1.0, damping=0.1)

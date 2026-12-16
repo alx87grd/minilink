@@ -6,17 +6,17 @@ smaller chains keep CI fast.
 
 from __future__ import annotations
 
-from benchmarks.systems.network import (
+from minilink.blocks.routing import Gain
+from minilink.control.siso import PID
+from minilink.core.diagram import DiagramSystem
+from minilink.dynamics.catalog.mass_spring_damper.linear import SingleMass
+from tests.unittest.network_systems import (
     MultiInputNode,
     SimpleGain,
     SimpleIntegrator,
     build_deep_network,
     make_dense_network,
 )
-from minilink.blocks.routing import Gain
-from minilink.control.siso import PID
-from minilink.core.diagram import DiagramSystem
-from minilink.dynamics.catalog.mass_spring_damper.linear import SingleMass
 
 
 def _dense_subnet(seed: int) -> DiagramSystem:

@@ -125,7 +125,7 @@ state-feedback block):
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
-| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment.yml`) |
+| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
 
 **Experimental tier** — unproven modules under `experimental/`:
 
@@ -1104,9 +1104,8 @@ Speed lives in batches and compiled integrators, not in single calls: a
 jitted `f` call costs about the same as the NumPy one (dispatch dominates),
 while `compute_rollout_batch` and the compiled `rollout` run 1000 rollouts of
 1000 RK4 steps in a fraction of a second (0.12–0.16 s on a cloud CPU). Quote those; never a
-per-call ratio. The `core_perf` regression suite gates the batch: the pendulum's plain batch
-(`rollout_batch.pendulum.plain_s`), a family of rod lengths (`family_s`), and their ratio
-(`family_speedup`, gated in CI). A family costs about 4–6× the plain batch on CPU: the
+per-call ratio. The `simulation_batch_family` benchmark scenario gates the batch: the
+pendulum's plain batch and a family of rod lengths, each against its base in CI. A family costs about 4–6× the plain batch on CPU: the
 pendulum's mass matrix `H = m l² + I` then differs per member, so each RK4 stage solves `B`
 one-by-one systems where the plain batch solves one.
 
@@ -2289,6 +2288,6 @@ clip keyframes the slide alongside the bodies. One backdrop hint sits
 beside the camera's: `scene_grid=False` hides the viewer's ground grid and axes
 (an underwater or open-sea scene); the flat renderers ignore it.
 
-The regression gate lives in repo-root `benchmarks/` (`run_regression_check.py`, its
-suites, scenarios, synthetic fixtures and committed baselines) — outside the shipped
+The benchmarks live in repo-root `benchmarks/` (`python -m benchmarks`, its twelve
+scenarios, comparisons, committed values and host baselines) — outside the shipped
 package, importing minilink like an external user, and not a public contract.

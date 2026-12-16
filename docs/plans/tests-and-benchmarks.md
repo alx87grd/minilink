@@ -177,7 +177,8 @@ the twelve scenarios on that machine.
 
 | Number | Compared with | Rule |
 | --- | --- | --- |
-| Accuracy (a cost, a state, a return) | one committed value, the same on every host | a tolerance per number; a failure on any host is a failure |
+| Accuracy, one step (one evaluation, one integration step, one converged solve) | one committed value, the same on every host | a tolerance per number; a failure on any host is a failure |
+| Accuracy, a long run (a closed loop, a training) | the base commit's beside it under `--against`, else the host's own value in its baseline, else printed only | the same |
 | `repeats_equal` | `True` | a failure on any host |
 | `warm_s`, the rates | **the baseline of this host** | slower than a factor of 2 fails, on a quiet named machine (the Mac); never used on the GitHub machine |
 | JAX against NumPy, in the same run | the baseline's ratio | a ratio is nearly independent of the machine: gated on every host |
@@ -283,6 +284,27 @@ benchmark, moves beside the test that uses it.
   compiled `f` against the native one) move to the tests' math layer.
 - **The synthetic fixture systems** stay only where scenario 3 uses them.
 - **The old suites, baselines and host profiles** are deleted once the new gate is green in CI.
+
+**The old accuracy numbers no scenario took** are replaced by the first files of the
+tests' math layer, `tests/math/`, each number against a closed form or a tight reference
+rather than a pinned output, on both backends:
+
+| Old number | Its replacement |
+| --- | --- |
+| simulation final states and checkpoints against a SciPy reference | `test_simulation.py`: each fixed-step solver's order on `ẋ = Ax` against `e^{At} x₀`; each adaptive preset within its tolerance; a state-feedback loop against `e^{(A − BK)t} x₀`; a sampled loop against `(A_d − B_d K)ᵏ x₀`; the double pendulum against an eighth-order solve at 10⁻¹³ |
+| the dense diagram's `dx_residual` | `test_compile.py`: the compiled dense diagram against its linear equations `ẋ = N x + e₀`; the compiled pendulum against its equation of motion |
+| the optimizer goldens | `test_optimization.py`: each method at the known optimum of five textbook programs; gradient descent's closed-form contraction on a quadratic; Adam's first step |
+| the trajectory-optimization rebuild parity | `test_trajectory_optimization.py`: the minimum-energy transfer `J* = 12/T³` reached at second order by every transcription; multiple and single shooting on one discrete optimum |
+| the MPC loop parity | `test_mpc.py`: the LQ plan's cost against the Riccati value `x₀ᵀPx₀` at second order; the sampled loop and the dual-rate loop against the loop by hand |
+
+A sign flipped in an equation (the pendulum's gravity, an RK4 weight, the Euler step, the
+collocation defect, the cost's quadrature, the gradient step, Adam's bias correction) fails
+at least two of them.
+
+Ported as scenario tolerances: the value-iteration agreement of JAX with NumPy
+(`max_rel_dJ` within 0.01, policy disagreement within 0.02). Not ported: the cart-pole
+showcase cost (another problem than the collocation scenario's) and every number of
+seconds.
 
 ## 5. The tests, rebuilt
 
@@ -461,15 +483,43 @@ command for the maintainer afterwards (`python -m benchmarks report --host mac_m
 The seven answers the draft waited for, each recorded in the section it shapes. Nothing
 waits: the first run can start.
 
-1. **The twelve scenarios** (section 4.3): ruled, the arm's dynamics in place of SAC. Open
-   only if a first timing shows one does not fit its `tiny` budget.
-2. **Seconds in CI:** ruled, the change against its base in the same job (section 4.4). The
-   factor of 1.5 is a first value: the run reports the spread of a commit against itself on
-   the GitHub machine, and the factor is set from it.
+1. **The twelve scenarios** (section 4.3): ruled, the arm's dynamics in place of SAC. The
+   `tiny` budget holds on the fastest GitHub runner too: the arm's JAX calls and the
+   racecar's JAX loop are sized up until they last a few tenths of a second there.
+2. **Seconds in CI:** ruled, the change against its base in the same job (section 4.4), at a
+   factor of 1.5 with three alternating rounds a side, the fastest of each side compared. The
+   measured spread of one library against itself: within 0.76 to 1.25 on the cloud agent's
+   machine, 0.73 to 1.41 on GitHub, the widest the multiple-shooting solve on NumPy; a third
+   round narrows every timing's minimum without a rule of its own for one scenario.
 3. **The saved reports:** ruled, committed for named hosts, the GitHub machine's as artifacts
-   only (section 4.6).
+   only (section 4.6). The GitHub machine still gets a baseline, never gated in seconds: the
+   nightly run writes it at both sizes, and it is committed by hand, so a run elsewhere prints
+   its times beside the GitHub machine's.
 4. **The Colab entry:** ruled, a documented one-liner in `benchmarks/README.md` (section 4.6).
 5. **The repository-rule tests:** ruled, reduced as in section 5.6.
-6. **The ladder's triggers:** ruled, as section 6 writes them.
-7. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
+6. **The ladder's triggers:** ruled, as section 6 writes them. A push to a branch with an open
+   pull request runs `fast` twice, once for the push and once for the pull request: kept, so
+   a branch without a pull request still has CI. The full install's test run prints its
+   twenty slowest tests, the means to find what slows it.
+7. **Accuracy across machines:** ruled after the Mac's first report, where four scenarios'
+   long-run values (the racecar's 60 s JAX loop, the MPC lap, the PPO training, the arm's
+   impedance run) left their tolerance while every one-step value held. A long run's values
+   are checked against the host's own, recorded by `report --save-baseline`; each such
+   scenario also gives a one-step value, held on every host: the racecar's first RK4 step,
+   the MPC's first plan solved to convergence (the loop's loose stop moves its first command
+   by 300 % under a 1e-13 change of the start; converged, by 2e-8), MPPI's first plan, and
+   the untrained PPO law. A host with no baseline of its own (a GitHub runner, whose
+   processor model changes between runs) gates a long run's values only against the base
+   commit run beside it (`--against`); otherwise they are printed. Ruled after the MPC lap
+   ended 11 % apart on an AMD EPYC runner, and the arm's run moved between a pip and a
+   conda environment on one machine.
+   The host record also holds the environment under the versions: each package's
+   installer (pip or conda), the BLAS each was built against and the BLAS, LAPACK and
+   OpenMP libraries loaded, the thread variables. When it differs from the baseline's, the
+   seconds are printed, not gated, and the run asks for the baseline again. Ruled after the
+   same versions measured 22 times apart on one scenario between conda-forge builds and pip
+   wheels on one machine. The baselines are recorded in one pinned speed environment, pip
+   wheels at exact versions on Python 3.13 (`benchmarks/requirements.txt`), where CI's
+   scenarios run too; a change of a pin records every baseline again.
+8. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

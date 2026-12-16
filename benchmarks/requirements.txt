@@ -1,0 +1,23 @@
+# The speed environment: every speed baseline is recorded in it, and CI's scenarios run in it.
+# Python 3.13, pip wheels at these exact versions, created outside the repository:
+#   python3.13 -m venv ~/.venvs/minilink-bench
+#   ~/.venvs/minilink-bench/bin/pip install -r benchmarks/requirements.txt
+#   ~/.venvs/minilink-bench/bin/pip install -e . --no-deps
+# A change of a version here is a change of the speed environment: record every baseline
+# again in it (benchmarks/README.md).
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+jax==0.12.1
+jaxlib==0.12.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+ml_dtypes==0.7.0
+numpy==2.5.5
+opt_einsum==3.4.0
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.4
+python-dateutil==4.0.0
+scipy==1.18.1
+tzdata==2026.6

@@ -376,5 +376,32 @@ class TestSB3Controller(unittest.TestCase):
         plt.close(res.figure)
 
 
+@pytest.mark.rl
+class TestStableBaselines3Bridge(unittest.TestCase):
+    """The bridge against the real Stable-Baselines3: train through Sys2Gym, act through SB3Controller."""
+
+    def test_ppo_trains_and_runs_closed_loop(self):
+        sb3 = pytest.importorskip("stable_baselines3")
+        from minilink.interfaces.gymnasium import SB3Controller, Sys2Gym
+
+        plant = make_bounded_pendulum()
+        cost = QuadraticCost.from_system(plant, x_bar=np.zeros(2))
+        env = Sys2Gym(plant, cost, dt=0.05, episode_length=2.0)
+
+        model = sb3.PPO(
+            "MlpPolicy", env, n_steps=512, batch_size=64, seed=0, device="cpu"
+        )
+        model.learn(total_timesteps=1024)
+
+        ctl = SB3Controller(model, sys=plant)
+        u = ctl.action(plant.x0)
+        self.assertEqual(u.shape, (1,))
+        self.assertTrue(np.all(np.abs(u) <= 1.0))
+
+        traj = (ctl @ plant).compute_trajectory(tf=1.0, n_samples=21, verbose=False)
+        self.assertEqual(traj.x.shape, (2, 21))
+        self.assertTrue(np.all(np.isfinite(traj.x)))
+
+
 if __name__ == "__main__":
     unittest.main()

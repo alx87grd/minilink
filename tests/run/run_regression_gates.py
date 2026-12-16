@@ -1,9 +1,8 @@
-"""Regression gates — accuracy goldens + backend solve-speed gates.
+"""Regression gates: the benchmark scenarios at tiny, their values and their times. Open and Run.
 
-**Human (IDE):** open this file and click **Run**.
-
-Pass/fail vs committed baselines in ``benchmarks/baselines/``. Run after compile /
-Simulator / trajopt / MPC changes.
+Pass or fail against the committed values (``benchmarks/values.json``) and, with
+``AGAINST``, the warm times against another commit. Run after compile, Simulator,
+trajectory optimization, MPC or value-iteration changes.
 """
 
 from __future__ import annotations
@@ -19,12 +18,12 @@ for path in (_ROOT, _CHECKS):
 
 import _common  # noqa: E402
 
-# False → full local pre-handoff; True → same flags as GitHub CI ``regression`` job
-CI_MODE = False
+# None: the times against this host's baseline; "dev": against dev, as CI does
+AGAINST = None
 
 
 def main() -> int:
-    return _common.run_regression(ci_mode=CI_MODE)
+    return _common.run_regression(against=AGAINST)
 
 
 if __name__ == "__main__":
