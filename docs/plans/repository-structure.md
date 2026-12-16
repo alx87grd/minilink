@@ -187,21 +187,15 @@ examples/                              scripts only
     game_ur5_setpoint.py
     game_offroad.py
 
-benchmarks/
-  automatic/                           run by CI: the regression gate
-    run_regression_check.py
-    suites/
-    scenarios/
-    baselines/
-    host_profiles/
-  manual/                              run by the maintainer
-    simulator_speed_matrix.py
-    trajopt_solver_presets.py
-    diagram_compiling.py
-  systems/                             fixture systems, used by both
-  simulation.py, trajopt.py, optimization.py,
-  f_evaluators.py, dynamic_programming.py,
-  baseline.py, common.py, host_profiles.py      measuring helpers, used by both
+benchmarks/                            benchmarks/README.md
+  scenarios/                           twelve, a tool on a plant each, gated by CI
+  comparisons/                         side-by-side tables, run on demand
+  baselines/                           one per known machine
+  reports/                             saved runs: date, machine, commit
+  harness.py, gate.py, host.py         measuring, judging, the host record
+  run_all.py, run_save_all.py          the maintainer's entries
+  requirements.txt                     the pinned speed environment
+  values.json                          the committed values
 
 tests/
   unittest/                            (gains public_names.py, the public-name inventory)

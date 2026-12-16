@@ -2,10 +2,10 @@
 
 Thin CI bridge: invokes ``tests/demo_checks/`` runners; does not duplicate their
 assertions. Without optional extras (JAX, …), those flagships skip here — the
-CI ``regression`` job re-runs ``run_flagship_demos.py`` with extras.
+CI ``medium`` job's examples part re-runs ``run_flagship_demos.py`` with extras.
 Interactive flagships (viewer / prompt demos) always skip.
 
-Notebook smoke checks run in the CI ``regression`` job (and via
+Notebook smoke checks run in the CI ``medium`` job's notebooks part (and via
 ``tests/run/run_notebook_checks.py``). Opt in here with
 ``MINILINK_NOTEBOOK_CHECKS=1`` so default ``pytest`` stays fast.
 

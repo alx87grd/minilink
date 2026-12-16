@@ -182,6 +182,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     cost-to-go on the JAX backend; it reads the table's value, as the loop does.
   - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
     is integrated by a fixed-step formula.
+- *The conda environment.* `environment.yml` no longer holds PyTorch and Stable-Baselines3,
+  and takes SciPy and JAX from PyPI's wheels; `environment-bridge.yml` adds the two on top,
+  for `SB3Controller` (its header gives the two commands).
 
 **Added:**
 
