@@ -1376,6 +1376,9 @@ run's grid is refused, naming `n_samples=` and `dt=`), and a function
 of time is read where the method evaluates `f`: the stage times of RK4, the adaptive solver's own
 points, the grid times of Euler (where the held sample is the same read). The automatic solver
 choice never changes the input model.
+`sim.last_stats` holds the solver's statistics of the latest `solve` (`nfev`, `njev`, `nlu`, an
+adaptive solver's `success` and `status`), overwritten by the next one, as a planner's
+`last_solution` is.
 
 ### Discontinuous closed loops
 
@@ -2288,6 +2291,6 @@ clip keyframes the slide alongside the bodies. One backdrop hint sits
 beside the camera's: `scene_grid=False` hides the viewer's ground grid and axes
 (an underwater or open-sea scene); the flat renderers ignore it.
 
-The benchmarks live in repo-root `benchmarks/` (`python -m benchmarks`, its twelve
+The benchmarks live in repo-root `benchmarks/` (`python -m benchmarks`, its
 scenarios, comparisons, committed values and host baselines) — outside the shipped
 package, importing minilink like an external user, and not a public contract.

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import (
     PlanningProblem,
     QuadraticCost,
@@ -29,7 +29,7 @@ TOLERANCE = {
     "x_final": (1e-3, 1e-4),
     "J_first_plan": (1e-6, 0.0),
     "u_first_plan": (1e-5, 1e-8),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):
@@ -116,4 +116,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

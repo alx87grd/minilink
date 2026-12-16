@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import (
     BallSet,
     Pendulum,
@@ -18,7 +18,7 @@ TOLERANCE = {
     "J": (1e-4, 0.0),
     "iterations": (0.0, 10.0),
     "x_final": (1e-4, 1e-6),
-}  # (rtol, atol)
+}
 
 
 def swing_up_problem():
@@ -61,4 +61,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

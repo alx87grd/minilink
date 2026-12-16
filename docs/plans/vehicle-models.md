@@ -73,9 +73,9 @@ Three moves, decided together, one commit each, after the maintainer's pass over
 
 **Each move is measured before and after:**
 
-- **Reference:** the regression gates on the bicycle, trajectory optimization
-  (`benchmarks/scenarios/e4_trajopt_parity.py`) and MPC (`f_mpc_parity.py`), against their
-  stored baselines, re-recorded once a switch is accepted; the car demo the maintainer keeps,
+- **Reference:** the benchmark scenarios on the car (`mpc_racecar`, `mppi_racecar`,
+  `simulation_racecar_loop`) against their committed values, re-recorded once a switch is
+  accepted (`benchmarks/README.md`); the car demo the maintainer keeps,
   run and looked at on both sides; for the longitudinal car, the course labs' scripts (GRO501
   APP2, GMC714 lab 6).
 - **Numbers recorded on both sides:** for each solve, converged or not, iterations, final

@@ -324,6 +324,18 @@ class TestNewSimulator(unittest.TestCase):
         np.testing.assert_allclose(traj.u[1, :], np.array([2.0, 2.0, 2.0]))
 
 
+def test_last_stats_hold_the_latest_solve_counts_of_f():
+    # RK4 evaluates f four times per step; the adaptive solver reports its own count
+    sim = Simulator(StableLinearSystem(), tf=1.0, n_samples=11, solver="rk4")
+    assert sim.last_stats is None
+    sim.solve()
+    assert sim.last_stats["nfev"] == 4 * 10
+    sim = Simulator(StableLinearSystem(), tf=1.0, n_samples=11, solver="scipy")
+    sim.solve()
+    assert sim.last_stats["nfev"] > 0
+    assert sim.last_stats["success"]
+
+
 class TestEulerSolverModes(unittest.TestCase):
     def setUp(self):
         self.plant = StableLinearSystem()

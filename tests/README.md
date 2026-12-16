@@ -38,13 +38,14 @@ tests/
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
 benchmarks/
-  scenarios/             ← the twelve gated scenarios
-  comparisons/           ← the six side-by-side tables, never gated
+  scenarios/             ← the gated scenarios
+  comparisons/           ← the side-by-side tables, never gated
   values.json            ← the committed values and ratios
   baselines/             ← one file per known host
+  requirements.txt       ← the pinned speed environment the baselines are recorded in
 ```
 
-The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the eleven examples (the games aside) and two scripts outside `examples/`.
+The kept scripts live in `examples/`. **Demo-check runners** in `tests/demo_checks/` execute that tree; the flagship manifest lists the examples (the games aside) and two scripts outside `examples/`.
 
 ### The three levels
 
@@ -73,7 +74,7 @@ gates the scenarios against another commit; `--keep-going` runs on past a failur
 | **A level** | [`run_fast.py`](run/run_fast.py), [`run_medium.py`](run/run_medium.py), [`run_long.py`](run/run_long.py) |
 | **Daily** | [`tests/run/run_contract_tests.py`](run/run_contract_tests.py) |
 | **Before push** | [`tests/run/run_pre_push.py`](run/run_pre_push.py) |
-| **After sim/trajopt/MPC/value-iteration work** | [`tests/run/run_regression_gates.py`](run/run_regression_gates.py): the scenarios at `tiny`; set `AGAINST = "dev"` to compare with `dev` |
+| **After sim/trajopt/MPC/value-iteration work** | [`benchmarks/run_all.py`](../benchmarks/run_all.py): the scenarios at `tiny`; set `AGAINST = "dev"` to compare with `dev` |
 | **One scenario** | its file in [`benchmarks/scenarios/`](../benchmarks/scenarios/), or [`benchmarks/run_all.py`](../benchmarks/run_all.py); to save a report, [`benchmarks/run_save_all.py`](../benchmarks/run_save_all.py) |
 | **Demo/catalog sanity** | [`tests/run/run_demo_checks.py`](run/run_demo_checks.py) |
 | **Notebook smoke** | [`tests/run/run_notebook_checks.py`](run/run_notebook_checks.py) |
@@ -117,7 +118,7 @@ Merge gate: [`.github/workflows/test.yml`](../.github/workflows/test.yml). Each 
 | Job | When | Steps |
 | --- | --- | --- |
 | **`fast`** (basic, full, packaging) | every push and pull request | py 3.12. Basic tier: lint, format, notebooks stripped, `pytest -n auto` with a coverage report (no gate; JAX tests skip), the demo-check bridge. Full stack: `pytest -n auto`, JAX tests included. Packaging: `python -m build`, wheel/sdist check (no `experimental/`), `twine check`, the wheel installed and imported |
-| **`medium`** (scenarios, examples, notebooks, docs) | pull requests, and pushes to `dev`, `main` and `dev-alex`; after `fast` passes | the full stack. Scenarios: `python -m benchmarks check --size tiny --against <base>` (a pull request's base branch, a push's previous commit), the report uploaded. Examples: the demo-check bridge with `--runslow` (the **flagship demos**). Notebooks: the **notebook smoke**, three at once. Docs: the Sphinx build, warnings as errors |
+| **`medium`** (scenarios, examples, notebooks, docs) | pull requests, and pushes to `dev`, `main` and `dev-alex`; after `fast` passes | py 3.12, the full stack; the scenarios on py 3.13 in the pinned speed environment (`benchmarks/requirements.txt`). Scenarios: `python -m benchmarks check --size tiny --against <base>` (a pull request's base branch, a push's previous commit), the report uploaded. Examples: the demo-check bridge with `--runslow` (the **flagship demos**). Notebooks: the **notebook smoke**, three at once. Docs: the Sphinx build, warnings as errors |
 | **`pythons`** | pull requests into `main`, on demand | py 3.10, 3.11, 3.13: `pytest -n auto` |
 | **`laptops`** | pull requests into `main`, on demand | Basic tier on `windows-latest` and `macos-latest`, py 3.12: `pytest -n auto` + **notebook smoke** (notebooks that need an extra skip) |
 
@@ -131,8 +132,8 @@ the same on `dev` and `dev-alex`) and from its button: the full optional stack (
 Ipopt, Stable-Baselines3) with the slow, Ipopt and learning tests, every example and every
 notebook (`run_notebook_checks.py --all`: those marked `smoke: false` in
 `notebook_overrides.json` too, except those marked `nightly: false`, run only by name), the
-scenarios at `full` with their report and the GitHub machine's baseline uploaded, the
-other Pythons and the laptops.
+scenarios at `full` in the pinned speed environment with their report and the GitHub
+machine's baseline uploaded, the other Pythons and the laptops.
 `publish.yml` runs on a `0.*` tag: its **`check`** job (ruff + `pytest --runslow`) and
 **`build`** job (sdist and wheel, checked) must pass before **`publish`** uploads to PyPI;
 `docs.yml` deploys the Sphinx site from `main`.
@@ -142,7 +143,7 @@ other Pythons and the laptops.
 | Layer | Purpose | Human IDE (`tests/run/`) | Agent / CI | Level |
 | --- | --- | --- | --- | --- |
 | **Contract tests** | API types, shapes, compile/sim/MPC behavior | `run_contract_tests.py` | `pytest` | fast |
-| **Scenarios** | Speed and accuracy of the compute-heavy tools | `run_regression_gates.py`, a scenario's file | `python -m benchmarks check` | medium (`tiny`), long (`full`) |
+| **Scenarios** | Speed and accuracy of the compute-heavy tools | `benchmarks/run_all.py`, a scenario's file | `python -m benchmarks check` | medium (`tiny`), long (`full`) |
 | **Graphics contract** | Draw-list + headless PNG checks | (in contract tests) | `test_flagship_graphics_contract.py` (in `pytest`) | fast |
 | **Graphics visual** | You confirm Meshcat/MPL/Plotly locally | `tests/demo_checks/run_graphics_visual_check.py` | local | — |
 | **Demo checks** | Catalog + flagship demos must not throw | `run_demo_checks.py` | `run_catalog_checks.py`, `run_flagship_demos.py` | fast (catalog), medium (flagships), long (every example) |

@@ -88,7 +88,7 @@ jobs:
       run: python -c "import cyipopt, jax, graphviz, meshcat, pygame, plotly, gymnasium, torch, stable_baselines3"
 
     - name: Long checks, the full stack
-      run: python -m tests.run --job long-stack --keep-going
+      run: python -m tests.run --job long-stack --ci --keep-going
 
   # The scenarios at full size, alone on their machine; the report is the GitHub machine's
   # history, uploaded and never committed
@@ -113,7 +113,7 @@ jobs:
         pip install -e . --no-deps
 
     - name: Long checks, the scenarios at full size
-      run: python -m tests.run --job long-scenarios
+      run: python -m tests.run --job long-scenarios --ci
 
     # The reports, and the GitHub machine's baseline to commit by hand
     - name: Upload the report and the baseline
@@ -153,7 +153,7 @@ jobs:
         pip install gymnasium graphviz
 
     - name: Long checks, another Python
-      run: python -m tests.run --job long-pythons
+      run: python -m tests.run --job long-pythons --ci
 
   # Students' laptops: the Basic tier (NumPy, SciPy, Matplotlib; no Graphviz, JAX or other
   # extras) on Windows and macOS. Tests and notebooks that need an extra skip.
@@ -189,4 +189,4 @@ jobs:
         pip install -e ".[dev]"
 
     - name: Long checks, a laptop
-      run: python -m tests.run --job long-laptops --keep-going
+      run: python -m tests.run --job long-laptops --ci --keep-going

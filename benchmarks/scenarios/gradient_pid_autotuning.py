@@ -3,7 +3,7 @@
 import jax
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import PID, Optimizer, Pendulum, PlanningProblem, QuadraticCost
 
 SIZES = {"tiny": 5.0, "full": 20.0}  # the horizon [s]
@@ -11,7 +11,7 @@ N_GRADIENTS = 50
 DT = 0.01  # [s]
 
 # An optimum: another processor's rounding can move the iterations, not the gains
-TOLERANCE = {"J_tuned": (1e-4, 0.0), "gains": (1e-3, 1e-6)}  # (rtol, atol)
+TOLERANCE = {"J_tuned": (1e-4, 0.0), "gains": (1e-3, 1e-6)}
 
 
 def scenario(size="full"):
@@ -65,4 +65,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

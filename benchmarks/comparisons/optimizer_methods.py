@@ -5,7 +5,7 @@ Each program runs every method its class admits; one not installed shows its err
 
 import numpy as np
 
-from benchmarks.harness import REPO_ROOT, table, timed
+from benchmarks.harness import COMPARISON_REPORTS, table, timed
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     program_class,
@@ -108,7 +108,7 @@ def main():
         rows,
         run,
         title="Optimizer methods on textbook programs",
-        save=REPO_ROOT / "benchmarks" / "reports" / "comparisons" / "optimizer_methods",
+        save=COMPARISON_REPORTS / "optimizer_methods",
     )
 
 

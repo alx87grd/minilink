@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import (
     CartPole,
     PlanningProblem,
@@ -19,7 +19,7 @@ TOLERANCE = {
     "iterations": (0.0, 20.0),
     "x_final": (0.0, 1e-6),
     "u_peak": (1e-4, 0.0),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):
@@ -61,4 +61,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

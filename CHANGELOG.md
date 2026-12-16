@@ -182,9 +182,14 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     cost-to-go on the JAX backend; it reads the table's value, as the loop does.
   - *Fixed.* A sampled loop's first call no longer imports `scipy.integrate` when its plant
     is integrated by a fixed-step formula.
+- *The conda environment.* `environment.yml` no longer holds PyTorch and Stable-Baselines3,
+  and takes SciPy and JAX from PyPI's wheels; `environment-bridge.yml` adds the two on top,
+  for `SB3Controller` (its header gives the two commands).
 
 **Added:**
 
+- `Simulator.last_stats`: the solver's statistics of the latest `solve`, its evaluations of
+  `f` (`nfev`), of `∂f/∂x` (`njev`) and its LU decompositions (`nlu`).
 - `mpc_animation_overlays(horizon_style=)`: the line style of the receding horizons; a
   scene tens of metres wide reads better with a solid line than with the default dashes.
 - `block.param_ports({leaf: port})`: a view of a block that reads leaves of its `params`

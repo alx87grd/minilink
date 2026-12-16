@@ -148,7 +148,7 @@ jobs:
         pip install gymnasium graphviz
 
     - name: Long checks, another Python
-      run: python -m tests.run --job long-pythons
+      run: python -m tests.run --job long-pythons --ci
 
   # Students' laptops: the Basic tier (NumPy, SciPy, Matplotlib; no Graphviz, JAX or other
   # extras) on Windows and macOS. Tests and notebooks that need an extra skip.
@@ -183,4 +183,4 @@ jobs:
         pip install -e ".[dev]"
 
     - name: Long checks, a laptop
-      run: python -m tests.run --job long-laptops --keep-going
+      run: python -m tests.run --job long-laptops --ci --keep-going

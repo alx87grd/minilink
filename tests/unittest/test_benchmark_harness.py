@@ -41,7 +41,6 @@ def test_measure_records_a_cold_and_a_warm_call_and_returns_the_last_result(
     assert result == 7.0
     assert harness.VALUES == {"y": 7.0}
     assert timing["repeats_equal"]
-    assert timing["warm_s"] <= timing["cold_s"] + timing["warm_s"]
     assert timing["compile_s"] == pytest.approx(
         max(timing["cold_s"] - timing["warm_s"], 0.0)
     )
@@ -75,7 +74,7 @@ def test_a_value_is_given_once_per_scenario(fresh_record):
 def test_values_compare_bit_for_bit_nan_included():
     a = harness.numbers_of({"x": np.array([1.0, np.nan]), "J": np.float64(2.0)})
 
-    assert a == {"x": [1.0, float("nan")], "J": 2.0} or np.isnan(a["x"][1])
+    assert a["J"] == 2.0 and a["x"][0] == 1.0 and np.isnan(a["x"][1])
     assert harness.same_bits(a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0}))
     assert not harness.same_bits(
         a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0 + 1e-16 * 4})
@@ -197,6 +196,20 @@ def test_a_run_outside_the_pinned_speed_environment_says_how(monkeypatch, tmp_pa
     ]
 
 
+def test_the_native_libraries_are_named_without_version_or_hash():
+    paths = {
+        "/env/lib/libopenblasp-r0.3.34.so": "libopenblasp",
+        "/env/lib/libblis.so.4.0.0": "libblis",
+        "/site/numpy.libs/libscipy_openblas64_-6bb31eeb.so": "libscipy_openblas64_",
+        "/env/lib/libgomp.so.1.0.0": "libgomp",
+    }
+
+    for path, name in paths.items():
+        assert host.library_name(path) == name
+        assert host.NATIVE_LIBRARY.match(name)
+    assert not host.NATIVE_LIBRARY.match("_decomp_update.cpython-313-x86_64-linux-gnu")
+
+
 def test_the_environment_changes_name_what_differs_and_ignore_what_was_not_recorded():
     then = {
         "python": "3.12.7",
@@ -250,7 +263,6 @@ def committed(monkeypatch):
         "fake": {
             "tiny": {
                 "values": {"J": 10.0, "x": [1.0, 2.0]},
-                "ratios": {"jax_over_numpy": 9.0},
             }
         }
     }
@@ -258,6 +270,9 @@ def committed(monkeypatch):
     monkeypatch.setattr(gate, "tolerance_of", lambda name: {"x": (0.0, 0.1)})
     monkeypatch.setattr(gate, "long_run_of", lambda name: ("x",))
     monkeypatch.setattr(gate, "load_baseline", lambda host_id: None)
+
+
+COMMITTED_VALUES = {"J": 10.0, "x": [1.0, 2.0]}
 
 
 def statuses(verdicts):
@@ -279,6 +294,7 @@ def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_agai
     monkeypatch, committed
 ):
     baseline = {
+        "gate_seconds": True,
         "scenarios": {},
         "values": {"fake": {"tiny": {"x": [5.0, 6.0], "J": 50.0}}},
     }
@@ -287,9 +303,27 @@ def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_agai
     # x is a long run: this host's own value; J is one step: the committed value
     on_mac = gate.judge(record_of({"J": 10.0, "x": [5.0, 6.0]}), "mac")
     committed_x = gate.judge(record_of({"J": 50.0, "x": [1.0, 2.0]}), "mac")
+    elsewhere = gate.judge(
+        record_of({"J": 10.0, "x": [1.0, 2.0]}), "mac", environment_changed=True
+    )
 
     assert statuses(on_mac) == {"J": "pass", "x": "pass"}
     assert statuses(committed_x) == {"J": "fail", "x": "fail"}
+    # Another environment on the same machine: the long run is printed, not gated
+    assert statuses(elsewhere) == {"J": "pass", "x": "info"}
+
+
+def test_a_shared_machine_gates_no_long_run_value_of_its_own(monkeypatch, committed):
+    baseline = {
+        "gate_seconds": False,
+        "scenarios": {},
+        "values": {"fake": {"tiny": {"x": [5.0, 6.0]}}},
+    }
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: baseline)
+
+    verdicts = gate.judge(record_of({"J": 10.0, "x": [9.0, 9.0]}), "github")
+
+    assert statuses(verdicts) == {"J": "pass", "x": "info"}
 
 
 def test_against_a_base_a_long_run_value_is_checked_against_the_base_run_beside_it(
@@ -315,17 +349,77 @@ def test_a_baseline_keeps_the_long_run_values_only(monkeypatch, tmp_path, commit
 
     path = gate.save_baseline({"host_id": "mac"}, [record], gate_seconds=True)
     saved = json.loads(path.read_text(encoding="utf-8"))
+    shared = gate.save_baseline({"host_id": "ci"}, [record], gate_seconds=False)
 
     assert saved["values"] == {"fake": {"tiny": {"x": [1.0, 2.0]}}}
+    assert json.loads(shared.read_text(encoding="utf-8"))["values"] == {}
+
+
+def test_a_baseline_is_not_saved_outside_the_pinned_speed_environment(
+    monkeypatch, capsys
+):
+    from benchmarks import __main__ as cli
+
+    host = {"host_id": "mac", "python": "3.12.7", "packages": {"numpy": "2.5.0"}}
+    monkeypatch.setattr(cli, "host_record", lambda host_id=None: host)
+    monkeypatch.setattr(cli, "print_host", lambda host: None)
+    monkeypatch.setattr(gate, "print_environment_changes", lambda host: False)
+    monkeypatch.setattr(
+        gate, "outside_speed_environment", lambda host: ["Python 3.12.7"]
+    )
+    ran = []
+    monkeypatch.setattr(cli, "run_in_process", lambda *a, **k: ran.append(a))
+
+    code = cli.main(["report", "compile_dense_diagram", "--save-baseline"])
+
+    assert code == 2 and not ran
+    assert "no baseline saved" in capsys.readouterr().out
+
+
+def test_a_baseline_saved_in_another_environment_drops_the_old_entries(
+    monkeypatch, tmp_path, committed
+):
+    monkeypatch.setattr(gate, "BASELINES_DIR", tmp_path)
+    monkeypatch.setattr(gate, "load_baseline", gate_load_baseline_from(tmp_path))
+    old_host = {"host_id": "mac", "python": "3.12.7", "packages": {"jax": "0.10.2"}}
+    new_host = {"host_id": "mac", "python": "3.13.18", "packages": {"jax": "0.12.1"}}
+    full = dict(record_of({"x": [1.0, 2.0]}), size="full")
+    tiny = record_of({"x": [1.0, 2.0]})
+
+    gate.save_baseline(old_host, [full], gate_seconds=True)
+    gate.save_baseline(new_host, [tiny], gate_seconds=True)
+    saved = json.loads((tmp_path / "mac.json").read_text(encoding="utf-8"))
+
+    assert set(saved["scenarios"]["fake"]) == {"tiny"}
+    assert saved["host"]["python"] == "3.13.18"
+
+
+def gate_load_baseline_from(folder):
+    def load(host_id):
+        path = folder / f"{host_id}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    return load
+
+
+def test_a_committed_value_missing_from_the_run_fails(committed):
+    verdicts = gate.judge(record_of({"x": [1.0, 2.0]}), "h")
+
+    assert statuses(verdicts)["J"] == "fail"
 
 
 def test_warm_calls_that_differ_fail_on_any_host(committed):
     timings = {"run": {"cold_s": 1.0, "warm_s": 0.5, "repeats_equal": False}}
 
-    assert statuses(gate.judge(record_of({}, timings), "h")) == {"run.repeats": "fail"}
+    verdicts = gate.judge(record_of(COMMITTED_VALUES, timings), "h")
+
+    assert statuses(verdicts)["run.repeats"] == "fail"
 
 
-def test_the_jax_ratio_fails_only_when_it_collapses(committed):
+def test_the_jax_ratio_fails_only_when_it_collapses(monkeypatch, committed):
+    reference = {"fake": {"tiny": {"values": {}, "ratios": {"jax_over_numpy": 9.0}}}}
+    monkeypatch.setattr(gate, "load_values", lambda: reference)
+
     def timings(jax_warm_s):
         return {
             "numpy": {"cold_s": 1.0, "warm_s": 1.0, "repeats_equal": True},

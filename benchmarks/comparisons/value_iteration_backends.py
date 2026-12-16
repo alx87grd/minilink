@@ -7,7 +7,7 @@ The textbook loop runs on the small grids only.
 
 import numpy as np
 
-from benchmarks.harness import REPO_ROOT, table, timed
+from benchmarks.harness import COMPARISON_REPORTS, table, timed
 from benchmarks.scenarios.value_iteration_pendulum import (
     grid_of,
     sweeps_planner,
@@ -59,11 +59,7 @@ def main():
         rows,
         run,
         title="Value-iteration engines by grid size",
-        save=REPO_ROOT
-        / "benchmarks"
-        / "reports"
-        / "comparisons"
-        / "value_iteration_backends",
+        save=COMPARISON_REPORTS / "value_iteration_backends",
     )
 
 

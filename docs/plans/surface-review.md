@@ -137,15 +137,9 @@ All 50 catalog plants are on the root prelude. 29 have no user in the kept examp
 
 ### 3.4 Benchmarks outside the gate
 
-- **What.**
-  - `benchmarks/manual/` (313 lines, human-run studies).
-  - `host_profiles.py` and its two JSON files (153 lines, "context only, not a gate" in the README).
-  - `public_names.py` (327 lines, an inventory tool), with the 13-line test that holds it.
-  - The two parity scenarios `scenarios/e4_trajopt_parity.py` and `f_mpc_parity.py` (642 lines): trajectory goldens, which are tests more than benchmarks.
-  - `systems/engine.py` (46 lines, experimental).
-- **Lines.** About 1,480 of 6,198. The remaining 4,700 are the four gated suites and their helpers (`trajopt.py` 819, `simulation.py` 792, `optimization.py` 415). Reaching 1,000 to 2,000 means rewriting those helpers, which was not assessed.
-- **Lost.** The two parity suites are in CI today (`--suite all`). Dropping them drops the MPC and parametric-trajectory goldens unless a few of their checks move to pytest.
-- **Risk low** for the first three, **medium** for the parity suites. **Internal.**
+Settled by the benchmarks' rebuild ([`benchmarks/README.md`](../../benchmarks/README.md)): the
+human-run studies are the comparisons, the host profiles are the host record, and the parity
+goldens moved to `tests/math/` and the scenarios' values.
 
 ### 3.5 The run-me blocks inside library modules
 

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import PlanningProblem, QuadraticCost, UdeSRacecar
 from minilink.control import ModelPredictiveController
 from minilink.planning import (
@@ -23,7 +23,7 @@ PERIOD = 0.1  # [s]
 # A lap of sampled plans: another processor's rounding can move one, so each machine
 # checks the lap against its own; one plan from the start, every machine alike
 LONG_RUN = ("x_final",)
-TOLERANCE = {"x_final": (1e-3, 1e-4)}  # (rtol, atol)
+TOLERANCE = {"x_final": (1e-3, 1e-4)}
 
 
 def scenario(size="full"):
@@ -94,4 +94,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

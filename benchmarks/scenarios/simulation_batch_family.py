@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import Pendulum
 
 SIZES = {"tiny": 2_000, "full": 20_000}  # rollouts
@@ -12,7 +12,7 @@ N_STEPS = 1_000  # RK4 steps per rollout
 TOLERANCE = {
     "x_final_sum_plain": (1e-9, 1e-9),
     "x_final_sum_family": (1e-9, 1e-9),
-}  # (rtol, atol)
+}
 
 
 def scenario(size="full"):
@@ -42,4 +42,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)

@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 from benchmarks import gate
-from benchmarks.harness import REPO_ROOT, SCENARIOS, run_in_process
+from benchmarks.harness import REPO_ROOT, SCENARIOS, SIZES, run_in_process
 from benchmarks.host import host_record
 
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
@@ -34,16 +34,16 @@ def check(args):
     """Run the scenarios and gate them: exit 1 when a number fails."""
     host = host_record(args.host)
     print_host(host)
-    changed = print_environment_changes(host)
+    changed = gate.print_environment_changes(host)
     names = require_names(args.names)
 
     with base_checkout(args.against) as base_root:
         records, verdicts = [], {}
         for name in names:
-            record, base = run_alternating(name, args.size, base_root, args.rounds)
+            record, base = run_alternating(name, args.size, base_root)
             records.append(record)
-            verdicts[name] = judged(record, host["host_id"], base, args, changed)
-            gate.print_verdicts(record, verdicts[name])
+            verdicts[name] = judged(record, host["host_id"], base, changed)
+            gate.print_verdicts(record, verdicts[name], host["host_id"])
 
     if args.update_values:
         gate.update_values([r for r in records if "error" not in r])
@@ -55,11 +55,23 @@ def check(args):
 
 
 def report(args):
-    """Run the scenarios once each and save the machine's report: never gated."""
+    """Run the scenarios once each and save the machine's report: never gated.
+
+    With ``--save-baseline``, refuses outside the pinned speed environment, before any
+    scenario runs: a baseline is recorded in it, so its machine's runs compare with it.
+    """
     host = host_record(args.host)
     print_host(host)
-    print_environment_changes(host)
+    gate.print_environment_changes(host)
     names = require_names(args.names)
+    outside = gate.outside_speed_environment(host)
+    if args.save_baseline and outside:
+        print(
+            "no baseline saved: not the pinned speed environment ("
+            + "; ".join(outside)
+            + "); create it from benchmarks/requirements.txt (benchmarks/README.md)"
+        )
+        return 2
 
     records = []
     for name in names:
@@ -118,18 +130,9 @@ def parser():
     run = commands.add_parser("check", help="run the scenarios and gate them")
     run.set_defaults(command=check)
     run.add_argument("names", nargs="*", help="scenarios to run (default: all)")
-    run.add_argument("--size", choices=("tiny", "full"), default="tiny")
+    run.add_argument("--size", choices=SIZES, default="tiny")
     run.add_argument("--host", help="this machine's id (default: detected)")
     run.add_argument("--against", help="a commit to compare the warm times with")
-    run.add_argument(
-        "--rounds", type=int, default=3, help="alternating runs per side with --against"
-    )
-    run.add_argument(
-        "--factor",
-        type=float,
-        default=gate.AGAINST_FACTOR,
-        help="the slowdown against the base that fails",
-    )
     run.add_argument(
         "--update-values",
         action="store_true",
@@ -140,7 +143,7 @@ def parser():
     save = commands.add_parser("report", help="save this machine's report")
     save.set_defaults(command=report)
     save.add_argument("names", nargs="*", help="scenarios to run (default: all)")
-    save.add_argument("--size", choices=("tiny", "full"), default="full")
+    save.add_argument("--size", choices=SIZES, default="full")
     save.add_argument("--host", help="this machine's id (default: detected)")
     save.add_argument(
         "--save-baseline",
@@ -173,8 +176,21 @@ def require_names(names):
 
 @contextlib.contextmanager
 def base_checkout(ref):
-    """A worktree of ``ref`` for the run's duration, or ``None`` without one."""
+    """A worktree of ``ref`` for the run's duration, or ``None`` without one.
+
+    A ``ref`` the repository does not hold (a commit a force-push removed) gives
+    ``None``, with a line that says so: the run goes on without a base.
+    """
     if ref is None:
+        yield None
+        return
+    known = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+    )
+    if known.returncode != 0:
+        print(f"against: {ref} is not a commit here; no base, times not compared\n")
         yield None
         return
     with tempfile.TemporaryDirectory() as scratch:
@@ -201,7 +217,7 @@ def base_checkout(ref):
             )
 
 
-def run_alternating(name, size, base_root, rounds):
+def run_alternating(name, size, base_root):
     """This checkout's record, and the base's warm times and values, run in turn.
 
     Without a base the scenario runs once. With one, each round runs both sides, the
@@ -211,7 +227,7 @@ def run_alternating(name, size, base_root, rounds):
         return run_in_process(name, size), None
 
     head_runs, base_runs = [], []
-    for round_index in range(rounds):
+    for round_index in range(gate.AGAINST_ROUNDS):
         sides = [("head", None), ("base", base_root)]
         for side, root in sides if round_index % 2 == 0 else reversed(sides):
             record = run_in_process(name, size, library_root=root)
@@ -233,7 +249,7 @@ def warm_times(records):
     return times
 
 
-def judged(record, host_id, base, args, environment_changed=False):
+def judged(record, host_id, base, environment_changed=False):
     if "error" in record:
         return [("run", "fail", record["error"])]
     verdicts = gate.judge(record, host_id, base and base["values"], environment_changed)
@@ -245,36 +261,10 @@ def judged(record, host_id, base, args, environment_changed=False):
             verdicts += [
                 (f"{name}.against", status, text)
                 for name, status, text in gate.judge_against(
-                    record["warm_s_rounds"], base_times, args.factor
+                    record["warm_s_rounds"], base_times
                 )
             ]
     return verdicts
-
-
-def print_environment_changes(host):
-    """Say what changed in the software since this host's baseline: ``True`` if anything.
-
-    Also says when the run is not in the pinned speed environment.
-    """
-    outside = gate.outside_speed_environment(host)
-    if outside:
-        print(
-            "environment: not the pinned speed environment ("
-            + "; ".join(outside)
-            + "): see benchmarks/requirements.txt"
-        )
-    baseline = gate.load_baseline(host["host_id"])
-    if baseline is None or "host" not in baseline:
-        return False
-    changes = gate.environment_changes(host, baseline["host"])
-    if changes:
-        print(
-            "environment: changed since the baseline ("
-            + "; ".join(changes)
-            + "): times are printed, not gated; record the baseline again with "
-            f"`report --host {host['host_id']} --save-baseline`"
-        )
-    return bool(changes)
 
 
 def print_host(host):

@@ -46,7 +46,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 **The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
 (§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
-are. The rebuild of the tests and the benchmarks is reopened, its plan ruled
+are. The rebuild of the tests is reopened, its plan ruled
 ([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
 "Large diagrams" group first, without waiting for `0.4.1`.
 
@@ -214,53 +214,18 @@ the surface, the internals, the API and the tests. The order and the size orient
   put to the maintainer one at a time, with the code it has of its own: an option whose two
   backends or two cases share one body costs nothing to keep and is not a cut. One commit per
   ruling, the CHANGELOG line in it.
-- [ ] **The conda environment on pip wheels, checked off the Mac** **[ask]**:
-  `environment.yml` takes SciPy, JAX and the Python tools from PyPI's wheels; conda keeps
-  Python, Graphviz and Ipopt with its binding (which brings conda's NumPy).
-  `environment-bridge.yml` adds PyTorch and Stable-Baselines3 on top, for `SB3Controller`.
-  Measured on an Apple-silicon Mac with the benchmark scenarios, same versions, the build
-  source alone changed: the conda-forge builds ran the planners 3 to 6 times slower (cart-pole
-  collocation 0.69 s against 0.29 s, racecar MPC 1.15 s against 0.19 s, a batch of rollouts
-  0.44 s against 0.065 s), an OpenMP thread pool on small problems and the conda-forge
-  `jaxlib` build; PyTorch from pip aborts with Ipopt's binding in one process (two OpenMP
-  runtimes), so the bridge takes it from conda. On the Mac the standard environment passes
-  the suite, the tutorial notebooks and the scenarios' speed gate, and the bridge trains a
-  Stable-Baselines3 policy and simulates it through `SB3Controller`. On Linux (an Intel Xeon
-  at 2.3 GHz, 4 cores, Miniforge's conda) both files build, the standard environment in 40 s;
-  in it the full suite, the eighteen tutorial notebooks, the flagship examples and Ipopt pass,
-  a notebook runs on the environment's own kernel, and `benchmarks check --size tiny` passes
-  every one-step value. The bridge trains a PPO policy through `Sys2Gym` and simulates it
-  through `SB3Controller` beside Ipopt and JAX in one process, one OpenMP runtime (GNU's)
-  loaded in either import order. Three findings there: NumPy resolves to BLIS with the
-  reference LAPACK, not OpenBLAS (OpenBLAS pinned measures the same speed); the bridge's
-  conda PyTorch resolved to 2.6, under Stable-Baselines3's `torch>=2.8`, so pip replaced it
-  with PyPI's CUDA build (540 MB); the bridge file now asks for `pytorch>=2.8`, and conda
-  gives 2.15 with MKL (NumPy's BLAS moves to MKL in the bridge, LLVM's OpenMP is the one
-  runtime loaded, the twelve scenarios run in the same time as the standard environment, the
-  PPO and Ipopt check passes, and is a test, `TestStableBaselines3Bridge`, run in the nightly); and a long run's values (the arm's impedance
-  run, the MPC lap) move with the environment on one machine, as with the processor. Speed,
-  the twelve scenarios at `tiny`, the two arrangements alternated, the fastest of two rounds:
-  a sweep takes 127 s on the wheels and 230 s on conda-forge; the batch family 22 times
-  slower on conda-forge, the PID gradient 2.6 times, the racecar's JAX loop 1.4 times, the
-  MPC lap 0.7 times; `OMP_NUM_THREADS=1` changes none of it. Left: Windows. Open for the
-  maintainer: the install's second line, which sets `PYTHONPATH`: a notebook kernel started by an IDE without
-  the environment's activation does not see it (reproduced on Linux); the option is
-  `pip install -e . --no-deps` in its place, in README and the file's header. A speed
-  baseline belongs to an environment as well as a machine: it is recorded again when the
-  environment changes. Done when the install line is ruled.
-- [ ] **The benchmarks and the tests rebuilt**:
-  [tests-and-benchmarks.md](tests-and-benchmarks.md), its seven open points ruled by the
-  maintainer (2026-12-15).
-  The benchmarks from scratch: twelve scenarios written like demos (a tool on a plant, cold
-  and warm times, the result repeated), the host known and one baseline per known machine,
-  the reports saved with the date, the machine and the commit, the side-by-side comparisons
-  apart; three entries, the maintainer's file, an agent's command, CI. The tests as a
-  hybrid: the files of the right shape kept, the rest rebuilt package by package under a
-  coverage and a mutation check, the tests of words and of options no consumer reaches
-  ([consolidation.md](consolidation.md) §13.5, §13.6) deleted. A ladder of three levels (fast, medium, long), one
-  entry per level for the maintainer, an agent and CI. Two overnight runs, each a feature branch and a
-  pull request: the benchmarks and the ladder first, the tests once it is merged.
-  Done when the new gate is green in CI and the old benchmarks and test files are gone.
+- [ ] **The install's second line** **[ask]**: `environment.yml` and
+  `environment-bridge.yml` are checked on macOS and Linux (Windows unchecked, no runner);
+  their header sets `PYTHONPATH` with `conda env config vars`, which a notebook kernel
+  started by an IDE without the environment's activation does not see (reproduced on
+  Linux). The option: `pip install -e . --no-deps` in its place, in README and the files'
+  headers. Done when ruled.
+- [ ] **The tests rebuilt**: [tests-and-benchmarks.md](tests-and-benchmarks.md), ruled by
+  the maintainer (2026-12-15). A hybrid: the files of the right shape kept, the rest rebuilt
+  package by package under a coverage and a mutation check, the tests of words and of
+  options no consumer reaches ([consolidation.md](consolidation.md) §13.5, §13.6) deleted.
+  One overnight run, its own feature branch and pull request. Done when the old test files
+  are gone.
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
@@ -444,7 +409,7 @@ per feature" became: the moves and removals below are drafted for his review, no
 - [ ] **The experimental tier, untested** (K9): what is left of it is
   `minilink/experimental/c_export/`, off the merge gate. Left: the
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
-  under `minilink/experimental/` but `c_export`'s flagship smoke (the JAX regression job), and
+  under `minilink/experimental/` but `c_export`'s flagship smoke (the `medium` job's examples part), and
   `pip wheel` ships nothing under it.
 - [ ] **The path-tracking laws take the plant** (v0.4; the maintainer's ruling 10 of
   2026-11-10; `control/geometric.py`): `PurePursuit(plant, path, *, lookahead=…)` and its

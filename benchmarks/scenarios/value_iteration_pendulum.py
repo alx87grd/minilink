@@ -2,21 +2,19 @@
 
 import numpy as np
 
-from benchmarks.harness import measure, report
+from benchmarks.harness import check, measure
 from minilink import DynamicProgrammingPlanner, Pendulum, PlanningProblem, QuadraticCost
 from minilink.planning import StateSpaceGrid
 
 SIZES = {"tiny": 101, "full": 201}  # nodes per axis
-SWEEPS = {
-    "numpy": 40,
-    "jax": 400,
-}  # each backend's work, a few tenths of a second at tiny
+# Each backend's work, a few tenths of a second at tiny
+SWEEPS = {"numpy": 40, "jax": 400}
 
 # The backends agree after the same sweeps; a sum over the grid moves with the order of a sum
 TOLERANCE = {
     "max_rel_dJ": (0.0, 0.01),
     "policy_disagreement": (0.0, 0.02),
-}  # (rtol, atol)
+}
 
 
 def swing_up_problem():
@@ -104,4 +102,4 @@ def scenario(size="full"):
 
 
 if __name__ == "__main__":
-    report(scenario)
+    check(scenario)
