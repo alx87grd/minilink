@@ -264,7 +264,6 @@ def committed(monkeypatch):
         "fake": {
             "tiny": {
                 "values": {"J": 10.0, "x": [1.0, 2.0]},
-                "ratios": {"jax_over_numpy": 9.0},
             }
         }
     }
@@ -272,6 +271,9 @@ def committed(monkeypatch):
     monkeypatch.setattr(gate, "tolerance_of", lambda name: {"x": (0.0, 0.1)})
     monkeypatch.setattr(gate, "long_run_of", lambda name: ("x",))
     monkeypatch.setattr(gate, "load_baseline", lambda host_id: None)
+
+
+COMMITTED_VALUES = {"J": 10.0, "x": [1.0, 2.0]}
 
 
 def statuses(verdicts):
@@ -380,13 +382,24 @@ def gate_load_baseline_from(folder):
     return load
 
 
+def test_a_committed_value_missing_from_the_run_fails(committed):
+    verdicts = gate.judge(record_of({"x": [1.0, 2.0]}), "h")
+
+    assert statuses(verdicts)["J"] == "fail"
+
+
 def test_warm_calls_that_differ_fail_on_any_host(committed):
     timings = {"run": {"cold_s": 1.0, "warm_s": 0.5, "repeats_equal": False}}
 
-    assert statuses(gate.judge(record_of({}, timings), "h")) == {"run.repeats": "fail"}
+    verdicts = gate.judge(record_of(COMMITTED_VALUES, timings), "h")
+
+    assert statuses(verdicts)["run.repeats"] == "fail"
 
 
-def test_the_jax_ratio_fails_only_when_it_collapses(committed):
+def test_the_jax_ratio_fails_only_when_it_collapses(monkeypatch, committed):
+    reference = {"fake": {"tiny": {"values": {}, "ratios": {"jax_over_numpy": 9.0}}}}
+    monkeypatch.setattr(gate, "load_values", lambda: reference)
+
     def timings(jax_warm_s):
         return {
             "numpy": {"cold_s": 1.0, "warm_s": 1.0, "repeats_equal": True},

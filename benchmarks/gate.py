@@ -77,6 +77,11 @@ def judge(record, host_id, base_values=None, environment_changed=False):
         else:
             verdicts.append((key, "info", text + ", a long run, not gated here"))
 
+    # A committed value the run no longer gives: renamed, or lost
+    for key in committed:
+        if key not in record["values"]:
+            verdicts.append((key, "fail", "committed, and missing from this run"))
+
     # Repeatability: the three warm calls bit for bit
     for timing_name, timing in record["timings"].items():
         if not timing["repeats_equal"]:
@@ -84,8 +89,13 @@ def judge(record, host_id, base_values=None, environment_changed=False):
                 (f"{timing_name}.repeats", "fail", "three warm calls differ")
             )
 
-    # JAX against NumPy, in the same run
-    for pair, ratio in ratios_of(record).items():
+    # JAX against NumPy, in the same run; a committed pair the run has no ratio for (a
+    # timing under the floor) is printed
+    ratios = ratios_of(record)
+    for pair in reference.get("ratios", {}):
+        if pair not in ratios:
+            verdicts.append((pair, "info", "committed, and no ratio in this run"))
+    for pair, ratio in ratios.items():
         expected = reference.get("ratios", {}).get(pair)
         if expected is None:
             verdicts.append((pair, "new", f"{ratio:.3g} (no committed ratio)"))
