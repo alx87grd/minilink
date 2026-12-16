@@ -513,5 +513,11 @@ waits: the first run can start.
    commit run beside it (`--against`); otherwise they are printed. Ruled after the MPC lap
    ended 11 % apart on an AMD EPYC runner, and the arm's run moved between a pip and a
    conda environment on one machine.
+   The host record also holds the environment under the versions: each package's
+   installer (pip or conda), the BLAS each was built against and the BLAS, LAPACK and
+   OpenMP libraries loaded, the thread variables. When it differs from the baseline's, the
+   seconds are printed, not gated, and the run asks for the baseline again. Ruled after the
+   same versions measured 22 times apart on one scenario between conda-forge builds and pip
+   wheels on one machine.
 8. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

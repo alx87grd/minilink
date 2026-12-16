@@ -34,6 +34,7 @@ def check(args):
     """Run the scenarios and gate them: exit 1 when a number fails."""
     host = host_record(args.host)
     print_host(host)
+    changed = print_environment_changes(host)
     names = require_names(args.names)
 
     with base_checkout(args.against) as base_root:
@@ -41,7 +42,7 @@ def check(args):
         for name in names:
             record, base = run_alternating(name, args.size, base_root, args.rounds)
             records.append(record)
-            verdicts[name] = judged(record, host["host_id"], base, args)
+            verdicts[name] = judged(record, host["host_id"], base, args, changed)
             gate.print_verdicts(record, verdicts[name])
 
     if args.update_values:
@@ -57,6 +58,7 @@ def report(args):
     """Run the scenarios once each and save the machine's report: never gated."""
     host = host_record(args.host)
     print_host(host)
+    print_environment_changes(host)
     names = require_names(args.names)
 
     records = []
@@ -231,10 +233,10 @@ def warm_times(records):
     return times
 
 
-def judged(record, host_id, base, args):
+def judged(record, host_id, base, args, environment_changed=False):
     if "error" in record:
         return [("run", "fail", record["error"])]
-    verdicts = gate.judge(record, host_id, base and base["values"])
+    verdicts = gate.judge(record, host_id, base and base["values"], environment_changed)
     if base is not None:
         base_times = base["times"]
         if not base_times:
@@ -247,6 +249,22 @@ def judged(record, host_id, base, args):
                 )
             ]
     return verdicts
+
+
+def print_environment_changes(host):
+    """Say what changed in the software since this host's baseline: ``True`` if anything."""
+    baseline = gate.load_baseline(host["host_id"])
+    if baseline is None or "host" not in baseline:
+        return False
+    changes = gate.environment_changes(host, baseline["host"])
+    if changes:
+        print(
+            "environment: changed since the baseline ("
+            + "; ".join(changes)
+            + "): times are printed, not gated; record the baseline again with "
+            f"`report --host {host['host_id']} --save-baseline`"
+        )
+    return bool(changes)
 
 
 def print_host(host):
@@ -280,6 +298,22 @@ def save_json(path, host, records, verdicts):
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 
 
+def environment_line(host):
+    """The environment in one line: manager, each package's installer, the BLAS, threads."""
+    env = host.get("environment")
+    if not env:
+        return "Environment: not recorded"
+    sources = ", ".join(f"{k} {v}" for k, v in env["sources"].items())
+    blas = env["blas"]
+    loaded = ", ".join(blas["loaded"]) if blas["loaded"] is not None else "not read"
+    threads = ", ".join(f"{k}={v}" for k, v in env["threads"].items()) or "default"
+    return (
+        f"Environment: {env['manager']} `{env['name']}`; installed by: {sources}; "
+        f"BLAS built: numpy {blas['numpy']}, scipy {blas['scipy']}; loaded: {loaded}; "
+        f"threads: {threads}"
+    )
+
+
 def report_markdown(host, records):
     """The report as a Markdown table, one row per timing."""
     lines = [
@@ -288,6 +322,8 @@ def report_markdown(host, records):
         f"{host['processor']}, {host['cores']} cores, {host['memory_gb']} GB, "
         f"{host['accelerator']}; {host['os']}; Python {host['python']}; "
         + ", ".join(f"{k} {v}" for k, v in host["packages"].items() if v),
+        "",
+        environment_line(host),
         "",
         "| Scenario | Size | Timing | Cold [s] | Warm [s] | Rate | Repeats |",
         "| --- | --- | --- | --- | --- | --- | --- |",

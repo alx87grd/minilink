@@ -168,8 +168,48 @@ def test_the_host_record_names_the_machine_the_software_and_the_commit():
     assert record["host_id"] == "mac_m3"
     assert record["cores"] >= 1
     assert record["packages"]["numpy"] == np.__version__
+    assert record["environment"]["manager"] in ("conda", "venv", "system")
+    assert record["environment"]["sources"]["numpy"] in ("pip", "conda", "uv", None)
     assert len(record["commit"]) == 8 or record["commit"] == "unknown"
     assert record["date"].endswith("+00:00")
+
+
+def test_the_environment_changes_name_what_differs_and_ignore_what_was_not_recorded():
+    then = {
+        "python": "3.12.7",
+        "packages": {"numpy": "2.5.0", "jax": "0.10.2"},
+        "environment": {
+            "manager": "venv",
+            "sources": {"numpy": "pip"},
+            "blas": {
+                "numpy": "scipy-openblas",
+                "scipy": None,
+                "loaded": ["libopenblas"],
+            },
+            "threads": {},
+        },
+    }
+    now = {
+        "python": "3.12.7",
+        "packages": {"numpy": "2.5.0", "jax": "0.12.1", "torch": "2.15.0"},
+        "environment": {
+            "manager": "conda",
+            "sources": {"numpy": "conda"},
+            "blas": {"numpy": "blas", "scipy": "blas", "loaded": ["libblis"]},
+            "threads": {},
+        },
+    }
+    older = {k: v for k, v in then.items() if k != "environment"}
+
+    assert gate.environment_changes(now, then) == [
+        "jax 0.10.2 -> 0.12.1",
+        "manager venv -> conda",
+        "numpy from pip -> conda",
+        "BLAS numpy scipy-openblas -> blas",
+        "BLAS loaded ['libopenblas'] -> ['libblis']",
+    ]
+    assert gate.environment_changes(now, older) == ["jax 0.10.2 -> 0.12.1"]
+    assert gate.environment_changes(now, now) == []
 
 
 # The gate
@@ -289,6 +329,21 @@ def test_a_ratio_uses_the_rates_when_the_two_sides_do_different_work():
     )
 
     assert gate.ratios_of(record) == {"f_jax_over_numpy": 20.0}
+
+
+def test_seconds_are_printed_not_gated_when_the_environment_changed(
+    monkeypatch, committed
+):
+    baseline = {
+        "gate_seconds": True,
+        "scenarios": {"fake": {"tiny": {"run": {"cold_s": 1.0, "warm_s": 0.5}}}},
+    }
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: baseline)
+    slow = {"run": {"cold_s": 1.0, "warm_s": 1.2, "repeats_equal": True}}
+
+    verdicts = gate.judge(record_of({}, slow), "mac", environment_changed=True)
+
+    assert statuses(verdicts)["run.warm_s"] == "info"
 
 
 def test_seconds_are_gated_on_a_quiet_named_host_only(monkeypatch, committed):

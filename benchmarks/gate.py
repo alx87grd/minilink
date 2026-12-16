@@ -25,12 +25,14 @@ AGAINST_FACTOR = 1.5  # warm time against the base commit, on the same machine
 SECONDS_FLOOR = 0.05  # [s] a warm time under it is mostly noise, and is not gated
 
 
-def judge(record, host_id, base_values=None):
+def judge(record, host_id, base_values=None, environment_changed=False):
     """The verdicts on one scenario run, each ``(number, status, text)``.
 
     ``status`` is ``"fail"``, ``"pass"``, ``"new"`` (nothing to compare with) or
     ``"info"`` (printed, never gated). ``base_values`` are the base commit's values from
-    the same machine, given when the run compares against a base.
+    the same machine, given when the run compares against a base. With
+    ``environment_changed``, the software differs from the baseline's and its seconds are
+    printed, not gated.
     """
     name, size = record["scenario"], record["size"]
     reference = load_values().get(name, {}).get(size, {})
@@ -107,7 +109,9 @@ def judge(record, host_id, base_values=None):
         for key, factor in (("warm_s", WARM_FACTOR), ("cold_s", COLD_FACTOR)):
             now, then = timing[key], known[timing_name][key]
             text = f"{now:.3g} s against {then:.3g} s on {host_id} ({now / then:.2f}x)"
-            if not gated or then < SECONDS_FLOOR:
+            if environment_changed:
+                text += ", another environment"
+            if not gated or environment_changed or then < SECONDS_FLOOR:
                 verdicts.append((f"{timing_name}.{key}", "info", text))
             else:
                 status = "pass" if now <= factor * then else "fail"
@@ -193,6 +197,35 @@ def save_baseline(host, records, gate_seconds):
         }
     write_json(path, baseline)
     return path
+
+
+def environment_changes(now, then):
+    """What differs between two host records' software, one line each; ``[]`` when the same.
+
+    Only what both records hold is compared, so an older baseline is judged on what it
+    recorded. The environment's name is not compared: it does not change the speed.
+    """
+    changes = []
+    if now.get("python") != then.get("python"):
+        changes.append(f"Python {then.get('python')} -> {now.get('python')}")
+    for name, version in then.get("packages", {}).items():
+        if name in now.get("packages", {}) and now["packages"][name] != version:
+            changes.append(f"{name} {version} -> {now['packages'][name]}")
+    old_env, new_env = then.get("environment"), now.get("environment")
+    if not old_env or not new_env:
+        return changes
+    if old_env["manager"] != new_env["manager"]:
+        changes.append(f"manager {old_env['manager']} -> {new_env['manager']}")
+    for name, source in old_env["sources"].items():
+        if new_env["sources"].get(name, source) != source:
+            changes.append(f"{name} from {source} -> {new_env['sources'][name]}")
+    for part in ("numpy", "scipy", "loaded"):
+        before, after = old_env["blas"].get(part), new_env["blas"].get(part)
+        if before is not None and after is not None and before != after:
+            changes.append(f"BLAS {part} {before} -> {after}")
+    if old_env["threads"] != new_env["threads"]:
+        changes.append(f"threads {old_env['threads']} -> {new_env['threads']}")
+    return changes
 
 
 def known_hosts():

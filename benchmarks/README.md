@@ -63,6 +63,23 @@ machine, else `unknown_<os>_<machine>`. On a host with no baseline, nothing is c
 seconds: each time is printed beside every known host's, so a slow machine is not read as a
 regression.
 
+**The environment is known.** The same machine runs at another speed in another
+environment: the same versions built by conda-forge or shipped as pip wheels differ by
+over twenty times on one scenario. The host record holds, beside the versions of Python,
+numpy, SciPy, JAX, jaxlib, cyipopt and PyTorch, the environment under them:
+
+| Field | What it says |
+| --- | --- |
+| `manager`, `name` | `conda`, `venv` or `system`, and the environment's folder name |
+| `sources` | each package's installer, as its metadata records it: `pip` or `conda` |
+| `blas` | the BLAS numpy and SciPy were each built against, and the BLAS, LAPACK and OpenMP libraries loaded once both have run a product (Linux and macOS; a pip SciPy beside a conda numpy carries a second BLAS) |
+| `threads` | the thread variables that are set (`OMP_NUM_THREADS`, `MKL_NUM_THREADS` and the like) |
+
+When the software differs from the one in this host's baseline (a version, an installer, a
+BLAS, a thread variable; the environment's name aside), the run says what changed and its
+seconds are printed, not gated: record the baseline again in the new environment. Values
+are gated as before.
+
 ## The scenarios
 
 | File | Tool on a plant | `tiny` | `full` |

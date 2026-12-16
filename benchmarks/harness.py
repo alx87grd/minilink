@@ -126,16 +126,26 @@ def report(scenario):
     The size is ``full`` unless ``--size tiny`` is given on the command line.
     """
     # Lazy import: the gate reads the baselines, the scenario files only the harness
-    from benchmarks.gate import judge, print_verdicts
+    from benchmarks.gate import (
+        environment_changes,
+        judge,
+        load_baseline,
+        print_verdicts,
+    )
     from benchmarks.host import host_record
 
     size = "tiny" if "--size" in sys.argv and "tiny" in sys.argv else "full"
     name = Path(sys.modules[scenario.__module__].__file__).stem
-    host_id = host_record()["host_id"]
+    host = host_record()
+    host_id = host["host_id"]
     print(f"host: {host_id}")
+    baseline = load_baseline(host_id)
+    changed = bool(baseline and environment_changes(host, baseline.get("host", {})))
+    if changed:
+        print("environment: changed since the baseline, times are printed, not gated")
 
     record = run_scenario(name, size)
-    print_verdicts(record, judge(record, host_id))
+    print_verdicts(record, judge(record, host_id, environment_changed=changed))
 
 
 def timed(call, repeats=WARM_REPEATS):
