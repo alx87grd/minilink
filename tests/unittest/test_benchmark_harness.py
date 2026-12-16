@@ -355,6 +355,27 @@ def test_a_baseline_keeps_the_long_run_values_only(monkeypatch, tmp_path, commit
     assert json.loads(shared.read_text(encoding="utf-8"))["values"] == {}
 
 
+def test_a_baseline_is_not_saved_outside_the_pinned_speed_environment(
+    monkeypatch, capsys
+):
+    from benchmarks import __main__ as cli
+
+    host = {"host_id": "mac", "python": "3.12.7", "packages": {"numpy": "2.5.0"}}
+    monkeypatch.setattr(cli, "host_record", lambda host_id=None: host)
+    monkeypatch.setattr(cli, "print_host", lambda host: None)
+    monkeypatch.setattr(gate, "print_environment_changes", lambda host: False)
+    monkeypatch.setattr(
+        gate, "outside_speed_environment", lambda host: ["Python 3.12.7"]
+    )
+    ran = []
+    monkeypatch.setattr(cli, "run_in_process", lambda *a, **k: ran.append(a))
+
+    code = cli.main(["report", "compile_dense_diagram", "--save-baseline"])
+
+    assert code == 2 and not ran
+    assert "no baseline saved" in capsys.readouterr().out
+
+
 def test_a_baseline_saved_in_another_environment_drops_the_old_entries(
     monkeypatch, tmp_path, committed
 ):

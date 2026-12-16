@@ -96,8 +96,8 @@ python3.13 -m venv ~/.venvs/minilink-bench
 ~/.venvs/minilink-bench/bin/python -m benchmarks report --size full --host mac_m3 --save-baseline
 ```
 
-CI's scenarios run in it too. A run in another environment prints how it differs from the
-pins, and, where it differs from the baseline's environment, its seconds are not gated. A
+CI's scenarios run in it too. `report --save-baseline` refuses outside it, before any
+scenario runs. A run in another environment prints how it differs from the pins, and, where it differs from the baseline's environment, its seconds are not gated. A
 change of a pinned version changes the speed environment: every known host records its
 baseline again in it.
 

@@ -55,11 +55,23 @@ def check(args):
 
 
 def report(args):
-    """Run the scenarios once each and save the machine's report: never gated."""
+    """Run the scenarios once each and save the machine's report: never gated.
+
+    With ``--save-baseline``, refuses outside the pinned speed environment, before any
+    scenario runs: a baseline is recorded in it, so its machine's runs compare with it.
+    """
     host = host_record(args.host)
     print_host(host)
     gate.print_environment_changes(host)
     names = require_names(args.names)
+    outside = gate.outside_speed_environment(host)
+    if args.save_baseline and outside:
+        print(
+            "no baseline saved: not the pinned speed environment ("
+            + "; ".join(outside)
+            + "); create it from benchmarks/requirements.txt (benchmarks/README.md)"
+        )
+        return 2
 
     records = []
     for name in names:
