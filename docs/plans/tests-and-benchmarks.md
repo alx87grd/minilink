@@ -25,8 +25,9 @@ three levels (fast, medium, long), whose entries and CI jobs are built.
   conventions ([consolidation.md](consolidation.md) §13).
 - The review's size for a rebuilt suite: 13 000 to 16 000 lines.
 - The math layer is started: `tests/math/`, five files against closed forms (simulation,
-  compile, optimization, trajectory optimization, MPC), and `tests/conftest.py` with the
-  `backend` fixture.
+  compile, optimization, trajectory optimization, MPC), and `tests/math/conftest.py` with
+  the `backend` fixture. About ten files in `tests/unittest/` run both backends their own way
+  (`parametrize("backend", ...)`, a local `BACKENDS` list).
 
 ## 3. The strategic recommendation
 
@@ -63,7 +64,8 @@ which are the end-to-end layer.
   test, not a test in each family's file.
 - **Shared fixtures, no local plants.** A test file defines a plant only when the plant is
   the subject.
-- **A backend is a parameter.** The `backend` fixture replaces the twin classes.
+- **A backend is a parameter.** The `backend` fixture, moved up to `tests/conftest.py`, replaces
+  the twin classes and the files' own `parametrize("backend", ...)` loops in one pass.
 - **Each number says where it comes from:** a closed form in the test, or a textbook page.
   A number pinned from the code's own output guards against change, not against error; it
   belongs to the scenarios.
@@ -141,3 +143,5 @@ the pull request ("decisions taken during the run").
 
 1. **The repository-rule tests:** reduced as in section 4.6.
 2. **Two runs:** the benchmarks and the ladder first, the tests after, on top of them.
+3. **The `backend` fixture:** stays in `tests/math/conftest.py` until the rebuild, which moves
+   it up and converts the other files in the same pass (section 4.2).
