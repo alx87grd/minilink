@@ -50,7 +50,7 @@ is TODO's. *Now* is one phrase.
 | **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; the terminal set honoured (reachable sets); stochastic and minimax problems on the grid, belief states |
 | **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration; iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
 | **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`); tree search (A*, rollout, MCTS); the CBF safety filter |
-| **Reinforcement learning and imitation** | tabular (Q-learning, SARSA, Monte Carlo), REINFORCE, actor-critic, PPO, SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling; behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
+| **Reinforcement learning and imitation** | PPO and SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling; behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
 | **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) |
 | **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints; convergence as stability |
 | **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide |
@@ -110,5 +110,5 @@ scheduling, event-driven switching as a framework feature); a multibody or conta
 batched RL physics engine.
 
 In scope but subsidiary: the sampled loop (`StepSystem`, `SampledSystem`,
-`SampledDiagramSystem` and the host clock runner), so discrete control laws close the loop on
+`SampledDiagramSystem`), so discrete control laws close the loop on
 continuous plants; MPC is its exemplar in the tutorials (RULES 3.7).

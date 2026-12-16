@@ -116,8 +116,7 @@ the Kalman bridge, the solver hint) and §6 (the problem's laws and sources, `re
 
 ### 1.4 The seeded stochastic policy
 
-No open row: the contract is DESIGN §3 (`GaussianPolicy`, `control/stochastic.py`, and the RL
-heads on it).
+No open row: the RL heads draw at a seed (DESIGN §6).
 
 ### 1.5 The sampled loop: a step diagram, two runners
 
@@ -149,7 +148,7 @@ The faces of LQR and value iteration and the MPC reading the state are a feature
 ### 1.9 Fields
 
 No open row: the contract is DESIGN §4, "Fields". The rest of the field object
-(`CallableField`, `LinearApproximator`, tabular RL's `Q`) is a row of §4.
+(`CallableField`) is a row of §4.
 
 ### 1.10 Hardening and the release
 
@@ -212,8 +211,6 @@ the surface, the internals, the API and the tests. The order and the size orient
   demos are what he wants, the test infrastructure is rebuilt around the kept library (the
   layers' details, MS-D2a–e, decided then). Agents update the demo checks (the
   flagship list, the allowlists) after each of his changes. Decided with the kept set:
-  - a demo of tabular Q-learning on the pendulum grid beside value iteration, converging toward
-    the DP cost-to-go (GRO860's RL row) **[ask — student-facing]**;
   - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_ppo.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
@@ -234,8 +231,7 @@ the surface, the internals, the API and the tests. The order and the size orient
   of 2026-11-11, with K8-1, §2): at the end of v0.4, after the maintainer's pass over the demos
   (§1.12), the agent drafts the root list from what the kept demos and the course notebooks
   import, for the maintainer's review; a name that leaves the root stays on its band facade.
-  Today's candidates, with no example use or half a pair: `LinearApproximator`,
-  `QuadraticFeatures`, `RadialBasisFeatures`, `StaticSimulator`, the four `*_gain` verbs,
+  Today's candidates, with no example use or half a pair: `StaticSimulator`, the four `*_gain` verbs,
   `BoxInputSet`; `lqr_gain` without `lqr_gain_schedule`. Nothing changes before the pass. Done
   when the maintainer has reviewed the list and `test_teaching_surface.py` pins it.
 - [ ] **A single capital in a demo: a textbook symbol or a knob** **[ask]**:
@@ -323,9 +319,9 @@ public name unless its row says so.
   every other hint is a plain number written in the constructor. Done when both are plain
   numbers and RULES 5.6 names the hints as the stated exception to "derived, not cached"
   (**[ask]**: the rule's wording).
-- [ ] **One Gaussian log-density and entropy** for `GaussianPolicy`, `GaussianHead` and
-  `SquashedGaussianHead`: three copies today, with different jitters in the squash, so the RL
-  curves move. Done when one function serves the three and the RL baselines are re-pinned
+- [ ] **One Gaussian log-density and entropy** for `GaussianHead` and
+  `SquashedGaussianHead`: two copies today, with different jitters in the squash, so the RL
+  curves move. Done when one function serves the two and the RL baselines are re-pinned
   with their closeness report.
 
 ---
@@ -419,7 +415,7 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
 (A5, S65) are in §1.
 
 - [ ] **Naming, the rest** (A4) (any time, agent): one colour keyword, `jmax`, across DP,
-  tabular RL, the policy evaluation and `Comparison` (`jmax` on the DP plots, `vmax` on the
+  the policy evaluation and `Comparison` (`jmax` on the DP plots, `vmax` on the
   grid's and the animations' today), with the clipping it implies (scan: planning#3,
   examples#5); the operators' named forms exported together (scan: core#9).
 
@@ -670,15 +666,11 @@ pillar names it.
   §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
   a tick); DESIGN §6 carries the contract and the plan doc is deleted.
-- [ ] **The rest of the field object** **[ask — core]** (A1): tabular RL's `Q` as a
-  `GridField` over
-  the joint levels of `(x, u)`, with `min_over_u()` the `J` field and `greedy()` the
-  `LookupPolicy` (ruled 2026-11-06, [plans-as-policies.md](plans-as-policies.md) §7), and
-  tabular RL's `cost_to_go` on it; `CallableField` (RL critics); `LinearApproximator`
-  as a field; `lqr_finite_horizon`
+- [ ] **The rest of the field object** **[ask — core]** (A1): `CallableField` (RL critics);
+  `lqr_finite_horizon`
   handing out `QuadraticField(x̄, S, t)` beside its controller (scan: planning#4). Done when
   the DP
-  baselines `cmp` and `test_planning_solution.py`, `test_rl_tabular.py` and
+  baselines `cmp` and `test_planning_solution.py` and
   `test_rl_planner.py` pass.
 
 **Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
@@ -742,8 +734,6 @@ each plan states.
     mode or sibling. **[ask — planner API]**
   - [ ] **Deep Q-learning** (S52) (course ch. 17): a discrete-action head over the grid's input
     levels, `QFunction` with replay and a target network. Research lane first.
-  - [ ] **Approximate dynamic programming** on `dynamic_programming/approximation.py` (fitted
-    value iteration); design first, it touches the planner API. **[ask]**
 - [ ] **A user's own optimizer adapter**: `Optimizer(method=)` accepts an `OptimizerBackend`
   instance beside the names of the method table, so an external solver plugs in without
   editing the table. Done when a test solves a program through an adapter the test defines.
@@ -769,7 +759,7 @@ each plan states.
   history; it is re-planned here, no separate `KinematicModel` delegate: its one mechanism description is the robot's home for its
   frames, feeding the dynamics, the kinematics and the drawing's poses, a preliminary
   choice). Useful to GMC714, not required: the labs need no second arm description
-  (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
+  (the planar arms and the UR5 cover them). Done when a second arm runs on the shared
   stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
   package archived in the workbench, moved onto the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
