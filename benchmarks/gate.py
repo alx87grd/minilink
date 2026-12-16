@@ -33,30 +33,36 @@ def judge(record, host_id, base_values=None, environment_changed=False):
     ``status`` is ``"fail"``, ``"pass"``, ``"new"`` (nothing to compare with) or
     ``"info"`` (printed, never gated). ``base_values`` are the base commit's values from
     the same machine, given when the run compares against a base. With
-    ``environment_changed``, the software differs from the baseline's and its seconds are
-    printed, not gated.
+    ``environment_changed``, the software differs from the baseline's: its seconds and
+    its long-run values are printed, not gated.
     """
     name, size = record["scenario"], record["size"]
     reference = load_values().get(name, {}).get(size, {})
     committed = reference.get("values", {})
     long_run = long_run_of(name)
-    own = own_values(host_id, name, size)
     tolerance = tolerance_of(name)
+    baseline = load_baseline(host_id)
+    same_machine = (
+        baseline is not None
+        and baseline.get("gate_seconds", False)
+        and not environment_changed
+    )
+    own = baseline.get("values", {}).get(name, {}).get(size, {}) if same_machine else {}
     verdicts = []
 
     # Accuracy: a one-step value against the committed one, the same on every host. A
     # long run's rounding grows with the processor and the libraries, so its value is
-    # gated only against the same machine: the base commit's run beside it, else this
-    # host's baseline; on any other machine it is printed
+    # gated only on the same machine and software: against the base commit's run beside
+    # it, else this quiet host's baseline; anywhere else it is printed
     for key, value in record["values"].items():
-        gated = True
+        value_gated = True
         if key in long_run and base_values is not None and key in base_values:
             expected, source = base_values[key], " on the base"
         elif key in long_run and key in own:
             expected, source = own[key], f" on {host_id}"
         elif key in committed:
             expected, source = committed[key], ""
-            gated = key not in long_run
+            value_gated = key not in long_run
         else:
             verdicts.append((key, "new", f"{format_value(value)} (no committed value)"))
             continue
@@ -66,16 +72,10 @@ def judge(record, host_id, base_values=None, environment_changed=False):
             f"{format_value(value)} against {format_value(expected)}{source} "
             f"(rtol {rtol:g}, atol {atol:g})"
         )
-        if not gated:
-            verdicts.append(
-                (
-                    key,
-                    "info",
-                    text + ", a long run, and this host has no value of its own",
-                )
-            )
-        else:
+        if value_gated:
             verdicts.append((key, "pass" if ok else "fail", text))
+        else:
+            verdicts.append((key, "info", text + ", a long run, not gated here"))
 
     # Repeatability: the three warm calls bit for bit
     for timing_name, timing in record["timings"].items():
@@ -100,11 +100,9 @@ def judge(record, host_id, base_values=None, environment_changed=False):
             )
 
     # Seconds, against this host's baseline when the host is a quiet named machine
-    baseline = load_baseline(host_id)
     if baseline is None:
         return verdicts
     known = baseline["scenarios"].get(name, {}).get(size, {})
-    gated = baseline.get("gate_seconds", False)
     for timing_name, timing in record["timings"].items():
         if timing_name not in known:
             continue
@@ -113,7 +111,7 @@ def judge(record, host_id, base_values=None, environment_changed=False):
             text = f"{now:.3g} s against {then:.3g} s on {host_id} ({now / then:.2f}x)"
             if environment_changed:
                 text += ", another environment"
-            if not gated or environment_changed or then < SECONDS_FLOOR:
+            if not same_machine or then < SECONDS_FLOOR:
                 verdicts.append((f"{timing_name}.{key}", "info", text))
             else:
                 status = "pass" if now <= factor * then else "fail"
@@ -179,12 +177,20 @@ def update_values(records):
 
 
 def save_baseline(host, records, gate_seconds):
-    """Write this host's timings and long-run values as its baseline: the step that makes it a known host."""
+    """Write this host's timings, and on a quiet host its long-run values, as its baseline.
+
+    The step that makes it a known host. A baseline holds one environment: when the
+    software differs from the stored baseline's, the stored entries are dropped first.
+    A shared machine (``gate_seconds`` false) keeps no long-run values, since its
+    processor may change between runs.
+    """
     path = BASELINES_DIR / f"{host['host_id']}.json"
-    baseline = load_baseline(host["host_id"]) or {"scenarios": {}}
+    baseline = load_baseline(host["host_id"])
+    if baseline is None or environment_changes(host, baseline.get("host", {})):
+        baseline = {"scenarios": {}}
     baseline["host"] = host
     baseline["gate_seconds"] = gate_seconds
-    baseline.setdefault("values", {})
+    baseline["values"] = baseline.get("values", {}) if gate_seconds else {}
     for record in records:
         name, size = record["scenario"], record["size"]
         baseline["scenarios"].setdefault(name, {})[size] = {
@@ -193,10 +199,11 @@ def save_baseline(host, records, gate_seconds):
             }
             for timing_name, timing in record["timings"].items()
         }
-        long_run = long_run_of(name)
-        baseline["values"].setdefault(name, {})[size] = {
-            key: value for key, value in record["values"].items() if key in long_run
-        }
+        if gate_seconds:
+            long_run = long_run_of(name)
+            baseline["values"].setdefault(name, {})[size] = {
+                key: value for key, value in record["values"].items() if key in long_run
+            }
     write_json(path, baseline)
     return path
 
@@ -268,12 +275,6 @@ def load_baseline(host_id):
         return None
     baseline = json.loads(path.read_text(encoding="utf-8"))
     return baseline if "scenarios" in baseline else None
-
-
-def own_values(host_id, name, size):
-    """The long-run values this host recorded in its baseline: ``{}`` without one."""
-    baseline = load_baseline(host_id) or {}
-    return baseline.get("values", {}).get(name, {}).get(size, {})
 
 
 def load_values():

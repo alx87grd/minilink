@@ -279,6 +279,7 @@ def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_agai
     monkeypatch, committed
 ):
     baseline = {
+        "gate_seconds": True,
         "scenarios": {},
         "values": {"fake": {"tiny": {"x": [5.0, 6.0], "J": 50.0}}},
     }
@@ -287,9 +288,27 @@ def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_agai
     # x is a long run: this host's own value; J is one step: the committed value
     on_mac = gate.judge(record_of({"J": 10.0, "x": [5.0, 6.0]}), "mac")
     committed_x = gate.judge(record_of({"J": 50.0, "x": [1.0, 2.0]}), "mac")
+    elsewhere = gate.judge(
+        record_of({"J": 10.0, "x": [1.0, 2.0]}), "mac", environment_changed=True
+    )
 
     assert statuses(on_mac) == {"J": "pass", "x": "pass"}
     assert statuses(committed_x) == {"J": "fail", "x": "fail"}
+    # Another environment on the same machine: the long run is printed, not gated
+    assert statuses(elsewhere) == {"J": "pass", "x": "info"}
+
+
+def test_a_shared_machine_gates_no_long_run_value_of_its_own(monkeypatch, committed):
+    baseline = {
+        "gate_seconds": False,
+        "scenarios": {},
+        "values": {"fake": {"tiny": {"x": [5.0, 6.0]}}},
+    }
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: baseline)
+
+    verdicts = gate.judge(record_of({"J": 10.0, "x": [9.0, 9.0]}), "github")
+
+    assert statuses(verdicts) == {"J": "pass", "x": "info"}
 
 
 def test_against_a_base_a_long_run_value_is_checked_against_the_base_run_beside_it(
@@ -315,8 +334,36 @@ def test_a_baseline_keeps_the_long_run_values_only(monkeypatch, tmp_path, commit
 
     path = gate.save_baseline({"host_id": "mac"}, [record], gate_seconds=True)
     saved = json.loads(path.read_text(encoding="utf-8"))
+    shared = gate.save_baseline({"host_id": "ci"}, [record], gate_seconds=False)
 
     assert saved["values"] == {"fake": {"tiny": {"x": [1.0, 2.0]}}}
+    assert json.loads(shared.read_text(encoding="utf-8"))["values"] == {}
+
+
+def test_a_baseline_saved_in_another_environment_drops_the_old_entries(
+    monkeypatch, tmp_path, committed
+):
+    monkeypatch.setattr(gate, "BASELINES_DIR", tmp_path)
+    monkeypatch.setattr(gate, "load_baseline", gate_load_baseline_from(tmp_path))
+    old_host = {"host_id": "mac", "python": "3.12.7", "packages": {"jax": "0.10.2"}}
+    new_host = {"host_id": "mac", "python": "3.13.18", "packages": {"jax": "0.12.1"}}
+    full = dict(record_of({"x": [1.0, 2.0]}), size="full")
+    tiny = record_of({"x": [1.0, 2.0]})
+
+    gate.save_baseline(old_host, [full], gate_seconds=True)
+    gate.save_baseline(new_host, [tiny], gate_seconds=True)
+    saved = json.loads((tmp_path / "mac.json").read_text(encoding="utf-8"))
+
+    assert set(saved["scenarios"]["fake"]) == {"tiny"}
+    assert saved["host"]["python"] == "3.13.18"
+
+
+def gate_load_baseline_from(folder):
+    def load(host_id):
+        path = folder / f"{host_id}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    return load
 
 
 def test_warm_calls_that_differ_fail_on_any_host(committed):

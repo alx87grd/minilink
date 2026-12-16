@@ -51,7 +51,7 @@ by `report --save-baseline`; `values.json` keeps them for reading only.
 | Number | Compared with | Rule |
 | --- | --- | --- |
 | A one-step value (one evaluation, one integration step, one converged solve) | [`values.json`](values.json), the same on every host | the scenario's `TOLERANCE` per value, else `rtol = 1e-6`; a failure on any host |
-| A long run's value (the end of a closed loop or a training, named in the scenario's `LONG_RUN`): another processor's rounding grows along it | with `--against`, the base commit's run beside it; else this host's own, in its baseline | the same tolerance; on a host with no baseline of its own and no `--against`, printed and not gated |
+| A long run's value (the end of a closed loop or a training, named in the scenario's `LONG_RUN`): another processor's rounding grows along it | with `--against`, the base commit's run beside it; else this host's own, in its baseline, on a quiet named machine in the baseline's environment | the same tolerance; anywhere else (a shared machine, another environment, no baseline) printed and not gated |
 | `repeats_equal` | `True` | a failure on any host |
 | JAX against NumPy, in the same run | the ratio in `values.json` | fails under a third of it; gated on every host |
 | `warm_s` | this host's baseline, `baselines/<host_id>.json` | over twice the baseline fails, on a quiet named machine only; a time under 0.05 s is not gated |
@@ -79,8 +79,9 @@ numpy, SciPy, JAX, jaxlib, cyipopt and PyTorch, the environment under them:
 
 When the software differs from the one in this host's baseline (a version, an installer, a
 BLAS, a thread variable; the environment's name aside), the run says what changed and its
-seconds are printed, not gated: record the baseline again in the new environment. Values
-are gated as before.
+seconds and its long-run values are printed, not gated: record the baseline again in the
+new environment. One-step values are gated as before. Saving a baseline in another
+environment drops the entries the old one recorded, so a baseline never mixes two.
 
 **The speed environment is pinned.** The scenarios need only numpy, SciPy, JAX and
 matplotlib, so the environment every baseline is recorded in is a set of pip wheels at
