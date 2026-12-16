@@ -29,7 +29,8 @@ python benchmarks/scenarios/mpc_racecar.py --size tiny      # one scenario from 
 
 `check --update-values` writes the scenarios' values and JAX-over-NumPy ratios as the
 committed reference, [`values.json`](values.json): run it only after an intentional change,
-and read the diff before committing it.
+and read the diff before committing it. A known host's long-run values are its own, written
+by `report --save-baseline`.
 
 ## What a scenario measures
 
@@ -47,7 +48,8 @@ and read the diff before committing it.
 
 | Number | Compared with | Rule |
 | --- | --- | --- |
-| A value (a cost, a final state, a return) | [`values.json`](values.json), the same on every host | the scenario's `TOLERANCE` per value, else `rtol = 1e-6`; a failure on any host |
+| A one-step value (one evaluation, one integration step, one converged solve) | [`values.json`](values.json), the same on every host | the scenario's `TOLERANCE` per value, else `rtol = 1e-6`; a failure on any host |
+| A long run's value (the end of a closed loop or a training, named in the scenario's `LONG_RUN`): another processor's rounding grows along it | this host's own, in its baseline; else `values.json` | the same tolerance; a failure on any host |
 | `repeats_equal` | `True` | a failure on any host |
 | JAX against NumPy, in the same run | the ratio in `values.json` | fails under a third of it; gated on every host |
 | `warm_s` | this host's baseline, `baselines/<host_id>.json` | over twice the baseline fails, on a quiet named machine only; a time under 0.05 s is not gated |
@@ -82,7 +84,9 @@ The `full` sizes take a large batch where a GPU pays (the rollouts, the PPO envi
 small problem says nothing of a GPU.
 
 **Adding a scenario:** a file in `scenarios/` with `SIZES`, a `scenario(size)` that calls
-`measure` once per timed call, a `TOLERANCE` for a value that may move across processors, and
+`measure` once per timed call, a `TOLERANCE` for a value that may move across processors, a
+`LONG_RUN` naming the values after a loop or a training beside a one-step value that checks
+the same math, and
 `if __name__ == "__main__": report(scenario)`; its name in `harness.SCENARIOS`; then
 `python -m benchmarks check NAME --update-values` for both sizes. A `tiny` call lasts a few
 tenths of a second warm, a few seconds at most: a time of milliseconds is mostly noise.

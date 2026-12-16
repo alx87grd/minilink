@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import types
 
@@ -192,6 +193,7 @@ def committed(monkeypatch):
     }
     monkeypatch.setattr(gate, "load_values", lambda: reference)
     monkeypatch.setattr(gate, "tolerance_of", lambda name: {"x": (0.0, 0.1)})
+    monkeypatch.setattr(gate, "long_run_of", lambda name: ("x",))
     monkeypatch.setattr(gate, "load_baseline", lambda host_id: None)
 
 
@@ -207,6 +209,38 @@ def test_accuracy_passes_within_its_tolerance_and_fails_outside(committed):
 
     assert statuses(passing) == {"J": "pass", "x": "pass", "new": "new"}
     assert statuses(failing) == {"J": "fail", "x": "fail"}
+
+
+def test_a_long_run_value_is_checked_against_the_hosts_own_a_one_step_value_against_the_committed(
+    monkeypatch, committed
+):
+    baseline = {
+        "scenarios": {},
+        "values": {"fake": {"tiny": {"x": [5.0, 6.0], "J": 50.0}}},
+    }
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: baseline)
+
+    # x is a long run: this host's own value; J is one step: the committed value
+    on_mac = gate.judge(record_of({"J": 10.0, "x": [5.0, 6.0]}), "mac")
+    committed_x = gate.judge(record_of({"J": 50.0, "x": [1.0, 2.0]}), "mac")
+
+    assert statuses(on_mac) == {"J": "pass", "x": "pass"}
+    assert statuses(committed_x) == {"J": "fail", "x": "fail"}
+
+
+def test_a_baseline_keeps_the_long_run_values_only(monkeypatch, tmp_path, committed):
+    monkeypatch.setattr(gate, "BASELINES_DIR", tmp_path)
+    monkeypatch.setattr(
+        gate,
+        "load_baseline",
+        lambda host_id: None,
+    )
+    record = record_of({"J": 10.0, "x": [1.0, 2.0]})
+
+    path = gate.save_baseline({"host_id": "mac"}, [record], gate_seconds=True)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+
+    assert saved["values"] == {"fake": {"tiny": {"x": [1.0, 2.0]}}}
 
 
 def test_warm_calls_that_differ_fail_on_any_host(committed):

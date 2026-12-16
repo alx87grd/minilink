@@ -177,7 +177,8 @@ the twelve scenarios on that machine.
 
 | Number | Compared with | Rule |
 | --- | --- | --- |
-| Accuracy (a cost, a state, a return) | one committed value, the same on every host | a tolerance per number; a failure on any host is a failure |
+| Accuracy, one step (one evaluation, one integration step, one converged solve) | one committed value, the same on every host | a tolerance per number; a failure on any host is a failure |
+| Accuracy, a long run (a closed loop, a training) | the host's own value in its baseline, else the committed one | the same |
 | `repeats_equal` | `True` | a failure on any host |
 | `warm_s`, the rates | **the baseline of this host** | slower than a factor of 2 fails, on a quiet named machine (the Mac); never used on the GitHub machine |
 | JAX against NumPy, in the same run | the baseline's ratio | a ratio is nearly independent of the machine: gated on every host |
@@ -502,5 +503,13 @@ waits: the first run can start.
    pull request runs `fast` twice, once for the push and once for the pull request: kept, so
    a branch without a pull request still has CI. The full install's test run prints its
    twenty slowest tests, the means to find what slows it.
-7. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
+7. **Accuracy across machines:** ruled after the Mac's first report, where four scenarios'
+   long-run values (the racecar's 60 s JAX loop, the MPC lap, the PPO training, the arm's
+   impedance run) left their tolerance while every one-step value held. A long run's values
+   are checked against the host's own, recorded by `report --save-baseline`; each such
+   scenario also gives a one-step value, held on every host: the racecar's first RK4 step,
+   the MPC's first plan solved to convergence (the loop's loose stop moves its first command
+   by 300 % under a 1e-13 change of the start; converged, by 2e-8), MPPI's first plan, and
+   the untrained PPO law.
+8. **One night or two:** ruled, two runs: the benchmarks and the ladder first, as one pull
    request the maintainer reviews and merges; the tests after, on top of it (section 7).

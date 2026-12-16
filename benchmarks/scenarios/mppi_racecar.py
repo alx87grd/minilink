@@ -20,7 +20,9 @@ from minilink.planning import (
 SIZES = {"tiny": 1.0, "full": 8.0}  # simulated time [s]
 PERIOD = 0.1  # [s]
 
-# A lap of sampled plans: another processor's rounding can move one
+# A lap of sampled plans: another processor's rounding can move one, so each machine
+# checks the lap against its own; one plan from the start, every machine alike
+LONG_RUN = ("x_final",)
 TOLERANCE = {"x_final": (1e-3, 1e-4)}  # (rtol, atol)
 
 
@@ -84,6 +86,11 @@ def scenario(size="full"):
         work=round(tf / PERIOD),
         unit="ticks",
     )
+
+    # One plan from the start
+    first_plan = planner.solve()
+
+    return {"u_first_plan": first_plan.trajectory.u[:, 0]}
 
 
 if __name__ == "__main__":

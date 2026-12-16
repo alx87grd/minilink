@@ -13,6 +13,10 @@ SIZES = {
     "full": {"numpy": (3_000, 0.5), "jax": (30_000, 10.0)},
 }
 
+# The impedance run's final state: another processor's rounding grows along it, so each
+# machine checks it against its own; one evaluation of the dynamics, every machine alike
+LONG_RUN = ("x_final_numpy", "x_final_jax")
+
 
 def scenario(size="full"):
     jax = require_jax()

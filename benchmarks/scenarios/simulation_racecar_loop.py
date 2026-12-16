@@ -12,7 +12,9 @@ from minilink.planning import circuit_waypoints, from_waypoints
 SIZES = {"tiny": {"numpy": 0.5, "jax": 24.0}, "full": {"numpy": 4.0, "jax": 60.0}}
 DT = 0.001  # [s]
 
-# A final state after seconds of a closed loop: another processor's rounding grows along it
+# A final state after seconds of a closed loop: another processor's rounding grows along it,
+# so each machine checks it against its own; one step from the start, every machine alike
+LONG_RUN = ("x_final_numpy", "x_final_jax")
 TOLERANCE = {"x_final_numpy": (1e-4, 1e-6), "x_final_jax": (1e-4, 1e-6)}  # (rtol, atol)
 
 
@@ -49,6 +51,14 @@ def scenario(size="full"):
             work=tf,
             unit="simulated s",
         )
+
+    # One step from the start
+    one_step = {}
+    for backend in SIZES[size]:
+        simulator = Simulator(closed_loop, tf=DT, dt=DT, solver="rk4", backend=backend)
+        one_step[f"x_step_{backend}"] = simulator.solve().x[:, -1]
+
+    return one_step
 
 
 if __name__ == "__main__":

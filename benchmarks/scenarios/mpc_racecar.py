@@ -22,8 +22,14 @@ from minilink.planning import (
 SIZES = {"tiny": 0.5, "full": 8.0}  # simulated time [s]
 PERIOD = 0.1  # [s]
 
-# A lap of solves: another processor's rounding can move an iteration of one
-TOLERANCE = {"x_final": (1e-3, 1e-4)}  # (rtol, atol)
+# A lap of solves: another processor's rounding can move an iteration of one, so each
+# machine checks the lap against its own; the first plan, converged, every machine alike
+LONG_RUN = ("x_final",)
+TOLERANCE = {
+    "x_final": (1e-3, 1e-4),
+    "J_first_plan": (1e-6, 0.0),
+    "u_first_plan": (1e-5, 1e-8),
+}  # (rtol, atol)
 
 
 def scenario(size="full"):
@@ -92,6 +98,21 @@ def scenario(size="full"):
         work=round(tf / PERIOD),
         unit="ticks",
     )
+
+    # The first plan, solved to convergence: a loose stop moves with the rounding
+    converged = TrajectoryOptimizationPlanner(
+        planner.problem,
+        n_steps=12,
+        backend="jax",
+        method="slsqp",
+        options={"maxiter": 1000, "ftol": 1e-12},
+    )
+    first_plan = converged.solve()
+
+    return {
+        "J_first_plan": first_plan.record.J,
+        "u_first_plan": first_plan.trajectory.u[:, 0],
+    }
 
 
 if __name__ == "__main__":

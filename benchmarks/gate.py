@@ -33,22 +33,29 @@ def judge(record, host_id):
     """
     name, size = record["scenario"], record["size"]
     reference = load_values().get(name, {}).get(size, {})
+    committed = reference.get("values", {})
+    long_run = long_run_of(name)
+    own = {k: v for k, v in own_values(host_id, name, size).items() if k in long_run}
     tolerance = tolerance_of(name)
     verdicts = []
 
-    # Accuracy: one committed value, the same on every host
+    # Accuracy: a one-step value against the committed one, the same on every host; a
+    # long run's against this host's own, else the committed one
     for key, value in record["values"].items():
-        if key not in reference.get("values", {}):
+        if key in own:
+            expected, source = own[key], f" on {host_id}"
+        elif key in committed:
+            expected, source = committed[key], ""
+        else:
             verdicts.append((key, "new", f"{format_value(value)} (no committed value)"))
             continue
-        expected = reference["values"][key]
         rtol, atol = tolerance.get(key, (DEFAULT_RTOL, DEFAULT_ATOL))
         ok = values_match(value, expected, rtol, atol)
         verdicts.append(
             (
                 key,
                 "pass" if ok else "fail",
-                f"{format_value(value)} against {format_value(expected)} "
+                f"{format_value(value)} against {format_value(expected)}{source} "
                 f"(rtol {rtol:g}, atol {atol:g})",
             )
         )
@@ -153,15 +160,23 @@ def update_values(records):
 
 
 def save_baseline(host, records, gate_seconds):
-    """Write this host's timings as its baseline: the step that makes it a known host."""
+    """Write this host's timings and long-run values as its baseline: the step that makes it a known host."""
     path = BASELINES_DIR / f"{host['host_id']}.json"
     baseline = load_baseline(host["host_id"]) or {"scenarios": {}}
     baseline["host"] = host
     baseline["gate_seconds"] = gate_seconds
+    baseline.setdefault("values", {})
     for record in records:
-        baseline["scenarios"].setdefault(record["scenario"], {})[record["size"]] = {
-            name: {k: timing[k] for k in ("cold_s", "warm_s", "rate") if k in timing}
-            for name, timing in record["timings"].items()
+        name, size = record["scenario"], record["size"]
+        baseline["scenarios"].setdefault(name, {})[size] = {
+            timing_name: {
+                k: timing[k] for k in ("cold_s", "warm_s", "rate") if k in timing
+            }
+            for timing_name, timing in record["timings"].items()
+        }
+        long_run = long_run_of(name)
+        baseline["values"].setdefault(name, {})[size] = {
+            key: value for key, value in record["values"].items() if key in long_run
         }
     write_json(path, baseline)
     return path
@@ -182,6 +197,12 @@ def load_baseline(host_id):
         return None
     baseline = json.loads(path.read_text(encoding="utf-8"))
     return baseline if "scenarios" in baseline else None
+
+
+def own_values(host_id, name, size):
+    """The long-run values this host recorded in its baseline: ``{}`` without one."""
+    baseline = load_baseline(host_id) or {}
+    return baseline.get("values", {}).get(name, {}).get(size, {})
 
 
 def load_values():
@@ -241,6 +262,12 @@ def tolerance_of(name):
     """A scenario's ``TOLERANCE``: ``{value: (rtol, atol)}`` for the numbers that need one."""
     module = importlib.import_module(f"benchmarks.scenarios.{name}")
     return getattr(module, "TOLERANCE", {})
+
+
+def long_run_of(name):
+    """A scenario's ``LONG_RUN``: the values after a loop or a training, whose rounding grows."""
+    module = importlib.import_module(f"benchmarks.scenarios.{name}")
+    return tuple(getattr(module, "LONG_RUN", ()))
 
 
 def values_match(value, expected, rtol, atol):
