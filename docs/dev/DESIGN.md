@@ -1376,6 +1376,9 @@ run's grid is refused, naming `n_samples=` and `dt=`), and a function
 of time is read where the method evaluates `f`: the stage times of RK4, the adaptive solver's own
 points, the grid times of Euler (where the held sample is the same read). The automatic solver
 choice never changes the input model.
+`sim.last_stats` holds the solver's statistics of the latest `solve` (`nfev`, `njev`, `nlu`, an
+adaptive solver's `success` and `status`), overwritten by the next one, as a planner's
+`last_solution` is.
 
 ### Discontinuous closed loops
 

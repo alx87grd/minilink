@@ -188,6 +188,8 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 
 **Added:**
 
+- `Simulator.last_stats`: the solver's statistics of the latest `solve`, its evaluations of
+  `f` (`nfev`), of `∂f/∂x` (`njev`) and its LU decompositions (`nlu`).
 - `mpc_animation_overlays(horizon_style=)`: the line style of the receding horizons; a
   scene tens of metres wide reads better with a solid line than with the default dashes.
 - `block.param_ports({leaf: port})`: a view of a block that reads leaves of its `params`

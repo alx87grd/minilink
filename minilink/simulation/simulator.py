@@ -122,6 +122,14 @@ class Simulator:
         Typical values are ``numpy`` (default) or ``jax``. Use ``"auto"``
         (:data:`~minilink.core.backends.BACKEND_AUTO`) to try JAX if importable, then fall back to NumPy.
 
+    Attributes
+    ----------
+    last_stats : dict or None
+        The solver's statistics of the latest :meth:`solve`, overwritten by
+        the next one: ``solver``, ``mode``, ``nfev`` (evaluations of ``f``),
+        ``njev`` (of ``∂f/∂x``), ``nlu`` (LU decompositions), and an adaptive
+        solver's ``success`` and ``status``; ``None`` before the first solve.
+
     Notes
     -----
     A discontinuous loop, or a signal held over a sample period with a solver
@@ -196,6 +204,9 @@ class Simulator:
             verbose=self.verbose,
         )
 
+        # The solver's statistics of the latest solve
+        self.last_stats: dict | None = None
+
         if self.verbose:
             print_setup_panel(self, setup_notes)
 
@@ -222,6 +233,9 @@ class Simulator:
         nested block by its path): a fixed-step run reads them off each step's
         own first stage, any other run computes them at the saved samples after
         the run, both on the numbers the run was made with.
+
+        The solver's statistics (evaluations of ``f``, of ``∂f/∂x``, LU
+        decompositions) are kept in :attr:`last_stats`.
 
         Returns
         -------
@@ -250,6 +264,7 @@ class Simulator:
             **({"record": local} if from_pass else {}),
             **self.solver_backend_options,
         )
+        self.last_stats = dict(counters or {})
 
         # The named signals: off the steps' own pass, or at the saved samples
         signals = self.recorded_signals(x_traj, u_traj, params, local, nested, records)
