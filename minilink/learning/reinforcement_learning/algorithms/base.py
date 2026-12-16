@@ -23,9 +23,7 @@ class Algorithm(ABC):
     planner's loop: collect a batch then update, or step, store and update
     from replayed minibatches. ``head_kind`` names the exploration
     distribution, ``"gaussian"`` or ``"squashed"``. ``critic_kind`` names
-    what the critic estimates, ``"V"``, ``"Q"`` or ``None``. An ``episodic``
-    method learns from complete episodes: every plant restarts before a
-    collection, which then lasts one episode. :attr:`NUMBERS` names the
+    what the critic estimates, ``"V"`` or ``"Q"``. :attr:`NUMBERS` names the
     method's numbers its :attr:`method_params` reports (the discount among
     them), the optimizer's under ``"optimizer"``.
     """
@@ -36,7 +34,6 @@ class Algorithm(ABC):
     on_policy = True
     head_kind = "gaussian"
     critic_kind = "V"
-    episodic = False
 
     #: Discount per control period; ``None`` until the planner resolves it in :meth:`bind`.
     gamma = None

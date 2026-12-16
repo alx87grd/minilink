@@ -16,7 +16,7 @@ class PPO(Algorithm):
     """
     Clipped-surrogate policy gradient with a learned value baseline.
 
-    The update of :class:`ActorCritic` with two safeguards: the probability
+    The advantage-weighted policy gradient with two safeguards: the probability
     ratio ``π_θ(a|x) / π_old(a|x)`` is clipped to ``[1 − ε, 1 + ε]``, so no
     minibatch step moves the policy far from the one that collected the batch
     (a trust region), and the batch is reused for ``n_epochs`` passes of

@@ -730,47 +730,11 @@ def test_a_step_that_blows_up_ends_the_episode_finitely():
     )
 
 
-# --- the policy-gradient ladder, and the pieces the algorithms share ---
-
-
-@pytest.mark.parametrize("algorithm", ["reinforce", "actor_critic"])
-def test_reinforce_and_actor_critic_train_through_the_same_planner(algorithm):
-    from minilink.learning.reinforcement_learning import REINFORCE, ActorCritic
-
-    planner = ReinforcementLearningPlanner(
-        problem(horizon=np.inf),
-        dt=0.1,
-        hidden=(8, 8),
-        method=algorithm,
-        n_rollouts=4,
-        n_steps_per_update=16,
-        episode_length=0.5,
-    )
-    expected = {"reinforce": REINFORCE, "actor_critic": ActorCritic}[algorithm]
-    assert isinstance(planner.algorithm, expected) and planner.algorithm.on_policy
-    if algorithm == "reinforce":
-        # one episode length
-        assert planner.critic is None and planner.n_steps_per_update == 5
-    else:
-        assert planner.critic is not None and planner.n_steps_per_update == 16
-    before = np.asarray(planner.actor.params["mlp"]["W0"]).copy()
-    planner.solve(n_timesteps=2 * planner.n_steps_per_update * planner.n_rollouts)
-    assert len(planner.history) == 2
-    assert not np.array_equal(planner.actor.params["mlp"]["W0"], before)
-    solution = planner.solve(
-        n_timesteps=planner.n_steps_per_update * planner.n_rollouts
-    )
-    assert (
-        solution.success and solution.record.method == type(planner.algorithm).__name__
-    )
-    # a solve continues the training where the last one stopped
-    per_update = planner.n_steps_per_update * planner.n_rollouts
-    assert solution.record.n_timesteps == planner.n_timesteps == 3 * per_update
-    assert len(planner.history) == 3
+# --- the pieces the algorithms share ---
 
 
 def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
-    from minilink.learning.reinforcement_learning import gae, returns_to_go
+    from minilink.learning.reinforcement_learning import gae
 
     key = jax.random.PRNGKey(0)
     reward, value, last_value = (
@@ -794,10 +758,6 @@ def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
     np.testing.assert_allclose(
         gae(delta, done, gamma, 1.0), returns - value, rtol=rtol, atol=1e-12
     )
-    # the Monte Carlo return of an episode stops at its end
-    R = returns_to_go(reward, done, gamma)
-    np.testing.assert_allclose(R[3, 0], reward[3, 0])
-    np.testing.assert_allclose(R[2, 0], reward[2, 0] + gamma * reward[3, 0])
 
 
 def test_stochastic_policy_and_critics_take_one_state_or_a_batch():

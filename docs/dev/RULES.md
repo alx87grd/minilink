@@ -150,7 +150,7 @@ concrete formatting, ordered by the cost of being wrong:
   | The drawing library of a plot or an animation | `renderer` (`plot_renderer` on `game`) | `backend`, `plot_backend` |
   | The method's numbers, as keywords (`Optimizer`, trajectory optimization, the RL planner) | `**method_numbers` | `**algorithm_kwargs`, `**method_kwargs` |
   | A planner's record | `solution.record` | `solution.solver` |
-  | The block the RL planner trains, given and read back (the actor of actor-critic; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
+  | The block the RL planner trains, given and read back (the actor; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
   | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` continues its training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
   | A grid planner's tables, `J` and `pi` by node | `solution.record.J`, `solution.record.pi` | `DynamicProgrammingResult`, `planner.result`, `ValueTables`, `planner.tables` |
   | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |

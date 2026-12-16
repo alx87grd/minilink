@@ -22,6 +22,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     `MonteCarloControl`, `EpsilonGreedy` and `UCB` are gone, with
     `minilink.learning.reinforcement_learning.tabular`; value iteration on the same grid
     (`DynamicProgrammingPlanner`) and the neural learner (`ReinforcementLearningPlanner`) stay.
+  - *REINFORCE and actor-critic.* `REINFORCE`, `ActorCritic` and `returns_to_go` are gone;
+    `ReinforcementLearningPlanner(method=)` takes `"ppo"` (the default) or `"sac"`, or an
+    `Algorithm`. An `Algorithm` no longer declares `episodic`, and always has a critic.
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →

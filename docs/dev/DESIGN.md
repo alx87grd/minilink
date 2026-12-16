@@ -1760,7 +1760,7 @@ of its grid is another controller, `law % dt`, scored as such:
   `DirectCollocationTranscription` stay the trajectory-optimization path; the export is an
   evaluation and tuning tool.
 - **Backpropagation through the dynamics and policy gradients are complementary.** The
-  evaluator differentiates through `f` and the reparameterized draws; REINFORCE, PPO and SAC
+  evaluator differentiates through `f` and the reparameterized draws; PPO and SAC
   differentiate the log-policy score and never `f`. Short smooth horizons favour the first;
   long horizons, saturations and stiff dynamics the second.
 - **Crossover margins jump.** A gain or phase margin is read at a crossover that can appear,
@@ -1834,8 +1834,7 @@ mean action (its `actor`, the planner's) with an exploration head around it (`Ga
 `SquashedGaussianHead` for SAC), one pytree `theta = {"mlp", "head"}`, and the methods
 `sample`, `log_prob`, `entropy` and `input(a)`. Critics `ValueFunction` and `QFunction` sit
 on the same features; their `value(w, x)` and `value(w, x, a)` take the weights first, the
-`jax.grad` idiom, an internal exception to the one signature. One file per algorithm under `algorithms/` (`REINFORCE`,
-`ActorCritic`, `PPO`, `SAC`), each owning only its update rule and train state; three class
+`jax.grad` idiom, an internal exception to the one signature. One file per algorithm under `algorithms/` (`PPO`, `SAC`), each owning only its update rule and train state; three class
 attributes declare the family (`on_policy`, `head_kind`, `critic_kind`). Bare JAX, no
 Flax/Optax dependency. Training is quiet by default; `solve(verbose=True)` prints one line per
 update.

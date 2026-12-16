@@ -17,9 +17,7 @@ from minilink.core.sets import BoxSet
 from minilink.graphical.figure import FigureSpec, Panel, PlotResult, Trace, draw
 from minilink.learning.reinforcement_learning.algorithms import (
     PPO,
-    REINFORCE,
     SAC,
-    ActorCritic,
     Algorithm,
 )
 from minilink.learning.reinforcement_learning.collect import (
@@ -46,8 +44,6 @@ from minilink.planning.step_model import is_continuous
 
 #: The update rule of each name ``method=`` accepts.
 ALGORITHMS = {
-    "reinforce": REINFORCE,
-    "actor_critic": ActorCritic,
     "ppo": PPO,
     "sac": SAC,
 }
@@ -95,18 +91,17 @@ class ReinforcementLearningPlanner(Planner):
         Control period of the learned law on a continuous problem (one RK4
         step per period; default 0.05 s); a step problem takes none.
     actor : NeuralPolicy, optional
-        The block to train, the actor of actor-critic (read back as
+        The block to train, the actor (read back as
         :attr:`actor`); default built from ``features``, ``hidden``,
         ``activation`` and ``normalize`` on the problem's plant.
     method : str or Algorithm
-        ``"reinforce"``, ``"actor_critic"``, ``"ppo"`` (on-policy) or
+        ``"ppo"`` (on-policy) or
         ``"sac"`` (off-policy), or an :class:`Algorithm` instance; its numbers,
         ``**method_numbers``, are the keywords not listed here
         (``learning_rate``, ``n_epochs``, ``tau``, ...).
     n_rollouts, n_steps_per_update : int
         Rollouts simulated in parallel, and control periods of each per
-        collection, the update's data (an episodic method collects one episode
-        length instead of ``n_steps_per_update``).
+        collection, the update's data.
     training_zone : Set, optional
         Where episodes run (the plant's state box by default); leaving it truncates
         the episode. A training choice, not a constraint: the constraint is ``problem.X``.
@@ -214,14 +209,9 @@ class ReinforcementLearningPlanner(Planner):
         )
         self.require_expectation_criterion()
 
-        # The update rule, and its collection length: one whole episode for an
-        # episodic method
+        # The update rule, and its collection length
         self.algorithm = self.build_algorithm(method, method_numbers)
-        self.n_steps_per_update = (
-            self.env.n_steps_per_episode
-            if self.algorithm.episodic
-            else int(n_steps_per_update)
-        )
+        self.n_steps_per_update = int(n_steps_per_update)
 
         # The law, the exploration head and the critic of the algorithm's family,
         # bound to the algorithm with the one discount
@@ -483,17 +473,13 @@ class ReinforcementLearningPlanner(Planner):
         return SquashedGaussianHead(n_features, m, hidden, activation, seed=seed + 3)
 
     def build_critic(self, hidden, activation, seed):
-        """The critic of the algorithm's family: a state value, an action value, or none."""
+        """The critic of the algorithm's family: a state value or an action value."""
         ctl = self.actor
         m = self.env.m
         n_features = int(ctl.mlp.inputs["u"].dim)
         kind = self.algorithm.critic_kind
 
-        # No critic, a state value V_w(x), or an action value Q_w(x, a), on the
-        # law's features
-        if kind is None:
-            return None
-
+        # A state value V_w(x) or an action value Q_w(x, a), on the law's features
         if kind == "V":
             return ValueFunction(
                 ctl.observe, n_features, hidden, activation, seed=seed + 1
@@ -568,16 +554,9 @@ class ReinforcementLearningPlanner(Planner):
 
     def collect_and_update(self, k_collect, k_update):
         """One collection of experience and the algorithm's update on it; returns ``(batch, stats)``."""
-        jax = require_jax()
         jnp = require_jax_numpy()
 
         theta = self.algorithm.params(self.train_state)["policy"]
-
-        # An episodic method learns from complete episodes: every rollout restarts,
-        # then runs one
-        if self.algorithm.episodic:
-            k_collect, k_reset = jax.random.split(k_collect)
-            self.carry = reset_carry(self.env, k_reset, self.n_rollouts)
 
         # Collect: n_steps_per_update control periods of the n_rollouts rollouts
         batch, self.carry = self.rollout_jit(theta, self.carry, k_collect)

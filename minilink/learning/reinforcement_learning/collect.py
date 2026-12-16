@@ -105,11 +105,6 @@ def gae(delta, done, gamma, lam):
     return advantage
 
 
-def returns_to_go(reward, done, gamma):
-    """Discounted return to the end of the episode, ``R_k = r_k + γ (1 − done_k) R_{k+1}``."""
-    return discounted_sum(reward, done, gamma)
-
-
 def flatten(batch):
     """Merge the time and plant axes of a batch into one axis of samples."""
     return {
