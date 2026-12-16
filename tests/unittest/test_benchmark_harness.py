@@ -1,0 +1,249 @@
+"""The benchmark harness: what a measure records, the host record, and the gate's rules."""
+
+from __future__ import annotations
+
+import sys
+import types
+
+import numpy as np
+import pytest
+
+from benchmarks import gate, harness, host
+
+
+@pytest.fixture
+def fresh_record():
+    harness.RECORD.clear()
+    harness.VALUES.clear()
+    yield
+    harness.RECORD.clear()
+    harness.VALUES.clear()
+
+
+def counter():
+    """A call that returns 1, 2, 3, … on each call."""
+    calls = iter(range(1, 100))
+    return lambda: next(calls)
+
+
+# Measure
+
+
+def test_measure_records_a_cold_and_a_warm_call_and_returns_the_last_result(
+    fresh_record,
+):
+    result = harness.measure(
+        lambda: 7.0, lambda r: {"y": r}, name="run", work=10, unit="steps"
+    )
+    timing = harness.RECORD["run"]
+
+    assert result == 7.0
+    assert harness.VALUES == {"y": 7.0}
+    assert timing["repeats_equal"]
+    assert timing["warm_s"] <= timing["cold_s"] + timing["warm_s"]
+    assert timing["compile_s"] == pytest.approx(
+        max(timing["cold_s"] - timing["warm_s"], 0.0)
+    )
+    assert timing["rate"] == pytest.approx(10 / timing["warm_s"])
+    assert timing["rate_unit"] == "steps/s"
+
+
+def test_measure_calls_once_cold_and_three_times_warm(fresh_record):
+    call = counter()
+
+    result = harness.measure(call, lambda r: {"y": 0.0})
+
+    assert result == 1 + harness.WARM_REPEATS
+
+
+def test_warm_calls_whose_values_differ_do_not_repeat(fresh_record):
+    harness.measure(counter(), lambda r: {"y": float(r)})
+
+    assert not harness.RECORD["run"]["repeats_equal"]
+
+
+def test_a_value_is_given_once_per_scenario(fresh_record):
+    harness.measure(lambda: 1.0, lambda r: {"y": r}, name="a")
+
+    with pytest.raises(ValueError, match="y"):
+        harness.measure(lambda: 1.0, lambda r: {"y": r}, name="b")
+    with pytest.raises(ValueError, match="once"):
+        harness.measure(lambda: 1.0, lambda r: {"z": r}, name="a")
+
+
+def test_values_compare_bit_for_bit_nan_included():
+    a = harness.numbers_of({"x": np.array([1.0, np.nan]), "J": np.float64(2.0)})
+
+    assert a == {"x": [1.0, float("nan")], "J": 2.0} or np.isnan(a["x"][1])
+    assert harness.same_bits(a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0}))
+    assert not harness.same_bits(
+        a, harness.numbers_of({"x": [1.0, np.nan], "J": 2.0 + 1e-16 * 4})
+    )
+
+
+def test_a_scenario_runs_from_the_runner_with_its_values_and_timings(monkeypatch):
+    module = types.ModuleType("benchmarks.scenarios.fake")
+
+    def scenario(size="full"):
+        harness.measure(lambda: {"tiny": 1.0, "full": 2.0}[size], lambda r: {"y": r})
+        return {"extra": 3.0}
+
+    module.scenario = scenario
+    monkeypatch.setitem(sys.modules, "benchmarks.scenarios.fake", module)
+
+    record = harness.run_scenario("fake", "tiny")
+
+    assert record["scenario"] == "fake"
+    assert record["values"] == {"y": 1.0, "extra": 3.0}
+    assert set(record["timings"]) == {"run"}
+    with pytest.raises(ValueError, match="size"):
+        harness.run_scenario("fake", "huge")
+
+
+def test_the_table_runs_every_option_and_keeps_a_failure_as_a_cell(tmp_path, capsys):
+    cells = harness.table(
+        {"one": 1.0, "two": 2.0},
+        {"double": lambda x: 2 * x, "inverse": lambda x: 1 / (x - 1.0)},
+        title="Options",
+        save=tmp_path / "table",
+    )
+
+    assert cells["two"] == {"double": 4.0, "inverse": 1.0}
+    assert cells["one"]["inverse"] == "error: ZeroDivisionError"
+    assert "| two | 4 | 1 |" in capsys.readouterr().out
+    assert (tmp_path / "table.md").exists() and (tmp_path / "table.json").exists()
+
+
+# The host record
+
+
+@pytest.mark.parametrize(
+    "environment, expected",
+    [
+        ({"GITHUB_ACTIONS": "true"}, "github_ubuntu"),
+        ({"COLAB_RELEASE_TAG": "x"}, "colab_tesla_t4"),
+        ({"CLAUDE_CODE_REMOTE": "true"}, "cloud_agent"),
+        ({}, "unknown_"),
+    ],
+)
+def test_the_host_is_detected_from_its_environment(monkeypatch, environment, expected):
+    for name in (
+        "GITHUB_ACTIONS",
+        "COLAB_RELEASE_TAG",
+        "COLAB_GPU",
+        "CLAUDE_CODE_REMOTE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    assert host.detected_host_id("Tesla T4").startswith(expected)
+
+
+def test_the_host_record_names_the_machine_the_software_and_the_commit():
+    record = host.host_record("mac_m3")
+
+    assert record["host_id"] == "mac_m3"
+    assert record["cores"] >= 1
+    assert record["packages"]["numpy"] == np.__version__
+    assert len(record["commit"]) == 8 or record["commit"] == "unknown"
+    assert record["date"].endswith("+00:00")
+
+
+# The gate
+
+
+def record_of(values, timings=None):
+    timings = timings or {"run": {"cold_s": 1.0, "warm_s": 0.5, "repeats_equal": True}}
+    return {"scenario": "fake", "size": "tiny", "timings": timings, "values": values}
+
+
+@pytest.fixture
+def committed(monkeypatch):
+    """A committed reference for the fake scenario, and no baseline for any host."""
+    reference = {
+        "fake": {
+            "tiny": {
+                "values": {"J": 10.0, "x": [1.0, 2.0]},
+                "ratios": {"jax_over_numpy": 9.0},
+            }
+        }
+    }
+    monkeypatch.setattr(gate, "load_values", lambda: reference)
+    monkeypatch.setattr(gate, "tolerance_of", lambda name: {"x": (0.0, 0.1)})
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: None)
+
+
+def statuses(verdicts):
+    return {number: status for number, status, _ in verdicts}
+
+
+def test_accuracy_passes_within_its_tolerance_and_fails_outside(committed):
+    passing = gate.judge(
+        record_of({"J": 10.0 + 1e-6, "x": [1.05, 2.0], "new": 1.0}), "h"
+    )
+    failing = gate.judge(record_of({"J": 10.1, "x": [1.2, 2.0]}), "h")
+
+    assert statuses(passing) == {"J": "pass", "x": "pass", "new": "new"}
+    assert statuses(failing) == {"J": "fail", "x": "fail"}
+
+
+def test_warm_calls_that_differ_fail_on_any_host(committed):
+    timings = {"run": {"cold_s": 1.0, "warm_s": 0.5, "repeats_equal": False}}
+
+    assert statuses(gate.judge(record_of({}, timings), "h")) == {"run.repeats": "fail"}
+
+
+def test_the_jax_ratio_fails_only_when_it_collapses(committed):
+    def timings(jax_warm_s):
+        return {
+            "numpy": {"cold_s": 1.0, "warm_s": 1.0, "repeats_equal": True},
+            "jax": {"cold_s": 1.0, "warm_s": jax_warm_s, "repeats_equal": True},
+        }
+
+    assert statuses(gate.judge(record_of({}, timings(0.2)), "h")) == {
+        "jax_over_numpy": "pass"
+    }
+    assert statuses(gate.judge(record_of({}, timings(0.5)), "h")) == {
+        "jax_over_numpy": "fail"
+    }
+
+
+def test_a_ratio_uses_the_rates_when_the_two_sides_do_different_work():
+    record = record_of(
+        {},
+        {
+            "f_numpy": {"warm_s": 1.0, "rate": 100.0, "repeats_equal": True},
+            "f_jax": {"warm_s": 0.5, "rate": 2000.0, "repeats_equal": True},
+            "compile_numpy": {"warm_s": 0.001, "repeats_equal": True},
+            "compile_jax": {"warm_s": 1.0, "repeats_equal": True},
+        },
+    )
+
+    assert gate.ratios_of(record) == {"f_jax_over_numpy": 20.0}
+
+
+def test_seconds_are_gated_on_a_quiet_named_host_only(monkeypatch, committed):
+    baseline = {
+        "gate_seconds": True,
+        "scenarios": {"fake": {"tiny": {"run": {"cold_s": 1.0, "warm_s": 0.5}}}},
+    }
+    monkeypatch.setattr(gate, "load_baseline", lambda host_id: baseline)
+    slow = {"run": {"cold_s": 1.0, "warm_s": 1.2, "repeats_equal": True}}
+
+    assert statuses(gate.judge(record_of({}, slow), "mac"))["run.warm_s"] == "fail"
+    baseline["gate_seconds"] = False
+    assert statuses(gate.judge(record_of({}, slow), "github"))["run.warm_s"] == "info"
+
+
+def test_against_the_base_the_fastest_rounds_compare_above_the_floor():
+    verdicts = gate.judge_against(
+        {"solve": [0.9, 0.7], "tiny": [0.01], "new": [1.0]},
+        {"solve": [0.5, 0.6], "tiny": [0.001]},
+        factor=1.5,
+    )
+
+    assert statuses(verdicts) == {"solve": "pass", "tiny": "info", "new": "new"}
+    assert statuses(gate.judge_against({"solve": [0.8]}, {"solve": [0.5]}, 1.5)) == {
+        "solve": "fail"
+    }
