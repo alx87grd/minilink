@@ -1,8 +1,7 @@
-"""Triangle meshes for minilink skins: STL / COLLADA readers and a mesh primitive."""
+"""Triangle meshes for minilink skins: an STL reader and a mesh primitive."""
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -115,8 +114,7 @@ class TriangleMesh(ExtrudedPolygon):
 
 # Mesh files
 #
-# The readers need NumPy and the standard library only (no trimesh, no pycollada):
-# binary and ASCII STL, and COLLADA ``triangles`` / ``polylist`` / ``polygons``.
+# The reader needs NumPy and the standard library only: binary and ASCII STL.
 
 
 def load_stl(path, scale=1.0):
@@ -158,88 +156,6 @@ def load_stl(path, scale=1.0):
     faces = np.arange(len(vertices), dtype=np.uint32).reshape(-1, 3)
 
     return vertices, faces
-
-
-def load_collada(path, scale=1.0):
-    """Read the triangles of a COLLADA (``.dae``) file, one part per material.
-
-    Node transforms (``matrix``, ``translate``, ``rotate``, ``scale``) and the
-    ``<unit meter>`` factor are applied, so the result is in metres in the file's
-    scene frame. Polygons are fan-triangulated.
-
-    Returns
-    -------
-    list of (vertices, faces, rgba)
-        ``vertices`` (k, 3) float, ``faces`` (n, 3) uint32 and the diffuse colour
-        ``rgba`` of the bound material (``None`` when the file gives none).
-    """
-    root = ET.parse(path).getroot()
-    ns = root.tag.split("}")[0] + "}" if root.tag.startswith("{") else ""
-
-    def find(node, tag):
-        return node.find(ns + tag)
-
-    def children(node, tag):
-        return node.findall(ns + tag)
-
-    # The file's length unit, in metres
-    unit = root.find(f"{ns}asset/{ns}unit")
-    meter = float(unit.get("meter", 1.0)) if unit is not None else 1.0
-
-    # Material id → diffuse RGBA, through the material's effect
-    effects = {}
-    for effect in root.iter(ns + "effect"):
-        diffuse = effect.find(f".//{ns}diffuse/{ns}color")
-        if diffuse is not None:
-            effects[effect.get("id")] = np.array(diffuse.text.split(), dtype=float)
-
-    materials = {}
-    for material in root.iter(ns + "material"):
-        instance = find(material, "instance_effect")
-        if instance is not None:
-            materials[material.get("id")] = effects.get(instance.get("url", "#")[1:])
-
-    geometries = {g.get("id"): g for g in root.iter(ns + "geometry")}
-
-    # A node's own 4×4: the product of its transform items, in document order
-    def node_transform(node):
-        T = np.eye(4)
-        for item in node:
-            tag = item.tag.replace(ns, "")
-            values = np.array(item.text.split(), dtype=float) if item.text else None
-            if tag == "matrix":
-                T = T @ values.reshape(4, 4)
-            elif tag == "translate":
-                T = T @ translation_matrix(values)
-            elif tag == "rotate":
-                T = T @ axis_angle_matrix(values[:3], np.radians(values[3]))
-            elif tag == "scale":
-                T = T @ np.diag([*values, 1.0])
-        return T
-
-    # The scene graph, depth first: every geometry instance posed by its node chain
-    parts = []
-
-    def visit(node, T_parent):
-        T = T_parent @ node_transform(node)
-        for instance in children(node, "instance_geometry"):
-            symbols = {
-                im.get("symbol"): im.get("target", "#")[1:]
-                for im in instance.iter(ns + "instance_material")
-            }
-            geometry = geometries[instance.get("url")[1:]]
-            for vertices, faces, symbol in collada_mesh(geometry, ns):
-                rgba = materials.get(symbols.get(symbol, symbol))
-                world = vertices @ T[:3, :3].T + T[:3, 3]
-                parts.append((world * meter * np.asarray(scale, float), faces, rgba))
-        for child in children(node, "node"):
-            visit(child, T)
-
-    for scene in root.iter(ns + "visual_scene"):
-        for node in children(scene, "node"):
-            visit(node, np.eye(4))
-
-    return parts
 
 
 # Mesh processing
@@ -288,49 +204,6 @@ def simplify(vertices, faces, cell):
     simplified_faces = f.astype(np.uint32)
 
     return means, simplified_faces
-
-
-def refine(vertices, faces, max_edge):
-    """Midpoint-subdivide triangles until every edge is shorter than *max_edge* [m].
-
-    Returns a triangle soup ``(vertices, faces)``. Used by painter's-algorithm
-    renderers, where one large triangle sorted by its centroid can cover the
-    small parts next to it.
-    """
-    triangles = np.asarray(vertices, dtype=float)[np.asarray(faces)]
-    done = []
-
-    # Split every triangle with a long edge into four, until none is left
-    while len(triangles):
-        # The longest edge of each triangle sets it aside, or splits it
-        lengths = np.linalg.norm(triangles - np.roll(triangles, 1, axis=1), axis=2)
-        longest = lengths.max(axis=1)
-        small = longest <= max_edge
-        done.append(triangles[small])
-        big = triangles[~small]
-        if not len(big):
-            break
-
-        # The edge midpoints cut each big triangle into four
-        a = big[:, 0]
-        b = big[:, 1]
-        c = big[:, 2]
-        ab = 0.5 * (a + b)
-        bc = 0.5 * (b + c)
-        ca = 0.5 * (c + a)
-        triangles = np.concatenate(
-            [
-                np.stack(t, axis=1)
-                for t in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))
-            ]
-        )
-
-    # The finished triangles as a soup
-    soup = np.concatenate(done) if done else np.zeros((0, 3, 3))
-    soup_vertices = soup.reshape(-1, 3)
-    soup_faces = np.arange(3 * len(soup), dtype=np.uint32).reshape(-1, 3)
-
-    return soup_vertices, soup_faces
 
 
 def face_normals(vertices, faces):
@@ -402,26 +275,6 @@ def wireframe_edges(
         wire_vertices, edges = feature_edges(vertices, faces, crease_deg, max_edges)
 
     return wire_vertices, edges
-
-
-def split_by_radius(vertices, faces, axis, radius):
-    """Split a wheel mesh into ``(inner, outer)`` parts by face-centroid radius.
-
-    *axis* is the wheel spin axis (unit vector, local frame) through the origin.
-    Used to colour the rim and the tire separately.
-    """
-    v = np.asarray(vertices, dtype=float)
-    centroid = v[faces].mean(axis=1)
-    axis = np.asarray(axis, dtype=float) / np.linalg.norm(axis)
-
-    # The centroid's distance to the axis, ‖c − (c · a) a‖, against the radius
-    radial = centroid - np.outer(centroid @ axis, axis)
-    inner = np.linalg.norm(radial, axis=1) < radius
-
-    inner_part = (v, faces[inner])
-    outer_part = (v, faces[~inner])
-
-    return inner_part, outer_part
 
 
 # Solid builders: (vertices, faces) pairs, outward winding, in metres
@@ -552,62 +405,3 @@ def axis_angle_matrix(axis, angle):
     T[:3, :3] = np.eye(3) + np.sin(angle) * K + (1.0 - np.cos(angle)) * K @ K
 
     return T
-
-
-def collada_mesh(geometry, ns):
-    """Yield ``(vertices, faces, material_symbol)`` per primitive list of a geometry."""
-    mesh = geometry.find(ns + "mesh")
-
-    # The float sources, each one reshaped by its accessor's stride
-    sources = {}
-    for source in mesh.findall(ns + "source"):
-        array = source.find(ns + "float_array")
-        accessor = source.find(f"{ns}technique_common/{ns}accessor")
-        stride = int(accessor.get("stride", 3)) if accessor is not None else 3
-        sources[source.get("id")] = np.array(array.text.split(), dtype=float).reshape(
-            -1, stride
-        )
-
-    # The source of each <vertices> element's positions
-    vertex_source = {}
-    for vertices in mesh.findall(ns + "vertices"):
-        for inp in vertices.findall(ns + "input"):
-            if inp.get("semantic") == "POSITION":
-                vertex_source[vertices.get("id")] = inp.get("source")[1:]
-
-    for prim in mesh:
-        kind = prim.tag.replace(ns, "")
-        if kind not in ("triangles", "polylist", "polygons"):
-            continue
-
-        # The positions, and where the vertex index sits in each interleaved tuple
-        inputs = prim.findall(ns + "input")
-        n_offsets = 1 + max(int(i.get("offset", 0)) for i in inputs)
-        vertex_input = next(i for i in inputs if i.get("semantic") == "VERTEX")
-        offset = int(vertex_input.get("offset", 0))
-        positions = sources[vertex_source[vertex_input.get("source")[1:]]][:, :3]
-
-        # The polygons' corner indices: one <p> per polygon, or one <p> cut by vcount
-        if kind == "polygons":
-            polygons = [
-                np.array(p.text.split(), dtype=int).reshape(-1, n_offsets)[:, offset]
-                for p in prim.findall(ns + "p")
-            ]
-        else:
-            indices = np.array(prim.find(ns + "p").text.split(), dtype=int)
-            corners = indices.reshape(-1, n_offsets)[:, offset]
-            if kind == "triangles":
-                counts = np.full(len(corners) // 3, 3)
-            else:
-                counts = np.array(prim.find(ns + "vcount").text.split(), dtype=int)
-            polygons = np.split(corners, np.cumsum(counts)[:-1])
-
-        # Fan triangulation: (p₀, p_k, p_{k+1}) for k = 1, …, len − 2
-        triangles = [
-            (polygon[0], polygon[k], polygon[k + 1])
-            for polygon in polygons
-            for k in range(1, len(polygon) - 1)
-        ]
-        faces = np.asarray(triangles, dtype=np.uint32)
-
-        yield positions, faces, prim.get("material")

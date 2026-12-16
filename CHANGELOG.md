@@ -33,6 +33,8 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
   - *Three plants.* `Plane3D` (with `plane_skin_3d` and `plane_airframe_3d`),
     `ThreeLinkManipulator` and `TripleIntegrator` are gone; `Plane2D`, the one-, two- and
     five-link arms, the UR5 and `DoubleIntegrator` stay.
+  - *Mesh tools.* `load_collada`, `refine` and `split_by_radius` of
+    `minilink.graphical.meshes` are gone; `load_stl` and the mesh primitives stay.
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →
