@@ -109,7 +109,7 @@ or neural network alike):
 | `blocks/` | plant-agnostic wiring: sources, `Integrator`, `TransferFunction` (and `Lead`, its lead compensator), routing (`Error`/`Sum`/`Gain`/`Mux`/`Demux`), nonlinear (`Saturation`), filters (`LowPassFilter`), neural (`MLP`), the step block `UnitDelay` |
 | `dynamics/` | plants: `abstraction/` mother classes, `catalog/` by physical domain |
 | `catalog/` | **teaching alias** of `dynamics/catalog/` — flat re-exports for short imports (`from minilink.catalog import Pendulum`); ownership stays in `dynamics/` |
-| `control/` | control laws and design verbs: `design.py` (`lqr`, `place`, `lqr_finite_horizon`, `lqg`, `lqr_trajectory` on a linear model or a plant; their gains on arrays), `siso.py` (`P`, `PI`, `PD`, `PID`), `state.py`, `impedance.py`, `robotic.py`, `modelbased.py`, `neural.py`, `stochastic.py` (`GaussianPolicy(mean, log_std, *, sample_period, seed=None)`, `u = μ(x) + σ(x) ε(t)` with `ε` the noise block's counter signal of its seed at `⌊t/Δ⌋`, `seed=None` the mean; `log_prob` and `entropy` as methods; `SquashedGaussianPolicy` in a box), `geometric.py` (the path-tracking laws `PurePursuit`, `Stanley`, `LineOfSight`, each reading a `core/geometry` path, and the heading loop `HeadingController`); `ModelPredictiveController` re-exported from `planning/trajectory_optimization/mpc/`. The port contract is §4, 'Control laws' |
+| `control/` | control laws and design verbs: `design.py` (`lqr`, `place`, `lqr_finite_horizon`, `lqg`, `lqr_trajectory` on a linear model or a plant; their gains on arrays), `siso.py` (`P`, `PI`, `PD`, `PID`), `state.py`, `impedance.py`, `robotic.py`, `modelbased.py`, `neural.py`, `geometric.py` (the path-tracking laws `PurePursuit`, `Stanley`, `LineOfSight`, each reading a `core/geometry` path, and the heading loop `HeadingController`); `ModelPredictiveController` re-exported from `planning/trajectory_optimization/mpc/`. The port contract is §4, 'Control laws' |
 | `estimation/` | state observers and their designs: `observer.py` (`StateObserver(model, L)`, the innovation form on a linear model, its operating point and its drift `f(x̄, ū)`, ports `u`, `y` → `x`, role `observer`; continuous, a step model refused, `observer % dt` puts it on a clock), `design.py` (`luenberger`, `kalman`, the duals of `place` and `lqr`; on a step model `luenberger_gain` gives the gain, its poles in `z`) |
 
 **Tools** — verbs on a `System`; they return data or plots and never define
@@ -149,9 +149,8 @@ state-feedback block):
   law is a control block, the critics share its multilayer perceptron, an
   open-loop plan is a `TrajectorySource` block, which the evaluator reads as a held plan,
   and the MPC's plan memory is a `UnitDelay`).
-- **Exception:** `control.neural` and `control.stochastic` import `blocks`
-  (`blocks.neural.MLP`, the policy's multilayer perceptron; the period and seed checks of
-  `blocks.sources`, which a stochastic policy shares with the noise blocks).
+- **Exception:** `control.neural` imports `blocks`
+  (`blocks.neural.MLP`, the policy's multilayer perceptron).
 - **Exception:** `core/closed_loop.py` imports `blocks.routing` (`Error`, `Sum`,
   `Gain`, `Demux`): `@` and `feedback` build those blocks.
 - **Exception:** `analysis/` imports `blocks.TransferFunction`: the transfer
@@ -1845,7 +1844,7 @@ the judge's failure rule at the sample (`X` at `x_{k+1}`, `U` at `u_k`; the epis
 the first failure, a training device) and the horizon — used by the JAX collectors, so one object owns what a training episode means (an evaluation
 scores the learned law by `evaluate`, the law as it is handed out). The heads draw at a JAX
 key or at a `CounterKey(seed, k)`; the collectors carry one policy seed per episode and draw
-tick `k = ⌊t/dt⌋` at it, the draw `GaussianPolicy(..., seed=)` makes. The discount is
+tick `k = ⌊t/dt⌋` at it. The discount is
 the step model's `γ` (the problem's `e^{−ρ dt}`) unless `gamma=` overrides it, and the record (`gamma`,
 `problem_gamma`) says when the two differ. The environment reads the step model only: its `N`
 (an episode's ticks on a finite horizon), its `γ` and its cost bound over the episode (the

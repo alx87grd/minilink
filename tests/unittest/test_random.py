@@ -466,9 +466,7 @@ def test_a_noise_source_is_the_same_signal_on_both_backends():
 
 
 def test_a_source_without_a_seed_is_its_mean_and_not_random():
-    from minilink import Gain
     from minilink.blocks.sources import NoiseSource
-    from minilink.control.stochastic import GaussianPolicy
     from minilink.core.distributions import Gaussian
 
     law = Gaussian([1.0], [0.5])
@@ -487,11 +485,6 @@ def test_a_source_without_a_seed_is_its_mean_and_not_random():
         uniform.params, law={"lower": np.array([2.0]), "upper": np.array([4.0])}
     )
     np.testing.assert_array_equal(uniform.h(None, None, 0.3, moved), [3.0])
-
-    policy = GaussianPolicy(Gain(np.array([[1.0]])), -1.0, sample_period=0.1)
-    assert not policy.is_random
-    policy.params["seed"] = 3
-    assert policy.is_random
 
 
 def test_a_full_covariance_law_prints_its_covariance():

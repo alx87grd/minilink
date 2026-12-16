@@ -884,29 +884,6 @@ def test_angle_features_map_each_angle_to_its_cosine_and_sine():
     np.testing.assert_allclose(jax.jit(features)(jnp.asarray(x)), z, atol=1e-12)
 
 
-def test_the_heads_draw_at_a_counter_key_as_the_seeded_policy_block_does():
-    """A head drawing at ``CounterKey(seed, k)`` makes the block's draw at that seed and sample."""
-    from minilink import Gain
-    from minilink.control import GaussianPolicy
-    from minilink.core.backends import require_jax
-    from minilink.core.distributions import CounterKey
-    from minilink.learning.reinforcement_learning.policy import GaussianHead
-
-    require_jax()  # the library's 64-bit policy, before the first JAX array
-    law = Gain(np.array([[2.0, 1.0]]))
-    block = GaussianPolicy(law, np.log([0.5]), sample_period=0.05, seed=7)
-    head = GaussianHead(1)
-    x = np.array([0.3, -0.2])
-    mu = jnp.asarray(law.outputs["y"].compute(None, x, 0.0))
-    for k in (0, 1, 13):
-        a = head.sample(
-            {"log_std": jnp.log(jnp.array([0.5]))}, mu, None, CounterKey(7, k)
-        )
-        np.testing.assert_allclose(
-            np.asarray(a), block.h(None, x, k * 0.05 + 0.01), rtol=1e-12
-        )
-
-
 def test_the_collector_draws_each_episode_at_its_own_policy_seed():
     """The carry holds one policy seed per plant; a finished episode draws a fresh one."""
     planner = ReinforcementLearningPlanner(

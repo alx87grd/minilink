@@ -25,9 +25,6 @@ Control
 .. automodule:: minilink.control.neural
    :members:
 
-.. automodule:: minilink.control.stochastic
-   :members:
-
 .. automodule:: minilink.planning.trajectory_optimization.mpc.predictive
    :members:
 

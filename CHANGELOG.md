@@ -27,6 +27,9 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
     `Algorithm`. An `Algorithm` no longer declares `episodic`, and always has a critic.
   - *The linear approximators.* `LinearApproximator`, `QuadraticFeatures` and
     `RadialBasisFeatures` are gone, with `minilink.planning.dynamic_programming.approximation`.
+  - *The Gaussian policy blocks.* `GaussianPolicy` and `SquashedGaussianPolicy` are gone, with
+    `minilink.control.stochastic`; the learner explores through its own heads, and a noise
+    block (`WhiteNoise`, `NoiseSource`) added to a law's command gives a random law.
 - 2026-12-08, the core on fewer pieces:
   - *Optimizer.* SLSQP's `maxiter` 100 → 500 (the SLSQP preset only; a plan that stopped at
     100 iterations now converges); `optimizer.program_evaluator` →
