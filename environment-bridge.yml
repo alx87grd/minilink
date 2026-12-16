@@ -5,12 +5,13 @@
 #   conda activate minilink-bridge
 #   conda env config vars set PYTHONPATH="$PWD" && conda deactivate && conda activate minilink-bridge
 #
-# PyTorch comes from conda, so that it and Ipopt share one OpenMP runtime.
+# PyTorch comes from conda, so that it and Ipopt share one OpenMP runtime. Its floor is
+# Stable-Baselines3's: an older build makes pip install a second PyTorch from PyPI.
 
 name: minilink-bridge
 channels:
   - conda-forge
 dependencies:
-  - pytorch
+  - pytorch>=2.8
   - pip:
       - stable-baselines3
