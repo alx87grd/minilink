@@ -100,6 +100,20 @@ def test_a_scenario_runs_from_the_runner_with_its_values_and_timings(monkeypatch
         harness.run_scenario("fake", "huge")
 
 
+def test_a_scenario_in_its_own_process_imports_the_library_it_is_given(tmp_path):
+    # A library whose import fails with its own message: the error names it only when
+    # the process imported it, not this checkout's minilink
+    fake = tmp_path / "library" / "minilink"
+    fake.mkdir(parents=True)
+    (fake / "__init__.py").write_text('raise ImportError("the fake library")\n')
+
+    record = harness.run_in_process(
+        "ppo_drone", "tiny", library_root=tmp_path / "library", timeout=120
+    )
+
+    assert "the fake library" in record["error"]
+
+
 def test_the_table_runs_every_row_and_keeps_a_failure_as_a_row(tmp_path, capsys):
     cells = harness.table(
         {"one": 1.0, "two": 2.0},

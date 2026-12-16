@@ -98,14 +98,20 @@ def run_in_process(name, size="tiny", *, library_root=None, timeout=1800):
     """
     env = {**os.environ, "MINILINK_HEADLESS": "1", "MPLBACKEND": "Agg"}
     with tempfile.TemporaryDirectory() as scratch:
-        env["PYTHONPATH"] = os.pathsep.join(
-            [str(import_root(scratch, library_root)), env.get("PYTHONPATH", "")]
-        )
+        # The process starts in the import root: -m puts its own folder first on the
+        # path, ahead of PYTHONPATH, so it would import another folder's minilink
+        root = import_root(scratch, library_root)
+        env["PYTHONPATH"] = os.pathsep.join([str(root), env.get("PYTHONPATH", "")])
         out = Path(scratch) / "record.json"
         command = [sys.executable, "-m", "benchmarks.harness", name, size, str(out)]
         try:
             done = subprocess.run(
-                command, env=env, capture_output=True, text=True, timeout=timeout
+                command,
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
             )
         except subprocess.TimeoutExpired:
             return failed_record(name, size, f"over its {timeout} s limit")

@@ -78,7 +78,11 @@ def print_summary(results, n_checks):
 
 
 def parser():
-    top = argparse.ArgumentParser(prog="python -m tests.run", description=__doc__)
+    top = argparse.ArgumentParser(
+        prog="python -m tests.run",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     top.add_argument("level", nargs="?", choices=LEVELS)
     top.add_argument("--job", help="run exactly the checks of this CI job")
     top.add_argument(
