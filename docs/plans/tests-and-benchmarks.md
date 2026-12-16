@@ -285,23 +285,21 @@ benchmark, moves beside the test that uses it.
 - **The synthetic fixture systems** stay only where scenario 3 uses them.
 - **The old suites, baselines and host profiles** are deleted once the new gate is green in CI.
 
-**For the tests' rebuild, the old accuracy numbers no scenario took** (their values in the
-old baselines, `git show dev:benchmarks/baselines/<suite>.json` on a commit before the
-deletion). Each is a textbook check for the math layer, against a closed form or a tight
-reference rather than a pinned output:
+**The old accuracy numbers no scenario took** are replaced by the first files of the
+tests' math layer, `tests/math/`, each number against a closed form or a tight reference
+rather than a pinned output, on both backends:
 
-- simulation: the final state and checkpoints of the double pendulum and the showcase
-  pendulum under RK4 against a tight SciPy reference (`rel_err_l2`, `truth.x_tf`,
-  `checkpoint_t*`), and the long pendulum and the dense diagram on JAX against it;
-- compile: the compiled `f` of the dense diagram against `diagram.f` (`dx_residual`), now
-  also a value of `compile_dense_diagram`;
-- optimization: `success` of SLSQP on Rosenbrock and the equality circle, now rows of the
-  `optimizer_methods` comparison with their distance to the optimum;
-- trajectory optimization: the rebuilt cart-pole and pendulum problems and the parametric
-  bicycle (`success`, `cost`, `x_tf`, checkpoints): a rebuild of a problem gives the same
-  plan;
-- MPC: the sampled loop, the host loop on the planner's face and the dual-rate loop on the
-  bicycle give the same trajectory (`x_tf`, checkpoints).
+| Old number | Its replacement |
+| --- | --- |
+| simulation final states and checkpoints against a SciPy reference | `test_simulation.py`: each fixed-step solver's order on `ẋ = Ax` against `e^{At} x₀`; each adaptive preset within its tolerance; a state-feedback loop against `e^{(A − BK)t} x₀`; a sampled loop against `(A_d − B_d K)ᵏ x₀`; the double pendulum against an eighth-order solve at 10⁻¹³ |
+| the dense diagram's `dx_residual` | `test_compile.py`: the compiled dense diagram against its linear equations `ẋ = N x + e₀`; the compiled pendulum against its equation of motion |
+| the optimizer goldens | `test_optimization.py`: each method at the known optimum of five textbook programs; gradient descent's closed-form contraction on a quadratic; Adam's first step |
+| the trajectory-optimization rebuild parity | `test_trajectory_optimization.py`: the minimum-energy transfer `J* = 12/T³` reached at second order by every transcription; multiple and single shooting on one discrete optimum |
+| the MPC loop parity | `test_mpc.py`: the LQ plan's cost against the Riccati value `x₀ᵀPx₀` at second order; the sampled loop and the dual-rate loop against the loop by hand |
+
+A sign flipped in an equation (the pendulum's gravity, an RK4 weight, the Euler step, the
+collocation defect, the cost's quadrature, the gradient step, Adam's bias correction) fails
+at least two of them.
 
 Ported as scenario tolerances: the value-iteration agreement of JAX with NumPy
 (`max_rel_dJ` within 0.01, policy disagreement within 0.02). Not ported: the cart-pole

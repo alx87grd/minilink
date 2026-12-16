@@ -33,6 +33,7 @@ tests/
   run/                   ← the levels (levels.py) and the IDE launchers (click Run)
   demo_checks/           ← catalog, demo, notebook and packaging check scripts
   unittest/              ← contract tests (pytest)
+  math/                  ← accuracy: each number against a closed form or a tight reference (pytest)
   fixtures/              ← graphics/regression fixtures
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
@@ -228,7 +229,7 @@ SDL_VIDEODRIVER=dummy pytest
 `SDL_VIDEODRIVER=dummy` lets pygame tests initialize in headless CI or
 cloud agent sessions.
 
-`MINILINK_HEADLESS=1` (set by `tests/unittest/conftest.py`, the demo and notebook
+`MINILINK_HEADLESS=1` (set by `tests/conftest.py`, the demo and notebook
 runners and CI) shows no figure, whatever `show=` asks.
 
 ## Marker policy
@@ -239,7 +240,7 @@ runners and CI) shows no figure, whatever `show=` asks.
 - `plotting`: tests requiring `plotly`
 - `ipopt`: tests requiring `cyipopt`
 - `rl`: tests requiring `gymnasium`
-- `slow`: a test over ~15 s on a 4-worker run; `tests/unittest/conftest.py` deselects it
+- `slow`: a test over ~15 s on a 4-worker run; `tests/conftest.py` deselects it
   unless `--runslow` is given, so the per-change runs (`pytest`, CI's `fast` job) skip it
   and the nightly run, the release check (`publish.yml`) and the `medium` job's demo-check
   bridge run it
@@ -248,7 +249,7 @@ When adding optional behavior, put the import inside a guarded block and add the
 appropriate marker(s). This keeps `pytest -m "not optional"` a dependable
 behavior suite for minimal installations.
 
-A test marked `jax` is skipped when jax is not installed (`tests/unittest/conftest.py`).
+A test marked `jax` is skipped when jax is not installed (`tests/conftest.py`).
 Guard JAX tests per test or per class: a module-level `pytest.importorskip("jax")`
 skips every test of its module, so it belongs only in the modules that are JAX
 from end to end (listed in `test_repo_contract.py`).
