@@ -173,8 +173,21 @@ def require_names(names):
 
 @contextlib.contextmanager
 def base_checkout(ref):
-    """A worktree of ``ref`` for the run's duration, or ``None`` without one."""
+    """A worktree of ``ref`` for the run's duration, or ``None`` without one.
+
+    A ``ref`` the repository does not hold (a commit a force-push removed) gives
+    ``None``, with a line that says so: the run goes on without a base.
+    """
     if ref is None:
+        yield None
+        return
+    known = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+    )
+    if known.returncode != 0:
+        print(f"against: {ref} is not a commit here; no base, times not compared\n")
         yield None
         return
     with tempfile.TemporaryDirectory() as scratch:
