@@ -713,7 +713,7 @@ branches no consumer reaches, in files whose code stays.
 - Whether the tests of the options no consumer reaches (§13.5, §13.6) are cut before the test
   layers are ruled (§9.2), as "the ones that check words and conventions" may be (§1).
 
-### 13.8 The cut, as planned (reviewed 2026-12-15)
+### 13.8 The cut (run 2026-12-15)
 
 **Checked before the cut.** No file of the teaching repository, the workbench or jaxnet names
 a feature of the cut, the three notebooks that could not run included (a text search of every
@@ -729,16 +729,19 @@ script and notebook). Nothing that stays in the library calls one, but for the p
 | The Gaussian policies | `control/stochastic.py`; one index; one docstring that cites them | `test_stochastic_policy.py`; `docs/api/control.rst` |
 | `Plane3D`, `ThreeLinkManipulator`, `TripleIntegrator` | the classes, the 3-D airframe and skin, the catalog indexes | the catalog tests' rows; the demo-check registry; KNOWN_ISSUES' line on the 3-D plane |
 | The mesh tools | `load_collada`, `collada_mesh`, `refine`, `split_by_radius`; `simplify` and `weld` stay (the level of detail uses them) | none |
-| The host clock runner | `clock_runner.py`; `solver="scipy"` is refused on a sampled loop, with the branches that served it and the evaluator's `plant=` hook if nothing else calls it | its tests become one check written by hand (the plant integrated adaptively between the ticks, the law applied at each tick, on one or two loops); DESIGN's lines |
+| The host clock runner | `clock_runner.py`; `solver="scipy"` is refused on a sampled loop, with the branches that served it and the evaluator's `plant=` hook | its tests become one check written by hand (the plant integrated adaptively between the ticks, the law applied at each tick, on one or two loops); DESIGN's lines |
 
-**Decisions the cut raises, each the maintainer's:** the roadmap's two feature lines
-(ROADMAP §2: "tabular, REINFORCE, actor-critic", "approximate dynamic programming"); the
-workboard rows that build on a cut feature (the Q-learning demo, the field object's tabular
-`Q` and `LinearApproximator`, approximate dynamic programming).
+**What went with it:** the roadmap's reinforcement-learning line and the workboard rows that
+built on a cut feature (the Q-learning demo, approximate dynamic programming, the field
+object's tabular `Q` and `LinearApproximator`). With REINFORCE went the episodic collection,
+the no-critic case and `returns_to_go`; the backward sum they shared with the advantage
+estimate is written in `gae`.
 
-**Order:** one branch from `dev`, one commit per row of the table, the CHANGELOG entry
-("removed") in each; then lint, the full suite, the docs build, the notebook and teaching
-checks, once, on the finished branch.
+**Measured after the cut:** the library 82 068 → 79 307 lines, the tests 48 301 → 47 636;
+one commit per row of the table, the CHANGELOG entry ("Features removed") in each. Lint, the
+full suite, the slow tests, the flagship demos, the regression gates, the docs build, the
+tutorial notebooks, the teaching repository's scripts and notebooks, and jaxnet's suite pass
+on it, but for the one teaching notebook that fails on the PyTorch import, as before the cut.
 
 ### 13.9 Intermediate code, read again
 
@@ -756,4 +759,4 @@ options, not dead methods, and each is cut as an option, by a ruling:
 | A learner solved at other parameters (`planner_at`) | 34 | |
 | `PlanningProblem.program`, `Trajectory.save`, `BallSet.sample`, `angle_features` | 126 | |
 | The cost-density field and its surface plot | 71 | |
-| The 198 lines with no caller (UR5's second dynamics algorithm, 42; small helpers) | 198 | **delete** with the cut, after a read of each |
+| The 198 lines with no caller | 198 | read one by one: seven deleted with the cut (about 65 lines); kept, the small methods of mathematical objects (`Shape.inflate`, `ReferenceTrack.corridor_margin`, `StateSpaceGrid.nearest_node`) and the helpers a test uses as its oracle (UR5's matrix-form dynamics, `stiff_tires`), which could move into the tests |

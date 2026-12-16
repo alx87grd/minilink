@@ -118,7 +118,7 @@ the Kalman bridge, the solver hint) and §6 (the problem's laws and sources, `re
 
 No open row: the RL heads draw at a seed (DESIGN §6).
 
-### 1.5 The sampled loop: a step diagram, two runners
+### 1.5 The sampled loop: a step diagram
 
 No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure blocks is a §4 row.
 
@@ -191,10 +191,11 @@ The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
 
 ### 1.12 The minimal surface
 
-**Nothing is removed before the maintainer's own pass.** The next step of v0.4 is the
-maintainer going through the demos and the features and deciding which stay. Until then no
-feature, demo or public name is deleted: every removal candidate on this board (the catalog and
-experimental moves of §2, the consolidation picks of §3, the cuts of §6) waits for that pass.
+**Nothing is removed without the maintainer's ruling.** The demos are sorted and the first
+cut of whole features is on `dev` (CHANGELOG, "Features removed"; what was measured and ruled,
+[consolidation.md](consolidation.md) §13). Every other removal candidate on this board (the
+catalog and experimental moves of §2, the consolidation picks of §3, the cuts of §6) waits for
+his ruling. The next steps, in order, are the three rows below.
 Ruled already: the value-iteration animations (`animate_cost_to_go`, `animate_control_law`)
 stay, the maintainer uses them in class.
 
@@ -203,6 +204,24 @@ The inputs of the pass, none of them a decision, listed in [the plans index](REA
 candidates behind the kept surface, the test layers' options), the four independent reviews of
 the surface, the internals, the API and the tests. The order and the size orientations are [consolidation.md](consolidation.md) §1's.
 
+- [ ] **The options no consumer takes** **[ask]**: the table of
+  [consolidation.md](consolidation.md) §13.9 (simulating a static block, a step problem
+  evaluated or realized, the simulator's `verbose` reports, `planner_at`, `program`,
+  `Trajectory.save`, `BallSet.sample`, `angle_features`, the cost-density field, the stiff
+  solver's Jacobian, adaptive integration in the planning evaluator; about 800 lines). Each is
+  put to the maintainer one at a time, with the code it has of its own: an option whose two
+  backends or two cases share one body costs nothing to keep and is not a cut. One commit per
+  ruling, the CHANGELOG line in it.
+- [ ] **The second structural round**: the merges of [consolidation.md](consolidation.md)
+  §13.5 and §8.1 (the sampled problem, the walk of a diagram, the orchestrators; 3 000 to
+  4 000 lines by the assessment). No feature leaves; each merge is a behaviour-preserving
+  refactor with its seeded baseline (AGENTS, "Behavior-preserving refactor runs"), proposed to
+  the maintainer before it is run when it changes a core object's shape.
+- [ ] **The tests of options no consumer reaches** **[ask]**: about 7 900 test lines exist
+  only for code no consumer runs, in files whose code stays
+  ([consolidation.md](consolidation.md) §13.5, §13.6), beside the 2 700 lines that check words
+  and conventions. Whether they are cut before the test layers are ruled (§9.2 there) is the
+  maintainer's call; the tests' clean slate below follows it.
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
