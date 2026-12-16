@@ -1,0 +1,520 @@
+{
+ "host": {
+  "host_id": "mac_m3",
+  "os": "Darwin 25.6.0",
+  "machine": "arm64",
+  "processor": "Apple M4 Max",
+  "cores": 16,
+  "memory_gb": 68.7,
+  "accelerator": "cpu",
+  "python": "3.12.7",
+  "packages": {
+   "numpy": "2.5.0",
+   "scipy": "1.17.1",
+   "jax": "0.10.2",
+   "jaxlib": "0.10.2"
+  },
+  "ipopt": false,
+  "commit": "7a17b1cc",
+  "dirty": false,
+  "date": "2026-12-16T11:46:10+00:00"
+ },
+ "records": [
+  {
+   "scenario": "simulation_racecar_loop",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 13.44665166699997,
+   "timings": {
+    "numpy": {
+     "cold_s": 2.6377790409999307,
+     "warm_s": 2.5775335000000723,
+     "compile_s": 0.06024554099985835,
+     "repeats_equal": true,
+     "rate": 1.5518711977942818,
+     "rate_unit": "simulated s/s"
+    },
+    "jax": {
+     "cold_s": 0.9079807499999788,
+     "warm_s": 0.588046125000119,
+     "compile_s": 0.3199346249998598,
+     "repeats_equal": true,
+     "rate": 102.03281247706182,
+     "rate_unit": "simulated s/s"
+    }
+   },
+   "values": {
+    "x_final_numpy": [
+     -3.0488568351592646,
+     0.4623767836945347,
+     4.8038275877309955,
+     2.043129456744256,
+     -0.004102070272606061,
+     -0.07778038884281965,
+     41.09450937521507,
+     -0.026556920046584286,
+     5.4857862012861,
+     0.15411513326863202
+    ],
+    "x_final_jax": [
+     -3.0537970039763724,
+     0.45701472707432106,
+     42.50684259984475,
+     2.036428970008088,
+     -0.002713962611408491,
+     -0.0626669982115755,
+     40.96223624420361,
+     -0.024525019177525285,
+     5.5004995023983785,
+     0.14839831620929864
+    ]
+   }
+  },
+  {
+   "scenario": "simulation_batch_family",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 9.415927166999836,
+   "timings": {
+    "plain": {
+     "cold_s": 0.4465800410000611,
+     "warm_s": 0.32384733399999277,
+     "compile_s": 0.12273270700006833,
+     "repeats_equal": true,
+     "rate": 61757.49465950659,
+     "rate_unit": "rollouts/s"
+    },
+    "family": {
+     "cold_s": 2.0059171249999963,
+     "warm_s": 1.9102702080001563,
+     "compile_s": 0.09564691699983996,
+     "repeats_equal": true,
+     "rate": 10469.72303511858,
+     "rate_unit": "rollouts/s"
+    }
+   },
+   "values": {
+    "x_final_sum_plain": [
+     -11641.420253717517,
+     34024.58748249746
+    ],
+    "x_final_first_plain": [
+     -0.5820710126858936,
+     1.7012293741253255
+    ],
+    "x_final_third_plain": [
+     -0.5820710126858936,
+     1.7012293741253255
+    ],
+    "x_final_sum_family": [
+     -16133.255309870778,
+     20009.689559365568
+    ],
+    "x_final_first_family": [
+     -0.9911113198660275,
+     -0.24193254339886336
+    ],
+    "x_final_third_family": [
+     -0.5820710140151438,
+     1.701229371752531
+    ]
+   }
+  },
+  {
+   "scenario": "compile_dense_diagram",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 10.996694250000019,
+   "timings": {
+    "compile_numpy": {
+     "cold_s": 0.009113250000154949,
+     "warm_s": 0.005453166000052079,
+     "compile_s": 0.00366008400010287,
+     "repeats_equal": true
+    },
+    "f_numpy": {
+     "cold_s": 0.6670950420000281,
+     "warm_s": 0.658932625000034,
+     "compile_s": 0.008162416999994093,
+     "repeats_equal": true,
+     "rate": 1517.6058402024764,
+     "rate_unit": "f calls/s"
+    },
+    "compile_jax": {
+     "cold_s": 1.1141269170000214,
+     "warm_s": 0.873199416000034,
+     "compile_s": 0.2409275009999874,
+     "repeats_equal": true
+    },
+    "f_jax": {
+     "cold_s": 1.1374997919999714,
+     "warm_s": 1.1058432909999283,
+     "compile_s": 0.031656501000043136,
+     "repeats_equal": true,
+     "rate": 9042.872603547448,
+     "rate_unit": "f calls/s"
+    }
+   },
+   "values": {
+    "dx_residual_numpy": 0.0,
+    "dx_sum_numpy": -485.1356783919598,
+    "dx_residual_jax": 8.881784197001252e-16,
+    "dx_sum_jax": -485.1356783919598
+   }
+  },
+  {
+   "scenario": "trajopt_cartpole_collocation",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 4.330142958999886,
+   "timings": {
+    "jax": {
+     "cold_s": 1.2760826250000719,
+     "warm_s": 1.0159481670000332,
+     "compile_s": 0.26013445800003865,
+     "repeats_equal": true
+    }
+   },
+   "values": {
+    "J": 9.973487091783753,
+    "success": 1.0,
+    "iterations": 179.0,
+    "x_final": [
+     0.0,
+     3.141592653589793,
+     0.0,
+     0.0
+    ],
+    "u_peak": 10.0
+   }
+  },
+  {
+   "scenario": "trajopt_pendulum_shooting",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 8.375013416999991,
+   "timings": {
+    "numpy": {
+     "cold_s": 2.102860915999827,
+     "warm_s": 2.0884684589998415,
+     "compile_s": 0.01439245699998537,
+     "repeats_equal": true
+    }
+   },
+   "values": {
+    "J": 38.10933800961481,
+    "success": 1.0,
+    "iterations": 28.0,
+    "x_final": [
+     3.0180272287736516,
+     -0.16937862854811514
+    ]
+   }
+  },
+  {
+   "scenario": "mpc_racecar",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 8.476711292000118,
+   "timings": {
+    "jax": {
+     "cold_s": 1.9558036669998273,
+     "warm_s": 1.9070635419998325,
+     "compile_s": 0.048740124999994805,
+     "repeats_equal": true,
+     "rate": 41.94931015046746,
+     "rate_unit": "ticks/s"
+    }
+   },
+   "values": {
+    "x_final": [
+     0.35473016051204825,
+     -2.3613392194674234,
+     12.7940893760014,
+     3.9892674140055697,
+     -0.40497845644304264,
+     1.6613905976824588,
+     82.5382718573221,
+     0.15029484414363115,
+     33.741976116771525
+    ]
+   }
+  },
+  {
+   "scenario": "mppi_racecar",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 5.27182350000021,
+   "timings": {
+    "jax": {
+     "cold_s": 1.6804513750000751,
+     "warm_s": 1.1312420409999504,
+     "compile_s": 0.5492093340001247,
+     "repeats_equal": true,
+     "rate": 70.71872959148935,
+     "rate_unit": "ticks/s"
+    }
+   },
+   "values": {
+    "x_final": [
+     -2.87323178093344,
+     0.4021458065187661,
+     10.83007142216807
+    ]
+   }
+  },
+  {
+   "scenario": "value_iteration_pendulum",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 18.41109845799997,
+   "timings": {
+    "grid": {
+     "cold_s": 0.7213727079999899,
+     "warm_s": 0.04934124999999767,
+     "compile_s": 0.6720314579999922,
+     "repeats_equal": true,
+     "rate": 17194963.646037344,
+     "rate_unit": "pairs/s"
+    },
+    "numpy": {
+     "cold_s": 3.200220583999908,
+     "warm_s": 3.168545750000021,
+     "compile_s": 0.03167483399988669,
+     "repeats_equal": true,
+     "rate": 12.624087880062875,
+     "rate_unit": "sweeps/s"
+    },
+    "jax": {
+     "cold_s": 0.5784689580000304,
+     "warm_s": 0.3121603340000547,
+     "compile_s": 0.2663086239999757,
+     "repeats_equal": true,
+     "rate": 1281.3927857981146,
+     "rate_unit": "sweeps/s"
+    }
+   },
+   "values": {
+    "x_next_abs_sum": 8531564.535204181,
+    "n_feasible": 848421.0,
+    "J_sum_numpy": 13648173.825913332,
+    "J_max_numpy": 500.0,
+    "J_sum_jax": 11396705.777138723,
+    "J_max_jax": 500.0,
+    "max_rel_dJ": 2.2055813779360045e-13,
+    "policy_disagreement": 0.0
+   }
+  },
+  {
+   "scenario": "ppo_drone",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 62.251536417000125,
+   "timings": {
+    "jax": {
+     "cold_s": 16.380188333999968,
+     "warm_s": 15.269612958999915,
+     "compile_s": 1.110575375000053,
+     "repeats_equal": true,
+     "rate": 34335.38239690512,
+     "rate_unit": "steps/s"
+    }
+   },
+   "values": {
+    "mean_episode_cost": 9.96065383041771,
+    "u_at_hover": [
+     -1.2546449052724598,
+     -1.283217642976676
+    ]
+   }
+  },
+  {
+   "scenario": "dynamics_ur5_arm",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 22.678944,
+   "timings": {
+    "f_numpy": {
+     "cold_s": 0.8042482089999794,
+     "warm_s": 0.7788817499999823,
+     "compile_s": 0.02536645899999712,
+     "repeats_equal": true,
+     "rate": 3851.675816001682,
+     "rate_unit": "f calls/s"
+    },
+    "inverse_dynamics_numpy": {
+     "cold_s": 0.6801982500001031,
+     "warm_s": 0.6780690410000716,
+     "compile_s": 0.002129209000031551,
+     "repeats_equal": true,
+     "rate": 4424.328230021171,
+     "rate_unit": "calls/s"
+    },
+    "impedance_numpy": {
+     "cold_s": 1.4511505420000503,
+     "warm_s": 1.4447412500001064,
+     "compile_s": 0.006409291999943889,
+     "repeats_equal": true,
+     "rate": 0.3460827328076658,
+     "rate_unit": "simulated s/s"
+    },
+    "f_jax": {
+     "cold_s": 0.7674495419998948,
+     "warm_s": 0.5917115830000057,
+     "compile_s": 0.1757379589998891,
+     "repeats_equal": true,
+     "rate": 50700.37643660545,
+     "rate_unit": "f calls/s"
+    },
+    "inverse_dynamics_jax": {
+     "cold_s": 0.45426229200006674,
+     "warm_s": 0.3184212920000391,
+     "compile_s": 0.13584100000002763,
+     "repeats_equal": true,
+     "rate": 94214.80520842908,
+     "rate_unit": "calls/s"
+    },
+    "impedance_jax": {
+     "cold_s": 2.324493500000017,
+     "warm_s": 1.4071708750000198,
+     "compile_s": 0.9173226249999971,
+     "repeats_equal": true,
+     "rate": 7.10645748690603,
+     "rate_unit": "simulated s/s"
+    }
+   },
+   "values": {
+    "dx_numpy": [
+     0.5,
+     -0.3,
+     0.2,
+     0.1,
+     -0.4,
+     0.6,
+     1.5481275323037569,
+     8.790389431836,
+     13.28228349948822,
+     -17.046402382305118,
+     -10.609790428411454,
+     146.3507073506655
+    ],
+    "tau_numpy": [
+     0.24976232930752315,
+     -37.56841969251212,
+     -16.9578821725326,
+     -1.3654355869945676,
+     0.28583320642135135,
+     0.030061155922025677
+    ],
+    "x_final_numpy": [
+     -0.4714260050182268,
+     -1.237327557405333,
+     1.108635411022854,
+     1.701603737854164,
+     0.5419468064586904,
+     -0.003233875782767125,
+     -0.3888931102946076,
+     -0.23834890821874175,
+     0.3810343127276908,
+     1.0512818466940657,
+     1.3157015905674547,
+     0.0003948640091580852
+    ],
+    "dx_jax": [
+     0.5,
+     -0.3,
+     0.2,
+     0.1,
+     -0.4,
+     0.6,
+     1.5481275323037569,
+     8.790389431835996,
+     13.28228349948822,
+     -17.046402382305107,
+     -10.609790428411456,
+     146.3507073506655
+    ],
+    "tau_jax": [
+     0.24976232930752565,
+     -37.568419692512116,
+     -16.957882172532603,
+     -1.3654355869945676,
+     0.28583320642135135,
+     0.03006115592202568
+    ],
+    "x_final_jax": [
+     -1.8557576863382335,
+     -1.1580831750553922,
+     1.3457492806212807,
+     2.9543991182530234,
+     1.1793235893373744,
+     -1.3119001100930557e-05,
+     -0.0005189986071808989,
+     -0.0028501715671183413,
+     0.00664761311455097,
+     0.009197556042528138,
+     -0.003312189672624846,
+     6.894252365615272e-06
+    ]
+   }
+  },
+  {
+   "scenario": "gradient_pid_autotuning",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 5.0207642499999565,
+   "timings": {
+    "gradient": {
+     "cold_s": 0.967941208999946,
+     "warm_s": 0.5335354999999709,
+     "compile_s": 0.4344057089999751,
+     "repeats_equal": true,
+     "rate": 93.71447635631131,
+     "rate_unit": "gradients/s"
+    },
+    "tuning": {
+     "cold_s": 0.5709362909999527,
+     "warm_s": 0.4775547500000812,
+     "compile_s": 0.0933815409998715,
+     "repeats_equal": true
+    }
+   },
+   "values": {
+    "dJ_dKp": [
+     -0.2692564094454509
+    ],
+    "dJ_dKd": [
+     -0.0068129473229562665
+    ],
+    "J_tuned": 0.05180810915260363,
+    "gains": [
+     2.972876496386657,
+     9.385414233207095,
+     2.675084795599165
+    ]
+   }
+  },
+  {
+   "scenario": "evaluation_cartpole_lqg",
+   "size": "full",
+   "library": "/Users/agirard/code/minilink",
+   "total_s": 13.336911667000095,
+   "timings": {
+    "jax": {
+     "cold_s": 0.9306286250000539,
+     "warm_s": 0.8300417919999745,
+     "compile_s": 0.10058683300007942,
+     "repeats_equal": true,
+     "rate": 6023.79307667457,
+     "rate_unit": "trials/s"
+    }
+   },
+   "values": {
+    "J_mean": 8.871270502546075,
+    "J_std": 0.5798400228333866,
+    "J_max": 11.36280561892145
+   }
+  }
+ ],
+ "verdicts": {}
+}
