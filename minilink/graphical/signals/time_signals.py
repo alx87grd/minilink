@@ -472,7 +472,7 @@ def evaluate_system_channel(
         return np.asarray(port.compute(x, u, t), dtype=float).reshape(port.dim).copy()
     if name in sys.inputs:
         port = sys.inputs[name]
-        (val,) = sys.ports(u, name)
+        val = sys.ports(u, name)
         return np.asarray(val, dtype=float).reshape(port.dim).copy()
     idx = list(sys.state.labels).index(name)
     return np.asarray(x[idx : idx + 1], dtype=float).copy()
