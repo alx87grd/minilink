@@ -226,6 +226,11 @@ On `dev`, after `0.4.0`; the release that carries it takes this entry's place.
 (a tree of 160 leaves with 5 bound: 177 µs → 48 µs per tick, median of 7 × 200 calls, an
 Apple laptop).
 
+**Fixed:**
+
+- `plot_trajectory(signals=("f",))` plots an input port of more than one component by its
+  name; it raised `ValueError: too many values to unpack`.
+
 ## 0.4.0
 
 One vocabulary and one shape per kind of object across the tools. Every rename lands with no

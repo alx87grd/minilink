@@ -1363,6 +1363,22 @@ class TestAdvancedPlotting(unittest.TestCase):
         self.assertNotEqual(source, command)
         self.assertNotEqual(state, command)
 
+    def test_signal_spec_plots_an_input_port_by_its_name(self):
+        # A port of several components, read from u by its name
+        class Arm(System):
+            def __init__(self):
+                super().__init__()
+                self.add_input_port("tau", dim=2, nominal_value=np.zeros(2))
+                self.add_input_port("f", dim=3, nominal_value=np.zeros(3))
+
+        u = np.arange(10.0).reshape(5, 2)
+        traj = Trajectory(t=np.array([0.0, 1.0]), x=np.zeros((0, 2)), u=u)
+        spec = signal_figure(Arm(), traj, signals=("f",))
+
+        self.assertEqual(len(spec.panels), 3)
+        np.testing.assert_array_equal(spec.panels[0].layers[0].y, u[2])
+        np.testing.assert_array_equal(spec.panels[2].layers[0].y, u[4])
+
     def test_unknown_signal_reports_available_names(self):
         with self.assertRaisesRegex(ValueError, "controller:u"):
             signal_figure(self.diagram, self.traj, signals=("missing",))
