@@ -1536,7 +1536,7 @@ out simulated by the judge (on several draws, the judged problem's criterion fir
 is not the expectation, then `E[J]`, `σ(J)` and `max J`, and the counts).
 `plot_nominal_trajectory` draws each answer's nominal trajectory (the answers without one
 left out); `plot_simulated_trajectory` draws each answer's simulations from its evaluation
-(one solid, several thin and faint). Both use one
+(one solid, several thin, fainter the more draws there are). Both use one
 colour per answer and mark the judged problem by each row's signal: the horizon on every
 row, the goal's extent at `t0 + T` (`Xf.bounding_box()`) on the rows of `x`, the input
 limits (`U.bounding_box()`) on the rows of `u`. `LQRPlanner

@@ -51,7 +51,8 @@ LIMIT_COLOR = "#7f7f7f"
 GOAL_COLOR = "#333333"
 SOLUTION_COLORS = tuple(color for color in TAB10 if color != LIMIT_COLOR)
 
-# An answer's line: one solid; one per draw thin and faint, so their spread reads
+# An answer's line: one solid; one per draw thin, and fainter the more draws there are,
+# down to a floor, so a few draws read as lines and many as a spread
 SOLID_WIDTH = 1.5
 FAINT_WIDTH = 0.6
 FAINT_ALPHA = 0.12
@@ -296,7 +297,7 @@ class Comparison:
 
         The simulations are the judge's, kept in the answer's evaluation (the
         plant's part of each): one simulation is a solid line, several (one
-        per draw) thin faint lines. Each row of ``x`` marks
+        per draw) thin lines, fainter the more draws there are. Each row of ``x`` marks
         the goal's extent at the deadline ``t0 + T``, each row of ``u`` the
         input limits, and every row the horizon. The legend holds the answers'
         names and the limits. An
@@ -309,8 +310,8 @@ class Comparison:
         lines = []
         for name, color in colors.items():
             runs = drawn_trajectories_of(self, name)
-            faint = len(runs) > 1
-            width, alpha = (FAINT_WIDTH, FAINT_ALPHA) if faint else (SOLID_WIDTH, 1.0)
+            width = FAINT_WIDTH if len(runs) > 1 else SOLID_WIDTH
+            alpha = draw_alpha(len(runs))
             lines += [(name, color, width, alpha, run) for run in runs]
         require_some_simulation(lines)
         spec = trajectory_figure(self, lines, signals, title)
@@ -321,6 +322,13 @@ class Comparison:
 
     def __str__(self) -> str:
         return comparison_text(self)
+
+
+def draw_alpha(n_draws):
+    """The opacity of one line among ``n_draws`` of an answer: 1 alone, ``1/√n`` above ``FAINT_ALPHA``."""
+    alpha = max(FAINT_ALPHA, 1.0 / np.sqrt(n_draws))
+
+    return alpha
 
 
 def sample_cost_to_go(

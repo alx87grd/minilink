@@ -230,6 +230,8 @@ Apple laptop).
 
 - `plot_trajectory(signals=("f",))` plots an input port of more than one component by its
   name; it raised `ValueError: too many values to unpack`.
+- `Comparison.plot_simulated_trajectory` draws an answer's draws at an opacity that follows
+  their number (`1/√n`, never under 0.12): a few draws read as lines; every draw was at 0.12.
 
 ## 0.4.0
 

@@ -963,9 +963,9 @@ def plant_part(run):
 
 
 def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_them():
-    """One run per trial in each evaluation; one run is the solid line, several are faint lines; no nominal trajectory among them."""
+    """One run per trial in each evaluation; one run is the solid line, several are faint lines, fainter the more there are; no nominal trajectory among them."""
     from minilink.control import lqr as lqr_design
-    from minilink.planning.comparison import FAINT_ALPHA, FAINT_WIDTH
+    from minilink.planning.comparison import FAINT_ALPHA, FAINT_WIDTH, draw_alpha
 
     law = lqr_design(DoubleIntegrator(), np.eye(2), 0.1 * np.eye(1))
 
@@ -992,7 +992,10 @@ def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_the
     lines = result.axes[0].get_lines()
     answers = [line for line in lines if line.get_label() in ("Law", "Plan")]
     assert len(answers) == 2 * 5
-    assert all(line.get_alpha() == FAINT_ALPHA for line in answers)
+    assert (
+        draw_alpha(1) == 1.0 and draw_alpha(4) == 0.5 and draw_alpha(400) == FAINT_ALPHA
+    )
+    assert all(line.get_alpha() == draw_alpha(5) for line in answers)
     assert all(line.get_linewidth() == FAINT_WIDTH for line in answers)
 
     # The legend's keys at full opacity, on matplotlib and on Plotly
@@ -1008,7 +1011,7 @@ def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_the
     # rows (x₁, x₂, u)
     for name in ("Law", "Plan"):
         group = [trace for trace in figure.data if trace.legendgroup == name]
-        faint = [trace for trace in group if trace.opacity == FAINT_ALPHA]
+        faint = [trace for trace in group if trace.opacity == draw_alpha(5)]
         assert len(faint) == 5 * 3
 
 
