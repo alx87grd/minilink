@@ -25,7 +25,7 @@ class ComputedTorque(System):
 
     ``y`` is the plant's state ``[q; dq]`` (``ctl @ plant``); reference
     ``r`` is ``q_d`` (dim ``dof``) or stacked ``[q_d; dq_d]`` when
-    ``tracking_ref=True``, with ``ddq_d = 0``. ``feedforward=True`` stacks the
+    ``tracking_ref=True``, with ``ddq_d = 0``. ``acceleration=True`` stacks the
     reference's acceleration too, ``[q_d; dq_d; ddq_d]``: with an exact model
     the tracking error then obeys ``ë + Kd ė + Kp e = 0``, and a motion started
     on its reference stays on it.
@@ -43,21 +43,21 @@ class ComputedTorque(System):
         plant: MechanicalSystem,
         *,
         tracking_ref: bool = True,
-        feedforward: bool = False,
+        acceleration: bool = False,
         Kp=None,
         Kd=None,
     ):
         require_mechanical_plant(plant)
-        require_tracking_feedforward(tracking_ref, feedforward)
+        require_tracking_acceleration(tracking_ref, acceleration)
 
         super().__init__()
 
         # The embedded model: the plant's equations, on the controller's own numbers
         self.plant = plant
         self.tracking_ref = tracking_ref
-        self.feedforward = feedforward
+        self.acceleration = acceleration
         n = plant.dof
-        ref_dim = reference_dim_of(n, tracking_ref, feedforward)
+        ref_dim = reference_dim_of(n, tracking_ref, acceleration)
 
         # Parameters: the outer PD gains, per joint, and the model's numbers
         self.params = {
@@ -67,7 +67,7 @@ class ComputedTorque(System):
         }
 
         # Ports: the reference r (q_d, or [q_d; dq_d] when tracking, or
-        # [q_d; dq_d; ddq_d] with the feedforward), the state y = [q; dq], and the
+        # [q_d; dq_d; ddq_d] with the acceleration), the state y = [q; dq], and the
         # torque u from the bound law
         self.add_input_port("r", dim=ref_dim, nominal_value=np.zeros(ref_dim))
         self.add_input_port(
@@ -119,13 +119,13 @@ class ComputedTorque(System):
         model = params["model"]
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
-        feedforward = self.feedforward
+        acceleration = self.acceleration
 
         # The reference [q_d; q̇_d; q̈_d], or [q_d; q̇_d] with q̈_d = 0, then the state
         n = plant.dof
         q_d = u[:n]
         dq_d = u[n : 2 * n]
-        ddq_d = u[2 * n : 3 * n] if feedforward else xp.zeros(n)
+        ddq_d = u[2 * n : 3 * n] if acceleration else xp.zeros(n)
         q = u[-2 * n : -n]
         dq = u[-n:]
 
@@ -145,7 +145,7 @@ class SlidingMode(ComputedTorque):
     Inherits computed-torque port layout (``r``, ``y = [q; dq]``). Fixed-goal
     regulation uses ``dq_d = ddq_d = 0``; stacked ``r = [q_d; dq_d]`` when
     ``tracking_ref=True``, and ``r = [q_d; dq_d; ddq_d]`` with
-    ``feedforward=True``.
+    ``acceleration=True``.
 
     The law drives the tracking error onto the sliding surface ``s = ė + λ e``
     with a computed-torque reaching term and a discontinuous gain (the
@@ -159,13 +159,13 @@ class SlidingMode(ComputedTorque):
         plant: MechanicalSystem,
         *,
         tracking_ref: bool = True,
-        feedforward: bool = False,
+        acceleration: bool = False,
         lam=None,
         gain=None,
         nab=None,
     ):
         super().__init__(
-            plant, tracking_ref=tracking_ref, feedforward=feedforward, Kp=0.0, Kd=0.0
+            plant, tracking_ref=tracking_ref, acceleration=acceleration, Kp=0.0, Kd=0.0
         )
         n = plant.dof
 
@@ -233,13 +233,13 @@ class SlidingMode(ComputedTorque):
         lam = xp.asarray(params["lam"])
         gain = xp.asarray(params["gain"])
         nab = xp.asarray(params["nab"])
-        feedforward = self.feedforward
+        acceleration = self.acceleration
 
         # The reference [q_d; q̇_d; q̈_d], or [q_d; q̇_d] with q̈_d = 0, then the state
         n = plant.dof
         q_d = u[:n]
         dq_d = u[n : 2 * n]
-        ddq_d = u[2 * n : 3 * n] if feedforward else xp.zeros(n)
+        ddq_d = u[2 * n : 3 * n] if acceleration else xp.zeros(n)
         q = u[-2 * n : -n]
         dq = u[-n:]
 
@@ -272,18 +272,18 @@ def require_mechanical_plant(plant):
         raise TypeError("ComputedTorque requires a MechanicalSystem plant")
 
 
-def require_tracking_feedforward(tracking_ref, feedforward):
-    """Refuse the acceleration feedforward on a fixed goal: it needs the stacked reference."""
-    if feedforward and not tracking_ref:
+def require_tracking_acceleration(tracking_ref, acceleration):
+    """Refuse the reference's acceleration on a fixed goal: it needs the stacked reference."""
+    if acceleration and not tracking_ref:
         raise ValueError(
-            "feedforward=True reads the reference [q_d; dq_d; ddq_d]: it needs "
+            "acceleration=True reads the reference [q_d; dq_d; ddq_d]: it needs "
             "tracking_ref=True"
         )
 
 
-def reference_dim_of(n, tracking_ref, feedforward):
-    """The size of ``r`` on ``n`` joints: ``q_d``, then ``dq_d`` when tracking, then ``ddq_d`` with the feedforward."""
-    if feedforward:
+def reference_dim_of(n, tracking_ref, acceleration):
+    """The size of ``r`` on ``n`` joints: ``q_d``, then ``dq_d`` when tracking, then ``ddq_d`` with the acceleration."""
+    if acceleration:
         return 3 * n
 
     return 2 * n if tracking_ref else n

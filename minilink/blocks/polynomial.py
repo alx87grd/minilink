@@ -18,13 +18,12 @@ class PolynomialSource(Source):
     """
     Piecewise-polynomial reference ``q(t)`` through waypoints, at rest at both ends.
 
-    The output ``r = [q; dq; ddq]`` stacks the position, the velocity and the
-    acceleration, the reference a tracking law reads with its feedforward
-    (``source >> ComputedTorque(plant, feedforward=True) @ plant``);
-    ``derivatives=1`` gives ``[q; dq]``, the reference of the law without it. The
-    position and each of its first ``derivatives`` time derivatives also have a
-    port of their own, one entry per axis: ``q_d``, ``dq_d``, ``ddq_d``, ``jerk``,
-    ``snap``, then ``d5q``, ``d6q``, …
+    The output ``r = [q; dq]`` stacks the position and the velocity, the reference
+    a tracking law reads (``source >> ComputedTorque(plant) @ plant``);
+    ``acceleration=True`` stacks the acceleration too, ``[q; dq; ddq]``, for a law
+    built with the same keyword. The position and each of its first
+    ``derivatives`` time derivatives also have a port of their own, one entry per
+    axis: ``q_d``, ``dq_d``, ``ddq_d``, ``jerk``, ``snap``, then ``d5q``, ``d6q``, …
 
     Between two waypoints ``q`` is a polynomial of ``order`` ``2m − 1``. The motion
     starts and stops with its derivatives ``1 … m − 1`` at zero, and at a waypoint
@@ -50,7 +49,9 @@ class PolynomialSource(Source):
         Odd order of the polynomials, 3 or more.
     derivatives : int
         Highest time derivative given a port, any number: 4 adds ``jerk`` and
-        ``snap``. Below 2 it also shortens ``r``: 1 is ``[q; dq]``, 0 the position.
+        ``snap``.
+    acceleration : bool
+        Stack the acceleration in ``r``: ``[q; dq; ddq]``.
     port : str
         Name of the stacked output: ``r``, or the input it drives.
 
@@ -66,7 +67,9 @@ class PolynomialSource(Source):
     13 and ``1e-6`` at order 19.
     """
 
-    def __init__(self, t, waypoints, *, order=5, derivatives=2, port="r"):
+    def __init__(
+        self, t, waypoints, *, order=5, derivatives=2, acceleration=False, port="r"
+    ):
         # The waypoints: K + 1 increasing times, and a (K + 1, d) array of positions
         t = np.array(t, dtype=float).reshape(-1)
         waypoints = np.array(waypoints, dtype=float)
@@ -80,13 +83,14 @@ class PolynomialSource(Source):
         d = waypoints.shape[1]
         self.order = order
         self.derivatives = derivatives
-        n_stacked = min(derivatives, 2)
+        self.acceleration = acceleration
 
-        # Port: r = [q; dq; ddq]
+        # Port: r = [q; dq], or [q; dq; ddq] with the acceleration
         names = derivative_names(derivatives)
+        r_names = derivative_names(2 if acceleration else 1)
         require_port_name(port, names)
-        Source.__init__(self, (n_stacked + 1) * d, port=port)
-        self.outputs[port].labels = axis_labels(names[: n_stacked + 1], d)
+        Source.__init__(self, len(r_names) * d, port=port)
+        self.outputs[port].labels = axis_labels(r_names, d)
 
         # Ports: the position and each derivative on its own
         for j, name in enumerate(names):
@@ -101,18 +105,18 @@ class PolynomialSource(Source):
         self.params = {"t": t, "waypoints": waypoints}
 
     def h(self, x, u, t=0, params=None):
-        """The reference at ``t``: ``[q; dq; ddq]``, flat."""
+        """The reference at ``t``: ``[q; dq]``, or ``[q; dq; ddq]`` with the acceleration, flat."""
         params = self.params if params is None else params
         xp = array_module(t, params["t"], params["waypoints"])
 
         t_k = xp.asarray(params["t"])
         q_k = xp.asarray(params["waypoints"])
         order = self.order
-        n_stacked = min(self.derivatives, 2)
+        r_derivatives = 2 if self.acceleration else 1
 
         # The coefficients through the waypoints, then the polynomials at t
         p = polynomial_coefficients(t_k, q_k, order)
-        Q = polynomial_motion(p, t_k, t, n_stacked)
+        Q = polynomial_motion(p, t_k, t, r_derivatives)
         r = Q.reshape(-1)
 
         return r

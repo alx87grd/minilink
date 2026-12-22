@@ -17,9 +17,11 @@ TF = 3.0  # [s]
 ### Reference: a smooth motion through the waypoints
 ########################################################
 
-# r = [q; dq; ddq], and a port per derivative: q_d, dq_d, ddq_d, jerk, snap
-ref = PolynomialSource(T_WAYPOINTS, WAYPOINTS, order=5, derivatives=4)
-ref_no_acceleration = PolynomialSource(T_WAYPOINTS, WAYPOINTS, order=5, derivatives=1)
+# r = [q; dq], then r = [q; dq; ddq]
+ref = PolynomialSource(T_WAYPOINTS, WAYPOINTS, order=5)
+ref_acceleration = PolynomialSource(
+    T_WAYPOINTS, WAYPOINTS, order=5, derivatives=4, acceleration=True
+)
 
 ########################################################
 ### Arm at rest on the first waypoint
@@ -33,24 +35,30 @@ plant.x0 = plant.q2x(np.array(WAYPOINTS[0]), np.zeros(2))
 ########################################################
 
 ctl = ComputedTorque(plant)
-ctl_feedforward = ComputedTorque(plant, feedforward=True)
+ctl_acceleration = ComputedTorque(plant, acceleration=True)
 
-closed_loop = ref_no_acceleration >> ctl @ plant
-closed_loop_feedforward = ref >> ctl_feedforward @ plant
-closed_loop_feedforward.plot_diagram()
+closed_loop = ref >> ctl @ plant
+closed_loop_acceleration = ref_acceleration >> ctl_acceleration @ plant
+closed_loop_acceleration.plot_diagram()
 
 ########################################################
 ### Runs and animation
 ########################################################
 
 traj = closed_loop.compute_trajectory(tf=TF, n_samples=301)
-traj_feedforward = closed_loop_feedforward.compute_trajectory(tf=TF, n_samples=301)
+traj_acceleration = closed_loop_acceleration.compute_trajectory(tf=TF, n_samples=301)
 
-closed_loop_feedforward.plot_trajectory(signals=((ref, "q_d"), (plant, "x")))
-closed_loop_feedforward.plot_trajectory(
-    signals=((ref, "ddq_d"), (ref, "jerk"), (ref, "snap"))
+closed_loop_acceleration.plot_trajectory(
+    signals=((ref_acceleration, "q_d"), (plant, "x"))
 )
-closed_loop_feedforward.animate(traj_feedforward)
+closed_loop_acceleration.plot_trajectory(
+    signals=(
+        (ref_acceleration, "ddq_d"),
+        (ref_acceleration, "jerk"),
+        (ref_acceleration, "snap"),
+    )
+)
+closed_loop_acceleration.animate(traj_acceleration)
 
 ########################################################
 ### Tracking error of the two loops
@@ -59,7 +67,7 @@ closed_loop_feedforward.animate(traj_feedforward)
 fig, axes = plt.subplots(2, 1, sharex=True)
 for system, trajectory, label in (
     (closed_loop, traj, "without q̈_d"),
-    (closed_loop_feedforward, traj_feedforward, "with q̈_d"),
+    (closed_loop_acceleration, traj_acceleration, "with q̈_d"),
 ):
     signals = system.reconstruct_internal_signals(trajectory)
     q_d = signals.signal("PolynomialSource:q_d")

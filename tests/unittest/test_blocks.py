@@ -349,18 +349,17 @@ class TestPolynomialSource:
             np.testing.assert_allclose(jerk.T, spline(traj.t, 3), atol=1e-8)
 
     def test_the_signal_stacks_the_derivatives_and_holds_the_ends(self):
-        src = PolynomialSource(self.t, self.waypoints, order=3)
+        src = PolynomialSource(self.t, self.waypoints, order=3, acceleration=True)
+        without = PolynomialSource(self.t, self.waypoints, order=3)
         traj = src.to_trajectory(n_samples=9)
         for k in range(9):
             y = src.h(None, None, traj.t[k])
             np.testing.assert_allclose(y, np.r_[traj.x[:, k], traj.u[:, k]], atol=1e-12)
+            np.testing.assert_array_equal(without.h(None, None, traj.t[k]), y[:4])
 
         for t, end in ((0.0, 0), (9.0, -1)):
             rest = np.r_[self.waypoints[end], np.zeros(4)]
             np.testing.assert_allclose(src.h(None, None, t), rest, atol=1e-12)
-
-        position = PolynomialSource(self.t, self.waypoints, derivatives=0)
-        np.testing.assert_allclose(position.h(None, None, 1.4), [2.0, -1.0])
 
     def test_every_derivative_has_a_port_and_is_zero_above_the_order(self):
         src = PolynomialSource(self.t, self.waypoints, order=5, derivatives=7)
@@ -371,8 +370,8 @@ class TestPolynomialSource:
         def port(name, t):
             return src.outputs[name].compute(None, None, t)
 
-        # r stacks the first three
-        stack = np.concatenate([port(name, 2.1) for name in names[:3]])
+        # r stacks the first two
+        stack = np.concatenate([port(name, 2.1) for name in names[:2]])
         np.testing.assert_allclose(src.h(None, None, 2.1), stack, atol=1e-12)
 
         # Each derivative is the slope of the one before it, inside a segment
@@ -395,7 +394,7 @@ class TestPolynomialSource:
 
     def test_a_loop_takes_it_as_its_reference(self):
         plant = Pendulum()
-        ref = PolynomialSource([0.0, 1.0], [0.0, 2.0], derivatives=1)
+        ref = PolynomialSource([0.0, 1.0], [0.0, 2.0])
         ctl = ComputedTorque(plant)
         by_word = closed_loop(ctl, plant, reference=ref)
         by_operator = ref >> ctl @ plant
@@ -421,13 +420,13 @@ class TestPolynomialSource:
         from minilink.core.backends import ensure_jax_x64
 
         jax = ensure_jax_x64()
-        loop = PolynomialSource(self.t, self.waypoints, port="u") >> Integrator(dim=6)
+        loop = PolynomialSource(self.t, self.waypoints, port="u") >> Integrator(dim=4)
         ev = loop.compile(backend="jax")
 
         # A scalar of a run, off the times where a step meets a waypoint
         def J(source):
             tree = {**ev.params, "PolynomialSource": source}
-            x = ev.rollout(np.zeros(6), None, 0.0, 0.017, tree, n_steps=240)
+            x = ev.rollout(np.zeros(4), None, 0.0, 0.017, tree, n_steps=240)
             return jax.numpy.sum(x[-1] ** 2) + jax.numpy.sum(x[100] ** 2)
 
         source = dict(ev.params["PolynomialSource"])

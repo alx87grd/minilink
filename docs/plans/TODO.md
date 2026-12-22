@@ -823,7 +823,7 @@ each plan states.
     the flat map written by hand, the thrusts checked by an open-loop run and an LQR-tracked
     one. Done when it runs in the teaching repository's CI.
   - [ ] **The plan's acceleration in model-based tracking** (S78), in review:
-    `feedforward=True` on `ComputedTorque` and `SlidingMode` stacks `q̈_d` in the reference,
+    `acceleration=True` on `ComputedTorque` and `SlidingMode` stacks `q̈_d` in the reference,
     `r = [q_d; q̇_d; q̈_d]`; off by default, so the teaching scripts that feed `[q_d; q̇_d]`
     are unchanged. Unblocks 7 pyro examples
     ([pyro-port-remaining.md](pyro-port-remaining.md) §1).

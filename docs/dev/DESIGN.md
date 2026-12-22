@@ -771,7 +771,8 @@ puts the named ports on the edge: the inputs it exposes are meant to stay open i
 warning lists only an input neither wired nor exposed.
 Sources name their signal at creation (`Step(port="r")`). `PolynomialSource` solves its
 motion through the waypoints from its `params` at each evaluation; it carries one port per
-derivative beside its signal `r = [q; dq; ddq]`, and `to_trajectory()` samples it. Blocks name their ports
+derivative beside its signal `r = [q; dq]` (`[q; dq; ddq]` with `acceleration=True`), and
+`to_trajectory()` samples it. Blocks name their ports
 with `rename_ports` (the renames of one call apply at once; a collision with an
 untouched port is refused). A block reads numbers of its `params` from input ports with
 `block.param_ports({leaf: port})`: a view of the block (`ParamPorts`, `core/param_ports.py`)
@@ -930,7 +931,7 @@ laws default to regulation (`tracking_ref=False`, ``r = pos_d``), the kinematic
 laws take a task-position reference and have no switch; model-based trajectory laws (`ComputedTorque`,
 `SlidingMode`) default to tracking (`tracking_ref=True`,
 ``r = [q_d; dq_d]``, the reference's acceleration taken as zero);
-`feedforward=True` stacks that acceleration in the reference, ``r = [q_d; dq_d; ddq_d]``.
+`acceleration=True` stacks that acceleration in the reference, ``r = [q_d; dq_d; ddq_d]``.
 
 **Embedded-model params rule.** Model-based controllers (`JointImpedance`,
 `TaskImpedance`, `ComputedTorque`, `SlidingMode`, `TaskKinematic`,
