@@ -1,0 +1,4 @@
+Franka Emika Panda, from the example-robot-data repository
+https://github.com/Gepetto/example-robot-data (robots/panda_description), itself from
+https://github.com/frankaemika/franka_ros (franka_description), Apache License 2.0 (LICENSE).
+The URDF file and the collision meshes are unmodified; the visual meshes are left out.

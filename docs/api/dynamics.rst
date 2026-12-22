@@ -13,6 +13,9 @@ Dynamics
 .. automodule:: minilink.dynamics.abstraction.manipulator
    :members:
 
+.. automodule:: minilink.dynamics.abstraction.serial_manipulator
+   :members:
+
 Catalog
 -------
 

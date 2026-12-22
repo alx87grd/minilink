@@ -52,6 +52,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "offroad_car_skin_3d": (_CARS_3D, "offroad_car_skin_3d"),
     "racecar_skin_2d": (_RACECAR, "racecar_skin_2d"),
     "racecar_skin_3d": (_RACECAR, "racecar_skin_3d"),
+    "serial_arm_skin": (_SKINS, "serial_arm_skin"),
     "ur5_skin": (_SKINS, "ur5_skin"),
     # Camera
     "camera_matrix": (_CAMERA, "camera_matrix"),

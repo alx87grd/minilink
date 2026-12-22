@@ -11,6 +11,22 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+**Added:**
+
+- `load_urdf(file, tip=)` (`minilink.interfaces`): a serial robot read from its URDF file, with
+  its limits, its masses and its shapes.
+- `dh_manipulator` and `dh_chain` (`minilink.dynamics`): the same arm from a standard
+  Denavit-Hartenberg table and its link data.
+- `SerialManipulator` and `SerialChain` (`minilink.dynamics`): any serial arm of revolute and
+  prismatic joints from the poses between its joints, with its accelerations from the
+  articulated-body algorithm and its inverse dynamics from the recursive Newton-Euler
+  algorithm; every number is a parameter.
+- `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
+- `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
+  (PUMA 560).
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
