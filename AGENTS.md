@@ -9,7 +9,7 @@ and other Python that implements or exercises that code).
 This file is workflow: what to read, when to ask, and the local CI gate.
 User API: README.md. Contracts: docs/dev/DESIGN.md. Direction: docs/dev/ROADMAP.md.
 Which doc holds which fact: the table in docs/plans/README.md.
-The v0.4 plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
+The release plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
 questions) and TODO's **[ask]** rows.
 Pytest policy: tests/README.md. The examples tree: docs/plans/repository-structure.md §4.
 
@@ -148,7 +148,7 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | AGENTS.md | Agent workflow, doc map, local CI gate |
 | CLAUDE.md | The `@AGENTS.md` import, nothing else |
 | .claude/settings.json | The project hooks: SessionStart warns when the branch is behind its upstream |
-| TODO §1 | v0.4, the clean surface: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
+| TODO §1 | `0.5.0`, then v0.6, the simplified core: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
 | docs/plans/ | The workboard (TODO.md), the design writeups and the parity table; its index holds the table of which doc answers what ("one fact, one home"). A plan doc holds design detail only, never a status or the order of work |
 | docs/ | Sphinx autodoc of the teaching-lane API; the README figures are built by `docs/make_assets.py` (its docstring says how), the pipeline map (`docs/pipelines.md`, one figure, `docs/_static/pipeline_map.svg`) by `docs/pipeline_figures.py` |
 | tests/README.md | Marker policy, test philosophy, **entry points (human · agent · CI)**, the once-per-clone setup (hooks, notebook filter) |

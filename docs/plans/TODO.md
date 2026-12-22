@@ -16,25 +16,27 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 | Section | Release |
 | --- | --- |
-| [§1](#1-v04--the-new-vocabulary-released-then-the-simplified-core) | v0.4: `0.4.0`, shipped; `0.4.1`, the simplified core |
-| [§2](#2-v04--the-clean-up-lane) | v0.4 — the clean-up lane |
+| [§1](#1-v050-then-v06-the-simplified-core) | `0.5.0`, the core on fewer pieces; then v0.6, the simplified core |
+| [§2](#2-v06--the-clean-up-lane) | v0.6 — the clean-up lane |
 | [§3](#3-standing-work--textbook-code-minimal-demos-consolidation-the-plotting-lane) | Standing work |
-| [§4](#4-features-on-the-core) | Features on the core, after v0.4.1, in the order the maintainer picks |
+| [§4](#4-features-on-the-core) | Features on the core, in the order the maintainer picks |
 | [§5](#5-v09-freeze-candidate-and-v10) | v0.9 freeze candidate and v1.0 |
 | [§6](#6-ideas) | Ideas: one line each, no row yet |
 
 ---
 
-## 1. v0.4 — the new vocabulary released, then the simplified core
+## 1. v0.5.0, then v0.6, the simplified core
 
-**The plan** (the maintainer, 2026-12-04). Two releases, in this order:
+**The plan** (the maintainer, 2026-12-04; `0.5.0` on 2026-12-22). In this order:
 
 1. **`0.4.0`: shipped** (tagged and on PyPI, 2026-12-05): `dev` as it was, the new vocabulary
    (PR #139 and the API settlement since `0.3.0`). The teaching repository, the workbench and
    jaxnet pin it on their `main`, and the course notes and pages link to the teaching
    repository.
-2. **`0.4.1`: the simplified core** (its number is decided once the cut is known: `0.5.0` if it
-   removes enough public names, the maintainer, 2026-12-04). The maintainer's pass over the features (§1.12), the core
+2. **`0.5.0`: the core on fewer pieces**: `dev` as it is, the core simplification and the first
+   cut of whole features. Its number is a minor one because public names leave; left of it:
+   the release row of §1.10.
+3. **v0.6: the simplified core.** The maintainer's pass over the features (§1.12), the core
    cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
    contract: every name the kept examples, the tutorials and the teaching notebooks use keeps
    its name and behaviour, and what they show is unchanged (RULES 7.7); a name nothing kept uses may go,
@@ -48,11 +50,12 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 (§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
 are. The rebuild of the tests is reopened, its plan ruled
 ([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
-"Large diagrams" group first, without waiting for `0.4.1`.
+"Large diagrams" group first, without waiting for v0.6.
 
 **How the work flows.**
-- **Status:** `0.4.0` shipped (2026-12-05), `0.3.0` before it (2026-10-30); §1.1 to §1.10 are
-  the v0.3 core's leftovers, by workstream, §1.11 to §1.14 the clean surface's own rows.
+- **Status:** `0.5.0` in preparation; `0.4.0` shipped (2026-12-05), `0.3.0` before it
+  (2026-10-30); §1.1 to §1.10 are the v0.3 core's leftovers, by workstream, §1.11 to §1.14
+  the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
 - **Reaching `main`:** `dev` reaches `main` at each release (§1.10), on the maintainer's go.
 
@@ -165,7 +168,17 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
   sway at 5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py`
   run their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
   diagram's label (`graphical/diagrams/dot.py`).
-- [ ] **The 0.4.1 release**, the simplified core (§1's plan):
+- [ ] **The 0.5.0 release**, the core on fewer pieces (§1's plan):
+  - its CHANGELOG entry, written;
+  - the pendulum's default inertia stays at `I = 1` in this release (the maintainer,
+    2026-12-22); it moves with v0.6 (the row below);
+  - the checks of a release, all green on the commit that is merged: CI on the pull request,
+    the nightly, the scenarios at full size, the docs build, jaxnet's tests on minilink `dev`;
+  - then, on the maintainer's go: the PR into `main`, the tag `0.5.0` (the version comes from
+    it, and pushing a tag `0.*` is the PyPI publish, which cannot be replaced), and the
+    teaching repository, the workbench and jaxnet re-pinned (`python tests/set_minilink.py
+    0.5.0` in teaching).
+- [ ] **The v0.6 release**, the simplified core (§1's plan):
   - `Pendulum`'s default inertia `I = 0`, the textbook point mass (`ω = √(g/l)`, 3.13 rad/s for
     `m = l = 1`; today `I = 1` gives 2.21), with the re-pin and not before (the maintainer's
     ruling 6b of 2026-11-10); the scalar inertia keeps the letter `I`;
@@ -173,11 +186,7 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     figures of `docs/pipeline_figures.py`, the README's table; the regression baselines moved
     with each change, §1's gates);
   - its CHANGELOG entry ("Removed": each name the cut drops; the pendulum's number);
-  - the checks of a release, all green on the commit that is merged: CI on the pull request,
-    the nightly, the regression gates' "full local" row, the docs build, jaxnet's tests on
-    minilink `dev`; then the PR, the tag (the version comes from it, and pushing a tag `0.*`
-    is the PyPI publish, which cannot be replaced), and the teaching repository, the workbench
-    and jaxnet re-pinned (`python tests/set_minilink.py 0.4.1` in teaching).
+  - the checks of a release, the PR, the tag and the re-pins, as for `0.5.0`.
 
 ### 1.11 The core API proposals
 
@@ -251,7 +260,7 @@ the surface, the internals, the API and the tests. The order and the size orient
 ### 1.13 The root exports and the tutorials' quirks
 
 - [ ] **The root list regenerated from the kept demos** **[ask]** (the maintainer's ruling 21
-  of 2026-11-11, with K8-1, §2): at the end of v0.4, after the maintainer's pass over the demos
+  of 2026-11-11, with K8-1, §2): at the end of v0.6, after the maintainer's pass over the demos
   (§1.12), the agent drafts the root list from what the kept demos and the course notebooks
   import, for the maintainer's review; a name that leaves the root stays on its band facade.
   Today's candidates, with no example use or half a pair: `StaticSimulator`, the four `*_gain` verbs,
@@ -362,7 +371,7 @@ public name unless its row says so.
 
 ---
 
-## 2. v0.4 — the clean-up lane
+## 2. v0.6 — the clean-up lane
 
 Not on the core's path; it runs beside it. The course material stays on `main` until the new core is ready.
 
@@ -401,7 +410,7 @@ per feature" became: the moves and removals below are drafted for his review, no
   tested plants, no two supported plants differ by parameters alone (except the UdeS Racecar's
   thin preset classes, ruled 2026-11-11: vehicle-models.md), and `test_teaching_surface.py`
   pins both lists.
-- [ ] **The kinematic car family declares its time constant** (v0.4): `KinematicBicycle` and
+- [ ] **The kinematic car family declares its time constant** (v0.6): `KinematicBicycle` and
   `UdeSRacecar` (`dynamics/catalog/vehicles/steering.py`, `racecar.py`) get default input
   bounds and declare `τ = L / (v_max tan δ_max)`, so their loops leave the 1 ms default (1000
   substeps a 0.1 s MPC period today). Done when the car family's automatic step reads its
@@ -411,7 +420,7 @@ per feature" became: the moves and removals below are drafted for his review, no
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
   under `minilink/experimental/` but `c_export`'s flagship smoke (the `medium` job's examples part), and
   `pip wheel` ships nothing under it.
-- [ ] **The path-tracking laws take the plant** (v0.4; the maintainer's ruling 10 of
+- [ ] **The path-tracking laws take the plant** (v0.6; the maintainer's ruling 10 of
   2026-11-10; `control/geometric.py`): `PurePursuit(plant, path, *, lookahead=…)` and its
   siblings (`Stanley`, `LineOfSight`) read the wheelbase, the steering limit, the measurement
   size and the pose and heading states from the plant, so `PurePursuit(car, path) @ car` closes

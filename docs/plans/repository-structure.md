@@ -77,7 +77,7 @@ Every piece of material follows minilink at one of three levels, and the level d
   the same branch name in each repository, merged into `dev` together.
 - **Teaching `main` takes a new minor release (0.4 → 0.5) only between terms.** During a term
   it takes fixes and patch releases only.
-- **A patch release (`0.4.x`) holds fixes only, never an API change.** That is what makes
+- **A patch release (`0.5.x`) holds fixes only, never an API change.** That is what makes
   moving every notebook to it during a term safe; CI checks it before the merge.
 
 ### 3.3 A fix during a term
@@ -94,13 +94,13 @@ Every piece of material follows minilink at one of three levels, and the level d
 
 1. At once, when possible: a workaround in the notebook, as above.
 2. The fix in minilink: branch from `main` (the release), fix with a test, merge into `main`,
-   tag the patch (`0.4.1`); the publish workflow puts it on PyPI. Merge `main` into `dev`.
-3. In teaching: branch from `main`, `python tests/set_minilink.py 0.4.1` (the requirements and
-   every notebook's install cell), CI runs every notebook on `0.4.1`, merge into `main`. The
-   next Colab session installs `0.4.1`.
+   tag the patch (`0.5.1`); the publish workflow puts it on PyPI. Merge `main` into `dev`.
+3. In teaching: branch from `main`, `python tests/set_minilink.py 0.5.1` (the requirements and
+   every notebook's install cell), CI runs every notebook on `0.5.1`, merge into `main`. The
+   next Colab session installs `0.5.1`.
 
 If minilink `main` has already moved to the next minor release while a course still runs on
-the previous one, the patch is cut from that release's tag on a `release/0.4` branch. With minor
+the previous one, the patch is cut from that release's tag on a `release/0.5` branch. With minor
 releases only between terms this is rare.
 
 ### 3.4 Between terms

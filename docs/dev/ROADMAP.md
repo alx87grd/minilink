@@ -37,7 +37,7 @@ lands in a release with its CHANGELOG entry.
 ## 2. The vision, by chapter
 
 The toolbox chapters on the spine, each with what it holds and the features planned. A planned
-feature carries no release: each lands after v0.4.1, when the maintainer picks it, and its step
+feature carries no release: each lands when the maintainer picks it, and its step
 is TODO's. *Now* is one phrase.
 
 | Chapter | Now | Planned |
@@ -63,8 +63,9 @@ is TODO's. *Now* is one phrase.
 | **v0.2** | Classical control: frequency analysis, PID, the sampled loop | shipped, `0.2.0` | — |
 | **v0.3** | The complete core: one architecture from the plant to the evaluation and the optimizer, stochastic problems and the sampled loop | shipped, `0.3.0` | — |
 | **v0.4.0** | **The new vocabulary**: one vocabulary and one shape per kind of object; breaking names since `0.3.0`, each in the CHANGELOG | shipped, `0.4.0` | — |
-| **v0.4.1** | **The simplified core** (`0.5.0` if the cut removes enough public names; decided once it is known): the consolidation, measured in lines removed ([consolidation.md](../plans/consolidation.md) §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.4.1` tagged | TODO §1, §2 |
-| **After v0.4.1** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
+| **v0.5.0** | **The core on fewer pieces**: one compiled form per tool on NumPy and JAX, one rule for the automatic step, the features no kept example, tutorial or teaching notebook uses removed, each in the CHANGELOG | `0.5.0` tagged | TODO §1.10 |
+| **v0.6** | **The simplified core**: the consolidation, measured in lines removed ([consolidation.md](../plans/consolidation.md) §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.6.0` tagged | TODO §1, §2 |
+| **Beside v0.6 and after** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
 | **v0.9** | **Freeze candidate**: every question that could still break a public name decided; the trust contract (deprecation policy, pinned export list, CHANGELOG, pinned installs); the docs site renders the tutorials | the maintainer judges the API mature | TODO §5 |
 | **v1.0** | **A stable API**: frozen under the deprecation policy, each tool checked against textbook worked examples, green on Windows, macOS and Linux | the maintainer judges it stable | TODO §5 |
 | **1.x** | Additive features, from §2 | — | TODO §5, §6 |
