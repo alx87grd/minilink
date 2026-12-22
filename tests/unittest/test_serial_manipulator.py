@@ -28,8 +28,8 @@ def ur5_from_table(a=None):
     p = UR5Manipulator().params
 
     return dh_manipulator(
-        p["d"],
         np.zeros(6),
+        p["d"],
         p["a"] if a is None else a,
         p["alpha"],
         p["mass"],
@@ -179,7 +179,7 @@ def test_inconsistent_arms_are_refused(build):
 
 
 def test_a_public_urdf_gives_its_robot():
-    arm = load_urdf(PANDA, tip="panda_hand_tcp")
+    arm = load_urdf(PANDA, tool="panda_hand_tcp")
     q = np.array([0.3, -0.6, 0.4, -2.0, 0.5, 1.8, -0.7])
     v = np.array([0.5, -0.4, 0.3, 0.6, -0.2, 0.7, -0.5])
     dv = np.array([1.0, 2.0, -1.0, 0.5, -2.0, 1.0, 3.0])
@@ -206,7 +206,7 @@ def test_a_public_urdf_gives_its_robot():
 
 
 def test_a_urdf_arm_is_drawn_with_its_shapes():
-    arm = load_urdf(PANDA, tip="panda_hand_tcp")
+    arm = load_urdf(PANDA, tool="panda_hand_tcp")
 
     geometry = arm.get_kinematic_geometry()
     poses = arm.tf(arm.x0, np.zeros(7))
@@ -255,7 +255,7 @@ def small_robot(tmp_path, joint_2='type="prismatic"', extra="", inertial=INERTIA
 
 
 def test_axes_off_z_and_welded_links_keep_the_motion(tmp_path):
-    arm = load_urdf(small_robot(tmp_path), tip="slide")
+    arm = load_urdf(small_robot(tmp_path), tool="slide")
     q = np.array([0.7, 0.25])
 
     # p = T₁ Rot(axis, q₁) ([0, 0.3, 0] + q₂ x), Rodrigues' formula on the unit axis
@@ -292,20 +292,42 @@ def test_axes_off_z_and_welded_links_keep_the_motion(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("robot", "tip", "message"),
+    ("robot", "tool", "message"),
     [
         ({"extra": '<mimic joint="j1"/>'}, "slide", "not supported"),
         ({"joint_2": 'type="floating"'}, "slide", "not supported"),
-        ({"inertial": ""}, "slide", "no mass"),
-        ({}, "hand", "no link"),
+        ({"inertial": ""}, "slide", "no inertia"),
+        ({"extra": '<axis xyz="0 0 0"/>'}, "slide", "zero <axis>"),
+        ({}, "hand", "tool= a link"),
         ({}, "base", "no joint moves"),
     ],
 )
-def test_a_urdf_the_arm_cannot_hold_is_refused(tmp_path, robot, tip, message):
+def test_a_urdf_the_arm_cannot_hold_is_refused(tmp_path, robot, tool, message):
     with pytest.raises(ValueError, match=message):
-        load_urdf(small_robot(tmp_path, **robot), tip=tip)
+        load_urdf(small_robot(tmp_path, **robot), tool=tool)
+
+
+def test_the_default_inverse_kinematics_stays_within_the_files_limits():
+    arm = load_urdf(PANDA, tool="panda_hand_tcp")
+    arm.state.upper[6] = np.inf  # One joint without a limit keeps the others' own
+    p = arm.forward_kinematics(np.array([0.3, -0.6, 0.4, -2.0, 0.5, 1.8, -0.7]))
+
+    q = arm.inverse_kinematics(p)
+
+    np.testing.assert_allclose(arm.forward_kinematics(q), p, atol=1e-6)
+    assert np.all(q >= arm.state.lower[:7]) and np.all(q <= arm.state.upper[:7])
+
+
+def test_the_arm_holds_its_own_float_arrays():
+    m = np.array([1, 1])
+    chain = dh_chain([0, 0], [0, 0], [1, 1], [0, 0])
+    arm = SerialManipulator(chain, m, np.zeros((2, 3)), [np.eye(3)] * 2)
+
+    arm.params["m"][0] = 2.5
+
+    assert arm.params["m"][0] == 2.5 and m[0] == 1
 
 
 def test_a_branched_robot_needs_its_tool_link():
-    with pytest.raises(ValueError, match="tip="):
+    with pytest.raises(ValueError, match="tool="):
         load_urdf(PANDA)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ElementTree
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -13,19 +14,22 @@ from minilink.dynamics.abstraction.serial_manipulator import (
     SerialManipulator,
     pose,
 )
+from minilink.graphical.catalog.shapes import Box, Rod, Sphere, link_pose_3d
+from minilink.graphical.catalog.skins import serial_arm_skin
+from minilink.graphical.meshes import TriangleMesh, load_stl
 
 ###############################################################################
 # Public API
 ###############################################################################
 
 
-def load_urdf(file, tip=None, g=9.81) -> SerialManipulator:
+def load_urdf(file, tool=None, g=9.81) -> SerialManipulator:
     """
-    Read a URDF file as a serial arm, from the root link to the link ``tip``.
+    Read a URDF file as a serial arm, from the root link to the link ``tool``.
 
     Each moving joint of the path is a joint of the arm, its frame turned so that ``z``
-    lies on the joint's ``axis``. Links welded by fixed joints are one body, and the
-    joints of a side branch, a gripper's fingers for example, are welded at zero. The
+    lies on the joint's ``axis``. Links welded by fixed joints are one body, and every
+    joint off the path, a gripper's finger for example, is welded at zero. The
     joint names, limits, efforts and dampings become the arm's labels, bounds and
     friction ``b``; Coulomb friction, mimic joints and floating bases are not read.
     The start ``x0`` is the position nearest zero within the limits, at rest.
@@ -38,14 +42,14 @@ def load_urdf(file, tip=None, g=9.81) -> SerialManipulator:
     ----------
     file : str or Path
         The URDF file; its meshes are looked up beside it and in its parent folders.
-    tip : str, optional
-        The tool link. A robot whose branches hold different joints needs it.
+    tool : str, optional
+        The tool link; a file with several end links needs it.
     g : float, optional
         Gravity along ``−z`` of the root link [m/s²].
     """
     robot = Robot(file)
-    tip = robot.tip_of(tip)
-    root, path = robot.path_to(tip)
+    tool = robot.tool_of(tool)
+    root, path = robot.path_to(tool)
 
     # The moving joints split the path into bodies: each is the links welded to it, by
     # their pose in its frame, and ends on the pose of the next joint, or of the tool
@@ -67,7 +71,7 @@ def load_urdf(file, tip=None, g=9.81) -> SerialManipulator:
             T = inv(W)
         robot.weld(joint.find("child").get("link"), T, path, bodies[-1])
     poses.append(T)
-    require_moving_joint(joints, tip)
+    require_moving_joint(joints, tool)
 
     # The chain and its links
     chain = SerialChain(
@@ -77,7 +81,6 @@ def load_urdf(file, tip=None, g=9.81) -> SerialManipulator:
     )
     links = [lumped_body(robot, body) for body in bodies[1:]]
     m, c, I = (np.array(values) for values in zip(*links))
-    require_mass_outward(m, joints)
 
     arm = SerialManipulator(
         chain, m, c, I, b=[number_of(j, "dynamics", "damping") for j in joints], g=g
@@ -98,39 +101,35 @@ def load_urdf(file, tip=None, g=9.81) -> SerialManipulator:
     arm.inputs["u"].lower = -u_max
     arm.inputs["u"].upper = u_max
     arm.x0 = arm.q2x(np.clip(np.zeros(chain.n), q_lower, q_upper), np.zeros(chain.n))
+    arm.state.nominal_value = arm.x0
+    require_inertia_outward(arm, names)
 
     # Graphics: the file's shapes, read on the first drawing
-    arm.skin = UrdfSkin(robot, bodies)
+    arm.skin = partial(urdf_skin, robot=robot, bodies=bodies)
 
     return arm
-
-
-class UrdfSkin:
-    """The look of a URDF arm: ``skin(plant)`` is its shapes by frame, ``base`` and ``link1`` … ``linkn``."""
-
-    def __init__(self, robot, bodies):
-        self.robot = robot
-        self.bodies = bodies
-
-    def __call__(self, plant):
-        # Lazy import: the graphics load on first use, not with the reader
-        from minilink.graphical.catalog.skins import serial_arm_skin
-
-        # The cylinders of the chain, replaced wherever the file's shapes can be read
-        geometry = serial_arm_skin(plant)
-        for i, body in enumerate(self.bodies):
-            shapes = []
-            for name, T in body.items():
-                shapes += self.robot.shapes_of(name, T)
-            if shapes:
-                geometry[f"link{i}" if i > 0 else "base"] = shapes
-
-        return geometry
 
 
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+# The least inertia [kg m², or kg] a joint can carry
+MIN_INERTIA = 1e-10
+
+
+def urdf_skin(plant, robot, bodies):
+    """The shapes of a URDF file on the arm read from it, by frame: ``base``, ``link1`` … ``linkn`` and ``tool``."""
+    # The cylinders of the chain, replaced wherever the file's shapes can be read
+    geometry = serial_arm_skin(plant)
+    for i, body in enumerate(bodies):
+        shapes = []
+        for name, T in body.items():
+            shapes += robot.shapes_of(name, T)
+        if shapes:
+            geometry[f"link{i}" if i > 0 else "base"] = shapes
+
+    return geometry
 
 
 class Robot:
@@ -149,10 +148,10 @@ class Robot:
             self.parent_joint[joint.find("child").get("link")] = joint
             self.child_joints[joint.find("parent").get("link")].append(joint)
 
-    def path_to(self, tip):
-        """The root link, and the joints from it to ``tip``."""
+    def path_to(self, tool):
+        """The root link, and the joints from it to ``tool``."""
         path = []
-        link = tip
+        link = tool
         while link in self.parent_joint:
             joint = self.parent_joint[link]
             path.insert(0, joint)
@@ -160,30 +159,18 @@ class Robot:
 
         return link, path
 
-    def tip_of(self, tip):
-        """The tool link: the one named, else the last link when every branch lies on one chain of moving joints."""
-        if tip is not None:
-            if tip not in self.links:
-                raise ValueError(
-                    f"no link {tip!r} in {self.file.name}; its links: {list(self.links)}"
-                )
-            return tip
-
-        # The end of each branch, with the moving joints that lead to it
+    def tool_of(self, tool):
+        """The tool link: the one named, else the file's only end link."""
         ends = [name for name in self.links if not self.child_joints[name]]
-        moving = {
-            name: [joint for joint in self.path_to(name)[1] if is_moving(joint)]
-            for name in ends
-        }
-        tip = max(
-            ends, key=lambda name: (len(moving[name]), len(self.path_to(name)[1]))
-        )
-        if any(moving[name] != moving[tip][: len(moving[name])] for name in ends):
+        if tool is None and len(ends) == 1:
+            return ends[0]
+        if tool not in self.links:
             raise ValueError(
-                f"{self.file.name} branches: pass tip= the tool link, one of {list(self.links)}"
+                f"pass tool= a link of {self.file.name}, for example one of its ends "
+                f"{ends}, got {tool!r}"
             )
 
-        return tip
+        return tool
 
     def weld(self, link, T, path, body):
         """Add to ``body`` the link at pose ``T``, and every link outward of it that is not on ``path``."""
@@ -198,9 +185,7 @@ class Robot:
         """The primitives of a link at pose ``T``: its visual shapes, else its collision shapes, else none."""
         for kind in ("visual", "collision"):
             elements = self.links[link].findall(kind)
-            shapes = [
-                self.shape_of(element.find("geometry")[0]) for element in elements
-            ]
+            shapes = [self.shape_of(element.find("geometry/*")) for element in elements]
             if shapes and all(shape is not None for shape in shapes):
                 for element, shape in zip(elements, shapes):
                     shape.local_transform = (
@@ -211,12 +196,10 @@ class Robot:
         return []
 
     def shape_of(self, geometry):
-        """The primitive of a ``<geometry>`` entry, ``None`` for a mesh that is not a readable STL file."""
-        # Lazy import: the graphics load on first use, not with the reader
-        from minilink.graphical.catalog.shapes import Box, Rod, Sphere, link_pose_3d
-        from minilink.graphical.meshes import TriangleMesh, load_stl
-
+        """The primitive of a ``<geometry>`` entry, ``None`` when it has none or its mesh is not a readable STL file."""
         color = "#c7c9cb"
+        if geometry is None:
+            return None
         if geometry.tag == "box":
             return Box(*vector_of(geometry, "size"), color=color)
         if geometry.tag == "sphere":
@@ -282,8 +265,11 @@ def origin_of(element):
 def axis_of(joint):
     """The unit axis of a joint, ``x`` when the file gives none."""
     axis = vector_of(joint.find("axis"), "xyz", (1.0, 0.0, 0.0))
+    length = np.linalg.norm(axis)
+    if length == 0.0:
+        raise ValueError(f"joint {joint.get('name')!r} has a zero <axis>")
 
-    return axis / np.linalg.norm(axis)
+    return axis / length
 
 
 def position_limits_of(joint):
@@ -305,7 +291,7 @@ def z_onto(axis):
 
 
 def rpy_of(R):
-    """Roll, pitch and yaw of a rotation, ``R = Rz(yaw) Ry(pitch) Rx(roll)``; yaw is 0 at a pitch of ±90°."""
+    """Roll, pitch and yaw of a rotation, ``R = Rz(yaw) Ry(pitch) Rx(roll)``; at a pitch of ±90°, one of the equivalent triples."""
     yaw = np.arctan2(R[1, 0], R[0, 0])
     s = np.sin(yaw)
     c = np.cos(yaw)
@@ -366,17 +352,21 @@ def require_supported(joint):
         )
 
 
-def require_moving_joint(joints, tip):
+def require_moving_joint(joints, tool):
     """Refuse a tool link that no joint moves."""
     if not joints:
-        raise ValueError(f"no joint moves the link {tip!r}: pass another tip=")
+        raise ValueError(f"no joint moves the link {tool!r}: pass another tool=")
 
 
-def require_mass_outward(m, joints):
-    """Refuse a joint that carries no mass: its acceleration would be infinite."""
-    for i, joint in enumerate(joints):
-        if np.sum(m[i:]) <= 0.0:
+def require_inertia_outward(arm, names):
+    """Refuse a joint that carries no inertia at the start ``x0``: its acceleration would be infinite."""
+    q, _ = arm.x2q(arm.x0)
+    S, I = arm.bodies(q, arm.params)
+    for i, name in enumerate(names):
+        # Sᵢᵀ (Σ_{k ≥ i} I_k) Sᵢ, the inertia of the links outward of joint i about it
+        inertia = S[i] @ np.sum(I[i:], axis=0) @ S[i]
+        if inertia < MIN_INERTIA:
             raise ValueError(
-                f"the links outward of joint {joint.get('name')!r} have no mass in the "
-                "file: give them an <inertial>, or pass a tip= before this joint"
+                f"the links outward of joint {name!r} have no inertia about it in the "
+                "file: give them an <inertial>, or pass a tool= before this joint"
             )

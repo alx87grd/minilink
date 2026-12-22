@@ -15,7 +15,7 @@ The design behind a change is in its commit message; the contracts are in
 
 **Added:**
 
-- `load_urdf(file, tip=)` (`minilink.interfaces`): a serial robot read from its URDF file, with
+- `load_urdf(file, tool=)` (`minilink.interfaces`): a serial robot read from its URDF file, with
   its limits, its masses and its shapes.
 - `dh_manipulator` and `dh_chain` (`minilink.dynamics`): the same arm from a standard
   Denavit-Hartenberg table and its link data.
@@ -26,6 +26,11 @@ The design behind a change is in its commit message; the contracts are in
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
 - `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
   (PUMA 560).
+
+**Fixed:**
+
+- `Manipulator.inverse_kinematics` keeps the finite joint limits of an arm that also has a
+  joint without one; it ignored them all.
 
 ## 0.5.0
 

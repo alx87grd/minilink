@@ -15,11 +15,13 @@ RADIUS = 0.15  # [m] of the circle
 ########################################################
 
 file = Path(__file__).parent / "robots/panda_description/urdf/panda.urdf"
-plant = load_urdf(file, tip="panda_hand_tcp")
+plant = load_urdf(file, tool="panda_hand_tcp")
 
 q_start = np.array([0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785])  # [rad]
 plant.x0 = plant.q2x(q_start, np.zeros(7))
-plant.params["b"] = np.full(7, 2.0)  # [N m s/rad], the file's own is near zero
+plant.params["b"] = np.full(
+    7, 2.0
+)  # [N m s/rad], damps the motion that leaves the hand still
 
 ########################################################
 ### Circle through the hand's start, in the vertical plane

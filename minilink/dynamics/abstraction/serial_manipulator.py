@@ -8,7 +8,6 @@ from minilink.core.backends import array_module
 from minilink.core.kinematics import SE3, Rx, Ry, Rz
 from minilink.core.params import held_params, own_params
 from minilink.dynamics.abstraction.manipulator import Manipulator
-from minilink.graphical.catalog.shapes import point_pose
 from minilink.graphical.catalog.skins import serial_arm_skin
 
 ###############################################################################
@@ -45,7 +44,10 @@ class SerialChain:
         xp = array_module(p, rpy)
 
         # Parameters: the poses
-        self.params = {"p": xp.asarray(p), "rpy": xp.asarray(rpy)}
+        self.params = {
+            "p": xp.array(p, dtype=float),
+            "rpy": xp.array(rpy, dtype=float),
+        }
 
         # Structure: the joint types
         self.n = len(p) - 1
@@ -114,8 +116,8 @@ class SerialManipulator(Manipulator):
     accelerations come from the articulated-body algorithm, and the inverse dynamics from
     the recursive Newton-Euler algorithm.
 
-    Every link outward of a joint must have some inertia about it, else no finite
-    acceleration exists.
+    The links outward of a joint must together have some inertia about it, or its motor a
+    rotor inertia, else no finite acceleration exists.
 
     Parameters
     ----------
@@ -148,11 +150,11 @@ class SerialManipulator(Manipulator):
         self.params.update(
             {
                 "chain": self.chain.params,
-                "m": xp.asarray(m),
-                "c": xp.asarray(c),
-                "I": xp.asarray(I),
-                "b": xp.zeros(n) if b is None else xp.asarray(b),
-                "I_r": xp.zeros(n) if I_r is None else xp.asarray(I_r),
+                "m": xp.array(m, dtype=float),
+                "c": xp.array(c, dtype=float),
+                "I": xp.array(I, dtype=float),
+                "b": xp.zeros(n) if b is None else xp.array(b, dtype=float),
+                "I_r": xp.zeros(n) if I_r is None else xp.array(I_r, dtype=float),
                 "g": g,
             }
         )
@@ -292,9 +294,6 @@ class SerialManipulator(Manipulator):
         poses["base"] = xp.eye(4)
         poses["tool"] = frames[-1]
 
-        # The world axes at the tool, for a tool force (port ``f``)
-        poses["force"] = point_pose(frames[-1, :3, 3])
-
         return poses
 
     # The recursive algorithms
@@ -306,12 +305,14 @@ class SerialManipulator(Manipulator):
 
         dof = self.dof
         I_r = params["I_r"]
+        g = params["g"]
 
         S, I = self.bodies(q, params)
 
-        # Outward: the motion of each link, then the force it needs
+        # Outward: the motion of each link, then the force it needs. The base accelerates
+        # upward at g, which stands for gravity on every link
         v = xp.zeros(6)
-        a = self.base_acceleration(xp, params)
+        a = xp.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0]) * g
         F = []
         for i in range(dof):
             # vᵢ = vᵢ₋₁ + Sᵢ q̇ᵢ and aᵢ = aᵢ₋₁ + Sᵢ q̈ᵢ + vᵢ × Sᵢ q̇ᵢ
@@ -339,6 +340,7 @@ class SerialManipulator(Manipulator):
 
         dof = self.dof
         I_r = params["I_r"]
+        g = params["g"]
 
         S, I = self.bodies(q, params)
 
@@ -351,31 +353,34 @@ class SerialManipulator(Manipulator):
             c.append(motion_cross(v) @ S[i] * dq[i])
             p.append(-motion_cross(v).T @ (I[i] @ v))
 
-        # Inward: the articulated inertia I_A and bias p_A of the links from i outward
-        I_A = xp.zeros((6, 6))
-        p_A = xp.zeros(6)
+        # Inward: Iᴬ and pᴬ, the articulated inertia and bias of the links from i outward,
+        # then Iᵃ and pᵃ, what link i − 1 feels of them through the free joint
+        I_a = xp.zeros((6, 6))
+        p_a = xp.zeros(6)
         U = [None] * dof
         D = [None] * dof
-        w = [None] * dof
+        u = [None] * dof
         for i in reversed(range(dof)):
-            I_A = I_A + I[i]
-            p_A = p_A + p[i]
+            I_A = I[i] + I_a
+            p_A = p[i] + p_a
 
+            # Uᵢ = Iᴬ Sᵢ, Dᵢ = Sᵢᵀ Uᵢ + I_r, and uᵢ = τᵢ − Sᵢᵀ pᴬ
             U[i] = I_A @ S[i]
             D[i] = S[i] @ U[i] + I_r[i]
-            w[i] = tau[i] - S[i] @ p_A
+            u[i] = tau[i] - S[i] @ p_A
 
-            # What link i − 1 feels through the joint, free to move
-            I_A = I_A - xp.outer(U[i], U[i]) / D[i]
-            p_A = p_A + I_A @ c[i] + U[i] * w[i] / D[i]
+            # Iᵃ = Iᴬ − Uᵢ Dᵢ⁻¹ Uᵢᵀ, and pᵃ = pᴬ + Iᵃ cᵢ + Uᵢ Dᵢ⁻¹ uᵢ
+            I_a = I_A - xp.outer(U[i], U[i]) / D[i]
+            p_a = p_A + I_a @ c[i] + U[i] * u[i] / D[i]
 
-        # Outward: the acceleration of each joint, then of its link
-        a = self.base_acceleration(xp, params)
+        # Outward: a′ = aᵢ₋₁ + cᵢ, q̈ᵢ = Dᵢ⁻¹ (uᵢ − Uᵢᵀ a′), and aᵢ = a′ + Sᵢ q̈ᵢ.
+        # The base accelerates upward at g, which stands for gravity on every link
+        a = xp.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0]) * g
         ddq = []
         for i in range(dof):
-            a = a + c[i]
-            ddq_i = (w[i] - U[i] @ a) / D[i]
-            a = a + S[i] * ddq_i
+            a_c = a + c[i]
+            ddq_i = (u[i] - U[i] @ a_c) / D[i]
+            a = a_c + S[i] * ddq_i
             ddq.append(ddq_i)
 
         ddq = xp.stack(ddq)
@@ -414,33 +419,27 @@ class SerialManipulator(Manipulator):
 
         return S, inertias
 
-    def base_acceleration(self, xp, params):
-        """The base's upward acceleration ``g``, which stands for gravity on every link."""
-        a_0 = xp.array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0]) * params["g"]
 
-        return a_0
-
-
-def dh_chain(d, theta, a, alpha, joints=None):
+def dh_chain(theta, d, a, alpha, joints=None):
     """
     The :class:`SerialChain` of a standard Denavit-Hartenberg table, ``n`` rows.
 
     Row ``i`` is ``Rz(θ) Tz(d) Tx(a) Rx(α)``; the joint variable adds to ``θ`` for a
     revolute joint and to ``d`` for a prismatic one, so ``theta`` and ``d`` are their
     values at ``q = 0``. The tool is the last frame of the table. The function
-    traces under JAX, so a gradient reaches the numbers of the table.
+    traces under JAX arrays, so a gradient reaches the numbers of the table.
 
     Parameters
     ----------
-    d, theta, a, alpha : array-like, shape (n,)
-        The columns of the table [m, rad, m, rad].
+    theta, d, a, alpha : array-like, shape (n,)
+        The columns of the table [rad, m, m, rad].
     joints : str, optional
         One letter per joint, ``"R"`` or ``"P"``; all revolute by default.
     """
-    xp = array_module(d, theta, a, alpha)
+    xp = array_module(theta, d, a, alpha)
 
-    d = xp.asarray(d)
     theta = xp.asarray(theta)
+    d = xp.asarray(d)
     a = xp.asarray(a)
     alpha = xp.asarray(alpha)
     zero = xp.zeros(len(a))
@@ -458,7 +457,7 @@ def dh_chain(d, theta, a, alpha, joints=None):
 
 
 def dh_manipulator(
-    d, theta, a, alpha, m, c, I, b=None, I_r=None, g=9.81, joints=None
+    theta, d, a, alpha, m, c, I, b=None, I_r=None, g=9.81, joints=None
 ) -> SerialManipulator:
     """
     The :class:`SerialManipulator` of a Denavit-Hartenberg table and its link data.
@@ -467,7 +466,7 @@ def dh_manipulator(
     publish them, in the frame of row ``i``, which sits at the far end of link ``i``.
     The other arguments are those of :class:`SerialManipulator`.
     """
-    chain = dh_chain(d, theta, a, alpha, joints)
+    chain = dh_chain(theta, d, a, alpha, joints)
     xp = array_module(chain.params["p"], c, I)
 
     p = chain.params["p"]
@@ -489,9 +488,7 @@ def dh_manipulator(
     return SerialManipulator(chain, m, c_link, I_link, b=b, I_r=I_r, g=g)
 
 
-###############################################################################
-# Internal machinery
-###############################################################################
+# Rigid-body algebra
 
 
 def pose(p, rpy):
@@ -504,18 +501,6 @@ def pose(p, rpy):
     T = SE3(R, p)
 
     return T
-
-
-def joint_motion(joint, q):
-    """4×4 motion ``A(q)`` of a joint: a rotation about ``z`` or a slide along ``z``."""
-    xp = array_module(q)
-
-    if joint == "R":
-        A = SE3(Rz(q))
-    else:
-        A = SE3(xp.eye(3), xp.array([0.0, 0.0, 1.0]) * q)
-
-    return A
 
 
 def skew(v):
@@ -574,6 +559,23 @@ def spatial_inertia(mass, com, inertia):
     return I
 
 
+###############################################################################
+# Internal machinery
+###############################################################################
+
+
+def joint_motion(joint, q):
+    """4×4 motion ``A(q)`` of a joint: a rotation about ``z`` or a slide along ``z``."""
+    xp = array_module(q)
+
+    if joint == "R":
+        A = SE3(Rz(q))
+    else:
+        A = SE3(xp.eye(3), xp.array([0.0, 0.0, 1.0]) * q)
+
+    return A
+
+
 def require_joint_types(joints, n):
     """Refuse joint types that are not one letter ``R`` or ``P`` per joint."""
     if len(joints) != n or set(joints) - {"R", "P"}:
@@ -595,8 +597,8 @@ def require_shapes(params, shapes):
 if __name__ == "__main__":
     # A turning base, a shoulder and an elbow
     arm = dh_manipulator(
-        d=[0.4, 0.0, 0.0],
         theta=[0.0, 0.0, 0.0],
+        d=[0.4, 0.0, 0.0],
         a=[0.0, 0.5, 0.3],
         alpha=[np.pi / 2, 0.0, 0.0],
         m=[4.0, 3.0, 1.0],

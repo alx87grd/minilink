@@ -180,6 +180,8 @@ state-feedback block):
   an adapter on its linearization (RULES 4.3), and the Riccati equations are
   analysis-tier math shared with the planners.
 - Tools import `core`; they may consume libraries in demos and benchmarks.
+- **Exception:** `interfaces/urdf.py` imports `dynamics/abstraction`: a robot file is read as a
+  `SerialManipulator`.
 - `graphical/` is imported lazily from anywhere; rendering stays optional. The modules
   imported at the top are its plain-data ones, which load no drawing library, by the
   modules that build a figure (a band's `plotting.py`, the analysis plots): the figure
@@ -1091,7 +1093,8 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   `System`, terminal cost on a `CostFunction`; `g` — running cost, `MechanicalSystem.g(q)`
   gravity, `MathematicalProgram.g ≥ 0`; `B` — `MechanicalSystem.B` actuator map,
   `StateSpaceSystem.B` input matrix; `C` — `MechanicalSystem.C` Coriolis,
-  `StateSpaceSystem.C` output matrix. One meaning within each object; no new collision is added.
+  `StateSpaceSystem.C` output matrix; `c`, `p` — the centers of mass and the positions of a
+  serial arm, the velocity term and the bias force inside its articulated-body algorithm. One meaning within each object; no new collision is added.
 
 ## 5. Compilation And Simulation
 

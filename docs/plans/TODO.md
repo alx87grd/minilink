@@ -800,7 +800,8 @@ each plan states.
 - [ ] **General serial chain** (C6), in review: `SerialChain` and `SerialManipulator` read from a
   Denavit-Hartenberg table or a URDF file (DESIGN §3). Left **[ask — core]**: the UR5 block
   rebuilt on it (its `params` `a`, `d`, `alpha` become the chain's poses, and its `C` the
-  Christoffel one); the export to URDF and to a table; the symbolic path reading the same
+  Christoffel one; in float32 its accelerations are less precise, a relative 3e-5 against 4e-8,
+  the recursion being written at the base); the export to URDF and to a table; the symbolic path reading the same
   description, starting from the symbolic mechanics package archived in the workbench; `load_urdf`
   and the arm on the root prelude.
 - [ ] **The two robot arm demos move to the teaching repository**: `robot_arm_from_urdf.py`,
