@@ -8,9 +8,9 @@ import time
 import numpy as np
 
 from minilink.blocks.step import UnitDelay
-from minilink.core.backends import array_module
+from minilink.core.backends import array_module, is_concrete
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
-from minilink.core.params import lookup, require_named_once, with_leaf
+from minilink.core.params import lookup, require_named_once, with_leaves
 from minilink.core.system import System
 
 # The default binding: the measured state on the input port y is the plan's start
@@ -314,12 +314,14 @@ def bound_tree(block, params, u, t0):
     """``P``: ``params`` with each bound leaf read from its port and ``t0`` set."""
     xp = array_module(u)
 
-    P = params
+    # Each bound leaf from its port, in the leaf's shape, and the tick's time
+    leaves = {"t0": t0}
     for path, port in block.bindings.items():
         value = u[block.get_input_port_slice(port)]
         shape = xp.shape(lookup(block.params, path))
-        P = with_leaf(P, path, xp.reshape(value, shape))
-    P = with_leaf(P, "t0", t0)
+        leaves[path] = xp.reshape(value, shape)
+
+    P = with_leaves(params, leaves)
 
     return P
 
@@ -373,16 +375,6 @@ def report_solve(block, t, status, started):
         f"n_iterations={status['n_iterations']}  J={J_text}  solve={elapsed:.3f}s"
         + "".join(f"  {extra}" for extra in extras)
     )
-
-
-def is_concrete(value) -> bool:
-    """Whether ``value`` has a value on the host (a traced one has none)."""
-    try:
-        bool(value)
-    except TypeError:  # a tracer cannot be concretized
-        return False
-
-    return True
 
 
 def declare_follower(block, pv):

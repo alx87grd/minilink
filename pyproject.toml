@@ -110,13 +110,13 @@ ignore = ["E501", "E741"]
 "tests/unittest/test_planning.py" = ["E402", "F811", "I001"]
 "tests/unittest/test_simulation.py" = ["E402", "F811", "I001", "F401"]
 "tests/unittest/test_step_discrete.py" = ["E402", "F811", "I001", "F401"]
-"benchmarks/manual/*.py" = ["E402"]
 
 [tool.pytest.ini_options]
 minversion = "6.0"
 addopts = "-ra -q"
 testpaths = [
     "tests/unittest",
+    "tests/math",
 ]
 pythonpath = "."
 markers = [
@@ -125,7 +125,7 @@ markers = [
     "visualization: tests that require meshcat or pygame",
     "plotting: tests that require Plotly",
     "ipopt: tests that require cyipopt",
-    "rl: tests that require Gymnasium",
+    "rl: tests that require Gymnasium (the bridge test also Stable-Baselines3)",
     "slow: tests over ~15 s, deselected unless --runslow (nightly and release runs)",
 ]
 

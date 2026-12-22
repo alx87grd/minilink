@@ -53,7 +53,7 @@ class PlanningSolution:
         frozen record; its ``sys`` is a live reference, not a snapshot.
     controller : System
         The block you run, as it is. A feedback law (LQR, value iteration,
-        tabular and deep learning) reads the state: ``controller @ plant``
+        deep learning) reads the state: ``controller @ plant``
         closes the loop, continuous. An open-loop plan (trajectory
         optimization, MPPI, RRT) is a source such as a
         :class:`~minilink.blocks.sources.TrajectorySource`: ``controller >>
@@ -61,7 +61,7 @@ class PlanningSolution:
     record : record
         The planner's account of the solve, one dataclass per planner
         (``TrajectoryOptimizationRecord``, ``TreeSearchRecord``,
-        ``ValueIterationRecord``, ``TabularLearningRecord``,
+        ``ValueIterationRecord``,
         ``ReinforcementLearningRecord``, ``RiccatiRecord``, ``MPPIRecord``),
         each with a ``success`` flag and a one-line ``str``.
     trajectory : Trajectory, optional
@@ -71,19 +71,18 @@ class PlanningSolution:
     cost_to_go : Field, optional
         ``J(x)``, the method's own estimate under its own model, where the
         method produces one: a :class:`~minilink.core.fields.GridField` for
-        dynamic programming and tabular learning (the failure cost past its
+        dynamic programming (the failure cost past its
         grid), a :class:`~minilink.core.fields.QuadraticField` for a
         linear-quadratic design (``J(x, t=t)`` on a finite horizon), the
         critic's field for a learned law (when it estimates the problem's own
         discount). On a stochastic problem it is the expected cost-to-go when
         the method takes the distributions.
     dt : float, optional
-        The planner's own step: the grid's for value iteration and tabular
-        learning, the environment's for deep learning, the linear-quadratic
-        design's, an open-loop plan's own knots. ``problem.evaluate(solution)``
-        and ``problem.compare`` integrate the controller's continuous loop on
-        it when they are given no ``dt``; ``None`` when the planner has none
-        (the evaluator's automatic step).
+        The planner's own step: the grid's for value iteration, the environment's for deep learning, the linear-quadratic
+        design's, an open-loop plan's own knots; ``None`` when the planner has
+        none. The planner's views integrate a feedback law on it;
+        ``problem.evaluate(solution)`` does not read it, and takes the loop's
+        automatic step when it is given no ``dt``.
     params : dict, optional
         The numbers the solve ran on: the planner's complete tree as it was
         when the solution was made, a copy (the problem's parts the planner
@@ -220,7 +219,7 @@ class PlanningSolution:
         """
         Draw the feedback law, input ``u_axis`` over the state axes ``x_axis`` and ``y_axis``: a :class:`~minilink.graphical.common.plot_result.PlotResult`.
 
-        A grid planner's law (value iteration, tabular learning) is its table
+        A grid planner's law (value iteration) is its table
         on the grid's own nodes; any other law is the controller's own
         :meth:`~minilink.core.facades.plotting.SystemPlotting.plot_control_law`
         swept over ``bounds``, the problem's constraint set (or the plant's
@@ -344,15 +343,15 @@ def require_cost_to_go(solution, owner=None):
 
 def drawn_trajectory_of(solution, dt=None) -> Trajectory:
     """
-    What a solution's views draw: its nominal trajectory, else its controller simulated once from the problem's start (:func:`controller_run_of`).
+    What a solution's views draw: its nominal trajectory, else its controller simulated once from the problem's start (:func:`controller_trajectory_of`).
     """
     if solution.trajectory is not None:
         return solution.trajectory
 
-    return controller_run_of(solution, dt)
+    return controller_trajectory_of(solution, dt)
 
 
-def controller_run_of(solution, dt=None) -> Trajectory:
+def controller_trajectory_of(solution, dt=None) -> Trajectory:
     """
     A solution's controller run once from the problem's start: the plant's run.
 
@@ -360,28 +359,30 @@ def controller_run_of(solution, dt=None) -> Trajectory:
     continuous law integrated on ``dt``, ``None`` the automatic step), with
     nominal parameters (a stochastic problem at its mean start), the plant's
     own run read back (``traj.of("plant")``); on a step problem, its model's
-    rollout (:func:`step_run_of`).
+    rollout (:func:`step_trajectory_of`).
     """
     problem = solution.problem
     if not is_continuous(problem):
-        return step_run_of(problem, solution.controller)
+        return step_trajectory_of(problem, solution.controller)
 
-    loop_run = problem.compile(solution.controller, dt).trajectory()
+    loop_traj = problem.compile(solution.controller, dt).trajectory()
 
-    return plain_plant_run_of(loop_run)
+    return plain_plant_trajectory_of(loop_traj)
 
 
-def plain_plant_run_of(loop_run) -> Trajectory:
+def plain_plant_trajectory_of(loop_traj) -> Trajectory:
     """The plant's part of a loop's run (a logged plant run as it is) as plain arrays, its signals left out."""
-    run = loop_run.of("plant") if "plant" in loop_run.roles else loop_run
-    plant_run = Trajectory(
+    run = loop_traj.of("plant") if "plant" in loop_traj.roles else loop_traj
+    plant_traj = Trajectory(
         t=np.asarray(run.t), x=np.asarray(run.x), u=np.asarray(run.u)
     )
 
-    return plant_run
+    return plant_traj
 
 
-def step_run_of(problem, controller, params=None, *, episode_length=None) -> Trajectory:
+def step_trajectory_of(
+    problem, controller, params=None, *, episode_length=None
+) -> Trajectory:
     """
     A step problem's rollout under ``controller`` from its start: the model's :meth:`~minilink.planning.step_model.StepModel.rollout`.
 

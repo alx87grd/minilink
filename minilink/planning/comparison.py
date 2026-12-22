@@ -37,7 +37,7 @@ from minilink.planning.problems import (
 )
 from minilink.planning.results import (
     PlanningSolution,
-    plain_plant_run_of,
+    plain_plant_trajectory_of,
     require_cost_to_go,
 )
 from minilink.planning.step_model import is_continuous
@@ -51,7 +51,8 @@ LIMIT_COLOR = "#7f7f7f"
 GOAL_COLOR = "#333333"
 SOLUTION_COLORS = tuple(color for color in TAB10 if color != LIMIT_COLOR)
 
-# An answer's line: one solid; one per draw thin and faint, so their spread reads
+# An answer's line: one solid; one per draw thin, and fainter the more draws there are,
+# down to a floor, so a few draws read as lines and many as a spread
 SOLID_WIDTH = 1.5
 FAINT_WIDTH = 0.6
 FAINT_ALPHA = 0.12
@@ -80,7 +81,7 @@ def compare(
     # Every entry scored on the same draws, its runs kept, its solution kept for the
     # table and the overlays (each loop's period as evaluate reads it: a sampled
     # one's own clock, else dt)
-    evaluations = score_entries(
+    evaluations = evaluate_entries(
         problem,
         named,
         dict(
@@ -296,7 +297,7 @@ class Comparison:
 
         The simulations are the judge's, kept in the answer's evaluation (the
         plant's part of each): one simulation is a solid line, several (one
-        per draw) thin faint lines. Each row of ``x`` marks
+        per draw) thin lines, fainter the more draws there are. Each row of ``x`` marks
         the goal's extent at the deadline ``t0 + T``, each row of ``u`` the
         input limits, and every row the horizon. The legend holds the answers'
         names and the limits. An
@@ -308,9 +309,9 @@ class Comparison:
         # Each answer's simulations in its colour, one solid, several thin and faint
         lines = []
         for name, color in colors.items():
-            runs = drawn_runs_of(self, name)
-            faint = len(runs) > 1
-            width, alpha = (FAINT_WIDTH, FAINT_ALPHA) if faint else (SOLID_WIDTH, 1.0)
+            runs = drawn_trajectories_of(self, name)
+            width = FAINT_WIDTH if len(runs) > 1 else SOLID_WIDTH
+            alpha = draw_alpha(len(runs))
             lines += [(name, color, width, alpha, run) for run in runs]
         require_some_simulation(lines)
         spec = trajectory_figure(self, lines, signals, title)
@@ -321,6 +322,13 @@ class Comparison:
 
     def __str__(self) -> str:
         return comparison_text(self)
+
+
+def draw_alpha(n_draws):
+    """The opacity of one line among ``n_draws`` of an answer: 1 alone, ``1/√n`` above ``FAINT_ALPHA``."""
+    alpha = max(FAINT_ALPHA, 1.0 / np.sqrt(n_draws))
+
+    return alpha
 
 
 def sample_cost_to_go(
@@ -378,7 +386,7 @@ def entries_of(args, entries) -> dict:
     return named
 
 
-def score_entries(problem, named, settings, n_trials, key):
+def evaluate_entries(problem, named, settings, n_trials, key):
     """Every entry's :class:`Evaluation` on one key and one backend (NumPy for all when one entry does not trace), its runs kept."""
     scored = {n: e for n, e in named.items() if not isinstance(e, Evaluation)}
 
@@ -475,11 +483,11 @@ def trajectory_figure(comparison, lines, signals, title) -> FigureSpec:
     return spec
 
 
-def drawn_runs_of(comparison, name) -> list:
+def drawn_trajectories_of(comparison, name) -> list:
     """The plant runs the simulated figure draws for an answer: its evaluation's; none for an evaluation that keeps no run."""
     evaluation = comparison.evaluations[name]
 
-    return [plain_plant_run_of(run) for run in evaluation.trajectories or ()]
+    return [plain_plant_trajectory_of(run) for run in evaluation.trajectories or ()]
 
 
 def deadline_marks_of(problem, signal, k) -> tuple:
@@ -538,7 +546,7 @@ def comparison_text(comparison) -> str:
 
     # The numbers: each nominal trajectory's score; the draws, the judged criterion and
     # the statistics the simulations show
-    nominals = {name: nominal_score_of(comparison, name) for name in names}
+    nominals = {name: nominal_evaluation_of(comparison, name) for name in names}
     several = [e for e in runs.values() if e.n_trials > 1]
     criterion = comparison.problem.criterion
     statistics = statistics_of(criterion, several)
@@ -566,7 +574,7 @@ def comparison_text(comparison) -> str:
     return "\n".join(panel)
 
 
-def nominal_score_of(comparison, name):
+def nominal_evaluation_of(comparison, name):
     """The evaluation of an answer's nominal trajectory on the judged problem, or the words of its half."""
     solution = comparison.solutions.get(name)
     if solution is None or solution.trajectory is None:

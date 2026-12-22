@@ -144,10 +144,12 @@ STATIC = "docs/_static"
 README_ASSET = re.compile(r"(?:/docs/_static/|github\.io/minilink/_static/)([\w./-]+)")
 GIF_MAX_BYTES = 1_000_000  # 6.9
 
-# The merge gate: a CI job that installs the jax extra runs pytest (the JAX tests gate a merge).
+# The merge gate: a CI job that installs the jax extra runs the tests (the JAX tests gate a merge).
 CI_WORKFLOW = ".github/workflows/test.yml"
 INSTALLS_JAX = re.compile(r"pip install[^\n]*\[[^\]]*\b(jax|full)\b[^\]]*\]")
-RUNS_PYTEST = re.compile(r"^\s*(python -m )?pytest\b", re.MULTILINE)
+RUNS_LEVEL_JOB = re.compile(
+    r"python -m tests\.run --job ((?:[\w-]|\$\{\{ matrix\.part \}\})+)"
+)
 
 
 def make_assets_literals() -> dict:
@@ -365,34 +367,57 @@ class TestReadmeAssets(unittest.TestCase):
 
 
 class TestMergeGate(unittest.TestCase):
-    """The JAX tests gate a merge, not only the JAX demos."""
+    """The JAX tests gate a merge, and every CI job runs checks of the levels' list."""
 
-    def test_a_job_that_installs_jax_runs_pytest(self):
+    def setUp(self):
         try:
             import yaml
         except ImportError:
             self.skipTest("PyYAML is not installed")
+        self.workflows = {
+            path.name: yaml.safe_load(path.read_text(encoding="utf-8"))
+            for path in sorted((REPO / ".github" / "workflows").glob("*.yml"))
+        }
 
-        workflow = yaml.safe_load((REPO / CI_WORKFLOW).read_text(encoding="utf-8"))
-        runs_by_job = {
-            name: [step.get("run", "") for step in job["steps"]]
-            for name, job in workflow["jobs"].items()
+    def jobs_run(self, job):
+        """The levels' jobs a workflow job runs (``--job``), its matrix parts expanded."""
+        parts = job.get("strategy", {}).get("matrix", {}).get("part", [""])
+        names = set()
+        for step in job["steps"]:
+            for name in RUNS_LEVEL_JOB.findall(step.get("run", "")):
+                names |= {name.replace("${{ matrix.part }}", part) for part in parts}
+        return names
+
+    def test_a_job_that_installs_jax_runs_the_tests(self):
+        from tests.run.levels import CHECKS
+
+        workflow = self.workflows[pathlib.Path(CI_WORKFLOW).name]
+        runs_tests = {
+            job for check in CHECKS if check.name == "tests" for job in check.jobs
         }
         jax_jobs = [
             name
-            for name, runs in runs_by_job.items()
-            if any(INSTALLS_JAX.search(run) for run in runs)
+            for name, job in workflow["jobs"].items()
+            if any(INSTALLS_JAX.search(step.get("run", "")) for step in job["steps"])
         ]
 
         self.assertTrue(jax_jobs, f"{CI_WORKFLOW}: no job installs the jax extra")
         self.assertTrue(
             any(
-                RUNS_PYTEST.search(run)
-                for name in jax_jobs
-                for run in runs_by_job[name]
+                self.jobs_run(workflow["jobs"][name]) & runs_tests for name in jax_jobs
             ),
-            f"{CI_WORKFLOW}: no job that installs jax runs pytest ({jax_jobs})",
+            f"{CI_WORKFLOW}: no job that installs jax runs the tests ({jax_jobs})",
         )
+
+    def test_the_workflows_run_every_job_of_the_levels_and_no_other(self):
+        from tests.run.levels import ci_jobs
+
+        run = set()
+        for workflow in self.workflows.values():
+            for job in workflow["jobs"].values():
+                run |= self.jobs_run(job)
+
+        self.assertEqual(run, set(ci_jobs()))
 
 
 if __name__ == "__main__":

@@ -50,7 +50,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "TwoMass": ("minilink.dynamics.catalog.mass_spring_damper", "TwoMass"),
     # Equations
     "DoubleIntegrator": ("minilink.dynamics.catalog.equations", "DoubleIntegrator"),
-    "TripleIntegrator": ("minilink.dynamics.catalog.equations", "TripleIntegrator"),
     "VanDerPol": ("minilink.dynamics.catalog.equations", "VanDerPol"),
     "Lorenz": ("minilink.dynamics.catalog.equations", "Lorenz"),
     # Astro
@@ -68,7 +67,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "Drone2DWithSideThruster",
     ),
     "Plane2D": ("minilink.dynamics.catalog.aerial", "Plane2D"),
-    "Plane3D": ("minilink.dynamics.catalog.aerial", "Plane3D"),
     "Rocket": ("minilink.dynamics.catalog.aerial", "Rocket"),
     "SpeedControlledDrone2D": (
         "minilink.dynamics.catalog.aerial",
@@ -119,10 +117,6 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "KinematicManipulator": (
         "minilink.dynamics.catalog.manipulators",
         "KinematicManipulator",
-    ),
-    "ThreeLinkManipulator": (
-        "minilink.dynamics.catalog.manipulators",
-        "ThreeLinkManipulator",
     ),
     "TwoLinkManipulator": (
         "minilink.dynamics.catalog.manipulators",

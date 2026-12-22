@@ -1,5 +1,7 @@
 """The sampled loop: blocks on clocks composed into a step diagram, one pure map on the base tick."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -9,6 +11,7 @@ from minilink.core.backends import array_module
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
 from minilink.core.discrete.sampled_system import SampledSystem
 from minilink.core.discrete.step_diagram import StepDiagramSystem
+from minilink.core.system import System
 from tests.unittest.planning_helpers import edited
 
 
@@ -166,8 +169,9 @@ def test_a_box_of_clocked_blocks_nests_under_its_role():
 class FastPendulum(Pendulum):
     """A pendulum whose time constant is given: 5 ms, so a 10 ms period takes 20 plant steps."""
 
-    def fastest_mode(self):
-        return 0.005
+    def __init__(self):
+        super().__init__()
+        self.solver_info["smallest_time_constant"] = 0.005
 
 
 def a_digital_pid_on_a_pendulum(dt=0.01):
@@ -181,7 +185,7 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
     if backend == "jax":
         pytest.importorskip("jax")
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     assert S == 20
 
     ticks = loop.compute_rollout(100, backend=backend)
@@ -195,8 +199,8 @@ def test_the_two_run_verbs_agree_at_the_ticks(backend):
 def test_the_dense_run_is_the_loop_re_clocked_at_its_substeps():
     dt = 0.01
     loop = a_digital_pid_on_a_pendulum(dt)
-    S = loop.subsystems["plant"].substeps
-    plant = loop.subsystems["plant"].source
+    S = loop.compile().plan.dense_points
+    plant = loop.subsystems["plant"]
     re_clocked = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % dt) @ discretize(plant, dt / S)
     assert re_clocked.sample_period == pytest.approx(dt / S)
 
@@ -207,11 +211,33 @@ def test_the_dense_run_is_the_loop_re_clocked_at_its_substeps():
     np.testing.assert_allclose(dense.x[a:b], fine.x[c:d], rtol=1e-12, atol=1e-14)
 
 
-def test_the_host_clock_runner_agrees_within_its_tolerance():
-    loop = a_digital_pid_on_a_pendulum()
-    dense = loop.compute_trajectory(tf=1.0)
-    host = loop.compute_trajectory(tf=1.0, solver="scipy")
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-8)
+def test_the_run_is_the_law_held_over_each_period_on_the_plants_ode():
+    """``u_k = K_p (r − θ(t_k))`` held on ``[t_k, t_k + Δ]``, ``ẋ = f(x, u_k, t)`` integrated adaptively between the ticks."""
+    from scipy.integrate import solve_ivp
+
+    plant = Pendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    dt, Kp, r, n_steps = 0.05, 8.0, 0.5, 20
+    loop = (P(Kp) % dt) @ plant
+    loop.inputs["r"].nominal_value = np.array([r])
+
+    # By hand: the law at each tick, the plant over the period
+    x = plant.x0.copy()
+    by_hand = [x]
+    for k in range(n_steps):
+        u = np.array([Kp * (r - x[0])])
+        period = (k * dt, (k + 1) * dt)
+        x = solve_ivp(
+            lambda t, z: plant.f(z, u, t), period, x, rtol=1e-10, atol=1e-12
+        ).y[:, -1]
+        by_hand.append(x)
+
+    ticks = loop.compute_rollout(n_steps)
+    dense = loop.compute_trajectory(tf=n_steps * dt)
+    S = loop.compile().plan.dense_points
+    a, b = loop.state_index["plant"]
+    np.testing.assert_allclose(ticks.x[a:b].T, by_hand, atol=1e-6)
+    np.testing.assert_array_equal(dense.x[:, ::S], ticks.x)
 
 
 def test_a_tick_law_has_no_continuous_time():
@@ -260,29 +286,6 @@ def test_the_seconds_face_is_the_evaluators_step():
 
 
 @pytest.mark.parametrize(
-    "loop, dt",
-    [
-        (lambda: multi_rate_computer_on_an_integrator(), None),
-        (lambda: (SlidingModeOf(Pendulum()) % 0.05) @ Pendulum(), 0.005),
-    ],
-)
-def test_the_host_runner_agrees_on_the_hybrid_demos(loop, dt):
-    loop = loop()
-    u = np.ones(loop.m) if loop.m else None
-    dense = loop.compute_trajectory(tf=1.0, u=u, dt=dt)
-    host = loop.compute_trajectory(tf=1.0, u=u, dt=dt, solver="scipy")
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-6)
-
-
-def SlidingModeOf(plant):
-    """The sampled sliding-mode demo's law on its plant, the reference at the origin."""
-    from minilink import SlidingMode
-
-    plant.x0 = np.array([np.pi + 0.25, 0.0])
-    return SlidingMode(plant, lam=2.0, gain=8.0, nab=0.15)
-
-
-@pytest.mark.parametrize(
     "block",
     [
         lambda: discretize(linearize(Pendulum()), 0.01, solver="exact"),
@@ -294,9 +297,7 @@ def test_a_block_with_nothing_to_integrate_has_one_point_per_period(block):
     h = block.sample_period
     ticks = block.compute_rollout(5, u=np.ones(block.m))
     dense = block.compute_trajectory(tf=5 * h, u=np.ones(block.m))
-    host = block.compute_trajectory(tf=5 * h, u=np.ones(block.m), solver="scipy")
     np.testing.assert_array_equal(dense.x, ticks.x)
-    np.testing.assert_array_equal(host.x, ticks.x)
 
 
 def test_the_plant_is_found_by_kind_never_by_id():
@@ -333,13 +334,21 @@ def test_a_chain_of_two_euler_laws_is_a_computer_with_no_plant():
 
 def test_the_run_step_sets_the_plants_substeps():
     loop = a_digital_pid_on_a_pendulum()
-    assert loop.subsystems["plant"].substeps == 20
+    assert loop.compile().plan.dense_points == 20
     run = loop.compute_trajectory(tf=0.1, dt=0.002)
     assert run.t.size == 10 * 5 + 1
     assert loop.compile(substeps=5).plan.dense_points == 5
     np.testing.assert_array_equal(loop.compute_rollout(10, dt=0.002).x, run.x[:, ::5])
     with pytest.raises(ValueError, match="no continuous plant"):
         ((PID() % 0.01) >> (LowPass() % 0.01)).compile(substeps=4)
+
+
+def test_a_discretized_plant_runs_on_a_finer_step():
+    plant = discretize(Pendulum(), 0.1)
+    plant.x0 = np.array([1.0, 0.0])
+    run = plant.compute_trajectory(tf=0.5, dt=0.01)
+    assert run.t.size == 5 * 10 + 1
+    np.testing.assert_array_equal(plant.compute_rollout(5, dt=0.01).x, run.x[:, ::10])
 
 
 def test_a_static_box_joins_a_sampled_loop():
@@ -524,22 +533,74 @@ def test_a_bare_tick_law_is_refused_where_a_nested_box_would_speed_it_up():
         loop.compile()
 
 
+def test_a_plant_in_a_nested_box_is_integrated_on_the_finer_base_clock():
+    def box():
+        plant = Pendulum()
+        plant.x0 = np.array([0.3, 0.0])
+        return (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+
+    loop = SampledDiagramSystem()
+    loop.add_subsystem(box(), "box")
+    loop.add_subsystem(Sine() % 0.05, "fast")
+    assert loop.sample_period == 0.05
+    nested = loop.compute_trajectory(tf=1.0)
+    alone = box().compute_trajectory(tf=1.0, dt=nested.t[1] - nested.t[0])
+    theta = list(loop.state.labels).index("theta")
+    np.testing.assert_allclose(
+        nested.x[theta : theta + 2], alone.x[2:4], rtol=1e-9, atol=1e-12
+    )
+
+
+def test_a_law_built_directly_is_named_as_the_clock_operator_names_it():
+    from minilink.core.discrete.sampled_system import DigitalSystem
+
+    assert DigitalSystem(PID(), 0.01).name == (PID() % 0.01).name == "PID % 0.01"
+
+
+def test_a_lone_step_system_refuses_a_running_cost_and_a_record():
+    """The running cost and the record are a loop's: a lone block on a clock says so."""
+    ev = discretize(Pendulum(), 0.1).compile()
+    x0 = np.zeros(2)
+
+    assert ev.dense_points == ev.rollout_dense(x0, n_steps=1).shape[0] - 1
+    with pytest.raises(TypeError, match="a lone step system has no loop"):
+        ev.rollout(x0, n_steps=3, running_cost=lambda x, u, t: x @ x)
+    with pytest.raises(TypeError, match="record= names the internal signals"):
+        ev.rollout_dense(x0, n_steps=3, record=("plant:u",))
+
+
+def test_the_tick_rollout_records_named_signals_from_the_running_costs_pass():
+    plant = Pendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.1) @ plant
+    ev = loop.compile()
+    x0 = np.asarray(loop.x0, dtype=float)
+
+    def rate(x, u, t):
+        return x[0] ** 2 + u[0] ** 2
+
+    xs, C = ev.rollout(x0, n_steps=5, running_cost=rate)
+    xs_r, C_r, records = ev.rollout(
+        x0, n_steps=5, running_cost=rate, record=("controller:u", "plant:u")
+    )
+    np.testing.assert_array_equal(xs_r, xs)
+    np.testing.assert_array_equal(C_r, C)
+    assert records.shape == (6, 2)
+
+    # Each tick's value, the end sample holding the last tick's; the plant reads the law
+    u_nominal = np.asarray(loop.u_nominal, dtype=float)
+    held = [ev.plant_input(xs[k], u_nominal, k)[0] for k in (0, 1, 2, 3, 4, 4)]
+    np.testing.assert_array_equal(records[:, 1], held)
+    np.testing.assert_array_equal(records[:, 0], records[:, 1])
+
+    with pytest.raises(ValueError, match="rides the running cost"):
+        ev.rollout(x0, n_steps=5, record=("plant:u",))
+
+
 def test_the_mpc_box_has_no_clock_operator_of_its_own():
     from minilink.control import ModelPredictiveController
 
     assert "__mod__" not in vars(ModelPredictiveController)
-
-
-def test_the_host_runner_lands_on_the_period_end_for_any_substep_count():
-    # Δ = 0.05 with 3 substeps puts the last sample an ulp past the period's end in
-    # floating point; the runner's grid ends on the period exactly
-    plant = Pendulum()
-    plant.x0 = np.array([0.3, 0.0])
-    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.05) @ plant
-    host = loop.compute_trajectory(tf=0.2, dt=0.05 / 3, solver="scipy")
-    dense = loop.compute_trajectory(tf=0.2, dt=0.05 / 3)
-    assert host.t.shape == dense.t.shape
-    np.testing.assert_allclose(host.x, dense.x, atol=1e-4)
 
 
 def test_a_lone_sampled_plant_is_integrated_once_per_period_in_the_dense_run():
@@ -559,15 +620,13 @@ def test_a_lone_sampled_plant_is_integrated_once_per_period_in_the_dense_run():
     assert CountingPendulum.calls == on_the_ticks
 
 
-def test_the_plant_run_of_a_ticks_run_reads_the_input_the_loop_fed_it():
-    from minilink.core.discrete.sampled_diagram import plant_run_of
-
+def test_the_plants_trajectory_in_a_rollout_reads_the_input_the_loop_fed_it():
     loop = a_digital_pid_on_a_pendulum()
-    S = loop.subsystems["plant"].substeps
+    S = loop.compile().plan.dense_points
     ticks = loop.compute_rollout(40)
     dense = loop.compute_trajectory(tf=0.4)
-    _, on_ticks = plant_run_of(loop, ticks)
-    _, on_dense = plant_run_of(loop, dense)
+    on_ticks = loop.subsystem_trajectory("plant", ticks)
+    on_dense = loop.subsystem_trajectory("plant", dense)
     np.testing.assert_allclose(on_ticks.u, on_dense.u[:, ::S], rtol=0, atol=1e-12)
 
 
@@ -650,3 +709,96 @@ def test_a_layout_change_under_a_held_start_is_refused():
     loop.x0 = np.array([0.0, 0.0, 2.0])
     with pytest.raises(ValueError, match="set the start"):
         loop.add_subsystem(P(1.0, ports="reference") % 0.2, "slow")
+
+
+def test_a_plant_wired_by_hand_is_the_loops_plant():
+    # The plant is found by its type: a loop wired by hand runs as the one @ builds
+    plant = FastPendulum()
+    plant.x0 = np.array([0.3, 0.0])
+    loop = (PID(Kp=8.0, Ki=1.0, Kd=2.0) % 0.01) @ plant
+    by_hand = SampledDiagramSystem()
+    for sys_id, block in loop.subsystems.items():
+        by_hand.add_subsystem(block, sys_id)
+    for port_id, port in loop.inputs.items():
+        by_hand.add_input_port(port_id, dim=port.dim)
+    for target, sources in loop.connections.items():
+        for port_id, source in sources.items():
+            if target != "output" and source is not None:
+                by_hand.connect(*source, target, port_id)
+    by_hand.connect_new_output_port("plant", "y", "y")
+
+    np.testing.assert_array_equal(
+        by_hand.compute_trajectory(tf=0.2).x, loop.compute_trajectory(tf=0.2).x
+    )
+    with pytest.raises(TypeError, match="beside its plant 'plant'"):
+        by_hand.add_subsystem(Integrator(), "second")
+
+
+def test_a_wide_output_held_by_a_slow_clock_is_announced():
+    """A block slower than the loop's base tick keeps its outputs as state: a wide one is announced at compile, a narrow one is not."""
+
+    def loop(width):
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(Gain(np.eye(1)) % 0.01, "fast")
+        loop.add_subsystem(Gain(np.ones((width, 1))) % 0.1, "slow")
+        return loop
+
+    with pytest.warns(UserWarning, match="holds the output 'y' of 'slow'"):
+        loop(1500).compile(backend="numpy")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        loop(10).compile(backend="numpy")
+
+
+def test_a_block_of_a_sampled_loop_is_drawn_by_an_overlay_on_the_runs_signals():
+    from minilink.graphical.animation.drawables import BlockOverlay
+    from minilink.graphical.animation.primitives import CustomLine
+
+    class CountingGain(System):
+        """``u = −y``, counting each evaluation of its output."""
+
+        def __init__(self):
+            super().__init__()
+            self.calls = 0
+            self.add_input_port("y", dim=1)
+            self.add_output_port("u", dim=1, function=self.h, dependencies=("y",))
+
+        def h(self, x, u, t=0, params=None):
+            self.calls += 1
+            return -u
+
+    class Marker(System):
+        """A static block that draws a line from the origin to its input."""
+
+        def __init__(self):
+            super().__init__()
+            self.add_input_port("p", dim=1)
+
+        def get_dynamic_geometry(self, x, u, t=0, params=None):
+            tip = [float(u[0]), 0.0, 0.0]
+            return {"world": [CustomLine([[0.0, 0.0, 0.0], tip], color="k")]}
+
+    controller = CountingGain()
+    marker = Marker()
+    plant = Integrator()
+    plant.x0 = np.array([1.0])
+    loop = SampledDiagramSystem()
+    loop.add_subsystem(plant, "plant")
+    loop.add_subsystem(controller % 0.1, "controller")
+    loop.add_subsystem(marker, "marker")
+    loop.connect("plant", "y", "controller", "y")
+    loop.connect("controller", "u", "plant", "u")
+    loop.connect("plant", "y", "marker", "p")
+    traj = loop.compute_trajectory(tf=1.0, verbose=False, record=("plant:u", "plant:y"))
+    calls = controller.calls
+    assert calls > 0
+
+    # The marker at the plant's output it read, along the run
+    overlay = BlockOverlay(marker, traj.t, traj.signals["plant:y"])
+    i = traj.t.size // 2
+    (line,) = overlay.get_dynamic_geometry(traj.t[i])["world"]
+    assert np.asarray(line.pts)[-1, 0] == pytest.approx(traj.signals["plant:y"][0, i])
+
+    # The whole animation, every frame resolved: the controller is not called once
+    loop.animate(traj, overlays=[overlay], show=False)
+    assert controller.calls == calls

@@ -17,7 +17,6 @@ from minilink.catalog import (
     DrivetrainBicycle,
     DynamicBicycle,
     NoisyPendulum,
-    Plane3D,
     UdeSRacecar,
     UdeSRacecarDyn,
 )
@@ -33,14 +32,12 @@ from minilink.dynamics.catalog.astro.three_body import ThreeBody
 from minilink.dynamics.catalog.contact.bouncing_spheres import BouncingSpheres
 from minilink.dynamics.catalog.equations.integrators import (
     DoubleIntegrator,
-    TripleIntegrator,
 )
 from minilink.dynamics.catalog.equations.oscillators import Lorenz, VanDerPol
 from minilink.dynamics.catalog.manipulators.arms import (
     FiveLinkManipulator,
     KinematicManipulator,
     OneLinkManipulator,
-    ThreeLinkManipulator,
     TwoLinkManipulator,
 )
 from minilink.dynamics.catalog.manipulators.ur5 import UR5Manipulator
@@ -124,7 +121,6 @@ class KinematicRenderPlant:
 
 CATALOG_CHECK_ENTRIES: tuple[CatalogCheckEntry, ...] = (
     CatalogCheckEntry("DoubleIntegrator", DoubleIntegrator),
-    CatalogCheckEntry("TripleIntegrator", TripleIntegrator),
     CatalogCheckEntry("VanDerPol", lambda: VanDerPol(mu=0.5)),
     CatalogCheckEntry("Lorenz", Lorenz),
     CatalogCheckEntry("ThreeBody", ThreeBody),
@@ -167,7 +163,6 @@ CATALOG_CHECK_ENTRIES: tuple[CatalogCheckEntry, ...] = (
     CatalogCheckEntry("ConstantSpeedHelicopterTunnel", ConstantSpeedHelicopterTunnel),
     CatalogCheckEntry("Rocket", Rocket),
     CatalogCheckEntry("Plane2D", Plane2D),
-    CatalogCheckEntry("Plane3D", Plane3D),
     CatalogCheckEntry("DoublePendulum", DoublePendulum),
     CatalogCheckEntry("NoisyPendulum", NoisyPendulum),
     CatalogCheckEntry("DynamicBicycle", DynamicBicycle),
@@ -190,7 +185,6 @@ CATALOG_CHECK_ENTRIES: tuple[CatalogCheckEntry, ...] = (
     ),
     CatalogCheckEntry("OneLinkManipulator", OneLinkManipulator),
     CatalogCheckEntry("TwoLinkManipulator", TwoLinkManipulator),
-    CatalogCheckEntry("ThreeLinkManipulator", ThreeLinkManipulator),
     CatalogCheckEntry("FiveLinkManipulator", FiveLinkManipulator),
     CatalogCheckEntry("UR5Manipulator", UR5Manipulator),
 )

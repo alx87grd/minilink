@@ -9,7 +9,7 @@ from minilink.core.compile.evaluators.base import member_params
 from minilink.core.costs import SampledCost
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
-from minilink.planning.evaluation import Evaluation
+from minilink.planning.evaluation import Evaluation, verdict
 from minilink.planning.evaluator import EPISODE_LENGTH
 from minilink.planning.policies import policy_from_block
 from minilink.planning.problems import (
@@ -217,21 +217,8 @@ class StepModel:
 
         return t_end
 
-    def stage_cost_at(self, x, u, t, params=None):
-        """``c`` alone of the tick that starts at ``t``: :meth:`transition_at`'s cost, the plant not stepped where the scheme allows."""
-        params = self.params if params is None else params
-        require_cost(self.problem)
-
-        if self.stage is not None:
-            rho = params.get("discount_rate")
-            return self.stage.stage_cost_at(
-                x, u, t, params["cost"], params["plant"], discount_rate=rho
-            )
-
-        return self.problem.cost.c(x, u, t, params["cost"])
-
     def stage_cost_law(self, t, params=None):
-        """``c(x, u)``: :meth:`stage_cost_at` of the tick that starts at ``t`` as a function of the pair, its laws built once (a table's cost)."""
+        """``c(x, u)``: the stage cost of the tick that starts at ``t`` as a function of the pair, :meth:`transition_at`'s cost with its laws built once (a table's cost)."""
         params = self.params if params is None else params
         cost = require_cost(self.problem)
 
@@ -409,13 +396,13 @@ def step_evaluation(
     N = episode_ticks_of(model, episode_length)
     n = 1 if n_trials is None else int(n_trials)
     draws = problem.realize(key if problem.is_stochastic else None, n)
-    one_run = problem.params
+    one_trial = problem.params
     failure_cost = model.failure_cost
     bound = model.cost_bound
 
     rows = []
     for i in range(n):
-        params = member_params(draws, one_run, i)
+        params = member_params(draws, one_trial, i)
 
         # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
@@ -438,33 +425,24 @@ def step_evaluation(
             for u, x, t_k in zip(us, xs, t)
         )
         feasibility_margin = min(margin_X, margin_U)
-        failed = not finite or feasibility_margin < 0.0
         reachability_margin = np.inf
         if problem.Xf is not None:
             reachability_margin = float(
                 np.min(problem.Xf.margin(xs[-1], t[-1], params.get("Xf")))
             )
-        reached = finite and reachability_margin >= 0.0
 
-        # J = raw_cost, or with the failure charged raw_cost + failure_cost · (failed or
-        # not reached), and the cost bound + failure_cost for a run not finite
-        raw_cost = float(raw_cost) if finite else np.inf
-        J = raw_cost
-        if problem.penalize_failure:
-            charged = failure_cost if failed or not reached else 0.0
-            J = (raw_cost if finite else bound) + charged
-
-        rows.append(
-            {
-                "raw_cost": raw_cost,
-                "J": J,
-                "feasibility_margin": feasibility_margin,
-                "failed": failed,
-                "reachability_margin": reachability_margin,
-                "reached": reached,
-                "x0": xs[0],
-            }
+        # The one judge: failed, reached, and J = raw_cost, or with the failure
+        # charged raw_cost + failure_cost · (failed or not reached)
+        row = verdict(
+            finite,
+            feasibility_margin,
+            reachability_margin,
+            float(raw_cost),
+            failure_cost if problem.penalize_failure else None,
+            bound,
         )
+        row["x0"] = xs[0]
+        rows.append(row)
 
     stacked = {name: np.stack([row[name] for row in rows]) for name in rows[0]}
 

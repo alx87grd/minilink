@@ -1,0 +1,17 @@
+# The Stable-Baselines3 bridge: PyTorch and Stable-Baselines3 added to the minilink environment,
+# for `minilink.interfaces.SB3Controller` and the notebooks that train with Stable-Baselines3.
+#   conda env create -f environment.yml -n minilink-bridge
+#   conda env update -n minilink-bridge -f environment-bridge.yml
+#   conda activate minilink-bridge
+#   conda env config vars set PYTHONPATH="$PWD" && conda deactivate && conda activate minilink-bridge
+#
+# PyTorch comes from conda, so that it and Ipopt share one OpenMP runtime. Its floor is
+# Stable-Baselines3's: an older build makes pip install a second PyTorch from PyPI.
+
+name: minilink-bridge
+channels:
+  - conda-forge
+dependencies:
+  - pytorch>=2.8
+  - pip:
+      - stable-baselines3

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from minilink.core.discrete.sampled_diagram import plant_run_of, samples_per_period
+from minilink.core.discrete.sampled_diagram import samples_per_period
 from minilink.core.trajectory import Trajectory
 from minilink.graphical.animation.drawables import Overlay, SceneHistory
 from minilink.graphical.animation.primitives import (
@@ -16,7 +16,6 @@ from minilink.graphical.animation.primitives import (
 )
 from minilink.graphical.colormaps import colormap_rgb
 from minilink.graphical.figure import FigureSpec, Panel, Trace, draw
-from minilink.planning.evaluation import require_recorded_input
 from minilink.planning.trajectory_optimization.compiled import require_state_knots
 
 if TYPE_CHECKING:
@@ -44,6 +43,8 @@ def mpc_animation_overlays(
     reference_pad: float | None = None,
     scene_color: str = "tab:red",
     scene_opacity: float = 0.45,
+    horizon_style="--",
+    line_scale: float = 1.0,
     samples: int | None = None,
 ) -> list:
     """
@@ -62,8 +63,8 @@ def mpc_animation_overlays(
         The MPC box (its compiled face reads the plans).
     loop : SampledDiagramSystem, optional
         The loop the run is of, for a run that records its state only
-        (``loop.compute_trajectory``): the plan and the plant's path are read
-        from their state slices.
+        (``loop.compute_trajectory``): the plan is read from its state slice,
+        the plant's trajectory rebuilt through the loop.
     block : str, optional
         The path of the block holding the plan in the loop
         (``"controller/memory"`` for ``mpc % dt @ plant``); default: the block
@@ -81,6 +82,13 @@ def mpc_animation_overlays(
         path in ``x`` by this padding on each end.
     scene_color, scene_opacity
         Passed to :meth:`~minilink.planning.spatial.scene.Scene.as_visualizer`.
+    horizon_style
+        The line style of the receding horizons.
+    line_scale : float, optional
+        Multiplies the width of every line of these overlays (the horizon, the
+        trail, the reference, the corridor, the sampled futures): a line is
+        drawn at a fixed width in the scene's units by a 3-D renderer, a
+        hairline on a scene tens of metres wide.
     samples : int, optional
         For a sampling planner (MPPI): draw each tick's ``samples`` heaviest
         sampled futures, shaded by weight, and the plan they moved to
@@ -91,7 +99,7 @@ def mpc_animation_overlays(
     list
         Overlay drawables for ``animate(overlays=...)``.
     """
-    traj = plant_trail_of(rollout, loop) if traj is None else traj
+    traj = plant_trajectory_in(rollout, loop) if traj is None else traj
 
     # The receding horizons: one plan per tick, in absolute time
     mpc_plans = mpc_plans_from_rollout(rollout, mpc, loop=loop, block=block)
@@ -106,8 +114,8 @@ def mpc_animation_overlays(
         "horizon": HorizonPolyline(
             mpc_plans,
             color="#ef6c00",
-            linewidth=2.0,
-            style="--",
+            linewidth=2.0 * line_scale,
+            style=horizon_style,
         ),
     }
     if trail:
@@ -116,7 +124,7 @@ def mpc_animation_overlays(
             window="prefix",
             color="#1565c0",
             style="--",
-            linewidth=1.0,
+            linewidth=1.0 * line_scale,
         )
 
     # A dashed y = 0 reference spanning the executed path in x, padded at each end
@@ -128,7 +136,7 @@ def mpc_animation_overlays(
         history_layers["reference"] = CustomLine(
             points,
             color="k",
-            linewidth=1.0,
+            linewidth=1.0 * line_scale,
             style="--",
         )
 
@@ -139,11 +147,11 @@ def mpc_animation_overlays(
         # Lazy import: the spatial package loads when a track is drawn, not with MPC
         from minilink.planning.spatial.overlays import TrackCorridorOverlay
 
-        overlays.append(TrackCorridorOverlay(track))
+        overlays.append(TrackCorridorOverlay(track, line_scale=line_scale))
     if scene is not None:
         overlays.append(scene.as_visualizer(color=scene_color, opacity=scene_opacity))
     if futures is not None:
-        overlays.append(SampledFutures(futures))
+        overlays.append(SampledFutures(futures, line_scale=line_scale))
     overlays.append(SceneHistory(**history_layers))
 
     return overlays
@@ -227,7 +235,7 @@ def plot_sampled_futures(
     ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the run.
     """
     futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=n_shown)
-    plant = plant_trail_of(rollout, loop)
+    plant = plant_trajectory_in(rollout, loop)
     spec = sampled_futures_figure(
         futures,
         plant,
@@ -290,13 +298,15 @@ class SampledFutures(Overlay):
 
     A future's weight sets its hue, its alpha (matplotlib) and its ribbon
     width (meshcat, which keeps the hue and drops the alpha). ``futures`` is
-    :func:`mpc_sampled_futures`; ``axes`` the two states drawn in the plane.
+    :func:`mpc_sampled_futures`; ``axes`` the two states drawn in the plane;
+    ``line_scale`` multiplies the lines' widths.
     """
 
-    def __init__(self, futures, *, axes=(0, 1), cmap="Blues"):
+    def __init__(self, futures, *, axes=(0, 1), cmap="Blues", line_scale=1.0):
         self.futures = futures
         self.axes = list(axes)
         self.cmap = cmap
+        self.line_scale = float(line_scale)
 
     def get_dynamic_geometry(self, t=0.0, params=None):
         # Lazy import: the world frame's name loads with the animation
@@ -311,36 +321,19 @@ class SampledFutures(Overlay):
                     *colormap_rgb(self.cmap, 0.35 + 0.65 * weight),
                     0.1 + 0.6 * weight,
                 ),
-                linewidth=0.6 + 1.2 * weight,
+                linewidth=(0.6 + 1.2 * weight) * self.line_scale,
             )
             for x_path, weight in zip(fan["futures"], weights)
         ]
         lines.append(
-            CustomLine(fan["plan"][:, self.axes], color="black", linewidth=2.0)
+            CustomLine(
+                fan["plan"][:, self.axes],
+                color="black",
+                linewidth=2.0 * self.line_scale,
+            )
         )
 
         return {WORLD: lines}
-
-
-def plant_run(rollout: Trajectory, loop=None, params=None) -> Trajectory:
-    """
-    The plant's run inside a loop's run: its role, else its slice of ``loop`` (a sampled loop's ``compute_trajectory``).
-
-    With ``loop``, ``x`` is the plant's state slice and ``u`` the input the
-    loop fed it, as its compiled plan gathers it at each tick (an open port at
-    its nominal value) and held over the period, so the run can be handed on as
-    the plant's own (a block inside a plant that is itself a diagram is
-    ``rollout.of("plant/<id>")``). ``params`` is the tree the run was made with (``None``: the
-    loop's own). A dense run reads ``u`` from its record; a state-only run gathers
-    each tick's input through the plan (a zero-delay MPC solves again).
-    """
-    if loop is None:
-        require_recorded_input(rollout, "plant")
-        return rollout.of("plant")
-
-    _, run = plant_run_of(loop, rollout, params)
-
-    return run
 
 
 ###############################################################################
@@ -411,19 +404,12 @@ def require_samples(pv):
         )
 
 
-def plant_trail_of(rollout, loop):
-    """The plant's states for the executed trail, with no block evaluated again (its role with no ``loop``)."""
+def plant_trajectory_in(rollout, loop):
+    """The plant's trajectory in a loop's: its role, or with ``loop`` given, as recorded else rebuilt through it."""
     if loop is None:
         return rollout.of("plant")
 
-    return Trajectory(t=rollout.t, x=plant_states_of(rollout, loop), u=rollout.u)
-
-
-def plant_states_of(rollout, loop):
-    """The plant's state slice of a sampled loop's run: the plan's plant, at any depth."""
-    plant_op = loop.compile().plan.plant_op
-
-    return rollout.x[plant_op.local_x_slice]
+    return loop.subsystem_trajectory("plant", rollout)
 
 
 def plan_history_of(rollout, mpc, loop, block):

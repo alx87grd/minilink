@@ -82,7 +82,7 @@ def place_gain(A, B, poles):
 
 
 def lqr(
-    sys, Q, R, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+    sys, Q, R, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=None
 ):
     """Design an LQR on ``sys`` and return a ``StateFeedback``.
 
@@ -122,7 +122,7 @@ def lqr(
 
 
 def place(
-    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=1e-6
+    sys, poles, *, x_bar=None, u_bar=None, t=0.0, params=None, method="auto", eps=None
 ):
     """Place the closed-loop poles of ``sys`` and return a ``StateFeedback``.
 
@@ -154,7 +154,7 @@ def lqg(
     t=0.0,
     params=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Design an LQG compensator on ``sys``, an LQR gain on a Kalman estimate, and return it as one controller box.
 
@@ -251,7 +251,7 @@ def lqr_finite_horizon(
     t=0.0,
     params=None,
     method="auto",
-    eps=1e-6,
+    eps=None,
 ):
     """Design a finite-horizon LQR on ``sys`` and return a ``TimeVaryingFeedback``.
 
@@ -281,15 +281,16 @@ def lqr_finite_horizon(
 
 
 def lqr_trajectory(
-    sys, trajectory, Q, R, S_f=None, *, params=None, method="auto", eps=1e-6
+    sys, trajectory, Q, R, S_f=None, *, params=None, method="auto", eps=None
 ):
     """Design an LQR along a reference trajectory and return a ``TrajectoryFeedback``.
 
     ``sys`` is linearized at every sample ``(x_d(t_k), u_d(t_k))`` of
     ``trajectory``, and the Riccati differential equation of the error
     ``x - x_d`` is swept backward along the samples, the dynamics frozen on
-    each interval and each interval exact, as in :func:`lqr_gain_schedule`.
-    The gains give the law ``u = u_d(t) - K(t) (x - x_d(t))``. ``S_f``
+    each interval at its mean and each interval exact, as in
+    :func:`lqr_gain_schedule`. The gains give the law
+    ``u = u_d(t) - K(t) (x - x_d(t))``. ``S_f``
     defaults to the algebraic Riccati solution at the final sample, so the
     gain held past the horizon is the stationary LQR of the end point.
 
@@ -309,7 +310,9 @@ def lqr_trajectory(
     method : {"auto", "fd", "jax"}, optional
         Differentiation backend, see :func:`~minilink.analysis.derivatives.jacobian`.
     eps : float, optional
-        Central-difference step.
+        Central-difference step. Given, the derivative is taken by central
+        differences of this step on any backend; ``None``: exact under JAX,
+        central differences of ``1e-6`` otherwise.
     """
     require_continuous_model(sys, "lqr_trajectory")
 
@@ -330,12 +333,14 @@ def lqr_trajectory(
         A[k] = jacobian(sys, "f", "x", X[k], U[k], t[k], params, method=method, eps=eps)
         B[k] = jacobian(sys, "f", "u", X[k], U[k], t[k], params, method=method, eps=eps)
 
-    # −dS/dt = S A_k + A_kᵀ S − S B_k R⁻¹ B_kᵀ S + Q, swept backward from S(t_f) = S_f
-    # with the dynamics frozen on each interval
+    # −dS/dt = S A + Aᵀ S − S B R⁻¹ Bᵀ S + Q, swept backward from S(t_f) = S_f with the
+    # dynamics frozen on each interval at its mean, Ā = (A_{k−1} + A_k)/2, B̄ likewise
     S = np.empty((N, n, n))
     S[-1] = care(A[-1], B[-1], Q, R) if S_f is None else S_f
     for k in range(N - 1, 0, -1):
-        S[k - 1] = riccati_step(A[k - 1], B[k - 1], Q, R_inv, S[k], t[k] - t[k - 1])
+        A_mean = 0.5 * (A[k - 1] + A[k])
+        B_mean = 0.5 * (B[k - 1] + B[k])
+        S[k - 1] = riccati_step(A_mean, B_mean, Q, R_inv, S[k], t[k] - t[k - 1])
 
     # K_k = R⁻¹ B_kᵀ S_k
     K = R_inv @ np.swapaxes(B, 1, 2) @ S

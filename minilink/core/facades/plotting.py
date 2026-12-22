@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from minilink.core.facades.simulation import scored_trajectory
+from minilink.core.facades.simulation import evaluated_trajectory
 from minilink.core.inspect import inspect_text
 
 if TYPE_CHECKING:
@@ -95,7 +95,7 @@ class SystemPlotting:
 
         The signals are ``dJ`` (the discounted running cost) and ``J`` (its
         integral from the start, the terminal cost added at the last sample: its
-        last value is :meth:`compute_cost`). ``of`` and ``traj`` select the scored
+        last value is :meth:`compute_cost`). ``of`` and ``traj`` select the evaluated
         trajectory as in :meth:`compute_cost`.
 
         Returns
@@ -104,11 +104,11 @@ class SystemPlotting:
             The plot result from
             :func:`minilink.graphical.signals.plot_time_signals`.
         """
-        scored_system = self if of is None else of
-        scored = scored_trajectory(self, of, traj).with_cost(cost)
+        evaluated_system = self if of is None else of
+        evaluated = evaluated_trajectory(self, of, traj).with_cost(cost)
 
-        return scored_system.plot_trajectory(
-            scored,
+        return evaluated_system.plot_trajectory(
+            evaluated,
             signals=("dJ", "J"),
             figsize=figsize,
             renderer=renderer,
@@ -302,7 +302,7 @@ class LinearPlotting:
         n_samples=200,
         margins=True,
         method="auto",
-        eps=1e-6,
+        eps=None,
         title=None,
         figsize=None,
         renderer="matplotlib",
@@ -347,7 +347,7 @@ class LinearPlotting:
         wrt=None,
         gains=None,
         method="auto",
-        eps=1e-6,
+        eps=None,
         minimal=None,
         radius=None,
         title=None,
@@ -393,7 +393,7 @@ class LinearPlotting:
         of=None,
         wrt=None,
         method="auto",
-        eps=1e-6,
+        eps=None,
         minimal=None,
         radius=None,
         title=None,
@@ -440,7 +440,7 @@ class LinearPlotting:
         w=None,
         n_samples=500,
         method="auto",
-        eps=1e-6,
+        eps=None,
         title=None,
         figsize=None,
         renderer="matplotlib",
@@ -485,7 +485,7 @@ class LinearPlotting:
         tf=None,
         n_samples=500,
         method="auto",
-        eps=1e-6,
+        eps=None,
         title=None,
         figsize=None,
         renderer="matplotlib",

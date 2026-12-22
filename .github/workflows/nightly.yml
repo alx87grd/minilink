@@ -1,12 +1,12 @@
-# Nightly — everything the per-push gates leave out, with the full optional
-# stack (every extra, Ipopt, Stable-Baselines3 on CPU torch): the whole pytest
-# suite (Ipopt and slow tests included), every example script, and every
-# teaching notebook (`--all`: the ones marked `smoke: false` in
-# notebook_overrides.json too, except `nightly: false`). Not a merge gate (see tests/README.md); CI's jobs are the per-push
-# gates. Also the other Pythons (3.10, 3.11, 3.13) and the students' laptops. The scheduled run
-# is the default branch's; its `branches` job starts the same run on `dev` and `dev-alex`. Run
-# on demand with workflow_dispatch.
-name: Nightly demos
+# Nightly — the long level (tests/run/levels.py): what the fast and medium levels leave
+# out, with the full optional stack (every extra, Ipopt, Stable-Baselines3 on CPU torch):
+# the slow and optional tests, every example script, every teaching notebook (`--all`: the
+# ones marked `smoke: false` in notebook_overrides.json too, except `nightly: false`); the
+# scenarios at full size, their report uploaded; the other Pythons (3.10, 3.11, 3.13) and
+# the students' laptops. Not a merge gate (see tests/README.md). It runs on a branch that
+# moved in the last day: the scheduled run is the default branch's, and its `branches` job
+# starts the same run on `dev` and `dev-alex`. Run on demand with workflow_dispatch.
+name: Nightly
 
 on:
   schedule:
@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  # A scheduled run starts from the default branch only. This job starts the same workflow on
-  # the development branches, each from its own copy of this file, when the branch holds
-  # commits the default branch lacks.
+  # A scheduled run starts from the default branch only. This job starts the same workflow
+  # on the development branches, each from its own copy of this file, when the branch moved
+  # in the last day.
   branches:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
@@ -32,15 +32,35 @@ jobs:
     steps:
     - name: Start the nightly run on ${{ matrix.branch }}
       run: |
-        ahead=$(gh api "repos/${{ github.repository }}/compare/${{ github.event.repository.default_branch }}...${{ matrix.branch }}" --jq .ahead_by)
-        if [ "$ahead" -gt 0 ]; then
+        last=$(gh api "repos/${{ github.repository }}/commits/${{ matrix.branch }}" --jq .commit.committer.date)
+        if [ $(( $(date +%s) - $(date -d "$last" +%s) )) -lt 86400 ]; then
           gh workflow run "nightly.yml" --repo "${{ github.repository }}" --ref "${{ matrix.branch }}"
         else
-          echo "${{ matrix.branch }} holds nothing the default branch lacks: not run"
+          echo "${{ matrix.branch }} has not moved since $last: not run"
         fi
 
-  demos:
+  # Whether this branch moved in the last day; a run from the button always goes
+  moved:
     runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.age.outputs.run }}
+    steps:
+    - uses: actions/checkout@v4
+    - id: age
+      run: |
+        age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+        if [ "${{ github.event_name }}" != "schedule" ] || [ "$age" -lt 86400 ]; then
+          echo "run=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "run=false" >> "$GITHUB_OUTPUT"
+        fi
+
+  stack:
+    needs: moved
+    if: needs.moved.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
 
     steps:
     - uses: actions/checkout@v4
@@ -53,8 +73,8 @@ jobs:
     - name: Install system dependencies
       run: sudo apt-get update && sudo apt-get install -y graphviz coinor-libipopt-dev libblas-dev liblapack-dev pkg-config
 
-    # Stable-Baselines3 is not a minilink extra: the SB3 notebooks need it and
-    # torch, installed from the CPU wheel index (the default wheel pulls CUDA).
+    # Stable-Baselines3 is not a minilink extra: the bridge test trains a policy with
+    # it, on torch from the CPU wheel index (the default wheel pulls CUDA).
     - name: Install dependencies (full optional stack)
       run: |
         python -m pip install --upgrade pip
@@ -67,34 +87,48 @@ jobs:
     - name: Check the optional stack imports
       run: python -c "import cyipopt, jax, graphviz, meshcat, pygame, plotly, gymnasium, torch, stable_baselines3"
 
-    - name: Test with pytest (every marker, the slow tests included)
-      env:
-        SDL_VIDEODRIVER: dummy
-      run: pytest --runslow
+    - name: Long checks, the full stack
+      run: python -m tests.run --job long-stack --ci --keep-going
 
-    - name: All example scripts (examples)
-      if: ${{ !cancelled() }}
-      env:
-        PYTHONPATH: ${{ github.workspace }}
-        MPLBACKEND: Agg
-        MINILINK_HEADLESS: "1"
-        SDL_VIDEODRIVER: dummy
+  # The scenarios at full size, alone on their machine; the report is the GitHub machine's
+  # history, uploaded and never committed
+  scenarios:
+    needs: moved
+    if: needs.moved.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install the pinned speed environment
       run: |
-        python tests/demo_checks/run_all_demos.py --timeout 900 --continue-on-error
+        python -m pip install --upgrade pip
+        pip install -r benchmarks/requirements.txt
+        pip install -e . --no-deps
 
-    - name: Teaching notebooks (all, long ones included)
-      if: ${{ !cancelled() }}
-      env:
-        PYTHONPATH: ${{ github.workspace }}
-        MPLBACKEND: Agg
-        MINILINK_HEADLESS: "1"
-        SDL_VIDEODRIVER: dummy
-      run: |
-        python tests/demo_checks/run_notebook_checks.py --all --timeout 1800
+    - name: Long checks, the scenarios at full size
+      run: python -m tests.run --job long-scenarios --ci
 
-  # The other supported Pythons and the students' laptops (CI runs them on pull requests
-  # into main only)
+    # The reports, and the GitHub machine's baseline to commit by hand
+    - name: Upload the report and the baseline
+      if: ${{ always() }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: scenarios-full-${{ github.sha }}
+        path: |
+          benchmarks/reports/
+          benchmarks/baselines/github_ubuntu.json
+        if-no-files-found: ignore
+
   pythons:
+    needs: moved
+    if: needs.moved.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -112,22 +146,20 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
 
-    - name: Install dependencies
+    - name: Install
       run: |
         python -m pip install --upgrade pip
         pip install -e ".[dev]"
         pip install gymnasium graphviz
 
-    - name: Test with pytest
-      env:
-        MPLBACKEND: Agg
-        MINILINK_HEADLESS: "1"
-      run: pytest -n auto
+    - name: Long checks, another Python
+      run: python -m tests.run --job long-pythons --ci
 
-  # Students' laptops: the Basic tier (NumPy, SciPy, Matplotlib; no Graphviz,
-  # JAX or other extras) on Windows and macOS. Tests
-  # and notebooks that need an extra skip, as they do on a Basic install.
+  # Students' laptops: the Basic tier (NumPy, SciPy, Matplotlib; no Graphviz, JAX or other
+  # extras) on Windows and macOS. Tests and notebooks that need an extra skip.
   laptops:
+    needs: moved
+    if: needs.moved.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -137,11 +169,9 @@ jobs:
     defaults:
       run:
         shell: bash
-    # UTF-8 on the runner pipes that the test harness reads from its subprocesses.
+    # UTF-8 on the runner pipes that the test harness reads from its subprocesses
     env:
       PYTHONUTF8: "1"
-      MPLBACKEND: Agg
-      MINILINK_HEADLESS: "1"
 
     steps:
     - uses: actions/checkout@v4
@@ -158,13 +188,5 @@ jobs:
         python -m pip install --upgrade pip
         pip install -e ".[dev]"
 
-    - name: Test with pytest
-      run: pytest -n auto
-
-    # Teaching notebooks: the ones the Basic tier runs; the rest skip on their extra.
-    - name: Notebook smoke checks
-      if: ${{ !cancelled() }}
-      env:
-        PYTHONPATH: ${{ github.workspace }}
-      run: |
-        python tests/demo_checks/run_notebook_checks.py --jobs 2
+    - name: Long checks, a laptop
+      run: python -m tests.run --job long-laptops --ci --keep-going

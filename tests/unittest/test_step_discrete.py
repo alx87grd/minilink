@@ -73,7 +73,7 @@ from minilink.blocks.basic import Integrator
 from minilink.blocks.routing import Gain
 from minilink.core.backends import array_module
 from minilink.core.compile.compiler import compile
-from minilink.core.compile.evaluators.discrete import StepDiagramEvaluator
+from minilink.core.compile.evaluators.discrete import StepEvaluator
 from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.system import System
 from minilink.core.discrete.step_system import StepSystem
@@ -156,7 +156,7 @@ class TestStepDiagram(unittest.TestCase):
     def test_compile_returns_step_diagram_evaluator(self):
         diagram = _build_gain_plant_loop()
         ev = compile(diagram)
-        self.assertIsInstance(ev, StepDiagramEvaluator)
+        self.assertIsInstance(ev, StepEvaluator)
 
     def test_compiled_step_matches_interpreted(self):
         diagram = _build_gain_plant_loop()
@@ -417,7 +417,7 @@ class TestStepRolloutJax(unittest.TestCase):
         np.testing.assert_allclose(rollout, ref, atol=1e-05)
 
 
-from minilink.core.compile.evaluators.discrete import StepDiagramEvaluator
+from minilink.core.compile.evaluators.discrete import StepEvaluator
 
 try:
     import jax
@@ -451,7 +451,7 @@ class TestStepDiagramJax(unittest.TestCase):
         diagram.connect("input", "u", "gain", "u")
         diagram.connect("gain", "y", "plant", "u")
         ev = compile(diagram, backend="jax")
-        self.assertIsInstance(ev, StepDiagramEvaluator)
+        self.assertIsInstance(ev, StepEvaluator)
         rollout = ev.rollout(diagram.x0, np.ones((5, 1)))
         np_ev = compile(diagram, backend="numpy")
         ref = np_ev.rollout(diagram.x0, np.ones((5, 1)))

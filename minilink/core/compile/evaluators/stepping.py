@@ -161,14 +161,6 @@ def rolled_steps(integrate, f, x, u0, u1, t, h, substeps):
     return x_end, path
 
 
-def substeps_of(dt_hold, dt_inner=None):
-    """The number of integration steps of about ``dt_inner`` in one hold of ``dt_hold``."""
-    if dt_inner is None:
-        return 1
-
-    return max(1, int(round(float(dt_hold) / float(dt_inner))))
-
-
 def iterate(evaluator, transition, x0, sequences, *, records=False):
     """``[x_0, …, x_N]`` of ``x_{k+1} = transition(x_k, *row_k)`` over the rows of ``sequences``.
 

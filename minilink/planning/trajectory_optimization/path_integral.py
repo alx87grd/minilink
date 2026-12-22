@@ -53,7 +53,7 @@ class MPPIPlanner(Planner):
     at build, and so is the input box the samples are clipped to; the tree is
     the problem's leaves (``x0``, ``t0``, the plant's, the cost's,
     the discount, ``X``'s numbers), ``temperature`` (``λ``), ``noise`` (``Σ``)
-    and ``control_cost`` (``α``) under ``params["method"]`` and ``seed`` under
+    and ``alpha`` (``α``) under ``params["method"]`` and ``seed`` under
     ``params["seed"]``, so a solve can rebind any of them. JAX only: the solve is one
     jitted function of ``(params, z)``. A deterministic problem is the
     textbook algorithm, the noise on the inputs only.
@@ -71,7 +71,7 @@ class MPPIPlanner(Planner):
     noise : float or array, optional
         ``Σ``: a float (every input), an ``(m,)`` diagonal or an ``(m, m)``
         covariance; default ``(u_half / 2)²`` from the input box.
-    control_cost : float
+    alpha : float
         ``α``: 0 charges the information term, 1 turns it off.
     n_iterations : int
         Passes of sample, roll out, weigh, update per solve.
@@ -89,11 +89,13 @@ class MPPIPlanner(Planner):
         n_rollouts=1024,
         temperature=1.0,
         noise=None,
-        control_cost=0.0,
+        alpha=0.0,
         n_iterations=1,
         solver="rk4",
         seed=0,
+        **unknown,
     ):
+        require_known_keywords(unknown)
         require_jax()
         super().__init__(problem)
         horizon = require_finite_horizon(problem)
@@ -115,7 +117,7 @@ class MPPIPlanner(Planner):
         self.method_numbers = {
             "temperature": float(temperature),
             "noise": Sigma,
-            "control_cost": float(control_cost),
+            "alpha": float(alpha),
         }
         self.seed = int(seed)
 
@@ -336,7 +338,7 @@ class CompiledMPPIPlanner:
         x0 = P["x0"]
         t0 = P["t0"]
         lam = P["method"]["temperature"]
-        alpha = P["method"]["control_cost"]
+        alpha = P["method"]["alpha"]
         Sigma = P["method"]["noise"]
         Sigma_inv = jnp.linalg.inv(Sigma)
         L = jnp.linalg.cholesky(Sigma)
@@ -664,3 +666,16 @@ def tick_key(jax, seed, t0, t_origin, dt):
     between = jax.random.fold_in(on_knot, offset)
 
     return jnp.where(offset == 0, on_knot, between)
+
+
+def require_known_keywords(unknown):
+    """Refuse a keyword :class:`MPPIPlanner` does not take, naming ``alpha`` for ``control_cost``."""
+    if "control_cost" in unknown:
+        raise TypeError(
+            "MPPIPlanner takes the input-change weight as alpha= (α: 0 charges the "
+            "information term, 1 turns it off), not control_cost="
+        )
+    if unknown:
+        raise TypeError(
+            f"MPPIPlanner got unexpected keyword arguments {sorted(unknown)}"
+        )

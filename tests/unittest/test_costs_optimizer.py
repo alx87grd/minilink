@@ -439,9 +439,9 @@ def test_solve_accepts_one_off_initial_guess_without_recompiling():
         method="slsqp",
         options={"disp": False, "maxiter": 50},
     )
-    program_evaluator = opt.program_evaluator
+    program_evaluator = opt.compiled
     out = opt.solve(z0=np.array([2.0]))
-    assert opt.program_evaluator is program_evaluator
+    assert opt.compiled is program_evaluator
     assert out.success
     assert np.allclose(out.z, [0.0], atol=1e-08)
 
@@ -934,6 +934,42 @@ def test_adams_fixed_count_gradient_is_finite_at_a_zero_gradient_entry():
         opt.solve(z0=[0.0, 0.0, 0.0])
 
 
+@pytest.mark.jax
+def test_a_method_number_is_a_parameter_on_the_host_and_the_pure_route():
+    """Adam's learning rate under ``params["method"]``: read by the host loop, and traced by the pure scan under ``jit``, ``vmap`` and ``grad``."""
+    import jax
+    import jax.numpy as jnp
+
+    program = parametric_quadratic("jax")
+    numbers = dict(method="adam", learning_rate=0.05, max_iterations=30, tol=0.0)
+    host = Optimizer(program, z0=[0.0, 0.0], **numbers)
+    pure = Optimizer(
+        program, z0=[0.0, 0.0], method="adam", learning_rate=0.05, n_iterations=30
+    )
+
+    def at(optimizer, eta):
+        return edited(optimizer.params, {"method": {"learning_rate": eta}})
+
+    # The host route: the number in the tree is the number a fresh optimizer is built on
+    moved = host.solve(params=at(host, 0.02)).z
+    fresh = Optimizer(program, z0=[0.0, 0.0], **{**numbers, "learning_rate": 0.02})
+    np.testing.assert_array_equal(moved, fresh.solve().z)
+    np.testing.assert_allclose(pure.solve(params=at(pure, 0.02)).z, moved, rtol=1e-12)
+
+    # The pure route: the number traced under jit, vmap and grad
+    def z_of(eta):
+        return pure.solve(params=at(pure, eta)).z
+
+    np.testing.assert_allclose(jax.jit(z_of)(0.02), moved, rtol=1e-12)
+    etas = jnp.asarray([0.01, 0.02, 0.05])
+    for eta, z in zip(etas, jax.vmap(z_of)(etas)):
+        np.testing.assert_allclose(z, z_of(float(eta)), rtol=1e-12)
+    slope = np.asarray(jax.jacobian(z_of)(0.02))
+    h = 1e-6
+    central = (np.asarray(z_of(0.02 + h)) - np.asarray(z_of(0.02 - h))) / (2 * h)
+    np.testing.assert_allclose(slope, central, rtol=1e-5, atol=1e-8)
+
+
 class _RunningOnly(CostFunction):
     """A running cost that writes ``g`` only: ``h`` is the base's zero."""
 
@@ -957,3 +993,45 @@ def test_the_default_terminal_cost_traces_on_jax():
     assert isinstance(h, jnp.ndarray) and float(h) == 0.0
     grad = jax.grad(lambda x: cost.g(x, jnp.zeros(1)) + cost.h(x))(jnp.ones(2))
     np.testing.assert_allclose(np.asarray(grad), [2.0, 2.0])
+
+
+@pytest.mark.jax
+def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
+    """SLSQP's preset caps the iterations at 500: the swing-up needs more than SciPy's own 100."""
+    from minilink import (
+        CartPole,
+        PlanningProblem,
+        QuadraticCost,
+        SingletonSet,
+        TrajectoryOptimizationPlanner,
+    )
+    from minilink.optimization.optimizer import METHODS
+
+    assert METHODS["slsqp"][1]["options"]["maxiter"] == 500
+
+    plant = CartPole()
+    plant.inputs["u"].lower[0] = -10.0
+    plant.inputs["u"].upper[0] = 10.0
+    x_goal = np.array([0.0, np.pi, 0.0, 0.0])
+    cost = QuadraticCost.from_system(
+        plant, Q=np.diag([1.0, 1.0, 0.0, 0.0]), R=np.diag([0.01]), x_bar=x_goal
+    )
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(4),
+        Xf=SingletonSet(x_goal),
+        cost=cost,
+        X=plant.state.box,
+        U=plant.input_box,
+        horizon=4.0,
+    )
+    record = (
+        TrajectoryOptimizationPlanner(
+            problem, n_steps=40, transcription="direct_collocation", backend="jax"
+        )
+        .solve()
+        .record
+    )
+
+    assert record.success
+    assert 100 < record.n_iterations <= 500

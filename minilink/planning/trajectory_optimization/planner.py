@@ -42,7 +42,7 @@ from minilink.planning.problems import PlanningProblem, require_cost
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
-    dynamics_function,
+    plant_function,
 )
 
 _TRANSCRIPTION_PRESETS = frozenset(
@@ -251,10 +251,10 @@ class TrajectoryOptimizationPlanner(Planner):
 
         # The problem transcribed into a program and compiled into an optimizer, every
         # solve (a convenience verb builds; a held compiled planner is planner.compile());
-        # the plant compiled once for the transcription, the read-back and the
-        # iterates; the seed packed into its z0
+        # the plant's f(x, u, t, plant) built once for the transcription, the
+        # read-back and the iterates; the seed packed into its z0
         transcribe_t0 = time.perf_counter()
-        dynamics = dynamics_function(problem, backend)
+        dynamics = plant_function(problem, backend)
         program = self.transcription.transcribe(
             problem, backend=backend, dynamics=dynamics
         )
@@ -263,7 +263,10 @@ class TrajectoryOptimizationPlanner(Planner):
         z0 = self.transcription.pack_initial_guess(problem, seed)
         compile_t0 = time.perf_counter()
         optimizer = self.build_optimizer(program, z0)
-        warm_bound_form(optimizer)
+
+        # A JAX program's bound form compiled before the timed solve (a NumPy program
+        # compiles nothing)
+        optimizer.compiled.warm()
         compile_s = time.perf_counter() - compile_t0
 
         if verbose:
@@ -311,7 +314,7 @@ class TrajectoryOptimizationPlanner(Planner):
         # stop on a feasible plan is not a failure, and a solver that reports
         # convergence on an infeasible plan is. Feasible to tol:
         # max |h(z*)| ≤ tol, min g(z*) ≥ −tol, and z* within its bounds to tol
-        max_eq, min_ineq, max_bound = optimizer.program_evaluator.constraint_violations(
+        max_eq, min_ineq, max_bound = optimizer.compiled.constraint_violations(
             optimization_result.z
         )
         tol = float(self.feasibility_tol)
@@ -413,11 +416,10 @@ class TrajectoryOptimizationPlanner(Planner):
         print("transcription:", type(self.transcription).__name__)
         print("transcription_options:", self.transcription_options())
         print(f"backend={self.backend!r}")
-        print(f"program_backend={optimizer.program_evaluator.backend!r}")
+        print(f"program_backend={optimizer.compiled.backend!r}")
         print("n_z:", int(program.n_z))
         print(
-            f"constraints: n_h={optimizer.program_evaluator.n_h}, "
-            f"n_g={optimizer.program_evaluator.n_g}"
+            f"constraints: n_h={optimizer.compiled.n_h}, n_g={optimizer.compiled.n_g}"
         )
         print("z0:", preview_vector(z0))
         print(DISP_RULE_DIV)
@@ -443,7 +445,7 @@ class TrajectoryOptimizationPlanner(Planner):
         live_plot: bool = False,
         record_history: bool = False,
     ) -> OptimizationProgressCallback | None:
-        """The optimizer's progress hook (``history`` appended to, live plot, user callback) on the solve's compiled ``dynamics``, or ``None``."""
+        """The optimizer's progress hook (``history`` appended to, live plot, user callback) on the plant's ``dynamics``, ``f(x, u, t, plant)``, or ``None``."""
         callback = one_callback(callback)
 
         # The live figure, beside the user's callback when there is one
@@ -501,7 +503,7 @@ class TrajectoryOptimizationPlanner(Planner):
     ) -> TrajectoryOptimizationIteration:
         """One iterate ``z`` as the planner reports it: its plan, its ``J`` and its residuals."""
         if J is None:
-            J = optimizer.program_evaluator.objective(z)
+            J = optimizer.compiled.objective(z)
 
         trajectory = self.transcription.reconstruct_result(
             OptimizationResult(z=z, success=False, J=J),
@@ -509,7 +511,7 @@ class TrajectoryOptimizationPlanner(Planner):
             backend=backend,
             dynamics=dynamics,
         )
-        max_eq, min_ineq, _ = optimizer.program_evaluator.constraint_violations(z)
+        max_eq, min_ineq, _ = optimizer.compiled.constraint_violations(z)
 
         return TrajectoryOptimizationIteration(
             iteration=iteration_index,
@@ -653,13 +655,6 @@ class TrajectoryOptimizationIteration:
     J: float
     max_equality_violation: float
     min_inequality_margin: float | None
-
-
-def warm_bound_form(optimizer) -> None:
-    """Compile a JAX program's bound form before a timed solve (a NumPy program compiles nothing)."""
-    warm = getattr(optimizer.program_evaluator, "warm", None)
-    if warm is not None:
-        warm()
 
 
 ###############################################################################

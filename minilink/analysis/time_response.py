@@ -34,7 +34,7 @@ def step_response(
     tf=None,
     n_samples: int = 500,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(time, y)``: the unit-step response of the selected channel from rest.
 
@@ -151,7 +151,7 @@ def plot_step_response(
     tf=None,
     n_samples: int = 500,
     method: str = "auto",
-    eps: float = 1e-6,
+    eps: float | None = None,
     title: str | None = None,
     figsize=None,
     renderer="matplotlib",

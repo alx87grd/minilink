@@ -2,16 +2,16 @@
 
 Thin CI bridge: invokes ``tests/demo_checks/`` runners; does not duplicate their
 assertions. Without optional extras (JAX, …), those flagships skip here — the
-CI ``regression`` job re-runs ``run_flagship_demos.py`` with extras.
+CI ``medium`` job's examples part re-runs ``run_flagship_demos.py`` with extras.
 Interactive flagships (viewer / prompt demos) always skip.
 
-Notebook smoke checks run in the CI ``regression`` job (and via
+Notebook smoke checks run in the CI ``medium`` job's notebooks part (and via
 ``tests/run/run_notebook_checks.py``). Opt in here with
 ``MINILINK_NOTEBOOK_CHECKS=1`` so default ``pytest`` stays fast.
 
 ``TestDemoCheckManifests`` checks the data those runners read (``requires``
 lists, demo and notebook ids) and that the ``tests/run`` regression launcher
-passes the CI job's flags.
+runs the levels' scenarios check.
 """
 
 from __future__ import annotations
@@ -219,18 +219,15 @@ class TestDemoCheckManifests(unittest.TestCase):
                 for close_id in close_ids:
                     self.assertIn(close_id, stderr.getvalue())
 
-    def test_regression_launcher_ci_mode_matches_ci_workflow(self):
-        workflow = (REPO_ROOT / ".github/workflows/test.yml").read_text(
-            encoding="utf-8"
-        )
-        command = re.search(
-            r"python benchmarks/run_regression_check\.py((?:.*\\\n)*.*)", workflow
-        )
-        ci_args = command.group(1).replace("\\\n", " ").split()
+    def test_regression_launcher_runs_the_levels_scenarios_check(self):
+        from tests.run.levels import CHECKS
+
+        scenarios = next(check for check in CHECKS if check.name == "scenarios")
         with mock.patch.object(launcher, "run_command", return_value=0) as run:
-            launcher.run_regression(ci_mode=True)
-        launcher_args = run.call_args.args[0][2:]
-        self.assertEqual(launcher_args, ci_args)
+            launcher.run_regression(against="dev")
+        launcher_args = run.call_args.args[0][1:]
+
+        self.assertEqual(launcher_args, [*scenarios.command[1:], "--against", "dev"])
 
 
 if __name__ == "__main__":

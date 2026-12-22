@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, three questions on the car ladder, three on the architecture, one on the vision and one toward v1.0.
+settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
 
 ## The API
 
@@ -18,7 +18,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 - **Context:** the API settlement before the demo rebuild (PR #139, merged 2026-11-11) logged
   names it did not touch, because no ruling listed them; each is a public name, so each
   waits for you. They are small and independent; the rebuilt demos would meet the last.
-  1. `SampledDiagramEvaluator.block_input(path, x, u, k)`, a public method of the compiled
+  1. `StepDiagramEvaluator.block_input(path, x, u, k)`, a public method of the compiled
      evaluator (DESIGN §4, one test, the MPC drawing helper): it reads a subsystem's input,
      where ruling 1 made "subsystem" the word for a system placed in a diagram.
   2. `TrajectoryOptimizationPlanner.transcription_options()`, the verbose print's line: it
@@ -97,7 +97,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
      `generalized_d(q, v, u, params, t)`, `rear_wheel_ground_torque(v, w, delta, params, q, t)`.
      On the 3-D car it sits before `params`, as on `f`: `contact_forces(x, t, params)`. The
      trailing form keeps the project folders' positional calls working; those rungs
-     (`BicycleDynTauRate`, `BicycleDynServo`, `BicycleDynEngine`) therefore still read the
+     therefore still read the
      road at `t = 0`.
   2. *The numbers and the command limits written twice.* The 3-D car is a model of its own,
      so the 23 default numbers it shares with the drivetrain bicycle, `bound_commands`,
@@ -121,8 +121,8 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 ## The architecture
 
 ### Does the planning framework get a package of its own?
-- **Context:** `minilink.planning` is the largest package (19 637 lines, the core is 17 988;
-  measured 2026-12-02). A third of it is not a planner: the 13 files at its top level (7 329
+- **Context:** `minilink.planning` is the largest package (18 864 lines, the core is 17 585;
+  measured 2026-12-09). A third of it is not a planner: the 13 files at its top level (7 329
   lines) are the
   framework every planner shares: the problem (`problems.py`, `step_problems.py`,
   `step_model.py`), the evaluation (`evaluator.py`, `evaluation.py`, `comparison.py`), the
@@ -202,7 +202,7 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
 - **Answer:**
 
 ### A batch of runs as one `Trajectory`
-- **Context:** `t, xs = system.rollout_batch(...)` returns arrays, `xs[member, sample,
+- **Context:** `t, xs = system.compute_rollout_batch(...)` returns arrays, `xs[member, sample,
   state]`, while one run is a `Trajectory` whose `x` is `(n, N)`: the index order differs
   between the two. `Evaluation.trajectories` is a list of `Trajectory`, one per trial, split
   from one batched pytree. Measured on a cloud CPU (warm, median of 7): building 1000
@@ -211,7 +211,38 @@ settlement (PR #139) left, three questions on the car ladder, three on the archi
   `Trajectory` (`x` of shape `(B, n, N)`, `t` shared), which the plots and `with_cost` would
   learn to read.
 - **Recommendation:** reopen when a second tool needs batched runs; then the batched
-  `Trajectory` for both `rollout_batch` and `Evaluation.trajectories`.
+  `Trajectory` for both `compute_rollout_batch` and `Evaluation.trajectories`.
+- **Blocks:** nothing.
+- **Answer:**
+
+### `controller @ plant` on blocks with named ports
+- **Context:** `controller @ plant` wires the controller's `y` or `x` to the plant's output
+  of that name and its command to the plant's command input. A plant with several named
+  inputs and outputs (a car: a power and a steer in; a pose, a speed, an IMU out) and a
+  controller that reads some of them by name are refused: "reads neither 'y' nor 'x'". The
+  loop is then built by hand: the diagram class chosen under a clock, the two blocks added
+  under their roles, each port connected, the camera carried.
+- **Ruled out** (the maintainer, 2026-12-15): `@` falling back on `autowire`'s rule, every
+  port matched by its name. A silent match by name is too prone to error for the loop's
+  one operator.
+- **The direction to investigate:** `closed_loop(controller, plant, ...)` taking the names
+  of the signals to wire, so the pairing is written and not guessed. To settle before any
+  code: what is named (the plant outputs the controller reads, the controller outputs that
+  drive the plant, or both); the default when one side has a single port; what a controller
+  input the plant does not give becomes (an input on the loop's edge, as `r` is, or an
+  error); and how the loop's own inputs `r`, `d` and `n` enter a plant with several inputs.
+- **Code, today:**
+  ```python
+  loop = SampledDiagramSystem()            # the class chosen by hand, under a clock
+  loop.add_subsystem(controller, "controller")
+  loop.add_subsystem(car, "plant")
+  loop.connect("plant", "pose", "controller", "pose")
+  loop.connect("plant", "speed", "controller", "speed")
+  loop.connect("controller", "P_cmd", "plant", "P_cmd")
+  loop.connect("controller", "delta_cmd", "plant", "delta_cmd")
+  propagate_animation_camera(loop, car)
+  ```
+- **Recommendation:** none yet; the options are to be written from the investigation.
 - **Blocks:** nothing.
 - **Answer:**
 

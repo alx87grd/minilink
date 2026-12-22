@@ -57,7 +57,7 @@ Each is scheduled in TODO §4, its row named here.
 | The desired acceleration `q̈_d` fed forward when a model-based law tracks a plan | `ComputedTorqueController(sys, traj)`, `SlidingModeController(sys, traj)` (`pyro/control/nonlinear.py`; `q̈_d` from `traj.dx`) | 7 scripts (10 pyro examples use the tracking mode) | `ComputedTorque` and `SlidingMode` with `tracking_ref=True` take `r = [q_d; q̇_d]` and set `q̈_d = 0` (`minilink/control/modelbased.py`) | **Scheduled**: S78 (TODO §4): the textbook law `q̈ = q̈_d + K_p e + K_d ė`, the reference carrying `q̈_d` |
 | Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `PlanningProblem(..., Xf=...)`; the grid's out-of-bounds cost | **Scheduled**: S79 (TODO §4, ruled 2026-12-04): dynamic programming honours `problem.Xf` as `J_N = 0` on the set, `+∞` off it; no new cost |
-| A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the 2 GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
+| A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | **Scheduled**: S81 (TODO §4, ruled 2026-12-04): `Plane2D.plot_lift_curve()` |
 
 Every other missing piece is a non-goal (§4). Absent and blocking only dropped examples: adaptive control (five project scripts) and `RigidBody2D`.
@@ -177,7 +177,7 @@ pyro's module order.
 | dynamic/vehicle_steering.py | KinematicCarModel | Done | KinematicBicycle (car look) | minilink/dynamics/catalog/vehicles/steering.py | |
 | dynamic/vehicle_steering.py | KinematicCarModelwithObstacles | Dropped | Scene + mount | minilink/planning/spatial/ | §5 `*withObstacles` |
 | dynamic/vehicle_steering.py | UdeSRacecar | Done | UdeSRacecar | minilink/dynamics/catalog/vehicles/racecar.py | |
-| dynamic/vehicle_steering.py | ConstantSpeedKinematicCarModel | **Missing** | — | — | Scheduled as a catalog plant (S80), from `ConstantSpeedKinematicCar` in workbench `log/2026/11-18_car_trajopt/vehicles/extras.py`; the GMC714 lateral-control lab uses it |
+| dynamic/vehicle_steering.py | ConstantSpeedKinematicCarModel | **Missing** | — | — | Scheduled as a catalog plant (S80), from the workbench copy; the GMC714 lateral-control lab uses it |
 | kinematic/drawing.py | transform_points_2D | Done | apply | minilink/core/kinematics.py | |
 | kinematic/drawing.py | arrow_from_length_angle | Done | arrow_pts(base, vector); Arrow | minilink/graphical/animation/primitives.py | no `origin='tip'` option |
 | kinematic/drawing.py | arrow_from_components | Done | arrow_pts; Arrow | minilink/graphical/animation/primitives.py | |
@@ -258,7 +258,7 @@ the library is not in the way; whether a script is ported is the teaching reposi
 | `demos_by_system/car_steering/bicycle_exploration_with_rrt.py` | Kinematic bicycle RRT to a goal pose; tree plots (2-D and 3-D) and animation | Ready | `KinematicBicycle` + `RRTPlanner` + `KinodynamicExtender(controls=...)`. No 3-D tree view: `plot_tree` draws two axes only |
 | `demos_by_system/car_steering/bicycle_parallel_parking_with_rrt.py` | Kinematic bicycle parallel parking by RRT with forward and reverse primitives | Dropped | Parity doc: "parking demo removed; kinodynamic RRT remains in `teaching:rrt/`" (that folder is now `teaching:motion_planning/`) |
 | `demos_by_system/car_steering/car.py` | Kinematic car among obstacles, open loop in circles (obstacles drawn only) | Ready | `KinematicBicycle` (four-wheel skin) + constant input. Obstacles drawn with `Scene` + `plot_scene` |
-| `demos_by_system/car_steering/car_trajectory_optimisation.py` | Kinematic car moved sideways by 1 m with direct collocation | Done | `workbench:log/2026/11-18_car_trajopt/car_trajopt_lanechange.py` (lane change by collocation on `BicycleDynRate`; the kinematic rung `BicycleKin` is in the same entry's `car_trajopt.ipynb`). Also Ready with `KinematicBicycle` + `TrajectoryOptimizationPlanner` |
+| `demos_by_system/car_steering/car_trajectory_optimisation.py` | Kinematic car moved sideways by 1 m with direct collocation | Done | `workbench:` a log entry (lane change by collocation on `BicycleDynRate`). Also Ready with `KinematicBicycle` + `TrajectoryOptimizationPlanner` |
 | `demos_by_system/car_steering/car_trajectory_with_rrt.py` | Kinematic car through a corridor of obstacles by RRT | Ready | `KinematicBicycle` + `Scene` + `mount(car_outline(...))` (`X = box & scene.clearance_field(body).as_set()`) + `RRTPlanner`. No 3-D tree view |
 | `demos_by_system/car_steering/car_with_custom_lateral_controller.py` | Constant-speed kinematic car under a hand-written lateral P law on y; phase plane and animation | Ready | `KinematicBicycle` with its speed held by a `Source` + a custom `System` law + `plot_phase_plane`. `ConstantSpeedKinematicCarModel` is not in the catalog (workbench project class only) |
 | `demos_by_system/car_steering/car_with_valueiteration_minimum_time.py` | Kinematic car among obstacles: minimum-time value iteration on a 3-D grid; control-law plot, closed loop | Ready | `KinematicBicycle` + `Scene` clearance set as `problem.X` + `TimeCost` + `DynamicProgrammingPlanner` |
@@ -488,6 +488,6 @@ work, outside minilink's workboard; minilink's only dependency in it is the cons
 | Colab: dynamic bicycle model | — | the notebook (pyro `car_dynamic/`: open loop, under- and oversteer) |
 | Colab: planar plane model | — | the notebook (pyro `plane/`; the lift curve is S81) |
 | Colab: adaptive control, simple pendulum | — | the notebook, its law written in it (adaptive control is not a library feature, §4) |
-| Colab: computation speed | workbench `courses/gro211/numpy_speed_exercise_solution.ipynb` | in the teaching repository |
-| Lateral car lab (workbench `courses/gmc714/`, 2 scripts on pyro) | — | the two scripts, on the constant-speed car (S80) |
+| Colab: computation speed | workbench | in the teaching repository |
+| Lateral car lab (workbench, on pyro) | — | the scripts, on the constant-speed car (S80) |
 | Lab problem (pyro `courses/udes_gro640/prob/`: DH template, laser robot under kinematic control, drilling robot under force control, 3-D trajectory and inverse kinematics) | — | the problem, if GMC714 still uses it |

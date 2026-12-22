@@ -27,8 +27,7 @@ import numpy as np
 
 from minilink.core.backends import BACKEND_AUTO, BACKEND_NUMPY
 from minilink.core.compile.compiler import build_on_auto
-from minilink.core.compile.evaluators.stepping import substeps_of
-from minilink.core.system import DynamicSystem, automatic_step_of
+from minilink.core.system import DynamicSystem, automatic_step_of, steps_per_period
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeInput, RealtimeOutput
 from minilink.simulation.realtime.live_plot import LiveSignalPlotOutput
@@ -80,10 +79,13 @@ class RealtimeSimulator:
         :class:`~minilink.simulation.simulator.Simulator` auto-``dt``
         (``smallest_time_constant`` × scale) — never finer than offline would
         use, and never more than the live substep ceiling. Pass an explicit
-        value to skip calibration.
+        value to skip calibration. A headless run (``renderer=None``) skips
+        it too and keeps that finest step, so its run is deterministic.
     sync : str
         ``"locked"`` (default): advance exactly ``frame_dt`` of simulation
-        time per frame — reproducible and JAX-friendly (constant ZOH shape).
+        time per frame — reproducible on one machine (a drawn run calibrates
+        ``sim_dt`` to the machine's speed) and JAX-friendly (constant ZOH
+        shape).
         ``"realtime"``: advance by the measured wall elapsed, quantized to a
         multiple of ``sim_dt`` and clamped to ``MAX_DT_HOLD_FRAMES``
         frame periods.
@@ -229,8 +231,10 @@ class RealtimeSimulator:
         t = float(t0)
         u = np.asarray(sys.u_nominal, dtype=float)
 
+        # A drawn run sizes its step to the machine; a headless run keeps the
+        # finest automatic step
         t_warm = time.perf_counter()
-        if self._auto_sim_dt:
+        if self._auto_sim_dt and self._backend is not None:
             self.sim_dt = self._calibrate_sim_dt(x, u, t)
         self._warm_up(x, u, t)
         warm_up_s = time.perf_counter() - t_warm
@@ -304,7 +308,7 @@ class RealtimeSimulator:
                     u = np.asarray(u, dtype=float).reshape(evaluator.m)
 
                 x = evaluator.step(
-                    x, u, t, dt=dt_hold, substeps=substeps_of(dt_hold, sim_dt)
+                    x, u, t, dt=dt_hold, substeps=steps_per_period(dt_hold, sim_dt)
                 )
                 x = np.asarray(x, dtype=float)  # native array → NumPy boundary
                 t += dt_hold
@@ -427,7 +431,7 @@ class RealtimeSimulator:
 
         def _one_frame():
             x_out = evaluator.step(
-                x, u, t, dt=frame_dt, substeps=substeps_of(frame_dt, sim_dt_probe)
+                x, u, t, dt=frame_dt, substeps=steps_per_period(frame_dt, sim_dt_probe)
             )
             if getattr(evaluator, "backend", "numpy") == "jax":
                 import jax
@@ -500,7 +504,11 @@ class RealtimeSimulator:
         discarded.
         """
         x_warm = self.evaluator.step(
-            x, u, t, dt=self.frame_dt, substeps=substeps_of(self.frame_dt, self.sim_dt)
+            x,
+            u,
+            t,
+            dt=self.frame_dt,
+            substeps=steps_per_period(self.frame_dt, self.sim_dt),
         )
         outputs_warm = None
         if self.output is not None and self.output.needs_boundary_outputs:

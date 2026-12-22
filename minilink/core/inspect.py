@@ -90,6 +90,19 @@ def repr_pretty(obj, p, cycle):
     p.text("..." if cycle else inspect_text(obj))
 
 
+class InspectDisplayMixin:
+    """The display of a core object: ``print``, ``repr`` and the notebook all show its inspect summary."""
+
+    def __str__(self):
+        return inspect_text(self)
+
+    def __repr__(self):
+        return repr_line(self)
+
+    def _repr_pretty_(self, p, cycle):
+        repr_pretty(self, p, cycle)
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################

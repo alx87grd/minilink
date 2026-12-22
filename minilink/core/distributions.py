@@ -14,16 +14,16 @@ from minilink.core.backends import (
     numpy_generator,
     require_jax,
 )
-from minilink.core.inspect import inspect_text, repr_line, repr_pretty
+from minilink.core.inspect import InspectDisplayMixin
 from minilink.core.params import delegated_params, own_params, param_view
-from minilink.core.sets import BoxSet, Set
+from minilink.core.sets import BoxSet, Set, require_one_sample
 
 ###############################################################################
 # Public API
 ###############################################################################
 
 
-class Distribution(ABC):
+class Distribution(InspectDisplayMixin, ABC):
     """Vector-valued distribution: ``dim``, ``mean``, ``cov``, ``params`` and ``sample(key, n=None, params=None)``.
 
     A duck type, not a probability library: anything with ``dim``, ``sample(key)``
@@ -50,15 +50,6 @@ class Distribution(ABC):
     def cov(self) -> np.ndarray:
         """The covariance of one draw, ``(dim, dim)``, for a law that states it."""
         raise NotImplementedError(f"{type(self).__name__} states no covariance")
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
     @abstractmethod
     def sample(self, key, n=None, params=None):
@@ -122,7 +113,7 @@ class Gaussian(Distribution):
 
         # ε ~ N(0, I), drawn on the key's backend (a counter key by the cipher)
         if is_counter_key(key):
-            require_one_counter_draw(n)
+            require_one_sample(n)
             xp = array_module(key.seed, key.k, mean, std, cov)
             eps = standard_normal(key.seed, key.k, dim)
         elif is_jax_key(key):
@@ -235,7 +226,7 @@ class Particles(Distribution):
 
         # A uniform index into the points: x = points[idx]
         if is_counter_key(key):
-            require_one_counter_draw(n)
+            require_one_sample(n)
             xp = array_module(key.seed, key.k, points)
             u = standard_uniform(key.seed, key.k, 1)[0]
             idx = xp.minimum(xp.floor(u * count).astype(int), count - 1)
@@ -282,12 +273,6 @@ def tiled_mean(mean, n):
 def is_counter_key(key) -> bool:
     """Whether ``key`` is a :class:`CounterKey`."""
     return isinstance(key, CounterKey)
-
-
-def require_one_counter_draw(n):
-    """Refuse ``n`` draws from one counter key: it names one sample."""
-    if n is not None:
-        raise ValueError("a CounterKey names one sample: draw it with n=None")
 
 
 def require_one_spread(std, cov):

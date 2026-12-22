@@ -4,9 +4,11 @@
 (§4; the demo set itself is sorted), what the kept surface runs of the library (§5), one
 recommendation per area of the repository (§6, §7), the candidates behind the kept surface
 (§8), and the test layers of the clean slate that follows (§9). The sums, a suggested order
-and the open questions close it (§10 to §12). Its decision ids carry the `MS-` prefix
+and the open questions close it (§10 to §12); §13 measures the candidates again on `dev`, by what every consumer runs. Its decision ids carry the `MS-` prefix
 (docs/plans/README.md). The row and its "done when": [TODO.md](TODO.md) §1.12; the size
 orientations: §1 below.
+
+**Written against** release `0.4.0`: a name or file the core simplification has since merged, moved or removed is cited as it was (CHANGELOG, "Unreleased").
 
 ## 1. The goal and the rulings
 
@@ -592,3 +594,169 @@ Each step waits for the maintainer's choice of its rows.
   growing, the horizon over the car, the live trajectory-optimization plot)?
 - **The test layers** (§9.2): the four open layers (MS-D2a to MS-D2d) and when each runs
   (MS-D2e).
+
+## 13. Candidates by execution (measured 2026-12-15, on `dev`)
+
+Sections 5 to 8 read the library against the kept demos and the course notebooks, on `0.4.0`.
+This section measures it again on `dev`, by what runs, for every function and method, against
+every consumer: minilink's demos, games and tutorials, the teaching repository's scripts and
+notebooks (the long ones included), the workbench and jaxnet. Each row is a recommendation for
+the maintainer's pick; nothing here is decided.
+
+### 13.1 How it was measured
+
+- Every consumer was run under an execution tracer (`coverage`, one data set per consumer),
+  then minilink's tests on their own, the slow ones included, each line tagged with the test
+  that ran it. A function counts as run when a statement of its body ran.
+- A test "exists for" a piece of code when the only code it reaches that no consumer runs is
+  in that piece: it leaves with it.
+- Limits: three reinforcement-learning notebooks of the teaching repository could not run on
+  the measuring machine (PyTorch would not import), so the Gymnasium interface and SAC, which
+  they name, are kept out of the candidates. A function traced by JAX runs once, at the trace,
+  and is counted. Every run was headless, so the code that opens a window or a page (the
+  `show` paths, the live signal plot's server) did not run and is judged by who asks for it,
+  not by the trace. Run by no consumer today does not mean unwanted: the columns "course" and
+  "roadmap" below are what a count cannot see.
+
+### 13.2 The totals
+
+| Body run by | Functions and methods | Lines |
+| --- | --- | --- |
+| at least one consumer | 2 814 | 50 575 (83 %) |
+| minilink's tests only | 627 | 8 714 (14 %) |
+| nothing | 179 | 1 793 (3 %) |
+
+Inside the functions a consumer runs, 2 234 of 20 604 statements are reached by tests only:
+options and branches. 543 tests, 7 900 lines of them and 136 s of the suite, exist for code no
+consumer runs.
+
+**What the totals say about the size orientation of §1:** the consumers run 83 % of the
+library's function lines, so removing what nothing uses frees a few thousand lines, not the
+twenty thousand between 82 000 and 55 000 to 60 000. The rest of that distance is structure
+(§13.5, and the assessment's 3 000 to 4 000 lines) or features a consumer does use.
+
+### 13.3 Whole features no consumer runs
+
+"Tests" is the test code that exists for the feature alone. "Ruled" is the maintainer's pick of
+2026-12-15; the other rows are recommendations.
+
+| Feature | Lines | Tests | Pick |
+| --- | --- | --- | --- |
+| The tabular learners and exploration rules (`reinforcement_learning/tabular.py`) | 379 | 9 tests, 126 lines | **delete, ruled** |
+| REINFORCE, actor-critic | 158 | shared | **delete, ruled** |
+| The linear approximators and features (`dynamic_programming/approximation.py`) | 141 | 4 tests, 58 lines | **delete, ruled** |
+| C export (`experimental/c_export/transpiler.py`) | 453 | none; nothing runs it | **keep, ruled**: a direction of interest |
+| The Plotly animation renderer (`renderers/plotly_renderer.py`) | 606 of 621 | 6 tests, 88 lines | **keep, ruled** |
+| Dubins steering (`search/dubins.py`, `DubinsSteering`) | 196 | 2 tests, 36 lines | **keep, ruled**: the exact connection RRT* needs on a car; it lacks a demo |
+| The Gymnasium interface, SAC | 438 | 16 tests, 211 lines | **keep**: GRO860's lab, named by notebooks that could not run here |
+| The live signal plot's Plotly page (`graphical/signals/plotly_backend.py`) | 69 | none | **keep**: two games ask for it; headless runs skip it |
+| The static simulator (`simulation/static_simulator.py`) | 117 | 6 tests, 79 lines | **keep** (recommended): `compute_trajectory` on a static block is a user path |
+| Mesh tools (`graphical/meshes.py`: the Collada loader, `split_by_radius`, `refine`) | 238 | none; nothing runs or names them | **delete, ruled** |
+| Gaussian policies (`control/stochastic.py`) | 184 | 8 tests, 131 lines | **delete, ruled**, if nothing that stays calls them |
+| The host clock runner (`simulation/discrete/clock_runner.py`) | 79 | 5 tests, 49 lines | **leaves the library, ruled**: `solver="scipy"` on a sampled loop goes with the evaluator's hook that served it; the check stays in the tests, written by hand |
+| The animation of a search's convergence (`planning/search/plotting.py`, part) | 64 | none | **keep, ruled** |
+
+The three deletions ruled take what only they use: to check at the cut, the policy heads and
+critics that REINFORCE and actor-critic alone call, and the roadmap's lines on them
+(ROADMAP §2, a maintainer-owned edit). The maintainer re-adds the learners under his own
+design if a course calls for them.
+
+### 13.4 Catalog plants no consumer runs
+
+**Ruled (2026-12-15):** the catalog stays, but for three plants.
+
+| Plant | Lines | Pick |
+| --- | --- | --- |
+| `Plane3D`, with its airframe and skin (`graphical/catalog`, 142) | 333 + 142 | **delete, ruled** |
+| `ThreeLinkManipulator` | 282 | **delete, ruled** (the GMC714 notebook to create writes its own three-link arm) |
+| `TripleIntegrator` | 44 | **delete, ruled** |
+| Every other plant | | **keep, ruled** |
+
+A plant costs little to keep: the catalog's tests are shared (the contract and the two-backend
+checks run on each), so a plant is a row of those tests, rarely a test of its own.
+
+### 13.5 Intermediate layers only the tests run
+
+Outside the catalog, the drawing code and the learners: 300 functions and methods, 3 418 lines,
+in the core, planning, simulation and control; 165 carry a name no consumer writes. A method
+only tests call is most often a layer to merge into its one real caller, which is the second
+simplification round (RULES 7.7's bar, what a demo shows), not a deletion of a feature.
+
+| Where | Lines | Tests | What it is | Recommendation |
+| --- | --- | --- | --- | --- |
+| The step problem and the step model (`planning/step_problems.py`, `step_model.py`) | 236 | 12 tests, 193 lines | `step_evaluation`; `StepPlanningProblem.replace`, `realize`, `evaluate`, `params` | **merge**: the sampled problem is the assessment's first structure |
+| The compiled evaluators (`core/compile/evaluators/discrete.py`, `base.py`) | 148 | 22 tests, 346 lines | `rollout_dense`, `rollout_batch`, `looped_rollout` | **merge** into the rollout the consumers run |
+| The sampled diagram (`core/discrete/sampled_diagram.py`) | 51 | shared | `rebuilt_trajectory` | **merge or delete**, to read with the MPC test that calls it |
+| The planner base (`planning/planner.py`) | 91 | 1 test | `planner_at`, `plot_cost_to_go` | **merge** `planner_at`; the plot stays if a course shows it |
+| The problem (`planning/problems.py`) | 113 | 40 tests, 585 lines, 24 s | `program` (the program export), `entries_changed` | **keep** `program` (the roadmap's identification reads it); the 40 tests are the place to look for the suite's size |
+| The grid (`dynamic_programming/discretizer.py`) | 45 | 36 tests, 506 lines, 19 s | options of the grid | **keep the code, cut the tests**: 506 lines hold 45 |
+| Value iteration (`dp.py`, `dp_jax.py`) | 120 | 4 tests | `backward_step_loop`, `sweeps_to_tolerance` | **keep**: the loop is the reference a reader compares the fast paths with |
+| The sampled system (`core/discrete/sampled_system.py`) | 140 | 7 tests, 104 lines | `exact_update`, the native law's construction | **keep**: the exact discretization is GRO501's digital implementation; the native law waits for its name (QUESTIONS) |
+| Linear state space (`dynamics/abstraction/state_space.py`) | 118 | 34 tests, 441 lines | `DiscreteLTISystem`, `relabel_deviations` | **keep the code** (GRO501), **cut the tests** |
+| The simulation reports (`simulation/sim_reporting.py`) | 78 | 1 test | the preamble and report printers | **keep** if `verbose` stays a demo's tool; else delete |
+| Sets, shapes, fields, shaping (`core/`) | 270 | 36 tests, 575 lines | `BallSet.sample`, shape methods, `DistanceGrid.outlines` | **keep**: small mathematical objects, each a few lines |
+| The mechanical abstractions | 106 | 18 tests, 235 lines | options of the mechanical family | **wait** for the review of the mechanical hierarchy (TODO §2) |
+
+### 13.6 The sums
+
+| | Library lines | Test lines that leave with them |
+| --- | --- | --- |
+| Ruled to delete: the learners, the approximators, three plants, the mesh tools, the Gaussian policies, the host clock runner | about 1 980 | about 430, and a row each of the shared tests |
+| To merge in the second simplification round (§13.5) | about 500 of 3 418 named here; the assessment's 3 000 to 4 000 in all | follows the merge |
+| Tests to cut with their code kept (§13.5: the problem, the grid, linear state space) | none | about 1 500 of 7 900 |
+
+The larger lever on the suite is the last row and its like: tests that hold options and
+branches no consumer reaches, in files whose code stays.
+
+### 13.7 What it asks of the maintainer
+
+- Whether the tests of the options no consumer reaches (§13.5, §13.6) are cut before the test
+  layers are ruled (§9.2), as "the ones that check words and conventions" may be (§1).
+
+### 13.8 The cut (run 2026-12-15)
+
+**Checked before the cut.** No file of the teaching repository, the workbench or jaxnet names
+a feature of the cut, the three notebooks that could not run included (a text search of every
+script and notebook). Nothing that stays in the library calls one, but for the points below.
+
+**What each cut takes with it:**
+
+| Cut | In the library | Elsewhere |
+| --- | --- | --- |
+| The tabular learners | `tabular.py`; three package indexes | `test_rl_tabular.py`; the tabular case of six shared test files (the planners' parameters, the solution, the step problems, the last answer); the vocabulary and surface lists; DESIGN's section; `docs/api/learning.rst`; RULES 5.x's two examples |
+| REINFORCE, actor-critic | two files; the planner's `method=` accepts `"ppo"` and `"sac"`; PPO's docstring stands on its own | the tests that train with `"reinforce"` move to PPO or leave |
+| The linear approximators | `approximation.py`; two package indexes | their tests; DESIGN; `docs/api/planning.rst` |
+| The Gaussian policies | `control/stochastic.py`; one index; one docstring that cites them | `test_stochastic_policy.py`; `docs/api/control.rst` |
+| `Plane3D`, `ThreeLinkManipulator`, `TripleIntegrator` | the classes, the 3-D airframe and skin, the catalog indexes | the catalog tests' rows; the demo-check registry; KNOWN_ISSUES' line on the 3-D plane |
+| The mesh tools | `load_collada`, `collada_mesh`, `refine`, `split_by_radius`; `simplify` and `weld` stay (the level of detail uses them) | none |
+| The host clock runner | `clock_runner.py`; `solver="scipy"` is refused on a sampled loop, with the branches that served it and the evaluator's `plant=` hook | its tests become one check written by hand (the plant integrated adaptively between the ticks, the law applied at each tick, on one or two loops); DESIGN's lines |
+
+**What went with it:** the roadmap's reinforcement-learning line and the workboard rows that
+built on a cut feature (the Q-learning demo, approximate dynamic programming, the field
+object's tabular `Q` and `LinearApproximator`). With REINFORCE went the episodic collection,
+the no-critic case and `returns_to_go`; the backward sum they shared with the advantage
+estimate is written in `gae`.
+
+**Measured after the cut:** the library 82 068 → 79 307 lines, the tests 48 301 → 47 636;
+one commit per row of the table, the CHANGELOG entry ("Features removed") in each. Lint, the
+full suite, the slow tests, the flagship demos, the regression gates, the docs build, the
+tutorial notebooks, the teaching repository's scripts and notebooks, and jaxnet's suite pass
+on it, but for the one teaching notebook that fails on the PyTorch import, as before the cut.
+
+### 13.9 Intermediate code, read again
+
+Of the 3 418 lines of intermediate code only tests run (§13.5), 198 have no caller in the
+library: the rest is reached from code the consumers run, down a branch they do not take. It is
+options, not dead methods, and each is cut as an option, by a ruling:
+
+| Option no consumer takes | Lines | |
+| --- | --- | --- |
+| Simulating a static block (`StaticSimulator`, the static `compute_trajectory`) | 187 | |
+| A step problem evaluated, realized, replaced (`StepPlanningProblem`, `step_evaluation`) | 236 | the sampled problem of the second round |
+| The simulator's `verbose` reports | 97 | |
+| The Jacobian handed to a stiff solver | 23 | |
+| Adaptive integration in the planning evaluator | 15 and its branch | |
+| A learner solved at other parameters (`planner_at`) | 34 | |
+| `PlanningProblem.program`, `Trajectory.save`, `BallSet.sample`, `angle_features` | 126 | |
+| The cost-density field and its surface plot | 71 | |
+| The 198 lines with no caller | 198 | read one by one: seven deleted with the cut (about 65 lines); kept, the small methods of mathematical objects (`Shape.inflate`, `ReferenceTrack.corridor_margin`, `StateSpaceGrid.nearest_node`) and the helpers a test uses as its oracle (UR5's matrix-form dynamics, `stiff_tires`), which could move into the tests |

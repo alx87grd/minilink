@@ -4,6 +4,7 @@
 the examples, the tutorials and the teaching repository as a user would, before any library
 source, and to say where the public API causes friction. It was briefed with the code and the
 rules, not with an agent's conclusions.  
+**Written against** release `0.4.0`: a name or file the core simplification has since merged, moved or removed is cited as it was (CHANGELOG, "Unreleased").  
 **What it is not:** a decision. Nothing here has been applied; every change suggested below
 touches a public name or behaviour, so every one is the maintainer's.  
 **Where it sits:** an input of the v0.4 consolidation (TODO §1.12), beside

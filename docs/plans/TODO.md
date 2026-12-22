@@ -16,37 +16,45 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 | Section | Release |
 | --- | --- |
-| [§1](#1-v04--the-new-vocabulary-released-then-the-simplified-core) | v0.4: `0.4.0`, `dev` released once checked; `0.4.1`, the simplified core |
-| [§2](#2-v04--the-clean-up-lane) | v0.4 — the clean-up lane |
+| [§1](#1-v050-then-v06-the-simplified-core) | `0.5.0`, the core on fewer pieces; then v0.6, the simplified core |
+| [§2](#2-v06--the-clean-up-lane) | v0.6 — the clean-up lane |
 | [§3](#3-standing-work--textbook-code-minimal-demos-consolidation-the-plotting-lane) | Standing work |
-| [§4](#4-features-on-the-core) | Features on the core, after v0.4.1, in the order the maintainer picks |
+| [§4](#4-features-on-the-core) | Features on the core, in the order the maintainer picks |
 | [§5](#5-v09-freeze-candidate-and-v10) | v0.9 freeze candidate and v1.0 |
 | [§6](#6-ideas) | Ideas: one line each, no row yet |
 
 ---
 
-## 1. v0.4 — the new vocabulary released, then the simplified core
+## 1. v0.5.0, then v0.6, the simplified core
 
-**The plan** (the maintainer, 2026-12-04). Two releases, in this order:
+**The plan** (the maintainer, 2026-12-04; `0.5.0` on 2026-12-22). In this order:
 
-1. **`0.4.0`: `dev` released as it is, once everything is checked** (§1.10, "The 0.4.0
-   release"). The new vocabulary (PR #139 and the API settlement since `0.3.0`) is done, and
-   the teaching repository's `dev-alex` and jaxnet already run on it. Nothing that
-   changes a public name or a number lands before the tag; the release adds only its checks and
-   its chores.
-2. **`0.4.1`: the simplified core** (its number is decided once the cut is known: `0.5.0` if it
-   removes enough public names, the maintainer, 2026-12-04). The maintainer's pass over the features (§1.12), the core
+1. **`0.4.0`: shipped** (tagged and on PyPI, 2026-12-05): `dev` as it was, the new vocabulary
+   (PR #139 and the API settlement since `0.3.0`). The teaching repository, the workbench and
+   jaxnet pin it on their `main`, and the course notes and pages link to the teaching
+   repository.
+2. **`0.5.0`: the core on fewer pieces**: `dev` as it is, the core simplification and the first
+   cut of whole features. Its number is a minor one because public names leave; left of it:
+   the release row of §1.10.
+3. **v0.6: the simplified core.** The maintainer's pass over the features (§1.12), the core
    cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
    contract: every name the kept examples, the tutorials and the teaching notebooks use keeps
-   its name and behaviour, their outputs byte-identical; a name nothing kept uses may go,
+   its name and behaviour, and what they show is unchanged (RULES 7.7); a name nothing kept uses may go,
    listed in the CHANGELOG under "Removed". The rows that change a name or a number wait for
    it: the root list (§1.13), the path-tracking laws taking the plant and the mechanical
    names (S32, §2), the catalog's import layers (K8), the pendulum's point-mass default
-   (§1.10). The small rows of §1.1, §1.2, §1.7 and §1.11 run beside the pass. **No feature
+   (§1.10). The small rows of §1.1, §1.2, §1.7, §1.11 and §1.14 run beside the pass. **No feature
    is deleted before the pass**, and every removal candidate on this board waits for it.
 
+**The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
+(§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
+are. The rebuild of the tests is reopened, its plan ruled
+([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
+"Large diagrams" group first, without waiting for v0.6.
+
 **How the work flows.**
-- **Status:** v0.3 shipped as `0.3.0` (2026-10-30); §1.1 to §1.10 are its core's leftovers, by workstream, §1.11 to §1.13
+- **Status:** `0.5.0` in preparation; `0.4.0` shipped (2026-12-05), `0.3.0` before it
+  (2026-10-30); §1.1 to §1.10 are the v0.3 core's leftovers, by workstream, §1.11 to §1.14
   the clean surface's own rows.
 - **Where the work lands:** feature branches, merged into `dev` on the maintainer's go.
 - **Reaching `main`:** `dev` reaches `main` at each release (§1.10), on the maintainer's go.
@@ -80,15 +88,18 @@ run's record. Landed rows leave this file; their history is git. The pieces live
   linearization at rest takes the cold branch (KNOWN_ISSUES). Options: a one-number flag in
   the memory's state, set by the first solve; or a default guess no plan can equal (NaN). Done
   when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
-- [ ] **A failed host solve reported as failed**: a SciPy result whose message says the
-  constraints are incompatible (NumPy single shooting on the cart with no `X` set) reads
-  `success=True`; done when the record reads the failure (KNOWN_ISSUES).
+- [ ] **A failed host solve reported as failed**: a record's `success` means the returned plan
+  satisfies the program's constraints to `feasibility_tol`, never the solver's own flag
+  (DESIGN §6): a host solver that stops on an error at an infeasible point reads failed, and
+  one that stops at a feasible point reads success with its flag and message beside it
+  (`optimizer_success`, `message`). Done when a test pins both stops on a constructed program,
+  on NumPy and JAX, for every transcription.
 - [ ] **The array module read from the parameters too**: `Sine.h` and
   `QuadraticField.matrix_at` pick `xp` from `t` alone, so `jax.grad` in `omega`, `phase` or a
   schedule's time grid fails when `t` is a Python float; done when the every-leaf gradient
   check of [test-suite-review.md](test-suite-review.md) (G3) passes on both (KNOWN_ISSUES).
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
-  open step, V1 step 8):
+  open step):
   - the robust-tuning and identification demos run on the export;
   - the metric objective and the margin-floor example wait for S73, a §4 row.
 
@@ -109,10 +120,9 @@ the Kalman bridge, the solver hint) and §6 (the problem's laws and sources, `re
 
 ### 1.4 The seeded stochastic policy
 
-No open row: the contract is DESIGN §3 (`GaussianPolicy`, `control/stochastic.py`, and the RL
-heads on it).
+No open row: the RL heads draw at a seed (DESIGN §6).
 
-### 1.5 The sampled loop: a step diagram, two runners
+### 1.5 The sampled loop: a step diagram
 
 No open row: the contract is DESIGN §3 and §5. The realtime runner on the pure blocks is a §4 row.
 
@@ -133,8 +143,8 @@ Design: [native-optimizers.md](native-optimizers.md) §7.
 
 ### 1.8 The native proof of concept: the planner's pure face and an MPC on it
 
-Design: [native-optimizers.md](native-optimizers.md); the face and the MPC's contract are
-DESIGN §6. Better solvers are §4's; MPPI runs on the face (its rest is S72).
+Design: [native-optimizers.md](native-optimizers.md); the face is DESIGN §6, the MPC's contract
+DESIGN §4. Better solvers are §4's; MPPI runs on the face (its rest is S72).
 
 The faces of LQR and value iteration and the MPC reading the state are a feature of §4
 ("Plans as policies").
@@ -142,64 +152,33 @@ The faces of LQR and value iteration and the MPC reading the state are a feature
 ### 1.9 Fields
 
 No open row: the contract is DESIGN §4, "Fields". The rest of the field object
-(`CallableField`, `LinearApproximator`, tabular RL's `Q`) is a row of §4.
+(`CallableField`) is a row of §4.
 
 ### 1.10 Hardening and the release
 
-- [ ] **The 0.4.0 release**, `dev` as it is. Status on 2026-12-04, and what is left, in order
-  (an agent picking this up starts at step 1 and checks the remotes first, AGENTS "Before you
-  start"):
-  - **Where it stands.** Three pull requests from `dev` to `main` are open and none is merged:
-    minilink [#150](https://github.com/alx87grd/minilink/pull/150), teaching
-    [#1](https://github.com/alx87grd/teaching/pull/1), and the workbench's own. No `0.4.0` tag
-    exists.
-  - **Checked, all green, on minilink `dev` `2e07d9ef`** (or its parents, the same library
-    code; the commit after it changes this file only): every job of `test.yml` on the pull request (the `pythons` and `laptops` legs
-    included); the nightly (the whole suite with Ipopt and Stable-Baselines3, every example
-    script, every notebook with `--all`); the regression gates with CI's flags; the docs build;
-    a local `pytest -n 4`. The teaching repository on that minilink: its CI on `dev`
-    `a7f3b5a` and its nightly with the long notebooks. Three independent reviews of the changes
-    since `dev` `e7e1c3db` (code, docs and release, teaching and workbench): their small
-    findings are fixed on `dev`, the rest are the **[ask]** rows below. The regression gates
-    ran with CI's flags only (step 3).
-  - **Step 1, the workbench [maintainer]:** its pull request holds its own step and how to run
-    it.
-  - **Step 2, the maintainer's look [maintainer]:** the demos and tutorials on `dev`, and the
-    CHANGELOG's `0.4.0` entry read over; the CHANGELOG's shape (below) is chosen here.
-  - **Step 3, the checks left:** CI and the nightly green on `dev` as it stands (the history
-    was rewritten after the checks above, with every file unchanged); jaxnet on minilink
-    `dev`; the regression gates' "full local" row.
-  - **`claude/cleanroom-run` stays as it is and is never merged** (the maintainer,
-    2026-12-04): a read-only prototype and the ideas for the simplified core, deleted once
-    that work is done, which brings a clone back to about 22 MiB. Nothing of it is merged or
-    cherry-picked into another branch; a report `dev` should keep is copied as a plain file.
-  - **Step 4, the merges [maintainer]:** minilink #150, then the workbench's once step 1 is
-    done.
-  - **Step 5, the tag and the publish [maintainer].** The version comes from the tag
-    (hatch-vcs), and `.github/workflows/publish.yml` runs on a pushed tag `0.*`: pushing the
-    tag is the PyPI publish, and a published version cannot be replaced. On `main` after the
-    merge: `git tag 0.4.0 && git push origin 0.4.0`. Done when `pip install minilink==0.4.0`
-    in a fresh environment runs the README's first block.
-  - **Step 6, the teaching repository's switch** (K6) **[maintainer]**: on teaching `dev`,
-    `python tests/set_minilink.py 0.4.0` (every notebook's install cell and
-    `requirements.txt`), the documents that cite a notebook updated to its topic path; its CI
-    green on the pin, then teaching #1 merged. Done when every link to a notebook resolves and
-    the teaching repository's CI passes on the pin.
-  - **Step 7, jaxnet:** pinned on `0.4.0`; its own step is in its repository.
-  - **The CHANGELOG's shape [ask]:** the `0.4.0` entry lists the changes in the order they were
-    made (about 590 lines), so a reader meets names that no longer exist; a list at its head
-    gives what stands at the release. Options: (a) leave it; (b) add a short table of the
-    headline renames from `0.3.0` to `0.4.0` above the list (recommended, at step 2);
-    (c) rewrite the entry by area, each name checked against the code.
-  - **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
-    spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
-    invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
-    benchmark's numbers move), or the comment corrected.
-  - **Smaller findings of the review, not fixed:** `Boat2D`'s own `__main__` drives sway at
-    5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py` run
-    their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
-    diagram's label (`graphical/diagrams/dot.py`).
-- [ ] **The 0.4.1 release**, the simplified core (§1's plan):
+- [ ] **`claude/cleanroom-run` stays as it is and is never merged** (the maintainer,
+  2026-12-04): a read-only prototype and the ideas for the simplified core, deleted once
+  that work is done, which brings a clone back to about 22 MiB. Nothing of it is merged or
+  cherry-picked into another branch; a report `dev` should keep is copied as a plain file.
+- [ ] **`BouncingSpheres`' floor [ask]:** with the default `k_contact = 1000` N/m, 70 of the 120
+  spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
+  invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
+  benchmark's numbers move), or the comment corrected.
+- [ ] **Smaller findings of the `0.4.0` review, not fixed:** `Boat2D`'s own `__main__` drives
+  sway at 5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py`
+  run their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
+  diagram's label (`graphical/diagrams/dot.py`).
+- [ ] **The 0.5.0 release**, the core on fewer pieces (§1's plan):
+  - its CHANGELOG entry, written;
+  - the pendulum's default inertia stays at `I = 1` in this release (the maintainer,
+    2026-12-22); it moves with v0.6 (the row below);
+  - the checks of a release, all green on the commit that is merged: CI on the pull request,
+    the nightly, the scenarios at full size, the docs build, jaxnet's tests on minilink `dev`;
+  - then, on the maintainer's go: the PR into `main`, the tag `0.5.0` (the version comes from
+    it, and pushing a tag `0.*` is the PyPI publish, which cannot be replaced), and the
+    teaching repository, the workbench and jaxnet re-pinned (`python tests/set_minilink.py
+    0.5.0` in teaching).
+- [ ] **The v0.6 release**, the simplified core (§1's plan):
   - `Pendulum`'s default inertia `I = 0`, the textbook point mass (`ω = √(g/l)`, 3.13 rad/s for
     `m = l = 1`; today `I = 1` gives 2.21), with the re-pin and not before (the maintainer's
     ruling 6b of 2026-11-10); the scalar inertia keeps the letter `I`;
@@ -207,31 +186,55 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
     figures of `docs/pipeline_figures.py`, the README's table; the regression baselines moved
     with each change, §1's gates);
   - its CHANGELOG entry ("Removed": each name the cut drops; the pendulum's number);
-  - the same checks as `0.4.0`, the PR, the tag, the teaching repository and jaxnet re-pinned.
+  - the checks of a release, the PR, the tag and the re-pins, as for `0.5.0`.
 
 ### 1.11 The core API proposals
 
 The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
 
 - [ ] **The parameters model's last follow-up** (the model's contract: DESIGN §4,
-  "Parameters"): the problem's internal helpers (`parts_view`, `sample_params`,
-  `nominal_plant_params`, `drawn_paths`, in `planning/problems.py`) folded into its held tree;
-  it spans twelve modules and moves no number. Done when it has landed or been dropped.
+  "Parameters"): the problem's reads go through its held tree, and `sample_params` and
+  `drawn_paths` stay methods; left, `parts_view` (the top-level copy a caller that sets
+  entries reads) and `nominal_plant_params` (beside `plant_means`, which serves the plant's
+  laws at their means) folded into the held tree, no number moved. Done when it has landed or
+  been dropped.
 
 ### 1.12 The minimal surface
 
-**Nothing is removed before the maintainer's own pass.** The next step of v0.4 is the
-maintainer going through the demos and the features and deciding which stay. Until then no
-feature, demo or public name is deleted: every removal candidate on this board (the catalog and
-experimental moves of §2, the consolidation picks of §3, the cuts of §6) waits for that pass.
+**Nothing is removed without the maintainer's ruling.** The demos are sorted and the first
+cut of whole features is on `dev` (CHANGELOG, "Features removed"; what was measured and ruled,
+[consolidation.md](consolidation.md) §13). Every other removal candidate on this board (the
+catalog and experimental moves of §2, the consolidation picks of §3, the cuts of §6) waits for
+his ruling. The next steps are the two rows below, each waiting for his word; the structural merges are
+ruled in §1.14 ("The sampled problem as one object").
 Ruled already: the value-iteration animations (`animate_cost_to_go`, `animate_control_law`)
 stay, the maintainer uses them in class.
 
 The inputs of the pass, none of them a decision, listed in [the plans index](README.md):
 [consolidation.md](consolidation.md) (one recommendation per area of the repository, the
 candidates behind the kept surface, the test layers' options), the four independent reviews of
-the surface, the internals, the API and the tests, and the clean-room review. The order and the size orientations are [consolidation.md](consolidation.md) §1's.
+the surface, the internals, the API and the tests. The order and the size orientations are [consolidation.md](consolidation.md) §1's.
 
+- [ ] **The options no consumer takes** **[ask]**: the table of
+  [consolidation.md](consolidation.md) §13.9 (simulating a static block, a step problem
+  evaluated or realized, the simulator's `verbose` reports, `planner_at`, `program`,
+  `Trajectory.save`, `BallSet.sample`, `angle_features`, the cost-density field, the stiff
+  solver's Jacobian, adaptive integration in the planning evaluator; about 800 lines). Each is
+  put to the maintainer one at a time, with the code it has of its own: an option whose two
+  backends or two cases share one body costs nothing to keep and is not a cut. One commit per
+  ruling, the CHANGELOG line in it.
+- [ ] **The install's second line** **[ask]**: `environment.yml` and
+  `environment-bridge.yml` are checked on macOS and Linux (Windows unchecked, no runner);
+  their header sets `PYTHONPATH` with `conda env config vars`, which a notebook kernel
+  started by an IDE without the environment's activation does not see (reproduced on
+  Linux). The option: `pip install -e . --no-deps` in its place, in README and the files'
+  headers. Done when ruled.
+- [ ] **The tests rebuilt**: [tests-and-benchmarks.md](tests-and-benchmarks.md), ruled by
+  the maintainer (2026-12-15). A hybrid: the files of the right shape kept, the rest rebuilt
+  package by package under a coverage and a mutation check, the tests of words and of
+  options no consumer reaches ([consolidation.md](consolidation.md) §13.5, §13.6) deleted.
+  One overnight run, its own feature branch and pull request. Done when the old test files
+  are gone.
 - [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
@@ -240,9 +243,7 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
   demos are what he wants, the test infrastructure is rebuilt around the kept library (the
   layers' details, MS-D2a–e, decided then). Agents update the demo checks (the
   flagship list, the allowlists) after each of his changes. Decided with the kept set:
-  - a demo of tabular Q-learning on the pendulum grid beside value iteration, converging toward
-    the DP cost-to-go (GRO860's RL row) **[ask — student-facing]**;
-  - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_swing_up_rl.py`): the
+  - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_ppo.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
     `evaluate(n_trials=100, key=1)` and its 10 s run from hanging; success = upright
@@ -259,11 +260,10 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
 ### 1.13 The root exports and the tutorials' quirks
 
 - [ ] **The root list regenerated from the kept demos** **[ask]** (the maintainer's ruling 21
-  of 2026-11-11, with K8-1, §2): at the end of v0.4, after the maintainer's pass over the demos
+  of 2026-11-11, with K8-1, §2): at the end of v0.6, after the maintainer's pass over the demos
   (§1.12), the agent drafts the root list from what the kept demos and the course notebooks
   import, for the maintainer's review; a name that leaves the root stays on its band facade.
-  Today's candidates, with no example use or half a pair: `LinearApproximator`,
-  `QuadraticFeatures`, `RadialBasisFeatures`, `StaticSimulator`, the four `*_gain` verbs,
+  Today's candidates, with no example use or half a pair: `StaticSimulator`, the four `*_gain` verbs,
   `BoxInputSet`; `lqr_gain` without `lqr_gain_schedule`. Nothing changes before the pass. Done
   when the maintainer has reviewed the list and `test_teaching_surface.py` pins it.
 - [ ] **A single capital in a demo: a textbook symbol or a knob** **[ask]**:
@@ -277,9 +277,101 @@ the surface, the internals, the API and the tests, and the clean-room review. Th
   nominal trajectory reaches. Options: give the demo's problem a horizon, or a named knob. Done
   when the table scores both plans on one stated horizon.
 
+### 1.14 What the core simplification left
+
+Internal rows and questions the core simplification found and did not take on; each moves no
+public name unless its row says so.
+
+- [ ] **The empty `"method": {}` of a host solver's tree** **[ask]**: a host method (SciPy,
+  Ipopt) keeps its numbers out of `params`, so its tree carries an empty `"method": {}`
+  (DESIGN §6). Options: drop the key for a host method (a tool that reads
+  `params["method"]` then checks for it), or keep it (every planner's tree one shape). Done
+  when ruled, DESIGN §6 and the tree tests following.
+- [ ] **The name of `NativeSampledSystem`** **[ask — public names]**: a law written directly
+  in discrete time, a subclass of `DigitalSystem`. Options: keep the name, or one that reads as
+  a kind of `DigitalSystem`, with its callers and a CHANGELOG line. Done when ruled.
+- [ ] **Vectorized NumPy value-iteration tables**: on NumPy, the loops of `dp.py` and
+  `discretizer.py` fill the cost and successor tables pair by pair; one vectorized call over the pairs measured about 2 to 2.6
+  times faster on four DP notebooks. Done when the NumPy tables are built vectorized, the
+  policy is unchanged on every DP notebook problem (a check over them), and the speed-up is
+  measured on the value-iteration gate.
+- [ ] **The discounted cost in one home**: `∫ e^{−ρ(t−t₀)} g dt + e^{−ρT} h` on samples is
+  written three times (`CostFunction.integrate` with `Trajectory.with_cost`, the
+  transcription's `trajectory_cost`, `evaluation_row`'s terminal term), with two trapezoid forms,
+  and the rate closure twice. They agree to `rtol 1e-6`, not to the bit. Done when one function
+  serves the three, the moved numbers re-pinned with their closeness report.
+- [ ] **`StepModel(problem, dt)` as `StepModel(discretize_problem(problem, dt))`**: one branch
+  for the step model instead of two. First decide whether `discretize_problem` accepts the
+  disturbance sources the RL environment uses (it refuses them today). Done when the step
+  model has one constructor path and the RL, value-iteration and step-problem demos are
+  unchanged, a moved number explained (RULES 7.7).
+- [ ] **One rule for how `dt` meets a horizon** **[ask — core]**: three rules for a step that
+  does not divide its duration. On `T = 1.0`, `dt = 0.3`: the sampled loops, the automatic
+  step and the real-time simulation round up and shrink the step (`n = ⌈T/dt⌉`, four steps of
+  0.25, `steps_per_period`); the simulator's grid keeps `dt` and shortens the last step (0.3,
+  0.3, 0.3, 0.1, `dt_grid`); `batch_time_grid` rounds to nearest and takes three steps of
+  0.333, longer than asked; the planning judge refuses (`steps_of`). Measured on every
+  example, tutorial and course notebook and script that run headless (62 files make such a
+  call): none passes a `dt` that fails to divide its duration under the last three rules, so
+  the choice changes no demo. Options: round up everywhere a step is numerical, and keep the
+  refusal where `dt` is a controller's period (recommended: a step never exceeds the one asked,
+  the grid stays uniform and ends on `tf`, and one helper serves all); shorten the last step
+  everywhere; refuse everywhere. Done when ruled and one helper serves them.
+- [ ] **Every catalog plant states its time constant**, from its linearization at the
+  nominal point by a closed formula: 23 state none and are simulated on
+  the 1 ms default step (`Acrobot`, `DoublePendulum`, the rotating cart-poles, the
+  manipulators, `MountainCar`, `QuarterCar`, `VanDerPol`, the boats, drones, rocket, planes
+  and the longitudinal cars), as are the 8 integrators and kinematic models, which have
+  none to state. At 1 ms against 0.1 ms over 2 s, 27 of these 31 end within 1e-6; the two
+  planes differ by 0.3 to 0.7 % and are not converged at 0.1 ms either;
+  `LongitudinalTorqueCar` is in KNOWN_ISSUES. Done when each plant with a mode states it,
+  a plain number written in its constructor (DESIGN, the solver hints), with its automatic
+  step before and after.
+- [ ] **`LongitudinalTorqueCar` near standstill** (KNOWN_ISSUES, Simulation; agent lane):
+  its wheel-slip mode is far faster than any fixed step near zero speed. Done when the
+  plant states a time constant or a slip floor that a fixed step resolves, with a
+  convergence test over three steps.
+- [ ] **The graphics package's consolidation** **[ask]**:
+  [graphical-simplification.md](graphical-simplification.md) ranks what can go with no demo
+  feature lost, the code with no caller first, and lists the questions that wait for the
+  maintainer (its section 6). A figure has no seeded capture: the bar is the visual
+  checklist. Done when the questions are answered and the steps the answers keep have landed.
+- [ ] **The sampled problem as one object, with the next feature that needs it**
+  **[ask — core]**: of the three structures
+  [core-simplification-assessment.md](core-simplification-assessment.md) names, this one is
+  kept and the other two are dropped as refactors of their own. The whole round was 1 200 to
+  2 000 lines of 79 300 by the assessment's estimates, through compile, the simulator and the
+  planners' numbers; only the sampled problem's five layers (`PlanningProblem` →
+  `StepPlanningProblem` → `StepModel` → `SampledCost` → `RolloutEnvironment`) cost more than
+  lines: `problem.discretize(dt).evaluate(...)` is refused where `problem.evaluate(...)`
+  runs, and each feature on "the problem at `dt`" has to choose a layer. It is not run as a
+  clean-up: it is the first step of the next feature built there (deep Q-learning, the
+  discrete Kalman filter, an MPC on the pure face), with the two independent design reviewers
+  a core object's shape asks for (AGENTS) and a seeded capture of value iteration, MPPI and
+  PPO. Dropped: one sweep for the flow and the step diagrams (the two plans stay two simple
+  parallel copies; a shared sweep puts a clock branch in the hottest path), and a shared grid
+  and record for the orchestrators (its one user-visible part is the rule for a step that
+  does not divide the duration, the row "One rule for how `dt` meets a horizon" below). Open
+  at any time, an hour: the two fixed-step solver backends (`rk4_fixed.py`, `euler_fixed.py`)
+  as one class. Done when the feature that opens it lands on the one object.
+- [ ] **A set that is not a box, as bounds on `U`** **[ask]**: shooting bounds the input by
+  any set's `bounding_box()`; collocation bounds only a true box and leaves another set to
+  its constraint rows. Options: both bound only a true box (the constraint rows carry the
+  rest), or both take the bounding box. Done when ruled and the two transcriptions agree,
+  with a test on an ellipsoidal `U`.
+- [ ] **The two sample periods still derived at each read**: a source block's and the
+  stochastic controller's `sample_period` hint are properties over `solver_info`, where
+  every other hint is a plain number written in the constructor. Done when both are plain
+  numbers and RULES 5.6 names the hints as the stated exception to "derived, not cached"
+  (**[ask]**: the rule's wording).
+- [ ] **One Gaussian log-density and entropy** for `GaussianHead` and
+  `SquashedGaussianHead`: two copies today, with different jitters in the squash, so the RL
+  curves move. Done when one function serves the two and the RL baselines are re-pinned
+  with their closeness report.
+
 ---
 
-## 2. v0.4 — the clean-up lane
+## 2. v0.6 — the clean-up lane
 
 Not on the core's path; it runs beside it. The course material stays on `main` until the new core is ready.
 
@@ -287,7 +379,7 @@ Not on the core's path; it runs beside it. The course material stays on `main` u
 names, fewer demos, prototypes labelled as such. It extends D2 and runs before D1.3, so the
 demo sweep touches fewer files. **Nothing leaves without the maintainer's ruling** (RULES 7.1),
 and nothing leaves before his pass over the demos and features (§1.12), which is what "one demo
-per feature" (K4) became: the moves and removals below are drafted for his review, not applied.
+per feature" became: the moves and removals below are drafted for his review, not applied.
 
 - [ ] **The catalog clean-up** (K8): two import layers and support by test.
   - **The car part** (K8-0; design: [vehicle-models.md](vehicle-models.md)) is built: one car
@@ -310,7 +402,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
     for review; 24 of 50 were used by their tests alone at the last count, before the demo sort).
   - **K8-4** twins merged and the helpers nothing kept uses removed, each the maintainer's
     pick at his pass (candidates: `graphical/animation/camera.py`, `ProblemEnv` /
-    `to_gymnasium` in `interfaces/gymnasium.py`; the pygame renderer stays, the real-time
+    `Sys2Gym.from_problem` in `interfaces/gymnasium.py`; the pygame renderer stays, the real-time
     default).
   - **K8-6** the README's catalog line by domain and the API site's plant page.
 
@@ -318,7 +410,7 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   tested plants, no two supported plants differ by parameters alone (except the UdeS Racecar's
   thin preset classes, ruled 2026-11-11: vehicle-models.md), and `test_teaching_surface.py`
   pins both lists.
-- [ ] **The kinematic car family declares its time constant** (v0.4): `KinematicBicycle` and
+- [ ] **The kinematic car family declares its time constant** (v0.6): `KinematicBicycle` and
   `UdeSRacecar` (`dynamics/catalog/vehicles/steering.py`, `racecar.py`) get default input
   bounds and declare `τ = L / (v_max tan δ_max)`, so their loops leave the 1 ms default (1000
   substeps a 0.1 s MPC period today). Done when the car family's automatic step reads its
@@ -326,17 +418,9 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
 - [ ] **The experimental tier, untested** (K9): what is left of it is
   `minilink/experimental/c_export/`, off the merge gate. Left: the
   unsupported plants' test rows, which leave with K8-3. Done when CI's gate imports nothing
-  under `minilink/experimental/` but `c_export`'s flagship smoke (the JAX regression job), and
+  under `minilink/experimental/` but `c_export`'s flagship smoke (the `medium` job's examples part), and
   `pip wheel` ships nothing under it.
-- [ ] **The rest of the catalog declares its time constant**: `fastest_mode()` exists on the
-  pendulum, the cart-pole, the dynamic and drivetrain bicycles and the 3-D car. Every other
-  catalog plant (the arms and manipulators, the drones, the boats, the mass-spring-damper's
-  nonlinear kin, the oscillators and the three-body set, which state a fixed constant today)
-  gets a `fastest_mode()` read from its `params`, from its linearization at the nominal point
-  by a closed formula. The kinematic bicycle declares none (a zero spectrum): an input box
-  gives it one (the row above). Done when a sweep of the catalog shows no plant on the 1 ms
-  default but the undeclared custom ones.
-- [ ] **The path-tracking laws take the plant** (v0.4; the maintainer's ruling 10 of
+- [ ] **The path-tracking laws take the plant** (v0.6; the maintainer's ruling 10 of
   2026-11-10; `control/geometric.py`): `PurePursuit(plant, path, *, lookahead=…)` and its
   siblings (`Stanley`, `LineOfSight`) read the wheelbase, the steering limit, the measurement
   size and the pose and heading states from the plant, so `PurePursuit(car, path) @ car` closes
@@ -364,7 +448,9 @@ per feature" (K4) became: the moves and removals below are drafted for his revie
   refuses an underactuated plant at construction. Done when the maintainer rules, the boat and
   the plane pass the catalog contract test as children of `MechanicalSystem`, `ComputedTorque`
   runs on a fully actuated body-frame test body in a test, and no class names the mass matrix
-  `M`.
+  `M`. Also measured by the core simplification: the reverse, `MechanicalSystem` a subclass
+  of `GeneralizedMechanicalSystem`, shares six identical methods (about −130 lines); the course
+  notes write `H(q)`, the generalized base `M(q)`.
 
 ---
 
@@ -374,7 +460,7 @@ Work that runs across the releases, behaviour-preserving where it touches code. 
 (A5, S65) are in §1.
 
 - [ ] **Naming, the rest** (A4) (any time, agent): one colour keyword, `jmax`, across DP,
-  tabular RL, the policy evaluation and `Comparison` (`jmax` on the DP plots, `vmax` on the
+  the policy evaluation and `Comparison` (`jmax` on the DP plots, `vmax` on the
   grid's and the animations' today), with the clipping it implies (scan: planning#3,
   examples#5); the operators' named forms exported together (scan: core#9).
 
@@ -436,7 +522,7 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 
 - [ ] **Native reporting the demos hand-roll** (D1.1) (agent lane, plotting): an `Optimizer`
   convergence plot (`nonconvex_iterates.py`); two planners' trees or solutions side by side
-  (`holonomic_robot_rrt_vs_rrt_star.py`); a `rollout_batch` family plot (`rollout_param_family.py`);
+  (`holonomic_robot_rrt_vs_rrt_star.py`); a `compute_rollout_batch` family plot;
   a 3-D phase plot (`lorenz_attractor.py`). Each one `plot_*` on the plotting contract
   (`renderer=`, `show=`, `ax=`, a `PlotResult`) or a `__str__`, with a test; DESIGN §7 lists
   them.
@@ -459,9 +545,6 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
 - [ ] **The planning demos on the solution verbs** (D1.4) **[ask]**: the planning demos the
   pass keeps run on `problem.compare(...)` and the solution's plots (as
   `examples/pendulum_compare_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
-  Also: the Simulator under RULES 2.4, which keeps `last_traj` and `last_solve_time_s`
-  besides the `sys.traj` shortcut (the maintainer held it, 2026-11-04); its `last_debug`
-  stays a diagnostic.
 
 **D2 — consolidation picks.** Nothing is removed without the maintainer's pick, and the picks
 wait for his pass over the demos and features (§1.12):
@@ -484,14 +567,48 @@ wait for his pass over the demos and features (§1.12):
   arms, rotating cart-poles) → auto-fit or params-derived; raw ground `CustomLine`s in catalog
   skins → `ground_line()`. Also: a renderer capability table with honest fallbacks (scan:
   graphics#7); the physics owns the drawn lengths (scan: dynamics#9).
-- [ ] A tree search whose best effort is the root alone hands out an input with no channel
-  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises: the
-  root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
+- [ ] A tree search whose result is the root alone (the start already in the goal set, or a
+  search that adds no edge) hands out an input with no channel
+  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises a
+  `ValueError`: the root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
   leaves its root cannot be scored").
 - [ ] **The basin plot on NumPy** (KNOWN_ISSUES, Tooling; agent lane): without JAX,
   `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
   ten minutes. A coarser plane on NumPy, or one vectorized NumPy rollout over the plane. Its
   test draws a 15 × 15 plane meanwhile.
+- [ ] **The plant's input in a continuous loop's record** (KNOWN_ISSUES, Simulation; agent
+  lane): `record="all"` on `controller @ plant` keeps no `plant:u`, and
+  `traj.of("plant").u` is empty, unlike the sampled loop. Done when the continuous run records
+  the plant's input as the sampled one does, with a test on both.
+- [ ] **Value iteration on JAX at each stage's time** (KNOWN_ISSUES, Planning; agent lane): the
+  JAX engine builds its transition tables once at the final time, so a plant whose `f` reads
+  `t` gives another cost-to-go than NumPy. Done when a time-varying plant's tables are built at
+  each stage's time on JAX (or the JAX engine refuses it), with a NumPy-versus-JAX test on a
+  forced pendulum.
+- [ ] **Value iteration's nearest node on JAX** (KNOWN_ISSUES, Planning; agent lane): with
+  `interpolation="nearest"` the JAX engine rounds an arrival halfway between two nodes
+  away from zero, the NumPy grid to the even index. Done when both read the same node, with
+  a NumPy-versus-JAX test on a grid that has such arrivals.
+- [ ] **A recorded tick rollout of zero steps** (agent lane): `StepDiagramEvaluator.rollout`
+  with `running_cost=`, `record=` and `n_steps=0` raises on NumPy and returns records of
+  shape `(0, r)` on JAX, where its docstring says `(N + 1, r)`. No tool asks for zero
+  steps. Done when both backends return `(1, r)` or both refuse.
+- [ ] **The retired nouns in the evaluation files' docstrings** (agent lane): the functions
+  renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
+  locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,
+  `comparison.py`, `evaluation.py`, `evaluator.py`, `core/facades/simulation.py`,
+  `core/params.py`), and RULES 2.7's own rows use them. `test_vocabulary.py` locks nine old
+  names, not the two words. Done when those texts read trajectory, trial and evaluation,
+  and the lock is one check on the two words with an allowlist that only shrinks.
+- [ ] **A hand-wired loop on a discretized plant** (KNOWN_ISSUES, Planning; agent lane):
+  `problem.evaluate` refuses a `SampledDiagramSystem` around `discretize(plant, dt)` and
+  advises `solver='rk4'`, which the plant already uses. Done when such a loop is scored (its
+  stage cost carried by the discretized plant), or the message names what to change, with a
+  test.
+- [ ] **A cost's shape checked before its trace** (KNOWN_ISSUES, Planning; agent lane): a
+  `g` returning shape `(1,)` is reported on JAX as "not JAX-traceable" and on NumPy by NumPy's
+  scalar-conversion error. Done when both backends refuse a non-scalar `g` or `h` with a
+  message naming the shape, with a test.
 - [ ] RRT* tracks goal nodes incrementally; the transcriptions lower the state set
   member-wise (scan: planning#6, planning#12).
 - [ ] **Third-round notes from the 2026-09-23 fix reviews** (small, or design questions;
@@ -505,12 +622,6 @@ wait for his pass over the demos and features (§1.12):
 
 **S67–S69 — one plot vocabulary, contracts as tests, students' laptops**:
 
-- [ ] **The compile-time flatten default**: `compile_diagram(..., flatten=False)` inlines nested
-  boxes with `__` ids; the parity tests compare the nested compile, `flatten=True` and
-  hand-flat wiring (the timing scenario, `benchmarks/scenarios/nested_compile_flatten.py`, is
-  in history at `59a352f`). Run it once on the
-  maintainer's reference machine, then keep the default off, turn it on, or drop the flag and
-  always flatten if parity holds (reviewer A's lean) **[ask — core]**.
 - [ ] **One plot vocabulary** (S67) (scan: graphics#0, graphics#4, graphics#5, graphics#6,
   graphics#8, graphics#9, analysis#9, analysis#10): the keywords, the records
   and the show step are the plotting contract's (DESIGN §7). Left: the renderers silent (RULES
@@ -527,8 +638,9 @@ wait for his pass over the demos and features (§1.12):
   seeded figure baseline first): the heatmap panel and the 3-D surface of a cost-to-go are
   built in `planning/plotting.py` (`cost_to_go_panel`, `cost_to_go_surface`) and again in
   `planning/dynamic_programming/plotting.py` (`field_figure`, `value_surface_figure`);
-  `plot_field` there has one caller and re-lists its thirteen keywords. One builder, and the
-  pass-through inlined.
+  `plot_field` there has one caller and re-lists its thirteen keywords; and the function
+  `plot_control_law` is defined three times (`planning/plotting.py`, the DP plotting module,
+  `graphical/port_map.py`). One builder, and the pass-through inlined.
 - [ ] **One closing sentence on every plot's docstring** (agent lane, plotting): `draw`'s
   docstring states `renderer`, `show`, `ax` and `.save(file_name)` once, and the plots that
   explain them point to it; the student's main verbs (`plot_trajectory`, `plot_bode`, the
@@ -566,7 +678,7 @@ wait for his pass over the demos and features (§1.12):
 ## 4. Features on the core
 
 Features built on the finished core, not intertwined with it. None carries a release: each
-lands after v0.4.1, when the maintainer picks it; the rows are independent and run in any order. A row that reads a core
+lands when the maintainer picks it (§1's plan: features land now, the clean-up paused); the rows are independent and run in any order. A row that reads a core
 pillar names it.
 
 - [ ] **The realtime runner on the pure blocks**: game mode and hardware in
@@ -576,10 +688,10 @@ pillar names it.
   realtime demo runs the same blocks the judge scores and matches the scan at the ticks.
 
 - [ ] **Identification and experiment design** (C4) (its design states which fitting route it takes and
-  flags it for the behavior-cloning decision): identification is V1's program export
+  flags it for the behavior-cloning decision): identification is the cost's program export
   (`J.program(wrt=["plant.…"])` and the `Optimizer`) with a data-mismatch cost (`identification/fitting.py` on `rollout_batch`; physical params and NN
   weights are one verb), its first data consumer; experiment-design
-  helpers (the PRBS / chirp inputs live in `blocks/sources`).
+  helpers (the PRBS / chirp inputs would live in `blocks/sources.py`).
   Also: the simulated `Trajectory` logs `dx` and `y`, so an equation-error fit has its data
   (scan: analysis#14).
 - [ ] **LQGPlanner** **[ask — planner API]**: `LQGPlanner(problem)` on a
@@ -588,7 +700,7 @@ pillar names it.
   `LQRPlanner`: the controller is the `lqg` box, the record holds `K`, `L`, both Riccati matrices
   and the poles, the cost-to-go the certainty-equivalent form; `Q_n = B_w W B_wᵀ`,
   `R_n = D_v V D_vᵀ` from `linearize_matrices(sys, wrt="d")` / `wrt="n"` and the blocks'
-  `psd`. With RN-4. Design: [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §5.
+  `psd`. Design: [estimation-and-state-feedback.md](estimation-and-state-feedback.md) §5.
 
 - [ ] **Plans as policies: the faces and the MPC protocol** (`PP-7` to `PP-9`; ruled,
   design [plans-as-policies.md](plans-as-policies.md), the contracts of its first two changes
@@ -599,27 +711,35 @@ pillar names it.
   §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
   a tick); DESIGN §6 carries the contract and the plan doc is deleted.
-- [ ] **The rest of the field object** **[ask — core]** (A1): tabular RL's `Q` as a
-  `GridField` over
-  the joint levels of `(x, u)`, with `min_over_u()` the `J` field and `greedy()` the
-  `LookupPolicy` (ruled 2026-11-06, [plans-as-policies.md](plans-as-policies.md) §7), and
-  tabular RL's `cost_to_go` on it; `CallableField` (RL critics); `LinearApproximator`
-  as a field; `lqr_finite_horizon`
+- [ ] **The rest of the field object** **[ask — core]** (A1): `CallableField` (RL critics);
+  `lqr_finite_horizon`
   handing out `QuadraticField(x̄, S, t)` beside its controller (scan: planning#4). Done when
   the DP
-  baselines `cmp` and `test_planning_solution.py`, `test_rl_tabular.py` and
+  baselines `cmp` and `test_planning_solution.py` and
   `test_rl_planner.py` pass.
 
-- [ ] **The workbench's prototype on minilink's own input sets** (workbench side, not from a
-  minilink session): `InputSet.__and__` and `IntersectionInputSet` are in `dev` (DESIGN §4,
-  "Sets"), with `OutputField`, `least_margins`, `resample` and every bicycle's `x` port, so
-  the workbench's copy of them can be deleted and the
-  prototype import minilink instead (`least_margins`, `OutputField`, `resample`,
-  `from_waypoints`, `&` on its input sets; `OffRoadBicycle` its numbers and look on
-  `DrivetrainBicycle`, whose `ltr`, `h_cg`, `track` and lifted body it then inherits;
-  `OffRoadKinematicBicycle` keeps its own load transfer). A scratch copy so ported ran every
-  demo but the MPC lap to the original's last digit. Done when the prototype imports
-  minilink and its local copy is gone.
+**Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
+on several clocks, signals as wide as a map, a controller that reads what other blocks
+compute. The wiring itself needs nothing new (`autowire().expose(...)`, `diagram.of(path)`
+and `SumCost.of(name=...)` cover it); these rows are what is missing.
+
+- [ ] **A loop closed on blocks with named ports** **[ask — core]**: the open question
+  "`controller @ plant` on blocks with named ports" in [QUESTIONS.md](../dev/QUESTIONS.md).
+  Ruled out (2026-12-15): `@` matching every port by name. To investigate:
+  `closed_loop(controller, plant, ...)` with the signals to wire named. Done when its
+  options are written, one is ruled, and a test closes a two-input plant under a clock.
+- [ ] **A block found by its id in a run** **[ask]**: `diagram.of("mpc")` finds a block
+  inside nested diagrams by its id. Left: the same for a run (`traj.of("mpc")`) and for a
+  recorded signal's name, and a query that answers where a block is, or that it is absent,
+  without raising: `paths_named` in `core/wiring.py` does it and is not public. Options:
+  a `diagram.path_of("mpc")` that gives `None` when absent; `paths_named` made public as
+  it is. Done when a caller tests for a block and names its signal without an import from
+  `core/wiring.py`.
+- [ ] **A page on building a large diagram** **[maintainer]** (a new page under `docs/`):
+  blocks with named ports, `autowire().expose(...)`, `diagram.of(path)`, named cost terms
+  (`SumCost.of(rocks=...)`) so a leaf's path survives a reordering, binding a plan's leaves
+  to ports (`inputs=`, `block.param_ports({...})`), `expose(..., autowire=True)`, what a
+  run records, a block drawn by a `BlockOverlay`.
 
 **Workspace geometry.** Design: [geometry-module.md](geometry-module.md). Baselines first, as
 each plan states.
@@ -639,7 +759,7 @@ each plan states.
 
 **On the spine.**
 
-- [ ] **The path-integral planner (MPPI), the rest** (S72) (contract: DESIGN §6, "Path integral
+- [ ] **The path-integral planner (MPPI), the rest** (S72) (contract: DESIGN §4, "Path integral
   control"; `planning/trajectory_optimization/path_integral.py`). Rest: MP-3 the stochastic
   branch: each control sample scored over
   `M = n_plant_samples` plant draws (the tree's laws and the sources' seeds, by path from one
@@ -654,13 +774,24 @@ each plan states.
 - [ ] **RL follow-ups** (C5):
   - [ ] **SAC actor step** (S50) **[ask]**: pre-update critic (today, kept for bit-identity) or
     updated critic (SB3, CleanRL). One line in `algorithms/sac.py`; re-measure
-    `pendulum_swing_up_rl.py` if changed.
+    `pendulum_ppo.py` if changed.
   - [ ] **Policy iteration on the grid** (S51) (course ch. 12) as a `DynamicProgrammingPlanner`
     mode or sibling. **[ask — planner API]**
   - [ ] **Deep Q-learning** (S52) (course ch. 17): a discrete-action head over the grid's input
     levels, `QFunction` with replay and a target network. Research lane first.
-  - [ ] **Approximate dynamic programming** on `dynamic_programming/approximation.py` (fitted
-    value iteration); design first, it touches the planner API. **[ask]**
+- [ ] **A user's own optimizer adapter**: `Optimizer(method=)` accepts an `OptimizerBackend`
+  instance beside the names of the method table, so an external solver plugs in without
+  editing the table. Done when a test solves a program through an adapter the test defines.
+- [ ] **The stochastic backup in value iteration**: an expectation over a disturbance,
+  `J(x) = min_u E_w[c(x, u, w) + γ J(x⁺(x, u, w))]`, as the course notes teach. Done when the
+  loop engine, the reference, writes it first, the table engines agree with it, and a
+  zero-variance law gives the deterministic backup.
+- [ ] **One episode rule** **[ask]**: `Sys2Gym` the stateful face of `RolloutEnvironment`,
+  `ProblemEnv` and `termination_is_reached` removed, and MPPI's own discounted episode scan
+  folded in. Waits for the teaching repository's decision on its Stable-Baselines3 notebooks.
+  Today `ProblemEnv` ignores parameter laws, disturbances and input-set failures. Done when
+  the RL environment, the Gym bridge and MPPI read one episode rule, a policy's return
+  agreeing across them (with the row below).
 - [ ] **The Gymnasium view on the step problem's equations** (from the v0.3 run): `Sys2Gym`
   steps the step problem's own equations (`transition`, its failure rule and cost bound) in
   place of its own compiled step, its reward the RL environment's. Moves the GRO860 Gymnasium notebooks' numbers
@@ -673,11 +804,9 @@ each plan states.
   history; it is re-planned here, no separate `KinematicModel` delegate: its one mechanism description is the robot's home for its
   frames, feeding the dynamics, the kinematics and the drawing's poses, a preliminary
   choice). Useful to GMC714, not required: the labs need no second arm description
-  (`ThreeLinkManipulator` and the UR5 cover them). Done when a second arm runs on the shared
+  (the planar arms and the UR5 cover them). Done when a second arm runs on the shared
   stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
-  package archived in the workbench: its extraction of `H`, `C`, `g` from the energies and its
-  export to a numeric plant carry over; its own frame model and DH chain
-  (`model.py`) give way to the shared description.
+  package archived in the workbench, moved onto the shared description.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
     2026-12-04. The library side is decided: every missing piece is a row of this section
@@ -716,7 +845,7 @@ each plan states.
   - [ ] **The constant-speed kinematic car** (S80), ruled 2026-12-04: a catalog plant beside
     `KinematicBicycle`, state `[x, y, θ]`, the steering its one input, the speed a parameter
     (from the workbench copy). The GMC714
-    lateral-control lab writes its law on a single-input plant. Done when the two GMC714
+    lateral-control lab writes its law on a single-input plant. Done when the GMC714
     lateral scripts of the workbench run on it.
   - [ ] **The plane's lift curve** (S81), ruled 2026-12-04: `Plane2D.plot_lift_curve()`, the
     lift coefficient `C_l(α)` against the angle of attack from the plant's own `Cl`, on the one
@@ -756,7 +885,7 @@ each plan states.
   sensitivity peaks $M_s = \max_\omega |S(j\omega)|$ and $M_t = \max_\omega |T(j\omega)|$
   (and their smooth `logsumexp` surrogates over $\omega$) as traceable metrics on
   `sensitivity` / `complementary_sensitivity`, providing a smooth, crossover-free robustness
-  bound for NLP gain tuning. Independent of V1 (needs
+  bound for NLP gain tuning. Independent of the cost's program export (needs
   only the jacobian), self-contained for a cloud agent. Done when `jax.grad` of the phase
   margin and of each closed-loop pole of `PID() @ Pendulum()` with respect to a gain and to
   the mass matches a central difference, and the NumPy callers see no change.
@@ -774,7 +903,7 @@ each plan states.
 
 [ROADMAP §3](../dev/ROADMAP.md#3-releases): v1.0 is a stable API, frozen under the deprecation policy. The foundation rows are design conversations before code.
 
-**Order:** the foundations (S27, S44, S30, V3) before the trust contract; V11 once; the v1.0 rows last.
+**Order:** the foundations (S27, S44, S30, V3) before the trust contract; the v1.0 rows last.
 
 ### v0.9 — what could still break a name
 
@@ -788,8 +917,8 @@ each plan states.
   the `alx87grd/teaching` repository, by topic, one list per course). Done when the tree is
   in place and the open points are ruled.
 - [ ] **The teaching repository's checks, the rest** (has the go; branch `dev-alex` there).
-  The notebook runner follows the three notebooks now in
-  `reinforcement_learning/stablebaseline_bridge/`, and `tests/run_scripts.py` runs every script
+  The notebook runner follows the Gymnasium and Stable-Baselines3 notebooks of
+  `reinforcement_learning/`, and `tests/run_scripts.py` runs every script
   headless in CI (48 pass on minilink `dev-alex`, the long ones marked in `tests/scripts.json`).
   Left: the Colab badges of the three moved notebooks, which name their old path on `main` and
   move when the folder does; the linter, which the repository does not configure and CI does
@@ -823,33 +952,20 @@ each plan states.
   The pending renames landed before the freeze (the vocabulary sweeps, 2026-11-04); the policy is for
   the names changed after v1.0, and is open (QUESTIONS).
 - [ ] **`CHANGELOG.md`** (V5): the file exists, one entry per release, written with the change
-  it describes; no back-fill before `0.4.0`. Left: `pyproject.toml`'s `Changelog` URL points
-  there. Done when `publish.yml` refuses a tag without its CHANGELOG heading.
-- [ ] **The pinned Colab cell** (V6) **[ask — student-facing]**: conda from `environment.yml`
-  is the recommended install and README leads with it; `pip install minilink` is the light
-  alternative, one `full` extra beside it (one install story). What remains: the Colab setup cell
+  it describes; no back-fill before `0.4.0`.
+  Done when `publish.yml` refuses a tag without its CHANGELOG heading.
+- [ ] **The pinned Colab cell** (V6) **[ask — student-facing]**: README leads with
+  `pip install minilink` and recommends conda from `environment.yml` for Graphviz and Ipopt, one `full` extra beside it (one install story). What remains: the Colab setup cell
   clones a pinned release (`git clone --depth 1 -b vX.Y`, the notebooks' relative
   imports of the examples tree keep working) instead of `git clone main`;
   `COLAB_CLONE` in `tests/unittest/test_repo_contract.py` follows.
   The form of the pin is [repository-structure.md](repository-structure.md) §3; the teaching
-  repository's own pin is K6.
+  repository sets its own with its `tests/set_minilink.py`.
   Done when every notebook carries the pinned cell and runs in Colab.
 - [ ] **`MinilinkError` family** (S70): `WiringError(ValueError)`,
   `ShapeError(ValueError)`, `SolverError(RuntimeError)`, subclassing what is raised today (no caller breaks);
   the wiring-time checks and P10's refusals raise them. Done when the wiring and compile
   paths of `core/` raise only the family.
-- [ ] **Rewrite the history without notebook outputs** (V11) **[ask — force-push]**, after
-  the v0.3 tag. A fresh clone is 176 MB for 19 MB of
-  files: 169 MB of the history is `.ipynb` outputs committed before the `nbstripout` hook
-  worked, mostly five notebooks deleted by May (`examples/notebooks/demo*.ipynb`,
-  `animation_colab.ipynb`). `main` carries it all, so deleting branches or `archive/*` tags
-  does not help. Steps: keep a bare mirror clone as the backup; `git filter-repo` stripping
-  outputs from every `.ipynb` blob (or dropping the deleted notebooks' paths); re-point the
-  release tags `0.0.1`–`0.1.1` and the `archive/*` tags; force-push branches and tags; the
-  re-clone notice to students and collaborators, and the line in the CHANGELOG (V5). PyPI
-  releases are untouched. GitHub keeps the old objects behind `refs/pull/*` until its support
-  purges them; clones shrink regardless. Done when `git clone` of the repo is under 25 MB and
-  CI is green on the rewritten `dev`.
 
 ### v0.9 — estimation and the first plants
 
@@ -867,9 +983,9 @@ each plan states.
   the P4 row (§3).
 - [ ] **The classic first plants** (S71): DC motor, tank / thermal first-order-plus-delay
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
-  catalog both-backends contract test; LQI beside the `N` matrix of P8. Done when each has a
+  catalog both-backends contract test; LQI beside the `N` matrix. Done when each has a
   one-line demo.
-- C4 (identification, experiment design) is a §4 row, as V1's program export with
+- C4 (identification, experiment design) is a §4 row, as the cost's program export with
   a data cost.
 
 ### v0.9 — the reference site
@@ -918,6 +1034,9 @@ each plan states.
 ## 6. Ideas
 
 One line each; open a plan doc only when a design needs a writeup.
+
+- **Automatic scaling in trajectory optimization**: an option of the transcription that scales each state and input to order one (from the bounds, the nominal values or the guess) before the solver sees it, and scales the plan back. A plant whose input is in watts beside one in radians is otherwise rescaled by hand, in a subclass with scaled units and a gain on each side of the controller.
+- **The MPC's command on the plant's named input ports** (maybe): `ModelPredictiveController` gives one stacked `u`, so a plant with several named inputs needs a `Demux` after it. The MPC could carry one output per input port of the plan's model, as the plant names them.
 
 - **The value-iteration speed gate times the cost table and the sweeps apart**: its one solve line holds both, and the table is three quarters of a NumPy solve (0.33 s of 0.44 s on the gate's grid), so a slowdown of the sweeps alone hides in it.
 - **H∞ synthesis** (optional; the maintainer, 2026-12-04): the γ-iteration on the two Riccati equations `X∞`, `Y∞` of a generalized plant, beside LQR and LQG.
@@ -983,9 +1102,8 @@ One line each; open a plan doc only when a design needs a writeup.
   (`closed_loop`'s `disturbance=` and `noise=` add summing junctions today, so the cost sees
   `u + d` as the plant's command, a known limit).
 - Vehicle view ports (`pose` / `bodyvel` on `DynamicBicycle` for impedance / PID).
-- **[ask]** Simon's curve speed scaler in the path-tracking project: `PathTracking` in
-  the path-tracking project (in the workbench) holds `vx_ref` constant;
-  Simon's LOS caps it by the heading change ahead along the path (the weighted sum of
+- **[ask]** A curve speed scaler, from a workbench project:
+  its LOS law caps the reference speed by the heading change ahead along the path (the weighted sum of
   `|Δψ|` over a look-ahead window, mapped to a speed limit through lookup tables). Source:
   PR #99, `minilink/control/guidance_los_coupled.py` (`compute_curve_demand_norm`,
   `speed_limit_from_curve_demand`). Weigh the tables against the one-parameter textbook cap
@@ -995,7 +1113,7 @@ One line each; open a plan doc only when a design needs a writeup.
 - A sample stride on the fixed-step solvers (`compute_trajectory(..., substeps=k)`: `k` RK4
   steps per stored sample, the scan keeping only the samples): a stiff model stepped at
   0.5 ms over 40 s stores 80k states today, which is what pushed jaxnet to keep its own
-  decimated `lax.scan` rollout beside `Simulator`.
+  rollout beside `Simulator`.
 - Cross-fidelity `lift` / `project` maps on the car ladder (a July 2026 draft, in git history).
 - `RobustPlanningProblem` (set-bounded uncertainty, minimax criterion) only when a minimax
   consumer exists; the path-integral planner's `"worst_case"` branch (CVaR over plant draws,
@@ -1009,7 +1127,7 @@ One line each; open a plan doc only when a design needs a writeup.
 - `MjxPlant` (`interfaces/mjx.py`) and `torch` / `flax` model wrappers in `interfaces/`;
   Pacejka tire; stochastic forcing; ROS2 / FMI; sparse long-horizon trajopt; RRT-Connect.
 - Ipopt given the Lagrangian Hessian, not the objective's alone (scan: planning#13);
-  `optimizer_method="auto"` picking Ipopt when installed (scan: examples#11).
+  `method="auto"` picking Ipopt when installed (scan: examples#11).
 - Colored noise, as a demo and its twin test: white noise of intensity `W` through the
   shaping filter `τ ż = −z + w`, its state started from `N(0, W / 2τ)` so it is stationary
   from `t = 0`, the twin test checking the variance `W / 2τ` (`W = 2 τ σ²`); with it

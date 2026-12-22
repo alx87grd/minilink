@@ -9,7 +9,7 @@ and other Python that implements or exercises that code).
 This file is workflow: what to read, when to ask, and the local CI gate.
 User API: README.md. Contracts: docs/dev/DESIGN.md. Direction: docs/dev/ROADMAP.md.
 Which doc holds which fact: the table in docs/plans/README.md.
-The v0.4 plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
+The release plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
 questions) and TODO's **[ask]** rows.
 Pytest policy: tests/README.md. The examples tree: docs/plans/repository-structure.md §4.
 
@@ -148,7 +148,7 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | AGENTS.md | Agent workflow, doc map, local CI gate |
 | CLAUDE.md | The `@AGENTS.md` import, nothing else |
 | .claude/settings.json | The project hooks: SessionStart warns when the branch is behind its upstream |
-| TODO §1 | v0.4, the clean surface: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
+| TODO §1 | `0.5.0`, then v0.6, the simplified core: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
 | docs/plans/ | The workboard (TODO.md), the design writeups and the parity table; its index holds the table of which doc answers what ("one fact, one home"). A plan doc holds design detail only, never a status or the order of work |
 | docs/ | Sphinx autodoc of the teaching-lane API; the README figures are built by `docs/make_assets.py` (its docstring says how), the pipeline map (`docs/pipelines.md`, one figure, `docs/_static/pipeline_map.svg`) by `docs/pipeline_figures.py` |
 | tests/README.md | Marker policy, test philosophy, **entry points (human · agent · CI)**, the once-per-clone setup (hooks, notebook filter) |
@@ -224,12 +224,17 @@ alternates the two sides and repeats a borderline line before calling it a regre
 
 **Behavior-preserving refactor runs** (readability and textbook passes, restructures):
 
-1. Read the tests first; they are the output contract. Keep every asserted name working (a property can replace an attribute).
+The behaviour to preserve is what a user sees (RULES 7.7): the demos, the examples, the
+tutorials, the teaching notebooks and what the tests assert of them. An internal method, helper or layer is free to
+merge, move or disappear. Two helpers that do one job are a redundancy to merge, and a name
+that collides with another is a reason to ask why there are two, before any renaming.
+
+1. Read the tests first; they are the output contract. Keep every asserted name a user can reach working (a property can replace an attribute); a test of an internal helper follows the helper.
 2. Before touching code, capture a seeded baseline to JSON in the scratchpad: every branch the change touches (each algorithm family, each adapter path, each random-draw path, repeated calls), with timing fields left out. Run it twice and `cmp` the files to prove it is deterministic.
-3. One concern per step. After each: ruff, the targeted tests, the baseline again, `cmp` against the first capture. Byte-identical is the bar (RULES 7.7); an intended change gets its own test instead.
+3. One concern per step. After each: ruff, the targeted tests, the baseline again, `cmp` against the first capture. The baseline is a detector, not the bar: a number that moves is explained (RULES 7.7 says which edits move one) and reported, and kept when the change is the simpler code; a change of behaviour a user sees gets its own test and a CHANGELOG line.
 4. Before redesigning a shape callers consume, count what they actually read across the library, examples, tests and benchmarks. Before naming a domain object, check the course notes' own vocabulary.
 5. Never edit modules while a background sweep imports them; write the next edit as a script in the scratchpad and apply it once the sweep reports.
-6. Finish with lint, full `pytest`, the affected demos, and the notebook checks.
+6. Finish with lint, full `pytest`, the affected demos, and the notebook checks: these are the bar.
 
 A baseline script run from a worktree imports that worktree's code only with its path first
 (`PYTHONPATH=$PWD`, or the script's `sys.path` repointed): a script that inserts the main
@@ -239,7 +244,8 @@ checkout's path silently measures the wrong tree.
 written plan):
 
 1. One feature branch, one commit per row, one PR at the end; never merge it.
-2. The plan names when to stop and ask: a behaviour-preserving step moves a number; speed is
+2. The plan names when to stop and ask: a behaviour-preserving step moves a number that cannot
+   be explained, or changes what a demo does; speed is
    slower than `dev` beyond noise and cannot be fixed; a CONSTITUTION change; a rebase conflict;
    an ambiguous ruling that would change a public name. Every other open choice takes the
    recommended option and is logged ("decisions taken during the run") in the plan doc and the PR.
@@ -250,7 +256,7 @@ written plan):
 
 - **Review pass** (at the end of a run, or when asked): re-read CONSTITUTION (§1, the vision)
   and RULES first; review every file the branch changed against `dev`, top rung of the review
-  ladder first; fix with the seeded baselines byte-identical; report what moved and why.
+  ladder first; fix with the seeded baselines as the detector; report what moved and why.
 - **Independent reviewers**: two, each briefed with the code and the rules, never the agent's
   conclusions: one hunts correctness bugs and reproduces each before reporting it; one judges
   architecture and simplicity against CONSTITUTION and RULES and splits its findings into fixes
@@ -302,19 +308,20 @@ is set up (tests/README.md, "Setup").
 | Docs/markdown only | skip pytest |
 | Any change touching math | the textbook check against `dp.py` (above), stated in the report, plus the row that fits |
 | Narrow module + tests already updated | "Narrow module change" |
-| Cross-cutting or before handoff/push | "Cross-cutting or handoff" |
+| Cross-cutting or before handoff/push | "Cross-cutting or handoff" (the fast level) |
 | A change to what a slow test covers (`@pytest.mark.slow`), or before a release | "Slow tests" |
-| Compile backend, simulator, trajopt, MPC or value-iteration changes | "Regression gates, CI flags" |
-| Big review pass (compile backend, `Simulator`, trajectory optimization, or cross-cutting dynamics changes) | "Regression gates, full local" (its `--update` rule included) |
+| Compile backend, simulator, trajopt, MPC, MPPI, value-iteration or learning changes | "Scenarios against the base" |
+| Before a handoff that opens a pull request | "Medium level, before a handoff" |
+| Big review pass (compile backend, `Simulator`, trajectory optimization, or cross-cutting dynamics changes) | "Scenarios at full size" (the `--update-values` rule included) |
 | Teaching notebooks | "Notebook change" |
 
 Optional extras (not required every push): "Headless pygame"; the graphics visual
 checklist and "Demo-check change" when graphical or user-facing demos changed; "Docs
 build" only when editing `docs/` or docstrings (separate Docs workflow; warnings fail it).
 
-**Long runs at the right step.** The full `pytest`, the notebook sweep and the regression
-gates each take tens of minutes on a cloud machine; spend them once per handoff, not once
-per commit:
+**Long runs at the right step.** The full `pytest`, the notebook sweep and the
+scenarios at full size each take tens of minutes on a cloud machine; spend them once per
+handoff, not once per commit:
 
 - **A series of commits on one branch** (a sweep, a multi-step refactor): after each commit,
   the narrow rows only (the touched modules' test files, `test_vocabulary.py`, the touched

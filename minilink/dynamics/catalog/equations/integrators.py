@@ -1,4 +1,4 @@
-"""Integrator chains: the simple, double and triple integrators."""
+"""Integrator chains: the simple and double integrators."""
 
 import numpy as np
 
@@ -61,60 +61,6 @@ class DoubleIntegrator(DynamicSystem):
         p1.local_transform = SE2(x[1], 0.5, 0.0)
 
         return {"world": [p0, p1]}
-
-
-class TripleIntegrator(DynamicSystem):
-    """Triple integrator with force as the third state."""
-
-    def __init__(self):
-        super().__init__(state_dim=3, input_dim=1, output_dim=1, expose_state=True)
-
-        # Signal labels, units and bounds
-        self.state.labels = ["position", "speed", "force"]
-        self.state.units = ["m", "m/s", "N"]
-        self.state.lower[:] = [-10.0, -10.0, -10.0]
-        self.state.upper[:] = [10.0, 10.0, 10.0]
-        self.inputs["u"].labels = ["force_rate"]
-        self.inputs["u"].units = ["N/s"]
-        self.outputs["y"].labels = ["position"]
-        self.outputs["y"].units = ["m"]
-
-    def f(self, x, u, t=0.0, params=None):
-        xp = array_module(x)
-
-        speed = x[1]
-        force = x[2]
-        force_rate = u[0]
-
-        dx = xp.array([speed, force, force_rate])
-
-        return dx
-
-    def h(self, x, u, t=0.0, params=None):
-        xp = array_module(x)
-
-        position = x[0]
-
-        y = xp.array([position])
-
-        return y
-
-    def get_kinematic_geometry(self):
-        return {}
-
-    def tf(self, x, u, t=0, params=None):
-        return {}
-
-    def get_dynamic_geometry(self, x, u, t=0, params=None):
-        # One point per state, each row half a unit above the previous one
-        offsets = (0.0, 0.5, 1.0)
-        markers = []
-        for xi, y_off in zip(x, offsets):
-            marker = Point(color="blue", marker="o", size=8)
-            marker.local_transform = SE2(xi, y_off, 0.0)
-            markers.append(marker)
-
-        return {"world": markers}
 
 
 if __name__ == "__main__":

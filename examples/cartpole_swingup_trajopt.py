@@ -51,9 +51,14 @@ problem = PlanningProblem(
 ########################################################
 
 planner = TrajectoryOptimizationPlanner(
-    problem, n_steps=40, transcription="direct_collocation", backend="jax"
+    problem,
+    n_steps=40,
+    transcription="direct_collocation",
+    backend="jax",
+    method="slsqp",
 )
-plan = planner.solve().trajectory
+solution = planner.solve(verbose=True)
+plan = solution.trajectory
 planner.plot_trajectory()
 
 ########################################################

@@ -17,9 +17,7 @@ from minilink.core.sets import BoxSet
 from minilink.graphical.figure import FigureSpec, Panel, PlotResult, Trace, draw
 from minilink.learning.reinforcement_learning.algorithms import (
     PPO,
-    REINFORCE,
     SAC,
-    ActorCritic,
     Algorithm,
 )
 from minilink.learning.reinforcement_learning.collect import (
@@ -46,8 +44,6 @@ from minilink.planning.step_model import is_continuous
 
 #: The update rule of each name ``method=`` accepts.
 ALGORITHMS = {
-    "reinforce": REINFORCE,
-    "actor_critic": ActorCritic,
     "ppo": PPO,
     "sac": SAC,
 }
@@ -70,9 +66,9 @@ class ReinforcementLearningPlanner(Planner):
     running cost at each period's start (``reward="stage"``: ``−c_k``, the stage
     cost of the problem's step model): a failure (leaving ``X`` or ``U``) is
     charged the problem's failure cost, leaving the training zone truncates the
-    episode; the record says what it trained on, the score is the problem's. The
+    episode; the record says what it trained on, and it is evaluated on the problem's cost. The
     discount ``γ`` is the problem's own per period unless ``gamma=`` overrides
-    it, a training hyperparameter the record states beside the scored one.
+    it, a training hyperparameter the record states beside the problem's.
     ``solve`` returns the learned law as a
     :class:`~minilink.planning.results.PlanningSolution`; asked to evaluate, it
     also rolls the law out and scores it by Monte Carlo on the problem's own
@@ -95,18 +91,17 @@ class ReinforcementLearningPlanner(Planner):
         Control period of the learned law on a continuous problem (one RK4
         step per period; default 0.05 s); a step problem takes none.
     actor : NeuralPolicy, optional
-        The block to train, the actor of actor-critic (read back as
+        The block to train, the actor (read back as
         :attr:`actor`); default built from ``features``, ``hidden``,
         ``activation`` and ``normalize`` on the problem's plant.
     method : str or Algorithm
-        ``"reinforce"``, ``"actor_critic"``, ``"ppo"`` (on-policy) or
+        ``"ppo"`` (on-policy) or
         ``"sac"`` (off-policy), or an :class:`Algorithm` instance; its numbers,
         ``**method_numbers``, are the keywords not listed here
         (``learning_rate``, ``n_epochs``, ``tau``, ...).
     n_rollouts, n_steps_per_update : int
         Rollouts simulated in parallel, and control periods of each per
-        collection, the update's data (an episodic method collects one episode
-        length instead of ``n_steps_per_update``).
+        collection, the update's data.
     training_zone : Set, optional
         Where episodes run (the plant's state box by default); leaving it truncates
         the episode. A training choice, not a constraint: the constraint is ``problem.X``.
@@ -214,14 +209,9 @@ class ReinforcementLearningPlanner(Planner):
         )
         self.require_expectation_criterion()
 
-        # The update rule, and its collection length: one whole episode for an
-        # episodic method
+        # The update rule, and its collection length
         self.algorithm = self.build_algorithm(method, method_numbers)
-        self.n_steps_per_update = (
-            self.env.n_steps_per_episode
-            if self.algorithm.episodic
-            else int(n_steps_per_update)
-        )
+        self.n_steps_per_update = int(n_steps_per_update)
 
         # The law, the exploration head and the critic of the algorithm's family,
         # bound to the algorithm with the one discount
@@ -243,10 +233,10 @@ class ReinforcementLearningPlanner(Planner):
 
         # Trained on the stage cost with a discount of its own: the stage integral at
         # the same rate, ρ = −ln γ / dt, so one discount runs inside and between
-        # periods; the score's discount stays the problem's
-        self.scored_gamma = float(self.env.model.gamma)
+        # periods; the evaluation's discount stays the problem's
+        self.problem_gamma = float(self.env.model.gamma)
         stage_on_own_rate = self.env.reward == "stage" and is_continuous(problem)
-        if stage_on_own_rate and self.gamma != self.scored_gamma:
+        if stage_on_own_rate and self.gamma != self.problem_gamma:
             rate = -math.log(self.gamma) / self.dt if self.gamma > 0.0 else math.inf
             self.env = RolloutEnvironment(
                 problem.replace(discount_rate=rate),
@@ -483,17 +473,13 @@ class ReinforcementLearningPlanner(Planner):
         return SquashedGaussianHead(n_features, m, hidden, activation, seed=seed + 3)
 
     def build_critic(self, hidden, activation, seed):
-        """The critic of the algorithm's family: a state value, an action value, or none."""
+        """The critic of the algorithm's family: a state value or an action value."""
         ctl = self.actor
         m = self.env.m
         n_features = int(ctl.mlp.inputs["u"].dim)
         kind = self.algorithm.critic_kind
 
-        # No critic, a state value V_w(x), or an action value Q_w(x, a), on the
-        # law's features
-        if kind is None:
-            return None
-
+        # A state value V_w(x) or an action value Q_w(x, a), on the law's features
         if kind == "V":
             return ValueFunction(
                 ctl.observe, n_features, hidden, activation, seed=seed + 1
@@ -568,16 +554,9 @@ class ReinforcementLearningPlanner(Planner):
 
     def collect_and_update(self, k_collect, k_update):
         """One collection of experience and the algorithm's update on it; returns ``(batch, stats)``."""
-        jax = require_jax()
         jnp = require_jax_numpy()
 
         theta = self.algorithm.params(self.train_state)["policy"]
-
-        # An episodic method learns from complete episodes: every rollout restarts,
-        # then runs one
-        if self.algorithm.episodic:
-            k_collect, k_reset = jax.random.split(k_collect)
-            self.carry = reset_carry(self.env, k_reset, self.n_rollouts)
 
         # Collect: n_steps_per_update control periods of the n_rollouts rollouts
         batch, self.carry = self.rollout_jit(theta, self.carry, k_collect)
@@ -683,7 +662,7 @@ class ReinforcementLearningPlanner(Planner):
             weights_finite=weights_finite,
             history=history,
             gamma=float(self.gamma),
-            scored_gamma=self.scored_gamma,
+            problem_gamma=self.problem_gamma,
             reward=self.env.reward,
         )
 
@@ -714,9 +693,9 @@ class ReinforcementLearningRecord:
     positive and falling. ``history`` holds one dict per learning iteration
     (``n_timesteps``, the mean episode cost ``J``, ``n_episodes``, the algorithm's losses); returns
     stay internal to the algorithms. ``gamma`` is the discount per period the
-    training used, ``scored_gamma`` the problem's, the one its score uses; the record says when they differ.
+    training used, ``problem_gamma`` the problem's, the one its evaluation uses; the record says when they differ.
     ``reward`` is what the training rewarded: ``"running"`` (``−g dt``) or
-    ``"stage"`` (``−c_k``); the score is always the problem's cost.
+    ``"stage"`` (``−c_k``); the evaluation is always on the problem's cost.
     """
 
     method: str
@@ -727,7 +706,7 @@ class ReinforcementLearningRecord:
     weights_finite: bool
     history: list
     gamma: float | None = None
-    scored_gamma: float | None = None
+    problem_gamma: float | None = None
     reward: str = "running"
 
     @property
@@ -739,24 +718,24 @@ class ReinforcementLearningRecord:
 
     @property
     def discount_differs(self) -> bool:
-        """The training discount is not the scored one: an override."""
-        if self.gamma is None or self.scored_gamma is None:
+        """The training discount is not the problem's: an override."""
+        if self.gamma is None or self.problem_gamma is None:
             return False
 
-        return self.gamma != self.scored_gamma
+        return self.gamma != self.problem_gamma
 
     def __str__(self) -> str:
         trained_on = "-g dt" if self.reward == "running" else "-c_k"
         line = (
             f"{self.method}: {self.n_timesteps} plant steps in "
             f"{self.train_time_s:.1f} s, mean episode cost {self.mean_episode_cost:.2f}; trained on "
-            f"{trained_on}, scored on the problem's cost"
+            f"{trained_on}, evaluated on the problem's cost"
             f"{solve_time_text(self.solve_time_s)}"
         )
         if self.discount_differs:
             line += (
-                f"; trained at gamma={self.gamma:g} per period, scored at "
-                f"gamma={self.scored_gamma:g} (the problem's)"
+                f"; trained at gamma={self.gamma:g} per period, evaluated at "
+                f"gamma={self.problem_gamma:g} (the problem's)"
             )
 
         return line

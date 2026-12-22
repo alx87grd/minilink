@@ -2,12 +2,12 @@
 
 **What it is:** the target tree of the user-facing folders (`tutorials/`, `examples/`,
 `benchmarks/`; agreed with the maintainer 2026-11-26, the demo split still open), the
-repositories the other material lives in (ruled 2026-11-13; what is left of the move), and how
+repositories the other material lives in (ruled 2026-11-13; the move is done, §2), and how
 each of them follows minilink: its branches, its pin, and how a fix reaches a course during a
-term (§3, planned 2026-11-20, not set up).  
+term (§3, planned 2026-11-20, in place since the `0.4.0` release).  
 **Lane:** maintainer-owned (student-facing paths and public names; AGENTS.md "Ask first").  
 **Where it sits:** the decision "Where the course material and the projects live" (step K5
-of [TODO.md](TODO.md), and the teaching repository's switch, K6, in the v0.4 release); the pinned Colab cell waits in step V6. The examples
+of [TODO.md](TODO.md)); the pinned Colab cell waits in step V6. The examples
 tree is agreed (§4.1) and the demos are sorted into it.
 
 ## 1. The repositories (ruled 2026-11-13)
@@ -32,24 +32,20 @@ CI runs every notebook (`tests/run_notebooks.py`: one job per course on every pu
 notebook each night); the cost of leaving the library's CI is that a rename here no longer
 fails on a course notebook.
 
-## 2. What is left of the move
+## 2. The move (done with `0.4.0`)
 
-All at once, after the fall term:
+The course material left minilink with the `0.4.0` release (2026-12-05), all at once:
 
-1. `dev` merged into `main` and `0.4.0` tagged. Until then the teaching notebooks clone
-   minilink's `dev`, and nothing links to the teaching repository; the course links and Colab
-   badges point at `main` (`…/minilink/blob/main/examples/teaching/…`), which is the tag
-   `0.3.0` plus one README commit, so students see nothing until `main` moves.
-2. Every notebook pinned to `0.4.0` (§3).
-3. The links of the course PDFs and pages moved to the teaching repository.
+1. minilink `dev` merged into `main` and `0.4.0` tagged and published.
+2. Every teaching notebook pinned to `0.4.0` on teaching `main` (§3).
+3. The links of the course notes, their PDFs and the web pages opened on the teaching
+   repository's `main`; no public link names a notebook in minilink but its own tutorials.
 
 ## 3. Branches, pins and fixes
 
-Planned with the maintainer on 2026-11-20. It starts with the move (§2): until then the course
-links point at minilink `main` (`examples/teaching/`), and teaching `main` plays the `dev` role,
-unpinned, following minilink's twin branches. At the move, minilink publishes the release,
-teaching `dev` is created from `main`, `main` is pinned, and the course links move to it. The
-tooling is in place (§3.6); the branches and the pins wait for the move.
+Planned with the maintainer on 2026-11-20, in place since the move (§2): minilink published
+`0.4.0`, teaching `dev` was created from `main`, `main` is pinned to the release, and the course
+links point at it.
 
 ### 3.1 Three levels of stability
 
@@ -57,7 +53,7 @@ Every piece of material follows minilink at one of three levels, and the level d
 
 | Level | Material | Pinned to | The pin moves |
 | --- | --- | --- | --- |
-| **Frozen** | workbench `log/` | one exact minilink commit | never |
+| **Frozen** | the workbench log | one exact minilink commit | never |
 | **Stable** | teaching `main` (the public links), workbench `main` (prototypes, course material) | a minilink release, from PyPI (`minilink[full]==0.4.0`) | to a patch release during a term; to a new minor release between terms |
 | **Following** | teaching `dev`, workbench `dev`, twin branches | minilink `dev` (a twin: the minilink branch of its name) | with every change of minilink `dev` |
 
@@ -81,7 +77,7 @@ Every piece of material follows minilink at one of three levels, and the level d
   the same branch name in each repository, merged into `dev` together.
 - **Teaching `main` takes a new minor release (0.4 → 0.5) only between terms.** During a term
   it takes fixes and patch releases only.
-- **A patch release (`0.4.x`) holds fixes only, never an API change.** That is what makes
+- **A patch release (`0.5.x`) holds fixes only, never an API change.** That is what makes
   moving every notebook to it during a term safe; CI checks it before the merge.
 
 ### 3.3 A fix during a term
@@ -98,13 +94,13 @@ Every piece of material follows minilink at one of three levels, and the level d
 
 1. At once, when possible: a workaround in the notebook, as above.
 2. The fix in minilink: branch from `main` (the release), fix with a test, merge into `main`,
-   tag the patch (`0.4.1`); the publish workflow puts it on PyPI. Merge `main` into `dev`.
-3. In teaching: branch from `main`, `python tests/set_minilink.py 0.4.1` (the requirements and
-   every notebook's install cell), CI runs every notebook on `0.4.1`, merge into `main`. The
-   next Colab session installs `0.4.1`.
+   tag the patch (`0.5.1`); the publish workflow puts it on PyPI. Merge `main` into `dev`.
+3. In teaching: branch from `main`, `python tests/set_minilink.py 0.5.1` (the requirements and
+   every notebook's install cell), CI runs every notebook on `0.5.1`, merge into `main`. The
+   next Colab session installs `0.5.1`.
 
 If minilink `main` has already moved to the next minor release while a course still runs on
-the previous one, the patch is cut from that release's tag on a `release/0.4` branch. With minor
+the previous one, the patch is cut from that release's tag on a `release/0.5` branch. With minor
 releases only between terms this is rare.
 
 ### 3.4 Between terms
@@ -123,18 +119,17 @@ outside the active course moves ahead. Kept in reserve.
 
 - **A demo while the code moves.** Two conda environments: `minilink` (the editable install of
   the local checkout, whatever branch it is on) and `minilink-stable` (`minilink[full]` at the
-  release pin, `reference/envs/minilink-stable.yml`). Two checkouts: `~/code/workbench` on
-  `dev`, where the work happens, and `~/code/workbench-main`, a git worktree that stays on
-  `main`. A demo runs from `workbench-main` in `minilink-stable`, whatever state the rest is in.
+  release pin). A demo runs from the workbench's `main` in
+  `minilink-stable`, whatever state the minilink checkout is in.
   A prototype reaches `main` once it runs on a released minilink; one that needs a feature of
   `dev` reaches it with the next release.
-- **Course material** (`courses/`) follows teaching: pinned to the same release on `main`,
+- **Course material** follows teaching: pinned to the same release on `main`,
   moved between terms or by a patch release.
-- **The log is frozen, and each entry runs on Colab.** `python archive.py <script> "<note>"`
+- **The log is frozen, and each entry runs on Colab.** An archive script
   freezes a script: it refuses when the local minilink has uncommitted changes or a commit not
-  on GitHub, copies the script to `log/<year>/<MM-DD>_<name>/`, and writes a header (the date,
-  the note, `# minilink: <commit>`, and the versions of JAX, NumPy and SciPy it ran with). Beside
-  it, `run.ipynb`: a title cell, one install cell
+  on GitHub, copies the script into the log, and writes a header (the date,
+  the note, the minilink commit, and the versions of JAX, NumPy and SciPy it ran with). Beside
+  it, a notebook: a title cell, one install cell
   (`%pip install "minilink[full] @ git+https://github.com/alx87grd/minilink@<commit>"` and the
   recorded versions), the script embedded (workbench is private, so a Colab session never
   clones it), and a cell that runs it. Opened on Colab, the entry runs on a fresh machine at its
@@ -144,16 +139,17 @@ outside the active course moves ahead. Kept in reserve.
 
 ### 3.6 The setup, in order
 
-1. **Written down:** a "Branches and pins" section in each repository's README; in minilink, the
+1. **Written down:** a "Branches and pins" section in each repository (the teaching
+   repository's is in its `MAINTAINING.md`, its README being the students' page); in minilink, the
    release and patch rules in ROADMAP and the term rule in AGENTS.md.
-2. **minilink, at the move:** the first teaching release (a `0.4.0b1` or `0.4.0`, the
-   maintainer's call); `main` is the latest release; the publish workflow runs on a tag.
+2. **minilink:** `0.4.0` is the first teaching release; `main` is the latest release; the
+   publish workflow runs on a tag.
 3. **teaching:** `tests/set_minilink.py` and a CI test that every notebook's pin matches
    `requirements.txt`; the Colab cells from `git clone -b dev-consolidation` to `%pip install`
    at the pin; `dev` created from `main` and `main` pinned to the release; CI on `main` and
    `dev` at every push, `dev` nightly against minilink `dev`.
-4. **workbench:** a `dev` branch and the `workbench-main` worktree;
-   `reference/envs/minilink-stable.yml`; `archive.py` and the log rule in its README.
+4. **workbench:** a `dev` branch;
+   the stable environment file; the archive script and the log rule in its README.
 
 **Checked for step 3** (the ruling of 2026-10-25 chose `git clone -b <tag>` because notebooks
 imported the examples tree by path): on 2026-11-20 no teaching notebook imports from
@@ -191,21 +187,15 @@ examples/                              scripts only
     game_ur5_setpoint.py
     game_offroad.py
 
-benchmarks/
-  automatic/                           run by CI: the regression gate
-    run_regression_check.py
-    suites/
-    scenarios/
-    baselines/
-    host_profiles/
-  manual/                              run by the maintainer
-    simulator_speed_matrix.py
-    trajopt_solver_presets.py
-    diagram_compiling.py
-  systems/                             fixture systems, used by both
-  simulation.py, trajopt.py, optimization.py,
-  f_evaluators.py, dynamic_programming.py,
-  baseline.py, common.py, host_profiles.py      measuring helpers, used by both
+benchmarks/                            benchmarks/README.md
+  scenarios/                           twelve, a tool on a plant each, gated by CI
+  comparisons/                         side-by-side tables, run on demand
+  baselines/                           one per known machine
+  reports/                             saved runs: date, machine, commit
+  harness.py, gate.py, host.py         measuring, judging, the host record
+  run_all.py, run_save_all.py          the maintainer's entries
+  requirements.txt                     the pinned speed environment
+  values.json                          the committed values
 
 tests/
   unittest/                            (gains public_names.py, the public-name inventory)

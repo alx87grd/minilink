@@ -13,7 +13,12 @@ from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.roles import check_reserved_id
 from minilink.core.system import DynamicSystem, System
-from minilink.core.wiring import WiredDiagramMixin, check_diagram_params, state_layout
+from minilink.core.wiring import (
+    WiredDiagramMixin,
+    check_diagram_params,
+    state_layout,
+    unique_id,
+)
 
 ###############################################################################
 # Public API
@@ -461,18 +466,6 @@ def base_system_id(sys) -> str:
         return base_system_id(sys.source)
 
     return type(sys).__name__
-
-
-def unique_id(base: str, existing) -> str:
-    """``base``, else the first of ``base2``, ``base3``, ... not in ``existing``."""
-    if base not in existing:
-        return base
-
-    i = 2
-    while f"{base}{i}" in existing:
-        i += 1
-
-    return f"{base}{i}"
 
 
 # The camera

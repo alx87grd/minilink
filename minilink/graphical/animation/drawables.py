@@ -17,6 +17,7 @@ from minilink.graphical.animation.visualization import WORLD
 __all__ = [
     "Overlay",
     "SceneHistory",
+    "BlockOverlay",
     "SceneVisualizer",
     "scene_as_visualizer",
     "require_overlay",
@@ -99,6 +100,65 @@ class SceneHistory(Overlay):
         return {WORLD: lines}
 
 
+class BlockOverlay(Overlay):
+    """
+    A block's own drawing along a run: its frames and geometry at the input and state it had at the frame's time.
+
+    A sampled loop's animation draws its plant. Another block that draws (a
+    sensor's field of view, a path it perceives, a target it tracks) is added as
+    this overlay, on the signals of the run it read::
+
+        traj = loop.compute_trajectory(tf=10.0, record=("plant:u", "plant:pose"))
+        sensor_view = BlockOverlay(sensor, traj.t, traj.signal("plant:pose"))
+        loop.animate(traj, overlays=[sensor_view])
+
+    The block's drawing methods are called at each frame, on those signals; a
+    drawing that calls the block's own law evaluates it there. Between two
+    samples the block is drawn at the earlier one.
+
+    Parameters
+    ----------
+    block : System
+        The block, its ``tf``, ``get_kinematic_geometry`` and
+        ``get_dynamic_geometry`` the drawing.
+    t : array, shape ``(N,)``
+        The run's times.
+    u : array, shape ``(m, N)``
+        The block's stacked input at each time.
+    x : array, shape ``(n, N)``, optional
+        The block's state at each time; a static block has none.
+    """
+
+    def __init__(self, block, t, u, x=None):
+        # The block and its run: the times, its input and its state at each
+        self.block = block
+        self.t = np.asarray(t, dtype=float)
+        self.u = np.asarray(u, dtype=float)
+        self.x = np.zeros((0, self.t.size)) if x is None else np.asarray(x, dtype=float)
+        require_block_run(block, self.t, self.u, self.x)
+
+    def sample(self, t):
+        """``(x_k, u_k, t_k)``: the block's state and input at the last sample at or before ``t``."""
+        # The last sample at or before t, the first one before the run starts
+        k = np.searchsorted(self.t, t, side="right") - 1
+        k = int(np.clip(k, 0, self.t.size - 1))
+
+        return self.x[:, k], self.u[:, k], self.t[k]
+
+    def tf(self, t=0.0, params=None):
+        x, u, t_k = self.sample(t)
+
+        return self.block.tf(x, u, t_k)
+
+    def get_kinematic_geometry(self):
+        return self.block.get_kinematic_geometry()
+
+    def get_dynamic_geometry(self, t=0.0, params=None):
+        x, u, t_k = self.sample(t)
+
+        return self.block.get_dynamic_geometry(x, u, t_k)
+
+
 class SceneVisualizer(Overlay):
     """Static obstacle skin exported from a collision-first :class:`~minilink.planning.spatial.scene.Scene`."""
 
@@ -117,6 +177,20 @@ class SceneVisualizer(Overlay):
 
     def get_kinematic_geometry(self):
         return dict(self._geometry)
+
+
+def require_block_run(block, t, u, x):
+    """Refuse a run whose input or state is not the block's size at each of the times."""
+    if u.shape != (block.m, t.size):
+        raise ValueError(
+            f"u is {u.shape}; {block.name!r} reads {block.m} inputs at {t.size} "
+            f"times, ({block.m}, {t.size})"
+        )
+    if x.shape != (block.n, t.size):
+        raise ValueError(
+            f"x is {x.shape}; {block.name!r} has {block.n} states at {t.size} "
+            f"times, ({block.n}, {t.size})"
+        )
 
 
 def require_overlay(overlay) -> None:
@@ -157,7 +231,7 @@ def shape_to_primitives(shape, *, color, opacity):
     """Map a planning :class:`~minilink.core.geometry.Shape` to graphic primitives."""
     # Lazy import: the core shapes load on first use, not with the overlays
     from minilink.core.geometry import Box as GeomBox
-    from minilink.core.geometry import Inflated, Union
+    from minilink.core.geometry import DistanceGrid, Inflated, Union
     from minilink.core.geometry import Sphere as GeomSphere
 
     # A sphere as a filled circle at its centre, on the plane when it is planar
@@ -189,6 +263,13 @@ def shape_to_primitives(shape, *, color, opacity):
             center[0], center[1], center[2] if center.size > 2 else 0.0
         )
         return [box]
+
+    # A distance grid as its boundary, the curves where the table is zero
+    if isinstance(shape, DistanceGrid):
+        return [
+            CustomLine(np.column_stack([x, y, np.zeros(len(x))]), color=color)
+            for x, y in shape.outlines()
+        ]
 
     # An inflated sphere is the larger sphere; any other inflated shape draws its base
     if isinstance(shape, Inflated):

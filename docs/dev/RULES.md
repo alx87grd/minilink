@@ -80,10 +80,9 @@ concrete formatting, ordered by the cost of being wrong:
   its run returned (`tests/unittest/test_last_answer.py` lists every reader). An engine that
   tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
   state are not run state: what a method learned and reuses on its next run (the RL weights,
-  the tabular `Q`, the RRT tree), and diagnostics of the machinery that no tool reads
-  (`last_program` and `last_optimizer` on trajectory optimization, `Simulator.last_debug`). The
-  Simulator's `last_traj` and `last_solve_time_s` predate the rule (TODO, D1.4). A new
-  exception needs a reason of `sys.traj`'s weight.
+  the RRT tree), and diagnostics of the machinery that no tool reads
+  (`last_program` and `last_optimizer` on trajectory optimization). A new exception needs a
+  reason of `sys.traj`'s weight.
 - **2.5 A core object, else arrays, else ask.** A math or control tool returns, in order: a core
   object that already is the answer (CONSTITUTION §4.6); arrays, or a tuple of arrays named in
   its docstring; and only then a new object, which is the maintainer's decision, justified by what the
@@ -114,7 +113,7 @@ concrete formatting, ordered by the cost of being wrong:
   running signal `"J"` and its rate `"dJ"`); `objective` is the criterion minimized over draws;
   `cost_to_go` is the function `J(x, t)` (a `Field`; `J*` or `J_π` by its source, not its
   name; a value-iteration record's `.J` is the DP table, by node). A quantity that is neither keeps a name of its own
-  (`raw_cost`, `path_cost`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
+  (`raw_cost`, `path_length`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
   `Manipulator.J(q)` is the Jacobian, the robotics textbook's letter; the compiled closed loop
   `J = problem.compile(controller)` is that scalar as a function of the parameter tree, `J(p)`.
   The whole vocabulary, one word per idea and one idea per word
@@ -141,7 +140,9 @@ concrete formatting, ordered by the cost of being wrong:
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
   | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
-  | A planner's own step, on its solution (the step its score integrates a continuous law on) | `solution.dt` | |
+  | What a simulation returns, in a name | `trajectory` (`traj`), `trajectories` | `run` as a noun |
+  | What `problem.evaluate` computes, in a name | `evaluate`, `evaluation` | `score` |
+  | A planner's own step, on its solution (the step its views integrate a feedback law on; the judge takes the loop's automatic step) | `solution.dt` | |
   | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
   | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
@@ -149,13 +150,13 @@ concrete formatting, ordered by the cost of being wrong:
   | The drawing library of a plot or an animation | `renderer` (`plot_renderer` on `game`) | `backend`, `plot_backend` |
   | The method's numbers, as keywords (`Optimizer`, trajectory optimization, the RL planner) | `**method_numbers` | `**algorithm_kwargs`, `**method_kwargs` |
   | A planner's record | `solution.record` | `solution.solver` |
-  | The block the RL planner trains, given and read back (the actor of actor-critic; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
-  | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` and the tabular learner's `solve(n_episodes=)` continue their training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
+  | The block the RL planner trains, given and read back (the actor; the handed-out copy is `solution.controller`) | `actor=`, `planner.actor` | `policy=` |
+  | Train, and train more: every planner's one verb (the RL planner's `solve(n_timesteps=)` continues its training); the learned law's action | `solve`; `solution.controller`, `planner.actor.action(x)` | `learn`, `predict` (Stable-Baselines3's words, on the bridge's `SB3Controller` only) |
   | A grid planner's tables, `J` and `pi` by node | `solution.record.J`, `solution.record.pi` | `DynamicProgrammingResult`, `planner.result`, `ValueTables`, `planner.tables` |
   | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |
   | A record's counts: tree nodes, iterations | `n_nodes`, `n_iterations` | `nodes`, `tree_nodes`, `iterations` |
   | A solve's wall time, on every planner's record (`None` where the solve has no wall clock) | `solve_time_s` | `train_time_s` for a solve's time (the neural learner's `train_time_s` counts every training of the planner) |
-  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`); a search's path cost-to-come, a tree node's, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_cost`, `node.cost_to_come`, `best_path_cost`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `episode_cost`, `best_goal_cost` |
+  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`, a search's path on the problem); a search's path length (its cost-to-come), a tree node's cost-to-come, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_length`, `node.cost_to_come`, `best_path_length`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `path_cost`, `episode_cost`, `best_goal_cost` |
   | A run's running cost signals (`traj.with_cost`, `plot_cost`, a step problem's `rollout`): the discounted rate, its integral with the terminal cost at the last sample | `"dJ"`, `"J"` | `"cost_rate"`, `"cost"` |
   | A trajectory-optimization iterate's constraint residuals (as on its record) | `max_equality_violation`, `min_inequality_margin` | `max_eq`, `min_ineq` |
   | A block's channel count (sources, white noise, routing, saturation, delay, the PID family, the impedance laws) | `dim` | `p`, `dof` (`dof` stays a manipulator's joints) |
@@ -740,12 +741,14 @@ concrete formatting, ordered by the cost of being wrong:
   constitution) aim for zero links. A table of "related documents" inside a doc
   usually means the content is in the wrong file. Do not weave "see also" tables,
   comment pointers, or section anchors that go stale on rename.
-- **7.7 Refactors that keep the numbers.** Renaming locals, naming temporaries, moving pure
+- **7.7 What a refactor preserves, and which edits move a number.** Renaming locals, naming temporaries, moving pure
   statements, and extracting helpers leave the traced computation unchanged, so results stay
   bit-identical. Reordering arithmetic (`a * b * c` into `a * (b * c)`), changing a pytree's
   structure or leaf order (a sum over leaves), changing PRNG key splits, or reordering seeded
   construction all change floating-point results even when the mathematics is equal. A
-  behavior-preserving refactor proves itself with a seeded baseline (AGENTS.md).
+  seeded baseline (AGENTS.md) detects such a move, and a number that moves is explained. What a
+  refactor must preserve is what a user sees: what the demos, the examples, the tutorials and
+  the teaching notebooks do, and what the tests assert of them.
 - **7.8 One owner, but a textbook law is not a helper.** Logic written twice (identical once
   named alike) gets one owner: a shared module helper, or a base class when one class truly
   is the other. A textbook law is the exception: it stays in the body of every method that

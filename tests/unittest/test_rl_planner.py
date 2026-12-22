@@ -407,7 +407,6 @@ def test_solve_with_evaluate_scores_the_law_it_hands_out():
     assert solution.trajectory is None
     alone = planner.problem.evaluate(
         solution.controller,
-        dt=planner.dt,
         n_trials=4,
         key=0,
         backend="jax",
@@ -731,47 +730,11 @@ def test_a_step_that_blows_up_ends_the_episode_finitely():
     )
 
 
-# --- the policy-gradient ladder, and the pieces the algorithms share ---
-
-
-@pytest.mark.parametrize("algorithm", ["reinforce", "actor_critic"])
-def test_reinforce_and_actor_critic_train_through_the_same_planner(algorithm):
-    from minilink.learning.reinforcement_learning import REINFORCE, ActorCritic
-
-    planner = ReinforcementLearningPlanner(
-        problem(horizon=np.inf),
-        dt=0.1,
-        hidden=(8, 8),
-        method=algorithm,
-        n_rollouts=4,
-        n_steps_per_update=16,
-        episode_length=0.5,
-    )
-    expected = {"reinforce": REINFORCE, "actor_critic": ActorCritic}[algorithm]
-    assert isinstance(planner.algorithm, expected) and planner.algorithm.on_policy
-    if algorithm == "reinforce":
-        # one episode length
-        assert planner.critic is None and planner.n_steps_per_update == 5
-    else:
-        assert planner.critic is not None and planner.n_steps_per_update == 16
-    before = np.asarray(planner.actor.params["mlp"]["W0"]).copy()
-    planner.solve(n_timesteps=2 * planner.n_steps_per_update * planner.n_rollouts)
-    assert len(planner.history) == 2
-    assert not np.array_equal(planner.actor.params["mlp"]["W0"], before)
-    solution = planner.solve(
-        n_timesteps=planner.n_steps_per_update * planner.n_rollouts
-    )
-    assert (
-        solution.success and solution.record.method == type(planner.algorithm).__name__
-    )
-    # a solve continues the training where the last one stopped
-    per_update = planner.n_steps_per_update * planner.n_rollouts
-    assert solution.record.n_timesteps == planner.n_timesteps == 3 * per_update
-    assert len(planner.history) == 3
+# --- the pieces the algorithms share ---
 
 
 def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
-    from minilink.learning.reinforcement_learning import gae, returns_to_go
+    from minilink.learning.reinforcement_learning import gae
 
     key = jax.random.PRNGKey(0)
     reward, value, last_value = (
@@ -795,10 +758,6 @@ def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
     np.testing.assert_allclose(
         gae(delta, done, gamma, 1.0), returns - value, rtol=rtol, atol=1e-12
     )
-    # the Monte Carlo return of an episode stops at its end
-    R = returns_to_go(reward, done, gamma)
-    np.testing.assert_allclose(R[3, 0], reward[3, 0])
-    np.testing.assert_allclose(R[2, 0], reward[2, 0] + gamma * reward[3, 0])
 
 
 def test_stochastic_policy_and_critics_take_one_state_or_a_batch():
@@ -925,29 +884,6 @@ def test_angle_features_map_each_angle_to_its_cosine_and_sine():
     np.testing.assert_allclose(jax.jit(features)(jnp.asarray(x)), z, atol=1e-12)
 
 
-def test_the_heads_draw_at_a_counter_key_as_the_seeded_policy_block_does():
-    """A head drawing at ``CounterKey(seed, k)`` makes the block's draw at that seed and sample."""
-    from minilink import Gain
-    from minilink.control import GaussianPolicy
-    from minilink.core.backends import require_jax
-    from minilink.core.distributions import CounterKey
-    from minilink.learning.reinforcement_learning.policy import GaussianHead
-
-    require_jax()  # the library's 64-bit policy, before the first JAX array
-    law = Gain(np.array([[2.0, 1.0]]))
-    block = GaussianPolicy(law, np.log([0.5]), sample_period=0.05, seed=7)
-    head = GaussianHead(1)
-    x = np.array([0.3, -0.2])
-    mu = jnp.asarray(law.outputs["y"].compute(None, x, 0.0))
-    for k in (0, 1, 13):
-        a = head.sample(
-            {"log_std": jnp.log(jnp.array([0.5]))}, mu, None, CounterKey(7, k)
-        )
-        np.testing.assert_allclose(
-            np.asarray(a), block.h(None, x, k * 0.05 + 0.01), rtol=1e-12
-        )
-
-
 def test_the_collector_draws_each_episode_at_its_own_policy_seed():
     """The carry holds one policy seed per plant; a finished episode draws a fresh one."""
     planner = ReinforcementLearningPlanner(
@@ -972,8 +908,8 @@ def test_the_record_states_a_training_discount_that_is_not_the_scored_one():
     )
     prob = problem(horizon=np.inf, discount_rate=0.5)
     derived = ReinforcementLearningPlanner(prob, **kwargs).solve(n_timesteps=16).record
-    assert derived.gamma == derived.scored_gamma == np.exp(-prob.discount_rate * 0.1)
-    assert not derived.discount_differs and "scored at" not in str(derived)
+    assert derived.gamma == derived.problem_gamma == np.exp(-prob.discount_rate * 0.1)
+    assert not derived.discount_differs and "evaluated at" not in str(derived)
 
     override = ReinforcementLearningPlanner(prob, gamma=0.9, **kwargs)
     record = override.solve(n_timesteps=16).record
@@ -1094,7 +1030,7 @@ def test_an_rl_planner_trains_on_a_native_grid_world_through_its_step_model():
     trained = score(solution.controller)
 
     assert solution.success and solution.record.reward == "stage"
-    assert solution.record.gamma == solution.record.scored_gamma == 0.9
+    assert solution.record.gamma == solution.record.problem_gamma == 0.9
     assert solution.cost_to_go is not None
     assert trained.signals["J"][0, -1] < untrained.signals["J"][0, -1]
     assert np.max(np.abs(trained.x[:, -1] - [5.0, 3.0])) < np.max(

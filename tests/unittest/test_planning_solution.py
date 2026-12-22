@@ -8,7 +8,6 @@ from minilink.blocks import TrajectorySource
 from minilink.core.sets import BallSet, SingletonSet
 from minilink.core.trajectory import Trajectory
 from minilink.dynamics.catalog.equations import DoubleIntegrator
-from minilink.learning.reinforcement_learning import TabularLearningPlanner
 from minilink.planning import (
     PlanningSolution,
     Uniform,
@@ -218,20 +217,13 @@ def double_integrator_problem():
     )
 
 
-@pytest.mark.parametrize("make", ["dp", "tabular"])
-def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
+def test_grid_laws_are_scored_and_drawn_as_handed_out():
     from minilink.planning.results import drawn_trajectory_of
 
     problem = double_integrator_problem()
     grid = dict(x_grid=(11, 11), u_grid=(3,), dt=0.2)
-    if make == "dp":
-        planner = DynamicProgrammingPlanner(problem, gamma=0.9, tol=1e-6, **grid)
-        solution = planner.solve()
-    else:
-        planner = TabularLearningPlanner(
-            problem, gamma=0.9, solver="euler", seed=0, **grid
-        )
-        solution = planner.solve(n_episodes=300)
+    planner = DynamicProgrammingPlanner(problem, gamma=0.9, tol=1e-6, **grid)
+    solution = planner.solve()
     scored = problem.evaluate(solution)
 
     # A feedback law: no plan, the controller handed out as it is, a lookup block
@@ -239,10 +231,10 @@ def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
     assert solution.controller is planner.controller
     assert scored.n_trials == 1
 
-    # The score is the controller's continuous loop integrated on the planner's dt,
-    # the step the solution carries
+    # The evaluation is the controller's continuous loop on its automatic step;
+    # the solution carries the planner's dt
     assert planner.dt == solution.dt == 0.2
-    alone = problem.evaluate(solution.controller, dt=planner.dt)
+    alone = problem.evaluate(solution.controller)
     np.testing.assert_array_equal(scored.J, alone.J)
 
     # The views draw that loop's run from the start, the plant's own run: on dt
@@ -259,36 +251,33 @@ def test_grid_laws_are_scored_and_drawn_as_handed_out(make):
 
 
 def test_value_iteration_scores_the_law_it_hands_out_continuously():
-    """problem.evaluate(solution), problem.evaluate(controller, dt) and problem.compare agree: the planner's dt, no hold."""
+    """problem.evaluate(solution), problem.evaluate(controller) and problem.compare agree: the loop's automatic step, no hold."""
 
     problem = pendulum_problem().replace(Xf=None)
     vi = DynamicProgrammingPlanner(problem, x_grid=(41, 41), u_grid=(5,), dt=0.1)
     solution = vi.solve()
 
-    # The scores of the law handed out, integrated on the planner's dt, are one
-    # number: the solution's own step, read when no dt is given, or the dt given
+    # The evaluations of the law handed out are one number: the solution's and its
+    # controller's, on the loop's automatic step when no dt is given
     assert vi.dt == solution.dt == 0.1
     scored = problem.evaluate(solution)
-    alone = problem.evaluate(solution.controller, dt=vi.dt)
-    raced = problem.compare(VI=solution, dt=vi.dt).evaluations["VI"]
-    on_its_step = problem.compare(VI=solution).evaluations["VI"]
+    alone = problem.evaluate(solution.controller)
+    raced = problem.compare(VI=solution).evaluations["VI"]
     np.testing.assert_array_equal(scored.J, alone.J)
     np.testing.assert_array_equal(scored.J, raced.J)
-    np.testing.assert_array_equal(scored.J, on_its_step.J)
 
-    # The compiled judge reads the solution's step too, unless one is given
-    assert problem.compile(solution).dt == 0.1
+    # The compiled judge takes the automatic step too, unless one is given
+    assert problem.compile(solution).dt == problem.compile(solution.controller).dt
     assert problem.compile(solution, 0.05).dt == 0.05
     np.testing.assert_array_equal(problem.compile(solution).evaluate().J, scored.J)
 
-    # The continuous law integrated on the grid's dt (ruled 2026-11-08), not the
-    # law held over each period of the grid, a different controller with its own
-    # score, nor the law on the automatic step (dt = 2 / 45 s here)
+    # The continuous law on the automatic step (dt = 2 / 45 s here), not on the
+    # grid's dt, nor held over each period of the grid, a different controller
     held = problem.evaluate(solution.controller % 0.1)
-    automatic = problem.evaluate(solution.controller)
-    np.testing.assert_allclose(scored.J, [23.38524887320534], rtol=1e-9)
+    on_the_grid = problem.evaluate(solution, dt=vi.dt)
+    np.testing.assert_allclose(scored.J, [23.37795258655731], rtol=1e-9)
     np.testing.assert_allclose(held.J, [23.36262222847119], rtol=1e-9)
-    np.testing.assert_allclose(automatic.J, [23.37795258655731], rtol=1e-9)
+    np.testing.assert_allclose(on_the_grid.J, [23.38524887320534], rtol=1e-9)
 
 
 def test_one_evaluation_scores_an_open_loop_and_a_feedback_law_on_the_same_draws():
@@ -342,12 +331,11 @@ def test_the_rl_planner_scores_the_law_it_hands_out():
         episode_length=planner.env.episode_length,
     )
 
-    # A feedback law: no plan; its score is the continuous loop of the copy handed
-    # out, integrated on the planner's dt
+    # A feedback law: no plan; its evaluation is the continuous loop of the copy
+    # handed out, on its automatic step
     assert solution.trajectory is None and scored.n_trials == 3
     alone = problem.evaluate(
         solution.controller,
-        dt=planner.dt,
         n_trials=3,
         key=0,
         backend="jax",
@@ -975,9 +963,9 @@ def plant_part(run):
 
 
 def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_them():
-    """One run per trial in each evaluation; one run is the solid line, several are faint lines; no nominal trajectory among them."""
+    """One run per trial in each evaluation; one run is the solid line, several are faint lines, fainter the more there are; no nominal trajectory among them."""
     from minilink.control import lqr as lqr_design
-    from minilink.planning.comparison import FAINT_ALPHA, FAINT_WIDTH
+    from minilink.planning.comparison import FAINT_ALPHA, FAINT_WIDTH, draw_alpha
 
     law = lqr_design(DoubleIntegrator(), np.eye(2), 0.1 * np.eye(1))
 
@@ -1004,7 +992,10 @@ def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_the
     lines = result.axes[0].get_lines()
     answers = [line for line in lines if line.get_label() in ("Law", "Plan")]
     assert len(answers) == 2 * 5
-    assert all(line.get_alpha() == FAINT_ALPHA for line in answers)
+    assert (
+        draw_alpha(1) == 1.0 and draw_alpha(4) == 0.5 and draw_alpha(400) == FAINT_ALPHA
+    )
+    assert all(line.get_alpha() == draw_alpha(5) for line in answers)
     assert all(line.get_linewidth() == FAINT_WIDTH for line in answers)
 
     # The legend's keys at full opacity, on matplotlib and on Plotly
@@ -1020,7 +1011,7 @@ def test_the_evaluations_keep_the_judges_runs_and_the_simulated_figure_draws_the
     # rows (x₁, x₂, u)
     for name in ("Law", "Plan"):
         group = [trace for trace in figure.data if trace.legendgroup == name]
-        faint = [trace for trace in group if trace.opacity == FAINT_ALPHA]
+        faint = [trace for trace in group if trace.opacity == draw_alpha(5)]
         assert len(faint) == 5 * 3
 
 
@@ -1230,7 +1221,6 @@ def test_the_planning_plots_take_one_keyword_set_and_return_a_plot_result():
             Planner,
             LQRPlanner,
             DynamicProgrammingPlanner,
-            TabularLearningPlanner,
         ):
             planner_set = dict(inspect.signature(getattr(planner, name)).parameters)
             planner_set.pop("field", None)  # value iteration's one extra
@@ -1325,7 +1315,6 @@ ROUND_TRIP_NAMES = (
     "rrt*",
     "trajectory optimization",
     "mppi",
-    "tabular learning",
 )
 NEEDS_JAX = ("mppi",)
 
@@ -1365,10 +1354,6 @@ def round_trip_planner(name):
         "mppi": lambda: (
             MPPIPlanner(move_problem(), dt=0.1, n_rollouts=64, n_iterations=2),
             {},
-        ),
-        "tabular learning": lambda: (
-            TabularLearningPlanner(infinite, solver="euler", seed=2, **grid),
-            {"n_episodes": 20},
         ),
     }
 

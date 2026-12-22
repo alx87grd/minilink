@@ -309,7 +309,6 @@ def test_a_grid_world_solves_by_value_iteration_as_a_step_problem():
 def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_run():
     import copy
 
-    from minilink.learning import TabularLearningPlanner
     from minilink.planning import DynamicProgrammingPlanner
 
     vi = DynamicProgrammingPlanner(
@@ -370,10 +369,6 @@ def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_ru
     assert len({tuple(x) for x in report.x0}) == 3
     with pytest.raises(ValueError, match="needs n_trials"):
         spread.problem.evaluate(spread)
-
-    # The tabular learner rounds a continuous plant: a step problem goes to value iteration
-    with pytest.raises(NotImplementedError, match="DynamicProgrammingPlanner"):
-        TabularLearningPlanner(grid_world(), x_grid=(7, 7), u_grid=(3, 3))
 
 
 class TimedTerminal(QuadraticCost):
@@ -603,3 +598,15 @@ def test_a_native_step_problem_replaces_its_horizon():
     longer = problem.replace(n_steps=8)
     assert (longer.n_steps, problem.n_steps) == (8, 5)
     assert longer.rollout(lambda x, t: np.array([1.0])).x.shape[1] == 9
+
+
+def test_a_step_trajectory_that_is_not_finite_has_no_margin_and_costs_the_bound():
+    sampled = swing_problem(
+        X=Pendulum().state.box, penalize_failure=True, failure_cost=50.0
+    ).discretize(0.05)
+    report = sampled.evaluate(lambda x, t: np.array([np.nan]))
+    assert report.feasibility_margin[0] == -np.inf
+    assert report.reachability_margin[0] == -np.inf
+    assert report.failed[0] and not report.reached[0]
+    assert report.raw_cost[0] == np.inf
+    assert report.J[0] == pytest.approx(sampled.cost_bound() + 50.0)

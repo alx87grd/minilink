@@ -93,7 +93,6 @@ class TestPublicImports(unittest.TestCase):
         self.assertIn("Pendulum", minilink.__all__)
         self.assertIn("Boat2D", minilink.__all__)  # the catalog is teaching surface
         self.assertIn("ReinforcementLearningPlanner", minilink.__all__)
-        self.assertIn("TabularLearningPlanner", minilink.__all__)
         self.assertNotIn("StochasticPlanningProblem", minilink.__all__)
         self.assertNotIn("ModelPredictiveController", minilink.__all__)  # research lane
         self.assertNotIn("HybridDiagram", minilink.__all__)
@@ -208,11 +207,12 @@ class TestPublicImports(unittest.TestCase):
 
 
 # Every analysis verb reads tool(sys, x_bar=None, u_bar=None, t=0.0, params=None, *, ...),
-# with method="auto" and eps=1e-6 where it differentiates. Today's exceptions, each with
+# with method="auto" and eps=None where it differentiates. Today's exceptions, each with
 # its reason; the list can only shrink.
 BAND_PATTERN_DEVIATIONS = {
     "jacobian": "names the function and the variable first: jacobian(sys, of, wrt, ...)",
     "find_equilibrium": "names its guess x_guess where the others take x_bar",
+    "find_steady_motion": "names its guesses x_guess and u_guess, as find_equilibrium",
     "step_info": "reads a sampled response: step_info(time, y)",
     "controllability_matrix": "the arrays twin of controllability, as lqr_gain: (A, B)",
     "observability_matrix": "the arrays twin of observability, as lqr_gain: (A, C)",
@@ -238,7 +238,7 @@ def band_pattern_issues(fn):
     for p in params:
         if p.name == "method" and p.default != "auto":
             issues.append(f"method={p.default!r}")
-        if p.name == "eps" and p.default != 1e-6:
+        if p.name == "eps" and p.default is not None:
             issues.append(f"eps={p.default!r}")
     return issues
 

@@ -7,6 +7,8 @@ import warnings
 
 import pytest
 
+from tests.unittest.planning_helpers import small_rl_planner
+
 # The facades the surface is read from; the plants' own physics symbols are their textbook's
 FACADES = (
     "minilink",
@@ -112,9 +114,7 @@ RETIRED = {
         "method",
         (
             "ReinforcementLearningPlanner",
-            "TabularLearningPlanner",
             "ReinforcementLearningRecord",
-            "TabularLearningRecord",
         ),
     ),
     "algorithm_kwargs": ("method_numbers", None),
@@ -137,13 +137,12 @@ RETIRED = {
         (
             "DynamicProgrammingPlanner",
             "DynamicProgrammingOptions",
-            "TabularLearningPlanner",
         ),
     ),
     "get_controller": ("controller", None),
     "value_at": (
         "cost_to_go",
-        ("Planner", "DynamicProgrammingPlanner", "TabularLearningPlanner"),
+        ("Planner", "DynamicProgrammingPlanner"),
     ),
     "plot_solution": ("plot_trajectory", None),
     "animate_solution": ("animate", None),
@@ -205,7 +204,6 @@ RETIRED = {
     "save_path": ("file_name", None),
     "plot_policy_field": ("plot_control_law_field", None),
     "plot_value": ("plot_cost_to_go", ("StateSpaceGrid",)),
-    "eta": ("learning_rate", ("TabularLearningPlanner",)),
     "train_time": ("train_time_s", None),
     "solver_success": ("optimizer_success", None),
     "input_port_id": ("port", None),
@@ -226,6 +224,22 @@ RETIRED = {
 # A retired name the facade scan does not reach (a class of a deep module, a member of one), at
 # its full path: what replaced it. Each sweep adds its own
 RETIRED_NAMES = {
+    "minilink.planning.evaluation.score_run": "evaluation_row",
+    "minilink.planning.evaluation.plant_run_of": "plant_trajectory_of",
+    "minilink.planning.evaluator.ProblemEvaluator.score": "evaluate_trial",
+    "minilink.planning.evaluator.ProblemEvaluator.score_runs": "evaluate_trials",
+    "minilink.planning.comparison.score_entries": "evaluate_entries",
+    "minilink.planning.comparison.nominal_score_of": "nominal_evaluation_of",
+    "minilink.planning.results.plain_plant_run_of": "plain_plant_trajectory_of",
+    "minilink.core.diagram.subsystem_run": "diagram.subsystem_trajectory(path, traj)",
+    "minilink.core.diagram.subsystem_trajectory": (
+        "diagram.subsystem_trajectory(path, traj)"
+    ),
+    "minilink.core.discrete.sampled_diagram.plant_and_trajectory_of": (
+        'loop.subsystem_trajectory("plant", traj)'
+    ),
+    "minilink.planning.trajectory_optimization.mpc.viz.plant_run": 'traj.of("plant")',
+    "minilink.core.facades.simulation.scored_trajectory": "evaluated_trajectory",
     "minilink.planning.problems.PlanningProblem.has_goal": "problem.Xf is not None",
     "minilink.planning.problems.PlanningProblem.has_cost": "problem.cost is not None",
     "minilink.simulation.simulator.COMPILE_BACKEND_AUTO": (
@@ -282,18 +296,15 @@ RETIRED_NAMES = {
     "minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.result": (
         "solution.record.J and solution.record.pi"
     ),
-    "minilink.planning.search.rrt.TreeSearchRecord.cost": "path_cost",
+    "minilink.planning.search.rrt.TreeSearchRecord.cost": "J (the path's cost on the problem)",
+    "minilink.planning.search.rrt.TreeSearchRecord.path_cost": (
+        "path_length (the cost-to-come the tree grows on) and J (the path's cost)"
+    ),
     "minilink.planning.evaluation.Evaluation.cost": (
         "raw_cost (J is the raw cost plus the failure cost of a failed or missed run)"
     ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningRecord.cost": (
-        "mean_episode_cost"
-    ),
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord.cost": (
         "mean_episode_cost"
-    ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.result": (
-        "solution.record.J and solution.record.pi"
     ),
     # The RL planner speaks minilink's words (the maintainer's ruling 18 of 2026-11-10)
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningPlanner.learn": (
@@ -331,12 +342,6 @@ RETIRED_NAMES = {
     "minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.tables": (
         "planner.last_solution.record.J and .pi"
     ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.tables": (
-        "planner.last_solution.record.J and .pi"
-    ),
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.greedy_tables": (
-        "Q.min(axis=1) and Q.argmin(axis=1)"
-    ),
     # The smaller ones (the maintainer's ruling 22 of 2026-11-11)
     "minilink.blocks.sources.Source.plot_signal": (
         "source.compute_trajectory(tf=...), then source.plot_trajectory()"
@@ -344,10 +349,6 @@ RETIRED_NAMES = {
     # A path is read at an arc length, not drawn from (the maintainer's ruling 22 of 2026-11-11)
     "minilink.core.geometry.paths.ReferencePath.sample": "at",
     "minilink.core.geometry.paths.PolylinePath.sample": "at",
-    # One verb on both learners (the maintainer's ruling of 2026-11-11)
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningPlanner.learn": (
-        "solve(n_episodes=), which continues the learning from the table as it stands"
-    ),
     # Four words, one meaning each (the maintainer's ruling 17b of 2026-11-10): cost the
     # object, J a scalar, objective the criterion over draws, cost_to_go the function
     "minilink.optimization.mathematical_program.OptimizationResult.cost": "J",
@@ -359,9 +360,6 @@ RETIRED_NAMES = {
     ),
     "minilink.planning.trajectory_optimization.path_integral.MPPIRecord.cost": "J",
     "minilink.planning.search.tree.Node.cost": "cost_to_come",
-    "minilink.learning.reinforcement_learning.tabular.TabularLearningRecord.episode_cost": (
-        "mean_episode_cost"
-    ),
     "minilink.learning.reinforcement_learning.planner.ReinforcementLearningRecord.episode_cost": (
         "mean_episode_cost"
     ),
@@ -410,7 +408,7 @@ RETIRED_KEYWORDS = {
     },
     "minilink.planning.search.plotting.animate_search": {"save": "file_name"},
     "minilink.planning.search.plotting.animate_convergence": {"save": "file_name"},
-    "minilink.planning.evaluation.score_run": {"tf": "horizon"},
+    "minilink.planning.evaluation.evaluation_row": {"tf": "horizon"},
     "minilink.planning.evaluator.steps_of": {"tf": "horizon"},
     "minilink.planning.problems.PlanningProblem.realize": {"n": "n_trials"},
     "minilink.planning.step_problems.StepPlanningProblem.realize": {"n": "n_trials"},
@@ -617,39 +615,9 @@ def test_a_search_keeps_its_counts_on_its_record_only():
         assert not hasattr(planner, retired), f"RRTStarPlanner.{retired}"
 
 
-def rl_planner(**method_numbers):
-    """A small RL planner on a bounded pendulum, built without training."""
-    pytest.importorskip("jax")
-    import numpy as np
-
-    from minilink import Pendulum, PlanningProblem, QuadraticCost
-    from minilink.learning import ReinforcementLearningPlanner
-
-    plant = Pendulum()
-    plant.inputs["u"].lower = np.array([-4.0])
-    plant.inputs["u"].upper = np.array([4.0])
-    problem = PlanningProblem(
-        plant,
-        x0=[0.1, 0.0],
-        cost=QuadraticCost.from_system(plant),
-        U=plant.input_box,
-        horizon=np.inf,
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")  # the default discount's notice
-        return ReinforcementLearningPlanner(
-            problem,
-            dt=0.1,
-            hidden=(4,),
-            n_rollouts=2,
-            n_steps_per_update=8,
-            **method_numbers,
-        )
-
-
 def test_the_rl_planner_reads_back_its_sizes_in_its_own_words():
     """Ruling 18: the parallel rollouts and each one's periods per update, never n_envs or n_steps."""
-    planner = rl_planner()
+    planner = small_rl_planner()
     assert (planner.n_rollouts, planner.n_steps_per_update) == (2, 8)
     for retired in ("n_envs", "n_steps"):
         assert not hasattr(planner, retired), f"ReinforcementLearningPlanner.{retired}"
@@ -684,8 +652,8 @@ def test_the_running_cost_signals_are_dJ_and_J():
     assert _COST_SIGNAL_LABELS == {"dJ": "dJ/dt", "J": "J"}
 
 
-def test_rrt_star_names_its_best_path_cost():
-    """Ruling 17b: RRT*'s best goal node's cost is the record's path_cost, never best_goal_cost."""
+def test_rrt_star_names_its_best_path_length():
+    """RRT*'s best goal node's cost-to-come is the record's path_length, never best_goal_cost."""
     from minilink.planning.search.extenders import KinodynamicExtender
     from minilink.planning.search.rrt_star import RRTStarPlanner
     from tests.unittest.planning_helpers import make_holonomic_obstacle_problem
@@ -694,7 +662,7 @@ def test_rrt_star_names_its_best_path_cost():
     extender = KinodynamicExtender(controls=[[1.0, 0.0]], horizon=0.5, n_steps=2)
     planner = RRTStarPlanner(problem, extender=extender, max_iterations=5)
     record = planner.solve().record
-    assert hasattr(record, "path_cost") and not hasattr(planner, "best_goal_cost")
+    assert hasattr(record, "path_length") and not hasattr(planner, "best_goal_cost")
     assert all(hasattr(node, "cost_to_come") for node in planner.tree.nodes)
 
 
@@ -713,29 +681,8 @@ def test_a_diagram_connects_quietly_and_a_program_holds_its_start():
 
 
 def test_the_learners_history_says_J():
-    """A learner's per-episode (tabular) and per-iteration (RL) history writes its cost as J."""
-    import numpy as np
-
-    from minilink import PlanningProblem, QuadraticCost
-    from minilink.dynamics.catalog.equations import DoubleIntegrator
-    from minilink.learning.reinforcement_learning import TabularLearningPlanner
-
-    plant = DoubleIntegrator()
-    plant.state.lower, plant.state.upper = np.array([-1.0, -1.0]), np.array([1.0, 1.0])
-    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-1.0]), np.array([1.0])
-    problem = PlanningProblem(
-        plant,
-        cost=QuadraticCost.from_system(plant),
-        horizon=np.inf,
-        X=plant.state.box,
-        U=plant.input_box,
-    )
-    learner = TabularLearningPlanner(problem, x_grid=(5, 5), u_grid=(3,), dt=0.2)
-    record = learner.solve(n_episodes=2).record
-    for entry in record.history:
-        assert "J" in entry and "cost" not in entry
-
-    planner = rl_planner(batch_size=16)
+    """A learner's per-iteration history writes its cost as J."""
+    planner = small_rl_planner(batch_size=16)
     for entry in planner.solve(n_timesteps=16).record.history:
         assert "J" in entry and "cost" not in entry
 
@@ -799,7 +746,7 @@ def test_no_retired_solver_name(retired):
 
 
 # The optimizer's method names the algorithm (the ruling 12 of 2026-11-10): SciPy's spellings,
-# the library left to backend= and the (method, backend) table
+# the library left to backend= and the method table
 RETIRED_METHODS = {"scipy_slsqp": "slsqp", "scipy_trust_constr": "trust-constr"}
 
 
@@ -813,15 +760,16 @@ def test_no_retired_optimizer_method(retired):
         ValueError, match=f"Unknown optimizer method.*{RETIRED_METHODS[retired]}"
     ):
         Optimizer(program, z0=[1.0], method=retired)
-    assert {method for method, _ in METHODS} >= set(RETIRED_METHODS.values())
-    assert not any(retired == method for method, _ in METHODS)
+    assert set(METHODS) >= set(RETIRED_METHODS.values())
+    assert retired not in METHODS
 
 
-def test_a_missing_method_backend_pair_is_refused_with_the_valid_list():
-    from minilink.optimization.optimizer import preset_of
+def test_an_unknown_backend_is_refused():
+    from minilink.optimization import MathematicalProgram, Optimizer
 
-    with pytest.raises(ValueError, match="the methods on 'torch' are"):
-        preset_of("slsqp", "torch")
+    program = MathematicalProgram(n_z=1, J=lambda z: z @ z, grad_J=lambda z: 2 * z)
+    with pytest.raises(ValueError, match="Unknown compile backend"):
+        Optimizer(program, z0=[1.0], method="slsqp", backend="torch")
 
 
 def test_a_port_and_the_state_carry_lower_and_upper():
@@ -1040,7 +988,6 @@ VERB_WORKFLOW = {
     "RRTPlanner": SEARCH_DISPLAY,
     "RRTStarPlanner": SEARCH_DISPLAY | {"record_history", "history_stride"},
     "ReinforcementLearningPlanner": {"verbose"},
-    "TabularLearningPlanner": {"verbose"},
 }
 
 

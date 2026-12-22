@@ -24,3 +24,15 @@ def caller_stacklevel() -> int:
         frame = frame.f_back
 
     return level
+
+
+def import_pygame(feature):
+    """The ``pygame`` module, or an ``ImportError`` that names the ``feature`` asking for it and the install line."""
+    try:
+        import pygame
+    except ImportError as e:
+        raise ImportError(
+            f"pygame is required for {feature}. Install with: pip install pygame"
+        ) from e
+
+    return pygame

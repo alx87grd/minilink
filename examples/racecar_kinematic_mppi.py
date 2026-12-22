@@ -85,7 +85,7 @@ planner = MPPIPlanner(
     n_rollouts=2048,
     temperature=0.05,
     noise=np.square([0.3, 0.15]),
-    control_cost=1.0,
+    alpha=1.0,
 )
 
 ########################################################

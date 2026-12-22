@@ -104,7 +104,7 @@ class DynamicAnimation:
         *,
         mode="all",
         method="auto",
-        eps=1e-6,
+        eps=None,
         amplitude=1.0,
         tf=None,
         n_samples=2001,
@@ -153,7 +153,6 @@ class DynamicAnimation:
         plot_renderer=None,
         sync="locked",
         backend=None,
-        max_steps=None,
         tf=None,
         x0=None,
         t0=0.0,
@@ -170,8 +169,9 @@ class DynamicAnimation:
         per rendered frame, integrated internally at ``sim_dt``,
         auto-calibrated when omitted), and the session returns a
         :class:`~minilink.core.trajectory.Trajectory` when the user quits
-        (ESC, ``Ctrl+C``, or window close), also stored in :attr:`traj` for
-        later ``plot_trajectory`` / ``animate``.
+        (ESC, ``Ctrl+C``, or window close) or the simulation time reaches
+        ``tf``, also stored in :attr:`traj` for later ``plot_trajectory`` /
+        ``animate``.
 
         Pass ``joystick_axes=[(axis, sign), ...]`` to remap or invert gamepad
         sticks, and ``camera_axes=[(az_axis, sign), (el_axis, sign)]`` to
@@ -210,7 +210,6 @@ class DynamicAnimation:
             input=input,
             output=output,
             backend=backend,
-            max_steps=max_steps,
             tf=tf,
             verbose=verbose,
         )

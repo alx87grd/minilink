@@ -9,11 +9,6 @@ from minilink.core.costs import QuadraticCost, TimeCost
 from minilink.core.diagram import DiagramSystem
 from minilink.core.system import DynamicSystem
 from minilink.planning.dynamic_programming import dp_jax, plotting
-from minilink.planning.dynamic_programming.approximation import (
-    LinearApproximator,
-    QuadraticFeatures,
-    RadialBasisFeatures,
-)
 from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
 from minilink.planning.dynamic_programming.dp import (
     DynamicProgrammingPlanner,
@@ -180,9 +175,10 @@ class TestValueIteration(unittest.TestCase):
     def test_out_of_bound_penalty_and_cleanup(self):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
-        self.assertTrue(np.any(result.J > penalty - 1.0))
+        flagged = (1.0 - 1e-6) * penalty
+        self.assertTrue(np.any(result.J > flagged))
         planner.clean_infeasible_set()
-        self.assertTrue(np.all(result.J[result.J > penalty - 1.0] == penalty))
+        self.assertTrue(np.all(result.J[result.J > flagged] == penalty))
 
     def test_memory_mode_parity(self):
         problem = make_problem()
@@ -702,50 +698,6 @@ class TestDynamicProgrammingPlotting(unittest.TestCase):
             planner.evaluate_policy(Integrator())
 
 
-class TestFunctionApproximation(unittest.TestCase):
-    def test_quadratic_features_recover_an_exact_quadratic(self):
-        x_bar = np.array([1.0, -2.0])
-        S = np.array([[2.0, 0.5], [0.5, 3.0]])
-        b = np.array([0.3, -0.7])
-        rng = np.random.default_rng(0)
-        X = rng.uniform(-3.0, 3.0, size=(60, 2))
-        dx = X - x_bar
-        y = 4.0 + dx @ b + np.einsum("ij,jk,ik->i", dx, S, dx)
-
-        features = QuadraticFeatures(x_bar)
-        approx = LinearApproximator(features)
-        w = approx.fit(X, y)
-
-        c_hat, b_hat, S_hat = features.quadratic_form(w)
-        self.assertAlmostEqual(c_hat, 4.0)
-        np.testing.assert_allclose(b_hat, b, atol=1e-9)
-        np.testing.assert_allclose(S_hat, S, atol=1e-9)
-        np.testing.assert_allclose(approx(X), y, atol=1e-9)
-        self.assertAlmostEqual(approx(X[0]), y[0])
-
-    def test_radial_bases_on_a_grid_and_concatenation(self):
-        rbf = RadialBasisFeatures.on_grid([-1.0, -1.0], [1.0, 1.0], (3, 5))
-        self.assertEqual(rbf.n_features, 15)
-        self.assertAlmostEqual(rbf.sigma, 1.0)  # largest mesh spacing
-        self.assertAlmostEqual(rbf.phi(rbf.centers[4])[4], 1.0)
-        both = QuadraticFeatures(np.zeros(2)) + rbf
-        self.assertEqual(both.n_features, 6 + 15)
-        self.assertEqual(both.matrix(rbf.centers).shape, (15, 21))
-
-    def test_sgd_steps_move_toward_the_least_squares_weights(self):
-        rng = np.random.default_rng(1)
-        X = rng.uniform(-1.0, 1.0, size=(200, 1))
-        y = 1.0 + 2.0 * X[:, 0]
-        features = QuadraticFeatures(np.zeros(1))
-        target = LinearApproximator(features).fit(X, y)
-
-        online = LinearApproximator(features)
-        for _ in range(20):
-            for x_i, y_i in zip(X, y):
-                online.sgd_step(x_i, y_i, eta=0.1)
-        np.testing.assert_allclose(online.w, target, atol=1e-3)
-
-
 class TestPolicyEvaluationField(unittest.TestCase):
     def test_the_policys_cost_to_go_is_a_grid_field_drawn_by_the_planner(self):
         import matplotlib
@@ -902,7 +854,7 @@ class TestCleanInfeasible(unittest.TestCase):
         planner, result = solve(make_problem())
         penalty = planner.out_of_bound_cost
         self.assertTrue(planner.clean_infeasible)
-        saturated = result.J > penalty - 1.0
+        saturated = result.J > (1.0 - 1e-6) * penalty
         self.assertTrue(np.all(result.J[saturated] == penalty))
 
     def test_dp_clean_infeasible_can_be_disabled(self):
@@ -1199,3 +1151,69 @@ def test_a_plot_of_several_slices_is_one_record_of_panels_side_by_side():
     import matplotlib.pyplot as plt
 
     plt.close("all")
+
+
+def _edge_problem():
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+
+    plant = Pendulum()
+    plant.inputs["u"].lower[0], plant.inputs["u"].upper[0] = -2.0, 2.0
+    return PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        x0=np.zeros(2),
+        U=plant.input_box,
+        X=plant.state.box,
+    )
+
+
+def _sweeps(problem, **engine):
+    from minilink.planning import DynamicProgrammingPlanner
+
+    planner = DynamicProgrammingPlanner(
+        problem,
+        x_grid=[15, 15],
+        u_grid=[5],
+        dt=0.1,
+        max_iterations=30,
+        tol=1e-9,
+        **engine,
+    )
+    return np.asarray(planner.solve().record.J, dtype=float)
+
+
+def test_the_table_backup_is_the_loop_written_out_at_the_edge_of_the_feasible_set():
+    """An inadmissible pair costs its penalty alone in the table as in the loop: the two agree on every node."""
+    problem = _edge_problem()
+    J_table = _sweeps(problem, method="table")
+    J_loop = _sweeps(problem, method="loop")
+
+    np.testing.assert_allclose(J_table, J_loop, rtol=0.0, atol=1e-9)
+
+
+@pytest.mark.jax
+def test_the_jax_backup_is_the_loop_written_out_at_the_edge_of_the_feasible_set():
+    """The device backup masks the inadmissible pairs as the loop does."""
+    problem = _edge_problem()
+    J_jax = _sweeps(problem, backend="jax")
+    J_loop = _sweeps(problem, method="loop")
+
+    np.testing.assert_allclose(J_jax, J_loop, rtol=1e-9, atol=1e-9)
+
+
+def test_clean_infeasible_set_flags_within_a_relative_tolerance_of_the_penalty():
+    """``tol`` is relative to the penalty: ``J > (1 − tol) INF`` is pinned to ``INF`` and the nominal action."""
+    from minilink.planning import DynamicProgrammingPlanner
+
+    planner = DynamicProgrammingPlanner(
+        _edge_problem(), x_grid=[15, 15], u_grid=[5], dt=0.1, max_iterations=30
+    )
+    record = planner.solve().record
+    INF = planner.out_of_bound_cost
+    record.J[0] = (1.0 - 1e-7) * INF
+    record.J[1] = (1.0 - 1e-5) * INF
+
+    planner.clean_infeasible_set(record=record)
+
+    assert record.J[0] == INF
+    assert record.J[1] == (1.0 - 1e-5) * INF

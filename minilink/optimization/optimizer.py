@@ -1,13 +1,14 @@
 """The optimizer: one mathematical program, compiled once, solved by a method preset."""
 
 import copy
+import importlib
 import time
 from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
 
-from minilink.core.backends import BACKEND_NUMPY, COMPILE_BACKENDS, array_module
+from minilink.core.backends import array_module
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.inspect import (
     body_line,
@@ -25,47 +26,40 @@ from minilink.core.reporting import (
     preview_vector,
 )
 from minilink.optimization.evaluators.compiler import compile_program_evaluator
-from minilink.optimization.evaluators.program_evaluator import require_declared_params
+from minilink.optimization.evaluators.program_evaluator import (
+    decision_vector,
+    require_decision_shape,
+    require_declared_params,
+)
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
     program_class,
 )
-from minilink.optimization.optimizers.optimizer_backend import (
-    BackendIterateCallback,
-    OptimizerBackend,
-)
+from minilink.optimization.optimizers.optimizer_backend import BackendIterateCallback
 
 # User progress hook: current ``z``, objective ``J``, elapsed wall time ``t`` (seconds since solve start).
 OptimizationProgressCallback = Callable[[np.ndarray, float, float], None]
 
-# The algorithms a method names, each mapped to (adapter_key, default_constructor_kwargs)
-PRESETS: dict[str, tuple[str, dict]] = {
-    "gd": ("first_order", {"algorithm": "gd", "options": {}}),
-    "adam": ("first_order", {"algorithm": "adam", "options": {}}),
+# The method table: each method's adapter, a class of minilink.optimization.optimizers
+# named by its module and loaded on first use, and its default settings, the keywords of
+# that class
+METHODS: dict[str, tuple[str, dict]] = {
+    "gd": ("first_order.FirstOrderOptimizer", {"algorithm": "gd", "options": {}}),
+    "adam": ("first_order.FirstOrderOptimizer", {"algorithm": "adam", "options": {}}),
     "l-bfgs": (
-        "scipy_minimize",
+        "scipy_minimize.ScipyMinimizeOptimizer",
         {"scipy_method": "L-BFGS-B", "options": {}},
     ),
     "slsqp": (
-        "scipy_minimize",
-        {"scipy_method": "SLSQP", "options": {"disp": False}},
+        "scipy_minimize.ScipyMinimizeOptimizer",
+        {"scipy_method": "SLSQP", "options": {"disp": False, "maxiter": 500}},
     ),
     "trust-constr": (
-        "scipy_minimize",
+        "scipy_minimize.ScipyMinimizeOptimizer",
         {"scipy_method": "trust-constr", "options": {}},
     ),
-    "ipopt": ("ipopt", {"options": {}, "tol": 1e-8}),
-}
-
-# The one method table, keyed (method, backend): the algorithm and the array module of the
-# program it runs on select the implementation. An algorithm runs one implementation on
-# either backend: SciPy and Ipopt solve on the host, the first-order loop runs on the
-# program's own array module
-METHODS: dict[tuple[str, str], tuple[str, dict]] = {
-    (method, backend): preset
-    for method, preset in PRESETS.items()
-    for backend in COMPILE_BACKENDS
+    "ipopt": ("ipopt.IpoptOptimizer", {"options": {}, "tol": 1e-8}),
 }
 
 # The native methods: a pure law run by the optimizer, with a fixed count or to tolerance
@@ -132,16 +126,15 @@ class Optimizer:
         on a program with constraint rows).
     backend : str, optional
         The array module the program is evaluated on, ``"numpy"`` or
-        ``"jax"``; with ``method`` it selects the implementation (one table
-        keyed ``(method, backend)``, a missing pair refused with the methods
-        that run on that backend). Defaults to ``program.backend`` (the native
-        backend of the program's callables).
+        ``"jax"``: every method runs on either (SciPy and Ipopt on the host,
+        the first-order loop on the program's array module). Defaults to
+        ``program.backend`` (the native backend of the program's callables).
     use_hessian : bool, optional
         For JAX program evaluators, auto-generate a dense objective Hessian
         when no ``hess_J`` is supplied.
     options : dict, optional
         An external solver's own knobs (SciPy's ``maxiter``, ``ftol``; Ipopt's),
-        merged into the preset's ``options`` dict (user keys win). Refused for
+        merged into the method's default ``options`` (user keys win). Refused for
         a native method, whose numbers are keywords.
     n_iterations : int, optional
         For the native methods (``"gd"``, ``"adam"``): exactly this many steps,
@@ -154,7 +147,7 @@ class Optimizer:
         default 1000), ``tol`` (the projected gradient's tolerance, default
         ``0``), ``learning_rate``, and Adam's ``b1``, ``b2``, ``eps``,
         ``max_grad_norm``. For an external solver, keyword arguments that
-        override the preset's top-level kwargs of the backend constructor.
+        override the method's default keywords of its adapter.
     """
 
     def __init__(
@@ -178,26 +171,24 @@ class Optimizer:
         self.z0 = decision_vector(start_of(program, z0), program.n_z)
         self.method = method
         self.backend = program.backend if backend is None else backend
-        self.program_evaluator = compile_program_evaluator(
+        self.compiled = compile_program_evaluator(
             program,
             backend=self.backend,
             sample_z=self.z0,
             use_hessian=use_hessian,
         )
 
-        # A first-order method needs the gradient: refused here, not at the solve
+        # A first-order method: the gradient, refused here, not at the solve; its
+        # numbers come as keywords (max_iterations=, learning_rate=), its adapter's options
         if method in NATIVE_METHODS:
-            require_gradient(self.program_evaluator, method)
+            require_gradient(self.compiled, method)
+            require_no_options(method, options)
+            require_native_numbers(method, method_numbers)
+            options, method_numbers = dict(method_numbers), {}
 
-        # The solver adapter: the method's preset, the caller's keywords and options
-        # over it; a native method's numbers come as keywords (max_iterations=, learning_rate=)
-        options, method_numbers = method_options_of(method, options, method_numbers)
-        self.adapter = make_optimizer_backend(
-            method,
-            backend=self.program_evaluator.backend,
-            options=options,
-            **method_numbers,
-        )
+        # The solver adapter: the method's settings, the caller's keywords and options
+        # over them
+        self.adapter = make_optimizer_backend(method, options=options, **method_numbers)
 
     def __str__(self):
         return optimizer_text(self)
@@ -211,7 +202,7 @@ class Optimizer:
     @property
     def params(self) -> dict:
         """The solve's tree, a copy: the program's parameters (``{}`` without), and the method's numbers under ``"method"`` (``{}`` for a host method); the tree a solve at other numbers edits."""
-        program = self.program_evaluator.merged(None) or {}
+        program = self.compiled.merged(None) or {}
 
         return copy.deepcopy(
             ParamTree({**program, "method": self.adapter.method_params})
@@ -266,7 +257,7 @@ class Optimizer:
         z_start = self.z0 if z0 is None else decision_vector(z0, self.program.n_z)
 
         # The values of this solve, bound once at the boundary
-        self.program_evaluator.bind(params)
+        self.compiled.bind(params)
 
         if verbose:
             print_program_preamble(self, z_start)
@@ -279,14 +270,14 @@ class Optimizer:
 
             def backend_cb(z: np.ndarray) -> None:
                 z_arr = decision_vector(z, self.program.n_z)
-                J = self.program_evaluator.objective(z_arr)
+                J = self.compiled.objective(z_arr)
                 t_elapsed = time.perf_counter() - t_cb0
                 callback(z_arr.copy(), J, t_elapsed)
 
         # The backend solve, on the method's numbers when it has some
         numbers = {"method": method} if method else {}
         result = self.adapter.solve(
-            self.program_evaluator,
+            self.compiled,
             z_start,
             callback=backend_cb,
             **numbers,
@@ -315,13 +306,13 @@ class Optimizer:
         if params is not None:
             require_tree_of(self, params)
         params, method = split_method(params)
-        tree = self.program_evaluator.merged(params)
+        tree = self.compiled.merged(params)
 
         return IterationSystem(self, tree, method)
 
     def solve_count(self, params, z0, method=None):
         """Exactly :attr:`n_iterations` native steps from ``z0`` on the merged tree and the method's numbers: a pure solve, its result traced or on the host."""
-        evaluator = self.program_evaluator
+        evaluator = self.compiled
         K = self.n_iterations
 
         # The start and the tree, merged once, bound to nothing
@@ -343,29 +334,40 @@ class Optimizer:
 def make_optimizer_backend(
     method: str,
     *,
-    backend: str = BACKEND_NUMPY,
     options: dict | None = None,
     **kwargs,
 ):
     """
-    The solver adapter of a method on a backend: the one method table of every solve path.
+    The solver adapter of a method: the one method table of every solve path.
 
     ``method`` names an algorithm of :class:`Optimizer` (``"slsqp"``,
     ``"ipopt"``, ``"adam"``, …; not ``"auto"``, which needs the program's
-    class) and ``backend`` the array module of the program it solves; the
-    pair selects the implementation, and a pair the table lacks is refused.
-    ``options`` are merged over the preset's solver options and
-    ``kwargs`` over its constructor keywords. The adapter solves any program
-    evaluator from a start, ``adapter.solve(evaluator, z0)``, whether the
-    evaluator came from one transcription or a compiled program with
-    parameters.
+    class); :data:`METHODS` gives its adapter class and default settings.
+    ``options`` are merged over the default solver options and ``kwargs``
+    over the default keywords. The adapter solves any compiled program from
+    a start, ``adapter.solve(compiled, z0)``, whether it came from one
+    transcription or a compiled program with parameters.
     """
     require_method(method)
     require_named_method(method)
-    adapter_key, preset = preset_of(method, backend)
-    backend_kwargs = backend_kwargs_of(preset, kwargs, options)
+    adapter, settings = METHODS[method]
 
-    return adapter_of(adapter_key, backend_kwargs)
+    # The keywords: the method's settings, each dict copied so an adapter never edits
+    # the table, then the caller's keywords, then the caller's options over the settings'
+    keywords = {
+        key: dict(value) if isinstance(value, dict) else value
+        for key, value in settings.items()
+    }
+    keywords.update(kwargs)
+    if options is not None:
+        keywords["options"] = {**keywords.get("options", {}), **options}
+
+    # Lazy import: an adapter's module (SciPy's solvers, Ipopt's) loads with the
+    # method that names it, not with the optimizer
+    module_name, class_name = adapter.rsplit(".", 1)
+    module = importlib.import_module(f"minilink.optimization.optimizers.{module_name}")
+
+    return getattr(module, class_name)(**keywords)
 
 
 ###############################################################################
@@ -373,44 +375,11 @@ def make_optimizer_backend(
 ###############################################################################
 
 
-def adapter_of(adapter_key: str, kwargs: dict) -> OptimizerBackend:
-    """The solver adapter of a preset's key, built from its keyword arguments."""
-    if adapter_key == "scipy_minimize":
-        # Lazy import: SciPy's solvers load on first use, not with the optimizer
-        from minilink.optimization.optimizers.scipy_minimize import (
-            ScipyMinimizeOptimizer,
-        )
-
-        return ScipyMinimizeOptimizer(**kwargs)
-
-    if adapter_key == "ipopt":
-        # Lazy import: the Ipopt adapter loads on first use, not with the optimizer
-        from minilink.optimization.optimizers.ipopt import (
-            IpoptOptimizer,
-            require_cyipopt,
-        )
-
-        # Ipopt is an optional dependency: refuse early when cyipopt is missing
-        require_cyipopt()
-
-        return IpoptOptimizer(**kwargs)
-
-    if adapter_key == "first_order":
-        # Lazy import: the first-order loop loads on first use
-        from minilink.optimization.optimizers.first_order import (
-            FirstOrderOptimizer,
-        )
-
-        return FirstOrderOptimizer(**kwargs)
-
-    raise ValueError(f"Unknown optimizer adapter key {adapter_key!r}.")
-
-
 class IterationSystem(StepSystem):
     """A native solve as a step system: the law's state flattened, one tick one step (:meth:`Optimizer.as_step_system`); ``params`` the program's tree and ``"method"``, the law's numbers."""
 
     def __init__(self, optimizer, tree, method=None):
-        evaluator = optimizer.program_evaluator
+        evaluator = optimizer.compiled
         law = optimizer.adapter.law(evaluator)
         state0 = law.init(np.asarray(optimizer.z0, dtype=float))
 
@@ -472,16 +441,8 @@ def start_vector(optimizer, z0):
     try:
         return decision_vector(z0, n_z)
     except TypeError:  # a tracer has no value
-        require_start_shape(z0, n_z)
+        require_decision_shape(z0, n_z)
         return z0
-
-
-def decision_vector(z, n_z: int) -> np.ndarray:
-    """``z`` as a flat float array of shape ``(n_z,)``."""
-    arr = np.asarray(z, dtype=float).reshape(-1)
-    if arr.shape != (int(n_z),):
-        raise ValueError(f"decision vector must have shape ({int(n_z)},)")
-    return arr
 
 
 def print_program_preamble(optimizer, z0: np.ndarray) -> None:
@@ -569,12 +530,6 @@ def require_native(method):
         )
 
 
-def require_start_shape(z0, n_z):
-    """Refuse a traced start that is not of shape ``(n_z,)``."""
-    if tuple(z0.shape) != (int(n_z),):
-        raise ValueError(f"decision vector must have shape ({int(n_z)},)")
-
-
 def require_no_hook(callback):
     """Refuse a progress hook on a fixed-count solve: the steps are one pure scan."""
     if callback is not None:
@@ -620,23 +575,10 @@ def require_gradient(program_evaluator, method):
         )
 
 
-def preset_of(method, backend):
-    """The adapter key and preset of ``(method, backend)``; refuse a pair the table lacks, naming the methods that run on that backend."""
-    preset = METHODS.get((method, backend))
-    if preset is None:
-        valid = ", ".join(sorted(m for m, b in METHODS if b == backend))
-        raise ValueError(
-            f"method {method!r} has no implementation on the {backend!r} backend; "
-            f"the methods on {backend!r} are: {valid or 'none'}."
-        )
-
-    return preset
-
-
 def require_method(method):
     """Refuse a method that names no algorithm."""
-    if method != "auto" and method not in PRESETS:
-        valid = ", ".join(["auto", *sorted(PRESETS)])
+    if method != "auto" and method not in METHODS:
+        valid = ", ".join(["auto", *sorted(METHODS)])
         raise ValueError(
             f"Unknown optimizer method {method!r}. Expected one of: {valid}."
         )
@@ -649,17 +591,6 @@ def require_named_method(method):
             "method='auto' picks from a program's class: give the program to "
             "Optimizer, or name the method"
         )
-
-
-def method_options_of(method, options, method_numbers):
-    """``(options, rest)``: a native method's keywords as its backend's options, nothing left; an external solver's ``options`` and keywords as given. Refuse ``options=`` for a native method, and a keyword it does not take."""
-    if method not in NATIVE_METHODS:
-        return options, method_numbers
-
-    require_no_options(method, options)
-    require_native_numbers(method, method_numbers)
-
-    return dict(method_numbers), {}
 
 
 def native_numbers():
@@ -688,22 +619,6 @@ def require_native_numbers(method, method_numbers):
             f"method {method!r} got unexpected keyword(s) {unknown}; it takes "
             f"{list(native_numbers())}"
         )
-
-
-def backend_kwargs_of(preset, method_numbers, options):
-    """The backend's constructor keywords: the preset's, then the caller's keywords, then the merged options."""
-    # A copy of each preset dict, so a backend never edits the shared preset
-    kwargs = {}
-    for key, value in preset.items():
-        kwargs[key] = dict(value) if isinstance(value, dict) else value
-    kwargs.update(method_numbers)
-
-    # The caller's options win over the preset's
-    if options is not None:
-        existing = kwargs.get("options", {})
-        kwargs["options"] = {**existing, **options}
-
-    return kwargs
 
 
 def optimizer_text(opt):

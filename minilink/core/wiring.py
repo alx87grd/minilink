@@ -12,7 +12,6 @@ from minilink.core.distributions import child_seed
 from minilink.core.params import ParamTree, assigned_tree
 from minilink.core.roles import check_reserved_id
 from minilink.core.signals import OutputPort, VectorSignal
-from minilink.core.system import DEFAULT_SMALLEST_TIME_CONSTANT
 from minilink.core.topology import (
     check_algebraic_loops,
     feedthrough_inputs,
@@ -162,7 +161,7 @@ class WiredDiagramMixin:
             return sys_id
 
         # A real cycle: the assembly imports the diagrams built on this mixin
-        from minilink.core.assembly import default_subsystem_id, unique_id
+        from minilink.core.assembly import default_subsystem_id
 
         # A role (plant, controller, observer) once per level, as the operators place it
         base = default_subsystem_id(sys)
@@ -245,7 +244,7 @@ class WiredDiagramMixin:
         # Wired from the subsystem port it exposes
         self.connect(source_sys_id, source_port_id, "output", output_port_id)
 
-    def expose(self, *names):
+    def expose(self, *names, autowire=False):
         """
         Put inside ports on the diagram's edge, by name: ``box.expose("r", "y", "u")``.
 
@@ -257,7 +256,18 @@ class WiredDiagramMixin:
         refused. Call it once the box is wired (after ``autowire`` or
         ``connect``: an input already connected is not open) and complete.
         Returns the diagram, for chaining.
+
+        ``autowire=True`` wires the box by name first, then exposes: a group
+        built in one call, ``box.expose("pose", "y", autowire=True)``. The
+        inputs named here are meant to stay open inside, so the warning lists
+        only an input that is neither wired nor exposed.
         """
+        if autowire:
+            # A real cycle: the operators import DiagramSystem, built on this mixin
+            from minilink.core.operators import wire_by_name
+
+            wire_by_name(self, expected_open=names, stacklevel=3)
+
         for name in names:
             open_inputs = [
                 (sys_id, port_id)
@@ -328,13 +338,27 @@ class WiredDiagramMixin:
         return matches[0]
 
     def of(self, block):
-        """The block of this diagram named by its id or role, ``diagram.of("plant")``, or a block inside a nested diagram by its path, ``"inner/plant"``."""
-        sys_id, _, rest = (
-            block.partition("/") if isinstance(block, str) else (block, "", "")
-        )
+        """
+        The block of this diagram named by its id or role, ``diagram.of("plant")``.
+
+        A block inside a nested diagram is named by its path,
+        ``"controller/mpc"``, through a diagram on a clock as through a plain
+        one, or by its id alone, ``"mpc"``, when one block inside carries it:
+        an id two blocks carry is refused with their paths. A block of this
+        diagram's own level comes before one deeper of the same id.
+        """
+        if not isinstance(block, str):
+            return self.subsystems[self.subsystem_id(block)]
+
+        # An id alone that no block of this level carries: the one block inside that does
+        sys_id, _, rest = block.partition("/")
+        if not rest and sys_id not in self.subsystems:
+            return block_named(self, sys_id)
+
+        # A path: its first id here, the rest in the diagram that block holds
         subsystem = self.subsystems[self.subsystem_id(sys_id)]
 
-        return subsystem if not rest else subsystem.of(rest)
+        return subsystem if not rest else diagram_in(subsystem, sys_id).of(rest)
 
     def subsystem_signal(self, subsystem, port_id: str) -> str:
         """Return ``'{sys_id}:{port_id}'`` for a subsystem output port."""
@@ -365,6 +389,28 @@ class WiredDiagramMixin:
         check_algebraic_loops(self)
 
     # Gather: one block's state, input and params from the diagram's
+
+    def subsystem_trajectory(self, path, traj, params=None):
+        """
+        The trajectory of one block inside the diagram's own ``traj``.
+
+        As recorded when ``traj`` holds the block's input
+        (:meth:`~minilink.core.trajectory.Trajectory.of`), else rebuilt through
+        the diagram (:meth:`rebuilt_trajectory`). ``path`` is a block id, or
+        ``"a/b"`` for a block inside a nested diagram; ``params`` is the tree
+        the trajectory was made with (``None``: the blocks' current numbers).
+        """
+        recorded = traj.roles.get(path)
+        if recorded is not None and recorded["u"] is not None:
+            return traj.of(path)
+
+        return self.rebuilt_trajectory(path, traj, params)
+
+    def rebuilt_trajectory(self, path, traj, params=None):
+        """A block's trajectory with its input computed again from ``traj``: refused where the diagram has no way to."""
+        raise ValueError(
+            f"this trajectory records no input for {path!r}: record=({path + ':u'!r},)"
+        )
 
     def get_local_state(self, x, sys_id):
         """Extract one subsystem's state from the stacked state vector."""
@@ -739,11 +785,9 @@ def bubble_solver_info(info, subsystems) -> None:
     """Write the solver hints a diagram derives from its blocks into ``info``.
 
     The diagram is discontinuous when any subsystem is. Its smallest time
-    constant is the smallest one among the subsystems that carry one: every
-    stateful subsystem (the default 1 ms when it declares none), and a
-    stateless block that sets its own. A static block left at the default has
-    no time constant and does not pin the diagram to the default; a block whose
-    spectrum is all zero (an integrator) declares ``∞`` and bounds nothing. Its
+    constant is the smallest one its subsystems state, ``∞`` when none states
+    one: a block that says nothing, and one whose spectrum is all zero (an
+    integrator), bound nothing. Its
     sample period is the base period of the sampled subsystems' (their greatest
     common divisor), and it has none when no subsystem is sampled. Read at each
     access, so a hint changed on a block after composition reaches the
@@ -755,17 +799,13 @@ def bubble_solver_info(info, subsystems) -> None:
         for subsystem in subsystems.values()
     )
 
-    # The smallest time constant among the subsystems that carry one
-    time_constants = []
-    for subsystem in subsystems.values():
-        tau = subsystem.solver_info.get(
-            "smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT
-        )
-        declared = subsystem.n > 0 or tau != DEFAULT_SMALLEST_TIME_CONSTANT
-        if declared and np.isfinite(tau):
-            time_constants.append(tau)
+    # τ_min = min over the subsystems, ∞ when none states a time constant
     info["smallest_time_constant"] = min(
-        time_constants, default=DEFAULT_SMALLEST_TIME_CONSTANT
+        (
+            subsystem.solver_info.get("smallest_time_constant", np.inf)
+            for subsystem in subsystems.values()
+        ),
+        default=np.inf,
     )
 
     # The base period of the held signals, when any subsystem is sampled: every
@@ -902,6 +942,51 @@ def require_new_subsystem(sys, sys_id, subsystems):
         )
 
 
+def diagram_in(block, sys_id):
+    """The diagram a block holds; refuse a leaf, which holds no block."""
+    inner = diagram_inside(block)
+    if inner is None:
+        raise ValueError(f"{sys_id!r} is a block, not a diagram: it holds no block")
+
+    return inner
+
+
+def diagram_inside(block):
+    """The diagram a block holds, itself or the one it puts on a clock; ``None`` for a leaf."""
+    inner = block if hasattr(block, "subsystems") else getattr(block, "source", None)
+
+    return inner if hasattr(inner, "subsystems") else None
+
+
+def paths_named(diagram, sys_id, prefix=()):
+    """The ``(path, block)`` of every block inside ``diagram`` whose id is ``sys_id``, through nested diagrams and diagrams on a clock."""
+    found = []
+    for child_id, child in diagram.subsystems.items():
+        path = (*prefix, child_id)
+        if child_id == sys_id:
+            found.append(("/".join(path), child))
+        inner = diagram_inside(child)
+        if inner is not None:
+            found.extend(paths_named(inner, sys_id, path))
+
+    return found
+
+
+def block_named(diagram, sys_id):
+    """The one block inside ``diagram`` whose id is ``sys_id``; refuse an id no block carries, or several do."""
+    found = paths_named(diagram, sys_id)
+    if not found:
+        require_known_id(sys_id, diagram.subsystems)
+    if len(found) > 1:
+        paths = [path for path, _ in found]
+        raise ValueError(
+            f"{len(found)} blocks are named {sys_id!r} in this diagram: {paths}; "
+            "name one by its path"
+        )
+
+    return found[0][1]
+
+
 def require_known_id(sys_id, subsystems):
     """Refuse an id no block of the diagram carries, naming the known ones."""
     if sys_id not in subsystems:
@@ -941,3 +1026,15 @@ def require_subsystem_target(target_sys_id):
             "disconnect opens a subsystem input; a diagram output is set where it is "
             "exposed (connect_new_output_port or expose)"
         )
+
+
+def unique_id(base, existing) -> str:
+    """``base``, else the first of ``base2``, ``base3``, … not in ``existing``."""
+    if base not in existing:
+        return base
+
+    i = 2
+    while f"{base}{i}" in existing:
+        i += 1
+
+    return f"{base}{i}"

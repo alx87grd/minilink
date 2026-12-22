@@ -1,18 +1,10 @@
 """The JAX engine of value iteration: the lookup-table backward step, jitted on device."""
 
-import time
-
 import numpy as np
 
 from minilink.core.backends import ensure_jax_x64
-from minilink.planning.dynamic_programming.discretizer import PAIR_CHUNK_SIZE
-from minilink.planning.dynamic_programming.dp import (
-    stage_schedule,
-)
-from minilink.planning.dynamic_programming.progress import (
-    maybe_print_build_progress,
-    print_build_complete,
-)
+from minilink.planning.dynamic_programming.discretizer import table_by_chunks
+from minilink.planning.dynamic_programming.dp import stage_schedule
 
 ###############################################################################
 # Public API
@@ -25,10 +17,11 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
 
     The same backward sweeps as
     :meth:`~minilink.planning.dynamic_programming.dp.DynamicProgrammingPlanner.value_iteration`
-    over the lookup tables, with the whole loop compiled as one ``lax`` loop
-    (``keep_stages``: one ``lax.scan`` over the ``max_sweeps`` sweeps, every
-    stage stacked). A reported or recorded solve runs the planner's own loop
-    instead, one jitted step at a time (:func:`device_step`).
+    over the lookup tables, with the whole loop compiled as one ``lax`` loop:
+    a ``while`` until the change falls under ``tol`` (``stop_on_tol``), else
+    a ``scan`` over the ``max_sweeps`` sweeps (``keep_stages``: every stage
+    stacked). A reported or recorded solve runs the planner's own loop
+    instead, one sweep at a time (:func:`device_step`).
 
     Warning: a solve builds the device tables once, at ``tf``, and reuses
     them for every sweep, so the dynamics ``f``, the running cost ``g`` and a
@@ -37,20 +30,34 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
     """
     jax = ensure_jax_x64()
 
-    # Device tables and the cost-to-go at the final time, built for this solve
-    G, coords, in_bounds = device_tables(planner)
-    J0 = jax.numpy.asarray(terminal_cost(planner, planner.tf))
-
-    # A finite horizon: its N sweeps in one compiled scan, every stage kept
-    if keep_stages:
-        return finite_sweeps(planner, J0, G, coords, in_bounds, max_sweeps)
-
-    # All the backward sweeps in one compiled call, the numbers its arguments
+    tf = planner.tf
+    dt = planner.grid.dt
     gamma = float(planner.gamma)
     tol = float(planner.tol)
-    run = compiled_loop(planner, stop_on_tol, max_sweeps)
-    J, pi, k, delta = run(J0, G, coords, in_bounds, gamma, tol)
+
+    # Device tables and the cost-to-go at the final time, built for this solve
+    tables = device_tables(planner)
+    J0 = jax.numpy.asarray(terminal_cost(planner, tf))
+
+    # Until the cost-to-go stops changing: the backward sweeps in one compiled while
+    if stop_on_tol and not keep_stages:
+        run = sweeps_to_tolerance(planner, max_sweeps)
+        J, pi, k, delta = run(J0, *tables, gamma, tol)
+        stages = None
+
+    # A fixed count: the sweeps in one compiled scan, every stage kept with keep_stages
+    else:
+        run = fixed_sweeps(planner, max_sweeps, keep_stages)
+        (J, pi, delta), stages = run(J0, *tables, gamma)
+        k = max_sweeps
     jax.block_until_ready(J)
+
+    # A finite horizon's stages forward in time: J_0 … J_N (J_N = h) and π_0 … π_{N−1}
+    schedule = None
+    if keep_stages:
+        J_swept = np.array(stages[0])
+        pi_swept = np.array(stages[1], dtype=int)
+        schedule = stage_schedule(tf, dt, [np.array(J0), *J_swept], list(pi_swept))
 
     sweeps = {
         "J": np.array(J),
@@ -58,7 +65,7 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
         "n_iterations": int(k),
         "delta": float(delta),
         "history": None,
-        "schedule": None,
+        "schedule": schedule,
     }
 
     return sweeps
@@ -66,133 +73,100 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
 
 def device_step(planner, verbose=False):
     """
-    ``(step, J, pi)``: the jitted backup bound to this solve's device tables, ``J, pi = step(J_next)``, and the sweeps' start.
+    ``(step, J, pi)``: one compiled sweep bound to this solve's device tables, ``J, pi = step(J_next)``, and the sweeps' start.
 
     The device tables and the cost-to-go at the final time are built here
     (``verbose``: their builds' progress), the policy starting at action 0;
-    the planner's own loop then drives the step one sweep at a time.
+    the planner's own loop then drives the step one sweep at a time, a
+    :func:`fixed_sweeps` of one sweep.
     """
     jax = ensure_jax_x64()
     jnp = jax.numpy
 
     # Device tables and the cost-to-go at the final time, built for this solve
-    G, coords, in_bounds = device_tables(planner, verbose)
+    tables = device_tables(planner, verbose)
     J0 = jnp.asarray(terminal_cost(planner, planner.tf, verbose))
     pi0 = jnp.zeros(planner.grid.n_nodes, dtype=jnp.int32)
 
     gamma = float(planner.gamma)
-    step = jitted_step(planner)
+    run = fixed_sweeps(planner, 1, False)
 
     # One Bellman backup on device from the cost-to-go one step ahead
     def bound_step(J_next):
-        return step(J_next, G, coords, in_bounds, gamma)
+        (J, pi, _), _ = run(J_next, *tables, gamma)
+        return J, pi
 
     return bound_step, J0, pi0
 
 
 def terminal_cost(planner, t, verbose=False) -> np.ndarray:
-    """Terminal cost at every grid node (JAX vmap over N nodes; ``verbose``: the build's progress)."""
-    jax = ensure_jax_x64()
-    jnp = jax.numpy
-
+    """Terminal cost at every grid node, built on device (a ``vmap`` over the nodes; ``verbose``: the build's progress)."""
     grid = planner.grid
     model = grid.model
-    N = grid.n_nodes
 
-    states = jnp.asarray(grid.states)
+    # Final cost of one state
+    def final_cost(x):
+        return model.terminal(x, t)
 
-    if verbose:
-        print(f"Computing h(x,t) terminal cost.. {N:,} nodes", flush=True)
-
-    # Final cost of one node
-    def node(s):
-        return model.terminal(states[s], t)
-
-    try:
-        J = build_jax_node_chunks(
-            node,
-            N,
-            jax,
-            jnp,
-            interval=PAIR_CHUNK_SIZE,
-            verbose=verbose,
-            prefix="Computing h(x,t) terminal cost",
-        )
-    except Exception as exc:
-        raise ValueError(
-            "JAX terminal-cost build requires a JAX-traceable cost.h"
-        ) from exc
+    # J_N(x) = h(x, t) at every state node
+    J = table_by_chunks(
+        final_cost,
+        grid,
+        nodes=grid.states,
+        label="Computing h(x,t) terminal cost",
+        verbose=verbose,
+        error="JAX terminal-cost build requires a JAX-traceable cost.h",
+    )
 
     return J
 
 
 def running_cost_table(planner, t, verbose=False) -> np.ndarray:
-    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty (JAX vmap; ``verbose``: the build's progress)."""
-    jax = ensure_jax_x64()
-    jnp = jax.numpy
-
+    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, built on device (a ``vmap`` over the pairs; ``verbose``: the build's progress)."""
     grid = planner.grid
-    model = grid.model
-    params = model.params
-    N = grid.n_nodes
-    A = grid.n_actions
-    failure_cost = planner.out_of_bound_cost
+    params = grid.model.params
+    INF = planner.out_of_bound_cost  # The finite failure cost
 
-    states = jnp.asarray(grid.states)
-    inputs = jnp.asarray(grid.inputs)
+    # The grid's mask and its successors
+    x_next, action_ok, x_next_ok = grid.transition(t)
+    admissible = action_ok & x_next_ok
 
-    if verbose:
-        print(f"Computing g(x,u,t) look-up table.. {N * A:,} pairs", flush=True)
+    # The stage cost of the period at t, its laws built once for every pair
+    stage_cost = grid.stage_cost_law(t, params)
 
-    # The stage cost of one pair over one step: the model's c (g dt under Euler)
-    def pair(s, a):
-        return model.stage_cost_at(states[s], inputs[a], t, params)
-
-    try:
-        G = build_jax_sa_chunks(
-            pair,
-            N,
-            A,
-            jax,
-            jnp,
-            interval=PAIR_CHUNK_SIZE,
-            verbose=verbose,
-            prefix="Computing g(x,u,t) look-up table",
-        )
-    except Exception as exc:
-        raise ValueError(
+    # The stage cost over one step of every pair, c = ∫₀^dt e^{−ρτ} g dτ (g dt
+    # under Euler)
+    G = table_by_chunks(
+        stage_cost,
+        grid,
+        label="Computing g(x,u,t) look-up table",
+        verbose=verbose,
+        error=(
             "JAX G-table build requires a JAX-traceable cost.g "
             "(QuadraticCost and TimeCost are supported)"
-        ) from exc
+        ),
+    )
 
-    # Out of bound cost on the pairs that leave the admissible set: the scalar, or
-    # the cost of each pair's successor
-    x_next, action_ok, x_next_ok = grid.transition(t)
-    inadmissible = ~(action_ok & x_next_ok)
-    if callable(failure_cost):
-        exits = jnp.asarray(x_next[inadmissible])
-
+    # Out of bound cost on the pairs that leave the admissible set: the scalar,
+    # or the cost of each pair's successor
+    if callable(INF):
         # Price of leaving at one exit state
-        def exit_state(k):
-            return failure_cost(exits[k], t)
+        def exit_cost(x):
+            return INF(x, t)
 
-        try:
-            G[inadmissible] = build_jax_node_chunks(
-                exit_state,
-                len(exits),
-                jax,
-                jnp,
-                interval=PAIR_CHUNK_SIZE,
-                verbose=verbose,
-                prefix="Computing out_of_bound_cost(x,t) of the exits",
-            )
-        except Exception as exc:
-            raise ValueError(
+        G[~admissible] = table_by_chunks(
+            exit_cost,
+            grid,
+            nodes=x_next[~admissible],
+            label="Computing out_of_bound_cost(x,t) of the exits",
+            verbose=verbose,
+            error=(
                 "JAX backend requires a JAX-traceable, scalar-valued "
                 "out_of_bound_cost(x, t); use a scalar cost or the 'numpy' backend"
-            ) from exc
+            ),
+        )
     else:
-        G[inadmissible] = failure_cost
+        G[~admissible] = INF
 
     return G
 
@@ -203,7 +177,12 @@ def running_cost_table(planner, t, verbose=False) -> np.ndarray:
 
 
 def device_tables(planner, verbose=False):
-    """Device copies of the running-cost table and of the successors as fractional grid indices, at the final time."""
+    """
+    The device tables of a solve, at the final time: ``(G, coords, admissible)``.
+
+    The running-cost table ``(N, A)``, the successors as fractional grid
+    indices ``(n, N A)``, and which pairs are admissible ``(N, A)``.
+    """
     jnp = ensure_jax_x64().numpy
 
     grid = planner.grid
@@ -213,8 +192,9 @@ def device_tables(planner, verbose=False):
 
     require_device_interpolation(interpolation)
 
-    # Successors of every pair, and the running-cost table on device
-    x_next, _, _ = grid.transition(tf)
+    # Successors of every pair, which pairs are admissible, and the running-cost table
+    x_next, action_ok, x_next_ok = grid.transition(tf)
+    admissible = jnp.asarray(action_ok & x_next_ok)
     G = jnp.asarray(running_cost_table(planner, tf, verbose))
 
     # Successors as fractional grid indices, (x_next − x_lb) / Δx, shape (n, N*A)
@@ -222,12 +202,7 @@ def device_tables(planner, verbose=False):
     x_step = jnp.asarray(grid.x_step)
     coords = ((jnp.asarray(x_next.reshape(-1, n)) - x_lb) / x_step).T
 
-    # Arrivals off the grid are hard-zeroed, as RegularGridInterpolator(fill_value=0)
-    # does, instead of map_coordinates' half-cell ramp to cval
-    shape = jnp.asarray([int(s) for s in grid.x_grid_shape])
-    in_bounds = jnp.all((coords >= 0.0) & (coords <= shape[:, None] - 1), axis=0)
-
-    return G, coords, in_bounds
+    return G, coords, admissible
 
 
 def require_device_interpolation(interpolation):
@@ -236,69 +211,9 @@ def require_device_interpolation(interpolation):
         raise ValueError("JAX backend supports 'linear' or 'nearest' interpolation")
 
 
-def finite_sweeps(planner, J0, G, coords, in_bounds, N) -> dict:
-    """A finite horizon's ``N`` backward sweeps in one compiled scan, the stages stacked forward in time."""
-    jax = ensure_jax_x64()
-
-    tf = planner.tf
-    dt = planner.grid.dt
-    gamma = float(planner.gamma)
-
-    # J_{N−1} … J_0 and π_{N−1} … π_0, the sweeps' order
-    run = compiled_scan(planner, N)
-    J_swept, pi_swept = run(J0, G, coords, in_bounds, gamma)
-    jax.block_until_ready(J_swept)
-    J_swept = np.array(J_swept)
-    pi_swept = np.array(pi_swept, dtype=int)
-
-    # The last sweep's largest change of the cost-to-go
-    J_before = np.array(J0) if N == 1 else J_swept[-2]
-    delta = float(np.max(np.abs(J_swept[-1] - J_before)))
-
-    # The stages forward in time: J_0 … J_N (J_N = h) and π_0 … π_{N−1}
-    schedule = stage_schedule(tf, dt, [np.array(J0), *J_swept], list(pi_swept))
-
-    sweeps = {
-        "J": np.array(J_swept[-1]),
-        "pi": np.array(pi_swept[-1], dtype=int),
-        "n_iterations": N,
-        "delta": delta,
-        "history": None,
-        "schedule": schedule,
-    }
-
-    return sweeps
-
-
-def compiled_scan(planner, N):
-    """The jitted scan of a finite horizon's ``N`` sweeps, compiled once per ``N``; the discount is its argument."""
-    key = ("finite", int(N))
-    compiled = planner.compiled.get(key)
-    if compiled is not None:
-        return compiled
-
-    jax = ensure_jax_x64()
-    step = jitted_step(planner)
-
-    def run(J0, G, coords, in_bounds, gamma):
-        # One sweep: the Bellman backup from the cost-to-go one step ahead, its
-        # tables kept
-        def sweep(J_next, _):
-            J, pi = step(J_next, G, coords, in_bounds, gamma)
-            return J, (J, pi)
-
-        _, (J_swept, pi_swept) = jax.lax.scan(sweep, J0, None, length=N)
-
-        return J_swept, pi_swept
-
-    planner.compiled[key] = jax.jit(run)
-
-    return planner.compiled[key]
-
-
-def compiled_loop(planner, stop_on_tol, max_sweeps):
-    """The jitted whole value-iteration loop, compiled once per loop shape ``(stop_on_tol, max_sweeps)``; the discount and the tolerance are its arguments."""
-    key = (bool(stop_on_tol), int(max_sweeps))
+def sweeps_to_tolerance(planner, max_sweeps):
+    """The jitted ``while`` of the backward sweeps until the change falls under ``tol``, at most ``max_sweeps``, compiled once per ``max_sweeps``; the discount and the tolerance are its arguments."""
+    key = ("while", int(max_sweeps))
     compiled = planner.compiled.get(key)
     if compiled is not None:
         return compiled
@@ -307,13 +222,13 @@ def compiled_loop(planner, stop_on_tol, max_sweeps):
     jnp = jax.numpy
 
     N = planner.grid.n_nodes
-    step = jitted_step(planner)
+    backup = device_backup(planner)
 
-    def run(J0, G, coords, in_bounds, gamma, tol):
-        # At most max_sweeps sweeps, and with stop_on_tol only until delta ≤ tol
+    def run(J0, G, coords, admissible, gamma, tol):
+        # At most max_sweeps sweeps, until delta ≤ tol
         def keep_going(carry):
             _, _, k, delta = carry
-            return (k < max_sweeps) & ((delta > tol) | (not stop_on_tol))
+            return (k < max_sweeps) & (delta > tol)
 
         def sweep(carry):
             J_next, _, k, _ = carry
@@ -322,7 +237,7 @@ def compiled_loop(planner, stop_on_tol, max_sweeps):
             k = k + 1
 
             # Bellman backup from the cost-to-go one step ahead
-            J, pi = step(J_next, G, coords, in_bounds, gamma)
+            J, pi = backup(J_next, G, coords, admissible, gamma)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = jnp.max(jnp.abs(J - J_next))
@@ -339,12 +254,44 @@ def compiled_loop(planner, stop_on_tol, max_sweeps):
     return planner.compiled[key]
 
 
-def jitted_step(planner):
-    """The jitted single Bellman backup, compiled once per planner; the discount is its argument."""
-    compiled = planner.compiled.get("step")
+def fixed_sweeps(planner, n_sweeps, keep_stages):
+    """The jitted ``scan`` of ``n_sweeps`` backward sweeps, compiled once per ``(n_sweeps, keep_stages)``; the discount is its argument. Returns ``(J, pi, delta)`` and, with ``keep_stages``, every sweep's ``(J, pi)`` stacked."""
+    key = ("scan", int(n_sweeps), bool(keep_stages))
+    compiled = planner.compiled.get(key)
     if compiled is not None:
         return compiled
 
+    jax = ensure_jax_x64()
+    jnp = jax.numpy
+
+    N = planner.grid.n_nodes
+    backup = device_backup(planner)
+
+    def run(J0, G, coords, admissible, gamma):
+        def sweep(carry, _):
+            J_next, _, _ = carry
+
+            # Bellman backup from the cost-to-go one step ahead
+            J, pi = backup(J_next, G, coords, admissible, gamma)
+
+            # Largest change of the cost-to-go: the convergence measure
+            delta = jnp.max(jnp.abs(J - J_next))
+
+            stage = (J, pi) if keep_stages else None
+            return (J, pi, delta), stage
+
+        # The cost-to-go at the final time, no sweep yet, an infinite change
+        init = (J0, jnp.zeros(N, dtype=jnp.int32), jnp.array(np.inf))
+
+        return jax.lax.scan(sweep, init, None, length=n_sweeps)
+
+    planner.compiled[key] = jax.jit(run)
+
+    return planner.compiled[key]
+
+
+def device_backup(planner):
+    """The Bellman backup on device, ``J, pi = backup(J_next, G, coords, admissible, gamma)``: the arrivals read by ``map_coordinates``, then the masked backup of the planner's table method."""
     jax = ensure_jax_x64()
     jnp = jax.numpy
     map_coordinates = jax.scipy.ndimage.map_coordinates
@@ -354,15 +301,16 @@ def jitted_step(planner):
     A = planner.grid.n_actions
     order = 0 if planner.interpolation == "nearest" else 1
 
-    def step(J_next, G, coords, in_bounds, gamma):
-        # The cost-to-go one step ahead at every pair's successor (zero off the grid)
+    def backup(J_next, G, coords, admissible, gamma):
+        # The cost-to-go one step ahead at every pair's successor; an admissible
+        # pair's successor is on the grid, and the others are not read below
         J_arrival = map_coordinates(
             J_next.reshape(shape), coords, order=order, mode="constant", cval=0.0
-        )
-        J_arrival = jnp.where(in_bounds, J_arrival, 0.0).reshape(N, A)
+        ).reshape(N, A)
 
-        # Q(x, u) = c(x, u) + γ J_next(x_next)
-        Q = G + gamma * J_arrival
+        # Q(x, u) = c(x, u) + γ J_next(x_next) on admissible pairs; an inadmissible
+        # pair costs its penalty alone, as in the loop
+        Q = jnp.where(admissible, G + gamma * J_arrival, G)
 
         # J(x) = min_u Q(x, u), π(x) = argmin_u Q(x, u)
         J = Q.min(axis=1)
@@ -370,80 +318,4 @@ def jitted_step(planner):
 
         return J, pi.astype(jnp.int32)
 
-    planner.compiled["step"] = jax.jit(step)
-
-    return planner.compiled["step"]
-
-
-def build_jax_sa_chunks(pair_fn, N, A, jax, jnp, *, interval, verbose, prefix):
-    """Fill an ``(N, A)`` table by JAX ``vmap`` over flat state–action indices."""
-    total = N * A
-    out = np.empty((N, A), dtype=float)
-
-    # A full chunk, compiled once for its shape
-    @jax.jit
-    def eval_chunk(sa):
-        s = sa // A
-        a = sa % A
-        return jax.vmap(pair_fn)(s, a)
-
-    build_start = time.time()
-    progress = {"enabled": verbose}
-    for begin in range(0, total, interval):
-        end = min(begin + interval, total)
-        count = end - begin
-
-        # The full chunks run compiled; the shorter last one runs eagerly
-        sa = jnp.arange(begin, end)
-        if count == interval:
-            chunk = eval_chunk(sa)
-        else:
-            s = sa // A
-            a = sa % A
-            chunk = jax.vmap(pair_fn)(s, a)
-
-        # Flat index sa = s A + a, back to its (s, a) cell
-        chunk = np.asarray(chunk)
-        idx = np.arange(begin, end)
-        out[idx // A, idx % A] = chunk
-        maybe_print_build_progress(
-            end, total, build_start, prefix=prefix, unit="pairs", state=progress
-        )
-
-    if verbose:
-        print_build_complete(prefix, time.time() - build_start, f"({total:,} pairs)")
-
-    return out
-
-
-def build_jax_node_chunks(node_fn, N, jax, jnp, *, interval, verbose, prefix):
-    """Fill a length-``N`` vector by JAX ``vmap`` over node indices."""
-    out = np.empty(N, dtype=float)
-
-    # A full chunk, compiled once for its shape
-    @jax.jit
-    def eval_chunk(idx):
-        return jax.vmap(node_fn)(idx)
-
-    build_start = time.time()
-    progress = {"enabled": verbose}
-    for begin in range(0, N, interval):
-        end = min(begin + interval, N)
-        count = end - begin
-
-        # The full chunks run compiled; the shorter last one runs eagerly
-        idx = jnp.arange(begin, end)
-        if count == interval:
-            chunk = eval_chunk(idx)
-        else:
-            chunk = jax.vmap(node_fn)(idx)
-
-        out[begin:end] = np.asarray(chunk)
-        maybe_print_build_progress(
-            end, N, build_start, prefix=prefix, unit="nodes", state=progress
-        )
-
-    if verbose:
-        print_build_complete(prefix, time.time() - build_start, f"({N:,} nodes)")
-
-    return out
+    return backup

@@ -177,24 +177,11 @@ class PID(ErrorDriven, DynamicSystem):
             "u", dim=n, function=self.ctl, dependencies=self.error_dependencies
         )
 
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params``.
-
-        The compensator's own poles: the integrators at the origin, each filter at
-        ``−1 / τ``; the fastest is the shortest filter time constant.
-        """
+        # Solver hints: the compensator's own poles, the integrators at the origin
+        # and each filter at −1 / τ
         tau = self.params["tau"] if self.has_filter else np.zeros(0)
         poles = np.concatenate([np.zeros(self.n_int), -1.0 / np.asarray(tau)])
-
-        info = self.own_solver_info
-        info["smallest_time_constant"] = fastest_time_constant(poles)
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
+        self.solver_info["smallest_time_constant"] = fastest_time_constant(poles)
 
     def f(self, x, u, t=0, params=None):
         params = self.params if params is None else params

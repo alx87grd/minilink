@@ -69,7 +69,6 @@ def test_plant_compiles_on_both_backends_and_agrees(name):
 TRACED_TF = (
     "OneLinkManipulator",
     "TwoLinkManipulator",
-    "ThreeLinkManipulator",
     "FiveLinkManipulator",
     "KinematicManipulator",
     "DoublePendulum",

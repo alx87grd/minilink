@@ -11,6 +11,216 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## 0.5.0
+
+The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
+tool has one compiled form for NumPy and JAX, and one rule sets the automatic step. A renamed
+name has no alias. Two of the changes reach the teaching repository's files: MPPI's
+`control_cost=` and the MPC module's `plant_run`.
+
+**Breaking, features removed:**
+
+- *The tabular learners.* `TabularLearningPlanner`, `QLearning`, `SARSA`,
+  `MonteCarloControl`, `EpsilonGreedy` and `UCB` are gone, with
+  `minilink.learning.reinforcement_learning.tabular`; value iteration on the same grid
+  (`DynamicProgrammingPlanner`) and the neural learner (`ReinforcementLearningPlanner`) stay.
+- *REINFORCE and actor-critic.* `REINFORCE`, `ActorCritic` and `returns_to_go` are gone;
+  `ReinforcementLearningPlanner(method=)` takes `"ppo"` (the default) or `"sac"`, or an
+  `Algorithm`. An `Algorithm` no longer declares `episodic`, and always has a critic.
+- *The linear approximators.* `LinearApproximator`, `QuadraticFeatures` and
+  `RadialBasisFeatures` are gone, with `minilink.planning.dynamic_programming.approximation`.
+- *The Gaussian policy blocks.* `GaussianPolicy` and `SquashedGaussianPolicy` are gone, with
+  `minilink.control.stochastic`; the learner explores through its own heads, and a noise
+  block (`WhiteNoise`, `NoiseSource`) added to a law's command gives a random law.
+- *Three plants.* `Plane3D` (with `plane_skin_3d` and `plane_airframe_3d`),
+  `ThreeLinkManipulator` and `TripleIntegrator` are gone; `Plane2D`, the one-, two- and
+  five-link arms, the UR5 and `DoubleIntegrator` stay.
+- *Mesh tools.* `load_collada`, `refine` and `split_by_radius` of
+  `minilink.graphical.meshes` are gone; `load_stl` and the mesh primitives stay.
+- *The adaptive run of a sampled loop.* `compute_trajectory(solver="scipy")` on a sampled
+  loop is refused: the run takes `None`, `"rk4"` or `"euler"`, and a finer `dt=` gives a
+  more accurate plant. A continuous system's `solver="scipy"` is unchanged.
+- *Helpers with no caller.* `frame_axes_skin`, `pad_bounds`, `bounding_radius`,
+  `signal_stack_figsize`, `resolve_standard_feedback`, `StandardFeedbackWiring`, and the UR5's
+  aliases `forward_dynamics_aba` and `inverse_dynamics_rnea` (`forward_dynamics` and
+  `inverse_dynamics` are those algorithms).
+
+**Breaking, names and calls:**
+
+- *Simulation.*
+  - `system.rollout_batch(x0, ...)` → `system.compute_rollout_batch(x0, ...)`, beside
+    `compute_rollout`; a compiled evaluator's `ev.rollout_batch` is unchanged.
+  - `game(max_steps=n)` → `game(tf=...)` (`RealtimeSimulator` keeps both).
+  - `solver_warnings=` is gone from `Simulator` and `compute_trajectory`: the advisories are
+    always issued, and Python's warning filters silence them or make them errors.
+  - `Simulator.last_traj`, `last_solve_time_s` and `last_debug`, and the solver backends'
+    `last_debug` and `last_solve_ivp_solution`, are gone: the run's counters go to the verbose
+    panel and to `Simulator.last_stats`. The solver presets are the functions
+    `integrate_euler`, `integrate_rk4` and `integrate_scipy`.
+- *A block's trajectory.* `traj.of("plant")` is the plant's part of a loop's trajectory; the MPC
+  module's `plant_run(traj, loop)` is gone. For a trajectory that kept no input, the function
+  `core.diagram.subsystem_run(diagram, path, traj)` → the method
+  `diagram.subsystem_trajectory(path, traj)`.
+- *Systems on a clock.*
+  - `SampledSystem(source, dt, kind=...)` → `DigitalSystem`, a law on the computer's clock
+    (`block % dt`), and `DiscretizedSystem`, a model of physics (`plant.discretize(dt)`);
+    `SampledSystem` is their base and is not built directly. `kind=`, `.kind` and `is_plant` →
+    `isinstance` on the two types; `NativeSampledSystem` is a `DigitalSystem`.
+  - A sampled loop holds the user's plant (`roles(loop).plant is plant`), and the run verb's
+    `substeps=` and `solver=` integrate it: `with_plant_steps`, `replace_plant` and
+    `plant_steps_of` are gone.
+  - `on_the_loop_clock(blocks, plant)` is gone: a hand-built loop takes the plant as is, in
+    `loop_algebra(blocks, plant)()`, the diagram class the loop's blocks call for.
+- *Planners.*
+  - MPPI: `control_cost=` and `params["method"]["control_cost"]` → `alpha=` and
+    `params["method"]["alpha"]`; the old name raises.
+  - RRT: `record.path_cost` → `record.path_length` (the tree's edge lengths); `record.J` is
+    the path's cost on the problem, `NaN` without a cost or for the root alone.
+  - The learning record: `record.scored_gamma` → `record.problem_gamma`, the problem's
+    discount per period, beside `gamma`, the training's.
+- *Optimizer.* `optimizer.program_evaluator` → `optimizer.compiled`, one
+  `MathematicalProgramEvaluator` for NumPy and JAX (`NumpyMathematicalProgramEvaluator` and
+  `JaxMathematicalProgramEvaluator` are gone); its `call` and its `decision_vector(z)` method →
+  `ev.vector(z)`.
+- *Compile.*
+  - `compile(system, flatten=True)` → `flatten_diagram(diagram)`, then `compile()`;
+    `compile_diagram` and `compile_step_diagram` → `diagram.compile()`.
+  - `compile` returns one class per kind of system under two base names: `DynamicEvaluator`,
+    `DiagramEvaluator` and `StaticEvaluator`, each a `FlowEvaluator` (was
+    `ContinuousEvaluator`), and `StepEvaluator` or `StepDiagramEvaluator`, each a
+    `StepEvaluator` (was `DiscreteEvaluator`); `SampledDiagramEvaluator` →
+    `StepDiagramEvaluator`. A static block's evaluator has no `rollout_batch`.
+  - `ev.compute_internal_signals_dict(x, u, t)` →
+    `signals_by_name(ev.signals(x, u, t), ev.layout)` (of
+    `minilink.core.compile.evaluators.base`).
+  - `ev.rollout_with_cost(...)` → `ev.rollout(..., running_cost=...)`, on the flow and the step
+    evaluator; on a step diagram `record=names` also returns the named signals of each tick,
+    stacked.
+- *Solver hints.* A block's time constant is a plain number, written once when the block is
+  built: `sys.solver_info["smallest_time_constant"]`. `System.fastest_mode()` and
+  `core.system.DEFAULT_SMALLEST_TIME_CONSTANT` are gone; a plant with a formula of its own
+  writes its result in `__init__`. A subclass of `StateSpaceSystem` of your own states none
+  unless its constructor ends with
+  `self.solver_info["smallest_time_constant"] = self.time_constant()`.
+- *Trajectory optimization, for a transcription of your own.*
+  - The compiled planner's `optimizer_at` is gone: `planner.solve(params=)` binds a new tree to
+    its one compiled program, on NumPy as on JAX; `problem_at` stays.
+  - `transcribe(problem, dynamics=f)` and `reconstruct_result` take the plant's
+    `f(x, u, t, plant)`, the parameters an argument, no longer the closed `(x, u, t) -> f`;
+    `reconstruct_result(params=)` is gone.
+  - `transcription.dynamics_function` → `plant_function`; `ShootingTranscription.make_rollout`
+    and `rollout_loop` → `rollout_function`; `decision_bounds(problem)` has no `boxes_only=`.
+  - The sampled cost's `stage_cost_at(x, u, t_k, ...)` → `stage_cost_law(t_k, ...)(x, u)`;
+    `c(x, u, k)` is unchanged.
+- *Planning's internal names.* `planning.evaluation.score_run` → `evaluation_row`,
+  `plant_run_of` → `plant_trajectory_of`.
+- *The conda environment.* `environment.yml` no longer holds PyTorch and Stable-Baselines3,
+  and takes SciPy and JAX from PyPI's wheels; `environment-bridge.yml` adds the two on top,
+  for `SB3Controller` (its header gives the two commands).
+
+**Breaking, numbers that move with no change of name:**
+
+- *Automatic step.* One rule in three cases: the `dt=` given; else 0.1 times the smallest time
+  constant the blocks state; else `DEFAULT_STEP`, 1 ms. A system that states no time constant
+  reads `solver_info["smallest_time_constant"] == inf` and is simulated on 1 ms: it took
+  0.1 ms. In a diagram a block that states nothing bounds no step. A time constant no longer
+  follows `params` edited after the block is built (a pendulum's length, an LTI block's `A`).
+  Pass `dt=` for a finer grid.
+- *Automatic solver.* A JAX run on a grid of 10 000 points or more stays on the solver a
+  shorter one takes, so NumPy and JAX agree; it switched to RK4 (`solver="rk4"` still asks for
+  it).
+- *SLSQP.* The preset's `maxiter` goes from 100 to 500: a plan that stopped at 100 iterations
+  can now converge, and takes longer.
+- *Evaluation.* With `dt` omitted, `problem.evaluate(solution)` and `problem.compare` run a
+  continuous loop on its automatic step, as they do for a block; they took `solution.dt`, the
+  planner's step. Pass `dt=solution.dt` for the old number.
+- *Derivatives.* The linearizing functions' `eps` defaults to `None` (exact under JAX,
+  central differences of `1e-6` otherwise), and a given `eps` means central differences of
+  that step on both backends (it was ignored under JAX); `method="jax"` still differentiates
+  exactly.
+- *Value iteration.* `clean_infeasible_set(tol=1.0)`, an absolute margin → `tol=1e-6`, relative
+  to the out-of-bound cost; a flagged node keeps its nominal action. The table and the JAX
+  backups charge an inadmissible pair its penalty alone, as the loop does, so the three
+  methods agree at the edge of the feasible set.
+- *LQR along a trajectory.* `lqr_trajectory`'s Riccati sweep holds `A` and `B` at each
+  interval's mean (second order), no longer at its left knot.
+- *Collocation.* NumPy direct collocation lowers only a true box (`BoxSet`, `BoxInputSet`) to
+  the decision bounds, as JAX does: another set contributes its margins alone. Multiple
+  shooting orders its defect rows state by state on both backends, so a NumPy plan moves at
+  the solver's round-off.
+- *Live input in hold mode.* A released key or a centred stick gives the port's nominal value
+  `u0`, and a deflection `d` sweeps to the bound on its side, `u0 + d (u_max - u0)`. With
+  `u0 = 0` nothing changes. A headless run keeps the finest automatic step.
+- *Real-time simulation.* The plant's steps in one frame are `⌈frame / dt⌉`, steps of at most
+  `sim_dt`: a frame of 1/30 s at `sim_dt = 0.01` takes 4 steps (it took 3, each longer than
+  asked).
+
+**Added:**
+
+- `Simulator.last_stats`: the solver's statistics of the latest `solve`, its evaluations of
+  `f` (`nfev`), of `∂f/∂x` (`njev`) and its LU decompositions (`nlu`).
+- `mpc_animation_overlays(horizon_style=)`: the line style of the receding horizons; a
+  scene tens of metres wide reads better with a solid line than with the default dashes.
+- `block.param_ports({leaf: port})`: a view of a block that reads leaves of its `params`
+  from input ports, the block untouched (`PurePursuit(path).param_ports({"path.waypoints":
+  "waypoints"})`, `PI(...).param_ports({"u_max": "u_max"})`): a number another block
+  computes arrives as a signal.
+- `find_steady_motion(sys, x_guess, u_guess, zero=, free=)` (`minilink.analysis`): the
+  trim of a plant, `(x, u)` where the rates named in `zero` vanish over the states and
+  inputs named in `free`: a car's cruise, which `find_equilibrium` cannot give.
+- `DistanceGrid(values, pose, cell)` (`minilink.core.geometry`): a planar solid from a
+  table of signed distances on a grid placed by the pose `(x, y, θ)` of its corner, read
+  bilinearly, its edge held past the table or `outside=` a number there: a map or a costmap
+  as an obstacle. `plot_scene` and a scene's animation skin draw it by its boundary,
+  `grid.outlines()`.
+- `diagram.of("mpc")` finds a block inside nested diagrams by its id alone when one block
+  carries it (two of one id are refused, with their paths), and a path crosses a diagram on
+  a clock (`"controller/mpc"`).
+- `box.expose(*names, autowire=True)`: a group wired by name and its edge named in one call;
+  the warning lists only an input neither wired nor exposed, where `autowire()` then
+  `expose(...)` warns of the inputs the second call exposes.
+- `Source(value=0.9, port="mu_hat")`: a constant source takes its value, which sets its size;
+  `Source(2)` still holds two zeros, and `Source(2, value=0.9)` the value on each channel.
+- `mpc_animation_overlays(line_scale=)`, `TrackCorridorOverlay(line_scale=)` and
+  `SampledFutures(line_scale=)`: one factor on the width of every overlay line, for a scene
+  tens of metres wide in a 3-D view.
+- `BlockOverlay(block, t, u, x=None)` (`minilink.graphical.animation.drawables`): a block's
+  own drawing along a run, beside the plant's, in `animate(overlays=[...])`: a sensor's field
+  of view, a perceived path, at the input the block read at each frame.
+- A sampled loop warns at compile when it holds an output of more than 1000 numbers as
+  state: a block on a clock slower than the loop's base tick keeps each output, which a run
+  then carries and records at every sample.
+
+**Faster:** an MPC block binds its leaves in one walk of the plan's tree, not one per leaf
+(a tree of 160 leaves with 5 bound: 177 µs → 48 µs per tick, median of 7 × 200 calls, an
+Apple laptop).
+
+**Fixed:**
+
+- NumPy single shooting on a problem with no state set `X` got rows of infinite margins, and
+  SLSQP stopped at its start ("Inequality constraints incompatible"); NumPy now solves the
+  program JAX solves (the power-limited cart: J 8.0 at `u = 0` → 4.9103, as on JAX).
+- Single shooting on JAX returns its trajectory as NumPy arrays, as the other transcriptions do.
+- JAX value iteration read a zero cost-to-go for a successor exactly on the grid's upper edge;
+  it reads the table's value, as the loop does.
+- `discretize(plant, 0.1).compute_trajectory(tf, dt=0.01)`, a discretized plant run on a finer
+  step, returns its dense run; it raised on the trajectory's shape.
+- `loop.compute_cost(cost, of="plant")` scores a sampled loop's rollout that recorded no input.
+- The ball's margin, the sphere's and the box's distance have finite gradients at the centre and
+  inside the box on JAX; they were `NaN`.
+- `minimal=True` keeps the full model with a warning when the minimal realization fails; it
+  raised.
+- A trajectory that is not finite reports `feasibility_margin` and `reachability_margin` of
+  `-inf` on a continuous problem as on a step problem; it reported the margins of the zero
+  state.
+- `DigitalSystem(block, dt)` is named as `block % dt` names it (`PID % 0.01`).
+- A sampled loop's first call no longer imports `scipy.integrate` when a fixed-step formula
+  integrates its plant.
+- `plot_trajectory(signals=("f",))` plots an input port of more than one component by its
+  name; it raised `ValueError: too many values to unpack`.
+- `Comparison.plot_simulated_trajectory` draws an answer's draws at an opacity that follows
+  their number (`1/√n`, never under 0.12): a few draws read as lines; every draw was at 0.12.
+
 ## 0.4.0
 
 One vocabulary and one shape per kind of object across the tools. Every rename lands with no
@@ -600,7 +810,7 @@ Also gone, with what to write instead:
 
 **Added:** the car ladder's upper rungs, `DrivetrainBicycle`, `SuspensionCar3D`, `FormulaCar3D`
 and `OffRoadCar3D`; the path-tracking law `Stanley`; `BouncingSpheres` (contact); the
-planner's compiled face and the MPC on it (DESIGN §6); the scoring layer on its two layers
+planner's compiled face (DESIGN §6) and the MPC on it (DESIGN §4); the scoring layer on its two layers
 (DESIGN §6); `CHANGELOG.md`.
 
 **Removed from the repository-only experimental tier** (no stability promise, not in the

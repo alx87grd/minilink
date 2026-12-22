@@ -37,6 +37,9 @@ class SingleMass(StateSpaceSystem):
         # Graphics
         self.camera_scale = 4.0
 
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
+
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
         xp = array_module(t, *params.values())
@@ -141,6 +144,9 @@ class TwoMass(StateSpaceSystem):
 
         # Graphics
         self.camera_scale = 5.0
+
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
@@ -274,6 +280,9 @@ class ThreeMass(StateSpaceSystem):
         # Graphics
         self.camera_scale = 6.0
 
+        # Solver hints
+        self.solver_info["smallest_time_constant"] = self.time_constant()
+
     def A(self, t=0.0, params=None):
         params = self.params if params is None else params
         xp = array_module(t, *params.values())
@@ -406,6 +415,9 @@ class FloatingTwoMass(TwoMass):
         # Parameters: no ground spring
         self.params["k1"] = 0.0
 
+        # Solver hints: of the chain without its ground spring
+        self.solver_info["smallest_time_constant"] = self.time_constant()
+
 
 class FloatingThreeMass(ThreeMass):
     """Three masses with no ground spring on the first mass."""
@@ -415,6 +427,9 @@ class FloatingThreeMass(ThreeMass):
 
         # Parameters: no ground spring
         self.params["k1"] = 0.0
+
+        # Solver hints: of the chain without its ground spring
+        self.solver_info["smallest_time_constant"] = self.time_constant()
 
 
 ###############################################################################

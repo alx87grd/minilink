@@ -437,10 +437,13 @@ class TestCameraFollowWorld(unittest.TestCase):
 
 from minilink.core.geometry import Box as GeomBox
 from minilink.core.trajectory import Trajectory
+from minilink.core.system import System
 from minilink.graphical.animation.drawables import (
+    BlockOverlay,
     SceneHistory,
     require_overlay,
 )
+from minilink.graphical.animation.visualization import WORLD as WORLD_FRAME
 from minilink.graphical.animation.primitives import (
     CustomLine,
     HorizonPolyline,
@@ -522,6 +525,40 @@ class TestAnimatorOverlays(unittest.TestCase):
         )
         self.assertEqual(len(frame["primitives"]), 1)
 
+    def test_block_overlay_draws_the_block_at_the_frames_sample(self):
+        class Pointer(System):
+            """A static block that draws a line from the origin to its input."""
+
+            def __init__(self):
+                super().__init__()
+                self.add_input_port("p", dim=2)
+
+            def get_dynamic_geometry(self, x, u, t=0, params=None):
+                tip = [float(u[0]), float(u[1]), 0.0]
+                return {WORLD_FRAME: [CustomLine([[0.0, 0.0, 0.0], tip], color="k")]}
+
+        t = np.array([0.0, 1.0, 2.0])
+        u = np.array([[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]])
+        overlay = BlockOverlay(Pointer(), t, u)
+
+        # Held between two samples, the last one past the end
+        for time, tip in ((0.0, 1.0), (0.5, 1.0), (1.0, 2.0), (9.0, 3.0)):
+            (line,) = overlay.get_dynamic_geometry(time)[WORLD_FRAME]
+            self.assertEqual(np.asarray(line.pts)[-1, 0], tip)
+
+        sys = DynamicSystem(0)
+        frame = Animator(sys).resolve_frame(
+            np.array([]),
+            np.array([]),
+            1.5,
+            kinematic=sys.get_kinematic_geometry(),
+            overlays=[overlay],
+        )
+        self.assertEqual(len(frame["primitives"]), 1)
+
+        with self.assertRaisesRegex(ValueError, "reads 2 inputs at 3 times"):
+            BlockOverlay(Pointer(), t, u[:1])
+
     def test_scene_visualizer_draws_obstacle(self):
         scene = Scene(obstacles=[GeomBox(np.array([1.0, 2.0]), np.array([3.0, 4.0]))])
         sys = DynamicSystem(0)
@@ -549,9 +586,9 @@ from minilink.graphical.animation.renderers.meshcat_renderer import (
     page_visibility,
     polyline_strip_mesh,
 )
+from minilink.core.options import import_pygame
 from minilink.graphical.animation.renderers.pygame_renderer import (
     PygameCanvas,
-    _import_pygame,
 )
 
 
@@ -565,7 +602,7 @@ def _has_meshcat():
 
 def _has_pygame():
     try:
-        _import_pygame()
+        import_pygame("renderer='pygame'")
     except ImportError:
         return False
     return True
@@ -759,7 +796,7 @@ class TestVisualizationOptionalImports(unittest.TestCase):
 
     def test_import_pygame_reports_extra_when_missing(self):
         try:
-            pygame = _import_pygame()
+            pygame = import_pygame("renderer='pygame'")
         except ImportError as exc:
             self.assertIn("pip install pygame", str(exc))
         else:
@@ -1066,7 +1103,7 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
 class TestPygameOptionalSmoke(unittest.TestCase):
     @pytest.mark.skipif(not _has_pygame(), reason="pygame not installed")
     def test_canvas_maps_world_coordinates_to_screen(self):
-        pygame = _import_pygame()
+        pygame = import_pygame("renderer='pygame'")
         pygame.init()
         try:
             surface = pygame.Surface((100, 100))
@@ -1077,7 +1114,7 @@ class TestPygameOptionalSmoke(unittest.TestCase):
 
     @pytest.mark.skipif(not _has_pygame(), reason="pygame not installed")
     def test_canvas_draws_point_to_surface(self):
-        pygame = _import_pygame()
+        pygame = import_pygame("renderer='pygame'")
         pygame.init()
         try:
             surface = pygame.Surface((100, 100))
@@ -1325,6 +1362,22 @@ class TestAdvancedPlotting(unittest.TestCase):
         self.assertNotEqual(state, source)
         self.assertNotEqual(source, command)
         self.assertNotEqual(state, command)
+
+    def test_signal_spec_plots_an_input_port_by_its_name(self):
+        # A port of several components, read from u by its name
+        class Arm(System):
+            def __init__(self):
+                super().__init__()
+                self.add_input_port("tau", dim=2, nominal_value=np.zeros(2))
+                self.add_input_port("f", dim=3, nominal_value=np.zeros(3))
+
+        u = np.arange(10.0).reshape(5, 2)
+        traj = Trajectory(t=np.array([0.0, 1.0]), x=np.zeros((0, 2)), u=u)
+        spec = signal_figure(Arm(), traj, signals=("f",))
+
+        self.assertEqual(len(spec.panels), 3)
+        np.testing.assert_array_equal(spec.panels[0].layers[0].y, u[2])
+        np.testing.assert_array_equal(spec.panels[2].layers[0].y, u[4])
 
     def test_unknown_signal_reports_available_names(self):
         with self.assertRaisesRegex(ValueError, "controller:u"):
@@ -1654,11 +1707,8 @@ class TestPlotlySignalPlot(unittest.TestCase):
 
     def test_stacked_figsize_caps_height_for_popup_layout(self):
         from minilink.graphical.common.matplotlib_style import (
-            SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP,
-            SIGNAL_PLOT_ROW_HEIGHT,
             TRAJECTORY_MAX_FIG_HEIGHT_POPUP,
             TRAJECTORY_ROW_HEIGHT,
-            signal_stack_figsize,
             trajectory_stack_figsize,
         )
 
@@ -1667,10 +1717,6 @@ class TestPlotlySignalPlot(unittest.TestCase):
         self.assertEqual(h_tall, TRAJECTORY_ROW_HEIGHT * n)
         _, h_cap = trajectory_stack_figsize(n, allow_tall=False)
         self.assertEqual(h_cap, TRAJECTORY_MAX_FIG_HEIGHT_POPUP)
-        _, h_sig = signal_stack_figsize(n, allow_tall=True)
-        self.assertEqual(h_sig, SIGNAL_PLOT_ROW_HEIGHT * n)
-        _, h_sig_cap = signal_stack_figsize(n, allow_tall=False)
-        self.assertEqual(h_sig_cap, SIGNAL_PLOT_MAX_FIG_HEIGHT_POPUP)
 
 
 class TestLineOpacity(unittest.TestCase):
@@ -1983,23 +2029,13 @@ class TestPlotControlLaw(unittest.TestCase):
 class TestAutoFitCamera(unittest.TestCase):
     """``camera_scale=None`` fits the view to the drawn geometry (DESIGN §7)."""
 
-    def test_bounding_radius_of_primitives(self):
-        from minilink.graphical.animation.primitives import (
-            Box,
-            Circle,
-            Plane,
-            Rod,
-            bounding_radius,
-        )
+    def test_a_backdrop_plane_is_left_out_of_the_fit(self):
+        from minilink.graphical.animation.primitives import bounding_points
+        from minilink.graphical.catalog import Plane, Rod
 
-        self.assertAlmostEqual(bounding_radius(Rod(length=2.0, radius=0.1)), 2.1)
-        self.assertAlmostEqual(
-            bounding_radius(Circle(radius=0.5, center=(1.0, 0.0, 0.0))), 1.5
-        )
-        self.assertAlmostEqual(
-            bounding_radius(Box(length_x=2.0, length_y=0.0, length_z=0.0)), 1.0
-        )
-        self.assertIsNone(bounding_radius(Plane()))
+        self.assertIsNone(bounding_points(Plane()))
+        pts, pad = bounding_points(Rod(length=2.0, radius=0.1))
+        self.assertAlmostEqual(float(np.max(np.linalg.norm(pts, axis=1)) + pad), 2.1)
 
     def test_animation_camera_frames_the_whole_trajectory(self):
         from minilink.core.kinematics import translation
@@ -2120,12 +2156,10 @@ class TestGifExport(unittest.TestCase):
 
 def catalog_skins():
     from minilink import KinematicBicycle, UR5Manipulator
-    from minilink.dynamics.catalog.aerial.plane import Plane3D
-    from minilink.graphical.catalog import car_skin_2d, plane_skin_3d, ur5_skin
+    from minilink.graphical.catalog import car_skin_2d, ur5_skin
 
     return [
         (KinematicBicycle, car_skin_2d),
-        (Plane3D, plane_skin_3d),
         (UR5Manipulator, ur5_skin),
     ]
 
@@ -2163,7 +2197,7 @@ def test_the_line_primitives_span_what_their_docstrings_state():
 
 
 def test_the_solid_primitives_hold_their_declared_extents():
-    from minilink.graphical.catalog import ExtrudedPolygon, plane_airframe_3d, wheel_box
+    from minilink.graphical.catalog import ExtrudedPolygon, wheel_box
 
     # A wheel: a flat box of the given length and width
     wheel = wheel_box(length=0.5, width=0.2)
@@ -2175,9 +2209,6 @@ def test_the_solid_primitives_hold_their_declared_extents():
     assert vertices.shape == (6, 3)
     np.testing.assert_allclose(vertices[:3, 2], -1.0)
     np.testing.assert_allclose(vertices[3:, 2], 1.0)
-
-    # The airframe: fuselage, wing and the two tails
-    assert len(plane_airframe_3d()) == 4
 
 
 def test_the_poses_place_a_unit_primitive_between_two_points():

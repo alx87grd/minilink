@@ -27,6 +27,10 @@ class IpoptOptimizer(OptimizerBackend):
     """
 
     def __init__(self, options: dict | None = None, tol: float | None = None):
+        # Ipopt is an optional dependency: refused at construction when cyipopt is
+        # missing
+        require_cyipopt()
+
         # Solver options, copied, and the convergence tolerance
         self.options = {} if options is None else dict(options)
         self.tol = tol

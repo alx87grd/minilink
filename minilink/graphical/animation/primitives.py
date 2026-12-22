@@ -786,20 +786,6 @@ def bounding_points(primitive):
     return origin, 0.0
 
 
-def bounding_radius(primitive):
-    """Radius of a ball about the local origin containing the primitive (``None`` when excluded)."""
-    bounds = bounding_points(primitive)
-    if bounds is None:
-        return None
-
-    pts, pad = bounds
-
-    # r = maxᵢ ‖pᵢ‖ + pad
-    radius = float(np.max(np.linalg.norm(pts, axis=1)) + pad)
-
-    return radius
-
-
 ###############################################################################
 # Internal machinery
 ###############################################################################

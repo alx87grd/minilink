@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from minilink.core.backends import array_module
-from minilink.core.inspect import inspect_text, latex_inspect, repr_line, repr_pretty
+from minilink.core.inspect import InspectDisplayMixin, latex_inspect
 from minilink.core.params import (
     ParamTree,
     assigned_tree,
@@ -15,13 +15,14 @@ from minilink.core.params import (
     require_complete,
 )
 from minilink.core.trajectory import Trajectory
+from minilink.core.wiring import unique_id
 
 ###############################################################################
 # Public API
 ###############################################################################
 
 
-class CostFunction(ABC):
+class CostFunction(InspectDisplayMixin, ABC):
     """
     Mother class for deterministic planning cost functions.
 
@@ -145,17 +146,6 @@ class CostFunction(ABC):
         return ScaledCost(self, float(weight))
 
     __rmul__ = __mul__
-
-    # Display
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
 
 class QuadraticCost(CostFunction):
@@ -380,9 +370,9 @@ class SumCost(CostFunction):
             if isinstance(cost, SumCost) and cost.id is None:
                 for term_id, term in cost.terms.items():
                     base = term_id if is_named_term(term_id, term) else term_id_of(term)
-                    terms[unique_term_id(base, terms)] = term
+                    terms[unique_id(base, terms)] = term
             else:
-                terms[unique_term_id(term_id_of(cost), terms)] = cost
+                terms[unique_id(term_id_of(cost), terms)] = cost
         for name, cost in named.items():
             require_new_term(name, terms)
             terms[name] = cost
@@ -510,7 +500,7 @@ class ScaledCost(CostFunction):
         return params["weight"], params["cost"]
 
 
-class StepCost(ABC):
+class StepCost(InspectDisplayMixin, ABC):
     """
     The cost of a step problem: a stage cost ``c(x, u, k)`` and a terminal cost ``h(x, k)``.
 
@@ -535,15 +525,6 @@ class StepCost(ABC):
     def h(self, x, k=0, params=None):
         """Return the native scalar terminal cost ``h(x, k)``."""
         ...
-
-    def __str__(self):
-        return inspect_text(self)
-
-    def __repr__(self):
-        return repr_line(self)
-
-    def _repr_pretty_(self, p, cycle):
-        repr_pretty(self, p, cycle)
 
 
 class SampledCost(StepCost):
@@ -596,7 +577,7 @@ class SampledCost(StepCost):
 
         # t_k = t0 + k dt, the period's start
         t_k = t0 + k * dt
-        c = self.stage_cost_at(x, u, t_k, params)
+        c = self.stage_cost_law(t_k, params)(x, u)
 
         return c
 
@@ -621,20 +602,13 @@ class SampledCost(StepCost):
 
         return h_t
 
-    def stage_cost_at(
-        self, x, u, t_k, params=None, plant_params=None, discount_rate=None
-    ):
-        """``c_k`` alone of the period starting at ``t_k``: :meth:`stage_at`'s cost, the plant not stepped where the scheme allows (one Euler step)."""
-        cost = self.stage_cost_law(t_k, params, plant_params, discount_rate)
-
-        return cost(x, u)
-
     def stage_cost_law(self, t_k, params=None, plant_params=None, discount_rate=None):
         """
         ``c(x, u)``: the stage cost of the period starting at ``t_k`` as a function of the pair, its laws built once.
 
-        A table of the period's pairs (value iteration, policy evaluation) builds
-        it once and calls it on every pair; :meth:`stage_cost_at` is one call.
+        :meth:`stage_at`'s cost, the plant not stepped where the scheme allows
+        (one Euler step). A table of the period's pairs (value iteration, policy
+        evaluation) builds it once and calls it on every pair.
         """
         # Lazy import: the step model loads with the first stage
         from minilink.core.compile.evaluators.stepping import stage_cost
@@ -748,18 +722,6 @@ def is_named_term(term_id, term) -> bool:
     count = term_id[len(base) :]
 
     return not (term_id.startswith(base) and (count == "" or count.isdigit()))
-
-
-def unique_term_id(base, existing) -> str:
-    """``base``, else the first of ``base2``, ``base3``, … not in ``existing``."""
-    if base not in existing:
-        return base
-
-    i = 2
-    while f"{base}{i}" in existing:
-        i += 1
-
-    return f"{base}{i}"
 
 
 def require_new_term(name, terms):

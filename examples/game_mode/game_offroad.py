@@ -37,6 +37,6 @@ car.game(
     plot_renderer="plotly",
     input=PygameInput(
         key_axes=[("up", "down"), ("left", "right")],
-        joystick_axes=[(1, 1.0), (0, -1.0)],
+        joystick_axes=[(1, -1.0), (0, -1.0)],
     ),
 )

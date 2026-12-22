@@ -54,8 +54,7 @@ class RolloutEnvironment:
     that ends the episode early), or at the edge of the training zone (a
     truncation: the model is not studied there, the value of the state stands in
     for the rest). On the JAX backend every method traces, so collectors ``vmap`` over plants and ``scan`` over time with
-    no Python per step; on NumPy the same methods drive plain loops (tabular
-    learning, Monte Carlo trials).
+    no Python per step; on NumPy the same methods drive plain loops.
 
     Parameters
     ----------

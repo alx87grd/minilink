@@ -11,7 +11,7 @@ from minilink.core.distributions import Gaussian, Uniform
 from minilink.core.params import lookup
 from minilink.core.sets import BallSet, BoxSet
 from minilink.core.trajectory import Trajectory
-from minilink.planning.evaluation import Evaluation, reduce_criterion, score_run
+from minilink.planning.evaluation import Evaluation, evaluation_row, reduce_criterion
 from minilink.planning.evaluator import closed_loop_of
 from minilink.planning.problems import PlanningProblem
 from tests.unittest.planning_helpers import edited
@@ -99,7 +99,7 @@ def test_the_score_is_the_integral_plus_the_terminal_cost():
     x = np.vstack([np.ones_like(t), np.zeros_like(t)])
     u = np.zeros((1, t.size))
 
-    row = score_run(problem, Trajectory(t, x, u))
+    row = evaluation_row(problem, Trajectory(t, x, u))
 
     # ∫₀¹ x₁² dt = 1, plus h = x₁(1)² = 1
     assert row["raw_cost"] == pytest.approx(2.0)
@@ -115,7 +115,7 @@ def test_the_failure_switch_charges_a_failed_or_missed_run():
     run = Trajectory(t, np.zeros((2, t.size)), np.full((1, t.size), 10.0))
 
     # Off: J is the cost; the run left U (|u| > 5) and missed the goal
-    off = score_run(
+    off = evaluation_row(
         PlanningProblem(sys, cost=cost, horizon=1.0, Xf=goal, U=sys.input_box), run
     )
     assert off["failed"] and not off["reached"]
@@ -124,7 +124,7 @@ def test_the_failure_switch_charges_a_failed_or_missed_run():
     assert off["reachability_margin"] == pytest.approx(0.1 - np.pi)
 
     # On: the failure_cost is added once
-    on = score_run(
+    on = evaluation_row(
         PlanningProblem(
             sys,
             cost=cost,
@@ -147,7 +147,9 @@ def test_a_run_that_is_not_finite_costs_inf_or_the_failure_cost():
     x[0, -1] = np.nan
     run = Trajectory(t, x, np.zeros((1, t.size)))
 
-    off = score_run(PlanningProblem(sys, cost=cost, horizon=1.0, U=sys.input_box), run)
+    off = evaluation_row(
+        PlanningProblem(sys, cost=cost, horizon=1.0, U=sys.input_box), run
+    )
     assert off["failed"] and off["J"] == np.inf and off["raw_cost"] == np.inf
 
     problem = PlanningProblem(
@@ -158,7 +160,7 @@ def test_a_run_that_is_not_finite_costs_inf_or_the_failure_cost():
         failure_cost=50.0,
         U=sys.input_box,
     )
-    on = score_run(problem, run)
+    on = evaluation_row(problem, run)
     assert on["J"] == pytest.approx(problem.cost_bound(1.0) + 50.0)
 
 
@@ -173,9 +175,16 @@ def test_a_run_that_is_not_finite_never_reaches_the_goal():
     at_origin = PlanningProblem(sys, horizon=1.0, Xf=BallSet(np.zeros(2), 0.1))
     no_goal = PlanningProblem(sys, horizon=1.0)
 
-    assert not score_run(at_origin, run)["reached"]
-    assert not score_run(no_goal, run)["reached"]
-    assert score_run(at_origin, Trajectory(t, np.zeros((2, t.size)), run.u))["reached"]
+    assert not evaluation_row(at_origin, run)["reached"]
+    assert not evaluation_row(no_goal, run)["reached"]
+    for problem in (at_origin, no_goal):
+        row = evaluation_row(problem, run)
+        assert row["feasibility_margin"] == -np.inf
+        assert row["reachability_margin"] == -np.inf
+        assert row["failed"]
+    assert evaluation_row(at_origin, Trajectory(t, np.zeros((2, t.size)), run.u))[
+        "reached"
+    ]
 
 
 def test_a_run_not_finite_scores_above_a_finite_run_that_leaves_x():
@@ -197,8 +206,8 @@ def test_a_run_not_finite_scores_above_a_finite_run_that_leaves_x():
     left[0, -1] = 10.0  # Past the state box, |θ| ≤ 2π
     u = np.zeros((1, t.size))
 
-    nan_row = score_run(problem, Trajectory(t, diverged, u))
-    out_row = score_run(problem, Trajectory(t, left, u))
+    nan_row = evaluation_row(problem, Trajectory(t, diverged, u))
+    out_row = evaluation_row(problem, Trajectory(t, left, u))
 
     # J = cost_bound + failure_cost for the run not finite, cost + failure_cost for the one that left
     assert nan_row["failed"] and out_row["failed"]
@@ -1024,10 +1033,11 @@ def test_a_plan_is_scored_over_the_problems_horizon():
     dt = float(np.median(np.diff(plan.t)))
     assert plan.tf < problem.horizon
 
-    # The solution carries the path's median step: its score is the plan's on it
+    # The solution carries the path's median step; its evaluation is its
+    # controller's, on the loop's automatic step
     assert solution.dt == dt
     scored = problem.evaluate(solution, backend="numpy")
-    report = problem.evaluate(solution.controller, dt=dt, backend="numpy")
+    report = problem.evaluate(solution.controller, backend="numpy")
 
     np.testing.assert_array_equal(scored.J, report.J)
     assert solution.record.success and not bool(scored.reached[0])

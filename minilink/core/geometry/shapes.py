@@ -5,7 +5,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from minilink.core.backends import array_module
+from minilink.core.backends import array_module, guarded_norm
 from minilink.core.params import held_params, member_keys, own_params, param_view
 from minilink.core.sets import require_box_bounds, require_nonnegative_radius
 
@@ -83,12 +83,12 @@ class Sphere(Shape):
 
     def sdf(self, p, t=0.0, params=None):
         params = self.params if params is None else params
-        xp = array_module(p)
 
         center = params["center"]
         radius = params["radius"]
 
-        sdf = xp.linalg.norm(p - center) - radius
+        # ‖p − c‖ − r, the norm's derivative taken as zero at the centre
+        sdf = guarded_norm(p - center) - radius
 
         return sdf
 
@@ -128,11 +128,142 @@ class Box(Shape):
         d = xp.maximum(lower - p, p - upper)
 
         # sdf = ‖max(d, 0)‖ + min(maxᵢ dᵢ, 0): the exterior distance plus the interior depth
-        outside = xp.linalg.norm(xp.maximum(d, 0.0))
+        outside = guarded_norm(xp.maximum(d, 0.0))
         inside = xp.minimum(xp.max(d), 0.0)
         sdf = outside + inside
 
         return sdf
+
+
+class DistanceGrid(Shape):
+    """
+    The planar solid where a tabulated signed distance is negative: a map, a costmap, a learned distance.
+
+    The table gives the signed distance at the centres of a grid of square
+    cells, placed in the world by the pose of its corner; between four
+    centres it is read bilinearly; past the outer centres the edge is held,
+    or the distance is ``outside`` when a number is given. The table, the
+    grid's pose and the cell's side are numbers: a new map or a moved grid is
+    a new ``params``, never a new shape.
+
+    Parameters
+    ----------
+    values : array_like, shape ``(H, W)``
+        The signed distance at the cell centres, rows along the grid's ``y``,
+        columns along its ``x``; ``H`` and ``W`` at least 2.
+    pose : array_like, shape ``(3,)``
+        The grid's frame in the world, ``(x, y, θ)``: its corner, and the
+        heading of its ``x`` axis [rad].
+    cell : float
+        The cells' side.
+    outside : float, optional
+        The distance read past the outer centres, in place of the edge's.
+    """
+
+    def __init__(self, values, pose=(0.0, 0.0, 0.0), cell=0.1, outside=None):
+        values = np.asarray(values, dtype=float)
+        require_table(values)
+        pose = np.asarray(pose, dtype=float).reshape(3).copy()
+
+        # A value outside the table is structure: the leaf is there when given
+        self.has_outside = outside is not None
+
+        self.params = {"values": values, "pose": pose, "cell": float(cell)}
+        if self.has_outside:
+            self.params["outside"] = float(outside)
+
+    values = param_view("values")
+    pose = param_view("pose")
+    cell = param_view("cell")
+
+    @property
+    def dim(self) -> int:
+        return 2
+
+    def sdf(self, p, t=0.0, params=None):
+        params = self.params if params is None else params
+        xp = array_module(p, *params.values())
+
+        values = xp.asarray(params["values"])
+        pose = xp.asarray(params["pose"])
+        origin = pose[:2]
+        theta = pose[2]
+        cell = params["cell"]
+        H, W = values.shape
+
+        # The point in the grid's frame: q = R(−θ)(p − origin)
+        dp = xp.asarray(p, dtype=float) - origin
+        c = xp.cos(theta)
+        s = xp.sin(theta)
+        qx = c * dp[..., 0] + s * dp[..., 1]
+        qy = -s * dp[..., 0] + c * dp[..., 1]
+
+        # In cell-centre indices: the centre (j, i) is at q = (i + ½, j + ½) cell
+        col = qx / cell - 0.5
+        row = qy / cell - 0.5
+
+        # The four centres round the point, held at the table's edge, and the point's place a, b between them
+        col_held = xp.clip(col, 0.0, W - 1.0)
+        row_held = xp.clip(row, 0.0, H - 1.0)
+        i = xp.clip(xp.floor(col_held), 0, W - 2).astype(int)
+        j = xp.clip(xp.floor(row_held), 0, H - 2).astype(int)
+        a = col_held - i
+        b = row_held - j
+
+        # d = (1 − a)(1 − b) d₀₀ + a (1 − b) d₀₁ + (1 − a) b d₁₀ + a b d₁₁
+        d = (
+            (1.0 - a) * (1.0 - b) * values[j, i]
+            + a * (1.0 - b) * values[j, i + 1]
+            + (1.0 - a) * b * values[j + 1, i]
+            + a * b * values[j + 1, i + 1]
+        )
+
+        # A number past the outer centres, when one is given
+        if self.has_outside:
+            # To a rounding of the turn, so an outer centre reads its table value
+            eps = 1e-9
+            inside = (
+                (col >= -eps)
+                & (col <= W - 1.0 + eps)
+                & (row >= -eps)
+                & (row <= H - 1.0 + eps)
+            )
+            d = xp.where(inside, d, params["outside"])
+
+        return d
+
+    def outlines(self, level=0.0):
+        """
+        The closed curves where the tabulated distance is ``level``, in the world: the solid's boundary at 0.
+
+        Each is ``(x, y)``, two arrays; a solid that reaches the table's border
+        is closed along it. The curves are those of the table read bilinearly,
+        so they are the boundary of what :meth:`sdf` calls inside, on the table.
+        """
+        # Lazy import: the contour tracer loads on first use, not with the core
+        from contourpy import contour_generator
+
+        values = np.asarray(self.values, dtype=float)
+        x, y, theta = np.asarray(self.pose, dtype=float)
+        cell = float(self.cell)
+        H, W = values.shape
+
+        # The table with a free border half a cell out, which closes every curve
+        free = max(float(np.max(values)), level) + 1.0
+        padded = np.pad(values, 1, constant_values=free)
+        columns = np.concatenate([[0.0], np.arange(W) + 0.5, [W]]) * cell
+        rows = np.concatenate([[0.0], np.arange(H) + 0.5, [H]]) * cell
+
+        # In the world: p = corner + R(θ) q
+        c = np.cos(theta)
+        s = np.sin(theta)
+        curves = []
+        for q in contour_generator(columns, rows, padded).lines(level):
+            curves.append(
+                (x + c * q[:, 0] - s * q[:, 1], y + s * q[:, 0] + c * q[:, 1])
+            )
+
+        return curves
 
 
 class Union(Shape):
@@ -225,6 +356,14 @@ class Inflated(Shape):
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def require_table(values):
+    """Refuse a table that is not ``(H, W)`` with ``H`` and ``W`` at least 2."""
+    if values.ndim != 2 or min(values.shape) < 2:
+        raise ValueError(
+            f"values must be an (H, W) table, H and W at least 2; got {values.shape}"
+        )
 
 
 def require_members(shapes):

@@ -17,12 +17,12 @@ from minilink.core.signals import InputPort, OutputPort, VectorSignal
 if TYPE_CHECKING:
     from minilink.core.diagram import DiagramSystem
 
-# Solver hint of a system that declares no time constant of its own (seconds)
-DEFAULT_SMALLEST_TIME_CONSTANT = 0.001
-
 # Automatic step of a fixed-step run, smooth or discontinuous loop alike:
 # dt = AUTO_DT_SCALE × solver_info["smallest_time_constant"] (automatic_step_of)
 AUTO_DT_SCALE = 0.1
+
+# Automatic step of a system that states no time constant, τ_min = ∞ (seconds)
+DEFAULT_STEP = 0.001
 
 
 ###############################################################################
@@ -135,9 +135,9 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         self.x0 = np.zeros(self.n)
         self.params = {}
 
-        # Solver hints used by the high-level simulation shortcuts
+        # Solver hints: plain numbers, each written once by the block that knows it
         self.solver_info = {
-            "smallest_time_constant": DEFAULT_SMALLEST_TIME_CONSTANT,
+            "smallest_time_constant": np.inf,
             "discontinuous_behavior": False,
         }
 
@@ -350,6 +350,25 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
 
         return self
 
+    def param_ports(self, bindings):
+        """
+        Return this block reading some of its numbers from input ports: ``PI(...).param_ports({"u_max": "u_max"})``.
+
+        ``bindings`` maps a leaf of ``params`` (a dotted path) to the name of a
+        new input port, sized as the leaf: the block's equations are evaluated
+        on its tree with those leaves read from the ports, ``f(x, u, t; p[w])``.
+        A port left unwired reads the leaf's own value. The block itself is not
+        modified: the result is a view that shares its state and its ``params``.
+        Put a block on its clock after binding (``block.param_ports({...}) % dt``).
+        See :class:`~minilink.core.param_ports.ParamPorts`.
+        """
+        # A real cycle: the view imports System from this module
+        from minilink.core.param_ports import param_ports_of
+
+        view = param_ports_of(self, bindings)
+
+        return view
+
     @property
     def u_nominal(self):
         """
@@ -499,13 +518,12 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         gets its clock and receives ``k``, its own count of firings. It is never
         integrated inside the period: the continuous plant a loop closes on is
         (``(block % dt) @ plant``). See
-        :class:`~minilink.core.discrete.sampled_system.SampledSystem`.
+        :class:`~minilink.core.discrete.sampled_system.DigitalSystem`.
         """
         # A real cycle: the sampled system imports System from this module
-        from minilink.core.discrete.sampled_system import SampledSystem
+        from minilink.core.discrete.sampled_system import DigitalSystem
 
-        sampled = SampledSystem(self, dt, solver="euler", kind="law")
-        sampled.name = f"{self.name} % {float(dt):g}"
+        sampled = DigitalSystem(self, dt)
 
         return sampled
 
@@ -686,26 +704,36 @@ def automatic_step_of(solver_info) -> float:
     """
     The step of a fixed-step run that names none: ``Δt = AUTO_DT_SCALE · τ_min``, rounded down to divide the hold period.
 
-    ``τ_min`` is the hints' smallest time constant, the blocks' physics (the
-    default 1 ms when none declares a finite one). A block holding a signal over
+    ``τ_min`` is the hints' smallest time constant, the blocks' physics. A
+    system that states none, ``τ_min = ∞``, takes :data:`DEFAULT_STEP`. A
+    block holding a signal over
     ``T_s`` places the grid's points: ``Δt = T_s / ⌈T_s / Δt⌉``. The continuous
     simulator, a sampled loop's plant and a planner's evidence share this rule.
     """
-    tau = solver_info.get("smallest_time_constant", DEFAULT_SMALLEST_TIME_CONSTANT)
+    tau = solver_info.get("smallest_time_constant", np.inf)
     period = solver_info.get("sample_period")
-    if not np.isfinite(tau):
-        tau = DEFAULT_SMALLEST_TIME_CONSTANT
 
-    # Δt = 0.1 τ_min
-    dt = tau * AUTO_DT_SCALE
+    # Δt = 0.1 τ_min, or the default step when no time constant is stated
+    dt = tau * AUTO_DT_SCALE if np.isfinite(tau) else DEFAULT_STEP
 
     # Δt = T_s / n, n = ⌈T_s / Δt⌉: the largest step under it that divides the period
     # (a multiple landing on its round despite the division, as a loop's substeps)
     if period is not None:
-        n = max(1, int(np.ceil(period / dt - 1e-9)))
-        dt = period / n
+        dt = period / steps_per_period(period, dt)
 
     return dt
+
+
+def steps_per_period(period, dt) -> int:
+    """``n = ⌈T / Δt⌉``: the steps of at most ``dt`` that make up ``period`` (a multiple's round)."""
+    dt = float(dt)
+    if dt <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt}")
+
+    # n = ⌈T / Δt⌉, a multiple of Δt landing on its round despite the division
+    n = int(np.ceil(float(period) / dt - 1e-9))
+
+    return max(1, n)
 
 
 def fastest_time_constant(eigenvalues) -> float:

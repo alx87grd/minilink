@@ -51,9 +51,8 @@ class ExplorationPolicy:
     Every method takes one state ``x`` or a batch of states (leading axes),
     with one key or one action per state. A key is a JAX key or a
     :class:`~minilink.core.distributions.CounterKey` ``(seed, k)``: the
-    collectors draw with the episode's seed at the tick, so the head's draw is
-    the one :class:`~minilink.control.GaussianPolicy` makes with that seed at
-    that sample; the off-policy losses keep JAX keys.
+    collectors draw with the episode's seed at the tick; the off-policy losses
+    keep JAX keys.
     """
 
     def __init__(self, actor, head):
@@ -292,7 +291,7 @@ class SquashedGaussianHead:
 
 def unit_normal(key, shape):
     """``ε ~ N(0, I)`` of ``shape``: the library's cipher at ``(seed, k)`` for a counter key, else ``jax.random.normal``."""
-    # A counter key: ε = F(seed, k), the seeded policy block's draw
+    # A counter key: ε = F(seed, k)
     if is_counter_key(key):
         jnp = require_jax_numpy()
         p = math.prod(shape)

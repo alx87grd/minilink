@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tests.run.levels import CHECKS
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -47,26 +49,12 @@ def run_ruff_format_check() -> int:
     return run_command([sys.executable, "-m", "ruff", "format", "--check", "."])
 
 
-def run_regression(*, ci_mode: bool) -> int:
-    cmd = [
-        sys.executable,
-        str(REPO_ROOT / "benchmarks" / "run_regression_check.py"),
-        "--suite",
-        "all",
-    ]
-    if ci_mode:
-        # The flags of the CI ``regression`` job in .github/workflows/test.yml.
-        cmd.extend(
-            [
-                "--tiny",
-                "--factor",
-                "10",
-                "--speed-gate-suffixes",
-                "solve_s,nlp_s,speedup",
-                "--speed-slack-s",
-                "0.1",
-            ]
-        )
+def run_regression(*, against: str | None = None) -> int:
+    """The levels' scenarios check; ``against`` a commit, the change against it as in CI."""
+    scenarios = next(check for check in CHECKS if check.name == "scenarios")
+    cmd = [sys.executable, *scenarios.command[1:]]
+    if against:
+        cmd.extend(["--against", against])
     return run_command(cmd)
 
 

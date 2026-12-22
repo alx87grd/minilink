@@ -20,17 +20,33 @@ from minilink.core.system import System
 class Source(System):
     """Constant source: ``y = value`` for all ``t``.
 
+    ``Source(value=0.9, port="mu_hat")`` holds that value, its size the
+    value's; ``Source(2)`` holds two zeros, and ``Source(2, value=0.9)``
+    the value on each of two channels. The value is the parameter
+    ``params["value"]``.
+
     Also the base class for time-signal sources; subclasses override
     :meth:`h` with their own ``y = h(t; p)``. ``port`` names the output
     signal: ``y`` by default, or the input it drives (``Step(port="r")``,
     ``WhiteNoise(port="d")``), which is how ``autowire`` finds it.
     """
 
-    def __init__(self, dim, *, port="y"):
+    def __init__(self, dim=None, *, value=None, port="y"):
         super().__init__()
 
+        # The value: zeros of the size given, or the value, which sets the size
+        # (a scalar on each channel when both are given)
+        require_dim_or_value(dim, value)
+        if value is None:
+            value = np.zeros(dim)
+        elif dim is None:
+            value = np.asarray(value, dtype=float).reshape(-1).copy()
+        else:
+            value = as_channels(value, dim)
+        dim = value.shape[0]
+
         # Parameters
-        self.params = {"value": np.zeros(dim)}
+        self.params = {"value": value}
 
         # Ports: the one output, ``y`` by default, or the input it drives (``port="r"``)
         self.port = port
@@ -363,6 +379,15 @@ def require_matching_levels(initial_value, final_value):
     """Refuse step levels of different shapes."""
     if final_value.shape != initial_value.shape:
         raise ValueError("initial_value and final_value must have the same shape")
+
+
+def require_dim_or_value(dim, value):
+    """Refuse a constant source with neither a size nor a value."""
+    if dim is None and value is None:
+        raise TypeError(
+            "a constant source needs its size or its value: Source(2), "
+            'Source(value=0.9, port="r")'
+        )
 
 
 def as_channels(value, p):

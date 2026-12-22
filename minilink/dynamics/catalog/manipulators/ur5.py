@@ -121,10 +121,6 @@ class UR5Manipulator(Manipulator):
 
         return qdd
 
-    def forward_dynamics_aba(self, q, v, u, t=0.0, params=None):
-        """Alias of :meth:`forward_dynamics` (explicit ABA name for comparisons)."""
-        return self.forward_dynamics(q, v, u, t, params)
-
     def inverse_dynamics(self, q, v, acceleration, u=None, t=0.0, params=None):
         """Inverse dynamics via spatial RNEA (default path)."""
         params = self.params if params is None else params
@@ -154,10 +150,6 @@ class UR5Manipulator(Manipulator):
         tau = H @ acceleration + C @ v + g + d
 
         return tau
-
-    def inverse_dynamics_rnea(self, q, v, acceleration, u=None, t=0.0, params=None):
-        """Alias of :meth:`inverse_dynamics` (explicit RNEA name for comparisons)."""
-        return self.inverse_dynamics(q, v, acceleration, u, t, params)
 
     def H(self, q, params=None):
         """Joint-space inertia matrix."""

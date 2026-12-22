@@ -375,6 +375,42 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "neither an open input nor an output"):
             Integrator().__add__(Integrator()).expose("bogus")
 
+    def test_expose_wires_by_name_first_when_asked(self):
+        import warnings
+
+        def group():
+            sensor = Gain(np.eye(1)).rename_ports(u="pose", y="scan")
+            filter_ = Gain(np.eye(1)).rename_ports(u="scan", y="estimate")
+            law = Gain(np.eye(1)).rename_ports(u="estimate", y="command")
+            box = DiagramSystem()
+            for sys_id, block in (
+                ("sensor", sensor),
+                ("filter", filter_),
+                ("law", law),
+            ):
+                box.add_subsystem(block, sys_id)
+            return box
+
+        # The two calls warn of the input the second one exposes
+        with self.assertWarnsRegex(UserWarning, "no output named 'pose'"):
+            two_calls = group().autowire().expose("pose", "command")
+
+        # The one call is silent, and wires the same box
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            box = group().expose("pose", "command", autowire=True)
+        self.assertEqual(box.connections, two_calls.connections)
+        self.assertEqual(list(box.inputs), ["pose"])
+        self.assertEqual(list(box.outputs), ["command"])
+
+        # An input neither wired nor exposed still warns: a misspelt port
+        misspelt = group()
+        misspelt.add_subsystem(Gain(np.eye(1)).rename_ports(u="scam"), "reader")
+        with self.assertWarnsRegex(UserWarning, "no output named 'scam'") as caught:
+            misspelt.expose("pose", "command", autowire=True)
+        self.assertNotIn("'pose'", str(caught.warning))
+        self.assertEqual(caught.filename, __file__)
+
     def test_a_mechanical_plant_closes_on_its_state_y(self):
         plant = TwoLinkManipulator()
         self.assertFalse({"q", "dq"} & set(plant.outputs))  # y is [q; dq]
@@ -385,18 +421,14 @@ class TestDiagramCompositionShortcuts(unittest.TestCase):
             closed_loop(Impedance(dim=1), plant)
 
 
-from minilink.core.closed_loop import closed_loop, resolve_standard_feedback
+from minilink.core.closed_loop import closed_loop, default_control_out
 
 
 class TestStandardFeedback(unittest.TestCase):
     def test_y_loop_ports(self):
-        ctl = P(0.5, ports="reference")
-        plant = Integrator()
-        wiring = resolve_standard_feedback(ctl, plant)
-        self.assertEqual(wiring.control_out, "u")
-        self.assertEqual(wiring.measurement_in, "y")
-        self.assertEqual(wiring.plant_in, "u")
-        self.assertEqual(wiring.plant_out, "y")
+        diagram = closed_loop(P(0.5, ports="reference"), Integrator())
+        self.assertEqual(diagram.connections["controller"]["y"], ("plant", "y"))
+        self.assertEqual(diagram.connections["plant"]["u"], ("controller", "u"))
 
     def test_closed_loop_uses_shared_resolver(self):
         diagram = closed_loop(P(0.4, ports="reference"), Integrator())
@@ -413,9 +445,7 @@ class TestStandardFeedback(unittest.TestCase):
                 "x_ff": type("P", (), {"dim": 1})(),
             }
 
-        plant = Integrator()
-        wiring = resolve_standard_feedback(_MpcLike(), plant)
-        self.assertEqual(wiring.control_out, "u_ff")
+        self.assertEqual(default_control_out(_MpcLike()), "u_ff")
 
 
 from minilink.control.state import StateFeedback

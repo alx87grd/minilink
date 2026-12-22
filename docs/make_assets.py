@@ -642,7 +642,6 @@ def racecar_mpc() -> None:
     )
     from minilink.planning.trajectory_optimization.mpc import (
         mpc_animation_overlays,
-        plant_run,
     )
 
     # The dynamic-model MPC lap: a lap past two cones,
@@ -749,7 +748,7 @@ def racecar_mpc() -> None:
     result = closed_loop.compute_trajectory(tf=TF_SIM, dt=SIM_DT)
     # one sample per video frame: the trail's pages stay small
     frames = result.resample(n_samples=int(30 * TF_SIM / PLAYBACK) + 1)
-    traj = plant_run(frames, closed_loop)
+    traj = frames.of("plant")
     overlays = mpc_animation_overlays(
         result, mpc, loop=closed_loop, scene=scene, track=track, traj=traj
     )

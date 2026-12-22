@@ -769,6 +769,34 @@ class TestWiringMixin(unittest.TestCase):
         self.assertEqual(mass_nested.u.shape, (0, nested_traj.n_samples))
         self.assertIs(nested.of("inner/plant"), mass)
 
+    def test_a_block_is_found_by_its_id_alone_when_one_carries_it(self):
+        from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
+
+        def group(**blocks):
+            diagram = DiagramSystem()
+            for sys_id, block in blocks.items():
+                diagram.add_subsystem(block, sys_id)
+            return diagram
+
+        # Two levels down, the middle one on a clock
+        law, filter_a, filter_b = Integrator(), Integrator(), Integrator()
+        controller = group(inner=group(law=law, filter=filter_a), filter=filter_b)
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(controller % 0.1, "controller")
+        loop.add_subsystem(Integrator(), "plant")
+
+        self.assertIs(loop.of("law"), law)
+        self.assertIs(loop.of("controller/inner/law"), law)
+        self.assertIs(loop.of("controller/filter"), filter_b)
+        with self.assertRaisesRegex(ValueError, "2 blocks are named 'filter'"):
+            loop.of("filter")
+        with self.assertRaisesRegex(ValueError, "no block 'motor'"):
+            loop.of("motor")
+        with self.assertRaisesRegex(ValueError, "not a diagram"):
+            loop.of("plant/law")
+        # A block of the diagram's own level comes before a deeper one of its id
+        self.assertIs(controller.of("filter"), filter_b)
+
     def test_a_block_selector_refuses_an_unknown_id(self):
         diagram = _build_closed_loop()
         traj = diagram.compute_trajectory(tf=0.1, dt=0.05, verbose=False)
@@ -800,9 +828,7 @@ class TestWiringMixin(unittest.TestCase):
 
 
 from minilink.blocks.routing import Gain
-from minilink.core.compile.evaluators.diagram import DiagramEvaluator
-from minilink.core.compile.evaluators.dynamic import DynamicEvaluator
-from minilink.core.compile.evaluators.static import StaticEvaluator
+from minilink.core.compile.evaluators.flow import FlowEvaluator
 from minilink.core.facades.animation import DynamicAnimation, SystemAnimation
 from minilink.core.facades.simulation import (
     DynamicSimulation,
@@ -887,15 +913,17 @@ class TestSimBoundaries(unittest.TestCase):
 class TestCompileTypes(unittest.TestCase):
     def test_compile_gain_static_evaluator(self):
         gain = Gain(K=2.0, dim=1)
-        self.assertIsInstance(gain.compile(), StaticEvaluator)
+        ev = gain.compile()
+        self.assertIsInstance(ev, FlowEvaluator)
+        self.assertFalse(hasattr(ev, "f"))
 
     def test_compile_integrator_dynamic_evaluator(self):
         plant = Integrator()
-        self.assertIsInstance(plant.compile(), DynamicEvaluator)
+        self.assertIsInstance(plant.compile(), FlowEvaluator)
 
     def test_compile_diagram_diagram_evaluator(self):
         diagram = _unity_feedback_diagram()
-        self.assertIsInstance(diagram.compile(), DiagramEvaluator)
+        self.assertIsInstance(diagram.compile(), FlowEvaluator)
 
 
 class TestSubsystemEvolutionKind(unittest.TestCase):
@@ -1069,6 +1097,4 @@ def test_a_sampled_loops_nested_block_is_selected_by_the_id_it_was_added_under()
 
 
 def _inner_run(outer, traj):
-    from minilink.core.diagram import subsystem_run
-
-    return subsystem_run(outer, "plant", traj)
+    return outer.rebuilt_trajectory("plant", traj)

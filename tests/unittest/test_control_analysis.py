@@ -4,7 +4,7 @@ import unittest
 import warnings
 import numpy as np
 import pytest
-from minilink.analysis.equilibria import find_equilibrium
+from minilink.analysis.equilibria import find_equilibrium, find_steady_motion
 from minilink.analysis.linearization import linearize, linearize_matrices
 from minilink.analysis.structural import (
     controllability,
@@ -250,6 +250,45 @@ class TestEquilibria(unittest.TestCase):
     def test_pendulum_hanging_equilibrium(self):
         x_eq = find_equilibrium(Pendulum(), x_guess=[0.3, 0.0])
         np.testing.assert_allclose(x_eq, [0.0, 0.0], atol=1e-06)
+
+    def test_a_cars_cruise_is_a_steady_motion_not_an_equilibrium(self):
+        from minilink.dynamics.catalog.vehicles.drivetrain_bicycle import (
+            DrivetrainBicycle,
+        )
+
+        car = DrivetrainBicycle()
+        v = 8.0
+        x_guess = np.array(
+            [1.0, 2.0, 0.3, v, 0.0, 0.0, v / car.params["r_r"], 0.0, 100.0]
+        )
+        u_guess = np.array([100.0, 0.0])
+
+        # Its position keeps moving: no state cancels every rate
+        with self.assertRaises(RuntimeError):
+            find_equilibrium(car, x_guess, u_guess)
+
+        # The wheel rate and the power that hold the speed, the pose and the speed given
+        x, u = find_steady_motion(
+            car,
+            x_guess,
+            u_guess,
+            zero=("vx", "w_rear", "P"),
+            free=("w_rear", "P", "P_cmd"),
+        )
+        dx = car.f(x, u, 0.0)
+        np.testing.assert_allclose(dx[[3, 4, 5, 6, 7, 8]], 0.0, atol=1e-6)
+        np.testing.assert_allclose(dx[0:2], v * np.array([np.cos(0.3), np.sin(0.3)]))
+        np.testing.assert_allclose(x[[0, 1, 2, 3]], [1.0, 2.0, 0.3, v])
+        self.assertGreater(u[0], 0.0)
+        self.assertAlmostEqual(u[0], x[8])
+
+    def test_a_steady_motion_with_every_state_free_is_the_equilibrium(self):
+        x, u = find_steady_motion(Pendulum(), x_guess=[3.0, 0.0])
+        np.testing.assert_allclose(x, [np.pi, 0.0], atol=1e-6)
+        np.testing.assert_allclose(u, [0.0])
+
+        with self.assertRaisesRegex(ValueError, "need as many unknowns"):
+            find_steady_motion(Pendulum(), zero=("theta",), free=())
 
     def test_the_guess_defaults_to_the_nominal_state_not_x0(self):
         pendulum = Pendulum()
@@ -1329,7 +1368,8 @@ class TestPhasePlane(unittest.TestCase):
         self.assertEqual(len(first.axes.lines), 3)
 
 
-from minilink.analysis.discretization import SampledSystem, discretize
+from minilink.analysis.discretization import discretize
+from minilink.core.discrete.sampled_system import DiscretizedSystem, SampledSystem
 
 
 def _rk4_step(f, x, u, t, dt, params):
@@ -1515,9 +1555,11 @@ class TestDiscretize(unittest.TestCase):
     def test_discretized_system_checks_dt(self):
         plant = _GainIntegrator()
         with self.assertRaises(TypeError):
-            SampledSystem(plant, {"gain": 1.0, "dt": 0.1})
+            DiscretizedSystem(plant, {"gain": 1.0, "dt": 0.1})
         with self.assertRaises(ValueError):
-            SampledSystem(plant, -0.1)
+            DiscretizedSystem(plant, -0.1)
+        with self.assertRaisesRegex(TypeError, "shared base"):
+            SampledSystem(plant, 0.1)
 
     def test_discretize_keeps_the_y_metadata(self):
         plant = Pendulum()
@@ -2412,3 +2454,65 @@ class TestLinearizedSystem(unittest.TestCase):
         loop_lin = linearize(PID(Kp=1.0) >> Pendulum())
         loop_lin.set_nominal_point()
         np.testing.assert_allclose(loop_lin.inputs["e"].nominal_value, loop_lin.u_bar)
+
+
+def test_the_time_varying_riccati_sweep_converges_at_the_interval_mean():
+    """``lqr_trajectory`` on 41 knots holds A and B at each interval's mean: its gains match a 100-times finer sweep."""
+    from minilink import Pendulum
+    from minilink.analysis.riccati import care, riccati_step
+    from minilink.core.trajectory import Trajectory
+
+    plant = Pendulum()
+    Q, R = np.diag([10.0, 1.0]), np.eye(1)
+
+    def path(t):
+        theta = 0.5 * np.pi * (1.0 - np.cos(0.5 * np.pi * t))
+        omega = 0.25 * np.pi**2 * np.sin(0.5 * np.pi * t)
+        return np.stack([theta, omega]), np.atleast_2d(2.0 * np.sin(np.pi * t))
+
+    def jac(x, u, wrt, eps=1e-6):
+        z = x if wrt == "x" else u
+        columns = []
+        for e in np.eye(z.size):
+            if wrt == "x":
+                up, down = plant.f(x + eps * e, u), plant.f(x - eps * e, u)
+            else:
+                up, down = plant.f(x, u + eps * e), plant.f(x, u - eps * e)
+            columns.append((up - down) / (2 * eps))
+        return np.stack(columns, axis=1)
+
+    t = np.linspace(0.0, 2.0, 41)
+    X, U = path(t)
+    K = np.asarray(
+        lqr_trajectory(plant, Trajectory(t=t, x=X, u=U), Q, R).params["K"], dtype=float
+    ).reshape(t.size, -1)
+
+    tf = np.linspace(0.0, 2.0, 100 * 40 + 1)
+    Xf, Uf = path(tf)
+    A = np.array([jac(x, u, "x") for x, u in zip(Xf.T, Uf.T)])
+    B = np.array([jac(x, u, "u") for x, u in zip(Xf.T, Uf.T)])
+    S = np.empty((tf.size, 2, 2))
+    S[-1] = care(A[-1], B[-1], Q, R)
+    R_inv = np.linalg.inv(R)
+    for k in range(tf.size - 1, 0, -1):
+        A_mean, B_mean = 0.5 * (A[k - 1] + A[k]), 0.5 * (B[k - 1] + B[k])
+        S[k - 1] = riccati_step(A_mean, B_mean, Q, R_inv, S[k], tf[k] - tf[k - 1])
+    K_ref = (R_inv @ np.swapaxes(B, 1, 2) @ S)[::100].reshape(t.size, -1)
+
+    assert np.max(np.abs(K - K_ref)) < 0.05
+
+
+def test_a_minimal_realization_that_does_not_converge_keeps_the_full_model():
+    """The channel reduction on a 276-state model falls back to every mode, with a warning."""
+    from minilink.analysis.frequency import minimal_channel
+
+    rng = np.random.default_rng(3)
+    n = 276
+    A = -np.diag(rng.uniform(0.5, 50.0, n)) + np.diag(rng.uniform(5.0, 40.0, n - 1), 1)
+    B = rng.standard_normal((n, 1))
+    C = rng.standard_normal((1, n))
+    D = np.zeros((1, 1))
+
+    with pytest.warns(UserWarning, match="did not converge"):
+        A_kept, B_kept, C_kept, D_kept = minimal_channel(A, B, C, D, True)
+    assert A_kept is A and B_kept is B and C_kept is C and D_kept is D

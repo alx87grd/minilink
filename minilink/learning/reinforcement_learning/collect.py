@@ -23,8 +23,7 @@ def rollout(env, policy, theta, carry, key, *, n_steps, n_rollouts):
     episode that ended at that step (NaN elsewhere), for the logs. ``carry``
     is ``(x, t, ep_return, params, seed)`` with a leading ``n_rollouts`` axis:
     ``seed`` is the episode's seed of the policy, which draws the action of
-    tick ``k = ⌊t/dt⌋`` at ``CounterKey(seed, k)``, the draw the seeded policy
-    block makes with that seed.
+    tick ``k = ⌊t/dt⌋`` at ``CounterKey(seed, k)``.
     """
     jax, jnp = require_jax(), require_jax_numpy()
 
@@ -99,15 +98,21 @@ def advantages(critic, w, batch, gamma, lam):
 
 def gae(delta, done, gamma, lam):
     """Generalized advantage estimation ``A_k = δ_k + γ λ (1 − done_k) A_{k+1}``, backwards in time."""
-    # The TD errors summed backwards at the rate γ λ
-    advantage = discounted_sum(delta, done, gamma * lam)
+    jax, jnp = require_jax(), require_jax_numpy()
+
+    def step(A_next, inputs):
+        delta_k, done_k = inputs
+
+        # A_k = δ_k + γ λ (1 − done_k) A_{k+1}
+        A = delta_k + gamma * lam * (1.0 - done_k) * A_next
+
+        return A, A
+
+    # Swept backward in time, from zero past the last step
+    A_end = jnp.zeros_like(delta[0])
+    _, advantage = jax.lax.scan(step, A_end, (delta, done), reverse=True)
 
     return advantage
-
-
-def returns_to_go(reward, done, gamma):
-    """Discounted return to the end of the episode, ``R_k = r_k + γ (1 − done_k) R_{k+1}``."""
-    return discounted_sum(reward, done, gamma)
 
 
 def flatten(batch):
@@ -207,24 +212,6 @@ def restart_finished_episodes(env, carry, done, k_reset, k_params, k_seed):
         )
 
     return x_next, t_next, ep_return, params, seed
-
-
-def discounted_sum(increment, done, factor):
-    """Backward recursion ``S_k = y_k + factor (1 − done_k) S_{k+1}`` along the time axis, zero past the end."""
-    jax, jnp = require_jax(), require_jax_numpy()
-
-    def step(s_next, inputs):
-        y, d = inputs
-
-        s = y + factor * (1.0 - d) * s_next
-
-        return s, s
-
-    # Swept backward in time, from zero past the last step
-    s_end = jnp.zeros_like(increment[0])
-    _, s = jax.lax.scan(step, s_end, (increment, done), reverse=True)
-
-    return s
 
 
 def reset_carry(env, key, n_rollouts):

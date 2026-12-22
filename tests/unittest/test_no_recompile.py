@@ -118,13 +118,13 @@ def test_the_problem_evaluator_compiles_one_form_per_layout_of_the_run_axis():
     sweep = J.params
     sweep["plant"]["m"] = np.linspace(0.9, 1.1, 4)
     J(sweep)
-    assert len(COMPILES) == 0 and len(J.runs_fn) == 1
+    assert len(COMPILES) == 0 and len(J.trials_fn) == 1
 
     # A sweep of another leaf is another layout: one more form
     other = J.params
     other["controller"]["Kp"] = np.linspace(2.0, 8.0, 4).reshape(4, 1)
     J(other)
-    assert len(J.runs_fn) == 2
+    assert len(J.trials_fn) == 2
     COMPILES.clear()
     J(other)
     assert len(COMPILES) == 0

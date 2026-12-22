@@ -179,9 +179,11 @@ When trade-offs or design tensions arise, higher-ranked principles strictly over
 - **Composition grammar is frozen early:** Series, side by side, and feedback (`>>`, `+`, `@`)
   are the composition language of the continuous algebra; `DiagramSystem.connect()` and
   `feedback()` are the explicit-wiring entry points for topologies the operators do not
-  reach. The sibling step algebra adds exactly one operator, `%`, which puts a block on a
-  clock (`sys % Δ` is `discretize(sys, Δ, solver="euler")`); its `>>`, `+` and `@` are the same
-  grammar on step systems. Do not grow a second wiring dialect in either algebra.
+  reach. The sibling step algebra adds exactly one operator, `%`. `sys % Δ` puts a block on
+  the computer's clock: its numbers are `discretize(sys, Δ, solver="euler")`'s; its type says
+  it is a law (`DigitalSystem`), not a model of physics (`DiscretizedSystem`). Its `>>`, `+`
+  and `@` are the same grammar on step systems. Do not grow a second wiring dialect in either
+  algebra.
 - **Build vs run:** Wiring, structural switches (which terms or ports a block carries),
   validation, and `compile()` freeze structure and snapshot each block's default
   `params`. `params` holds numbers and numeric arrays only (never `bool` or `str` mode

@@ -90,13 +90,13 @@ class TestPlanningProblemShortcuts:
 
 
 class TestSystemRolloutBatch:
-    """System.rollout_batch and the compiled rollout_batch: the same runs on NumPy and JAX."""
+    """System.compute_rollout_batch and the compiled rollout_batch: the same runs on NumPy and JAX."""
 
     def test_numpy_rollout_batch_matches_individual_rollouts(self):
         plant = Pendulum()
         starts = np.array([[0.5, 0.0], [1.5, 0.0], [-1.0, 0.5]])
 
-        t, xs = plant.rollout_batch(starts, tf=1.0, dt=0.05, backend="numpy")
+        t, xs = plant.compute_rollout_batch(starts, tf=1.0, dt=0.05, backend="numpy")
 
         assert t.shape == (21,)
         assert np.isclose(t[0], 0.0)
@@ -115,7 +115,7 @@ class TestSystemRolloutBatch:
         params = dict(plant.params, l=lengths)
         u_shared = np.full((10, 1), 0.5)
 
-        t, xs = plant.rollout_batch(
+        t, xs = plant.compute_rollout_batch(
             starts,
             u=u_shared,
             dt=0.05,
@@ -133,7 +133,7 @@ class TestSystemRolloutBatch:
         # Per-member inputs (B, N, m)
         u_batch = np.zeros((3, 10, 1))
         u_batch[1, :, 0] = 2.0
-        _, xs_u = plant.rollout_batch(
+        _, xs_u = plant.compute_rollout_batch(
             starts, u=u_batch, dt=0.05, n_steps=10, backend="numpy"
         )
         assert not np.allclose(xs_u[0], xs_u[1])
@@ -142,11 +142,15 @@ class TestSystemRolloutBatch:
         plant = Pendulum()
         starts = np.zeros((2, 2))
         with pytest.raises(ValueError, match="not both"):
-            plant.rollout_batch(starts, tf=1.0, n_steps=10, dt=0.1, backend="numpy")
+            plant.compute_rollout_batch(
+                starts, tf=1.0, n_steps=10, dt=0.1, backend="numpy"
+            )
         with pytest.raises(ValueError, match="positive"):
-            plant.rollout_batch(starts, tf=1.0, dt=0.0, backend="numpy")
+            plant.compute_rollout_batch(starts, tf=1.0, dt=0.0, backend="numpy")
         with pytest.raises(ValueError, match="shape"):
-            plant.rollout_batch(np.zeros((2, 5)), tf=1.0, dt=0.1, backend="numpy")
+            plant.compute_rollout_batch(
+                np.zeros((2, 5)), tf=1.0, dt=0.1, backend="numpy"
+            )
 
     def test_compiled_numpy_evaluator_rollout_batch_loops(self):
         plant = Pendulum()
@@ -166,7 +170,7 @@ class TestSystemRolloutBatch:
         lengths = np.array([0.5, 1.0, 1.5, 2.0])
 
         with pytest.raises(ValueError, match="leading axis 4; the batch has 3"):
-            plant.rollout_batch(
+            plant.compute_rollout_batch(
                 starts,
                 n_steps=5,
                 dt=0.05,
@@ -188,13 +192,13 @@ class TestSystemRolloutBatch:
         lengths = np.linspace(0.6, 1.8, 8)
         params = dict(plant.params, l=lengths)
 
-        t_np, xs_np = plant.rollout_batch(
+        t_np, xs_np = plant.compute_rollout_batch(
             starts, tf=1.0, dt=0.02, params=params, backend="numpy"
         )
-        t_jax, xs_jax = plant.rollout_batch(
+        t_jax, xs_jax = plant.compute_rollout_batch(
             starts, tf=1.0, dt=0.02, params=params, backend="jax"
         )
-        t_auto, xs_auto = plant.rollout_batch(
+        t_auto, xs_auto = plant.compute_rollout_batch(
             starts, tf=1.0, dt=0.02, params=params, backend="auto"
         )
 
@@ -209,11 +213,11 @@ class TestSystemRolloutBatch:
         plant = Pendulum()
         starts = np.array([[1.0, 0.0], [2.0, 0.0]])
 
-        _, rk4 = plant.rollout_batch(starts, n_steps=20, dt=0.05, backend="jax")
-        _, euler = plant.rollout_batch(
+        _, rk4 = plant.compute_rollout_batch(starts, n_steps=20, dt=0.05, backend="jax")
+        _, euler = plant.compute_rollout_batch(
             starts, n_steps=20, dt=0.05, solver="euler", backend="jax"
         )
-        _, euler_np = plant.rollout_batch(
+        _, euler_np = plant.compute_rollout_batch(
             starts, n_steps=20, dt=0.05, solver="euler", backend="numpy"
         )
 

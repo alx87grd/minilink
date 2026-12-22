@@ -129,8 +129,8 @@ numbers) and closes in the follower only; an infinite one is refused above a siz
   true, so every open-loop dual-rate loop keeps its wiring and its numbers. `>>` wires `z`; the
   follower's `y` is closed by `@` on the plant like the MPC's (the snippet and its test land
   before the faces: the dual-rate MPC script (`mpc/mpc_dual_rate.py`, in the teaching
-  repository), `test_mpc.py`, `test_v03_core.py`
-  and `benchmarks/scenarios/f_mpc_parity.py` keep passing unchanged). A follower on a feedback
+  repository), `test_mpc.py`, `test_v03_core.py`,
+  `tests/math/test_mpc.py` and the `mpc_racecar` benchmark scenario keep passing unchanged). A follower on a feedback
   face whose `y` is left open refuses to run rather than read a nominal state.
 - **"Replan every `M` ticks"** is that dual-rate loop: the plan solved at the slow rate, the
   feedback law applied at the fast one; no new option.

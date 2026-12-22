@@ -335,3 +335,23 @@ def test_a_ball_is_a_start_a_problem_draws_from():
     problem = PlanningProblem(Pendulum(), x0=BallSet([0.5, 0.0], 0.1), horizon=1.0)
     starts = problem.start_law.sample(0, n=50)
     assert np.all(np.linalg.norm(starts - [0.5, 0.0], axis=1) <= 0.1)
+
+
+def test_a_field_terminal_cost_is_the_weighted_shaped_field_at_the_end():
+    """``h(x) = w φ(V(x))`` and ``g = 0``; the weight is a held number."""
+    from minilink.core.fields import FieldTerminalCost, MarginField
+
+    # V(x) = minᵢ mᵢ(x) on the box [−1, 1] × [−2, 2]: 0.5 at x = (0.5, 0)
+    field = MarginField(BoxSet([-1.0, -2.0], [1.0, 2.0]))
+    x = np.array([0.5, 0.0])
+
+    cost = FieldTerminalCost(field, weight=3.0)
+    assert cost.h(x) == pytest.approx(3.0 * 0.5)
+    assert cost.g(x, np.zeros(1)) == 0.0
+
+    shaped = FieldTerminalCost(field, weight=3.0, shaping=lambda v: v**2)
+    assert shaped.h(x) == pytest.approx(3.0 * 0.5**2)
+
+    cost.weight = 2.0
+    assert cost.params["weight"] == 2.0
+    assert cost.h(x) == pytest.approx(2.0 * 0.5)

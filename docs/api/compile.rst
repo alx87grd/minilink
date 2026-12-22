@@ -13,13 +13,7 @@ Compile
 .. automodule:: minilink.core.compile.evaluators.base
    :members:
 
-.. automodule:: minilink.core.compile.evaluators.dynamic
-   :members:
-
-.. automodule:: minilink.core.compile.evaluators.diagram
-   :members:
-
-.. automodule:: minilink.core.compile.evaluators.static
+.. automodule:: minilink.core.compile.evaluators.flow
    :members:
 
 .. automodule:: minilink.core.compile.evaluators.discrete

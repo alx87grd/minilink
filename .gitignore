@@ -97,3 +97,10 @@ venv.bak/
 !docs/_static/*.png
 !docs/plans/*.png
 !docs/_static/showcase/*.html
+
+# Benchmark reports of unshared machines, the CI gate's record and the comparisons
+benchmarks/reports/*_unknown_*
+benchmarks/reports/*_cloud_agent_*
+benchmarks/reports/*_github_ubuntu_*
+benchmarks/reports/check_*.json
+benchmarks/reports/comparisons/

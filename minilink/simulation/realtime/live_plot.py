@@ -6,6 +6,7 @@ from collections import deque
 
 import numpy as np
 
+from minilink.core.compile.evaluators.base import signals_by_name
 from minilink.core.diagram import DiagramSystem
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeOutput
@@ -196,7 +197,8 @@ class LiveSignalPlotOutput(RealtimeOutput):
         from minilink.graphical.signals.time_signals import evaluate_system_channel
 
         if self.diagram_evaluator is not None:
-            step_signals = self.diagram_evaluator.compute_internal_signals_dict(x, u, t)
+            ev = self.diagram_evaluator
+            step_signals = signals_by_name(ev.signals(x, u, t), ev.layout)
             for key in self.internal_keys:
                 self.signal_buffers[key].append(
                     np.asarray(step_signals[key], dtype=float).reshape(-1).copy()

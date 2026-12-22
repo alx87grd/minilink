@@ -219,6 +219,18 @@ def test_the_overlays_and_the_figure_draw_mppi():
     overlays = mpc_animation_overlays(run, mpc, loop=loop, samples=8)
     fan = next(o for o in overlays if isinstance(o, SampledFutures))
     assert len(next(iter(fan.get_dynamic_geometry(0.2).values()))) == 8 + 1
+
+    # One scale on every line of the overlays: the fan's, the corridor's
+    wide = mpc_animation_overlays(run, mpc, loop=loop, samples=8, line_scale=5.0)
+    wide_fan = next(o for o in wide if isinstance(o, SampledFutures))
+    widths = [
+        line.linewidth for line in next(iter(fan.get_dynamic_geometry(0.2).values()))
+    ]
+    wide_widths = [
+        line.linewidth
+        for line in next(iter(wide_fan.get_dynamic_geometry(0.2).values()))
+    ]
+    np.testing.assert_allclose(wide_widths, 5.0 * np.array(widths))
     ax = plot_sampled_futures(
         run, mpc, loop=loop, ticks=[0, 5], x_axis="t", y_axis=0, show=False
     ).axes
@@ -354,3 +366,23 @@ def test_the_plan_is_made_at_the_plant_design_point():
     planner = MPPIPlanner(problem, dt=DT, n_rollouts=8)
     np.testing.assert_allclose(planner.params["plant"]["m"], 3.0)
     assert plant.params["m"] == 1.0
+
+
+def test_mppi_names_its_input_change_weight_alpha():
+    """``alpha=`` sets ``α`` under ``params["method"]``; ``control_cost=`` is refused with a pointer to it."""
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+    from minilink.planning import MPPIPlanner
+
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        x0=np.zeros(2),
+        horizon=1.0,
+        U=plant.input_box,
+    )
+    planner = MPPIPlanner(problem, alpha=0.5, n_rollouts=8)
+    assert planner.params["method"]["alpha"] == 0.5
+
+    with pytest.raises(TypeError, match="alpha="):
+        MPPIPlanner(problem, control_cost=1.0, n_rollouts=8)

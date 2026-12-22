@@ -72,11 +72,7 @@ class CompiledTrajectoryPlanner:
 
         # The face solves on bound values (an MPC tick, a sweep): its parametric form,
         # compiled now
-        warm_parametric = getattr(
-            self.optimizer.program_evaluator, "warm_parametric", None
-        )
-        if self.program.params is not None and warm_parametric is not None:
-            warm_parametric()
+        self.optimizer.compiled.warm_parametric()
 
     @property
     def params(self) -> dict:
@@ -153,8 +149,8 @@ class CompiledTrajectoryPlanner:
 
         ``params`` is ``None`` (the defaults) or :attr:`params` edited, checked once; the
         solution records its origin ``params["t0"]``. ``status`` is
-        ``{"success", "n_iterations", "J"}``. A NumPy program has no
-        parameters: the values rebuild it on a copy of the problem.
+        ``{"success", "n_iterations", "J"}``. The compiled program is reused on
+        both backends: a new value binds, never rebuilds.
         """
         tree = self.merged(params)
         problem_params, _, _ = planner_tree_parts(tree)
@@ -163,13 +159,7 @@ class CompiledTrajectoryPlanner:
         z_dec0 = z_start[:-1]
 
         # z* = argmin J(z; p) from the guess, by the planner's method on its numbers
-        if self.program.params is None:
-            optimizer = self.optimizer_at(params, z_dec0)
-            result = optimizer.solve(params=numbers, z0=z_dec0)
-        else:
-            result = self.optimizer.solve(
-                params={**problem_params, **numbers}, z0=z_dec0
-            )
+        result = self.optimizer.solve(params={**problem_params, **numbers}, z0=z_dec0)
 
         # z = [z*, t0]: the decision vector and the origin it was solved from
         xp = array_module(result.z, tree["t0"])
@@ -296,13 +286,10 @@ class CompiledTrajectoryPlanner:
         )
 
         # Feasible to tol: max |h(z*)| ≤ tol, min g(z*) ≥ −tol, z* within its bounds,
-        # on the program the plan was solved on
-        if self.program.params is None:
-            evaluator = self.optimizer_at(params, z_dec).program_evaluator
-        else:
-            evaluator = self.optimizer.program_evaluator
-            tree = None if params is None else self.merged(params)
-            evaluator.bind(planner_tree_parts(tree)[0])
+        # on the tree the plan was solved on
+        evaluator = self.optimizer.compiled
+        tree = None if params is None else self.merged(params)
+        evaluator.bind(planner_tree_parts(tree)[0])
         max_eq, min_ineq, max_bound = evaluator.constraint_violations(z_dec)
         tol = float(self.planner.feasibility_tol)
         feasible = bool(
@@ -352,17 +339,6 @@ class CompiledTrajectoryPlanner:
     def merged(self, params):
         """The tree the face runs on: its defaults for ``None``, else ``params``, checked complete against them."""
         return checked(params, self.defaults)
-
-    def optimizer_at(self, params, z_dec):
-        """The optimizer of a NumPy program at the tree ``params``: the compiled one for none, else one rebuilt on a copy of the problem holding them."""
-        if params is None:
-            return self.optimizer
-
-        program = self.transcription.transcribe(
-            self.problem_at(params), backend=self.backend
-        )
-
-        return self.planner.build_optimizer(program, np.asarray(z_dec, dtype=float))
 
     def rows(self, z):
         """The knot rows of ``z``'s decision vector, ``(rows, N + 1)``."""

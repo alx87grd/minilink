@@ -185,6 +185,9 @@ class SuspensionCar3D(DynamicSystem):
         self.show_contact_vectors = False
         self.scene_bounds = None
 
+        # Solver hints: the step an explicit simulation takes stably at rest
+        self.solver_info["smallest_time_constant"] = self.stable_time_constant()
+
     @property
     def track(self) -> float:
         """The track [m], a view of ``params["track"]``."""
@@ -193,18 +196,6 @@ class SuspensionCar3D(DynamicSystem):
     @track.setter
     def track(self, value: float):
         self.params["track"] = value
-
-    @property
-    def solver_info(self) -> dict:
-        """The solver hints, the smallest time constant read from the current ``params`` (:meth:`fastest_mode`)."""
-        info = self.own_solver_info
-        info["smallest_time_constant"] = self.fastest_mode()
-
-        return info
-
-    @solver_info.setter
-    def solver_info(self, value: dict):
-        self.own_solver_info = dict(value)
 
     def f(self, x, u, t=0.0, params=None):
         params = self.params if params is None else params
@@ -695,8 +686,8 @@ class SuspensionCar3D(DynamicSystem):
 
         return {"world": arrows}
 
-    def fastest_mode(self) -> float:
-        """The solver hint, in seconds: ten times the largest step an explicit run takes stably.
+    def stable_time_constant(self) -> float:
+        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit run takes stably.
 
         As on the drivetrain bicycle, the tire modes at rest come from the slip
         floor ``v_eps``: the hint keeps Euler stable on the stiffest of them
@@ -853,6 +844,7 @@ class SuspensionCar3D(DynamicSystem):
         self.params.update(numbers)
         self.bound_commands()
         self.x0 = self.rest_state()
+        self.solver_info["smallest_time_constant"] = self.stable_time_constant()
 
     def bound_commands(self):
         """The command ports' limits, ``+- P_max`` and ``+- delta_max``, from ``params``."""
