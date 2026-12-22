@@ -170,8 +170,8 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
   diagram's label (`graphical/diagrams/dot.py`).
 - [ ] **The 0.5.0 release**, the core on fewer pieces (§1's plan):
   - its CHANGELOG entry, written;
-  - the pendulum's default inertia **[ask]**: `I = 0` in this release, or with v0.6 (the row
-    below);
+  - the pendulum's default inertia stays at `I = 1` in this release (the maintainer,
+    2026-12-22); it moves with v0.6 (the row below);
   - the checks of a release, all green on the commit that is merged: CI on the pull request,
     the nightly, the scenarios at full size, the docs build, jaxnet's tests on minilink `dev`;
   - then, on the maintainer's go: the PR into `main`, the tag `0.5.0` (the version comes from
