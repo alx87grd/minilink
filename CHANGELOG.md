@@ -11,6 +11,14 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+**Added:**
+
+- `ComputedTorque(plant, feedforward=True)` and `SlidingMode(plant, feedforward=True)` read
+  the reference's acceleration, `r = [q_d; dq_d; ddq_d]`, and add it to the law. The default
+  (`feedforward=False`, `r = [q_d; dq_d]`) is unchanged.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each

@@ -830,12 +830,11 @@ each plan states.
     tests on both backends (a rest-to-rest min-jerk quintic against its closed form, a waypoint
     case continuous to the minimized order) and the notebook runs in the teaching repository's
     CI.
-  - [ ] **The plan's acceleration in model-based tracking** (S78): `ComputedTorque` and
-    `SlidingMode` tracking a plan set `q̈_d = 0`, where the textbook law (the robotics notes,
-    arm control II) feeds it forward, `q̈ = q̈_d + K_p e + K_d ė`. Direction ruled 2026-12-04:
-    the reference carries `q̈_d`. The details (the port, the default, the three teaching
-    pendulum scripts that feed `[q_d; q̇_d]`) are decided when it is built. Unblocks 7 pyro
-    examples ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
+  - [ ] **The plan's acceleration in model-based tracking** (S78), in review:
+    `feedforward=True` on `ComputedTorque` and `SlidingMode` stacks `q̈_d` in the reference,
+    `r = [q_d; q̇_d; q̈_d]`; off by default, so the teaching scripts that feed `[q_d; q̇_d]`
+    are unchanged. Unblocks 7 pyro examples
+    ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
   - [ ] **Dynamic programming honours the terminal set** (S79): `DynamicProgrammingPlanner`
     ignores `problem.Xf`, the terminal constraint `x(tf) ∈ Xf`. Direction ruled 2026-12-04: the
     planner reads it as the terminal cost `J_N(x) = 0` on `Xf`, `+∞` off it, so a problem with a

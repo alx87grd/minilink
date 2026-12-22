@@ -927,7 +927,8 @@ follow the law's nature and are deliberately **not** uniform: spring-damper
 laws default to regulation (`tracking_ref=False`, ``r = pos_d``), the kinematic
 laws take a task-position reference and have no switch; model-based trajectory laws (`ComputedTorque`,
 `SlidingMode`) default to tracking (`tracking_ref=True`,
-``r = [q_d; dq_d]``).
+``r = [q_d; dq_d]``, the reference's acceleration taken as zero);
+`feedforward=True` stacks that acceleration in the reference, ``r = [q_d; dq_d; ddq_d]``.
 
 **Embedded-model params rule.** Model-based controllers (`JointImpedance`,
 `TaskImpedance`, `ComputedTorque`, `SlidingMode`, `TaskKinematic`,
