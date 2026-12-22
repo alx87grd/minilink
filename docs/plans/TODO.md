@@ -827,6 +827,12 @@ each plan states.
     `r = [q_d; q̇_d; q̈_d]`; off by default, so the teaching scripts that feed `[q_d; q̇_d]`
     are unchanged. Unblocks 7 pyro examples
     ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
+  - [ ] **The two-link tracking demo moves to teaching** (the maintainer, 2026-12-22): demos of
+    this kind belong in the teaching repository in the long term;
+    `examples/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
+    once teaching installs a release with `PolynomialSource`, and its script, its flagship
+    manifest entry and its row in [repository-structure.md](repository-structure.md) §4 are
+    gone from here.
   - [ ] **Dynamic programming honours the terminal set** (S79): `DynamicProgrammingPlanner`
     ignores `problem.Xf`, the terminal constraint `x(tf) ∈ Xf`. Direction ruled 2026-12-04: the
     planner reads it as the terminal cost `J_N(x) = 0` on `Xf`, `+∞` off it, so a problem with a
