@@ -814,22 +814,14 @@ each plan states.
     minilink task (the maintainer, 2026-12-04): the leftover GMC714 refresh is the doc's §6.
     What is left here: the pyro → minilink migration guide in README from the doc's library
     table **[ask]** for the README.
-  - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-04 (option A): one function
-    in `planning/trajectory_generation.py`, `polynomial_trajectory(start, end, tf, *, order,
-    minimize, waypoints=None, t_waypoints=None)`, every axis a row, returning a `Trajectory`
-    whose signals are the derivatives up to the highest asked (position to snap); the
-    polynomial `p` minimizes `pᵀ Q p` (the integral of the squared `minimize`-th derivative)
-    subject to the boundary and waypoint-continuity conditions `A p = b`, solved as one KKT
-    linear system. It ports pyro's `SingleAxisPolynomialTrajectoryGenerator` and
-    `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`)
-    as one function; the flat map (output to `x`, `u`) stays in the caller, written by hand. Not
-    a planner, not a method on the catalog plants. With it, on the maintainer's request, a
-    differential-flatness notebook in the teaching repository (`trajectory_optimization/`):
-    min-snap on the drone's position, its angle and thrusts from the flat map, the thrusts
-    checked by an open-loop run and an LQR-tracked one. Done when the function passes its unit
-    tests on both backends (a rest-to-rest min-jerk quintic against its closed form, a waypoint
-    case continuous to the minimized order) and the notebook runs in the teaching repository's
-    CI.
+  - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-22 (it replaces the
+    2026-12-04 ruling, a function returning a `Trajectory`): a source block,
+    `PolynomialSource(t, waypoints, order=)`, whose times and waypoints are its `params`, so a
+    gradient reaches them, and its `to_trajectory()` for the samples. The block is in review.
+    Left: a differential-flatness notebook in the teaching repository
+    (`trajectory_optimization/`): min-snap on the drone's position, its angle and thrusts from
+    the flat map written by hand, the thrusts checked by an open-loop run and an LQR-tracked
+    one. Done when it runs in the teaching repository's CI.
   - [ ] **The plan's acceleration in model-based tracking** (S78), in review:
     `feedforward=True` on `ComputedTorque` and `SlidingMode` stacks `q̈_d` in the reference,
     `r = [q_d; q̇_d; q̈_d]`; off by default, so the teaching scripts that feed `[q_d; q̇_d]`

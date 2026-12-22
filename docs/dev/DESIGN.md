@@ -106,7 +106,7 @@ or neural network alike):
 
 | Package | Role |
 | --- | --- |
-| `blocks/` | plant-agnostic wiring: sources, `Integrator`, `TransferFunction` (and `Lead`, its lead compensator), routing (`Error`/`Sum`/`Gain`/`Mux`/`Demux`), nonlinear (`Saturation`), filters (`LowPassFilter`), neural (`MLP`), the step block `UnitDelay` |
+| `blocks/` | plant-agnostic wiring: sources (`PolynomialSource` in `polynomial.py`), `Integrator`, `TransferFunction` (and `Lead`, its lead compensator), routing (`Error`/`Sum`/`Gain`/`Mux`/`Demux`), nonlinear (`Saturation`), filters (`LowPassFilter`), neural (`MLP`), the step block `UnitDelay` |
 | `dynamics/` | plants: `abstraction/` mother classes, `catalog/` by physical domain |
 | `catalog/` | **teaching alias** of `dynamics/catalog/` — flat re-exports for short imports (`from minilink.catalog import Pendulum`); ownership stays in `dynamics/` |
 | `control/` | control laws and design verbs: `design.py` (`lqr`, `place`, `lqr_finite_horizon`, `lqg`, `lqr_trajectory` on a linear model or a plant; their gains on arrays), `siso.py` (`P`, `PI`, `PD`, `PID`), `state.py`, `impedance.py`, `robotic.py`, `modelbased.py`, `neural.py`, `geometric.py` (the path-tracking laws `PurePursuit`, `Stanley`, `LineOfSight`, each reading a `core/geometry` path, and the heading loop `HeadingController`); `ModelPredictiveController` re-exported from `planning/trajectory_optimization/mpc/`. The port contract is §4, 'Control laws' |
@@ -769,7 +769,9 @@ raises); a disturbance `d` or a noise `n` left open reads its nominal value
 silently. It never inserts a block. `box.expose(*names, autowire=True)` wires by name, then
 puts the named ports on the edge: the inputs it exposes are meant to stay open inside, so the
 warning lists only an input neither wired nor exposed.
-Sources name their signal at creation (`Step(port="r")`), blocks their ports
+Sources name their signal at creation (`Step(port="r")`). `PolynomialSource` solves its
+motion through the waypoints from its `params` at each evaluation; it carries one port per
+derivative beside its signal `r = [q; dq; ddq]`, and `to_trajectory()` samples it. Blocks name their ports
 with `rename_ports` (the renames of one call apply at once; a collision with an
 untouched port is refused). A block reads numbers of its `params` from input ports with
 `block.param_ports({leaf: port})`: a view of the block (`ParamPorts`, `core/param_ports.py`)

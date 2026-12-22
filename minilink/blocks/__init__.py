@@ -16,6 +16,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "Step": ("minilink.blocks.sources", "Step"),
     "Sine": ("minilink.blocks.sources", "Sine"),
     "TrajectorySource": ("minilink.blocks.sources", "TrajectorySource"),
+    "PolynomialSource": ("minilink.blocks.polynomial", "PolynomialSource"),
     "WhiteNoise": ("minilink.blocks.sources", "WhiteNoise"),
     "NoiseSource": ("minilink.blocks.sources", "NoiseSource"),
     # Routing

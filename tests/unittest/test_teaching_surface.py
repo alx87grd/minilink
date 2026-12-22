@@ -89,6 +89,7 @@ TEACHING_SURFACE: dict[str, tuple[str, ...]] = {
         "Step",
         "WhiteNoise",
         "TrajectorySource",
+        "PolynomialSource",
         "Sum",
         "Error",
         "Gain",

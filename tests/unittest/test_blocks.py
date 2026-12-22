@@ -1,10 +1,13 @@
 import unittest
 import numpy as np
 import pytest
+from scipy.interpolate import make_interp_spline
+
 from minilink.blocks.basic import Integrator
 from minilink.blocks.sources import Sine, Source, Step
 from minilink.blocks.transfer_function import TransferFunction
 from minilink.control.siso import P
+from minilink.core.diagram import DiagramSystem
 
 
 class TestBlocks(unittest.TestCase):
@@ -306,6 +309,193 @@ class TestTrajectorySource(unittest.TestCase):
         traj = Trajectory(t=t, x=np.zeros((1, 5)), u=np.vstack([2.0 * t]))
         src = TrajectorySource.from_trajectory(traj, signal="u")
         np.testing.assert_allclose(src.h(np.array([]), np.array([]), 0.5), [1.0])
+
+
+from minilink import ComputedTorque, Pendulum, closed_loop
+from minilink.blocks.polynomial import PolynomialSource
+
+
+class TestPolynomialSource:
+    t = np.array([0.5, 1.4, 3.0, 3.7])
+    waypoints = np.array([[0.0, 1.0], [2.0, -1.0], [1.0, 3.0], [4.0, 0.0]])
+
+    def test_a_rest_to_rest_motion_is_the_textbook_profile(self):
+        T = 2.0
+        for order, profile in (
+            (3, lambda s: 3 * s**2 - 2 * s**3),
+            (5, lambda s: 10 * s**3 - 15 * s**4 + 6 * s**5),
+            (7, lambda s: 35 * s**4 - 84 * s**5 + 70 * s**6 - 20 * s**7),
+        ):
+            traj = PolynomialSource([0.0, T], [1.0, 4.0], order=order).to_trajectory()
+            np.testing.assert_allclose(
+                traj.x[0], 1.0 + 3.0 * profile(traj.t / T), atol=1e-12
+            )
+
+    @pytest.mark.parametrize("order", (3, 5, 7))
+    def test_the_motion_is_the_clamped_spline(self, order):
+        # The spline of that order with its end derivatives 1 … r − 1 zero is the
+        # motion of least ∫ |dʳq/dtʳ|² dt
+        rest = [(j, np.zeros(2)) for j in range(1, (order + 1) // 2)]
+        spline = make_interp_spline(
+            self.t, self.waypoints, k=order, bc_type=(rest, rest)
+        )
+        traj = PolynomialSource(self.t, self.waypoints, order=order).to_trajectory()
+
+        np.testing.assert_allclose(traj.x[:2].T, spline(traj.t), atol=1e-9)
+        np.testing.assert_allclose(traj.x[2:].T, spline(traj.t, 1), atol=1e-9)
+        np.testing.assert_allclose(traj.u.T, spline(traj.t, 2), atol=1e-9)
+        if order > 3:
+            jerk = traj.signal("jerk")
+            np.testing.assert_allclose(jerk.T, spline(traj.t, 3), atol=1e-8)
+
+    def test_the_signal_stacks_the_derivatives_and_holds_the_ends(self):
+        src = PolynomialSource(self.t, self.waypoints, order=3)
+        traj = src.to_trajectory(n_samples=9)
+        for k in range(9):
+            y = src.h(None, None, traj.t[k])
+            np.testing.assert_allclose(y, np.r_[traj.x[:, k], traj.u[:, k]], atol=1e-12)
+
+        for t, end in ((0.0, 0), (9.0, -1)):
+            rest = np.r_[self.waypoints[end], np.zeros(4)]
+            np.testing.assert_allclose(src.h(None, None, t), rest, atol=1e-12)
+
+        position = PolynomialSource(self.t, self.waypoints, derivatives=0)
+        np.testing.assert_allclose(position.h(None, None, 1.4), [2.0, -1.0])
+
+    def test_every_derivative_has_a_port_and_is_zero_above_the_order(self):
+        src = PolynomialSource(self.t, self.waypoints, order=5, derivatives=7)
+        names = ["q_d", "dq_d", "ddq_d", "jerk", "snap", "d5q", "d6q", "d7q"]
+        assert list(src.outputs) == ["r", *names]
+        assert src.outputs["jerk"].labels == ["jerk1", "jerk2"]
+
+        def port(name, t):
+            return src.outputs[name].compute(None, None, t)
+
+        # r stacks the first three
+        stack = np.concatenate([port(name, 2.1) for name in names[:3]])
+        np.testing.assert_allclose(src.h(None, None, 2.1), stack, atol=1e-12)
+
+        # Each derivative is the slope of the one before it, inside a segment
+        eps = 1e-5
+        for below, name in zip(names[:5], names[1:6]):
+            slope = (port(below, 2.1 + eps) - port(below, 2.1 - eps)) / (2 * eps)
+            np.testing.assert_allclose(port(name, 2.1), slope, rtol=1e-6)
+        for name in names[6:]:
+            np.testing.assert_array_equal(port(name, 2.1), np.zeros(2))
+
+        # At a waypoint the snap is continuous; the derivative 5 is the next segment's
+        t_k = self.t[1]
+        before, after = t_k - 1e-9, t_k + 1e-9
+        np.testing.assert_allclose(port("snap", before), port("snap", after), 1e-5)
+        assert np.all(np.abs(port("d5q", before) - port("d5q", after)) > 1.0)
+        np.testing.assert_allclose(port("d5q", t_k), port("d5q", after))
+
+        # The export carries them by the same names
+        assert list(src.to_trajectory().signals) == names[3:]
+
+    def test_a_loop_takes_it_as_its_reference(self):
+        plant = Pendulum()
+        ref = PolynomialSource([0.0, 1.0], [0.0, 2.0], derivatives=1)
+        ctl = ComputedTorque(plant)
+        by_word = closed_loop(ctl, plant, reference=ref)
+        by_operator = ref >> ctl @ plant
+        x = by_word.compute_trajectory(tf=0.5, solver="rk4", dt=0.01).x
+        x_operator = by_operator.compute_trajectory(tf=0.5, solver="rk4", dt=0.01).x
+        np.testing.assert_allclose(x, x_operator, atol=1e-12)
+
+    def test_a_derivative_port_is_wired_in_a_diagram(self):
+        # The jerk, integrated from rest three times, is the position it came from
+        src = PolynomialSource([0.0, 1.0], [0.0, 2.0], order=5, derivatives=3)
+        diagram = DiagramSystem()
+        diagram.add_subsystem(src, "ref")
+        previous = ("ref", "jerk")
+        for name in ("ddq", "dq", "q"):
+            diagram.add_subsystem(Integrator(), name)
+            diagram.connect(*previous, name, "u")
+            previous = (name, "y")
+        traj = diagram.compute_trajectory(tf=1.0, solver="rk4", dt=0.01)
+        np.testing.assert_allclose(traj.x[:, -1], [0.0, 0.0, 2.0], atol=1e-6)
+
+    @pytest.mark.jax
+    def test_a_gradient_reaches_the_times_and_the_waypoints(self):
+        from minilink.core.backends import ensure_jax_x64
+
+        jax = ensure_jax_x64()
+        loop = PolynomialSource(self.t, self.waypoints, port="u") >> Integrator(dim=6)
+        ev = loop.compile(backend="jax")
+
+        # A scalar of a run, off the times where a step meets a waypoint
+        def J(source):
+            tree = {**ev.params, "PolynomialSource": source}
+            x = ev.rollout(np.zeros(6), None, 0.0, 0.017, tree, n_steps=240)
+            return jax.numpy.sum(x[-1] ** 2) + jax.numpy.sum(x[100] ** 2)
+
+        source = dict(ev.params["PolynomialSource"])
+        grad = jax.jit(jax.grad(J))(source)
+        J = jax.jit(J)
+        eps = 1e-6
+        for key, value in source.items():
+            for i in np.ndindex(np.shape(value)):
+                step = np.zeros(np.shape(value))
+                step[i] = eps
+                up = J({**source, key: value + step})
+                down = J({**source, key: value - step})
+                slope = (up - down) / (2 * eps)
+                np.testing.assert_allclose(grad[key][i], slope, rtol=1e-5, atol=1e-5)
+
+    @pytest.mark.jax
+    def test_the_gradients_exist_at_the_waypoint_times(self):
+        from minilink.core.backends import ensure_jax_x64
+
+        jax = ensure_jax_x64()
+        src = PolynomialSource(self.t, self.waypoints)
+
+        def q(t, t_k):
+            return src.h(None, None, t, {"t": t_k, "waypoints": self.waypoints})[:2]
+
+        # At an interior waypoint, moving its own time slides the motion: ∂q/∂t_k = −q̇
+        t_1 = self.t[1]
+        dq = src.outputs["dq_d"].compute(None, None, t_1)
+        np.testing.assert_allclose(jax.jacobian(q)(t_1, self.t), dq, rtol=1e-9)
+        slopes = jax.jacobian(q, argnums=1)(t_1, self.t)
+        np.testing.assert_allclose(slopes[:, 1], -dq, rtol=1e-9)
+
+        # Second derivatives are finite before, at and after every waypoint
+        def J(params, t):
+            return jax.numpy.sum(src.h(None, None, t, params) ** 2)
+
+        hessian = jax.jit(jax.hessian(J))
+        for t in (0.0, *self.t, 5.0):
+            for leaf in jax.tree.leaves(hessian(src.params, t)):
+                assert np.all(np.isfinite(leaf))
+
+    @pytest.mark.jax
+    def test_the_exported_trajectory_traces(self):
+        from minilink.core.backends import ensure_jax_x64
+
+        jax = ensure_jax_x64()
+        src = PolynomialSource(self.t, self.waypoints)
+
+        def effort(params):
+            return jax.numpy.sum(src.to_trajectory(params=params).u ** 2)
+
+        grad = jax.jit(jax.grad(effort))(src.params)
+        assert all(np.all(np.isfinite(leaf)) for leaf in grad.values())
+
+    def test_bad_waypoints_and_orders_are_refused(self):
+        with pytest.raises(ValueError, match="one row per time"):
+            PolynomialSource([0.0, 1.0], [0.0, 1.0, 2.0])
+        with pytest.raises(ValueError, match="strictly increasing"):
+            PolynomialSource([0.0, 1.0, 1.0], [0.0, 1.0, 2.0])
+        with pytest.raises(ValueError, match="finite"):
+            PolynomialSource([0.0, 1.0], [0.0, np.nan])
+        for order in (1, 4, 5.0):
+            with pytest.raises(ValueError, match="odd number"):
+                PolynomialSource([0.0, 1.0], [0.0, 1.0], order=order)
+        with pytest.raises(ValueError, match="own port"):
+            PolynomialSource([0.0, 1.0], [0.0, 1.0], port="q_d")
+        with pytest.raises(ValueError, match="derivatives"):
+            PolynomialSource([0.0, 1.0], [0.0, 1.0], derivatives=-1)
 
 
 from minilink.graphical.signals.signal_colors import (

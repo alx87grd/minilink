@@ -435,9 +435,12 @@ def boundary_output_id(diagram, output_id: str, collision: str) -> str:
 
 
 def default_output_port(sys) -> str:
-    """The output a block gives by default: ``y``, else its only output."""
+    """The output a block gives by default: ``y``, else the signal a source names, else its only output."""
     if "y" in sys.outputs:
         return "y"
+    port = getattr(sys, "port", None)
+    if port in sys.outputs:
+        return port
     if len(sys.outputs) == 1:
         return next(iter(sys.outputs))
 
