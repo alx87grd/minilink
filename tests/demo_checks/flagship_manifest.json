@@ -73,6 +73,11 @@
     "requires": []
   },
   {
+    "id": "robot_arm_trajectory_tracking",
+    "path": "examples/robot_arm_trajectory_tracking.py",
+    "requires": []
+  },
+  {
     "id": "c_export",
     "path": "minilink/experimental/c_export/pid.py",
     "requires": [
