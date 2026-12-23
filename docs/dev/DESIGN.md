@@ -1888,6 +1888,14 @@ demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `Se
 a `StepSystem` whose state is the sequence held, drawn again every `M = n_applied` ticks at
 `CounterKey(seed, k)`. Example: `examples/new_features/car_imitates_a_driver.py`.
 
+`solution.plot_control_law()` draws a random policy at one draw of the noise. The views of a
+`SequencePolicy` take the solution (`learning/imitation/plotting.py`): `plot_policy_draws`
+(many draws of `u_0` over one state axis; their mean and standard deviation over two),
+`plot_sequence_draws(solution, x)` (the sequences from one state against time, or the plant's
+open-loop paths over two state axes, beside the nearest demonstrations),
+`plot_denoising_field(solution, x, axes=)` (the field `da/dφ` a draw follows) and
+`animate_denoising(solution, x)`. Example: `examples/new_features/diffusion_policy_two_answers.py`.
+
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
 `PlanningSolution` whose controller is a linear `TrajectorySource` of the knot
 inputs (the transcriptions integrate a linear input between knots, so

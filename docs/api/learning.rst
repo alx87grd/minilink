@@ -19,5 +19,8 @@ Imitation learning
 .. automodule:: minilink.learning.imitation.models
    :members:
 
+.. automodule:: minilink.learning.imitation.plotting
+   :members:
+
 .. automodule:: minilink.learning.imitation.policy
    :members: SequencePolicy

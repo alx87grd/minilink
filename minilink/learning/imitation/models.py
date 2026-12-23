@@ -102,21 +102,46 @@ class Diffusion:
 
     def sample(self, theta, z, key):
         """The draw at ``key``: a pure function of its arguments."""
-        xp = array_module(z, key.seed, key.k)
-
-        n = self.n_denoise
-        a_dim = self.a_dim
-
-        # Pure noise at φ = π/2
-        phis = xp.linspace(0.5 * xp.pi, 0.0, n + 1)
-        a = unit_normal(key, (a_dim,))
-
-        for phi, phi_next in zip(phis[:-1], phis[1:]):
-            # The clean sequence and the noise that the denoiser sees in a
-            a_hat = xp.clip(self.denoiser(theta, a, z, phi), -1.0, 1.0)
-            eps_hat = (a - xp.cos(phi) * a_hat) / xp.sin(phi)
-
-            # The same pair mixed at the next angle: a = cos φ' â + sin φ' ε̂
-            a = xp.cos(phi_next) * a_hat + xp.sin(phi_next) * eps_hat
+        a = self.path(theta, z, key)[-1]
 
         return a
+
+    def path(self, theta, z, key):
+        """The draw at ``key`` from the noise to the sequence: ``a_φ`` at the :meth:`angles`, ``(n_denoise + 1, dim a)``."""
+        xp = array_module(z, key.seed, key.k)
+
+        # Pure noise at φ = π/2
+        phis = self.angles(xp)
+        a = unit_normal(key, (self.a_dim,))
+        path = [a]
+
+        for phi, phi_next in zip(phis[:-1], phis[1:]):
+            # The same pair mixed at the next angle: a = cos φ' â + sin φ' ε̂
+            a_hat, eps_hat = self.split(theta, a, z, phi)
+            a = xp.cos(phi_next) * a_hat + xp.sin(phi_next) * eps_hat
+            path.append(a)
+
+        return xp.stack(path)
+
+    def angles(self, xp):
+        """The noise angles of a draw, from ``π/2`` to ``0``, in the array library ``xp``."""
+        return xp.linspace(0.5 * xp.pi, 0.0, self.n_denoise + 1)
+
+    def split(self, theta, a_phi, z, phi):
+        """The clean sequence and the noise that the denoiser sees in ``a_phi``: ``a_φ = cos φ â + sin φ ε̂``."""
+        xp = array_module(a_phi, z)
+
+        a_hat = xp.clip(self.denoiser(theta, a_phi, z, phi), -1.0, 1.0)
+        eps_hat = (a_phi - xp.cos(phi) * a_hat) / xp.sin(phi)
+
+        return a_hat, eps_hat
+
+    def velocity(self, theta, a_phi, z, phi):
+        """The denoising field ``da/dφ``, which a draw follows as ``φ`` falls to zero."""
+        xp = array_module(a_phi, z)
+
+        # da/dφ = −sin φ â + cos φ ε̂
+        a_hat, eps_hat = self.split(theta, a_phi, z, phi)
+        da = -xp.sin(phi) * a_hat + xp.cos(phi) * eps_hat
+
+        return da

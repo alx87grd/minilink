@@ -29,6 +29,22 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.learning.imitation.demonstrations",
         "EpisodeKeyboard",
     ),
+    "plot_policy_draws": (
+        "minilink.learning.imitation.plotting",
+        "plot_policy_draws",
+    ),
+    "plot_sequence_draws": (
+        "minilink.learning.imitation.plotting",
+        "plot_sequence_draws",
+    ),
+    "plot_denoising_field": (
+        "minilink.learning.imitation.plotting",
+        "plot_denoising_field",
+    ),
+    "animate_denoising": (
+        "minilink.learning.imitation.plotting",
+        "animate_denoising",
+    ),
 }
 
 __all__, __getattr__, __dir__ = lazy_facade(globals(), _EXPORTS)
