@@ -68,6 +68,18 @@
     ]
   },
   {
+    "id": "robot_arm_from_dh",
+    "path": "examples/robot_arm_from_dh.py",
+    "requires": []
+  },
+  {
+    "id": "robot_arm_from_urdf",
+    "path": "examples/robot_arm_from_urdf.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "robot_arm_impedance",
     "path": "examples/robot_arm_impedance.py",
     "requires": []

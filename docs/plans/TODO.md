@@ -797,16 +797,18 @@ each plan states.
   place of its own compiled step, its reward the RL environment's. Moves the GRO860 Gymnasium notebooks' numbers
   once **[ask — student-facing]**. Done when one policy's return from `Sys2Gym` and from the RL
   environment agree.
-- [ ] **General serial chain** (C6) **[ask — core]**: one mechanism description (DH table or
-  URDF: geometry, inertia, topology) feeding RNEA / ABA beyond the UR5, the shared serial-chain
-  stack, ABA on the other RNEA arms, the symbolic path reading the same description; the GMC714
-  arm topic's modelling rung. Design first (the July 2026 articulated-mechanism draft is in git
-  history; it is re-planned here, no separate `KinematicModel` delegate: its one mechanism description is the robot's home for its
-  frames, feeding the dynamics, the kinematics and the drawing's poses, a preliminary
-  choice). Useful to GMC714, not required: the labs need no second arm description
-  (the planar arms and the UR5 cover them). Done when a second arm runs on the shared
-  stack with the catalog both-backends test. The symbolic path starts from the symbolic mechanics
-  package archived in the workbench, moved onto the shared description.
+- [ ] **General serial chain** (C6), in review: `SerialChain` and `SerialManipulator` read from a
+  Denavit-Hartenberg table or a URDF file (DESIGN §3). Left **[ask — core]**: the UR5 block
+  rebuilt on it (its `params` `a`, `d`, `alpha` become the chain's poses, and its `C` the
+  Christoffel one; in float32 its accelerations are less precise, a relative 3e-5 against 4e-8,
+  the recursion being written at the base); the export to URDF and to a table; the symbolic path reading the same
+  description, starting from the symbolic mechanics package archived in the workbench; `load_urdf`
+  and the arm on the root prelude.
+- [ ] **The two robot arm demos move to the teaching repository**: `robot_arm_from_urdf.py`,
+  `robot_arm_from_dh.py` and `examples/robots/` sit in `examples/` on `dev` for a time, beyond the
+  showcase's kept set. They move once teaching installs a release with `load_urdf` and
+  `dh_manipulator`; the robot file `test_serial_manipulator.py` reads then moves under
+  `tests/fixtures/`.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
     2026-12-04. The library side is decided: every missing piece is a row of this section

@@ -125,7 +125,7 @@ state-feedback block):
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
-| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
+| `interfaces/` | lazy facade: `load_urdf` (a URDF file → `SerialManipulator`, the standard library's XML reader), `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
 
 **Experimental tier** — unproven modules under `experimental/`:
 
@@ -180,6 +180,8 @@ state-feedback block):
   an adapter on its linearization (RULES 4.3), and the Riccati equations are
   analysis-tier math shared with the planners.
 - Tools import `core`; they may consume libraries in demos and benchmarks.
+- **Exception:** `interfaces/urdf.py` imports `dynamics/abstraction`: a robot file is read as a
+  `SerialManipulator`.
 - `graphical/` is imported lazily from anywhere; rendering stays optional. The modules
   imported at the top are its plain-data ones, which load no drawing library, by the
   modules that build a figure (a band's `plotting.py`, the analysis plots): the figure
@@ -308,7 +310,12 @@ reads the point from the linearization's `params` (the origin of an `LTISystem`)
 given with a linear model linearizes it there. The matrices are methods, `lin.A()`;
 a method passed where its matrix goes is refused with the call to write; `Manipulator` (`MechanicalSystem` plus the
 task ports `p`, `pdot`; `forward_kinematics`, `J`, `inverse_kinematics`) is the base of the
-serial arms, read straight by the robotic laws (`ctl @ plant` on `y = [q; dq]`). Mixed
+serial arms, read straight by the robotic laws (`ctl @ plant` on `y = [q; dq]`).
+`SerialManipulator` is the general one: a `SerialChain`, the constant poses
+`T(q) = T₀ A(q₁) T₁ ⋯ A(qₙ) Tₙ` between joints that turn about or slide along their frame's `z`,
+stored as positions and roll-pitch-yaw angles (`params["chain"]`, valid at any value), and the
+mass, center of mass and inertia of each link in its link frame. A robot format is a function
+into it (`dh_chain`, `dh_manipulator`, `load_urdf`), never a second path in the dynamics. Mixed
 inputs are named ports with concrete allocation hooks, never inheritance branches. The
 vehicle ladder (from the point to the 3-D car on its suspension, dual-backend) is in the
 catalog; its research rungs and
@@ -1090,7 +1097,8 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   `System`, terminal cost on a `CostFunction`; `g` — running cost, `MechanicalSystem.g(q)`
   gravity, `MathematicalProgram.g ≥ 0`; `B` — `MechanicalSystem.B` actuator map,
   `StateSpaceSystem.B` input matrix; `C` — `MechanicalSystem.C` Coriolis,
-  `StateSpaceSystem.C` output matrix. One meaning within each object; no new collision is added.
+  `StateSpaceSystem.C` output matrix; `c`, `p` — the centers of mass and the positions of a
+  serial arm, the velocity term and the bias force inside its articulated-body algorithm. One meaning within each object; no new collision is added.
 
 ## 5. Compilation And Simulation
 
