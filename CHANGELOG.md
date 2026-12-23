@@ -11,6 +11,15 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## 0.5.1
+
+The code of 0.5.0, unchanged.
+
+**Added:**
+
+- `CITATION.cff`: the title, author and license to cite minilink with; GitHub's "Cite this
+  repository" reads it.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
