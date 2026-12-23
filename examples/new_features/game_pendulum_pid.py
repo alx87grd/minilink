@@ -11,6 +11,7 @@ sample_period = 0.05  # [s]
 
 controller = PID(Kp=60.0, Ki=20.0, Kd=15.0)
 loop = controller % sample_period @ Pendulum()
+loop.plot_diagram()
 
 ########################################################
 ### Real-time game: up and down move the target
