@@ -3,7 +3,7 @@
 import jax.numpy as jnp
 import numpy as np
 
-from minilink import DynamicSystem, PlanningProblem, QuadraticCost, System, Uniform
+from minilink import DynamicSystem, PlanningProblem, System, Uniform
 from minilink.core import CallableSet
 from minilink.core.distributions import child_seed, standard_uniform
 from minilink.learning import (
@@ -46,7 +46,6 @@ plant = Cart()
 problem = PlanningProblem(
     plant,
     x0=Uniform([-0.6], [0.6]),
-    cost=QuadraticCost.from_system(plant, x_bar=[0.0], Q=np.eye(1), R=np.eye(1)),
     U=plant.input_box,
     Xf=CallableSet(on_a_side),
     horizon=3.0,
@@ -108,5 +107,6 @@ for method in ("diffusion", "regression"):
         policy, x_middle, demonstrations=demonstrations, title=method.capitalize()
     )
     if method == "diffusion":
+        (policy.controller @ plant).plot_diagram()
         animate_denoising(policy, x_middle, demonstrations=demonstrations)
     print(problem.evaluate(policy, n_trials=100, key=1))

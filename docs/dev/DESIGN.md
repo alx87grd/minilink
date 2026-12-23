@@ -1907,8 +1907,9 @@ integrator the displacement of the run.
 `loss(theta, z, a, key)` and `sample(theta, z, key)`: `Regression` gives the mean sequence,
 `Diffusion` a draw. `solve()` returns a `PlanningSolution` whose controller is on the
 demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `SequencePolicy`,
-a `StepSystem` whose state is the sequence held, drawn again every `M = n_applied` ticks at
-`CounterKey(seed, k)`. Example: `examples/new_features/car_imitates_a_driver.py`.
+a sampled diagram of two blocks. Its `predictor` gives a sequence `U` every `M dt`,
+`M = n_applied`, drawn at `CounterKey(seed, k)`; its `follower` applies the next input of `U`
+every `dt`. Example: `examples/new_features/car_imitates_a_driver.py`.
 
 `solution.plot_control_law()` draws a random policy at one draw of the noise. The views of a
 `SequencePolicy` take the solution (`learning/imitation/plotting.py`): `plot_policy_draws`

@@ -36,6 +36,7 @@ planner = TrajectoryOptimizationPlanner(
     learning_rate=0.05,
 )
 mpc = ModelPredictiveController(planner, delay=True)
+((mpc % DT) @ plant).plot_diagram()
 
 # The closed loop, one scan on JAX: J of the plan's weights
 pe = problem.compile(mpc % DT, substeps=1, backend="jax")
