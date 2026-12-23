@@ -74,7 +74,7 @@
   },
   {
     "id": "robot_arm_trajectory_tracking",
-    "path": "examples/robot_arm_trajectory_tracking.py",
+    "path": "examples/new_features/robot_arm_trajectory_tracking.py",
     "requires": []
   },
   {

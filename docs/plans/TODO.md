@@ -829,7 +829,7 @@ each plan states.
     ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
   - [ ] **The two-link tracking demo moves to teaching** (the maintainer, 2026-12-22): demos of
     this kind belong in the teaching repository in the long term;
-    `examples/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
+    `examples/new_features/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
     once teaching installs a release with `PolynomialSource`, and its script, its flagship
     manifest entry and its row in [repository-structure.md](repository-structure.md) §4 are
     gone from here.
