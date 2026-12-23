@@ -28,8 +28,9 @@ class PushT(DynamicSystem):
     ``c`` is the ratio of the largest friction moment to the largest friction force,
     a length. The mass and the table's friction coefficient scale ``λ`` and leave the
     motion unchanged. The contact point then moves at ``M λ``, with
-    ``M = I + s sᵀ / c²``. With no overlap, the pusher sticks, ``M λ = u``, as long as ``λ`` is in the
-    friction cone ``|λ_t| ≤ μ λ_n``; it slides on the edge of the cone otherwise.
+    ``M = I + s sᵀ / c²``. With no overlap, the pusher sticks, ``M λ = u``, as
+    long as ``λ`` is in the friction cone ``|λ_t| ≤ μ λ_n``; it slides on the
+    edge of the cone otherwise.
     """
 
     def __init__(self):

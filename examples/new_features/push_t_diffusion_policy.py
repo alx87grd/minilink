@@ -290,6 +290,7 @@ plot_sequence_draws(diffusion, plant.x0, **views)
 animate_denoising(diffusion, plant.x0, **views)
 
 closed_loop = diffusion.controller @ plant
+closed_loop.plot_diagram()
 traj = closed_loop.compute_trajectory(tf=20.0)
 plant.plot_trajectory(traj.of("plant"))
 closed_loop.animate()
