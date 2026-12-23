@@ -34,6 +34,15 @@ The design behind a change is in its commit message; the contracts are in
 - A live plot (`plot=`) of a loop on a clock shows any of its signals, as computed at the tick.
 - An example, `examples/new_features/game_pendulum_pid.py`: a sampled PID loop run live.
 
+## 0.5.1
+
+The code of 0.5.0, unchanged.
+
+**Added:**
+
+- `CITATION.cff`: the title, author and license to cite minilink with; GitHub's "Cite this
+  repository" reads it.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
