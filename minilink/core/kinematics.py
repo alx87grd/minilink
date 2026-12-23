@@ -1,4 +1,4 @@
-"""Rigid-body orientation and pose algebra: rotations ``R`` (SO(3)) and poses ``T`` (SE(3))."""
+"""Rigid-body algebra: rotations ``R`` (SO(3)), poses ``T`` (SE(3)), and spatial vectors ``[ω; v]``."""
 
 import numpy as np
 
@@ -96,6 +96,18 @@ def SE3(R, p=0.0):
     top = xp.concatenate([R, p.reshape(3, 1)], axis=1)
     bottom = xp.asarray([[0.0, 0.0, 0.0, 1.0]])
     T = xp.concatenate([top, bottom], axis=0)
+
+    return T
+
+
+def pose(p, rpy):
+    """4×4 pose of position ``p`` and angles ``rpy``, ``R = Rz(yaw) Ry(pitch) Rx(roll)``."""
+    roll = rpy[0]
+    pitch = rpy[1]
+    yaw = rpy[2]
+
+    R = Rz(yaw) @ Ry(pitch) @ Rx(roll)
+    T = SE3(R, p)
 
     return T
 
@@ -205,6 +217,65 @@ def apply(T, pts):
     pts_ref = pts @ R.T + p
 
     return pts_ref
+
+
+# Spatial layer: a motion [ω; v] and a force [n; f], 6-vectors at the origin of one frame
+
+
+def skew(v):
+    """The cross-product matrix ``[v]×`` of a 3-vector."""
+    xp = array_module(v)
+
+    v = xp.asarray(v)
+    zero = xp.zeros_like(v[0])
+
+    # fmt: off
+    v_cross = xp.array([
+        [ zero, -v[2],  v[1]],
+        [ v[2],  zero, -v[0]],
+        [-v[1],  v[0],  zero],
+    ])
+    # fmt: on
+
+    return v_cross
+
+
+def motion_cross(v):
+    """The spatial motion cross-product matrix ``v×`` of a 6-vector ``[ω; v]``."""
+    xp = array_module(v)
+
+    v = xp.asarray(v)
+    w = skew(v[:3])
+    vlin = skew(v[3:])
+    z = xp.zeros((3, 3))
+
+    # v× = [[ω]× 0; [v]× [ω]×]
+    top = xp.concatenate([w, z], axis=1)
+    bottom = xp.concatenate([vlin, w], axis=1)
+    v_cross = xp.concatenate([top, bottom], axis=0)
+
+    return v_cross
+
+
+def spatial_inertia(mass, com, inertia):
+    """The 6×6 spatial inertia of a body from its mass, center of mass and COM inertia."""
+    xp = array_module(com, inertia, mass)
+
+    mass = xp.asarray(mass)
+    com = xp.asarray(com)
+    inertia = xp.asarray(inertia)
+    c = skew(com)
+
+    # I = [I_c + m [c]×ᵀ [c]×, m [c]×; m [c]×ᵀ, m 𝟙], about the frame's origin
+    I_ang = inertia + mass * (c.T @ c)
+    m_c = mass * c
+    m_eye = mass * xp.eye(3)
+
+    top = xp.concatenate([I_ang, m_c], axis=1)
+    bottom = xp.concatenate([m_c.T, m_eye], axis=1)
+    I = xp.concatenate([top, bottom], axis=0)
+
+    return I
 
 
 ###############################################################################

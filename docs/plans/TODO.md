@@ -198,6 +198,23 @@ The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
   entries reads) and `nominal_plant_params` (beside `plant_means`, which serves the plant's
   laws at their means) folded into the held tree, no number moved. Done when it has landed or
   been dropped.
+- [ ] **Evaluate only the signals the state equations read [ask — core]**: the compiled `f` of a
+  diagram evaluates every output port, read or not. Restricting it to the ancestors of the state
+  equations gives bit-identical values. Measured on NumPy (cloud machine, median of 7): 4.2 times
+  faster on a `PolynomialSource` with a two-link arm, 1.22 on the UR5 under computed torque, 1.15
+  under impedance, 1.08 on a pendulum under PID. The step evaluator already has `ancestors_of`.
+  Done when `f` calls no port it does not read, with a test that counts the calls.
+- [ ] **A default reseed for random blocks [ask — core]**: `NoiseSource`, the sequence policy and
+  the demos' experts each write the same `realize`, `dict(params, seed=child_seed(key, "seed"))`.
+  Option: `System.realize` does it for a block with `is_random` and a `seed` in its `params`. Done
+  when these copies are gone and the draws are unchanged.
+- [ ] **A declared default output port [ask — core]**: `default_output_port` reads an attribute
+  named `port`, which `Demux` also uses for an input. Option: a block declares its default output
+  explicitly. Done when no attribute name is probed.
+- [ ] **A public face for the step evaluator [ask — core]**: the live simulator's `steppers.py`
+  reads evaluator internals (`plan.plant_op`, `op.step_func`, `next_from_signals`, `gather_u`)
+  and compiles the plant itself. Option: one method that advances a compiled loop by one tick and
+  returns its signals. Done when `steppers.py` reads public names only.
 
 ### 1.12 The minimal surface
 

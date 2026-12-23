@@ -8,11 +8,10 @@ from pathlib import Path
 
 import numpy as np
 
-from minilink.core.kinematics import SE3, Ry, Rz, inv
+from minilink.core.kinematics import SE3, Ry, Rz, inv, pose
 from minilink.dynamics.abstraction.serial_manipulator import (
     SerialChain,
     SerialManipulator,
-    pose,
 )
 from minilink.graphical.catalog.shapes import Box, Rod, Sphere, link_pose_3d
 from minilink.graphical.catalog.skins import serial_arm_skin

@@ -3,12 +3,8 @@
 import numpy as np
 
 from minilink.core.backends import array_module
+from minilink.core.kinematics import motion_cross, skew, spatial_inertia
 from minilink.dynamics.abstraction.manipulator import Manipulator
-from minilink.dynamics.abstraction.serial_manipulator import (
-    motion_cross,
-    skew,
-    spatial_inertia,
-)
 from minilink.graphical.catalog.shapes import link_pose_3d, point_pose
 from minilink.graphical.catalog.skins import ur5_skin
 
