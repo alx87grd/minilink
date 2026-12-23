@@ -45,8 +45,8 @@ The design behind a change is in its commit message; the contracts are in
   articulated-body algorithm and its inverse dynamics from the recursive Newton-Euler
   algorithm; every number is a parameter.
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
-- `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
-  (PUMA 560).
+- `examples/new_features/robot_arm_from_urdf.py` (Franka Panda) and
+  `examples/new_features/robot_arm_from_dh.py` (PUMA 560).
 - `game()` and `RealtimeSimulator` run a sampled loop (`law % dt @ plant`) or a step diagram
   live, one tick per frame, or several with `frame_dt=`. A step diagram, which has no clock,
   takes `period=`; `blocks=` draws a loop's blocks beside its plant.
@@ -61,7 +61,7 @@ The design behind a change is in its commit message; the contracts are in
   diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
   inputs of which `n_applied` are applied before the next.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
-- Two examples: `car_imitates_a_driver.py` and `game_mode/game_push_t.py`.
+- Two examples, in `examples/new_features/`: `car_imitates_a_driver.py` and `game_push_t.py`.
 
 **Fixed:**
 

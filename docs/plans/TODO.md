@@ -808,8 +808,8 @@ each plan states.
   description, starting from the symbolic mechanics package archived in the workbench; `load_urdf`
   and the arm on the root prelude.
 - [ ] **The two robot arm demos move to the teaching repository**: `robot_arm_from_urdf.py`,
-  `robot_arm_from_dh.py` and `examples/robots/` sit in `examples/` on `dev` for a time, beyond the
-  showcase's kept set. They move once teaching installs a release with `load_urdf` and
+  `robot_arm_from_dh.py` and `robots/` sit in `examples/new_features/` on `dev` for a time. They
+  move once teaching installs a release with `load_urdf` and
   `dh_manipulator`; the robot file `test_serial_manipulator.py` reads then moves under
   `tests/fixtures/`.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
@@ -834,7 +834,7 @@ each plan states.
     ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
   - [ ] **The two-link tracking demo moves to teaching** (the maintainer, 2026-12-22): demos of
     this kind belong in the teaching repository in the long term;
-    `examples/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
+    `examples/new_features/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
     once teaching installs a release with `PolynomialSource`, and its script, its flagship
     manifest entry and its row in [repository-structure.md](repository-structure.md) §4 are
     gone from here.

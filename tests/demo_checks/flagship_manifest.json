@@ -1,7 +1,7 @@
 [
   {
     "id": "car_imitates_a_driver",
-    "path": "examples/car_imitates_a_driver.py",
+    "path": "examples/new_features/car_imitates_a_driver.py",
     "requires": [
       "jax"
     ]
@@ -76,12 +76,12 @@
   },
   {
     "id": "robot_arm_from_dh",
-    "path": "examples/robot_arm_from_dh.py",
+    "path": "examples/new_features/robot_arm_from_dh.py",
     "requires": []
   },
   {
     "id": "robot_arm_from_urdf",
-    "path": "examples/robot_arm_from_urdf.py",
+    "path": "examples/new_features/robot_arm_from_urdf.py",
     "requires": [
       "jax"
     ]
@@ -93,7 +93,7 @@
   },
   {
     "id": "robot_arm_trajectory_tracking",
-    "path": "examples/robot_arm_trajectory_tracking.py",
+    "path": "examples/new_features/robot_arm_trajectory_tracking.py",
     "requires": []
   },
   {
