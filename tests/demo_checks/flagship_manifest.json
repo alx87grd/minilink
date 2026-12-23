@@ -62,6 +62,14 @@
     "requires": []
   },
   {
+    "id": "push_t_diffusion_policy",
+    "path": "examples/new_features/push_t_diffusion_policy.py",
+    "timeout": 500,
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "racecar_dynamic_mpc",
     "path": "examples/racecar_dynamic_mpc.py",
     "requires": [
