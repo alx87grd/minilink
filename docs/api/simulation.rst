@@ -22,5 +22,5 @@ Simulation
 .. automodule:: minilink.simulation.realtime.simulator
    :members:
 
-.. automodule:: minilink.simulation.realtime.step_simulator
-   :members: RealtimeStepSimulator, game
+.. automodule:: minilink.simulation.realtime.steppers
+   :members: ContinuousStepper, ClockedStepper

@@ -681,10 +681,10 @@ Features built on the finished core, not intertwined with it. None carries a rel
 lands when the maintainer picks it (§1's plan: features land now, the clean-up paused); the rows are independent and run in any order. A row that reads a core
 pillar names it.
 
-- [ ] **The realtime runner on the pure blocks** (its first part in review: `RealtimeStepSimulator`, a
-  sampled loop or a step diagram live, equal to its rollout at the ticks; left: one live simulator or
-  two, an open question in QUESTIONS.md, frames between the ticks of a slow loop, one compiled call
-  per tick, and a slow block beside a fast one): game mode and hardware in
+- [ ] **The realtime runner on the pure blocks** (its first part in review: `RealtimeSimulator` and
+  `game()` run a sampled loop or a step diagram live, equal to its rollout at the ticks; left: frames
+  between the ticks of a slow loop, one compiled call per tick, a slow block beside a fast one, and a
+  game demo on a sampled loop): game mode and hardware in
   the loop re-based on the sampled loop's blocks (`update`, the port functions, `step`), pacing the
   ticks on the wall clock and reading the keyboard or the device between them; the step diagram its
   test oracle at the ticks; the GRO501 game demos re-pinned once. Reads core §5. Done when every
