@@ -10,7 +10,7 @@ A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO 
 doc it shapes) in the same change; the commit message carries its why. It then leaves this
 file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
 2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
-settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
+settlement (PR #139) left, three questions on the car ladder, one on the live simulators, four on the architecture, one on the vision and one toward v1.0.
 
 ## The API
 
@@ -116,6 +116,40 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
   private repository (the consolidation); the shared constant for the numbers, since a
   number has one home, the equations staying on each page; the two names kept.
 - **Blocks:** nothing.
+- **Answer:**
+
+### One live simulator, or two?
+- **Context:** `RealtimeSimulator` runs a continuous system live and `RealtimeStepSimulator` a step
+  diagram or a sampled loop. Both read a `RealtimeInput`, draw through the `Animator`, feed a
+  `RealtimeOutput` and return a `Trajectory`. They differ in three places a user meets:
+  1. *the recorded pair*: the step simulator records `(x_k, u_k)`, the input applied from the
+     state; the continuous one records the state and the input that led to it;
+  2. *the pace*: the step simulator follows absolute instants and catches up after a late tick;
+     the continuous one sleeps out each frame and stays behind;
+  3. *the live plot*: `plot=` on any signal of the continuous one, `LiveOutputPlot` on boundary
+     outputs of the other.
+- **Code, today and under option 1:**
+  ```python
+  # Today
+  pendulum.game()
+  game(pid % dt @ pendulum)  # from minilink.simulation.realtime
+  # One simulator
+  pendulum.game()
+  (pid % dt @ pendulum).game()
+  ```
+- **Options:**
+  1. *One `RealtimeSimulator`.* One loop owns the clock, the input, the view, the output and the
+     record; a short function per kind of system advances the state over a frame or a tick.
+     `sys.game()` works on both. Costs: the continuous record changes to `(x_k, u_k)`, and
+     `frame_dt` means the frame on one kind and a whole number of ticks on the other.
+  2. *Two classes.* No change to the continuous one; the session code is written twice, and each
+     fix to the window, the input or the pace is made twice.
+  3. *Two classes, one `sys.game()`* that picks the class from the system. The user sees one
+     entry; the code stays double.
+- **Recommendation:** option 1, as a change of its own: the integration already lives in the
+  evaluators, so what remains in both classes is the same session, and one record serves the
+  demonstrations recorded for behavior cloning.
+- **Blocks:** the name `loop.game()`, and a game demo on a sampled loop.
 - **Answer:**
 
 ## The architecture

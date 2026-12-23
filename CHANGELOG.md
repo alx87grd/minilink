@@ -11,6 +11,16 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+**Added:**
+
+- `minilink.simulation.realtime.RealtimeStepSimulator(loop, ...)`: a step diagram or a sampled
+  loop (`law % dt @ plant`) run live, one tick per period of the wall clock. `game(loop)`, in the
+  same module, runs it with the keyboard or a gamepad on the free inputs. A step diagram, which
+  has no clock, takes `period=`.
+- `minilink.simulation.realtime.LiveOutputPlot`: its live plot, on the loop's boundary outputs.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each

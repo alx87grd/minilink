@@ -221,6 +221,87 @@ class LiveSignalPlotOutput(RealtimeOutput):
                 buf.popleft()
 
 
+class LiveOutputPlot(RealtimeOutput):
+    """
+    A live plot of a step diagram's signals over a rolling window, read from its boundary outputs.
+
+    The ``output`` of a
+    :class:`~minilink.simulation.realtime.step_simulator.RealtimeStepSimulator`: each
+    frame's values are the ones the tick computed, so nothing of the loop is
+    evaluated again.
+
+    Parameters
+    ----------
+    signals : dict
+        The loop's signal name (``"plant:mu_hat"``) → the boundary output that holds it.
+    window : float
+        The time shown [s].
+    every : int
+        Redraw every ``every`` frames.
+    renderer : str
+        ``"plotly"``, a browser page that redraws itself, or ``"matplotlib"``.
+    """
+
+    def __init__(self, signals, window=20.0, every=5, renderer="plotly"):
+        self.signals = dict(signals)
+        self.window = float(window)
+        self.every = int(every)
+        self.renderer = renderer
+
+        # A run's own, set when it opens
+        self.sys = None
+        self.x = None
+        self.u = None
+        self.ts = deque()
+        self.values = {name: deque() for name in self.signals}
+        self.count = 0
+        self.handle = None
+
+    def open(self, sys, *, x0=None, u0=None, t0=0.0):
+        self.sys = sys
+        self.x = np.asarray(sys.x0 if x0 is None else x0, dtype=float)
+        self.u = np.asarray(sys.u_nominal if u0 is None else u0, dtype=float)
+        self.ts = deque()
+        self.values = {name: deque() for name in self.signals}
+        self.count = 0
+        self.handle = None
+
+    def publish(self, t, x, u, outputs):
+        self.ts.append(float(t))
+        for name, port in self.signals.items():
+            self.values[name].append(np.asarray(outputs[port], dtype=float).copy())
+        while self.ts[0] < t - self.window:
+            self.ts.popleft()
+            for values in self.values.values():
+                values.popleft()
+
+        self.count += 1
+        if len(self.ts) < 2 or self.count % self.every != 0:
+            return
+
+        # The window as a trajectory of the loop: its signals, the state and input held
+        N = len(self.ts)
+        traj = Trajectory(
+            t=np.array(self.ts),
+            x=np.tile(self.x[:, None], (1, N)),
+            u=np.tile(self.u[:, None], (1, N)),
+            signals={name: np.column_stack(v) for name, v in self.values.items()},
+        )
+        if self.handle is None:
+            # Lazy import: the graphics load on first use, not with the core
+            from minilink.graphical.signals import open_time_signal_plot
+
+            self.handle = open_time_signal_plot(
+                self.sys, traj, signals=tuple(self.signals), renderer=self.renderer
+            )
+        else:
+            self.handle.update(traj, title=f"{self.sys.name}, t = {t:.1f} s")
+
+    def close(self):
+        if self.handle is not None and self.renderer == "plotly":
+            self.handle.close()
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
