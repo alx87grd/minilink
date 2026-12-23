@@ -21,6 +21,15 @@ The design behind a change is in its commit message; the contracts are in
   has no clock, takes `period=`.
 - `minilink.simulation.realtime.LiveOutputPlot`: its live plot, on the loop's boundary outputs.
 
+## 0.5.1
+
+The code of 0.5.0, unchanged.
+
+**Added:**
+
+- `CITATION.cff`: the title, author and license to cite minilink with; GitHub's "Cite this
+  repository" reads it.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
