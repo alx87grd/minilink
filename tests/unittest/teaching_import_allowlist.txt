@@ -7,3 +7,5 @@ examples/game_mode/game_offroad.py minilink.simulation.realtime
 examples/new_features/game_push_t.py minilink.simulation.realtime
 examples/new_features/car_imitates_a_driver.py minilink.core.distributions
 examples/new_features/game_pendulum_pid.py minilink.simulation.realtime
+examples/new_features/push_t_diffusion_policy.py minilink.core.distributions
+examples/new_features/push_t_diffusion_policy.py minilink.core.kinematics

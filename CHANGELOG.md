@@ -62,7 +62,7 @@ The design behind a change is in its commit message; the contracts are in
   diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
   inputs of which `n_applied` are applied before the next.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
-- Two examples, in `examples/new_features/`: `car_imitates_a_driver.py` and `game_push_t.py`.
+- Three examples, in `examples/new_features/`: `car_imitates_a_driver.py`, `push_t_diffusion_policy.py` and `game_push_t.py`.
 
 **Fixed:**
 

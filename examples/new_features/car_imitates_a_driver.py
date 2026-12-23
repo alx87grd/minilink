@@ -219,6 +219,6 @@ comparison.plot_simulated_trajectory(signals="x")
 plant.x0 = np.array([-8.0, 0.0, 0.0])
 closed_loop = diffusion.controller @ plant
 closed_loop.plot_diagram()
-closed_loop.compute_trajectory(tf=6.0)
-closed_loop.plot_trajectory()
+traj = closed_loop.compute_trajectory(tf=6.0)
+plant.plot_trajectory(traj.of("plant"))
 closed_loop.animate()
