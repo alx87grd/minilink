@@ -40,11 +40,24 @@ The design behind a change is in its commit message; the contracts are in
   same module, runs it with the keyboard or a gamepad on the free inputs. A step diagram, which
   has no clock, takes `period=`.
 - `minilink.simulation.realtime.LiveOutputPlot`: its live plot, on the loop's boundary outputs.
+- `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
+  on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
+  loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
+  the runs, and a later call plays the missing ones.
+- `ImitationLearningPlanner(problem, demonstrations, method=)`: a policy fitted to the
+  demonstrations, by least squares (`"regression"`, behavior cloning) or as a denoising
+  diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
+  inputs of which `n_applied` are applied before the next.
+- `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
+- Two examples: `car_imitates_a_driver.py` and `game_mode/game_push_t.py`.
 
 **Fixed:**
 
 - `Manipulator.inverse_kinematics` keeps the finite joint limits of an arm that also has a
   joint without one; it ignored them all.
+- The pygame view drew a wider picture than the scene, its square fitted to the 800 × 600
+  window with two scales; one scale now serves both axes, and the wider side shows more of
+  the scene.
 
 ## 0.5.0
 

@@ -93,3 +93,6 @@ Catalog
 
 .. automodule:: minilink.dynamics.catalog.contact.bouncing_spheres
    :members:
+
+.. automodule:: minilink.dynamics.catalog.contact.push_t
+   :members:

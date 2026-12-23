@@ -122,7 +122,7 @@ state-feedback block):
 | `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, `RealtimeStepSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`, `LiveOutputPlot`) |
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
-| `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
+| `learning/` | policies learned on a problem: `reinforcement_learning/` (from interaction), `imitation/` (from demonstrations) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
 | `interfaces/` | lazy facade: `load_urdf` (a URDF file → `SerialManipulator`, the standard library's XML reader), `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
@@ -144,7 +144,8 @@ state-feedback block):
   trajectory optimization planner, so it lives with it).
 - **Exception:** `learning/` builds on `planning/`: the problem, the planner base
   and the solution.
-- **Exception:** `learning.reinforcement_learning` and `planning` (the planner base, the
+- **Exception:** `learning.imitation` runs an expert in game mode through `simulation.realtime`.
+- **Exception:** `learning.reinforcement_learning`, `learning.imitation` and `planning` (the planner base, the
   problem evaluator, the MPC block) may import `control.neural` and `blocks` (a learned
   law is a control block, the critics share its multilayer perceptron, an
   open-loop plan is a `TrajectorySource` block, which the evaluator reads as a held plan,
@@ -1891,6 +1892,25 @@ spatial scene names (`ReferenceTrack`, `from_waypoints`, `Scene`, `mount`,
 `car_outline`, `point_probe`, the shaping helpers, `TrackCorridorOverlay`,
 `plot_track`) are exported on the `minilink.planning` facade so track demos
 import through the teaching surface.
+
+**Imitation learning (`learning/imitation/`, research lane):** a policy fitted to
+demonstrations, on the same problem and under the same judge as every planner.
+
+`collect_demonstrations(problem, expert, n_episodes, dt=, folder=)` runs an expert on starts
+drawn from `problem.x0` and returns the successful runs (inside `X` and `U`, ending in `Xf`) as
+a list of `Trajectory` at the period `dt`. The expert is a controller `problem.evaluate`
+accepts, run in closed loop, or a `RealtimeInput`, run by a person in `RealtimeSimulator`;
+the game mode draws the start only and refuses random parameters and disturbances. The
+recorded input `u[:, k]` is the mean over `[t_k, t_{k+1})` of the input applied, which gives an
+integrator the displacement of the run.
+
+`ImitationLearningPlanner(problem, demonstrations, method=, n_steps=, n_applied=)` fits
+`U ≈ π_θ(x)`, `U` the `N` inputs that followed `x`. A model is two pure functions of its weights,
+`loss(theta, z, a, key)` and `sample(theta, z, key)`: `Regression` gives the mean sequence,
+`Diffusion` a draw. `solve()` returns a `PlanningSolution` whose controller is on the
+demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `SequencePolicy`,
+a `StepSystem` whose state is the sequence held, drawn again every `M = n_applied` ticks at
+`CounterKey(seed, k)`. Example: `examples/car_imitates_a_driver.py`.
 
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
 `PlanningSolution` whose controller is a linear `TrajectorySource` of the knot

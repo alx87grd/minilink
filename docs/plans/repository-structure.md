@@ -181,9 +181,11 @@ examples/                              scripts only
   racecar_kinematic_mppi.py            │
   robot_arm_impedance.py               │
   robot_arm_trajectory_tracking.py     │
-  drone_learns_to_fly_with_PPO.py      ┘
+  drone_learns_to_fly_with_PPO.py      │
+  car_imitates_a_driver.py             ┘
   game_mode/
     game_cartpole.py
+    game_push_t.py
     game_udes_racecar.py
     game_ur5_setpoint.py
     game_offroad.py
