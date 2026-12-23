@@ -142,9 +142,6 @@ def game_episodes(problem, device, n_episodes, dt, seed, renderer):
         if traj.t[-1] < problem.t0 + problem.horizon - 0.5 * frame_dt:
             return
 
-        # The live loop records with x_k the input that led to it, u_{k−1}
-        u = np.concatenate([traj.u[:, 1:], traj.u[:, -1:]], axis=1)
-        traj = Trajectory(t=traj.t, x=traj.x, u=u)
         evaluation = evaluate_trajectory(problem, traj)
         success = np.all(evaluation.reached) and not np.any(evaluation.failed)
 
