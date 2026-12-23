@@ -4,3 +4,5 @@ examples/game_mode/game_cartpole.py minilink.simulation.realtime
 examples/game_mode/game_ur5_setpoint.py minilink.simulation.realtime
 examples/game_mode/game_offroad.py minilink.dynamics.catalog.vehicles.terrain
 examples/game_mode/game_offroad.py minilink.simulation.realtime
+examples/game_mode/game_push_t.py minilink.simulation.realtime
+examples/car_imitates_a_driver.py minilink.core.distributions

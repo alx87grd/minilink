@@ -11,6 +11,27 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+**Added:**
+
+- `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
+  on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
+  loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
+  the runs, and a later call plays the missing ones.
+- `ImitationLearningPlanner(problem, demonstrations, method=)`: a policy fitted to the
+  demonstrations, by least squares (`"regression"`, behavior cloning) or as a denoising
+  diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
+  inputs of which `n_applied` are applied before the next.
+- `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
+- Two examples: `car_imitates_a_driver.py` and `game_mode/game_push_t.py`.
+
+**Fixed:**
+
+- The pygame view drew a wider picture than the scene, its square fitted to the 800 × 600
+  window with two scales; one scale now serves both axes, and the wider side shows more of
+  the scene.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each

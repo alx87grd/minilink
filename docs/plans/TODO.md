@@ -1014,20 +1014,16 @@ each plan states.
 ### After v1.0 — 1.x features, additive
 
 - [ ] **S36** iLQR planner from parts (`jacfwd` of `ev.f`; idea, research lane).
-- [ ] **Behavior-cloning pipeline** **[ask]**: a game mode on `RealtimeSimulator` that records
-  human demonstrations (keyboard or joystick driving the plant live) as trajectory datasets; a
-  planner that fits a policy to them (imitation beside the RL planner, `NeuralPolicy`
-  as its output); the cloned controller closed on the plant and compared against the
-  demonstrator. Its first scenes are realtime games written for it (pyro's are not ported).
-  How fitting enters the API is decided here (a choice): the
-  program export with a data-mismatch cost (a dataset as `Trajectory`s, no new verb), or a `fit`
-  verb beside `solve` with a dataset noun. Why it is a choice: the differentiable path is built
-  on a rollout cost, and behavior cloning's loss (like equation-error identification's) is
-  supervised on recorded states, with no rollout; the dataset is a batch of `Trajectory`s with
-  padding masks (the scoring kernel's alive mask almost provides it), recorded at the step
-  model's rate with its input hold, and logging `y` (real demonstrations observe outputs).
-  Identification (C4) flags its route for it. A first demo free of hardware: distil MPC or MPPI
-  into a neural policy, a library controller as the teacher (a pointer).
+- [ ] **Imitation learning** **[ask]** (in review; contract in DESIGN, "Imitation learning"): what
+  the first version leaves open.
+  - How fitting enters the API: a planner whose `solve` fits (the version in review), a program
+    export with a data-mismatch cost, or a `fit` verb with a dataset noun. Identification (C4)
+    reads the ruling.
+  - What `n_episodes` counts with a `folder`: the runs kept (the version in review) or the
+    episodes played.
+  - Demonstrations recorded by the realtime runner on the pure blocks (§4), which stores each
+    input with the state it is applied from.
+  - Demonstrations on the outputs `y`, and a policy that reads the history of its measurements.
 
 ---
 
@@ -1118,12 +1114,6 @@ One line each; open a plan doc only when a design needs a writeup.
 - `RobustPlanningProblem` (set-bounded uncertainty, minimax criterion) only when a minimax
   consumer exists; the path-integral planner's `"worst_case"` branch (CVaR over plant draws,
   S72) would be that consumer; the two decisions go together.
-- Diffusion policy (research lane only, JAX-only, after behavior cloning): a sampled
-  controller with memory (the observation history, the current action chunk) and a seeded
-  draw, replanning slower than it acts: the MPPI shape on the sampled loop; trained by the
-  fitting route behavior cloning chose, with a denoising loss. Scope line: minilink owns the
-  loop, the data path, the training bridge and the evaluation; an external JAX network library
-  owns the architecture (no deep-learning library grows here).
 - `MjxPlant` (`interfaces/mjx.py`) and `torch` / `flax` model wrappers in `interfaces/`;
   Pacejka tire; stochastic forcing; ROS2 / FMI; sparse long-horizon trajopt; RRT-Connect.
 - Ipopt given the Lagrangian Hessian, not the objective's alone (scan: planning#13);

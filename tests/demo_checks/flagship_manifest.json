@@ -1,5 +1,12 @@
 [
   {
+    "id": "car_imitates_a_driver",
+    "path": "examples/car_imitates_a_driver.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "cartpole_lqg",
     "path": "examples/cartpole_lqg.py",
     "requires": [

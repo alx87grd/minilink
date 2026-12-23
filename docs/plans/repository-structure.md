@@ -175,14 +175,16 @@ examples/                              scripts only
   pendulum_compare_planner.py          │
   pendulum_mpc_autotuning.py           │
   pendulum_pid_autotuning.py           │
-  cartpole_swingup_trajopt.py          │  the showcase: 11 flat scripts,
+  cartpole_swingup_trajopt.py          │  the showcase: 12 flat scripts,
   cartpole_lqg.py                      │  one story each, nothing else at this level
   racecar_dynamic_mpc.py               │
   racecar_kinematic_mppi.py            │
   robot_arm_impedance.py               │
-  drone_learns_to_fly_with_PPO.py      ┘
+  drone_learns_to_fly_with_PPO.py      │
+  car_imitates_a_driver.py             ┘
   game_mode/
     game_cartpole.py
+    game_push_t.py
     game_udes_racecar.py
     game_ur5_setpoint.py
     game_offroad.py
