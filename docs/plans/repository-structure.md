@@ -175,19 +175,18 @@ examples/                              scripts only
   pendulum_compare_planner.py          │
   pendulum_mpc_autotuning.py           │
   pendulum_pid_autotuning.py           │
-  cartpole_swingup_trajopt.py          │  the showcase: 12 flat scripts,
+  cartpole_swingup_trajopt.py          │  the showcase: 11 flat scripts,
   cartpole_lqg.py                      │  one story each, nothing else at this level
   racecar_dynamic_mpc.py               │
   racecar_kinematic_mppi.py            │
   robot_arm_impedance.py               │
-  drone_learns_to_fly_with_PPO.py      │
-  car_imitates_a_driver.py             ┘
+  drone_learns_to_fly_with_PPO.py      ┘
   game_mode/
     game_cartpole.py
-    game_push_t.py
     game_udes_racecar.py
     game_ur5_setpoint.py
     game_offroad.py
+  new_features/                        demos of the latest features, one script each
 
 benchmarks/                            benchmarks/README.md
   scenarios/                           twelve, a tool on a plant each, gated by CI
@@ -222,6 +221,9 @@ deeper example is a notebook in the teaching repository (§4.3).
   construction.
 - **`game_mode/` apart** because a game is a different kind of script: interactive, it needs a
   display or a gamepad and never ends on its own; CI gives it a short headless smoke run.
+- **`new_features/` is a passage.** It holds the demos of the latest features, apart from the
+  showcase so that they are easy to track. Each one leaves it for the showcase, `game_mode/` or
+  the teaching repository, or is deleted.
 - **No second tier of examples in minilink** (ruled 2026-11-26). A second, less-tested tier
   is how `triage/demos/` reached 71 scripts. An example that is not in the showcase is a
   notebook in the teaching repository: public, run by that repository's CI, pinned to a

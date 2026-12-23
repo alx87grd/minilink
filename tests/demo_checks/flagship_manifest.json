@@ -1,7 +1,7 @@
 [
   {
     "id": "car_imitates_a_driver",
-    "path": "examples/car_imitates_a_driver.py",
+    "path": "examples/new_features/car_imitates_a_driver.py",
     "requires": [
       "jax"
     ]

@@ -1886,7 +1886,7 @@ integrator the displacement of the run.
 `Diffusion` a draw. `solve()` returns a `PlanningSolution` whose controller is on the
 demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `SequencePolicy`,
 a `StepSystem` whose state is the sequence held, drawn again every `M = n_applied` ticks at
-`CounterKey(seed, k)`. Example: `examples/car_imitates_a_driver.py`.
+`CounterKey(seed, k)`. Example: `examples/new_features/car_imitates_a_driver.py`.
 
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
 `PlanningSolution` whose controller is a linear `TrajectorySource` of the knot
