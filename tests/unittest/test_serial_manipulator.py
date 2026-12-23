@@ -19,7 +19,7 @@ from minilink.interfaces import load_urdf
 
 PANDA = (
     Path(__file__).resolve().parents[2]
-    / "examples/robots/panda_description/urdf/panda.urdf"
+    / "examples/new_features/robots/panda_description/urdf/panda.urdf"
 )
 
 

@@ -24,8 +24,8 @@ The design behind a change is in its commit message; the contracts are in
   articulated-body algorithm and its inverse dynamics from the recursive Newton-Euler
   algorithm; every number is a parameter.
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
-- `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
-  (PUMA 560).
+- `examples/new_features/robot_arm_from_urdf.py` (Franka Panda) and
+  `examples/new_features/robot_arm_from_dh.py` (PUMA 560).
 
 **Fixed:**
 

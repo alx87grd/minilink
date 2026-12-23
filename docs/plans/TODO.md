@@ -805,8 +805,8 @@ each plan states.
   description, starting from the symbolic mechanics package archived in the workbench; `load_urdf`
   and the arm on the root prelude.
 - [ ] **The two robot arm demos move to the teaching repository**: `robot_arm_from_urdf.py`,
-  `robot_arm_from_dh.py` and `examples/robots/` sit in `examples/` on `dev` for a time, beyond the
-  showcase's kept set. They move once teaching installs a release with `load_urdf` and
+  `robot_arm_from_dh.py` and `robots/` sit in `examples/new_features/` on `dev` for a time. They
+  move once teaching installs a release with `load_urdf` and
   `dh_manipulator`; the robot file `test_serial_manipulator.py` reads then moves under
   `tests/fixtures/`.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
