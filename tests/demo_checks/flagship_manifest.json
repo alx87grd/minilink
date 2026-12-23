@@ -2,6 +2,7 @@
   {
     "id": "car_imitates_a_driver",
     "path": "examples/new_features/car_imitates_a_driver.py",
+    "timeout": 300,
     "requires": [
       "jax"
     ]
