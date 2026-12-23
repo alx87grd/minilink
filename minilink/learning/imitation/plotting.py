@@ -79,7 +79,7 @@ def plot_policy_draws(
         As in :func:`minilink.graphical.figure.draw`.
     """
     jax, jnp = require_jax(), require_jax_numpy()
-    policy = sequence_policy_of(solution)
+    predictor = predictor_of(solution)
     problem = solution.problem
     sys = problem.sys
     anchor = problem.goal_point() if anchor is None else anchor
@@ -92,7 +92,7 @@ def plot_policy_draws(
     X[:, axes] = mesh
 
     # u_0 at every state, (states, draws)
-    draws = jax.jit(jax.vmap(lambda x: draw_sequences(policy, x, n_draws)))
+    draws = jax.jit(jax.vmap(lambda x: draw_sequences(predictor, x, n_draws)))
     u = np.asarray(draws(jnp.asarray(X))[:, :, 0, u_axis])
     u_label = input_label(sys, u_axis)
 
@@ -136,8 +136,8 @@ def plot_policy_draws(
     shape = (len(levels[0]), len(levels[1]))
     mean = u.mean(axis=1).reshape(shape).T
     std = u.std(axis=1).reshape(shape).T
-    u_mid = policy.actor.u_mid[u_axis]
-    u_half = policy.actor.u_half[u_axis]
+    u_mid = predictor.actor.u_mid[u_axis]
+    u_half = predictor.actor.u_half[u_axis]
 
     def panel_of(z, name, cmap, vmin, vmax):
         return Panel(
@@ -182,12 +182,12 @@ def plot_sequence_draws(
     expert did in the ``n_nearest`` runs that pass closest to ``x`` (in the
     policy's features).
     """
-    policy = sequence_policy_of(solution)
+    predictor = predictor_of(solution)
     x = np.asarray(x, dtype=float)
-    U = np.asarray(draw_sequences(policy, x, n_draws))
+    U = np.asarray(draw_sequences(predictor, x, n_draws))
 
     # The expert's sequences from its nearest states
-    name = "draws" if policy.model.is_random else "mean sequence"
+    name = "draws" if predictor.model.is_random else "mean sequence"
     groups = [(np.tile(x, (len(U), 1)), U, DRAW, name)]
     if demonstrations is not None:
         X_near, U_near = nearest_sequences(solution, x, demonstrations, n_nearest)
@@ -242,16 +242,16 @@ def plot_denoising_field(
     ``n_draws`` draws are shown when ``axes`` covers the whole sequence.
     """
     jax, jnp = require_jax(), require_jax_numpy()
-    policy = diffusion_policy_of(solution)
-    model = policy.model
-    theta = policy.params["theta"]
+    predictor = diffusion_predictor_of(solution)
+    model = predictor.model
+    theta = predictor.params["theta"]
     axes = [axes] if np.ndim(axes) == 0 else list(axes)
     require_field_axes(axes, model.a_dim)
 
     # The draws at every angle, (draws, angles, dim a)
-    z = jnp.asarray(policy.actor.observe(jnp.asarray(x, dtype=float)))
+    z = jnp.asarray(predictor.actor.observe(jnp.asarray(x, dtype=float)))
     n_shown = n_draws if len(axes) == model.a_dim else 1
-    paths = draw_paths(policy, z, n_shown)
+    paths = draw_paths(predictor, z, n_shown)
     phis = np.asarray(model.angles(np))
 
     # The direction of a draw at the points of a mesh, φ falling: −da/dφ
@@ -264,7 +264,7 @@ def plot_denoising_field(
         return jax.vmap(at)(points)
 
     span = 1.1 * max(1.0, float(np.abs(paths[:, :, axes]).max()))
-    labels = [component_label(solution.problem.sys, policy, i) for i in axes]
+    labels = [component_label(solution.problem.sys, i) for i in axes]
 
     # One component: the streamlines against the noise angle
     if len(axes) == 1:
@@ -352,21 +352,21 @@ def animate_denoising(
     from minilink.graphical.animation.line_animations import animate_lines
 
     require_matplotlib_animation(renderer)
-    policy = diffusion_policy_of(solution)
+    predictor = diffusion_predictor_of(solution)
     x = np.asarray(x, dtype=float)
     planar = x_axis is not None and y_axis is not None
     view = ("path", (x_axis, y_axis)) if planar else ("input", u_axis)
 
     # The traces of every frame, the sequences at one noise angle each
-    z = policy.actor.observe(x)
-    paths = draw_paths(policy, z, n_draws)
-    phis = np.asarray(policy.model.angles(np))
+    z = predictor.actor.observe(x)
+    paths = draw_paths(predictor, z, n_draws)
+    phis = np.asarray(predictor.model.angles(np))
     X = np.tile(x, (n_draws, 1))
     frames = [
         sequence_traces(
             solution,
             X,
-            np.asarray(inputs_of(policy, paths[:, k])),
+            np.asarray(predictor.inputs_of(paths[:, k])),
             view,
             DRAW,
             "",
@@ -403,41 +403,31 @@ def animate_denoising(
 ###############################################################################
 
 
-def draw_sequences(policy, x, n_draws):
+def draw_sequences(predictor, x, n_draws):
     """``n_draws`` sequences from the state ``x``, ``(draws, N, m)``; one for a model that draws nothing."""
     jax, jnp = require_jax(), require_jax_numpy()
-    model = policy.model
-    theta = policy.params["theta"]
-    seed = policy.params["seed"]
+    model = predictor.model
+    theta = predictor.params["theta"]
+    seed = predictor.params["seed"]
     n = n_draws if model.is_random else 1
 
-    z = policy.actor.observe(jnp.asarray(x))
+    z = predictor.actor.observe(jnp.asarray(x))
     a = jax.vmap(lambda k: model.sample(theta, z, CounterKey(seed, k)))(jnp.arange(n))
 
-    return inputs_of(policy, a)
+    return predictor.inputs_of(a)
 
 
-def draw_paths(policy, z, n_draws):
+def draw_paths(predictor, z, n_draws):
     """``n_draws`` draws from noise to sequence at the features ``z``, ``(draws, angles, dim a)``."""
     jax, jnp = require_jax(), require_jax_numpy()
-    model = policy.model
-    theta = policy.params["theta"]
-    seed = policy.params["seed"]
+    model = predictor.model
+    theta = predictor.params["theta"]
+    seed = predictor.params["seed"]
 
     z = jnp.asarray(z)
     paths = jax.jit(jax.vmap(lambda k: model.path(theta, z, CounterKey(seed, k))))
 
     return np.asarray(paths(jnp.arange(n_draws)))
-
-
-def inputs_of(policy, a):
-    """The inputs ``u = u_mid + u_half a`` of flat normalized sequences ``(S, N m)``, within their bounds, ``(S, N, m)``."""
-    jnp = require_jax_numpy()
-
-    a = jnp.clip(a.reshape(len(a), policy.n_steps, -1), -1.0, 1.0)
-    U = policy.actor.u_mid + policy.actor.u_half * a
-
-    return U
 
 
 def path_at(path, phis, angle):
@@ -451,8 +441,8 @@ def nearest_sequences(solution, x, demonstrations, n_nearest):
     from minilink.learning.imitation.planner import samples_of
 
     jax, jnp = require_jax(), require_jax_numpy()
-    policy = sequence_policy_of(solution)
-    observe = policy.actor.observe
+    predictor = predictor_of(solution)
+    observe = predictor.actor.observe
     command = command_slice(solution.problem.sys)
 
     z = observe(jnp.asarray(x))
@@ -460,7 +450,7 @@ def nearest_sequences(solution, x, demonstrations, n_nearest):
     X = []
     U = []
     for demonstration in demonstrations:
-        X_run, U_run = samples_of([demonstration], policy.n_steps, command)
+        X_run, U_run = samples_of([demonstration], predictor.n_steps, command)
         d = jnp.linalg.norm(jax.vmap(observe)(jnp.asarray(X_run)) - z, axis=1)
         i = int(jnp.argmin(d))
         distances.append(float(d[i]))
@@ -564,36 +554,37 @@ def input_label(sys, i):
     return label_with_unit(port.labels[i], port.units[i])
 
 
-def component_label(sys, policy, i):
+def component_label(sys, i):
     """The normalized component ``i`` of the flat sequence: its input and its step."""
-    m = policy.outputs["u"].dim
-    name = sys.inputs[command_port(sys)].labels[i % m]
+    port = sys.inputs[command_port(sys)]
+    m = port.dim
+    name = port.labels[i % m]
 
     return f"{name}, step {i // m}, normalized"
 
 
-def sequence_policy_of(solution):
-    """The solution's :class:`SequencePolicy`, off its clock; refuse any other controller."""
+def predictor_of(solution):
+    """The predictor of the solution's :class:`SequencePolicy`; refuse any other controller."""
     controller = solution.controller
-    policy = getattr(controller, "source", controller)
-    if not isinstance(policy, SequencePolicy):
+    if not isinstance(controller, SequencePolicy):
         raise TypeError(
-            f"this view draws a SequencePolicy, got {type(policy).__name__}; "
+            f"this view draws a SequencePolicy, got {controller.name}; "
             "solution.plot_control_law() draws a state feedback"
         )
 
-    return policy
+    return controller.predictor
 
 
-def diffusion_policy_of(solution):
-    """The solution's :class:`SequencePolicy` on a diffusion model; refuse a model that denoises nothing."""
-    policy = sequence_policy_of(solution)
-    if not isinstance(policy.model, Diffusion):
+def diffusion_predictor_of(solution):
+    """The predictor of the solution's :class:`SequencePolicy` on a diffusion model; refuse a model that denoises nothing."""
+    predictor = predictor_of(solution)
+    if not isinstance(predictor.model, Diffusion):
         raise TypeError(
-            f"a denoising view needs a Diffusion model, got {type(policy.model).__name__}"
+            "a denoising view needs a Diffusion model, got "
+            f"{type(predictor.model).__name__}"
         )
 
-    return policy
+    return predictor
 
 
 def require_field_axes(axes, a_dim):

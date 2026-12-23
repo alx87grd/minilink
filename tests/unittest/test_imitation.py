@@ -239,26 +239,54 @@ def test_regression_gives_the_mean_of_two_answers_and_diffusion_one_of_them():
 # The receding-horizon policy
 
 
-def test_a_sequence_is_drawn_every_m_ticks_and_applied_in_order():
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+def test_a_sequence_is_drawn_every_m_ticks_and_applied_in_order(backend):
     problem = robot_problem()
     planner = ImitationLearningPlanner(problem, by_hand(problem, 1), n_iterations=1)
     model = Diffusion(2, 8, hidden=(8,))
     policy = SequencePolicy(
-        planner.actor, model, model.init(), n_steps=4, n_applied=3, seed=1
+        planner.actor, model, model.init(), n_steps=4, n_applied=3, dt=DT, seed=1
     )
+    evaluator = policy.compile(backend=backend)
 
-    U_held = np.zeros(8)
+    # The loop's clock starts away from zero, off the grid of the predictions
+    t0 = 0.5
+    x = np.array(policy.x0)
     y = np.array([0.3, -0.1])
-    sequences = []
+    applied = []
     for k in range(6):
-        U = policy.sequence(U_held, y, k)
-        assert np.array_equal(policy.ctl(U_held, y, k), U[k % 3])
-        sequences.append(U)
-        U_held = policy.step(U_held, y, k)
+        applied.append(np.asarray(evaluator.outputs(x, y, k, t0=t0)["u"]))
+        x = evaluator.step(x, y, k, t0=t0)
 
-    assert np.array_equal(sequences[0], sequences[2])
-    assert np.array_equal(sequences[3], sequences[5])
-    assert not np.allclose(sequences[0], sequences[3])
+    first, second = (
+        policy.predictor.predict(None, y, t0 + 3 * i * DT).reshape(4, 2)
+        for i in range(2)
+    )
+    assert np.allclose(applied, np.concatenate([first[:3], second[:3]]), atol=1e-6)
+    assert not np.allclose(first, second)
+
+
+def test_the_model_runs_once_per_sequence_and_the_diagram_shows_its_two_blocks():
+    problem = robot_problem()
+    solution = ImitationLearningPlanner(
+        problem,
+        by_hand(problem, 1),
+        method="diffusion",
+        n_steps=4,
+        n_applied=3,
+        n_iterations=1,
+    ).solve()
+    policy = solution.controller
+    draws = []
+    sample = policy.predictor.model.sample
+    policy.predictor.model.sample = lambda *args: draws.append(1) or sample(*args)
+    evaluator = policy.compile()
+    draws.clear()
+
+    evaluator.rollout(policy.x0, np.zeros((6, 2)))
+
+    assert len(draws) == 2
+    assert list(policy.subsystems) == ["predictor", "follower"]
 
 
 def test_more_applied_inputs_than_the_sequence_holds_are_refused():
