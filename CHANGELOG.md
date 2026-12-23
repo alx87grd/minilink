@@ -13,6 +13,18 @@ The design behind a change is in its commit message; the contracts are in
 
 ## Unreleased
 
+**Breaking:**
+
+- *The sample a live run records.* Sample `k` of the trajectory of `game()` and
+  `RealtimeSimulator` holds the state at `t_k` and the input applied from it, as
+  `compute_rollout` does; it held the input that led to the state. The states and the times
+  are unchanged, `traj.u` is shifted by one sample.
+- *The frame a `RealtimeOutput` receives and the view draws.* `publish(t, x, u, outputs)` is
+  called at the start of the frame, with the input about to be applied; it was called at its
+  end. The final state is on the trajectory and is not published.
+- *A late live run* catches up over the next frames, at most four frames of lag; it stayed
+  behind.
+
 **Added:**
 
 - `PolynomialSource(t, waypoints, order=5)`: a reference block, the smooth motion through
@@ -35,11 +47,11 @@ The design behind a change is in its commit message; the contracts are in
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
 - `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
   (PUMA 560).
-- `minilink.simulation.realtime.RealtimeStepSimulator(loop, ...)`: a step diagram or a sampled
-  loop (`law % dt @ plant`) run live, one tick per period of the wall clock. `game(loop)`, in the
-  same module, runs it with the keyboard or a gamepad on the free inputs. A step diagram, which
-  has no clock, takes `period=`.
-- `minilink.simulation.realtime.LiveOutputPlot`: its live plot, on the loop's boundary outputs.
+- `game()` and `RealtimeSimulator` run a sampled loop (`law % dt @ plant`) or a step diagram
+  live, one tick per frame, or several with `frame_dt=`. A step diagram, which has no clock,
+  takes `period=`; `blocks=` draws a loop's blocks beside its plant.
+- `overlays=` on `game()` and `RealtimeSimulator`: fixed drawings in the live view.
+- A live plot (`plot=`) of a loop on a clock shows any of its signals, as computed at the tick.
 - `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
   on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
   loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves

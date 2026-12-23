@@ -1,21 +1,15 @@
 """
-Real-time simulation orchestrator.
+The live simulator: a system advanced on the wall clock, its input read from a person or a device.
 
-:class:`RealtimeSimulator` advances a continuous system in sync with the
-wall clock: poll a live :class:`~minilink.simulation.realtime.io.RealtimeInput`,
-hold ``u`` for one frame (ZOH), advance with the same compiled evaluator
-stack as offline simulation, draw the frame live through the existing
-:class:`~minilink.graphical.animation.animator.Animator` pipeline, publish to
-an optional :class:`~minilink.simulation.realtime.io.RealtimeOutput`, and
-return a :class:`~minilink.core.trajectory.Trajectory` when the session stops.
+:class:`RealtimeSimulator` owns the session (the clock, the input, the view, the
+output, the record). What a frame computes belongs to the system's kind, in
+:mod:`minilink.simulation.realtime.steppers`: a continuous system integrates its
+state over the frame, a loop on a clock runs its ticks. The offline runs are
+:class:`~minilink.simulation.simulator.Simulator` and the sampled loop's
+``compute_rollout`` and ``compute_trajectory``.
 
-Sibling orchestrators: :class:`~minilink.simulation.simulator.Simulator`
-(offline time grid) and the sampled loop's run verbs (``compute_rollout``,
-``compute_trajectory``: its ticks). The stepping math lives in the evaluators; this module owns only the
-loop, the clock policy, and the recording.
-
-TODO: User Architectural Review — first realtime slice (game-mode parity);
-the loop structure and I/O contracts may still move.
+TODO: User Architectural Review — the loop structure and the I/O contracts may
+still move.
 """
 
 from __future__ import annotations
@@ -25,124 +19,112 @@ import warnings
 
 import numpy as np
 
-from minilink.core.backends import BACKEND_AUTO, BACKEND_NUMPY
-from minilink.core.compile.compiler import build_on_auto
-from minilink.core.system import DynamicSystem, automatic_step_of, steps_per_period
+from minilink.core.backends import BACKEND_NUMPY
+from minilink.core.discrete.step_diagram import StepDiagramSystem
+from minilink.core.system import DynamicSystem
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeInput, RealtimeOutput
 from minilink.simulation.realtime.live_plot import LiveSignalPlotOutput
+from minilink.simulation.realtime.steppers import ClockedStepper, ContinuousStepper
 from minilink.simulation.sim_reporting import (
     print_realtime_preamble,
     print_realtime_report,
 )
 
-# In ``sync="realtime"`` the measured wall elapsed is clamped to this many
-# frame periods so a stall (window drag, GC pause) cannot inject a huge step.
-MAX_DT_HOLD_FRAMES = 4
+# A stall (a dragged window, a pause of the machine) is made up over at most this
+# many frames: the rest is dropped, never played in fast motion
+MAX_LAG_FRAMES = 4
 
-# Live ceiling on ZOH substeps per rendered frame during auto ``sim_dt``
-# (prefer not lagging even when the offline auto-``dt`` is tiny).
-DEFAULT_SIM_STEPS_PER_FRAME = 10
-
-# Fraction of ``frame_dt`` reserved for integration during auto ``sim_dt``
-# calibration (leave most of the frame for draw / I/O — prefer not lagging).
-AUTO_SIM_DT_BUDGET_FRAC = 0.25
-
-# Timed probe frames after a discard warm-up when choosing auto ``sim_dt``.
-AUTO_SIM_DT_PROBE_REPEATS = 3
-
-# Minimum wall time between real-time overrun warnings (avoid per-frame spam).
+# Minimum wall time between two warnings of a late run [s]
 OVERRUN_WARN_INTERVAL_S = 2.0
 
 
 class RealtimeSimulator:
     """
-    Advance a continuous system live, one rendered frame at a time.
+    Run a system live: a frame at a time on the wall clock, its input read at each frame.
 
-    Each frame: ``u, stop = input.poll(t, x)`` (nominal ``u`` when no input),
-    then ``x = evaluator.step(x, u, t, dt=dt_hold, substeps=…)`` (steps of about ``sim_dt``),
-    live draw, optional external publish, then sleep out the frame budget.
+    ``sys`` is a continuous system or diagram, or a loop on a clock: a sampled loop
+    (``law % dt @ plant``) or a step diagram. At each frame, at time ``t``: ``u`` is
+    read from the input (the nominal one when there is none), the view and the output
+    receive ``(t, x, u)``, the state is advanced with ``u`` held, and the run waits
+    for the next frame's instant. A late run does not wait, and catches up over the
+    next frames; a stall longer than ``MAX_LAG_FRAMES`` frames is dropped.
 
     Parameters
     ----------
-    sys : DynamicSystem
-        Continuous system or diagram to simulate.
-    frame_dt : float
-        Target wall time between frames in seconds (default ``1/30``).
+    sys : DynamicSystem or StepDiagramSystem
+        The system to run. The view of a sampled loop draws its continuous plant, at
+        the input the loop holds on it.
+    frame_dt : float, optional
+        The time between two frames [s]: 1/30 for a continuous system, one tick for a
+        loop on a clock, rounded there to a whole number of ticks. Give it for a loop
+        whose tick is faster than a screen.
     sim_dt : float, optional
-        Internal integration step for the ZOH hold. ``None`` (default) picks
-        a live-friendly step at the start of :meth:`run`: time a short ZOH
-        probe, then choose as many substeps per ``frame_dt`` as fit in
-        ``AUTO_SIM_DT_BUDGET_FRAC`` of the frame budget (default 25%, so most
-        of the frame is left for draw / I/O). The fine-end cap is the coarser
-        of ``frame_dt / DEFAULT_SIM_STEPS_PER_FRAME`` and the offline
-        :class:`~minilink.simulation.simulator.Simulator` auto-``dt``
-        (``smallest_time_constant`` × scale) — never finer than offline would
-        use, and never more than the live substep ceiling. Pass an explicit
-        value to skip calibration. A headless run (``renderer=None``) skips
-        it too and keeps that finest step, so its run is deterministic.
+        A continuous system's integration step. ``None`` sizes it at the start of a
+        drawn run: the finest step, no finer than the offline simulator's, that
+        leaves most of the frame to the drawing. A run with no view keeps the finest,
+        so it is deterministic. A loop's plant integrates by its own substeps.
+    period : float, optional
+        The wall time of a tick of a step diagram, which has no clock [s]. A sampled
+        loop has its own.
     sync : str
-        ``"locked"`` (default): advance exactly ``frame_dt`` of simulation
-        time per frame — reproducible on one machine (a drawn run calibrates
-        ``sim_dt`` to the machine's speed) and JAX-friendly (constant ZOH
-        shape).
-        ``"realtime"``: advance by the measured wall elapsed, quantized to a
-        multiple of ``sim_dt`` and clamped to ``MAX_DT_HOLD_FRAMES``
-        frame periods.
+        ``"locked"`` advances a continuous system by ``frame_dt`` at each frame;
+        ``"realtime"`` by the wall time since the last one, a multiple of ``sim_dt``,
+        at most ``MAX_LAG_FRAMES`` frames. A loop on a clock is ``"locked"``.
     renderer : str or None
-        Live view backend name for
-        :func:`~minilink.graphical.animation.animator.make_renderer`
-        (default ``"pygame"``); ``None`` runs headless.
+        The live view's renderer (``"pygame"``, ``"meshcat"``, ``"matplotlib"``);
+        ``None`` runs with no view.
     is_3d : bool
-        Open the live scene in 3-D (renderer dependent).
+        Open the view in 3-D.
+    overlays : sequence of Overlay
+        Fixed drawings added to the view.
+    blocks : sequence of str or (str, str)
+        The paths of a loop's blocks drawn beside its plant, each at the input the
+        loop feeds it; a pair names the block's drawing method
+        (``("perception/sensor", "get_cells_geometry")``).
     input : RealtimeInput, optional
-        Live input source; ``None`` holds the nominal port values.
+        The source of the free input; ``None`` holds its nominal value.
     output : RealtimeOutput, optional
-        External per-frame consumer; ``None`` publishes nothing.
+        A consumer of each frame's sample.
     plot : bool or sequence of str or (System, str)
-        Open a live rolling-window time-signal plot during the run (default
-        ``False``): ``True`` shows the signals of
-        :func:`~minilink.graphical.signals.resolve_plot_signals`, a sequence
-        names the signals to show. Uses
-        :class:`~minilink.simulation.realtime.live_plot.LiveSignalPlotOutput`,
-        published beside ``output`` when both are given.
+        Open a live plot of the signals over a rolling window: ``True`` shows the
+        signals of :func:`~minilink.graphical.signals.resolve_plot_signals`, a
+        sequence names them.
     plot_renderer : str
-        Signal plotting renderer of the live plot (``"matplotlib"`` or
-        ``"plotly"``), as on every plotting verb.
+        The live plot's renderer (``"matplotlib"`` or ``"plotly"``).
     backend : str or None
-        Evaluator backend. ``None`` or ``"auto"`` (default ``None``): try JAX
-        when available and the system is JAX-compatible, otherwise NumPy.
-        Pass ``"numpy"`` or ``"jax"`` to force a backend.
+        A continuous system's evaluator, ``"numpy"`` or ``"jax"``; ``None`` or
+        ``"auto"`` takes JAX when it traces the system, else NumPy. A loop on a clock
+        runs its ticks on NumPy and compiles its plant's advance with JAX when it
+        can; ``"numpy"`` keeps JAX out.
     max_steps : int, optional
-        Stop after this many frames (headless smoke / CI).
+        Stop after this many frames.
     tf : float, optional
         Stop once the simulation time reaches ``tf``.
     verbose : bool
-        Print framed setup / completion panels (default quiet), matching the
-        offline :class:`~minilink.simulation.simulator.Simulator` style, plus a
-        live in-place per-frame line of compute time vs ``frame_dt`` budget
-        (``ok`` / ``LATE``).
+        Print the set-up, each frame's compute time against its budget, and a report.
 
     Notes
     -----
-    One sample is recorded per frame: sample ``k > 0`` stores the state at
-    ``t_k`` and the input held over the frame ending at ``t_k``; sample 0 is
-    the initial state with the nominal input.
+    Sample ``k`` of the run is the state at ``t_k`` and the input applied from it, as
+    in ``compute_rollout``; the end sample repeats the last input.
 
-    When a frame's wall cost exceeds ``frame_dt``, a :class:`UserWarning` is
-    raised (throttled) so lagging sessions are visible without flooding the
-    console.
+    A frame whose computation exceeds ``frame_dt`` counts in ``n_overruns`` and raises
+    a :class:`UserWarning`, at most one every ``OVERRUN_WARN_INTERVAL_S``.
     """
 
     def __init__(
         self,
         sys,
         *,
-        frame_dt=1 / 30.0,
+        frame_dt=None,
         sim_dt=None,
+        period=None,
         sync="locked",
         renderer="pygame",
         is_3d=False,
+        overlays=(),
+        blocks=(),
         input=None,
         output=None,
         plot=False,
@@ -152,69 +134,71 @@ class RealtimeSimulator:
         tf=None,
         verbose=False,
     ):
-        if not isinstance(sys, DynamicSystem):
-            raise TypeError(
-                "RealtimeSimulator requires a DynamicSystem (continuous evolution); "
-                f"got {type(sys).__name__}"
-            )
         if sync not in ("locked", "realtime"):
             raise ValueError(f"sync must be 'locked' or 'realtime', got {sync!r}")
-        if float(frame_dt) <= 0.0:
-            raise ValueError(f"frame_dt must be positive, got {frame_dt}")
         if input is not None and not isinstance(input, RealtimeInput):
             raise TypeError("input must be a RealtimeInput or None")
         if output is not None and not isinstance(output, RealtimeOutput):
             raise TypeError("output must be a RealtimeOutput or None")
+        require_plot_flag(plot)
 
+        # The system's kind, compiled
+        start = time.perf_counter()
+        self.stepper = stepper_of(
+            sys,
+            frame_dt=frame_dt,
+            sim_dt=sim_dt,
+            period=period,
+            sync=sync,
+            overlays=overlays,
+            blocks=blocks,
+            backend=backend,
+        )
+        self.compile_s = time.perf_counter() - start
+
+        # The session
         self.sys = sys
-        self.frame_dt = float(frame_dt)
-        self._auto_sim_dt = sim_dt is None
-        # Provisional until :meth:`run` calibrates when ``sim_dt`` was omitted.
-        self.sim_dt = self._resolve_sim_dt(sim_dt)
         self.sync = sync
         self.renderer = renderer
         self.is_3d = is_3d
         self.input = input
-        require_plot_flag(plot)
-        self.plot = plot
-        self.plot_renderer = plot_renderer
         self.output = realtime_output_of(output, plot, plot_renderer=plot_renderer)
         self.max_steps = max_steps
         self.tf = tf
         self.verbose = bool(verbose)
+
+        # The view, built here so that a wrong renderer is refused before the run
+        self.animator, self.view = None, None
+        if renderer is not None:
+            self.animator, self.view = live_view_of(self.stepper.scene, renderer)
+
+        # The last run's
         self.last_traj = None
         self.n_overruns = 0
-        self._compile_s = 0.0
 
-        t_compile = time.perf_counter()
-        self.backend, self.evaluator = self.resolve_and_build_evaluator(backend)
-        self._compile_s = time.perf_counter() - t_compile
+    @property
+    def frame_dt(self):
+        """The time between two frames [s]."""
+        return self.stepper.frame_dt
 
-        # Build the live view up front so bad renderer names fail fast; the
-        # window itself opens only inside run(). Lazy graphics import keeps
-        # headless use dependency-free.
-        self._animator = None
-        self._backend = None
-        if renderer is not None:
-            # Lazy import: the graphics load on first use, not with the core
-            from minilink.graphical.animation.animator import Animator, make_renderer
+    @property
+    def sim_dt(self):
+        """The integration step [s]: a continuous system's, or that of a loop's plant."""
+        return self.stepper.sim_dt
 
-            self._animator = Animator(sys)
-            self._backend = make_renderer(renderer, self._animator)
-            if not self._backend.supports_interactive:
-                raise ValueError(
-                    f"renderer={renderer!r} does not support interactive loops; "
-                    "use it with render() or animate() on a precomputed trajectory."
-                )
+    @property
+    def backend(self):
+        """The evaluator's backend, ``"numpy"`` or ``"jax"``."""
+        return self.stepper.backend
 
-    # Public API
+    @property
+    def evaluator(self):
+        """The compiled system."""
+        return self.stepper.evaluator
 
     def run(self, x0=None, t0=0.0):
         """
-        Run the live loop until stop; return the recorded :class:`Trajectory`.
-
-        The run stops on the first of: input ``should_stop``, renderer quit
-        event, ``max_steps`` frames, or simulation time reaching ``tf``.
+        Run until the input or the view asks to stop, ``max_steps`` frames, or ``tf``: the run's :class:`Trajectory`.
 
         Parameters
         ----------
@@ -224,302 +208,206 @@ class RealtimeSimulator:
             Initial simulation time.
         """
         sys = self.sys
-        evaluator = self.evaluator
-        frame_dt = self.frame_dt
+        stepper = self.stepper
+        view = self.view
+        frame_dt = stepper.frame_dt
 
-        x = np.asarray(sys.x0 if x0 is None else x0, dtype=float).reshape(evaluator.n)
+        x = np.array(sys.x0 if x0 is None else x0, dtype=float).reshape(sys.n)
+        u = np.array(sys.u_nominal, dtype=float)
         t = float(t0)
-        u = np.asarray(sys.u_nominal, dtype=float)
 
-        # A drawn run sizes its step to the machine; a headless run keeps the
-        # finest automatic step
-        t_warm = time.perf_counter()
-        if self._auto_sim_dt and self._backend is not None:
-            self.sim_dt = self._calibrate_sim_dt(x, u, t)
-        self._warm_up(x, u, t)
-        warm_up_s = time.perf_counter() - t_warm
-        if self.verbose:
-            print_realtime_preamble(
-                system_name=sys.name,
-                n=evaluator.n,
-                m=evaluator.m,
-                x0=x,
-                t0=t,
-                frame_dt=frame_dt,
-                sim_dt=self.sim_dt,
-                sim_dt_auto=self._auto_sim_dt,
-                sync=self.sync,
-                backend=self.backend,
-                renderer=self.renderer,
-                compile_s=self._compile_s,
-                warm_up_s=warm_up_s,
-                tf=self.tf,
-                max_steps=self.max_steps,
-            )
+        self.warm_up(x, u, t)
 
-        sim_dt = self.sim_dt
+        # Sample k: the state at t_k, and the input applied from it
+        ts, xs, us = [t], [x], []
 
-        ts, xs, us = [t], [x.copy()], [u.copy()]
-        backend = self._backend
-        kinematic = None
-        output_opened = False
-        scene_opened = False
-        input_opened = False
-        step_idx = 0
+        opened = []
+        n_frames = 0
         self.n_overruns = 0
-        status_open = False
+        run_start = time.perf_counter()
         try:
-            # Open output first (e.g. a live Matplotlib signal plot) so the
-            # interactive scene / PygameInput window opens last and keeps OS focus.
+            # The output first, the view and the input's window last: they keep the focus
             if self.output is not None:
                 self.output.open(sys, x0=x, u0=u, t0=t)
-                output_opened = True
-
-            if backend is not None:
-                kinematic = sys.get_kinematic_geometry()
-                self._animator.open_live_scene(
-                    backend,
-                    x,
-                    u,
-                    t,
-                    is_3d=self.is_3d,
-                    kinematic=kinematic,
-                    title=f"Realtime: {sys.name}",
-                )
-                scene_opened = True
+                opened.append(self.output.close)
+            if view is not None:
+                self.open_view(t)
+                opened.append(view.close_scene)
             if self.input is not None:
                 self.input.open(sys)
-                input_opened = True
+                opened.append(self.input.close)
 
-            last_frame_start = time.perf_counter()
-            last_overrun_warn_s = None
-            run_wall_start = last_frame_start
+            last_warning = None
+            due = run_start = last_start = time.perf_counter()
             while True:
-                frame_start = time.perf_counter()
-                if self.sync == "realtime" and step_idx > 0:
-                    dt_hold = self._quantize_dt_hold(frame_start - last_frame_start)
-                else:
-                    dt_hold = frame_dt
-                last_frame_start = frame_start
+                start = time.perf_counter()
 
-                should_stop = False
+                # u: the person's or the device's, held over the frame
+                stop = False
                 if self.input is not None:
-                    u, should_stop = self.input.poll(t, x)
-                    u = np.asarray(u, dtype=float).reshape(evaluator.m)
+                    u, stop = self.input.poll(t, x)
+                    u = np.array(u, dtype=float).reshape(sys.m)
+                stepper.read(x, u, t)
 
-                x = evaluator.step(
-                    x, u, t, dt=dt_hold, substeps=steps_per_period(dt_hold, sim_dt)
-                )
-                x = np.asarray(x, dtype=float)  # native array → NumPy boundary
-                t += dt_hold
-                step_idx += 1
-
-                ts.append(t)
-                xs.append(x.copy())
-                us.append(u.copy())
-
-                if backend is not None:
-                    if self.input is not None:
-                        d_az, d_el = self.input.poll_camera(dt_hold)
-                        if d_az != 0.0 or d_el != 0.0:
-                            backend.orbit_camera(d_az, d_el)
-                    events = self._animator.update_live_frame(
-                        backend, x, u, t, kinematic=kinematic
-                    )
-                    should_stop = should_stop or events.get("quit", False)
+                # The view and the output, at (t, x, u)
+                if view is not None:
+                    stop = self.draw_frame(t) or stop
                 if self.output is not None:
-                    outputs = (
-                        evaluator.outputs(x, u, t)
-                        if self.output.needs_boundary_outputs
-                        else {}
-                    )
-                    self.output.publish(t, x, u, outputs)
+                    needed = self.output.needs_boundary_outputs
+                    self.output.publish(t, x, u, stepper.outputs() if needed else {})
 
-                wall_frame_s = time.perf_counter() - frame_start
-                if wall_frame_s > frame_dt:
+                # x over the frame, u held
+                hold = None
+                if self.sync == "realtime" and n_frames > 0:
+                    hold = self.hold_of(start - last_start)
+                t_new, x_new = stepper.advance(x, u, t, hold=hold, tf=self.tf)
+                last_start = start
+                n_frames += 1
+
+                ts.extend(t_new)
+                xs.extend(x_new)
+                us.extend([u] * len(t_new))
+                t, x = ts[-1], xs[-1]
+
+                # The frame's computation against its budget
+                compute_s = time.perf_counter() - start
+                if compute_s > frame_dt:
                     self.n_overruns += 1
-                    last_overrun_warn_s = self._warn_realtime_overrun(
-                        wall_frame_s, last_overrun_warn_s
-                    )
-
+                    last_warning = self.warn_overrun(compute_s, last_warning)
                 if self.verbose:
-                    tag = "LATE" if wall_frame_s > frame_dt else "ok"
-                    msg = (
-                        f"t={t:.2f}s  compute={wall_frame_s * 1000:.1f}ms / "
-                        f"budget={frame_dt * 1000:.1f}ms  {tag}"
-                    )
-                    print(f"\r{msg:<72}", end="", flush=True)
-                    status_open = True
+                    print_frame_status(t, compute_s, frame_dt)
 
-                if should_stop:
+                if stop:
                     break
-                if self.max_steps is not None and step_idx >= self.max_steps:
+                if self.max_steps is not None and n_frames >= self.max_steps:
                     break
                 if self.tf is not None and t >= self.tf - 1e-12:
                     break
 
-                sleep_s = frame_dt - wall_frame_s
-                if sleep_s > 0.0:
-                    time.sleep(sleep_s)
+                due = self.wait_for_next_frame(due)
         except KeyboardInterrupt:
             pass
         finally:
-            if self.verbose and status_open:
+            if self.verbose and n_frames:
                 print()
-            if backend is not None and scene_opened:
-                backend.close_scene()
-            if self.input is not None and input_opened:
-                self.input.close()
-            if self.output is not None and output_opened:
-                self.output.close()
+            for close in reversed(opened):
+                close()
 
         if self.verbose:
-            wall_s = time.perf_counter() - run_wall_start
             print_realtime_report(
-                elapsed_s=wall_s,
-                n_frames=step_idx,
+                elapsed_s=time.perf_counter() - run_start,
+                n_frames=n_frames,
                 n_overruns=self.n_overruns,
                 t_final=t,
                 x_final=x,
             )
 
-        traj = Trajectory(
-            t=np.asarray(ts), x=np.column_stack(xs), u=np.column_stack(us)
-        )
+        # The end sample holds the last input
+        us.append(u if not us else us[-1])
+        traj = Trajectory(t=np.array(ts), x=np.column_stack(xs), u=np.column_stack(us))
         self.last_traj = traj
+
         return traj
 
+    ###########################################################################
     # Internal machinery
+    ###########################################################################
 
-    def resolve_and_build_evaluator(self, backend):
-        """Compile with an explicit backend, or for ``None`` and ``"auto"`` by the compiler's one rule (JAX, else NumPy)."""
-        backend = BACKEND_AUTO if backend is None else backend
+    def warm_up(self, x, u, t):
+        """Size the step and compile before the wall clock runs, the scene left at the initial sample."""
+        stepper = self.stepper
 
-        return build_on_auto(lambda backend: self.sys.compile(backend=backend), backend)
+        # A drawn run sizes its step to the machine; a run with no view keeps the finest
+        start = time.perf_counter()
+        if stepper.auto_sim_dt and self.view is not None:
+            stepper.calibrate(x, u, t)
+        stepper.start(x, u, t)
+        if self.output is not None and self.output.needs_boundary_outputs:
+            stepper.outputs()
 
-    def _auto_n_sub_max(self):
-        """Max ZOH substeps/frame: offline auto-``dt`` floor, live ceiling.
-
-        Never refine past the offline Simulator auto-``dt``, and never take
-        more than ``DEFAULT_SIM_STEPS_PER_FRAME`` substeps (prefer not lagging).
-        """
-        offline_dt = max(automatic_step_of(self.sys.solver_info), np.finfo(float).eps)
-        n_from_offline = max(1, int(self.frame_dt // offline_dt))
-        return max(1, min(DEFAULT_SIM_STEPS_PER_FRAME, n_from_offline))
-
-    def _resolve_sim_dt(self, sim_dt):
-        """Explicit ``sim_dt``, or provisional finest auto grid until calibrate."""
-        if sim_dt is not None:
-            sim_dt = float(sim_dt)
-            if sim_dt <= 0.0:
-                raise ValueError(f"sim_dt must be positive, got {sim_dt}")
-            return sim_dt
-        return self.frame_dt / self._auto_n_sub_max()
-
-    def _calibrate_sim_dt(self, x, u, t):
-        """Choose ``sim_dt`` so a frame of ZOH work fits under a real-time budget.
-
-        Probes the finest allowed grid (``_auto_n_sub_max`` substeps — offline
-        auto-``dt`` floor capped by the live substep ceiling), estimates cost
-        per substep, then picks the largest ``n_sub`` that fits in
-        ``AUTO_SIM_DT_BUDGET_FRAC * frame_dt``.
-        """
-        frame_dt = self.frame_dt
-        n_probe = self._auto_n_sub_max()
-        sim_dt_probe = frame_dt / n_probe
-        evaluator = self.evaluator
-
-        def _one_frame():
-            x_out = evaluator.step(
-                x, u, t, dt=frame_dt, substeps=steps_per_period(frame_dt, sim_dt_probe)
+        if self.verbose:
+            print_realtime_preamble(
+                system_name=self.sys.name,
+                n=self.sys.n,
+                m=self.sys.m,
+                x0=x,
+                t0=t,
+                frame_dt=stepper.frame_dt,
+                sim_dt=stepper.sim_dt,
+                sim_dt_auto=stepper.auto_sim_dt,
+                sync=self.sync,
+                backend=stepper.backend,
+                renderer=self.renderer,
+                compile_s=self.compile_s,
+                warm_up_s=time.perf_counter() - start,
+                tf=self.tf,
+                max_steps=self.max_steps,
             )
-            if getattr(evaluator, "backend", "numpy") == "jax":
-                import jax
 
-                jax.block_until_ready(x_out)
-            return x_out
-
-        # Discard warm-up (JIT / cache) before timing.
-        _one_frame()
-
-        times = []
-        for _ in range(AUTO_SIM_DT_PROBE_REPEATS):
-            t0 = time.perf_counter()
-            _one_frame()
-            times.append(time.perf_counter() - t0)
-        times.sort()
-        probe_s = times[len(times) // 2]
-
-        cost_per_sub = probe_s / n_probe
-        budget_s = AUTO_SIM_DT_BUDGET_FRAC * frame_dt
-        if cost_per_sub <= 0.0:
-            n_sub = n_probe
-        else:
-            n_sub = int(budget_s // cost_per_sub)
-        n_sub = max(1, min(n_probe, n_sub))
-        return frame_dt / n_sub
-
-    def _quantize_dt_hold(self, wall_elapsed):
-        """Snap the measured elapsed to a multiple of ``sim_dt`` and clamp it.
-
-        The ZOH substep count is part of the traced shape on JAX, so keeping
-        ``dt_hold`` on the ``sim_dt`` grid avoids retracing every frame.
-        """
-        max_hold = MAX_DT_HOLD_FRAMES * self.frame_dt
-        clamped = min(max(wall_elapsed, self.sim_dt), max_hold)
-        n_sub = max(1, int(round(clamped / self.sim_dt)))
-        return n_sub * self.sim_dt
-
-    def _warn_realtime_overrun(self, wall_frame_s, last_warn_s):
-        """Emit a throttled warning when a frame misses the real-time budget."""
-        now = time.perf_counter()
-        if last_warn_s is not None and (now - last_warn_s) < OVERRUN_WARN_INTERVAL_S:
-            return last_warn_s
-        fps_budget = 1.0 / self.frame_dt
-        fps_actual = 1.0 / wall_frame_s if wall_frame_s > 0.0 else float("inf")
-        tip = (
-            "try backend='jax' or a larger frame_dt / sim_dt"
-            if self.backend == BACKEND_NUMPY
-            else "try a larger frame_dt / sim_dt, or a lighter renderer"
+    def open_view(self, t):
+        """Open the live view on the scene's initial frame."""
+        scene = self.stepper.scene
+        self.animator.open_live_scene(
+            self.view,
+            scene.x,
+            scene.u,
+            t,
+            is_3d=self.is_3d,
+            title=f"Realtime: {self.sys.name}",
         )
+
+    def draw_frame(self, t) -> bool:
+        """Draw the scene at ``t``, the camera turned by the input; whether the view asks to stop."""
+        scene = self.stepper.scene
+        if self.input is not None:
+            d_azimuth, d_elevation = self.input.poll_camera(self.frame_dt)
+            if d_azimuth != 0.0 or d_elevation != 0.0:
+                self.view.orbit_camera(d_azimuth, d_elevation)
+        events = self.animator.update_live_frame(self.view, scene.x, scene.u, t)
+
+        return events.get("quit", False)
+
+    def hold_of(self, elapsed):
+        """``elapsed`` as a multiple of ``sim_dt``, at most ``MAX_LAG_FRAMES`` frames: JAX traces one step per substep count."""
+        clamped = min(max(elapsed, self.sim_dt), MAX_LAG_FRAMES * self.frame_dt)
+        n_substeps = max(1, int(round(clamped / self.sim_dt)))
+
+        return n_substeps * self.sim_dt
+
+    def wait_for_next_frame(self, due):
+        """Sleep until the next frame's instant, one frame after ``due``, and return it: a late run does not sleep, its lag kept up to ``MAX_LAG_FRAMES`` frames."""
+        # A frame that advances by the measured time has no lag to make up
+        max_lag = 0.0 if self.sync == "realtime" else MAX_LAG_FRAMES * self.frame_dt
+
+        now = time.perf_counter()
+        due = max(due + self.frame_dt, now - max_lag)
+        time.sleep(max(due - now, 0.0))
+
+        return due
+
+    def warn_overrun(self, compute_s, last_warning):
+        """Warn that a frame exceeded its budget, at most once per interval; the time of the last warning."""
+        now = time.perf_counter()
+        if last_warning is not None and now - last_warning < OVERRUN_WARN_INTERVAL_S:
+            return last_warning
+
+        if isinstance(self.stepper, ClockedStepper):
+            tip = "try a larger frame_dt, a slower clock, or a lighter renderer"
+        elif self.backend == BACKEND_NUMPY:
+            tip = "try backend='jax' or a larger frame_dt / sim_dt"
+        else:
+            tip = "try a larger frame_dt / sim_dt, or a lighter renderer"
         warnings.warn(
-            (
-                f"RealtimeSimulator is behind real time: frame took "
-                f"{wall_frame_s * 1000:.1f} ms "
-                f"(budget {self.frame_dt * 1000:.1f} ms, "
-                f"~{fps_actual:.1f} Hz vs {fps_budget:.1f} Hz target, "
-                f"backend={self.backend!r}, overruns={self.n_overruns}). "
-                f"Suggestion: {tip}."
-            ),
+            f"RealtimeSimulator is behind real time: frame took "
+            f"{compute_s * 1000:.1f} ms (budget {self.frame_dt * 1000:.1f} ms, "
+            f"~{1.0 / compute_s:.1f} Hz vs {1.0 / self.frame_dt:.1f} Hz target, "
+            f"backend={self.backend!r}, overruns={self.n_overruns}). "
+            f"Suggestion: {tip}.",
             UserWarning,
             stacklevel=3,
         )
+
         return now
-
-    def _warm_up(self, x, u, t):
-        """Trigger evaluator JIT compilation before the wall clock matters.
-
-        On JAX the ZOH rollout traces and compiles on first call; doing that
-        inside the loop would stall the first frame. The warm result is
-        discarded.
-        """
-        x_warm = self.evaluator.step(
-            x,
-            u,
-            t,
-            dt=self.frame_dt,
-            substeps=steps_per_period(self.frame_dt, self.sim_dt),
-        )
-        outputs_warm = None
-        if self.output is not None and self.output.needs_boundary_outputs:
-            outputs_warm = self.evaluator.outputs(x, u, t)
-        if getattr(self.evaluator, "backend", "numpy") == "jax":
-            import jax
-
-            jax.block_until_ready(x_warm)
-            if outputs_warm is not None:
-                for value in outputs_warm.values():
-                    jax.block_until_ready(value)
 
 
 ###############################################################################
@@ -527,14 +415,75 @@ class RealtimeSimulator:
 ###############################################################################
 
 
+def stepper_of(sys, *, frame_dt, sim_dt, period, sync, overlays, blocks, backend):
+    """The stepper of the system's kind; an option of the other kind is refused."""
+    if isinstance(sys, DynamicSystem):
+        if period is not None or blocks:
+            raise ValueError(
+                "period= and blocks= are a loop's on a clock: a continuous system "
+                "takes frame_dt=, and its view draws every block"
+            )
+        return ContinuousStepper(
+            sys, frame_dt=frame_dt, sim_dt=sim_dt, backend=backend, overlays=overlays
+        )
+
+    if isinstance(sys, StepDiagramSystem):
+        if sim_dt is not None or sync != "locked":
+            raise ValueError(
+                "sim_dt= and sync='realtime' are a continuous system's: a loop on a "
+                "clock advances by its ticks, its plant by its own substeps"
+            )
+        return ClockedStepper(
+            sys,
+            period=period,
+            frame_dt=frame_dt,
+            backend=backend,
+            overlays=overlays,
+            blocks=blocks,
+        )
+
+    raise TypeError(
+        "RealtimeSimulator runs a continuous system (DynamicSystem), a sampled loop "
+        f"(law % dt @ plant) or a step diagram; got {type(sys).__name__}"
+    )
+
+
+def live_view_of(scene, renderer):
+    """``(animator, view)`` of the scene; a renderer that does not draw live is refused."""
+    # Lazy import: the graphics load on first use, not with the core
+    from minilink.graphical.animation.animator import Animator, make_renderer
+
+    animator = Animator(scene)
+    view = make_renderer(renderer, animator)
+    if not view.supports_interactive:
+        raise ValueError(
+            f"renderer={renderer!r} does not support interactive loops; "
+            "use it with render() or animate() on a precomputed trajectory."
+        )
+
+    return animator, view
+
+
+def print_frame_status(t, compute_s, frame_dt):
+    """The run's one live line: a frame's compute time against its budget."""
+    tag = "LATE" if compute_s > frame_dt else "ok"
+    message = (
+        f"t={t:.2f}s  compute={compute_s * 1000:.1f}ms / "
+        f"budget={frame_dt * 1000:.1f}ms  {tag}"
+    )
+    print(f"\r{message:<72}", end="", flush=True)
+
+
 class CompositeOutput(RealtimeOutput):
     """Fan out lifecycle and per-frame samples to multiple :class:`RealtimeOutput`s."""
 
     def __init__(self, outputs):
         self.outputs = tuple(outputs)
-        self.needs_boundary_outputs = any(
-            out.needs_boundary_outputs for out in self.outputs
-        )
+
+    @property
+    def needs_boundary_outputs(self):
+        """Whether one of the outputs reads them; a live plot knows once it is open."""
+        return any(out.needs_boundary_outputs for out in self.outputs)
 
     def open(self, sys, *, x0=None, u0=None, t0=0.0):
         for out in self.outputs:

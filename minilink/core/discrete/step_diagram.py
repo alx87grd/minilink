@@ -4,6 +4,7 @@ import numpy as np
 
 from minilink.core.backends import array_module
 from minilink.core.discrete.step_system import StepSystem
+from minilink.core.facades.animation import LiveAnimation
 from minilink.core.system import DynamicSystem, System
 from minilink.core.wiring import WiredDiagramMixin, check_diagram_params
 
@@ -12,7 +13,7 @@ from minilink.core.wiring import WiredDiagramMixin, check_diagram_params
 ###############################################################################
 
 
-class StepDiagramSystem(WiredDiagramMixin, StepSystem):
+class StepDiagramSystem(WiredDiagramMixin, LiveAnimation, StepSystem):
     """
     A discrete-time diagram composed of :class:`StepSystem` and static blocks.
 
