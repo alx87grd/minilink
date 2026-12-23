@@ -119,7 +119,7 @@ state-feedback block):
 
 | Package | Role |
 | --- | --- |
-| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
+| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, `RealtimeStepSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`, `LiveOutputPlot`) |
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
@@ -379,6 +379,18 @@ project, outside this repository.
   3-D `camera_axes` orbit) to the input ports' bounds, from and back to their nominal
   values, or slews a setpoint, staying
   windowless when a controller is connected.
+- **Realtime on a clock:** `RealtimeStepSimulator` (`simulation/realtime/step_simulator.py`) runs a
+  `StepDiagramSystem` live, a sampled loop included, one tick per period: the loop's own
+  `sample_period`, or `period=` on a step diagram, which has no clock. At tick `k` it polls the
+  same `RealtimeInput` for `u_k`, fills the signal buffer once, draws, publishes to the same
+  `RealtimeOutput`, then forms `x_{k+1}` from those signals, so a solve in the loop runs once per
+  tick. Sample `k` of its `Trajectory` is the state at `t_k` and the input applied from it, as in
+  `compute_rollout`; on `RealtimeSimulator` sample `k` holds the input of the frame that ends at
+  `t_k`. The ticks follow the wall clock's absolute instants: a late run catches up and skips
+  none. The view draws the loop's continuous plant at the input the loop holds on it (`blocks=`
+  adds other blocks). There is at most one frame per tick; `frame_dt=` spaces the frames on a
+  faster clock. The tick runs on NumPy, the plant's advance over the period compiled when JAX
+  traces it; the whole diagram is swept at its base clock. `game(loop)` is its keyboard shortcut.
 - **Path integral control:** `MPPIPlanner(problem, *, dt, n_rollouts, temperature, noise,
   alpha, n_iterations, solver, seed)` (`planning/trajectory_optimization/path_integral.py`,
   JAX) plans a held input sequence `U` on a grid of `dt`: each pass samples `V^k = U + ε^k`,

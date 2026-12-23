@@ -35,6 +35,11 @@ The design behind a change is in its commit message; the contracts are in
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
 - `examples/robot_arm_from_urdf.py` (Franka Panda) and `examples/robot_arm_from_dh.py`
   (PUMA 560).
+- `minilink.simulation.realtime.RealtimeStepSimulator(loop, ...)`: a step diagram or a sampled
+  loop (`law % dt @ plant`) run live, one tick per period of the wall clock. `game(loop)`, in the
+  same module, runs it with the keyboard or a gamepad on the free inputs. A step diagram, which
+  has no clock, takes `period=`.
+- `minilink.simulation.realtime.LiveOutputPlot`: its live plot, on the loop's boundary outputs.
 
 **Fixed:**
 
