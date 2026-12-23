@@ -52,6 +52,7 @@ The design behind a change is in its commit message; the contracts are in
   takes `period=`; `blocks=` draws a loop's blocks beside its plant.
 - `overlays=` on `game()` and `RealtimeSimulator`: fixed drawings in the live view.
 - A live plot (`plot=`) of a loop on a clock shows any of its signals, as computed at the tick.
+- An example, `examples/new_features/game_pendulum_pid.py`: a sampled PID loop run live.
 - `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
   on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
   loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
