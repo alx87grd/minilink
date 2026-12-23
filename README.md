@@ -7,6 +7,7 @@
 [![PyPI](https://img.shields.io/pypi/v/minilink)](https://pypi.org/project/minilink/)
 [![API](https://img.shields.io/badge/API-alx87grd.github.io%2Fminilink-2563eb)](https://alx87grd.github.io/minilink/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](https://github.com/alx87grd/minilink/blob/main/LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25578460-blue)](https://doi.org/10.5281/zenodo.25578460)
 
 <table>
   <tr>
