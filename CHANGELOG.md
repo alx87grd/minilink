@@ -23,6 +23,8 @@ The design behind a change is in its commit message; the contracts are in
   prismatic joints from the poses between its joints, with its accelerations from the
   articulated-body algorithm and its inverse dynamics from the recursive Newton-Euler
   algorithm; every number is a parameter.
+- `pose`, `skew`, `motion_cross` and `spatial_inertia` (`minilink.core.kinematics`): the pose of
+  a position and roll-pitch-yaw angles, and the spatial-vector algebra of rigid bodies.
 - `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
 - `examples/new_features/robot_arm_from_urdf.py` (Franka Panda) and
   `examples/new_features/robot_arm_from_dh.py` (PUMA 560).
