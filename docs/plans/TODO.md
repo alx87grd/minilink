@@ -1022,9 +1022,8 @@ each plan states.
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,
   lanes, wave and step ids leave README; `CONTRIBUTING.md`, issue
   templates, a code of conduct (the governance docs live under `docs/dev/`).
-- [ ] **V2** Zenodo archive and a citable DOI (`CITATION.cff`), now (the maintainer links
-  the repository on Zenodo once; each release then gets a DOI); the JOSS entry and the RULES 6.9
-  carve-out for its state-of-the-field section, decided after v1.0.
+- [ ] **V2** The JOSS entry and the RULES 6.9 carve-out for its state-of-the-field section,
+  decided after v1.0.
 - [ ] **Realtime architectural review** **[ask — core]**: `RealtimeSimulator` and the pygame
   I/O (`simulation/realtime/simulator.py`, `io.py`, each marked `TODO: User Architectural
   Review`) reviewed before the freeze; the band joins the V3 surface or stays provisional.
