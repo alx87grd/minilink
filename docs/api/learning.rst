@@ -23,4 +23,4 @@ Imitation learning
    :members:
 
 .. automodule:: minilink.learning.imitation.policy
-   :members: SequencePolicy
+   :members: SequencePolicy, SequencePredictor, SequenceFollower

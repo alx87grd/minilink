@@ -144,7 +144,7 @@ class ImitationLearningPlanner(Planner):
 
         record = ImitationLearningRecord(
             method=self.method,
-            n_samples=len(X),
+            n_pairs=len(X),
             history=history,
             solve_time_s=time.perf_counter() - started,
         )
@@ -192,18 +192,19 @@ class ImitationLearningPlanner(Planner):
             theta,
             n_steps=self.n_steps,
             n_applied=self.n_applied,
+            dt=self.dt,
             seed=self.seed,
         )
 
-        return policy % self.dt
+        return policy
 
 
 @dataclass(frozen=True)
 class ImitationLearningRecord:
-    """The training facts: the number of samples and the loss of every iteration."""
+    """The training facts: the number of pairs ``(x, U)`` and the loss of every iteration."""
 
     method: str
-    n_samples: int
+    n_pairs: int
     history: np.ndarray
     solve_time_s: float
 
@@ -215,7 +216,7 @@ class ImitationLearningRecord:
     def __str__(self) -> str:
         loss = np.mean(self.history[-100:])
         return (
-            f"{self.method}: {self.n_samples} samples, loss {loss:.4f}"
+            f"{self.method}: {self.n_pairs} pairs (x, U), loss {loss:.4f}"
             f"{solve_time_text(self.solve_time_s)}"
         )
 

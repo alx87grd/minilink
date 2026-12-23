@@ -97,10 +97,10 @@ def test_draws_over_the_state(fitted, method):
 def test_the_draws_shown_are_the_policy_s(fitted):
     """The first sequence of the view is the one the controller applies at tick 0."""
     solution = fitted["diffusion"]
-    policy = solution.controller.source
+    policy = solution.controller
 
     spec = plot_sequence_draws(solution, X_START, renderer=None).spec
-    U = policy.sequence(jnp.zeros(policy.n), jnp.asarray(X_START), 0)
+    U = policy.predictor.predict(None, jnp.asarray(X_START)).reshape(4, 2)
 
     assert len(spec.panels) == 2
     for i, panel in enumerate(spec.panels):
