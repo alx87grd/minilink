@@ -19,12 +19,16 @@ from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 class ComputedTorque(System):
     """Computed torque with built-in outer PD on joint space (Pyro ``nonlinear.py``).
 
-    Desired acceleration ``qdd = Kp (q_d - q) + Kd (dq_d - dq)`` (regulation
-    uses ``dq_d = 0``), then ``τ = inverse_dynamics(q, dq, qdd)``.
+    Desired acceleration ``qdd = ddq_d + Kp (q_d - q) + Kd (dq_d - dq)``
+    (regulation uses ``dq_d = ddq_d = 0``), then
+    ``τ = inverse_dynamics(q, dq, qdd)``.
 
     ``y`` is the plant's state ``[q; dq]`` (``ctl @ plant``); reference
     ``r`` is ``q_d`` (dim ``dof``) or stacked ``[q_d; dq_d]`` when
-    ``tracking_ref=True``.
+    ``tracking_ref=True``, with ``ddq_d = 0``. ``acceleration=True`` stacks the
+    reference's acceleration too, ``[q_d; dq_d; ddq_d]``: with an exact model
+    the tracking error then obeys ``ë + Kd ė + Kp e = 0``, and a motion started
+    on its reference stays on it.
 
     The embedded model (``inverse_dynamics``) reads the controller's own
     ``params["model"]``, a copy of the plant's numbers taken at construction:
@@ -39,18 +43,21 @@ class ComputedTorque(System):
         plant: MechanicalSystem,
         *,
         tracking_ref: bool = True,
+        acceleration: bool = False,
         Kp=None,
         Kd=None,
     ):
         require_mechanical_plant(plant)
+        require_tracking_acceleration(tracking_ref, acceleration)
 
         super().__init__()
 
         # The embedded model: the plant's equations, on the controller's own numbers
         self.plant = plant
         self.tracking_ref = tracking_ref
+        self.acceleration = acceleration
         n = plant.dof
-        ref_dim = 2 * n if tracking_ref else n
+        ref_dim = reference_dim_of(n, tracking_ref, acceleration)
 
         # Parameters: the outer PD gains, per joint, and the model's numbers
         self.params = {
@@ -59,8 +66,9 @@ class ComputedTorque(System):
             "model": copy.deepcopy(plant.params),
         }
 
-        # Ports: the reference r (q_d, or [q_d; dq_d] when tracking), the state
-        # y = [q; dq], and the torque u from the bound law
+        # Ports: the reference r (q_d, or [q_d; dq_d] when tracking, or
+        # [q_d; dq_d; ddq_d] with the acceleration), the state y = [q; dq], and the
+        # torque u from the bound law
         self.add_input_port("r", dim=ref_dim, nominal_value=np.zeros(ref_dim))
         self.add_input_port(
             "y",
@@ -111,16 +119,18 @@ class ComputedTorque(System):
         model = params["model"]
         Kp = xp.asarray(params["Kp"])
         Kd = xp.asarray(params["Kd"])
+        acceleration = self.acceleration
 
+        # The reference [q_d; q̇_d; q̈_d], or [q_d; q̇_d] with q̈_d = 0, then the state
         n = plant.dof
-        r = u[: 2 * n]
-        q = u[2 * n : 3 * n]
-        dq = u[3 * n : 4 * n]
-        q_d = r[:n]
-        dq_d = r[n : 2 * n]
+        q_d = u[:n]
+        dq_d = u[n : 2 * n]
+        ddq_d = u[2 * n : 3 * n] if acceleration else xp.zeros(n)
+        q = u[-2 * n : -n]
+        dq = u[-n:]
 
-        # q̈_des = Kp (q_d − q) + Kd (q̇_d − q̇): the outer PD on the joints
-        qdd_des = Kp * (q_d - q) + Kd * (dq_d - dq)
+        # q̈_des = q̈_d + Kp (q_d − q) + Kd (q̇_d − q̇): the outer PD on the joints
+        qdd_des = ddq_d + Kp * (q_d - q) + Kd * (dq_d - dq)
 
         # τ = inverse_dynamics(q, q̇, q̈_des): the torque that produces that acceleration
         tau = plant.inverse_dynamics(q, dq, qdd_des, params=model)
@@ -134,7 +144,8 @@ class SlidingMode(ComputedTorque):
 
     Inherits computed-torque port layout (``r``, ``y = [q; dq]``). Fixed-goal
     regulation uses ``dq_d = ddq_d = 0``; stacked ``r = [q_d; dq_d]`` when
-    ``tracking_ref=True``.
+    ``tracking_ref=True``, and ``r = [q_d; dq_d; ddq_d]`` with
+    ``acceleration=True``.
 
     The law drives the tracking error onto the sliding surface ``s = ė + λ e``
     with a computed-torque reaching term and a discontinuous gain (the
@@ -148,11 +159,14 @@ class SlidingMode(ComputedTorque):
         plant: MechanicalSystem,
         *,
         tracking_ref: bool = True,
+        acceleration: bool = False,
         lam=None,
         gain=None,
         nab=None,
     ):
-        super().__init__(plant, tracking_ref=tracking_ref, Kp=0.0, Kd=0.0)
+        super().__init__(
+            plant, tracking_ref=tracking_ref, acceleration=acceleration, Kp=0.0, Kd=0.0
+        )
         n = plant.dof
 
         # Parameters: the surface slope λ, the switching gain, and the switching gain
@@ -219,15 +233,15 @@ class SlidingMode(ComputedTorque):
         lam = xp.asarray(params["lam"])
         gain = xp.asarray(params["gain"])
         nab = xp.asarray(params["nab"])
+        acceleration = self.acceleration
 
-        # The reference [q_d; q̇_d], at rest in acceleration: q̈_d = 0
+        # The reference [q_d; q̇_d; q̈_d], or [q_d; q̇_d] with q̈_d = 0, then the state
         n = plant.dof
-        r = u[: 2 * n]
-        q = u[2 * n : 3 * n]
-        dq = u[3 * n : 4 * n]
-        q_d = r[:n]
-        dq_d = r[n : 2 * n]
-        ddq_d = xp.zeros(n)
+        q_d = u[:n]
+        dq_d = u[n : 2 * n]
+        ddq_d = u[2 * n : 3 * n] if acceleration else xp.zeros(n)
+        q = u[-2 * n : -n]
+        dq = u[-n:]
 
         # s = ė + λ e on the tracking error e = q − q_d, and the reaching acceleration
         # q̈_r = q̈_d − λ ė
@@ -256,3 +270,20 @@ def require_mechanical_plant(plant):
     """Refuse a plant that is not a ``MechanicalSystem``: the law needs its model."""
     if not isinstance(plant, MechanicalSystem):
         raise TypeError("ComputedTorque requires a MechanicalSystem plant")
+
+
+def require_tracking_acceleration(tracking_ref, acceleration):
+    """Refuse the reference's acceleration on a fixed goal: it needs the stacked reference."""
+    if acceleration and not tracking_ref:
+        raise ValueError(
+            "acceleration=True reads the reference [q_d; dq_d; ddq_d]: it needs "
+            "tracking_ref=True"
+        )
+
+
+def reference_dim_of(n, tracking_ref, acceleration):
+    """The size of ``r`` on ``n`` joints: ``q_d``, then ``dq_d`` when tracking, then ``ddq_d`` with the acceleration."""
+    if acceleration:
+        return 3 * n
+
+    return 2 * n if tracking_ref else n

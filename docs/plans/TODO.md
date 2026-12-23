@@ -814,28 +814,25 @@ each plan states.
     minilink task (the maintainer, 2026-12-04): the leftover GMC714 refresh is the doc's §6.
     What is left here: the pyro → minilink migration guide in README from the doc's library
     table **[ask]** for the README.
-  - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-04 (option A): one function
-    in `planning/trajectory_generation.py`, `polynomial_trajectory(start, end, tf, *, order,
-    minimize, waypoints=None, t_waypoints=None)`, every axis a row, returning a `Trajectory`
-    whose signals are the derivatives up to the highest asked (position to snap); the
-    polynomial `p` minimizes `pᵀ Q p` (the integral of the squared `minimize`-th derivative)
-    subject to the boundary and waypoint-continuity conditions `A p = b`, solved as one KKT
-    linear system. It ports pyro's `SingleAxisPolynomialTrajectoryGenerator` and
-    `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`)
-    as one function; the flat map (output to `x`, `u`) stays in the caller, written by hand. Not
-    a planner, not a method on the catalog plants. With it, on the maintainer's request, a
-    differential-flatness notebook in the teaching repository (`trajectory_optimization/`):
-    min-snap on the drone's position, its angle and thrusts from the flat map, the thrusts
-    checked by an open-loop run and an LQR-tracked one. Done when the function passes its unit
-    tests on both backends (a rest-to-rest min-jerk quintic against its closed form, a waypoint
-    case continuous to the minimized order) and the notebook runs in the teaching repository's
-    CI.
-  - [ ] **The plan's acceleration in model-based tracking** (S78): `ComputedTorque` and
-    `SlidingMode` tracking a plan set `q̈_d = 0`, where the textbook law (the robotics notes,
-    arm control II) feeds it forward, `q̈ = q̈_d + K_p e + K_d ė`. Direction ruled 2026-12-04:
-    the reference carries `q̈_d`. The details (the port, the default, the three teaching
-    pendulum scripts that feed `[q_d; q̇_d]`) are decided when it is built. Unblocks 7 pyro
-    examples ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
+  - [ ] **Polynomial trajectory generation** (S77), ruled 2026-12-22 (it replaces the
+    2026-12-04 ruling, a function returning a `Trajectory`): a source block,
+    `PolynomialSource(t, waypoints, order=)`, whose times and waypoints are its `params`, so a
+    gradient reaches them, and its `to_trajectory()` for the samples. The block is in review.
+    Left: a differential-flatness notebook in the teaching repository
+    (`trajectory_optimization/`): min-snap on the drone's position, its angle and thrusts from
+    the flat map written by hand, the thrusts checked by an open-loop run and an LQR-tracked
+    one. Done when it runs in the teaching repository's CI.
+  - [ ] **The plan's acceleration in model-based tracking** (S78), in review:
+    `acceleration=True` on `ComputedTorque` and `SlidingMode` stacks `q̈_d` in the reference,
+    `r = [q_d; q̇_d; q̈_d]`; off by default, so the teaching scripts that feed `[q_d; q̇_d]`
+    are unchanged. Unblocks 7 pyro examples
+    ([pyro-port-remaining.md](pyro-port-remaining.md) §1).
+  - [ ] **The two-link tracking demo moves to teaching** (the maintainer, 2026-12-22): demos of
+    this kind belong in the teaching repository in the long term;
+    `examples/robot_arm_trajectory_tracking.py` stays here meanwhile. Done when it runs there,
+    once teaching installs a release with `PolynomialSource`, and its script, its flagship
+    manifest entry and its row in [repository-structure.md](repository-structure.md) §4 are
+    gone from here.
   - [ ] **Dynamic programming honours the terminal set** (S79): `DynamicProgrammingPlanner`
     ignores `problem.Xf`, the terminal constraint `x(tf) ∈ Xf`. Direction ruled 2026-12-04: the
     planner reads it as the terminal cost `J_N(x) = 0` on `Xf`, `+∞` off it, so a problem with a

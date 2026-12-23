@@ -816,6 +816,41 @@ class TestModelBasedControllers(unittest.TestCase):
         qdd = 30.0 * (0.5 - 0.2) + 6.0 * (0.0 - 0.1)
         np.testing.assert_allclose(u, plant.inverse_dynamics(q, dq, np.array([qdd])))
 
+    def test_the_law_adds_the_reference_acceleration(self):
+        plant = TwoLinkManipulator()
+        q_d, dq_d, ddq_d = np.array([[0.4, -0.2], [0.3, 0.1], [2.0, -1.5]])
+        q, dq = np.array([[0.1, 0.2], [-0.3, 0.5]])
+
+        # q̈ = q̈_d + Kp e + Kd ė, on the plant's own equation of motion
+        ctl = ComputedTorque(plant, acceleration=True, Kp=30.0, Kd=6.0)
+        tau = ctl.ctl(None, np.concatenate([q_d, dq_d, ddq_d, q, dq]))
+        ddq = plant.f(np.concatenate([q, dq]), tau)[2:]
+        np.testing.assert_allclose(ddq, ddq_d + 30.0 * (q_d - q) + 6.0 * (dq_d - dq))
+
+        # τ gains H(q) q̈_d on the sliding surface's law
+        without = SlidingMode(plant).ctl(None, np.concatenate([q_d, dq_d, q, dq]))
+        smc = SlidingMode(plant, acceleration=True)
+        tau = smc.ctl(None, np.concatenate([q_d, dq_d, ddq_d, q, dq]))
+        np.testing.assert_allclose(tau - without, plant.H(q) @ ddq_d)
+
+    def test_a_zero_acceleration_is_the_law_without_it(self):
+        plant = TwoLinkManipulator()
+        r = np.array([0.4, -0.2, 0.3, 0.1])
+        y = np.array([0.1, 0.2, -0.3, 0.5])
+        for law in (ComputedTorque, SlidingMode):
+            with self.subTest(law=law.__name__):
+                without = law(plant).ctl(None, np.concatenate([r, y]))
+                zero = law(plant, acceleration=True)
+                tau = zero.ctl(None, np.concatenate([r, np.zeros(2), y]))
+                np.testing.assert_array_equal(tau, without)
+                self.assertEqual(zero.inputs["r"].dim, 6)
+                self.assertEqual(law(plant).inputs["r"].dim, 4)
+
+    def test_the_acceleration_needs_a_tracking_reference(self):
+        for law in (ComputedTorque, SlidingMode):
+            with self.assertRaisesRegex(ValueError, "tracking_ref=True"):
+                law(Pendulum(), tracking_ref=False, acceleration=True)
+
     def test_sliding_mode_matches_pyro_law(self):
         plant = Pendulum(length=1.0, mass=1.0)
         lam = np.array([2.0])

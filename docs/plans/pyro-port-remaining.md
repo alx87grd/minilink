@@ -28,24 +28,24 @@ pyro is the leftover teaching refresh (§6).
 
 | Bucket | Pyro | Done | Partial / Ready | Missing / Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Library symbols (`pyro/`) | 123 | 100 | 2 Partial | 4 Missing | 17 |
-| Example scripts and notebooks (`examples/`) | 198 | 54 | 103 Ready | 10 Needs feature | 31 |
+| Library symbols (`pyro/`) | 123 | 104 | 0 Partial | 2 Missing | 17 |
+| Example scripts and notebooks (`examples/`) | 198 | 54 | 112 Ready | 1 Needs feature | 31 |
 
 The examples by folder:
 
 | Folder | Items | Done | Ready | Needs feature | Dropped |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `courses/` | 30 | 12 | 18 | 0 | 0 |
-| `demos_by_system/` | 108 | 25 | 72 | 7 | 4 |
-| `demos_by_tool/` | 34 | 13 | 13 | 3 | 5 |
+| `demos_by_system/` | 108 | 25 | 79 | 0 | 4 |
+| `demos_by_tool/` | 34 | 13 | 15 | 1 | 5 |
 | `projects/` | 23 | 1 | 0 | 0 | 22 |
 | notebooks (`courses/udes_gro640/labo/`) | 3 | 3 | 0 | 0 | 0 |
 
-The 103 Ready scripts by family: dynamic programming (10, `demos_by_tool/dynamicprogramming/`),
-the double pendulum (9), the rotating cart-pole (8), the mass-spring-dampers (8), the GRO501
+The 112 Ready scripts by family: dynamic programming (10, `demos_by_tool/dynamicprogramming/`),
+the double pendulum (13), the rotating cart-pole (9), the mass-spring-dampers (8), the GRO501
 course scripts (7), the GRO640 course scripts (7), the steered car (7), the integrator equations
 (6), the arms (15: one, two, three and five links), the CoRoM impedance course (3), the dynamic
-car (3), the planar drone (3), and 17 more across the other plants.
+car (3), the planar drone (5), and 19 more across the other plants.
 
 ## 1. What is missing in minilink
 
@@ -54,8 +54,8 @@ Each is scheduled in TODO §4, its row named here.
 
 | Missing piece | Pyro source | Blocks | Closest in minilink | What it takes |
 | --- | --- | ---: | --- | --- |
-| The desired acceleration `q̈_d` fed forward when a model-based law tracks a plan | `ComputedTorqueController(sys, traj)`, `SlidingModeController(sys, traj)` (`pyro/control/nonlinear.py`; `q̈_d` from `traj.dx`) | 7 scripts (10 pyro examples use the tracking mode) | `ComputedTorque` and `SlidingMode` with `tracking_ref=True` take `r = [q_d; q̇_d]` and set `q̈_d = 0` (`minilink/control/modelbased.py`) | **Scheduled**: S78 (TODO §4): the textbook law `q̈ = q̈_d + K_p e + K_d ė`, the reference carrying `q̈_d` |
-| Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **Scheduled**: S77 (TODO §4, ruled 2026-12-04): one function returning a `Trajectory`, with a differential-flatness notebook in the teaching repository |
+| The desired acceleration `q̈_d` fed forward when a model-based law tracks a plan | `ComputedTorqueController(sys, traj)`, `SlidingModeController(sys, traj)` (`pyro/control/nonlinear.py`; `q̈_d` from `traj.dx`) | 7 scripts (10 pyro examples use the tracking mode) | `ComputedTorque` and `SlidingMode` with `acceleration=True` take `r = [q_d; q̇_d; q̈_d]` (`minilink/control/modelbased.py`) | **In review**: S78 (TODO §4) |
+| Polynomial trajectory generation, one segment and through waypoints (min-snap) | `SingleAxisPolynomialTrajectoryGenerator`, `MultiPointSingleAxisPolynomialTrajectoryGenerator` (`pyro/planning/trajectorygeneration.py`) | 2 scripts (and 2 dropped `RigidBody2D` demos) | `TrajectorySource`; `TrajectoryOptimizationPlanner` | **In review**: S77 (TODO §4, ruled 2026-12-22): the block `PolynomialSource`, with a differential-flatness notebook in the teaching repository |
 | A reachability cost (0 on a target, infinite off it) | `Reachability` (`pyro/analysis/costfunction.py`) | 1 script | `PlanningProblem(..., Xf=...)`; the grid's out-of-bounds cost | **Scheduled**: S79 (TODO §4, ruled 2026-12-04): dynamic programming honours `problem.Xf` as `J_N = 0` on the set, `+∞` off it; no new cost |
 | A constant-speed kinematic car | `ConstantSpeedKinematicCarModel` | 1 Ready script, and the GMC714 lateral-control lab scripts (workbench, on pyro) | `KinematicBicycle` and a constant `Source` | **Scheduled**: S80 (TODO §4, ruled 2026-12-04): a catalog plant, from the workbench copy |
 | A lift-curve plot of the plane | `plot_alpha2Cl` | 1 Ready script | `Plane2D.Cl` | **Scheduled**: S81 (TODO §4, ruled 2026-12-04): `Plane2D.plot_lift_curve()` |
@@ -101,8 +101,8 @@ pyro's module order.
 | control/lqr.py | synthesize_lqr_controller | Done | lqr, lqr_gain | minilink/control/design.py | |
 | control/lqr.py | linearize_and_synthesize_lqr_controller | Done | lqr(sys, Q, R, x_bar=, u_bar=) | minilink/control/design.py | |
 | control/lqr.py | TrajectoryLQRController | Done | lqr_trajectory, TrajectoryFeedback | minilink/control/design.py, minilink/control/state.py | |
-| control/nonlinear.py | ComputedTorqueController | **Partial** | ComputedTorque | minilink/control/modelbased.py | Missing: the acceleration feedforward q̈_d on tracking. pyro: `ddq_r = ddq_d − 2ζω₀ ė − ω₀² e`, with `ddq_d` from `traj.dx`. minilink `ctl_tracking`: `qdd_des = Kp(q_d−q) + Kd(dq_d−dq)`, with r = [q_d; dq_d] only. Also missing: the `traj=` / `load_trajectory` entry, now wired as TrajectorySource → `r`. 20 examples use the class; 10 pass `traj=` or call `load_trajectory` (uncommented) |
-| control/nonlinear.py | SlidingModeController | **Partial** | SlidingMode | minilink/control/modelbased.py | Same gap: tracking sets `ddq_d = 0` (modelbased.py:244). 6 examples; the trajectory-following ones are counted in the 10 above |
+| control/nonlinear.py | ComputedTorqueController | Done | ComputedTorque | minilink/control/modelbased.py | The acceleration q̈_d is read with `acceleration=True`; the `traj=` / `load_trajectory` entry is a source wired to `r`. 20 examples use the class; 10 pass `traj=` or call `load_trajectory` (uncommented) |
+| control/nonlinear.py | SlidingModeController | Done | SlidingMode | minilink/control/modelbased.py | Same option. 6 examples; the trajectory-following ones are counted in the 10 above |
 | control/reinforcementlearning.py | stable_baseline3_controller | Done | SB3Controller | minilink/interfaces/gymnasium.py | |
 | control/robotcontrollers.py | RobotController | Done | System (each robot law subclasses it directly, on y = [q; dq]) | minilink/core/system.py, minilink/control/robotic.py | there is no robot base class; the shared checks are the module helpers in robotic.py |
 | control/robotcontrollers.py | JointPD | Done | JointImpedance (or Impedance) | minilink/control/robotic.py, minilink/control/impedance.py | |
@@ -194,8 +194,8 @@ pyro's module order.
 | planning/plan.py | Planner | Done | Planner | minilink/planning/planner.py | |
 | planning/randomtree.py | Node | Done | Node (with Edge, Tree) | minilink/planning/search/tree.py | |
 | planning/randomtree.py | RRT | Done | RRTPlanner, RRTStarPlanner | minilink/planning/search/rrt.py, minilink/planning/search/rrt_star.py | |
-| planning/trajectorygeneration.py | SingleAxisPolynomialTrajectoryGenerator | **Missing** | — | — | Nothing polynomial or min-snap exists in minilink. Fix: a new module (§1 says `planning/trajectory_generation/`). 2 examples (differentialflatness/droneminsnap.py, rigidbody.py) |
-| planning/trajectorygeneration.py | MultiPointSingleAxisPolynomialTrajectoryGenerator | **Missing** | — | — | Same new module. 2 examples (droneminsnap_waypoints.py, rigidbody_waypoints.py) |
+| planning/trajectorygeneration.py | SingleAxisPolynomialTrajectoryGenerator | Done | PolynomialSource | minilink/blocks/polynomial.py | One segment. 2 examples (differentialflatness/droneminsnap.py, rigidbody.py) |
+| planning/trajectorygeneration.py | MultiPointSingleAxisPolynomialTrajectoryGenerator | Done | PolynomialSource | minilink/blocks/polynomial.py | Several segments. 2 examples (droneminsnap_waypoints.py, rigidbody_waypoints.py) |
 | planning/trajectoryoptimisation.py | DirectCollocationTrajectoryOptimisation | Done | TrajectoryOptimizationPlanner + DirectCollocationTranscription | minilink/planning/trajectory_optimization/planner.py, minilink/planning/trajectory_optimization/direct_collocation.py | |
 | tools/sys2game.py | InteractiveContinuousDynamicSystem | Dropped | RealtimeSimulator, PygameInput; `System.game()` | minilink/simulation/realtime/, minilink/core/facades/animation.py | §1/§5 Drop. 3 examples use it through `convert_to_pygame` |
 | tools/sys2gym.py | Sys2Gym | Done | Sys2Gym | minilink/interfaces/gymnasium.py | 0 direct uses; 10 examples go through `convert_to_gymnasium` |
@@ -272,7 +272,7 @@ the library is not in the way; whether a script is ported is the teaching reposi
 | `demos_by_system/cartpole_rotating/cartpole_natural_behavior.py` | Rotating cart-pole free response; phase plane and 3-D animation | Ready | `RotatingCartPole` + `plot_phase_plane` + `animate(is_3d=True)` |
 | `demos_by_system/cartpole_rotating/cartpole_swingup_trajectory_optimisation.py` | Underactuated rotating cart-pole swing-up by collocation, seeded by a saved RRT plan (`.npy` missing) | Ready | `UnderactuatedRotatingCartPole` + `RRTPlanner` + `TrajectoryOptimizationPlanner(guess=)` |
 | `demos_by_system/cartpole_rotating/cartpole_with_computed_torque.py` | Fully actuated rotating cart-pole regulated by computed torque | Ready | `RotatingCartPole` (2 actuators) + `ComputedTorque(tracking_ref=False, Kp=w0², Kd=2ζw0)` |
-| `demos_by_system/cartpole_rotating/cartpole_with_rrt_and_computed_torque.py` | RRT swing-up plan, tracked by computed torque with the plan's acceleration fed forward | Needs feature | Desired-acceleration feedforward `ddq_d` in `ComputedTorque` tracking. Closest: `TrajectorySource.from_trajectory(traj, "x")` >> `ComputedTorque(tracking_ref=True)` (`ddq_d = 0`) |
+| `demos_by_system/cartpole_rotating/cartpole_with_rrt_and_computed_torque.py` | RRT swing-up plan, tracked by computed torque with the plan's acceleration fed forward | Ready | `RRTPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `ComputedTorque(acceleration=True)` |
 | `demos_by_system/cartpole_rotating/underactuated_cartpole_swingup.py` | Underactuated rotating cart-pole: energy-shaping swing-up by partial feedback linearization, then a linear catch law | Ready | `UnderactuatedRotatingCartPole` (`H`, `C`, `d`, `g` of `MechanicalSystem`) + a custom `System` law |
 | `demos_by_system/cartpole_rotating/underactuated_cartpole_with_partialfeedbacklinearization.py` | Collocated partial feedback linearization holding the pole by its PD | Ready | `UnderactuatedRotatingCartPole` (`H`, `C`, `d`, `g`) + a custom `System` law |
 | `demos_by_system/cartpole_rotating/underactuated_cartpole_with_rrt.py` | Underactuated rotating cart-pole swing-up by RRT; tree and 3-D animation | Ready | `UnderactuatedRotatingCartPole` + `RRTPlanner` + `KinodynamicExtender(controls=[±50, 0])` |
@@ -306,13 +306,13 @@ the library is not in the way; whether a script is ported is the teaching reposi
 | `demos_by_system/pendulum_double/double_pendulum_with_computed_torque_and_sinus_ref.py` | Computed torque following a sine reference on joint 2 | Ready | `DoublePendulum` + `Sine(amplitude=[0, 1], omega=5)` + `ComputedTorque(tracking_ref=False)` |
 | `demos_by_system/pendulum_double/double_pendulum_with_lqr.py` | Double pendulum balanced upright by LQR | Ready | `DoublePendulum` + `lqr` |
 | `demos_by_system/pendulum_double/double_pendulum_with_rrt.py` | Double pendulum swing-up by RRT with nine torque primitives | Ready | `DoublePendulum` + `RRTPlanner` + `KinodynamicExtender(controls=...)` |
-| `demos_by_system/pendulum_double/double_pendulum_with_rrt_and_computed_torque.py` | RRT plan tracked by computed torque with acceleration feedforward | Needs feature | `ddq_d` feedforward in `ComputedTorque` tracking (closest: `TrajectorySource.from_trajectory(traj, "x")` >> `ComputedTorque(tracking_ref=True)`) |
+| `demos_by_system/pendulum_double/double_pendulum_with_rrt_and_computed_torque.py` | RRT plan tracked by computed torque with acceleration feedforward | Ready | `RRTPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `ComputedTorque(acceleration=True)` |
 | `demos_by_system/pendulum_double/double_pendulum_with_sliding_mode.py` | Double pendulum regulated by sliding mode (Euler) | Ready | `DoublePendulum` + `SlidingMode(tracking_ref=False)` |
-| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_following_computed_torque.py` | Saved collocation plan (`.npy` missing) tracked by computed torque with feedforward | Needs feature | `ddq_d` feedforward in `ComputedTorque` tracking; the plan is regenerated by `TrajectoryOptimizationPlanner` |
+| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_following_computed_torque.py` | Saved collocation plan (`.npy` missing) tracked by computed torque with feedforward | Ready | `TrajectoryOptimizationPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `ComputedTorque(acceleration=True)` |
 | `demos_by_system/pendulum_double/double_pendulum_with_trajectory_following_open_loop_controller.py` | Saved collocation plan (`.npy` missing) replayed open loop | Ready | `DoublePendulum` + `TrajectoryOptimizationPlanner` + `TrajectorySource(plan.t, plan.u)` (the `minilink:examples/cartpole_swingup_trajopt.py` pattern) |
-| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_following_sliding_mode_controller.py` | Saved plan (`.npy` missing) tracked by sliding mode with feedforward | Needs feature | `ddq_d` feedforward in `SlidingMode` tracking (`ctl_tracking` fixes `ddq_d = 0`) |
+| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_following_sliding_mode_controller.py` | Saved plan (`.npy` missing) tracked by sliding mode with feedforward | Ready | `TrajectoryOptimizationPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `SlidingMode(acceleration=True)` |
 | `demos_by_system/pendulum_double/double_pendulum_with_trajectory_optimization.py` | Double pendulum swing-up by collocation from a linear initial guess | Ready | `DoublePendulum` + `TrajectoryOptimizationPlanner` (`linear_initial_trajectory`) |
-| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_optimization_and_computed_torque.py` | Collocation plan, then computed-torque tracking with feedforward | Needs feature | `ddq_d` feedforward in `ComputedTorque` tracking |
+| `demos_by_system/pendulum_double/double_pendulum_with_trajectory_optimization_and_computed_torque.py` | Collocation plan, then computed-torque tracking with feedforward | Ready | `TrajectoryOptimizationPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `ComputedTorque(acceleration=True)` |
 | `demos_by_system/pendulum_simple/pendulum_game.py` | Inverted pendulum value-iteration law, played as a pygame game | Dropped | Parity doc: "sys2game interactive game; ported on demand" |
 | `demos_by_system/pendulum_simple/simple_pendulum.py` | Pendulum free response: plot, phase plane, animation | Done | `minilink:tutorials/basics/01_minilink.ipynb` §2 and §5 |
 | `demos_by_system/pendulum_simple/simple_pendulum_custom_parameters.py` | Pendulum with custom length, mass, damping and gravity, simulated | Done | `minilink:tutorials/basics/01_minilink.ipynb` §1–2 (params edited in place, no new class); `minilink:tutorials/core/02_parameters.ipynb` |
@@ -324,8 +324,8 @@ the library is not in the way; whether a script is ported is the teaching reposi
 | `demos_by_system/pendulum_simple/simple_pendulum_with_pid.py` | Pendulum angle PID to upright; controller states plotted | Done | `teaching:classical_control/pendulum_pid_family.py`; `minilink:tutorials/basics/02_analyze_and_control.ipynb` §3 |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_rrt.py` | Pendulum swing-up by RRT with seven torque primitives | Done | `teaching:motion_planning/pendulum_rrt.py` |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_sliding_mode_controller.py` | Pendulum taken upright by sliding mode; closed-loop phase plane | Done | `teaching:nonlinear_control/pendulum_sliding_mode.py` (and `_sampled.py`) |
-| `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_computed_torque.py` | Saved RRT plan (missing) tracked by computed torque with feedforward | Needs feature | `ddq_d` feedforward in `ComputedTorque` tracking |
-| `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_sliding_mode_controller.py` | Saved RRT plan (missing) tracked by sliding mode with feedforward | Needs feature | `ddq_d` feedforward in `SlidingMode` tracking |
+| `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_computed_torque.py` | Saved RRT plan (missing) tracked by computed torque with feedforward | Ready | `RRTPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `ComputedTorque(acceleration=True)` |
+| `demos_by_system/pendulum_simple/simple_pendulum_with_trajectory_following_sliding_mode_controller.py` | Saved RRT plan (missing) tracked by sliding mode with feedforward | Ready | `RRTPlanner` + `TrajectorySource` carrying `[q; q̇; q̈]` + `SlidingMode(acceleration=True)` |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_valueiteration_minimum_time.py` | Inverted pendulum: minimum-time value iteration (3 torque levels), closed loop | Ready | `InvertedPendulum` + `TimeCost` + `DynamicProgrammingPlanner`. The minimum-time demo that exists is on `DoubleIntegrator` (`teaching:dynamic_programming/double_integrator_minimum_time_value_iteration.py`) |
 | `demos_by_system/pendulum_simple/simple_pendulum_with_valueiteration_quadratic.py` | Pendulum swing-up by value iteration (quadratic cost), cost-to-go, policy, closed loop | Done | `minilink:examples/pendulum_value_iteration.py`; `teaching:dynamic_programming/pendulum_value_iteration.ipynb` |
 | `demos_by_system/plane/plane_cobra.py` | Plane2D Cl(alpha) curve, then an open-loop ramp in thrust and elevator (a cobra) | Ready | `Plane2D` (its `Cl(alpha)` method, plotted by hand) + ramp `TrajectorySource`. No built-in lift-curve plot (pyro `plot_alpha2Cl`) |
@@ -358,8 +358,8 @@ the library is not in the way; whether a script is ported is the teaching reposi
 
 | Pyro script | What it shows | Status | Equivalent or missing piece |
 | --- | --- | --- | --- |
-| `demos_by_tool/differentialflatness/droneminsnap.py` | Drone2D: min-snap polynomial per axis, flat outputs → θ and thrusts, open-loop trajectory animated | **Needs feature** | Min-snap polynomial trajectory generation (pyro `SingleAxisPolynomialTrajectoryGenerator`); closest: `TrajectorySource` (linear/ZOH replay) and `TrajectoryOptimizationPlanner`. `Drone2D`, `Trajectory`, `animate` exist |
-| `demos_by_tool/differentialflatness/droneminsnap_waypoints.py` | Same, through four timed waypoints (multi-segment min-snap) | **Needs feature** | Multi-waypoint polynomial trajectory generation (pyro `MultiPointSingleAxisPolynomialTrajectoryGenerator`); closest as above |
+| `demos_by_tool/differentialflatness/droneminsnap.py` | Drone2D: min-snap polynomial per axis, flat outputs → θ and thrusts, open-loop trajectory animated | Ready | `Drone2D` + `PolynomialSource(order=7, derivatives=4)`, the inputs from the flat outputs |
+| `demos_by_tool/differentialflatness/droneminsnap_waypoints.py` | Same, through four timed waypoints (multi-segment min-snap) | Ready | `Drone2D` + `PolynomialSource(order=7, derivatives=4)`, the inputs from the flat outputs |
 | `demos_by_tool/differentialflatness/rigidbody.py` | RigidBody2D: min-snap flat outputs → inputs, animation | **Dropped** | Doc: "RigidBody2D not ported" (also needs the min-snap generator) |
 | `demos_by_tool/differentialflatness/rigidbody_waypoints.py` | RigidBody2D through waypoints, multi-segment polynomial | **Dropped** | Doc: "RigidBody2D not ported" |
 | `demos_by_tool/dynamicprogramming/2D_navigation.py` | Holonomic robot with obstacles, value iteration to a goal, closed loop | **Ready** | `HolonomicMobileRobot`, `Scene` + `mount` + `clearance_field(body).as_set()` as `X` (DP checks `X.contains`), `DynamicProgrammingPlanner`, `LookupPolicy`; closest: `teaching:motion_planning/holonomic_robot_rrt_vs_rrt_star.py` (same scene type, RRT) |

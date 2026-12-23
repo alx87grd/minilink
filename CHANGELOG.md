@@ -11,6 +11,20 @@ entry, written in the same change as the code it describes:
 The design behind a change is in its commit message; the contracts are in
 [docs/dev/DESIGN.md](docs/dev/DESIGN.md).
 
+## Unreleased
+
+**Added:**
+
+- `PolynomialSource(t, waypoints, order=5)`: a reference block, the smooth motion through
+  waypoints at rest at both ends, `r = [q; dq]`, or `[q; dq; ddq]` with
+  `acceleration=True`; each derivative also has its own port, up to any order
+  (`derivatives=4` adds `jerk` and `snap`). Order 3 gives the least acceleration, 5 the
+  least jerk, 7 the least snap. The times and the waypoints are its `params`, so a
+  gradient reaches them; `to_trajectory()` samples it as a `Trajectory`.
+- `ComputedTorque(plant, acceleration=True)` and `SlidingMode(plant, acceleration=True)` read
+  the reference's acceleration, `r = [q_d; dq_d; ddq_d]`, and add it to the law. The default
+  (`acceleration=False`, `r = [q_d; dq_d]`) is unchanged.
+
 ## 0.5.0
 
 The core on fewer pieces: features no demo, tutorial or course notebook used are gone, each
