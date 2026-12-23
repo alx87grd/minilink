@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "To cite minilink, use the metadata of this file."
+type: software
+title: "minilink: a Python toolbox for dynamical systems, control, optimization and learning"
+authors:
+  - family-names: Girard
+    given-names: Alexandre
+    affiliation: "Université de Sherbrooke"
+    orcid: "https://orcid.org/0000-0002-4652-0613"
+abstract: >-
+  Minilink is an open-source Python framework for dynamical systems, control, optimization
+  and learning. A physical model is written once, as the equations of a System. Systems
+  compose into block diagrams, which are Systems too, and the same object serves simulation,
+  classical and modern control, trajectory optimization, model predictive control and
+  reinforcement learning, with NumPy or JAX.
+license: MIT
+repository-code: "https://github.com/alx87grd/minilink"
+url: "https://alx87grd.github.io/minilink/"
+repository-artifact: "https://pypi.org/project/minilink/"
+keywords:
+  - simulation
+  - control systems
+  - dynamical systems
+  - block diagram
+  - optimization
+  - trajectory planning
+  - model predictive control
+  - reinforcement learning
