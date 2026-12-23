@@ -19,9 +19,9 @@ plant = load_urdf(file, tool="panda_hand_tcp")
 
 q_start = np.array([0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785])  # [rad]
 plant.x0 = plant.q2x(q_start, np.zeros(7))
-plant.params["b"] = np.full(
-    7, 2.0
-)  # [N m s/rad], damps the motion that leaves the hand still
+
+# Joint friction [N m s/rad]: it damps the motion that leaves the hand still
+plant.params["b"] = np.full(7, 2.0)
 
 ########################################################
 ### Circle through the hand's start, in the vertical plane
@@ -48,6 +48,7 @@ ctl = TaskImpedance(
 )
 
 closed_loop = target >> ctl @ plant
+closed_loop.plot_diagram()
 
 ########################################################
 ### Run and 3-D animation
