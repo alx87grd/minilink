@@ -12,7 +12,9 @@ from minilink.core.kinematics import Rz
 from minilink.learning import (
     EpisodeKeyboard,
     ImitationLearningPlanner,
+    animate_denoising,
     collect_demonstrations,
+    plot_sequence_draws,
 )
 
 ########################################################
@@ -281,6 +283,12 @@ print(evaluation)
 ########################################################
 
 plant.x0 = np.array([-0.17, 0.1, -0.05, 0.05, -2.0])
+
+# The disc's paths under sequences drawn from the start, and the noise that becomes them
+views = dict(x_axis=0, y_axis=1, demonstrations=demonstrations)
+plot_sequence_draws(diffusion, plant.x0, **views)
+animate_denoising(diffusion, plant.x0, **views)
+
 closed_loop = diffusion.controller @ plant
 traj = closed_loop.compute_trajectory(tf=20.0)
 plant.plot_trajectory(traj.of("plant"))

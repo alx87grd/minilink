@@ -62,7 +62,11 @@ The design behind a change is in its commit message; the contracts are in
   diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
   inputs of which `n_applied` are applied before the next.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
-- Three examples, in `examples/new_features/`: `car_imitates_a_driver.py`, `push_t_diffusion_policy.py` and `game_push_t.py`.
+- Four views of a sequence policy: `plot_policy_draws` (its draws over the state, or their mean
+  and spread), `plot_sequence_draws` (its sequences from one state, beside the nearest
+  demonstrations), `plot_denoising_field` and `animate_denoising`.
+- Four examples, in `examples/new_features/`: `car_imitates_a_driver.py`,
+  `push_t_diffusion_policy.py`, `diffusion_policy_two_answers.py` and `game_push_t.py`.
 
 **Fixed:**
 
