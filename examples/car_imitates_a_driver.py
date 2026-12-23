@@ -1,4 +1,4 @@
-"""A car learns to drive from demonstrations: behavior cloning, a diffusion policy and MPC on one task."""
+"""A car learns to drive from demonstrations: behavior cloning, a diffusion policy, MPC and PPO on one task."""
 
 import numpy as np
 
@@ -11,6 +11,7 @@ from minilink.graphical.catalog import Circle, Line
 from minilink.learning import (
     EpisodeKeyboard,
     ImitationLearningPlanner,
+    ReinforcementLearningPlanner,
     collect_demonstrations,
 )
 from minilink.planning import (
@@ -28,7 +29,7 @@ from minilink.planning import (
 
 EXPERT = "script"  # or "keyboard": drive the demonstrations yourself
 N_DEMOS = 60
-N_TRIALS = 100
+PPO = True  # False: skip the reinforcement learning
 
 ########################################################
 ### The plant: a car in a lane, an obstacle in its way
@@ -185,13 +186,29 @@ mppi = MPPIPlanner(
 )
 mpc = ModelPredictiveController(mppi) % dt
 
+policies = {"MPC": mpc, "Cloning": cloning, "Diffusion": diffusion}
+
+########################################################
+### PPO on the same cost, without demonstrations
+########################################################
+
+if PPO:
+    ppo = ReinforcementLearningPlanner(
+        problem,
+        dt=dt,
+        n_rollouts=32,
+        n_steps_per_update=128,
+        batch_size=256,
+        gamma=0.99,
+    ).solve(n_timesteps=600_000)
+    print(ppo)
+    policies["PPO"] = ppo
+
 ########################################################
 ### One judge
 ########################################################
 
-comparison = problem.compare(
-    {"MPC": mpc, "Cloning": cloning, "Diffusion": diffusion}, n_trials=N_TRIALS, key=1
-)
+comparison = problem.compare(policies, n_trials=100, key=1)
 print(comparison)
 comparison.plot_simulated_trajectory(signals="x")
 
