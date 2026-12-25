@@ -7,9 +7,10 @@ import numpy as np
 
 from minilink.control.neural import NeuralPolicy
 from minilink.core.backends import require_jax, require_jax_numpy
+from minilink.core.discrete.sampled_diagram import base_period_of
 from minilink.core.roles import command_port
 from minilink.learning.imitation.models import Diffusion, Regression
-from minilink.learning.imitation.policy import SequencePolicy
+from minilink.learning.imitation.policy import SequencePolicy, require_applied_steps
 from minilink.learning.reinforcement_learning.planner import (
     require_finite_input_box,
     snapshot_of,
@@ -74,15 +75,18 @@ class ImitationLearningPlanner(Planner):
         seed=0,
     ):
         super().__init__(problem)
+        require_method(method)
         self.dt = require_common_period(demonstrations)
         self.demonstrations = demonstrations
         self.method = method
         self.features = features
         self.hidden = hidden
 
-        # The receding horizon
+        # The receding horizon, on clocks the policy can run, checked before the training
         self.n_steps = int(n_steps)
         self.n_applied = int(n_applied)
+        require_applied_steps(self.n_applied, self.n_steps)
+        base_period_of([self.dt, self.n_applied * self.dt])
 
         # The training
         require_iterations(n_iterations)
@@ -285,6 +289,12 @@ def samples_of(demonstrations, N, command):
         U.append(u[np.minimum(k, len(u) - 1)])
 
     return np.concatenate(X), np.concatenate(U)
+
+
+def require_method(method):
+    """Refuse a method that names no model."""
+    if method not in MODELS:
+        raise ValueError(f"method must be one of {sorted(MODELS)}, got {method!r}")
 
 
 def require_common_period(demonstrations) -> float:
