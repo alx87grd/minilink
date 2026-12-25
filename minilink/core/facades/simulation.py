@@ -196,8 +196,8 @@ class DynamicSimulation:
             input ``"block:u"``, a nested block by its path; ``"all"`` every
             output port of every block and the plant's input. A fixed-step run
             reads them off each step's own first stage; an adaptive run computes
-            them at the saved samples after the run. A lone block records nothing (its ``x`` and
-            ``u`` are the trajectory) and refuses names.
+            them at the saved samples after the run. A lone block records nothing
+            (its ``x`` and ``u`` are the trajectory) and refuses names.
 
         Returns
         -------
