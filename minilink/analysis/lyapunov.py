@@ -26,6 +26,9 @@ MAX_PASSES = 20
 #: Points per axis of the phase-plane plot.
 PLOT_POINTS = 201
 
+#: Points per axis of the basin simulated state by state, on NumPy.
+BASIN_POINTS_NUMPY = 41
+
 #: How the level is sized: where V stops decreasing, or where a start stops converging.
 METHODS = ("lyapunov", "simulation")
 
@@ -198,8 +201,9 @@ def plot_region_of_attraction(
     the curve ``V̇ = 0`` where the first region's ``V`` stops decreasing, and
     the equilibrium;
     ``basin=True`` shades the states of the plane that converge in simulation,
-    which shows how much a quadratic ``V`` gives up; ``trajectories`` is a
-    sequence of initial states to simulate and overlay.
+    which shows how much a quadratic ``V`` gives up (one simulation per point,
+    on a coarser plane without JAX, which runs them in one batch);
+    ``trajectories`` is a sequence of initial states to simulate and overlay.
 
     Returns
     -------
@@ -228,31 +232,29 @@ def plot_region_of_attraction(
         ],
         axis=0,
     )
-    grid_x = np.linspace(x_bar[x_axis] - half[0], x_bar[x_axis] + half[0], PLOT_POINTS)
-    grid_y = np.linspace(x_bar[y_axis] - half[1], x_bar[y_axis] + half[1], PLOT_POINTS)
-    GX, GY = np.meshgrid(grid_x, grid_y)
-    X = np.tile(x_bar, (GX.size, 1))
-    X[:, x_axis] = GX.ravel()
-    X[:, y_axis] = GY.ravel()
+    grid_x, grid_y, X = plane_through(x_bar, axes, half, PLOT_POINTS)
+    shape = (grid_y.size, grid_x.size)
 
     # V̇ = 2 (x − x̄)ᵀ P f(x) on the plane, for the first region's P
     f = dynamics_of(sys, u_bar, t, params)
-    V_dot_plane = 2.0 * np.einsum("ij,jk,ik->i", X - x_bar, P, f(X)).reshape(GX.shape)
+    V_dot_plane = 2.0 * np.einsum("ij,jk,ik->i", X - x_bar, P, f(X)).reshape(shape)
 
     horizon, dt = time_scales_of(sys, x_bar, u_bar, t, params)
     layers = []
 
     # The states of the plane that converge in simulation
     if basin:
-        X_final = rollout_of(sys, u_bar, t, params, horizon, dt)(X)
+        n = basin_points_of(sys)
+        basin_x, basin_y, X0 = plane_through(x_bar, axes, half, n)
+        X_final = rollout_of(sys, u_bar, t, params, horizon, dt)(X0)
         reached = np.linalg.norm(X_final - x_bar, axis=1) < 0.05 * np.max(
             regions[0].half_width
         )
         layers.append(
             Contour(
-                grid_x,
-                grid_y,
-                reached.reshape(GX.shape),
+                basin_x,
+                basin_y,
+                reached.reshape(n, n),
                 levels=(0.5, 1.5),
                 filled=True,
                 color="#cfe3f7",
@@ -262,7 +264,7 @@ def plot_region_of_attraction(
 
     # Each region's boundary, then the curve V̇ = 0
     for name, region, color in zip(names, regions, REGION_COLORS):
-        V_plane = region.field(X).reshape(GX.shape)
+        V_plane = region.field(X).reshape(shape)
         layers.append(
             Contour(
                 grid_x,
@@ -345,6 +347,32 @@ def require_hurwitz(poles):
             f"the loop is not stable at this equilibrium (pole at {worst:.4g}); "
             "there is no region of attraction"
         )
+
+
+def plane_through(x_bar, axes, half, n):
+    """``(grid_x, grid_y, X)``: ``n`` levels a side on the window ``x̄ ± half`` of two state axes, and its ``n²`` states, the others held at ``x̄``."""
+    i, j = axes
+    grid_x = np.linspace(x_bar[i] - half[0], x_bar[i] + half[0], n)
+    grid_y = np.linspace(x_bar[j] - half[1], x_bar[j] + half[1], n)
+    GX, GY = np.meshgrid(grid_x, grid_y)
+
+    X = np.tile(x_bar, (GX.size, 1))
+    X[:, i] = GX.ravel()
+    X[:, j] = GY.ravel()
+
+    return grid_x, grid_y, X
+
+
+def basin_points_of(sys):
+    """The basin's levels a side: the plot's own where JAX simulates them in one batch, at most :data:`BASIN_POINTS_NUMPY` state by state."""
+    # Lazy import: the compiler loads on first use, not with the analysis verbs
+    from minilink.core.compile.compiler import compile_auto
+
+    backend, _ = compile_auto(sys)
+
+    return (
+        PLOT_POINTS if backend == BACKEND_JAX else min(PLOT_POINTS, BASIN_POINTS_NUMPY)
+    )
 
 
 def dynamics_of(sys, u_bar, t, params):
