@@ -194,9 +194,9 @@ class DynamicSimulation:
             block, so ``traj.of("plant")`` is the plant's complete run; ``None``
             nothing (the fastest run); names, ``"block:port"``, a block's whole
             input ``"block:u"``, a nested block by its path; ``"all"`` every
-            output port of every block. A fixed-step run reads them off each
-            step's own first stage; an adaptive run computes them at the saved
-            samples after the run. A lone block records nothing (its ``x`` and
+            output port of every block and the plant's input. A fixed-step run
+            reads them off each step's own first stage; an adaptive run computes
+            them at the saved samples after the run. A lone block records nothing (its ``x`` and
             ``u`` are the trajectory) and refuses names.
 
         Returns
@@ -484,7 +484,7 @@ def recorded_names(record, plant_input, all_names) -> tuple:
 
 
 def diagram_record(system, record) -> tuple:
-    """The names a continuous system's simulation records: a diagram's block ports, nothing on a leaf."""
+    """The names a continuous system's simulation records: a diagram's block ports and its plant's input, nothing on a leaf."""
     blocks = system.subsystems if hasattr(system, "state_index") else {}
     plant_input = "plant:u" if "plant" in blocks else None
     all_names = [
@@ -492,6 +492,8 @@ def diagram_record(system, record) -> tuple:
         for sys_id, block in blocks.items()
         for port_id in block.outputs
     ]
+    if plant_input is not None and plant_input not in all_names:
+        all_names.append(plant_input)
     names = recorded_names(record, plant_input, all_names)
 
     # Names given by hand: the system must have signals to record

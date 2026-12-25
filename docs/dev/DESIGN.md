@@ -729,7 +729,7 @@ loop: `record="plant"`, the default, the plant's whole input `"plant:u"` when th
 `plant` subsystem, so `traj.of("plant")` is complete on every default run; `record=None` nothing
 (the fastest run: hand sweeps, benchmarks, library loops); a tuple of names (`"block:port"` an
 output port, `"block:u"` a subsystem's whole input when it has no output port named `u`, a nested
-subsystem by its path, `"plant/arm:u"`); `record="all"` every output port. A lone system records
+subsystem by its path, `"plant/arm:u"`); `record="all"` every output port and the plant's input. A lone system records
 nothing and refuses names. A fixed-step run reads the record off each step's own first stage
 (`rollout(record=)`: `k₁` and the record from one signal pass, the states bit for bit the
 unrecorded run's, its program the same when the record is empty); an adaptive run and a run
