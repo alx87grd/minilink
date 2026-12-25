@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import operator
+import warnings
 
 import numpy as np
 
@@ -167,6 +168,9 @@ def phase_plane_figure(
 # Internal machinery
 ###############################################################################
 
+# The window of an axis that neither bounds nor a trajectory scales
+DEFAULT_WINDOW = (-10.0, 10.0)
+
 
 def require_state(n):
     """Refuse a system without a state to plot."""
@@ -276,7 +280,7 @@ def phase_bounds_of(
     bounds,
     path,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
-    """The plotted window: ``bounds``, else each axis's own (see ``bounds_from_state_or_overlay``)."""
+    """The plotted window: ``bounds``, else each axis's own (see ``bounds_from_state_or_overlay``); the default window is announced."""
     if bounds is not None:
         arr = np.asarray(bounds, dtype=float)
         if arr.shape != (2, 2):
@@ -300,6 +304,21 @@ def phase_bounds_of(
         axis=y_axis,
         values=None if path is None else path[1],
     )
+
+    # Neither bounds nor a trajectory gives a scale: the window is a guess
+    unscaled = [
+        sys.state.labels[axis]
+        for axis, window in ((x_axis, x_bounds), (y_axis, y_bounds))
+        if window is DEFAULT_WINDOW
+    ]
+    if unscaled:
+        warnings.warn(
+            f"no finite bounds on {' and '.join(unscaled)} and no trajectory: the phase "
+            f"plane draws {DEFAULT_WINDOW[0]:g} to {DEFAULT_WINDOW[1]:g}; pass "
+            "bounds=((xmin, xmax), (ymin, ymax)) or set the state's bounds",
+            stacklevel=3,
+        )
+
     return x_bounds, y_bounds
 
 
@@ -331,7 +350,7 @@ def bounds_from_state_or_overlay(
     if values is not None:
         return bounds_from_values(values)
 
-    return -10.0, 10.0
+    return DEFAULT_WINDOW
 
 
 def bounds_from_values(values) -> tuple[float, float]:
@@ -339,7 +358,7 @@ def bounds_from_values(values) -> tuple[float, float]:
     arr = np.asarray(values, dtype=float).reshape(-1)
     finite = arr[np.isfinite(arr)]
     if finite.size == 0:
-        return -10.0, 10.0
+        return DEFAULT_WINDOW
 
     lo = float(np.min(finite))
     hi = float(np.max(finite))

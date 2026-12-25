@@ -2198,7 +2198,8 @@ named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
   does; `.save(file_name)` writes it in the format of the extension and returns the path
   written (matplotlib any format it knows, a `.png` without an extension; Plotly an `.html`
   page, the default, or an image through kaleido; Graphviz `.pdf`, the default, `.svg`,
-  `.png`). Saving is that one call, on the record.
+  `.png`); a suffix that is no format of the renderer is part of the name (`"step_0.5"` writes
+  `step_0.5.png`). Saving is that one call, on the record.
 - **`renderer=None`** draws nothing: the record holds `spec` alone, for tests and for grids
   assembled from descriptions.
 - **Composition, `ax=`:** matplotlib axes, one `Axes` or a list of them for a multi-panel

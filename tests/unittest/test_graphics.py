@@ -969,6 +969,26 @@ class TestMeshcatOptionalSmoke(unittest.TestCase):
             np.testing.assert_allclose(node.properties["position"], [-3.0, 1.0, -0.5])
 
     @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
+    def test_a_static_frame_prints_nothing(self):
+        from unittest import mock
+
+        class _Anim:
+            sys = type("S", (), {"name": "dot"})()
+
+        module = "minilink.graphical.animation.renderers.meshcat_renderer"
+        renderer = MeshcatRenderer(_Anim())
+        renderer.vis = mock.Mock()
+        out = io.StringIO()
+        with (
+            mock.patch(f"{module}.detect_env", return_value="colab"),
+            mock.patch("IPython.display.display") as display,
+            contextlib.redirect_stdout(out),
+        ):
+            renderer.present(block=True)
+        display.assert_called_once()
+        self.assertEqual(out.getvalue(), "")
+
+    @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
     def test_scene_grid_hint_hides_the_viewer_grid_and_axes(self):
         from unittest import mock
 
