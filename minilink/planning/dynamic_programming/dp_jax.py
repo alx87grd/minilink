@@ -3,6 +3,7 @@
 import numpy as np
 
 from minilink.core.backends import ensure_jax_x64
+from minilink.core.fields import grid_cells
 from minilink.planning.dynamic_programming.discretizer import table_by_chunks
 from minilink.planning.dynamic_programming.dp import stage_schedule
 
@@ -21,12 +22,13 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
     a ``while`` until the change falls under ``tol`` (``stop_on_tol``), else
     a ``scan`` over the ``max_sweeps`` sweeps (``keep_stages``: every stage
     stacked). A reported or recorded solve runs the planner's own loop
-    instead, one sweep at a time (:func:`device_step`).
+    instead, one sweep at a time (:func:`device_step`), and so does a finite
+    horizon on a grid with ``precompute=False``, its tables built at each
+    stage's time.
 
-    Warning: a solve builds the device tables once, at ``tf``, and reuses
-    them for every sweep, so the dynamics ``f``, the running cost ``g`` and a
-    callable ``out_of_bound_cost`` must not depend on time. Use the ``"numpy"`` backend on
-    a grid with ``precompute=False`` for a time-varying problem.
+    Warning: the tables of this loop are built once, at ``tf``, and serve
+    every sweep, so the dynamics ``f``, the running cost ``g`` and a callable
+    ``out_of_bound_cost`` must not depend on time.
     """
     jax = ensure_jax_x64()
 
@@ -36,7 +38,7 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
     tol = float(planner.tol)
 
     # Device tables and the cost-to-go at the final time, built for this solve
-    tables = device_tables(planner)
+    tables = device_tables(planner, tf)
     J0 = jax.numpy.asarray(terminal_cost(planner, tf))
 
     # Until the cost-to-go stops changing: the backward sweeps in one compiled while
@@ -71,20 +73,22 @@ def value_iteration(planner, max_sweeps, stop_on_tol=True, keep_stages=False) ->
     return sweeps
 
 
-def device_step(planner, verbose=False):
+def device_step(planner, verbose=False, *, by_stage=False):
     """
-    ``(step, J, pi)``: one compiled sweep bound to this solve's device tables, ``J, pi = step(J_next)``, and the sweeps' start.
+    ``(step, J, pi)``: one compiled sweep, ``J, pi = step(J_next, t)``, and the sweeps' start.
 
-    The device tables and the cost-to-go at the final time are built here
-    (``verbose``: their builds' progress), the policy starting at action 0;
-    the planner's own loop then drives the step one sweep at a time, a
-    :func:`fixed_sweeps` of one sweep.
+    The cost-to-go at the final time is built here (``verbose``: the builds'
+    progress), the policy starting at action 0; the planner's own loop then
+    drives the step one sweep at a time, a :func:`fixed_sweeps` of one sweep.
+    The device tables are built once, at the final time, and serve every
+    ``t``; ``by_stage`` builds them at each sweep's ``t`` instead.
     """
     jax = ensure_jax_x64()
     jnp = jax.numpy
 
-    # Device tables and the cost-to-go at the final time, built for this solve
-    tables = device_tables(planner, verbose)
+    # The cost-to-go at the final time, and this solve's device tables when one set
+    # serves every sweep
+    tables = None if by_stage else device_tables(planner, planner.tf, verbose)
     J0 = jnp.asarray(terminal_cost(planner, planner.tf, verbose))
     pi0 = jnp.zeros(planner.grid.n_nodes, dtype=jnp.int32)
 
@@ -92,8 +96,9 @@ def device_step(planner, verbose=False):
     run = fixed_sweeps(planner, 1, False)
 
     # One Bellman backup on device from the cost-to-go one step ahead
-    def bound_step(J_next):
-        (J, pi, _), _ = run(J_next, *tables, gamma)
+    def bound_step(J_next, t):
+        stage = device_tables(planner, t, verbose, rebuild=True) if by_stage else tables
+        (J, pi, _), _ = run(J_next, *stage, gamma)
         return J, pi
 
     return bound_step, J0, pi0
@@ -121,14 +126,16 @@ def terminal_cost(planner, t, verbose=False) -> np.ndarray:
     return J
 
 
-def running_cost_table(planner, t, verbose=False) -> np.ndarray:
-    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, built on device (a ``vmap`` over the pairs; ``verbose``: the build's progress)."""
+def running_cost_table(planner, t, verbose=False, *, transition=None) -> np.ndarray:
+    """Running cost of every (node, action) pair over one step, with the out-of-bound penalty, built on device (a ``vmap`` over the pairs; ``verbose``: the build's progress; ``transition``: the grid's tables at ``t``, read from the grid when not given)."""
     grid = planner.grid
     params = grid.model.params
     INF = planner.out_of_bound_cost  # The finite failure cost
 
     # The grid's mask and its successors
-    x_next, action_ok, x_next_ok = grid.transition(t)
+    if transition is None:
+        transition = grid.transition(t)
+    x_next, action_ok, x_next_ok = transition
     admissible = action_ok & x_next_ok
 
     # The stage cost of the period at t, its laws built once for every pair
@@ -176,31 +183,43 @@ def running_cost_table(planner, t, verbose=False) -> np.ndarray:
 ###############################################################################
 
 
-def device_tables(planner, verbose=False):
+def device_tables(planner, t, verbose=False, *, rebuild=False):
     """
-    The device tables of a solve, at the final time: ``(G, coords, admissible)``.
+    The device tables of the period starting at ``t``: ``(G, coords, admissible)``.
 
-    The running-cost table ``(N, A)``, the successors as fractional grid
-    indices ``(n, N A)``, and which pairs are admissible ``(N, A)``.
+    The running-cost table ``(N, A)``, the successors as grid indices
+    ``(n, N A)``, fractional (whole numbers for ``"nearest"``), and which
+    pairs are admissible ``(N, A)``. The successors are the grid's own
+    tables, or computed at ``t`` with ``rebuild``.
     """
     jnp = ensure_jax_x64().numpy
 
     grid = planner.grid
-    tf = planner.tf
     interpolation = planner.interpolation
     n = grid.n
 
     require_device_interpolation(interpolation)
 
     # Successors of every pair, which pairs are admissible, and the running-cost table
-    x_next, action_ok, x_next_ok = grid.transition(tf)
+    transition = grid.compute_transition_jax(t) if rebuild else grid.transition(t)
+    x_next, action_ok, x_next_ok = transition
     admissible = jnp.asarray(action_ok & x_next_ok)
-    G = jnp.asarray(running_cost_table(planner, tf, verbose))
+    G = jnp.asarray(running_cost_table(planner, t, verbose, transition=transition))
 
-    # Successors as fractional grid indices, (x_next − x_lb) / Δx, shape (n, N*A)
-    x_lb = jnp.asarray(grid.x_lb)
-    x_step = jnp.asarray(grid.x_step)
-    coords = ((jnp.asarray(x_next.reshape(-1, n)) - x_lb) / x_step).T
+    # Nearest: the index of the node closest to the successor on each axis, the lower
+    # one on a tie, the rule of the NumPy grid
+    X = x_next.reshape(-1, n)
+    if interpolation == "nearest":
+        cells = grid_cells(grid.x_levels, X)
+        coords = jnp.asarray(
+            np.stack([np.where(y <= 0.5, i, i + 1) for i, y, _ in cells]), dtype=float
+        )
+
+    # Linear: fractional grid indices, (x_next − x_lb) / Δx
+    else:
+        x_lb = jnp.asarray(grid.x_lb)
+        x_step = jnp.asarray(grid.x_step)
+        coords = ((jnp.asarray(X) - x_lb) / x_step).T
 
     return G, coords, admissible
 

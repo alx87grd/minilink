@@ -74,8 +74,9 @@ class DynamicProgrammingPlanner(Planner):
     backend : {"numpy", "jax"}
         The array module of the table step: ``"jax"`` the jitted device
         version (``method="table"`` only; linear/nearest interpolation only;
-        traceable cost/sets; its tables are built once, so ``f`` and ``g`` must
-        not depend on time).
+        traceable cost/sets). A problem with a finite horizon, on a grid with
+        ``precompute=False``, builds its tables at each stage's time; otherwise
+        one set serves every sweep, so ``f`` and ``g`` must not depend on time.
     gamma : float, optional
         The discount factor per step, a number of :attr:`params`. Unset, the
         problem's ``discount_factor(dt)`` (``1`` on an undiscounted problem).
@@ -94,7 +95,7 @@ class DynamicProgrammingPlanner(Planner):
         Finite penalty charged to inadmissible inputs or out-of-domain
         successors, a number of :attr:`params`: a scalar, or
         ``out_of_bound_cost(x_next, t)`` at each inadmissible pair's successor
-        (the ``"jax"`` backend needs it traceable and time-invariant). Unset,
+        (the ``"jax"`` backend needs it traceable). Unset,
         the cost of a failure: the problem's ``failure_cost`` when a number,
         else the model's cost bound on this discount (:func:`grid_failure_cost`).
     clean_infeasible : bool
@@ -380,18 +381,21 @@ class DynamicProgrammingPlanner(Planner):
         method = self.method
         backend = self.backend
 
-        # The JAX engine: every sweep compiled on device, unless each one is reported
-        # or recorded; then its jitted step, bound to its device tables, from here
+        # The JAX engine: every sweep compiled on device, unless each one is reported,
+        # recorded or run on tables of its own time (a finite horizon's stages, on a
+        # grid with precompute=False); then its jitted step, from here
         device_step = None
         if backend == BACKEND_JAX:
             # A real cycle: dp_jax reads the planner's grid helpers from this module
             from minilink.planning.dynamic_programming import dp_jax
 
-            if not (verbose or record_history):
+            finite = self.grid.model.n_steps is not None
+            by_stage = finite and not stop_on_tol and not self.grid.precompute
+            if not (verbose or record_history or by_stage):
                 return dp_jax.value_iteration(
                     self, max_sweeps, stop_on_tol, keep_stages
                 )
-            device_step, J, pi = dp_jax.device_step(self, verbose)
+            device_step, J, pi = dp_jax.device_step(self, verbose, by_stage=by_stage)
 
         log = SweepLog(
             max_sweeps, stop_on_tol, tol, verbose=verbose, record_history=record_history
@@ -432,7 +436,7 @@ class DynamicProgrammingPlanner(Planner):
             elif backend == BACKEND_NUMPY:
                 J, pi = self.backward_step_table(J_next, t, G, verbose=verbose)
             else:
-                J, pi = device_step(J_next)
+                J, pi = device_step(J_next, t)
 
             # Largest change of the cost-to-go: the convergence measure
             delta = float(np.max(np.abs(J - J_next)))
@@ -858,7 +862,9 @@ class DynamicProgrammingPlanner(Planner):
         # How the sweeps ended: converged to tol (a finite or receding horizon always
         # completes its sweeps); a finite horizon's tables frozen at the final time
         # when one table served every sweep
-        frozen = self.grid.precomputed or self.backend == BACKEND_JAX
+        frozen = self.grid.precomputed
+        if self.backend == BACKEND_JAX:
+            frozen = self.grid.precompute
         record = ValueIterationRecord(
             **sweeps,
             tol=tol,
@@ -927,7 +933,7 @@ class ValueIterationRecord:
     follows. ``discount_rate`` is the planner's own rate when ``gamma``
     overrode the problem's (``None``: the problem's); ``frozen_at`` the time a
     finite horizon's running-cost and transition tables were built at, when
-    one table served every sweep (a precomputed grid, the JAX engine);
+    one table served every sweep (a precomputed grid);
     ``solve_time_s`` the sweeps' wall time (``None``: not timed).
     """
 
