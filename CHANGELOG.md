@@ -77,6 +77,26 @@ The design behind a change is in its commit message; the contracts are in
 - The pygame view drew a wider picture than the scene, its square fitted to the 800 × 600
   window with two scales; one scale now serves both axes, and the wider side shows more of
   the scene.
+- Value iteration on JAX, on a finite horizon with `precompute=False`, reads a plant or a cost
+  that depends on time at each stage's time, as NumPy does; it used the final time throughout.
+- Value iteration with `interpolation="nearest"` reads the same node on JAX as on NumPy for a
+  successor halfway between two nodes.
+- `record="all"` on a continuous loop records the plant's input, `plant:u`.
+- `problem.evaluate(solution)` scores an RRT or RRT* result that is its root alone; it raised
+  on the empty input.
+- A cost whose `g` or `h` is not a scalar is refused with its shape; JAX reported the cost as
+  not traceable.
+- A sampled loop wired around a discretized plant is refused with what to wire, the
+  continuous plant; the advice was a solver the plant already used.
+- A recorded tick rollout of zero steps is refused on both backends.
+- `jax.grad` reaches the frequency and the phase of `Sine`, and the time grid of a scheduled
+  `QuadraticField` or `GridField`, at a Python time.
+- `plot_region_of_attraction(..., basin=True)` without JAX simulates a 41 × 41 plane, under a
+  minute instead of about ten; with JAX the plane stays 201 × 201.
+- `.save("step_0.5")` writes `step_0.5.png`; the dot was read as a format.
+- A phase plane drawn on its default window, -10 to 10, warns that no bounds were given.
+- The Meshcat view prints nothing; in Colab, the note on third-party cookies is a warning.
+- A port name that holds `<`, `>` or `&` no longer breaks the diagram's drawing.
 
 ## 0.5.1
 

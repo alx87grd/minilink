@@ -306,6 +306,20 @@ def test_a_grid_world_solves_by_value_iteration_as_a_step_problem():
     assert vi.grid.dt == 1.0 and vi.gamma == 1.0
 
 
+def test_a_step_cost_that_is_not_a_scalar_is_refused_naming_its_shape():
+    from minilink.planning import DynamicProgrammingPlanner
+
+    class OneEntryMoves(Moves):
+        def c(self, x, u, k=0, params=None):
+            return np.array([super().c(x, u, k, params)])
+
+    problem = grid_world().replace(cost=OneEntryMoves([5.0, 3.0]))
+    with pytest.raises(
+        ValueError, match=r"the cost's c returns an array of shape \(1,\)"
+    ):
+        DynamicProgrammingPlanner(problem, x_grid=(7, 7), u_grid=(3, 3))
+
+
 def test_value_iteration_on_a_step_problem_solves_at_a_tree_and_scores_on_its_run():
     import copy
 

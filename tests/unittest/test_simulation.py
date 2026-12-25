@@ -1713,6 +1713,9 @@ def test_record_names_all_and_the_refusals():
     for sys_id, block in loop.subsystems.items():
         for port_id in block.outputs:
             assert every.has_signal(f"{sys_id}:{port_id}")
+    assert every.signal_names.count("plant:u") == 1
+    default = loop.compute_trajectory(tf=0.5)
+    np.testing.assert_array_equal(every.of("plant").u, default.of("plant").u)
     named = loop.compute_trajectory(tf=0.5, record=("controller:u",))
     assert named.signal_names == ("x", "u", "controller:u")
     as_array = loop.compute_trajectory(

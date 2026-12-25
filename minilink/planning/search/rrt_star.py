@@ -137,6 +137,9 @@ class RRTStarPlanner(RRTPlanner):
         history_stride = max(1, int(history_stride))
         x0 = np.asarray(self.problem.x0, dtype=float)
 
+        # The input a path of the start alone holds: the plant's nominal one
+        u_rest = self.problem.sys.u_nominal
+
         # The tree, rooted at the start
         self.tree = Tree(
             Node(x=x0, parent=None, edge=None, cost_to_come=0.0),
@@ -206,7 +209,9 @@ class RRTStarPlanner(RRTPlanner):
                 raise RuntimeError("RRT* failed to reach goal within max_iterations")
 
         return self.finish_trajectory(
-            self.tree.extract_trajectory(self.solution_node, self.problem.t0),
+            self.tree.extract_trajectory(
+                self.solution_node, self.problem.t0, u_rest=u_rest
+            ),
             self.search_record(
                 reached_goal,
                 n_iterations,

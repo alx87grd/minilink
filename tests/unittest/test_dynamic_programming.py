@@ -531,6 +531,83 @@ class TestBackends(unittest.TestCase):
         self.assertFalse(np.allclose(shifted.J, table.J))
 
 
+@pytest.mark.jax
+@pytest.mark.parametrize("interpolation", ["linear", "nearest"])
+def test_a_forced_pendulum_has_one_cost_to_go_on_numpy_and_jax(interpolation):
+    """precompute=False on a finite horizon: both engines build each stage's tables at its time."""
+    pytest.importorskip("jax")
+    from minilink import Pendulum
+    from minilink.core.backends import array_module
+
+    class ForcedPendulum(Pendulum):
+        def f(self, x, u, t=0.0, params=None):
+            xp = array_module(x, t)
+            return super().f(x, u + 2.0 * xp.sin(3.0 * t), t, params)
+
+    plant = ForcedPendulum()
+    plant.inputs["u"].lower = np.array([-5.0])
+    plant.inputs["u"].upper = np.array([5.0])
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        X=plant.state.box,
+        U=plant.input_box,
+        horizon=1.0,
+        t0=0.7,
+    )
+
+    records = {}
+    for backend in ("numpy", "jax"):
+        grid = StateSpaceGrid(
+            problem, x_grid=(11, 11), u_grid=(5,), dt=0.1, precompute=False
+        )
+        planner = DynamicProgrammingPlanner(
+            problem, grid=grid, backend=backend, interpolation=interpolation
+        )
+        records[backend] = planner.solve().record
+
+    for on_numpy, on_jax in zip(records["numpy"].schedule, records["jax"].schedule):
+        np.testing.assert_allclose(on_jax, on_numpy, rtol=1e-9)
+    assert records["jax"].frozen_at is None
+
+
+@pytest.mark.jax
+def test_nearest_reads_the_lower_node_on_a_tie_on_numpy_and_jax():
+    """An arrival halfway between two nodes reads the same node on both engines."""
+    pytest.importorskip("jax")
+    from minilink.core.system import DynamicSystem
+
+    class Integrator(DynamicSystem):
+        def __init__(self):
+            super().__init__(state_dim=1, input_dim=1, output_dim=1)
+            self.state.lower = np.array([-2.0])
+            self.state.upper = np.array([2.0])
+            self.inputs["u"].lower = np.array([-1.0])
+            self.inputs["u"].upper = np.array([1.0])
+
+        def f(self, x, u, t=0.0, params=None):
+            return u
+
+    # A step of dt u = ±0.5 on nodes 1 apart: every arrival is a tie
+    plant = Integrator()
+    problem = PlanningProblem(
+        plant, cost=QuadraticCost.from_system(plant), U=plant.input_box, horizon=1.0
+    )
+    J = {}
+    for backend in ("numpy", "jax"):
+        planner = DynamicProgrammingPlanner(
+            problem,
+            x_grid=(5,),
+            u_grid=(2,),
+            dt=0.5,
+            backend=backend,
+            interpolation="nearest",
+        )
+        J[backend] = planner.solve().record.J
+
+    np.testing.assert_array_equal(J["jax"], J["numpy"])
+
+
 class TestDynamicProgrammingPlotting(unittest.TestCase):
     def test_plot_cost_to_go_smoke(self):
         import matplotlib

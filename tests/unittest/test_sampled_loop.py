@@ -5,7 +5,19 @@ import warnings
 import numpy as np
 import pytest
 
-from minilink import PID, Gain, Integrator, Mux, P, Pendulum, Sine, Source, StepSystem
+from minilink import (
+    PID,
+    Gain,
+    Integrator,
+    Mux,
+    P,
+    Pendulum,
+    PlanningProblem,
+    QuadraticCost,
+    Sine,
+    Source,
+    StepSystem,
+)
 from minilink.analysis import discretize, linearize
 from minilink.core.backends import array_module
 from minilink.core.discrete.sampled_diagram import SampledDiagramSystem
@@ -634,6 +646,42 @@ def test_a_recorded_run_of_no_period_is_refused():
     loop = a_digital_pid_on_a_pendulum()
     with pytest.raises(ValueError, match="at least one period"):
         loop.compute_trajectory(tf=0.0)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+def test_a_recorded_tick_rollout_of_no_step_is_refused(backend):
+    if backend == "jax":
+        pytest.importorskip("jax")
+    ev = a_digital_pid_on_a_pendulum().compile(backend=backend)
+    x0 = np.zeros(ev.n)
+
+    def rate(x, u, t):
+        return x @ x
+
+    xs, C = ev.rollout(x0, n_steps=0, running_cost=rate)
+    assert xs.shape == (1, ev.n) and C.shape == (1,)
+    with pytest.raises(ValueError, match="at least one period"):
+        ev.rollout(x0, n_steps=0, running_cost=rate, record=("plant:u",))
+
+
+def test_a_loop_on_a_discretized_plant_is_refused_naming_what_to_wire():
+    """The judge integrates the stage cost beside a continuous plant only."""
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant, cost=QuadraticCost.from_system(plant), U=plant.input_box, horizon=0.5
+    )
+
+    def loop_on(block):
+        loop = SampledDiagramSystem()
+        loop.add_subsystem(Gain(np.array([[-10.0, -2.0]])) % 0.1, "controller")
+        loop.add_subsystem(block, "plant")
+        loop.connect("plant", "x", "controller", "u")
+        loop.connect("controller", "y", "plant", "u")
+        return loop
+
+    with pytest.raises(ValueError, match="Wire the continuous plant into the loop"):
+        problem.evaluate(loop_on(discretize(plant, 0.1)))
+    assert np.isfinite(problem.evaluate(loop_on(plant)).mean)
 
 
 def test_a_sampled_data_law_takes_its_period_at_construction():

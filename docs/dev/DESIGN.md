@@ -729,7 +729,7 @@ loop: `record="plant"`, the default, the plant's whole input `"plant:u"` when th
 `plant` subsystem, so `traj.of("plant")` is complete on every default run; `record=None` nothing
 (the fastest run: hand sweeps, benchmarks, library loops); a tuple of names (`"block:port"` an
 output port, `"block:u"` a subsystem's whole input when it has no output port named `u`, a nested
-subsystem by its path, `"plant/arm:u"`); `record="all"` every output port. A lone system records
+subsystem by its path, `"plant/arm:u"`); `record="all"` every output port and the plant's input. A lone system records
 nothing and refuses names. A fixed-step run reads the record off each step's own first stage
 (`rollout(record=)`: `k₁` and the record from one signal pass, the states bit for bit the
 unrecorded run's, its program the same when the record is empty); an adaptive run and a run
@@ -2066,11 +2066,12 @@ and the table method (`method="table"`, the default) on `backend="numpy"` (vecto
 the precomputed lookup table, the default) or `backend="jax"` (the same backup as one jitted `lax.while_loop` with `map_coordinates` until the change falls under `tol`, a fixed count
 of sweeps (a finite horizon's `N`, stacking the stages, or `solve_steps`) one `lax.scan`, on
 tables built by one `table_by_chunks`, a chunked `vmap`, so the plant and cost must be
-JAX-traceable; linear/nearest only). The JAX
+JAX-traceable; linear/nearest only, a nearest tie read at the lower node on both backends). The JAX
 engine lives in `dp_jax.py` and the progress reports in `progress.py`, so `dp.py` reads as the
 textbook algorithm. `precompute` trades the `(N,A,n)`
 successor table for per-sweep recomputation (memory vs time-varying support); a precomputed
-grid also freezes the running-cost table, so a time-varying `f` or `g` needs `precompute=False`. `planner.controller` is a `LookupPolicy` (a static `System`; a variant with another
+grid also freezes the running-cost table, so a time-varying `f` or `g` needs `precompute=False` and a
+finite horizon, where both backends build the tables of each stage at its own time. `planner.controller` is a `LookupPolicy` (a static `System`; a variant with another
 `interpolation` is built directly, `LookupPolicy(grid, pi, interpolation="nearest")`, with the
 stage times on a finite horizon, `LookupPolicy(grid, pi_stages, t)`);
 `planner.evaluate_policy(controller)` gives the cost-to-go `J^π` of any fixed law, a
@@ -2198,7 +2199,8 @@ named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
   does; `.save(file_name)` writes it in the format of the extension and returns the path
   written (matplotlib any format it knows, a `.png` without an extension; Plotly an `.html`
   page, the default, or an image through kaleido; Graphviz `.pdf`, the default, `.svg`,
-  `.png`). Saving is that one call, on the record.
+  `.png`); a suffix that is no format of the renderer is part of the name (`"step_0.5"` writes
+  `step_0.5.png`). Saving is that one call, on the record.
 - **`renderer=None`** draws nothing: the record holds `spec` alone, for tests and for grids
   assembled from descriptions.
 - **Composition, `ax=`:** matplotlib axes, one `Axes` or a list of them for a multi-panel

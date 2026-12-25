@@ -3019,3 +3019,69 @@ def test_the_dubins_shortest_path_drives_straight_or_turns_half_a_circle():
     assert length == pytest.approx(np.pi * radius)
     assert word[0] == "L"
     assert sum(arc for _, arc in segments) == pytest.approx(length)
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+@pytest.mark.parametrize("name", ["g", "h"])
+def test_a_cost_that_is_not_a_scalar_is_refused_naming_its_shape(name, backend):
+    """A cost of shape ``(1,)`` is refused at the planner, on both backends."""
+    from minilink import (
+        CostFunction,
+        DynamicProgrammingPlanner,
+        Pendulum,
+        PlanningProblem,
+        TrajectoryOptimizationPlanner,
+    )
+    from minilink.core.backends import array_module
+
+    class OneEntryCost(CostFunction):
+        def g(self, x, u, t=0.0, params=None):
+            xp = array_module(x, u)
+            value = x @ x + u @ u
+            return xp.reshape(value, (1,)) if name == "g" else value
+
+        def h(self, x, t=0.0, params=None):
+            xp = array_module(x)
+            value = x @ x
+            return xp.reshape(value, (1,)) if name == "h" else value
+
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant, cost=OneEntryCost(), X=plant.state.box, U=plant.input_box, horizon=1.0
+    )
+    message = rf"the cost's {name} returns an array of shape \(1,\)"
+    with pytest.raises(ValueError, match=message):
+        TrajectoryOptimizationPlanner(problem, n_steps=5, backend=backend)
+    with pytest.raises(ValueError, match=message):
+        DynamicProgrammingPlanner(
+            problem, x_grid=(5, 5), u_grid=(3,), dt=0.1, backend=backend
+        )
+
+
+@pytest.mark.parametrize("goal, max_iterations", [(0.0, 5), (np.pi, 0)])
+@pytest.mark.parametrize("planner_name", ["RRTPlanner", "RRTStarPlanner"])
+def test_a_tree_search_ending_at_its_root_is_scored(planner_name, goal, max_iterations):
+    """A path of the start alone holds the plant's nominal input, so the judge runs it."""
+    import minilink
+    from minilink import Pendulum, PlanningProblem, QuadraticCost
+    from minilink.core.sets import BallSet
+
+    plant = Pendulum()
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(2),
+        Xf=BallSet([goal, 0.0], 0.3),
+        cost=QuadraticCost.from_system(plant),
+        X=plant.state.box,
+        U=plant.input_box,
+        horizon=1.0,
+    )
+    planner = getattr(minilink, planner_name)(
+        problem, seed=0, max_iterations=max_iterations
+    )
+    solution = planner.solve()
+
+    assert solution.trajectory.u.shape[0] == plant.m
+    assert problem.evaluate(solution).mean == pytest.approx(0.0, abs=1e-12)

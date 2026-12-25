@@ -42,7 +42,8 @@ class PlotResult:
         …), a ``.png`` without an extension; Plotly an interactive ``.html``
         page (the default), or an image (``.png``, ``.svg``, ``.pdf``) through
         kaleido; Graphviz the format of the extension, a ``.pdf`` without one.
-        Returns the path written.
+        A suffix that is no format of the renderer is part of the name
+        (``"step_0.5"`` writes ``step_0.5.png``). Returns the path written.
         """
         require_drawn(self)
 
@@ -119,12 +120,20 @@ def require_drawn(result):
         )
 
 
+def target_of(path, formats, default):
+    """The file to write: ``path`` when its suffix is one of ``formats``, else its whole name with ``.default`` added."""
+    if path.suffix.lstrip(".").lower() in formats:
+        return path
+
+    return path.with_name(f"{path.name}.{default}")
+
+
 def save_matplotlib(fig, path):
     """A matplotlib figure in the format of the path's extension, a PNG without one."""
     # Lazy import: pyplot loads with the first matplotlib figure, not with Plotly's
     import matplotlib.pyplot as plt
 
-    target = path if path.suffix else path.with_suffix(".png")
+    target = target_of(path, fig.canvas.get_supported_filetypes(), "png")
 
     # TrueType (Type 42) fonts in PDF and PostScript files: their text stays editable
     with plt.rc_context({"pdf.fonttype": 42, "ps.fonttype": 42}):
@@ -135,7 +144,7 @@ def save_matplotlib(fig, path):
 
 def save_plotly(fig, path):
     """A Plotly figure as an interactive page (``.html``, the default), else an image through kaleido."""
-    target = path if path.suffix else path.with_suffix(".html")
+    target = target_of(path, PLOTLY_FORMATS, "html")
     if target.suffix.lower() in (".html", ".htm"):
         fig.write_html(target)
     else:
@@ -146,12 +155,27 @@ def save_plotly(fig, path):
 
 def save_graphviz(graph, path):
     """A Graphviz graph in the format of the path's extension, a PDF without one."""
-    form = path.suffix.lstrip(".").lower() or "pdf"
-    target = path if path.suffix else path.with_suffix(".pdf")
-    target.write_bytes(graph.pipe(format=form))
+    # Lazy import: Graphviz is optional, loaded with the first diagram
+    import graphviz
+
+    target = target_of(path, graphviz.FORMATS, "pdf")
+    target.write_bytes(graph.pipe(format=target.suffix.lstrip(".").lower()))
 
     return target
 
+
+# The formats Plotly writes: its interactive page, and kaleido's images
+PLOTLY_FORMATS = (
+    "html",
+    "htm",
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "svg",
+    "pdf",
+    "eps",
+)
 
 # One writer per renderer
 SAVE = {

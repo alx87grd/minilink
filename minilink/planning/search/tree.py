@@ -114,8 +114,10 @@ class Tree:
             child.cost_to_come = node.cost_to_come + child.edge.cost
             self.propagate_cost(child)
 
-    def extract_trajectory(self, node: Node, t0: float = 0.0) -> Trajectory:
-        """Concatenate edges from the root to ``node`` into a `Trajectory` that starts at ``t0``."""
+    def extract_trajectory(
+        self, node: Node, t0: float = 0.0, *, u_rest=()
+    ) -> Trajectory:
+        """Concatenate edges from the root to ``node`` into a `Trajectory` that starts at ``t0``; the root alone holds the input ``u_rest`` ``(m,)``."""
         # The parent chain, from the root's child down to the node
         chain = []
         current = node
@@ -138,7 +140,7 @@ class Tree:
             t_edge += float(edge.times[-1])
 
         # The control is piecewise constant: hold the last sample at the final knot
-        inputs.append(inputs[-1] if inputs else np.zeros(0))
+        inputs.append(inputs[-1] if inputs else np.asarray(u_rest, dtype=float))
 
         t = np.asarray(times)
         x = np.asarray(states).T
