@@ -7,6 +7,7 @@ from minilink.blocks.basic import Integrator
 from minilink.blocks.sources import Sine, Source, Step
 from minilink.blocks.transfer_function import TransferFunction
 from minilink.control.siso import P
+from minilink.core.backends import ensure_jax_x64
 from minilink.core.diagram import DiagramSystem
 
 
@@ -708,3 +709,20 @@ class TestOneHiddenLayerMLP(unittest.TestCase):
             jnp.array([1.0, -1.0]), params
         )
         self.assertEqual(np.asarray(y).shape, (1,))
+
+
+@pytest.mark.jax
+@pytest.mark.parametrize("name", ["amplitude", "omega", "phase", "offset"])
+def test_a_sine_differentiates_in_every_number_at_a_python_time(name):
+    """The array module is read from the parameters too: ``t`` a float still traces."""
+    pytest.importorskip("jax")
+    jax = ensure_jax_x64()
+    source = Sine(2.0, omega=3.0, phase=0.4, offset=0.1)
+    empty = np.zeros(0)
+
+    def y(value):
+        return source.h(empty, empty, 0.3, {**source.params, name: value})[0]
+
+    p, eps = source.params[name], 1e-6
+    central = (y(p + eps) - y(p - eps)) / (2.0 * eps)
+    np.testing.assert_allclose(jax.grad(y)(p), [central], rtol=1e-7)

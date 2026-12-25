@@ -422,7 +422,7 @@ class QuadraticField(Field):
 
     def value(self, x, u=None, t=0.0, params=None):
         params = self.params if params is None else params
-        xp = array_module(x, t, params["center"], params["P"])
+        xp = array_module(x, t, *params.values())
 
         center = params["center"]
         P_t = self.matrix_at(t, params)
@@ -450,7 +450,7 @@ class QuadraticField(Field):
     def matrix_at(self, t=0.0, params=None):
         """``P(t)``: the matrix, or the schedule read linearly in ``t`` and held past its ends."""
         params = self.params if params is None else params
-        xp = array_module(t, params["P"])
+        xp = array_module(t, params["P"], params.get("t"))
 
         P = xp.asarray(params["P"])
 
@@ -652,7 +652,9 @@ class GridField(Field):
 
     def value(self, x, u=None, t=0.0, params=None):
         params = self.params if params is None else params
-        xp = array_module(x, t, params["values"])
+        xp = array_module(
+            x, t, params["values"], params.get("t"), *params["levels"].values()
+        )
 
         levels = levels_of(params, self.n, xp)
         table = xp.asarray(self.table_at(t, params))  # On x's module, x traced or not
@@ -680,7 +682,9 @@ class GridField(Field):
         params = self.params if params is None else params
         if self.method not in ("linear", "nearest"):
             return super().gradient(x, u, t, params)
-        xp = array_module(x, t, params["values"])
+        xp = array_module(
+            x, t, params["values"], params.get("t"), *params["levels"].values()
+        )
 
         levels = levels_of(params, self.n, xp)
         table = xp.asarray(self.table_at(t, params))  # On x's module, x traced or not
@@ -705,7 +709,7 @@ class GridField(Field):
     def table_at(self, t=0.0, params=None):
         """The table at ``t``: the table itself, or its time axis read linearly in ``t`` and held past its ends."""
         params = self.params if params is None else params
-        xp = array_module(t, params["values"])
+        xp = array_module(t, params["values"], params.get("t"))
 
         values = xp.asarray(params["values"])
 

@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from minilink.control.design import lqr_gain_schedule
-from minilink.core.backends import require_jax, require_jax_numpy
-from minilink.core.fields import EllipsoidSet, FieldSet, QuadraticField
+from minilink.core.backends import ensure_jax_x64, require_jax, require_jax_numpy
+from minilink.core.fields import EllipsoidSet, FieldSet, GridField, QuadraticField
 from minilink.core.sets import BoxSet
 
 P = np.array([[4.0, 1.0, 0.0], [1.0, 2.0, 0.5], [0.0, 0.5, 3.0]])
@@ -355,3 +355,27 @@ def test_a_field_terminal_cost_is_the_weighted_shaped_field_at_the_end():
     cost.weight = 2.0
     assert cost.params["weight"] == 2.0
     assert cost.h(x) == pytest.approx(2.0 * 0.5)
+
+
+@pytest.mark.jax
+@pytest.mark.parametrize("kind", ["quadratic", "grid"])
+def test_a_scheduled_field_differentiates_in_its_times_at_a_python_time(kind):
+    """``t`` a float, the state NumPy: the gradient in the schedule's times matches central differences."""
+    pytest.importorskip("jax")
+    jax = ensure_jax_x64()
+    times = np.array([0.0, 0.5, 1.0])
+    if kind == "quadratic":
+        P = np.stack([np.eye(2), 2.0 * np.eye(2), 5.0 * np.eye(2)])
+        field = QuadraticField(np.array([0.1, 0.2]), P, times)
+        x = np.array([1.0, -1.0])
+    else:
+        table = np.array([[0.0, 1.0], [2.0, 5.0], [3.0, 9.0]])
+        field = GridField([np.array([0.0, 1.0])], table, times)
+        x = np.array([0.3])
+
+    def V(value):
+        return field.value(x, None, 0.3, {**field.params, "t": value})
+
+    eps = 1e-6
+    central = [(V(times + eps * e) - V(times - eps * e)) / (2 * eps) for e in np.eye(3)]
+    np.testing.assert_allclose(jax.grad(V)(times), central, rtol=1e-7, atol=1e-9)
