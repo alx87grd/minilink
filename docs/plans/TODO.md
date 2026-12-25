@@ -88,16 +88,6 @@ are. The rebuild of the tests is reopened, its plan ruled
   linearization at rest takes the cold branch (KNOWN_ISSUES). Options: a one-number flag in
   the memory's state, set by the first solve; or a default guess no plan can equal (NaN). Done
   when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
-- [ ] **A failed host solve reported as failed**: a record's `success` means the returned plan
-  satisfies the program's constraints to `feasibility_tol`, never the solver's own flag
-  (DESIGN §6): a host solver that stops on an error at an infeasible point reads failed, and
-  one that stops at a feasible point reads success with its flag and message beside it
-  (`optimizer_success`, `message`). Done when a test pins both stops on a constructed program,
-  on NumPy and JAX, for every transcription.
-- [ ] **The array module read from the parameters too**: `Sine.h` and
-  `QuadraticField.matrix_at` pick `xp` from `t` alone, so `jax.grad` in `omega`, `phase` or a
-  schedule's time grid fails when `t` is a Python float; done when the every-leaf gradient
-  check of [test-suite-review.md](test-suite-review.md) (G3) passes on both (KNOWN_ISSUES).
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step):
   - the robust-tuning and identification demos run on the export;
@@ -164,10 +154,6 @@ No open row: the contract is DESIGN §4, "Fields". The rest of the field object
   spheres sink deeper than their radius (0.45 m for a 0.35 m sphere), under a floor drawn
   invisible; the comment says "a stiff floor". Options: a stiffer floor or lower drops (the
   benchmark's numbers move), or the comment corrected.
-- [ ] **Smaller findings of the `0.4.0` review, not fixed:** `Boat2D`'s own `__main__` drives
-  sway at 5000 N against its ±1000 N box; `experimental/c_export/pid.py` and `proportional.py`
-  run their demo on import (no `__main__` guard); a port name with `<` is not escaped in a
-  diagram's label (`graphical/diagrams/dot.py`).
 - [ ] **The 0.5.0 release**, the core on fewer pieces (§1's plan):
   - its CHANGELOG entry, written;
   - the pendulum's default inertia stays at `I = 1` in this release (the maintainer,
@@ -521,7 +507,7 @@ follow-ups.
 ### Wave D — textbook code, minimal demos, consolidation
 
 **Order:** the S69 follow-up now; the T rows' leftovers as picked; D1.1, D1.2, then D1.3
-file by file; D2, D3, S67 and S68 as picked.
+file by file; D2, D3 and S68 as picked.
 
 **T — the textbook pass.** Its style sheet is RULES §5 and §7.8; the recipe and the reference
 are AGENTS'. The row below holds what the pass left, behaviour, backend or API items:
@@ -584,32 +570,11 @@ wait for his pass over the demos and features (§1.12):
   arms, rotating cart-poles) → auto-fit or params-derived; raw ground `CustomLine`s in catalog
   skins → `ground_line()`. Also: a renderer capability table with honest fallbacks (scan:
   graphics#7); the physics owns the drawn lengths (scan: dynamics#9).
-- [ ] A tree search whose result is the root alone (the start already in the goal set, or a
-  search that adds no edge) hands out an input with no channel
-  (`Tree.extract_trajectory`'s `u` of shape `(0, 1)`), so `problem.evaluate(solution)` raises a
-  `ValueError`: the root-only path holds the plant's nominal input (KNOWN_ISSUES, "A tree search that never
-  leaves its root cannot be scored").
-- [ ] **The basin plot on NumPy** (KNOWN_ISSUES, Tooling; agent lane): without JAX,
-  `plot_region_of_attraction(..., basin=True)` runs 40 401 simulations state by state, about
-  ten minutes. A coarser plane on NumPy, or one vectorized NumPy rollout over the plane. Its
-  test draws a 15 × 15 plane meanwhile.
-- [ ] **The plant's input in a continuous loop's record** (KNOWN_ISSUES, Simulation; agent
-  lane): `record="all"` on `controller @ plant` keeps no `plant:u`, and
-  `traj.of("plant").u` is empty, unlike the sampled loop. Done when the continuous run records
-  the plant's input as the sampled one does, with a test on both.
-- [ ] **Value iteration on JAX at each stage's time** (KNOWN_ISSUES, Planning; agent lane): the
-  JAX engine builds its transition tables once at the final time, so a plant whose `f` reads
-  `t` gives another cost-to-go than NumPy. Done when a time-varying plant's tables are built at
-  each stage's time on JAX (or the JAX engine refuses it), with a NumPy-versus-JAX test on a
-  forced pendulum.
-- [ ] **Value iteration's nearest node on JAX** (KNOWN_ISSUES, Planning; agent lane): with
-  `interpolation="nearest"` the JAX engine rounds an arrival halfway between two nodes
-  away from zero, the NumPy grid to the even index. Done when both read the same node, with
-  a NumPy-versus-JAX test on a grid that has such arrivals.
-- [ ] **A recorded tick rollout of zero steps** (agent lane): `StepDiagramEvaluator.rollout`
-  with `running_cost=`, `record=` and `n_steps=0` raises on NumPy and returns records of
-  shape `(0, r)` on JAX, where its docstring says `(N + 1, r)`. No tool asks for zero
-  steps. Done when both backends return `(1, r)` or both refuse.
+- [ ] **The time a precomputed value-iteration grid is read at** **[ask]** (KNOWN_ISSUES,
+  Planning): with `precompute=True`, the default, one transition table serves every stage, so
+  a plant whose `f` reads `t` is frozen, at `t = 0` on NumPy and at the final time on JAX.
+  Options: warn when the table differs between two times; refuse such a plant, naming
+  `precompute=False`; or freeze both backends at `t0` and say so in the record.
 - [ ] **The retired nouns in the evaluation files' docstrings** (agent lane): the functions
   renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
   locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,
@@ -617,15 +582,6 @@ wait for his pass over the demos and features (§1.12):
   `core/params.py`), and RULES 2.7's own rows use them. `test_vocabulary.py` locks nine old
   names, not the two words. Done when those texts read trajectory, trial and evaluation,
   and the lock is one check on the two words with an allowlist that only shrinks.
-- [ ] **A hand-wired loop on a discretized plant** (KNOWN_ISSUES, Planning; agent lane):
-  `problem.evaluate` refuses a `SampledDiagramSystem` around `discretize(plant, dt)` and
-  advises `solver='rk4'`, which the plant already uses. Done when such a loop is scored (its
-  stage cost carried by the discretized plant), or the message names what to change, with a
-  test.
-- [ ] **A cost's shape checked before its trace** (KNOWN_ISSUES, Planning; agent lane): a
-  `g` returning shape `(1,)` is reported on JAX as "not JAX-traceable" and on NumPy by NumPy's
-  scalar-conversion error. Done when both backends refuse a non-scalar `g` or `h` with a
-  message naming the shape, with a test.
 - [ ] RRT* tracks goal nodes incrementally; the transcriptions lower the state set
   member-wise (scan: planning#6, planning#12).
 - [ ] **Third-round notes from the 2026-09-23 fix reviews** (small, or design questions;
@@ -637,14 +593,8 @@ wait for his pass over the demos and features (§1.12):
   read on every call; the collocation demo's SLSQP fallback is not run in CI (its manifest
   entry still requires Ipopt).
 
-**S67–S69 — one plot vocabulary, contracts as tests, students' laptops**:
+**S67–S69 — the plotting lane, contracts as tests, students' laptops**:
 
-- [ ] **One plot vocabulary** (S67) (scan: graphics#0, graphics#4, graphics#5, graphics#6,
-  graphics#8, graphics#9, analysis#9, analysis#10): the keywords, the records
-  and the show step are the plotting contract's (DESIGN §7). Left: the renderers silent (RULES
-  4.6: `animation/renderers/meshcat_renderer.py` still prints in Colab and on a static frame);
-  a warning when the phase plane falls back on its ±10 window
-  (`phase_plane/phase_plane.py`). Done when both have a test.
 - [ ] **Plotly on a hand-built figure** (agent lane, plotting;
   `graphical/figure_renderers/plotly.py`; from the plotting contract's review): matplotlib
   is the reference and Plotly draws as closely as it can (DESIGN §7); Plotly stays (the
@@ -668,10 +618,6 @@ wait for his pass over the demos and features (§1.12):
   (`open_plotly_signal_plot`, its local page), outside `resolve_show`. Done when it shows
   through the resolver, or DESIGN §7 names it as a live session's exception, with its row in
   `test_show.py`.
-- [ ] **A dot in a saved figure's name** (agent lane, plotting;
-  `graphical/common/plot_result.py`): `PlotResult.save("name_0.5")` reads `.5` as the format
-  and is refused. Done when a suffix that is no known format is part of the name (a `.png`
-  written), with a test.
 - [ ] **Unshown matplotlib figures stay open in a script** (agent lane, plotting): each
   `plot_*(show=False)` leaves its figure in pyplot's registry (two calls, two open figures),
   and the record has no close step. Done when the record releases its figure (a close step, or
