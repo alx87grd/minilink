@@ -480,7 +480,8 @@ class StepDiagramEvaluator(StepEvaluator):
         the running sum of the periods' costs, ``C_0 = 0``. The states are
         :meth:`rollout`'s. With a ``record`` the run also returns each tick's
         recorded signals from its own pass, ``(N + 1, r)``, the end sample
-        holding the last tick's: nothing is computed again to record it.
+        holding the last tick's: nothing is computed again to record it, and
+        a run of no step is refused.
         """
         xp = self.xp
         n = self.n
@@ -517,6 +518,7 @@ class StepDiagramEvaluator(StepEvaluator):
         if not layout:
             z_samples = iterate(self, transition, z0, (ks, u_seq))
             return z_samples[:, :n], z_samples[:, n]
+        require_one_period(ks)
         z_samples, records = iterate(self, transition, z0, (ks, u_seq), records=True)
         records = xp.concatenate([records, records[-1:]], axis=0)
 
@@ -780,10 +782,11 @@ def time_of(op, k, t_k):
 
 
 def require_one_period(ks):
-    """Refuse a recorded dense run of no period: a record needs one tick to hold at the end sample."""
+    """Refuse a recorded run of no period: a record needs one tick to hold at the end sample."""
     if len(ks) < 1:
         raise ValueError(
-            "a run that records signals needs at least one period: give tf > t0"
+            "a run that records signals needs at least one period: give tf > t0 "
+            "(n_steps >= 1)"
         )
 
 
@@ -791,9 +794,10 @@ def require_one_plant_period(costs, plant):
     """Refuse a sampled loop whose plant did not take its one period: its stage cost has no owner."""
     if not costs:
         raise ValueError(
-            "the loop has no plant integrated inside its period to carry the stage cost "
-            "(a plant held exactly, discretize(..., solver='exact'), or on a slower "
-            "clock): discretize the plant with solver='rk4' or 'euler' to score the loop"
+            "the loop has no continuous plant to carry the stage cost: a plant "
+            "discretized beforehand is one of its step blocks. Wire the continuous plant "
+            "into the loop, which integrates it inside each period, or score the "
+            "controller alone, problem.evaluate(controller)"
         )
     if len(costs) != 1:
         raise ValueError(
