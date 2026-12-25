@@ -150,3 +150,52 @@ def test_the_three_transcriptions_converge_to_one_cost():
     assert gaps[1] <= gaps[0] / 3.0
     assert gaps[2] <= gaps[1] / 3.0
     assert gaps[2] < 1e-4 * min(costs)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize(
+    "transcription", ["direct_collocation", "multiple_shooting", "single_shooting"]
+)
+def test_success_is_the_plans_feasibility_not_the_solvers_flag(transcription, backend):
+    """A solver stopped short at an infeasible point reads failed, at a feasible one success, its flag beside it."""
+    if backend == "jax":
+        pytest.importorskip("jax")
+    plant = DoubleIntegrator()
+    plant.inputs["u"].lower = np.array([-1.0])
+    plant.inputs["u"].upper = np.array([1.0])
+    cost = QuadraticCost.from_system(plant)
+
+    def record_of(problem, **options):
+        return (
+            TrajectoryOptimizationPlanner(
+                problem,
+                n_steps=8,
+                transcription=transcription,
+                backend=backend,
+                method="slsqp",
+                options=options,
+            )
+            .solve()
+            .record
+        )
+
+    # 10 m in 1 s from rest with |u| ≤ 1: no plan reaches the goal
+    out_of_reach = PlanningProblem(
+        plant,
+        x0=np.zeros(2),
+        Xf=np.array([10.0, 0.0]),
+        cost=cost,
+        U=plant.input_box,
+        horizon=1.0,
+    )
+    failed = record_of(out_of_reach)
+    assert not failed.success and not failed.optimizer_success
+    assert failed.max_equality_violation > failed.feasibility_tol
+
+    # One iteration on linear dynamics: short of the optimum, on the constraints
+    regulation = PlanningProblem(
+        plant, x0=np.array([1.0, 0.0]), cost=cost, U=plant.input_box, horizon=1.0
+    )
+    stopped = record_of(regulation, maxiter=1)
+    assert stopped.success and not stopped.optimizer_success
+    assert "limit" in stopped.message

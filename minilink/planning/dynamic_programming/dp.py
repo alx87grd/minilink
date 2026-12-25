@@ -23,7 +23,7 @@ from minilink.planning.planner import (
 )
 from minilink.planning.plotting import plot_cost_to_go
 from minilink.planning.policies import policy_from_block
-from minilink.planning.problems import PlanningProblem, require_cost
+from minilink.planning.problems import PlanningProblem, require_scalar_cost
 from minilink.planning.results import PlanningSolution, solve_time_text
 from minilink.planning.step_model import is_continuous
 from minilink.planning.step_problems import (
@@ -134,7 +134,7 @@ class DynamicProgrammingPlanner(Planner):
         clean_infeasible: bool = True,
     ) -> None:
         super().__init__(problem)
-        require_cost(self.problem)
+        require_scalar_cost(self.problem)
 
         # Discretized state and input spaces, on the planner's own discount when
         # gamma overrides the problem's: one rate inside and between the periods

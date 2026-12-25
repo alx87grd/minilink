@@ -953,6 +953,23 @@ def require_cost(problem) -> CostFunction:
     return problem.cost
 
 
+def require_scalar_cost(problem) -> CostFunction:
+    """Refuse a problem without a cost, or whose ``g`` or ``h`` is not a scalar at the start and the nominal input; return the cost."""
+    cost = require_cost(problem)
+    x0 = np.asarray(problem.x0, dtype=float)
+    u_nominal = np.asarray(problem.sys.u_nominal, dtype=float)
+
+    values = {"g": cost.g(x0, u_nominal, problem.t0), "h": cost.h(x0, problem.t0)}
+    for name, value in values.items():
+        if np.shape(value) != ():
+            raise ValueError(
+                f"the cost's {name} returns an array of shape {np.shape(value)}, where a "
+                "planner needs a scalar: write x @ Q @ x, or read its one entry, value[0]"
+            )
+
+    return cost
+
+
 def require_finite_horizon(problem) -> float:
     """Refuse an unset or infinite horizon; return ``horizon`` as a float."""
     if problem.horizon is None:
