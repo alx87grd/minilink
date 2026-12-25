@@ -120,6 +120,26 @@ def test_the_input_of_a_live_run_is_averaged_over_each_period():
     assert np.allclose(np.diff(traj.x, axis=1), DT * traj.u[:, :-1], atol=1e-9)
 
 
+@pytest.mark.parametrize("gain", [1.0, 5.0, 30.0])
+def test_the_input_of_a_continuous_expert_is_averaged_over_each_period(gain):
+    problem = robot_problem(U=None)
+
+    traj = collect_demonstrations(problem, Law(gain), 1, dt=DT)[0]
+
+    # ẋ = u, so the mean input over a period is the displacement over dt
+    u_mean = np.diff(traj.x, axis=1) / DT
+    assert np.allclose(traj.u[:, :-1], u_mean, atol=2e-3 * np.abs(u_mean).max())
+
+
+def test_a_period_no_clock_holds_is_refused_before_a_run_is_played():
+    hand = Hand()
+
+    with pytest.raises(ValueError, match="nanoseconds"):
+        collect_demonstrations(robot_problem(), hand, 1, dt=1 / 30, renderer=None)
+
+    assert hand.starts == []
+
+
 def test_a_period_the_step_does_not_divide_is_refused():
     traj = Trajectory(t=0.03 * np.arange(10), x=np.zeros((2, 10)), u=np.zeros((2, 10)))
 
@@ -289,14 +309,27 @@ def test_the_model_runs_once_per_sequence_and_the_diagram_shows_its_two_blocks()
     assert list(policy.subsystems) == ["predictor", "follower"]
 
 
-def test_more_applied_inputs_than_the_sequence_holds_are_refused():
+@pytest.mark.parametrize(
+    "options, message",
+    [
+        (dict(n_steps=2, n_applied=3), "n_applied"),
+        (dict(n_steps=1, n_applied=3), "n_applied"),
+        (dict(method="cloning"), "method"),
+    ],
+)
+def test_options_no_policy_can_run_are_refused_before_the_training(options, message):
     problem = robot_problem()
-    demonstrations = by_hand(problem, 1)
 
-    with pytest.raises(ValueError, match="n_applied"):
-        ImitationLearningPlanner(
-            problem, demonstrations, n_steps=2, n_applied=3, n_iterations=1
-        ).solve()
+    with pytest.raises(ValueError, match=message):
+        ImitationLearningPlanner(problem, by_hand(problem, 1), **options)
+
+
+def test_demonstrations_on_a_period_no_clock_holds_are_refused():
+    t = np.arange(5) / 30
+    demonstration = Trajectory(t=t, x=np.zeros((2, 5)), u=np.zeros((2, 5)))
+
+    with pytest.raises(ValueError, match="nanoseconds"):
+        ImitationLearningPlanner(robot_problem(), [demonstration])
 
 
 # The planner

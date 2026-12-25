@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from minilink.core.backends import require_jax
+from minilink.core.discrete.sampled_diagram import base_period_of
 from minilink.core.distributions import child_seed
 from minilink.core.system import automatic_step_of
 from minilink.core.trajectory import Trajectory
@@ -40,6 +41,9 @@ def collect_demonstrations(
     renderer : str or None
         The view of the game mode.
     """
+    # A policy fitted to the runs ticks at dt: a period no clock holds is refused here
+    base_period_of([dt])
+
     demonstrations = [] if folder is None else load_demonstrations(folder)
     require_period(demonstrations, dt)
     n_missing = n_episodes - len(demonstrations)
@@ -105,13 +109,13 @@ class EpisodeKeyboard(PygameInput):
 
 def closed_loop_episodes(problem, controller, n_episodes, dt, seed):
     """The evaluator's runs of ``controller``, each with its success."""
-    # A sampled controller keeps its own clock; a continuous one is integrated between the samples
+    # A sampled controller keeps its own clock; a continuous one is recorded between the samples
     loop = closed_loop_of(problem, controller_of(controller))
-    if is_sampled(loop):
+    sampled = is_sampled(loop)
+    if sampled:
         clock = {}
     else:
-        substeps = int(np.ceil(dt / automatic_step_of(loop.solver_info)))
-        clock = {"dt": dt, "substeps": substeps}
+        clock = {"dt": dt / int(np.ceil(dt / automatic_step_of(loop.solver_info)))}
 
     evaluation = problem.evaluate(
         controller, n_trials=n_episodes, key=seed, trajectories=True, **clock
@@ -119,7 +123,11 @@ def closed_loop_episodes(problem, controller, n_episodes, dt, seed):
     success = np.asarray(evaluation.reached) & ~np.asarray(evaluation.failed)
 
     for i, traj in enumerate(evaluation.trajectories):
-        yield sampled_at(traj.of("plant"), dt), success[i]
+        run = traj.of("plant")
+        if not sampled:
+            run = held_input_of(run)
+
+        yield sampled_at(run, dt), success[i]
 
 
 def game_episodes(problem, device, n_episodes, dt, seed, renderer):
@@ -150,6 +158,16 @@ def game_episodes(problem, device, n_episodes, dt, seed, renderer):
         # An escape on the last frame
         if getattr(device, "stopped", False):
             return
+
+
+def held_input_of(traj):
+    """The run with its continuous input replaced by its mean over each step, the input held there."""
+    u = np.asarray(traj.u)
+
+    # ū_j = ½ (u_j + u_{j+1}), the trapezoidal rule; the end sample keeps its own
+    u_held = np.concatenate([0.5 * (u[:, :-1] + u[:, 1:]), u[:, -1:]], axis=1)
+
+    return Trajectory(t=traj.t, x=traj.x, u=u_held)
 
 
 def sampled_at(traj, dt):
