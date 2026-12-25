@@ -796,8 +796,7 @@ def require_one_plant_period(costs, plant):
         raise ValueError(
             "the loop has no continuous plant to carry the stage cost: a plant "
             "discretized beforehand is one of its step blocks. Wire the continuous plant "
-            "into the loop, which integrates it inside each period, or score the "
-            "controller alone, problem.evaluate(controller)"
+            "into the loop, which integrates it inside each period"
         )
     if len(costs) != 1:
         raise ValueError(
