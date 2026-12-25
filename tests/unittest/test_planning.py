@@ -674,7 +674,9 @@ class TestTrajoptFlatConstructor(unittest.TestCase):
             TrajectoryOptimizationPlanner(problem, n_steps=4, transcription="bogus")
 
 
-@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
 @pytest.mark.parametrize(
     "transcription",
     [
@@ -2770,7 +2772,9 @@ def face_swing_up():
     )
 
 
-@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
 def test_the_compiled_face_reproduces_the_planners_solve(backend):
     planner = TrajectoryOptimizationPlanner(
         face_swing_up(),
@@ -3017,12 +3021,12 @@ def test_the_dubins_shortest_path_drives_straight_or_turns_half_a_circle():
     assert sum(arc for _, arc in segments) == pytest.approx(length)
 
 
-@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
 @pytest.mark.parametrize("name", ["g", "h"])
 def test_a_cost_that_is_not_a_scalar_is_refused_naming_its_shape(name, backend):
     """A cost of shape ``(1,)`` is refused at the planner, on both backends."""
-    if backend == "jax":
-        pytest.importorskip("jax")
     from minilink import (
         CostFunction,
         DynamicProgrammingPlanner,
