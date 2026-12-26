@@ -4,7 +4,8 @@ Every open step to v1.0, by release, in order. Each row carries a **bold plain t
 id in parentheses. The id is an anchor, not a vocabulary: prose leads with the title. Each step
 is sized at roughly one agent-hour to one agent-day and ends with a "done when" gate.
 **[ask]** (or **[maintainer]**) marks a row that waits for the maintainer's go, pick or
-review before an agent starts; the row holds its options. List them with
+review before an agent starts; the row holds its options, and **(parked)** says the maintainer has
+seen them and postponed the ruling (2026-12-25 for the rows so marked). List them with
 `grep -n "\[ask\|\[maintainer\]" docs/plans/TODO.md`. Unmarked rows are agent-managed, and the
 internal choices an agent meets in one are taken as the maintainer would and logged in the
 run's record. Landed rows leave this file; their history is git. The pieces live elsewhere:
@@ -83,11 +84,16 @@ are. The rebuild of the tests is reopened, its plan ruled
   - `PlanningProblem.hamiltonian()`, only if the course teaches Pontryagin;
   - the double-integrator homework's two verbs, entry time into a set and the Bellman residual
     (scan: examples#10).
-- [ ] **The MPC's "no plan yet" flag** **[ask — core]**: the warm start tells "no plan yet"
+- [ ] **The MPC's "no plan yet" flag** **[ask — core]** (parked): the warm start tells "no plan yet"
   from a plan by the memory equal to the default guess, which a plan at rest also is, so a
-  linearization at rest takes the cold branch (KNOWN_ISSUES). Options: a one-number flag in
-  the memory's state, set by the first solve; or a default guess no plan can equal (NaN). Done
-  when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
+  linearization at rest takes the cold branch (KNOWN_ISSUES). Measured on the
+  pendulum: the two Jacobians, JAX's and finite differences', differ by up to 1. Options:
+  1. a one-number flag in the memory's state, set by the first solve: the memory says what it
+     holds; it adds one state to every MPC loop, so a saved state or a test of its size changes;
+  2. a default guess no plan can equal (NaN): no new state, but a NaN enters the linearization
+     point, and the derivative of the branch not taken.
+
+  Recommendation: option 1. Done when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step):
   - the robust-tuning and identification demos run on the export;
@@ -184,12 +190,14 @@ The contracts are DESIGN §4 to §6 and RULES 2.7. Left:
   entries reads) and `nominal_plant_params` (beside `plant_means`, which serves the plant's
   laws at their means) folded into the held tree, no number moved. Done when it has landed or
   been dropped.
-- [ ] **Evaluate only the signals the state equations read [ask — core]**: the compiled `f` of a
+- [ ] **Evaluate only the signals the state equations read [ask — core]** (parked): the compiled `f` of a
   diagram evaluates every output port, read or not. Restricting it to the ancestors of the state
   equations gives bit-identical values. Measured on NumPy (cloud machine, median of 7): 4.2 times
   faster on a `PolynomialSource` with a two-link arm, 1.22 on the UR5 under computed torque, 1.15
   under impedance, 1.08 on a pendulum under PID. The step evaluator already has `ancestors_of`.
-  Done when `f` calls no port it does not read, with a test that counts the calls.
+  Options: restrict `f` to those ancestors, a change of the core's evaluator; or keep it as it
+  is, simpler, a port nobody reads paid at each call. Recommendation: do it later, on its own:
+  the gain on a common loop is 8 to 22 %, and the change reaches every simulation. Done when `f` calls no port it does not read, with a test that counts the calls.
 - [ ] **A default reseed for random blocks [ask — core]**: `NoiseSource`, the sequence policy and
   the demos' experts each write the same `realize`, `dict(params, seed=child_seed(key, "seed"))`.
   Option: `System.realize` does it for a block with `is_random` and a `seed` in its `params`. Done
@@ -562,19 +570,34 @@ wait for his pass over the demos and features (§1.12):
 
 **D3 — hardening rows** (research lane, small):
 
-- [ ] RRT checks `X.contains(sample)` and the goal region without the time: a time-varying `X` or
-  `Xf` is read at `t = 0` (`rrt.py`, `rrt_star.py`); the tree nodes need a time (the sum of the
-  edge durations) and the checks pass it.
+- [ ] **RRT with sets that move in time** **[ask]** (parked): RRT and RRT* read `X`, `U` and
+  `Xf` at `t = 0` (`rrt.py`, `rrt_star.py`), so a time-varying set is checked at the wrong time
+  and nothing says so. Options:
+  1. refuse a time-varying set at construction, naming the set. No set declares that it reads
+     `t`, so the refusal needs a declaration, or a comparison of its margin at several times,
+     which can miss one;
+  2. give the nodes a time, the sum of the edge durations, and pass it to every check. Enough
+     for RRT; in RRT* a rewired node changes the arrival time of all its descendants, so their
+     edges, already checked, are checked again or the rewiring is refused. It also changes the
+     signature of the public `propose`.
+
+  Recommendation: option 1 now, option 2 when a problem with a moving obstacle needs it.
 - [ ] `CostDensityField` / `WorkspaceField` export decision (with A3).
 - [ ] **S43** Constructor-derived `camera_scale` hints (boat, steering, propulsion, plane,
   arms, rotating cart-poles) → auto-fit or params-derived; raw ground `CustomLine`s in catalog
   skins → `ground_line()`. Also: a renderer capability table with honest fallbacks (scan:
   graphics#7); the physics owns the drawn lengths (scan: dynamics#9).
-- [ ] **The time a precomputed value-iteration grid is read at** **[ask]** (KNOWN_ISSUES,
-  Planning): with `precompute=True`, the default, one transition table serves every stage, so
+- [ ] **The time a precomputed value-iteration grid is read at** **[ask]** (parked;
+  KNOWN_ISSUES, Planning): with `precompute=True`, the default, one transition table serves every stage, so
   a plant whose `f` reads `t` is frozen, at `t = 0` on NumPy and at the final time on JAX.
-  Options: warn when the table differs between two times; refuse such a plant, naming
-  `precompute=False`; or freeze both backends at `t0` and say so in the record.
+  Measured on a pendulum forced by `2 sin(3t)`: the two cost-to-go differ by up to 76 at a node, and by
+  2e-13 with `precompute=False`. Options:
+  1. warn, naming `precompute=False`, when `f` differs between two times on a few nodes: the
+     solve still runs, and a plant equal at those times is missed;
+  2. refuse such a plant: safe, but a slowly varying one can no longer be solved frozen;
+  3. freeze both backends at `t0` and say so in the record: they agree, still without the time.
+
+  Recommendation: option 1.
 - [ ] **The retired nouns in the evaluation files' docstrings** (agent lane): the functions
   renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
   locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,
@@ -643,6 +666,12 @@ wait for his pass over the demos and features (§1.12):
 Features built on the finished core, not intertwined with it. None carries a release: each
 lands when the maintainer picks it (§1's plan: features land now, the clean-up paused); the rows are independent and run in any order. A row that reads a core
 pillar names it.
+
+**Which one comes next** **[ask]** (parked): of the three small ones ruled 2026-12-04, dynamic
+programming with the terminal set (S79), the constant-speed kinematic car (S80) or the plane's
+lift curve (S81). Recommendation: S79 first. `problem.Xf` is accepted and ignored by value
+iteration today, and honouring it gives the backward reachable sets; the other two add a plant
+and a plot.
 
 - [ ] **The realtime runner on the pure blocks** (its first part in review: `RealtimeSimulator` and
   `game()` run a sampled loop or a step diagram live, equal to its rollout at the ticks; left: frames
