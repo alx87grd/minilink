@@ -58,11 +58,13 @@ The design behind a change is in its commit message; the contracts are in
 - `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
   on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
   loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
-  the runs, and a later call plays the missing ones.
+  the runs, and a later call plays the missing ones. A warning counts the runs dropped.
 - `ImitationLearningPlanner(problem, demonstrations, method=)`: a policy fitted to the
   demonstrations, by least squares (`"regression"`, behavior cloning) or as a denoising
   diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
-  inputs of which `n_applied` are applied before the next.
+  inputs of which `n_applied` are applied before the next. A tenth of the runs is held out of
+  the training (`validation_fraction=`), and the record prints the loss on them beside the
+  training loss; a warning says when the state has no finite bounds to scale it.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
 - Four views of a sequence policy: `plot_policy_draws` (its draws over the state, or their mean
   and spread), `plot_sequence_draws` (its sequences from one state, beside the nearest
