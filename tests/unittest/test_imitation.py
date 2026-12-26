@@ -1,6 +1,7 @@
 """Imitation learning: the demonstrations, the two sequence models, the receding-horizon policy and the planner."""
 
 import time
+import warnings
 
 import numpy as np
 import pytest
@@ -147,8 +148,14 @@ def test_a_period_the_step_does_not_divide_is_refused():
         sampled_at(traj, DT)
 
 
-def test_failed_runs_are_dropped():
-    assert len(collect_demonstrations(robot_problem(), Law(0.0), 10, dt=DT)) < 10
+def test_failed_runs_are_dropped_and_counted():
+    with pytest.warns(
+        UserWarning, match="of the 10 runs played were dropped"
+    ) as caught:
+        runs = collect_demonstrations(robot_problem(), Law(0.0), 10, dt=DT)
+
+    assert len(runs) < 10
+    assert f"{10 - len(runs)} of the 10" in str(caught[0].message)
 
 
 def test_a_stiff_continuous_expert_is_integrated_between_the_samples():
@@ -315,6 +322,7 @@ def test_the_model_runs_once_per_sequence_and_the_diagram_shows_its_two_blocks()
         (dict(n_steps=2, n_applied=3), "n_applied"),
         (dict(n_steps=1, n_applied=3), "n_applied"),
         (dict(method="cloning"), "method"),
+        (dict(validation_fraction=1.0), "validation_fraction"),
     ],
 )
 def test_options_no_policy_can_run_are_refused_before_the_training(options, message):
@@ -355,6 +363,64 @@ def test_the_fitted_policy_reaches_the_goal(options):
     assert solution.record.success
     assert solution.dt == pytest.approx(DT)
     assert np.mean(evaluation.reached) >= 0.9
+
+
+def test_the_loss_on_held_out_runs_shows_an_overfitted_policy():
+    problem = robot_problem()
+    rng = np.random.default_rng(0)
+
+    # Inputs that no function of the state predicts, on ten runs
+    runs = [
+        Trajectory(
+            t=DT * np.arange(6),
+            x=rng.uniform(-1.0, 1.0, (2, 6)),
+            u=rng.uniform(-2.0, 2.0, (2, 6)),
+        )
+        for _ in range(10)
+    ]
+    record = ImitationLearningPlanner(problem, runs, n_iterations=2000).solve().record
+
+    assert record.n_held_out == 1
+    assert record.n_pairs == 9 * 5
+    assert record.validation_loss > 3.0 * np.mean(record.history[-100:])
+    assert "held-out" in str(record)
+
+
+@pytest.mark.parametrize(
+    "n_runs, fraction, n_held_out", [(1, 0.1, 0), (2, 0.1, 1), (4, 0.5, 2), (4, 0.0, 0)]
+)
+def test_whole_runs_are_held_out_and_one_is_left_to_train_on(
+    n_runs, fraction, n_held_out
+):
+    problem = robot_problem()
+    planner = ImitationLearningPlanner(
+        problem,
+        by_hand(problem, n_runs),
+        method="diffusion",
+        validation_fraction=fraction,
+        n_iterations=1,
+    )
+
+    record = planner.solve().record
+
+    assert record.n_held_out == n_held_out
+    assert record.n_pairs == (n_runs - n_held_out) * 20
+    assert (record.validation_loss is None) == (n_held_out == 0)
+
+
+def test_a_state_without_bounds_is_reported_unless_features_scale_it():
+    problem = robot_problem()
+    runs = by_hand(problem, 1)
+
+    with pytest.warns(UserWarning, match="not scaled.*x, y"):
+        ImitationLearningPlanner(problem, runs)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        ImitationLearningPlanner(problem, runs, features=lambda x: x / 2.0)
+        problem.sys.state.lower = np.array([-2.0, -2.0])
+        problem.sys.state.upper = np.array([2.0, 2.0])
+        ImitationLearningPlanner(problem, runs)
 
 
 def test_a_second_solve_leaves_the_first_solution():

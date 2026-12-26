@@ -1,6 +1,7 @@
 """Imitation learning as a planner: a policy fitted to demonstrations of a planning problem."""
 
 import time
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -47,11 +48,17 @@ class ImitationLearningPlanner(Planner):
         applied before the next one.
     features, hidden : callable, tuple of int
         The features ``z(x)`` (default: the state, scaled by its bounds when
-        they are all finite) and the network's hidden widths.
+        they are all finite; a warning says when they are not) and the
+        network's hidden widths.
     n_iterations, batch_size, learning_rate : int, int, float
         Adam steps on random minibatches, the step size falling to zero.
+    validation_fraction : float
+        The share of the runs held out of the training, at least one run when
+        there are two or more; ``0`` trains on all of them. The record's
+        ``validation_loss`` is the loss on these runs: far above the training
+        loss, the policy fits its demonstrations and not the expert.
     seed : int
-        Seed of the weights, the minibatches and the draws.
+        Seed of the weights, the minibatches, the draws and the held-out runs.
     """
 
     accepts_stochastic = True
@@ -72,6 +79,7 @@ class ImitationLearningPlanner(Planner):
         n_iterations=5000,
         batch_size=256,
         learning_rate=1e-3,
+        validation_fraction=0.1,
         seed=0,
     ):
         super().__init__(problem)
@@ -93,6 +101,7 @@ class ImitationLearningPlanner(Planner):
         self.n_iterations = int(n_iterations)
         self.batch_size = int(batch_size)
         self.learning_rate = float(learning_rate)
+        self.validation_fraction = require_fraction(validation_fraction)
         self.seed = int(seed)
 
         # The policy block: the features, the input bounds and the one-step network
@@ -104,6 +113,7 @@ class ImitationLearningPlanner(Planner):
             activation="relu",
             seed=seed,
         )
+        warn_unscaled_state(self.actor, problem.sys)
 
         # The sequence model on N normalized inputs
         z_dim = self.actor.mlp.inputs["u"].dim
@@ -121,18 +131,15 @@ class ImitationLearningPlanner(Planner):
         if params is not None:
             return self.store_solution(planner_at(self, params).solve())
 
-        jax = require_jax()
         started = time.perf_counter()
 
-        actor = self.actor
         model = self.model
-        N = self.n_steps
 
-        # The samples (x, U), then their normalized forms (z, a): U = u_mid + u_half a
-        command = self.problem.sys.get_input_port_slice(command_port(self.problem.sys))
-        X, U = samples_of(self.demonstrations, N, command)
-        z = jax.vmap(actor.observe)(X)
-        a = ((U - actor.u_mid) / actor.u_half).reshape(len(X), -1)
+        # Whole runs are held out: the samples of one run are close to each other
+        training, held_out = split_runs(
+            self.demonstrations, self.validation_fraction, self.seed
+        )
+        z, a = self.normalized_samples(training)
 
         # θ = argmin E[L(θ; z, a)]
         theta, history = train(
@@ -146,10 +153,18 @@ class ImitationLearningPlanner(Planner):
             seed=self.seed,
         )
 
+        # The same loss on the runs the training has not seen
+        validation_loss = None
+        if held_out:
+            z_new, a_new = self.normalized_samples(held_out)
+            validation_loss = mean_loss(model.loss, theta, z_new, a_new, seed=self.seed)
+
         record = ImitationLearningRecord(
             method=self.method,
-            n_pairs=len(X),
+            n_pairs=len(z),
             history=history,
+            n_held_out=len(held_out),
+            validation_loss=validation_loss,
             solve_time_s=time.perf_counter() - started,
         )
         solution = PlanningSolution(
@@ -178,8 +193,26 @@ class ImitationLearningPlanner(Planner):
             n_iterations=self.n_iterations,
             batch_size=self.batch_size,
             learning_rate=self.learning_rate,
+            validation_fraction=self.validation_fraction,
             seed=self.seed,
         )
+
+    def normalized_samples(self, demonstrations):
+        """The samples ``(x, U)`` of the runs in the network's units: the features ``z`` and ``a``, flat."""
+        jax = require_jax()
+
+        N = self.n_steps
+        u_mid = self.actor.u_mid
+        u_half = self.actor.u_half
+        command = self.problem.sys.get_input_port_slice(command_port(self.problem.sys))
+
+        X, U = samples_of(demonstrations, N, command)
+        z = jax.vmap(self.actor.observe)(X)
+
+        # U = u_mid + u_half a
+        a = ((U - u_mid) / u_half).reshape(len(X), -1)
+
+        return z, a
 
     def policy_of(self, theta):
         """The controller at the weights ``theta``."""
@@ -205,11 +238,18 @@ class ImitationLearningPlanner(Planner):
 
 @dataclass(frozen=True)
 class ImitationLearningRecord:
-    """The training facts: the number of pairs ``(x, U)`` and the loss of every iteration."""
+    """
+    The training facts: the number of pairs ``(x, U)`` fitted and the loss of every iteration.
+
+    ``validation_loss`` is the loss of the trained model on the ``n_held_out``
+    runs kept out of the training, ``None`` without any.
+    """
 
     method: str
     n_pairs: int
     history: np.ndarray
+    n_held_out: int
+    validation_loss: float | None
     solve_time_s: float
 
     @property
@@ -219,9 +259,15 @@ class ImitationLearningRecord:
 
     def __str__(self) -> str:
         loss = np.mean(self.history[-100:])
+        if self.validation_loss is None:
+            validation = "no run held out"
+        else:
+            validation = (
+                f"{self.validation_loss:.4f} on held-out runs ({self.n_held_out})"
+            )
         return (
-            f"{self.method}: {self.n_pairs} pairs (x, U), loss {loss:.4f}"
-            f"{solve_time_text(self.solve_time_s)}"
+            f"{self.method}: {self.n_pairs} pairs (x, U), training loss {loss:.4f}, "
+            f"{validation}{solve_time_text(self.solve_time_s)}"
         )
 
 
@@ -271,9 +317,33 @@ def train(loss, theta, z, a, *, n_iterations, batch_size, learning_rate, seed):
     return jax.tree_util.tree_map(np.asarray, theta), np.asarray(history)
 
 
+def mean_loss(loss, theta, z, a, *, seed, n_draws=16) -> float:
+    """``E[loss(θ, z_i, a_i, key)]`` over all the samples, each at ``n_draws`` keys."""
+    jax, jnp = require_jax(), require_jax_numpy()
+
+    keys = jax.random.split(jax.random.PRNGKey(seed), (n_draws, len(z)))
+    over_samples = jax.vmap(loss, (None, 0, 0, 0))
+    over_draws = jax.vmap(over_samples, (None, None, None, 0))
+    L = jnp.mean(over_draws(theta, z, a, keys))
+
+    return float(L)
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def split_runs(demonstrations, fraction, seed):
+    """The runs to train on and the runs held out, drawn at ``seed``: ``⌈fraction n⌉`` of ``n``, one run at least left to train on."""
+    n = len(demonstrations)
+    n_held_out = min(int(np.ceil(fraction * n)), n - 1)
+
+    order = np.random.default_rng(seed).permutation(n)
+    held_out = [demonstrations[i] for i in np.sort(order[:n_held_out])]
+    training = [demonstrations[i] for i in np.sort(order[n_held_out:])]
+
+    return training, held_out
 
 
 def samples_of(demonstrations, N, command):
@@ -308,6 +378,29 @@ def require_common_period(demonstrations) -> float:
         raise ValueError("the demonstrations must be sampled at one common period")
 
     return float(steps[0])
+
+
+def require_fraction(fraction) -> float:
+    """Refuse a share of held-out runs outside ``[0, 1)``."""
+    if not 0.0 <= fraction < 1.0:
+        raise ValueError(f"validation_fraction must be in [0, 1), got {fraction}")
+
+    return float(fraction)
+
+
+def warn_unscaled_state(actor, sys):
+    """Warn when the network reads the raw state: no features given, and a state bound missing."""
+    if actor.features is not None or actor.normalize:
+        return
+    box = sys.state.box
+    bounded = np.isfinite(box.lower) & np.isfinite(box.upper)
+    missing = [str(sys.state.labels[i]) for i in np.flatnonzero(~bounded)]
+    warnings.warn(
+        f"the state is not scaled, for lack of finite bounds on {', '.join(missing)}: "
+        "the network reads it in its own units, and fits poorly where they are far "
+        "from 1. Set sys.state.lower and sys.state.upper, or pass features=",
+        stacklevel=3,
+    )
 
 
 def require_iterations(n_iterations):

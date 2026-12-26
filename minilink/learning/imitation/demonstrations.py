@@ -1,5 +1,6 @@
 """Demonstrations of a planning problem: one collector, for a control block or a person at the keyboard."""
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -27,8 +28,9 @@ def collect_demonstrations(
 
     The starts are drawn from ``problem.x0`` and an episode lasts
     ``problem.horizon``. A run is kept when it stays in the constraints and
-    ends in ``problem.Xf``. The runs are sampled at ``dt``: ``u[:, k]`` is the
-    mean of the input applied from ``x[:, k]`` to ``x[:, k + 1]``.
+    ends in ``problem.Xf``; a warning counts the runs dropped. The runs are
+    sampled at ``dt``: ``u[:, k]`` is the mean of the input applied from
+    ``x[:, k]`` to ``x[:, k + 1]``.
 
     Parameters
     ----------
@@ -60,11 +62,24 @@ def collect_demonstrations(
     else:
         episodes = closed_loop_episodes(problem, expert, n_missing, dt, seed)
 
+    n_runs = 0
+    n_dropped = 0
     for i, (traj, success) in enumerate(episodes, start=n_played):
+        n_runs += 1
         if success:
             demonstrations.append(traj)
+        else:
+            n_dropped += 1
         if folder is not None:
             save_episode(folder, i, traj if success else None)
+
+    if n_dropped > 0:
+        warnings.warn(
+            f"{n_dropped} of the {n_runs} runs played were dropped: they left the "
+            "constraints or did not end in problem.Xf. "
+            f"{len(demonstrations)} demonstrations are returned",
+            stacklevel=2,
+        )
 
     return demonstrations
 

@@ -1896,7 +1896,7 @@ demonstrations, on the same problem and under the same judge as every planner.
 
 `collect_demonstrations(problem, expert, n_episodes, dt=, folder=)` runs an expert on starts
 drawn from `problem.x0` and returns the successful runs (inside `X` and `U`, ending in `Xf`) as
-a list of `Trajectory` at the period `dt`. The expert is a controller `problem.evaluate`
+a list of `Trajectory` at the period `dt`; a warning counts the runs dropped. The expert is a controller `problem.evaluate`
 accepts, run in closed loop, or a `RealtimeInput`, run by a person in `RealtimeSimulator`;
 the game mode draws the start only and refuses random parameters and disturbances. The
 recorded input `u[:, k]` is the mean over `[t_k, t_{k+1})` of the input applied, which gives an
@@ -1910,6 +1910,10 @@ demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `Se
 a sampled diagram of two blocks. Its `predictor` gives a sequence `U` every `M dt`,
 `M = n_applied`, drawn at `CounterKey(seed, k)`; its `follower` applies the next input of `U`
 every `dt`. Example: `examples/new_features/car_imitates_a_driver.py`.
+`validation_fraction=` of the runs, whole runs, stay out of the training, and the record's
+`validation_loss` is the loss on them, printed beside the training loss. The features are the
+state scaled by its bounds; without finite bounds or `features=`, a warning names the
+components that lack them.
 
 `solution.plot_control_law()` draws a random policy at one draw of the noise. The views of a
 `SequencePolicy` take the solution (`learning/imitation/plotting.py`): `plot_policy_draws`
