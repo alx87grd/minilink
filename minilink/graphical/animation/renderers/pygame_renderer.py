@@ -34,8 +34,8 @@ class PygameCanvas:
 
     Body transforms are expected to already be expressed in the camera frame
     (the pygame renderer pre-multiplies them by ``world_to_camera(camera)``);
-    this class then maps the camera-frame square ``[-scale, +scale]^2`` to the
-    visible window.
+    this class then fits the camera-frame square ``[-scale, +scale]^2`` in the
+    window, at one scale on both axes.
     """
 
     def __init__(self, surface, scale: float, is_3d: bool):
@@ -43,8 +43,14 @@ class PygameCanvas:
         self.is_3d = is_3d
         self.margin = 40
         self.w, self.h = surface.get_size()
-        self._xmin, self._xmax = -float(scale), float(scale)
-        self._ymin, self._ymax = -float(scale), float(scale)
+
+        # Equal axes: the square [-scale, scale]² fits the window's shorter side
+        width = self.w - 2 * self.margin
+        height = self.h - 2 * self.margin
+        x_half = float(scale) * max(width / height, 1.0)
+        y_half = float(scale) * max(height / width, 1.0)
+        self._xmin, self._xmax = -x_half, x_half
+        self._ymin, self._ymax = -y_half, y_half
 
     def _to_screen(self, wx: float, wy: float) -> tuple[int, int]:
         m = self.margin

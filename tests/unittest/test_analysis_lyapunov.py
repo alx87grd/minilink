@@ -304,3 +304,22 @@ def test_the_plot_draws_with_plotly():
     assert "Contour" in kinds and kinds.count("Scatter") == 4
     names = {trace.name for trace in drawn.figure.data}
     assert {"converges in simulation", "region", "trajectory", "equilibrium"} <= names
+
+
+def test_the_basin_on_numpy_is_simulated_on_a_coarser_plane(monkeypatch):
+    """State by state, the basin takes a bounded number of simulations; the curves keep the plot's plane."""
+    from minilink.analysis import lyapunov
+    from minilink.core.compile import compiler
+
+    monkeypatch.setattr(
+        compiler, "compile_auto", lambda sys: ("numpy", sys.compile(backend="numpy"))
+    )
+    monkeypatch.setattr(lyapunov, "BASIN_POINTS_NUMPY", 9)
+    monkeypatch.setattr(lyapunov, "PLOT_POINTS", 21)
+    sys = StableLinear()
+    drawn = plot_region_of_attraction(
+        sys, region_of_attraction(sys), basin=True, show=False
+    )
+    basin, boundary = drawn.spec.panels[0].layers[:2]
+    assert basin.z.shape == (9, 9) and np.all(basin.z)
+    assert boundary.z.shape == (21, 21)

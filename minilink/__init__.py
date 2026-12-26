@@ -39,6 +39,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "Sine": ("minilink.blocks.sources", "Sine"),
     "WhiteNoise": ("minilink.blocks.sources", "WhiteNoise"),
     "TrajectorySource": ("minilink.blocks.sources", "TrajectorySource"),
+    "PolynomialSource": ("minilink.blocks.polynomial", "PolynomialSource"),
     "Error": ("minilink.blocks.routing", "Error"),
     "Sum": ("minilink.blocks.routing", "Sum"),
     "Gain": ("minilink.blocks.routing", "Gain"),

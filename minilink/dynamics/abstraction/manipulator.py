@@ -216,7 +216,7 @@ def check_ik_shapes(p_d, q_guess, task_dim, dof):
 
 
 def joint_bounds_of(sys, bounds):
-    """The joint bounds ``(lower, upper)``: the pair given, else the state's when all are finite, else ``None``."""
+    """The joint bounds ``(lower, upper)``: the pair given, else the state's when any is finite, else ``None``."""
     if bounds is not None:
         return (
             np.asarray(bounds[0], dtype=float).reshape(-1),
@@ -225,7 +225,7 @@ def joint_bounds_of(sys, bounds):
 
     lower = np.asarray(sys.state.lower[: sys.dof], dtype=float)
     upper = np.asarray(sys.state.upper[: sys.dof], dtype=float)
-    if np.all(np.isfinite(lower)) and np.all(np.isfinite(upper)):
+    if np.any(np.isfinite(lower)) or np.any(np.isfinite(upper)):
         return (lower, upper)
 
     return None

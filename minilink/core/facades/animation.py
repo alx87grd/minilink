@@ -90,7 +90,92 @@ class SystemAnimation:
         )
 
 
-class DynamicAnimation:
+class LiveAnimation:
+    """
+    The system played live: a :class:`~minilink.core.system.DynamicSystem`, or a loop on a clock.
+    """
+
+    def game(
+        self,
+        *,
+        frame_dt=None,
+        sim_dt=None,
+        period=None,
+        renderer="pygame",
+        is_3d=False,
+        overlays=(),
+        blocks=(),
+        input=None,
+        output=None,
+        joystick_axes=None,
+        camera_axes=((3, -1.0), (4, -1.0)),
+        plot=False,
+        plot_renderer=None,
+        sync="locked",
+        backend=None,
+        tf=None,
+        x0=None,
+        t0=0.0,
+        verbose=False,
+    ):
+        """
+        Play the system live, with the keyboard or a gamepad on its free inputs.
+
+        The run of a
+        :class:`~minilink.simulation.realtime.simulator.RealtimeSimulator`, which
+        documents the options, with a
+        :class:`~minilink.simulation.realtime.pygame_input.PygameInput` as its input:
+        held keys or a connected gamepad sweep each input port between its bounds.
+        A continuous system advances ``frame_dt`` per frame, a sampled loop or a step
+        diagram one tick (``period=`` on a step diagram, which has no clock). The run
+        ends when the user quits (ESC, ``Ctrl+C``, or window close) or the simulation
+        time reaches ``tf``; its :class:`~minilink.core.trajectory.Trajectory` is
+        returned, and stored in :attr:`traj` for ``plot_trajectory`` and ``animate``.
+
+        ``joystick_axes=[(axis, sign), ...]`` remaps or inverts gamepad sticks, and
+        ``camera_axes=[(az_axis, sign), (el_axis, sign)]`` turns a 3-D camera;
+        ``input=`` replaces both with another
+        :class:`~minilink.simulation.realtime.RealtimeInput`. ``plot=True``, or the
+        signals to show (``plot=("slip", "grip")``), opens a live plot on
+        ``plot_renderer``: ``"plotly"``, a browser page that draws the plot itself, or
+        ``"matplotlib"``, a window the session redraws. Left out, it is Plotly when
+        Plotly is installed, else matplotlib.
+        """
+        # A real cycle through minilink.core.system
+        from minilink.simulation.realtime import PygameInput, RealtimeSimulator
+
+        if input is None:
+            input = PygameInput(
+                joystick_axes=joystick_axes,
+                camera_axes=camera_axes,
+            )
+
+        rt_sim = RealtimeSimulator(
+            self,
+            frame_dt=frame_dt,
+            sim_dt=sim_dt,
+            period=period,
+            sync=sync,
+            renderer=renderer,
+            is_3d=is_3d,
+            overlays=overlays,
+            blocks=blocks,
+            plot=plot,
+            plot_renderer=live_plot_renderer_of(plot_renderer),
+            input=input,
+            output=output,
+            backend=backend,
+            tf=tf,
+            verbose=verbose,
+        )
+        traj = rt_sim.run(x0=x0, t0=t0)
+
+        self.traj = traj
+
+        return traj
+
+
+class DynamicAnimation(LiveAnimation):
     """
     Animation shortcuts for :class:`~minilink.core.system.DynamicSystem`: its modes, and the system played live.
     """
@@ -137,87 +222,6 @@ class DynamicAnimation:
             is_3d=is_3d,
             show=show,
         )
-
-    def game(
-        self,
-        *,
-        frame_dt=1 / 30.0,
-        sim_dt=None,
-        renderer="pygame",
-        is_3d=False,
-        input=None,
-        output=None,
-        joystick_axes=None,
-        camera_axes=((3, -1.0), (4, -1.0)),
-        plot=False,
-        plot_renderer=None,
-        sync="locked",
-        backend=None,
-        tf=None,
-        x0=None,
-        t0=0.0,
-        verbose=False,
-    ):
-        """
-        Convenience shortcut for a live keyboard/joystick real-time session.
-
-        Façade over
-        :class:`~minilink.simulation.realtime.simulator.RealtimeSimulator`
-        with a :class:`~minilink.simulation.realtime.pygame_input.PygameInput`
-        input source: held keys or a connected joystick command the input-port
-        bounds, the plant advances in sync with the wall clock (``frame_dt``
-        per rendered frame, integrated internally at ``sim_dt``,
-        auto-calibrated when omitted), and the session returns a
-        :class:`~minilink.core.trajectory.Trajectory` when the user quits
-        (ESC, ``Ctrl+C``, or window close) or the simulation time reaches
-        ``tf``, also stored in :attr:`traj` for later ``plot_trajectory`` /
-        ``animate``.
-
-        Pass ``joystick_axes=[(axis, sign), ...]`` to remap or invert gamepad
-        sticks, and ``camera_axes=[(az_axis, sign), (el_axis, sign)]`` to
-        control 3-D camera orbit (or pass a custom
-        :class:`~minilink.simulation.realtime.RealtimeInput` via ``input=``;
-        a :class:`~minilink.simulation.realtime.RealtimeOutput` via
-        ``output=`` receives every frame). Pass ``plot=True``, or the signals
-        to show (``plot=("slip", "grip")``), to open a live rolling-window
-        time-signal plot alongside the scene, on ``plot_renderer``:
-        ``"plotly"``, a browser page that draws the plot itself, or
-        ``"matplotlib"``, a window the session redraws. Left out, it is Plotly
-        when Plotly is installed, else matplotlib.
-
-        ``backend=None`` (default) tries JAX when available and
-        compatible, otherwise NumPy — preferred for live sessions where speed
-        matters.
-        """
-        # A real cycle through minilink.core.system
-        from minilink.simulation.realtime import PygameInput, RealtimeSimulator
-
-        if input is None:
-            input = PygameInput(
-                joystick_axes=joystick_axes,
-                camera_axes=camera_axes,
-            )
-
-        rt_sim = RealtimeSimulator(
-            self,
-            frame_dt=frame_dt,
-            sim_dt=sim_dt,
-            sync=sync,
-            renderer=renderer,
-            is_3d=is_3d,
-            plot=plot,
-            plot_renderer=live_plot_renderer_of(plot_renderer),
-            input=input,
-            output=output,
-            backend=backend,
-            tf=tf,
-            verbose=verbose,
-        )
-        traj = rt_sim.run(x0=x0, t0=t0)
-
-        self.traj = traj
-
-        return traj
 
 
 ###############################################################################

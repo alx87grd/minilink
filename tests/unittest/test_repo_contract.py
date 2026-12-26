@@ -99,6 +99,8 @@ TEACHING_EXAMPLE_ROOTS = (
 # and the NumPy tests beside them still run.
 JAX_ONLY_TEST_MODULES = [
     "tests/unittest/test_compile_once.py",
+    "tests/unittest/test_imitation.py",
+    "tests/unittest/test_imitation_plots.py",
     "tests/unittest/test_jax_planning.py",
     "tests/unittest/test_mppi.py",
     "tests/unittest/test_no_recompile.py",

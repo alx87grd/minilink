@@ -106,7 +106,7 @@ or neural network alike):
 
 | Package | Role |
 | --- | --- |
-| `blocks/` | plant-agnostic wiring: sources, `Integrator`, `TransferFunction` (and `Lead`, its lead compensator), routing (`Error`/`Sum`/`Gain`/`Mux`/`Demux`), nonlinear (`Saturation`), filters (`LowPassFilter`), neural (`MLP`), the step block `UnitDelay` |
+| `blocks/` | plant-agnostic wiring: sources (`PolynomialSource` in `polynomial.py`), `Integrator`, `TransferFunction` (and `Lead`, its lead compensator), routing (`Error`/`Sum`/`Gain`/`Mux`/`Demux`), nonlinear (`Saturation`), filters (`LowPassFilter`), neural (`MLP`), the step block `UnitDelay` |
 | `dynamics/` | plants: `abstraction/` mother classes, `catalog/` by physical domain |
 | `catalog/` | **teaching alias** of `dynamics/catalog/` — flat re-exports for short imports (`from minilink.catalog import Pendulum`); ownership stays in `dynamics/` |
 | `control/` | control laws and design verbs: `design.py` (`lqr`, `place`, `lqr_finite_horizon`, `lqg`, `lqr_trajectory` on a linear model or a plant; their gains on arrays), `siso.py` (`P`, `PI`, `PD`, `PID`), `state.py`, `impedance.py`, `robotic.py`, `modelbased.py`, `neural.py`, `geometric.py` (the path-tracking laws `PurePursuit`, `Stanley`, `LineOfSight`, each reading a `core/geometry` path, and the heading loop `HeadingController`); `ModelPredictiveController` re-exported from `planning/trajectory_optimization/mpc/`. The port contract is §4, 'Control laws' |
@@ -119,13 +119,13 @@ state-feedback block):
 
 | Package | Role |
 | --- | --- |
-| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
+| `simulation/` | `Simulator`, `StaticSimulator`, the solvers (one function per preset), the input coercion and the time grid; `discrete/` (`step_simulations.py`: a step system's rollout of ticks and its dense trajectory); `realtime/` (`RealtimeSimulator`, its two steppers, `RealtimeInput`/`RealtimeOutput`, `PygameInput`, `LiveSignalPlotOutput`) |
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
-| `learning/` | policies learned from interaction: `reinforcement_learning/` (the neural planner) |
+| `learning/` | policies learned on a problem: `reinforcement_learning/` (from interaction), `imitation/` (from demonstrations) |
 | `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
-| `interfaces/` | lazy facade: `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
+| `interfaces/` | lazy facade: `load_urdf` (a URDF file → `SerialManipulator`, the standard library's XML reader), `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
 
 **Experimental tier** — unproven modules under `experimental/`:
 
@@ -144,7 +144,8 @@ state-feedback block):
   trajectory optimization planner, so it lives with it).
 - **Exception:** `learning/` builds on `planning/`: the problem, the planner base
   and the solution.
-- **Exception:** `learning.reinforcement_learning` and `planning` (the planner base, the
+- **Exception:** `learning.imitation` runs an expert in game mode through `simulation.realtime`.
+- **Exception:** `learning.reinforcement_learning`, `learning.imitation` and `planning` (the planner base, the
   problem evaluator, the MPC block) may import `control.neural` and `blocks` (a learned
   law is a control block, the critics share its multilayer perceptron, an
   open-loop plan is a `TrajectorySource` block, which the evaluator reads as a held plan,
@@ -180,6 +181,8 @@ state-feedback block):
   an adapter on its linearization (RULES 4.3), and the Riccati equations are
   analysis-tier math shared with the planners.
 - Tools import `core`; they may consume libraries in demos and benchmarks.
+- **Exception:** `interfaces/urdf.py` imports `dynamics/abstraction`: a robot file is read as a
+  `SerialManipulator`.
 - `graphical/` is imported lazily from anywhere; rendering stays optional. The modules
   imported at the top are its plain-data ones, which load no drawing library, by the
   modules that build a figure (a band's `plotting.py`, the analysis plots): the figure
@@ -308,7 +311,12 @@ reads the point from the linearization's `params` (the origin of an `LTISystem`)
 given with a linear model linearizes it there. The matrices are methods, `lin.A()`;
 a method passed where its matrix goes is refused with the call to write; `Manipulator` (`MechanicalSystem` plus the
 task ports `p`, `pdot`; `forward_kinematics`, `J`, `inverse_kinematics`) is the base of the
-serial arms, read straight by the robotic laws (`ctl @ plant` on `y = [q; dq]`). Mixed
+serial arms, read straight by the robotic laws (`ctl @ plant` on `y = [q; dq]`).
+`SerialManipulator` is the general one: a `SerialChain`, the constant poses
+`T(q) = T₀ A(q₁) T₁ ⋯ A(qₙ) Tₙ` between joints that turn about or slide along their frame's `z`,
+stored as positions and roll-pitch-yaw angles (`params["chain"]`, valid at any value), and the
+mass, center of mass and inertia of each link in its link frame. A robot format is a function
+into it (`dh_chain`, `dh_manipulator`, `load_urdf`), never a second path in the dynamics. Mixed
 inputs are named ports with concrete allocation hooks, never inheritance branches. The
 vehicle ladder (from the point to the 3-D car on its suspension, dual-backend) is in the
 catalog; its research rungs and
@@ -358,19 +366,29 @@ project, outside this repository.
   A flow `DiagramSystem` refuses it at `add_subsystem` (a `StepDiagramSystem`
   likewise refuses a `DynamicSystem` with states); it meets a continuous plant
   only on a clock, in a sampled loop: `block % dt @ plant`.
-- **Realtime (live sessions):** `RealtimeSimulator` (`simulation/realtime/`) is the third
-  orchestrator. Per frame it polls a `RealtimeInput` (`u`, `should_stop`; the nominal `u`
-  when none), advances the plant by ZOH integration, draws live through the `Animator`
-  and publishes to an optional `RealtimeOutput` (a `LiveSignalPlotOutput` beside it when
-  `plot=True` or `plot=(signals)`, drawn by `plot_renderer`; `sys.game` draws it with Plotly
-  when Plotly is installed, a browser page that redraws itself, else with matplotlib). Two clocks: `frame_dt` (wall period per
-  frame) and `sim_dt` (the integration step, auto-calibrated at `run` unless given; a headless run,
-  `renderer=None`, keeps the finest automatic step and is deterministic);
-  `sync="locked"` advances `frame_dt` of sim time per frame, `sync="realtime"` the measured
-  wall time. The run returns a `Trajectory` (one sample per frame), cached on `self.traj`
-  by `sys.game()`. `PygameInput` maps held keys or a connected gamepad (`joystick_axes`,
-  3-D `camera_axes` orbit) to the input ports' bounds, from and back to their nominal
-  values, or slews a setpoint, staying
+- **Realtime (live sessions):** `RealtimeSimulator` (`simulation/realtime/simulator.py`), behind
+  `sys.game()`, runs a system on the wall clock: a continuous one, a sampled loop or a step diagram.
+  The session is one loop for all: at each frame it polls a `RealtimeInput` (`u`, `should_stop`; the
+  nominal `u` when none), draws through the `Animator`, publishes `(t, x, u, outputs)` to an optional
+  `RealtimeOutput` (a `LiveSignalPlotOutput` beside it when `plot=True` or `plot=(signals)`, drawn by
+  `plot_renderer`; `game` draws it with Plotly when Plotly is installed, else with matplotlib), and
+  advances the state with `u` held. Frames follow absolute instants: a late run catches up, a lag over
+  `MAX_LAG_FRAMES` frames is dropped. Sample `k` of the returned `Trajectory` is the state at `t_k`
+  and the input applied from it, as in `compute_rollout`; the end sample repeats the last input.
+  `game()` caches it on `self.traj`. What a frame computes belongs to the system's kind
+  (`steppers.py`):
+  - `ContinuousStepper`: `f` integrated over `frame_dt` in steps of `sim_dt`, sized to the machine
+    at `run` unless given (a run with no view, `renderer=None`, keeps the finest automatic step and
+    is deterministic). `sync="realtime"` advances by the measured wall time instead of `frame_dt`.
+  - `ClockedStepper`: a whole number of ticks per frame, one unless `frame_dt=` is given, the period
+    a sampled loop's own or `period=` on a step diagram. The first tick's signals are evaluated once,
+    for the view, the output and the step, so a solve in the loop runs once per tick. The view draws
+    the loop's continuous plant at the input the loop holds on it, and the blocks named by `blocks=`.
+    The tick runs on NumPy, the plant's advance over the period compiled when JAX traces it; the
+    whole diagram is swept at its base clock.
+
+  `PygameInput` maps held keys or a connected gamepad (`joystick_axes`, 3-D `camera_axes` orbit) to
+  the input ports' bounds, from and back to their nominal values, or slews a setpoint, staying
   windowless when a controller is connected.
 - **Path integral control:** `MPPIPlanner(problem, *, dt, n_rollouts, temperature, noise,
   alpha, n_iterations, solver, seed)` (`planning/trajectory_optimization/path_integral.py`,
@@ -468,8 +486,8 @@ project, outside this repository.
   `DynamicPlotting`: `plot_phase_plane`; `StepPlotting`: `plot_rollout`; both inherit
   `LinearPlotting`: `plot_bode`, `plot_pzmap`, `plot_root_locus`, `plot_nyquist`, `plot_step_response`,
   one channel's plots in `s` or in `z`) and
-  `animation.py` (`SystemAnimation`: `render`, `animate`; `DynamicAnimation`:
-  `animate_modal`, `game`). `System`, `DynamicSystem` and `StepSystem` list
+  `animation.py` (`SystemAnimation`: `render`, `animate`; `LiveAnimation`: `game`, on a
+  `DynamicSystem` and a `StepDiagramSystem`; `DynamicAnimation`: `animate_modal`). `System`, `DynamicSystem` and `StepSystem` list
   their kind's mixins as bases. The
   analysis shortcuts are written out, so every
   editor shows their parameters, and `tests/unittest/test_system_shortcuts.py` pins each
@@ -711,7 +729,7 @@ loop: `record="plant"`, the default, the plant's whole input `"plant:u"` when th
 `plant` subsystem, so `traj.of("plant")` is complete on every default run; `record=None` nothing
 (the fastest run: hand sweeps, benchmarks, library loops); a tuple of names (`"block:port"` an
 output port, `"block:u"` a subsystem's whole input when it has no output port named `u`, a nested
-subsystem by its path, `"plant/arm:u"`); `record="all"` every output port. A lone system records
+subsystem by its path, `"plant/arm:u"`); `record="all"` every output port and the plant's input. A lone system records
 nothing and refuses names. A fixed-step run reads the record off each step's own first stage
 (`rollout(record=)`: `k₁` and the record from one signal pass, the states bit for bit the
 unrecorded run's, its program the same when the record is empty); an adaptive run and a run
@@ -769,7 +787,10 @@ raises); a disturbance `d` or a noise `n` left open reads its nominal value
 silently. It never inserts a block. `box.expose(*names, autowire=True)` wires by name, then
 puts the named ports on the edge: the inputs it exposes are meant to stay open inside, so the
 warning lists only an input neither wired nor exposed.
-Sources name their signal at creation (`Step(port="r")`), blocks their ports
+Sources name their signal at creation (`Step(port="r")`). `PolynomialSource` solves its
+motion through the waypoints from its `params` at each evaluation; it carries one port per
+derivative beside its signal `r = [q; dq]` (`[q; dq; ddq]` with `acceleration=True`), and
+`to_trajectory()` samples it. Blocks name their ports
 with `rename_ports` (the renames of one call apply at once; a collision with an
 untouched port is refused). A block reads numbers of its `params` from input ports with
 `block.param_ports({leaf: port})`: a view of the block (`ParamPorts`, `core/param_ports.py`)
@@ -927,7 +948,8 @@ follow the law's nature and are deliberately **not** uniform: spring-damper
 laws default to regulation (`tracking_ref=False`, ``r = pos_d``), the kinematic
 laws take a task-position reference and have no switch; model-based trajectory laws (`ComputedTorque`,
 `SlidingMode`) default to tracking (`tracking_ref=True`,
-``r = [q_d; dq_d]``).
+``r = [q_d; dq_d]``, the reference's acceleration taken as zero);
+`acceleration=True` stacks that acceleration in the reference, ``r = [q_d; dq_d; ddq_d]``.
 
 **Embedded-model params rule.** Model-based controllers (`JointImpedance`,
 `TaskImpedance`, `ComputedTorque`, `SlidingMode`, `TaskKinematic`,
@@ -1086,7 +1108,8 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   `System`, terminal cost on a `CostFunction`; `g` — running cost, `MechanicalSystem.g(q)`
   gravity, `MathematicalProgram.g ≥ 0`; `B` — `MechanicalSystem.B` actuator map,
   `StateSpaceSystem.B` input matrix; `C` — `MechanicalSystem.C` Coriolis,
-  `StateSpaceSystem.C` output matrix. One meaning within each object; no new collision is added.
+  `StateSpaceSystem.C` output matrix; `c`, `p` — the centers of mass and the positions of a
+  serial arm, the velocity term and the bias force inside its articulated-body algorithm. One meaning within each object; no new collision is added.
 
 ## 5. Compilation And Simulation
 
@@ -1868,6 +1891,38 @@ spatial scene names (`ReferenceTrack`, `from_waypoints`, `Scene`, `mount`,
 `plot_track`) are exported on the `minilink.planning` facade so track demos
 import through the teaching surface.
 
+**Imitation learning (`learning/imitation/`, research lane):** a policy fitted to
+demonstrations, on the same problem and under the same judge as every planner.
+
+`collect_demonstrations(problem, expert, n_episodes, dt=, folder=)` runs an expert on starts
+drawn from `problem.x0` and returns the successful runs (inside `X` and `U`, ending in `Xf`) as
+a list of `Trajectory` at the period `dt`; a warning counts the runs dropped. The expert is a controller `problem.evaluate`
+accepts, run in closed loop, or a `RealtimeInput`, run by a person in `RealtimeSimulator`;
+the game mode draws the start only and refuses random parameters and disturbances. The
+recorded input `u[:, k]` is the mean over `[t_k, t_{k+1})` of the input applied, which gives an
+integrator the displacement of the run.
+
+`ImitationLearningPlanner(problem, demonstrations, method=, n_steps=, n_applied=)` fits
+`U ≈ π_θ(x)`, `U` the `N` inputs that followed `x`. A model is two pure functions of its weights,
+`loss(theta, z, a, key)` and `sample(theta, z, key)`: `Regression` gives the mean sequence,
+`Diffusion` a draw. `solve()` returns a `PlanningSolution` whose controller is on the
+demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `SequencePolicy`,
+a sampled diagram of two blocks. Its `predictor` gives a sequence `U` every `M dt`,
+`M = n_applied`, drawn at `CounterKey(seed, k)`; its `follower` applies the next input of `U`
+every `dt`. Example: `examples/new_features/car_imitates_a_driver.py`.
+`validation_fraction=` of the runs, whole runs, stay out of the training, and the record's
+`validation_loss` is the loss on them, printed beside the training loss. The features are the
+state scaled by its bounds; without finite bounds or `features=`, a warning names the
+components that lack them.
+
+`solution.plot_control_law()` draws a random policy at one draw of the noise. The views of a
+`SequencePolicy` take the solution (`learning/imitation/plotting.py`): `plot_policy_draws`
+(many draws of `u_0` over one state axis; their mean and standard deviation over two),
+`plot_sequence_draws(solution, x)` (the sequences from one state against time, or the plant's
+open-loop paths over two state axes, beside the nearest demonstrations),
+`plot_denoising_field(solution, x, axes=)` (the field `da/dφ` a draw follows) and
+`animate_denoising(solution, x)`. Example: `examples/new_features/diffusion_policy_two_answers.py`.
+
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
 `PlanningSolution` whose controller is a linear `TrajectorySource` of the knot
 inputs (the transcriptions integrate a linear input between knots, so
@@ -2015,11 +2070,12 @@ and the table method (`method="table"`, the default) on `backend="numpy"` (vecto
 the precomputed lookup table, the default) or `backend="jax"` (the same backup as one jitted `lax.while_loop` with `map_coordinates` until the change falls under `tol`, a fixed count
 of sweeps (a finite horizon's `N`, stacking the stages, or `solve_steps`) one `lax.scan`, on
 tables built by one `table_by_chunks`, a chunked `vmap`, so the plant and cost must be
-JAX-traceable; linear/nearest only). The JAX
+JAX-traceable; linear/nearest only, a nearest tie read at the lower node on both backends). The JAX
 engine lives in `dp_jax.py` and the progress reports in `progress.py`, so `dp.py` reads as the
 textbook algorithm. `precompute` trades the `(N,A,n)`
 successor table for per-sweep recomputation (memory vs time-varying support); a precomputed
-grid also freezes the running-cost table, so a time-varying `f` or `g` needs `precompute=False`. `planner.controller` is a `LookupPolicy` (a static `System`; a variant with another
+grid also freezes the running-cost table, so a time-varying `f` or `g` needs `precompute=False` and a
+finite horizon, where both backends build the tables of each stage at its own time. `planner.controller` is a `LookupPolicy` (a static `System`; a variant with another
 `interpolation` is built directly, `LookupPolicy(grid, pi, interpolation="nearest")`, with the
 stage times on a finite horizon, `LookupPolicy(grid, pi_stages, t)`);
 `planner.evaluate_policy(controller)` gives the cost-to-go `J^π` of any fixed law, a
@@ -2147,7 +2203,8 @@ named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
   does; `.save(file_name)` writes it in the format of the extension and returns the path
   written (matplotlib any format it knows, a `.png` without an extension; Plotly an `.html`
   page, the default, or an image through kaleido; Graphviz `.pdf`, the default, `.svg`,
-  `.png`). Saving is that one call, on the record.
+  `.png`); a suffix that is no format of the renderer is part of the name (`"step_0.5"` writes
+  `step_0.5.png`). Saving is that one call, on the record.
 - **`renderer=None`** draws nothing: the record holds `spec` alone, for tests and for grids
   assembled from descriptions.
 - **Composition, `ax=`:** matplotlib axes, one `Axes` or a list of them for a multi-panel

@@ -136,7 +136,7 @@ class Sine(Source):
 
     def h(self, x, u, t=0, params=None):
         params = self.params if params is None else params
-        xp = array_module(t)
+        xp = array_module(t, *params.values())
 
         a = params["amplitude"]
         omega = params["omega"]

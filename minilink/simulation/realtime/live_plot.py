@@ -8,6 +8,7 @@ import numpy as np
 
 from minilink.core.compile.evaluators.base import signals_by_name
 from minilink.core.diagram import DiagramSystem
+from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.trajectory import Trajectory
 from minilink.simulation.realtime.io import RealtimeOutput
 
@@ -79,6 +80,7 @@ class LiveSignalPlotOutput(RealtimeOutput):
         self.diagram_evaluator = None
         self.internal_keys: tuple[str, ...] = ()
         self.channel_keys: tuple[str, ...] = ()
+        self.published_keys: tuple[str, ...] = ()
         self.ts: deque[float] = deque()
         self.xs: deque[np.ndarray] = deque()
         self.us: deque[np.ndarray] = deque()
@@ -120,6 +122,13 @@ class LiveSignalPlotOutput(RealtimeOutput):
         if self.internal_keys:
             self.diagram_evaluator = sys.compile(backend="numpy")
 
+        # A loop on a clock publishes its signals: nothing of it is evaluated again
+        self.published_keys = published_keys_of(sys, self.resolved_signals)
+        self.channel_keys = tuple(
+            key for key in self.channel_keys if key not in self.published_keys
+        )
+        self.needs_boundary_outputs = bool(self.published_keys)
+
         x_init = np.asarray(
             sys.x0 if x0 is None else x0,
             dtype=float,
@@ -134,9 +143,14 @@ class LiveSignalPlotOutput(RealtimeOutput):
         self.xs = deque([x_init.copy()])
         self.us = deque([u_init.copy()])
         self.signal_buffers = {
-            key: deque() for key in (*self.internal_keys, *self.channel_keys)
+            key: deque()
+            for key in (*self.internal_keys, *self.channel_keys, *self.published_keys)
         }
-        self.record_sample(x_init, u_init, t_init)
+        blank = {
+            key: np.full(published_dim_of(sys, key), np.nan)
+            for key in self.published_keys
+        }
+        self.record_sample(x_init, u_init, t_init, blank)
         self.step_count = 0
 
         init_traj = self.window_trajectory()
@@ -149,6 +163,10 @@ class LiveSignalPlotOutput(RealtimeOutput):
             pause=0.001,
         )
 
+        # The first frame publishes the initial sample again, with its own input
+        for buffer in (self.ts, self.xs, self.us, *self.signal_buffers.values()):
+            buffer.clear()
+
     def publish(self, t, x, u, outputs=None) -> None:
         """Record one frame sample and redraw the rolling window on every k-th frame."""
         t_val = float(t)
@@ -158,11 +176,15 @@ class LiveSignalPlotOutput(RealtimeOutput):
         self.ts.append(t_val)
         self.xs.append(x_arr.copy())
         self.us.append(u_arr.copy())
-        self.record_sample(x_arr, u_arr, t_val)
+        self.record_sample(x_arr, u_arr, t_val, outputs)
         self.trim_window(t_val)
 
         self.step_count += 1
-        if self.handle is not None and self.step_count % self.every == 0:
+        if (
+            self.handle is not None
+            and len(self.ts) > 1
+            and self.step_count % self.every == 0
+        ):
             traj_window = self.window_trajectory()
             title = f"Live signals for {self.sys.name} — t = {t_val:.2f} s"
             self.handle.update(traj_window, title=title)
@@ -192,7 +214,7 @@ class LiveSignalPlotOutput(RealtimeOutput):
     # Internal machinery
     ###########################################################################
 
-    def record_sample(self, x: np.ndarray, u: np.ndarray, t: float) -> None:
+    def record_sample(self, x, u, t, outputs=None) -> None:
         # Lazy import: the graphics load on first use, not with the core
         from minilink.graphical.signals.time_signals import evaluate_system_channel
 
@@ -206,6 +228,10 @@ class LiveSignalPlotOutput(RealtimeOutput):
         for key in self.channel_keys:
             self.signal_buffers[key].append(
                 evaluate_system_channel(self.sys, key, x, u, t)
+            )
+        for key in self.published_keys:
+            self.signal_buffers[key].append(
+                np.array(outputs[key], dtype=float).reshape(-1)
             )
 
     def trim_window(self, t_now: float) -> None:
@@ -241,6 +267,24 @@ def internal_signal_keys_of(sys, resolved_signals: tuple[str, ...]) -> tuple[str
             keys.append(name)
 
     return tuple(keys)
+
+
+def published_keys_of(sys, resolved_signals: tuple[str, ...]) -> tuple[str, ...]:
+    """The signals a loop on a clock publishes at each tick among ``resolved_signals``: its boundary outputs and its blocks' (``"controller:u"``)."""
+    if not isinstance(sys, StepDiagramSystem):
+        return ()
+
+    names = (name for name in resolved_signals if ":" in name or name in sys.outputs)
+
+    return tuple(dict.fromkeys(names))
+
+
+def published_dim_of(loop, name: str) -> int:
+    """The dimension of a loop's published signal, a boundary output or ``"path/block:port"``."""
+    path, _, port_id = name.rpartition(":")
+    system = loop.of(path) if path else loop
+
+    return system.outputs[port_id].dim
 
 
 def flush_live_canvas(handle, show: bool) -> None:

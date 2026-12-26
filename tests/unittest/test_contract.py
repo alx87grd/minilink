@@ -40,6 +40,9 @@ SYSTEM_FACTORIES = {
     "TrajectorySource": lambda: minilink.TrajectorySource(
         np.array([0.0, 0.5, 1.0]), np.array([0.0, 1.0, 0.5])
     ),
+    "PolynomialSource": lambda: minilink.PolynomialSource(
+        np.array([0.0, 0.4, 1.0]), np.array([0.0, 1.0, 0.5])
+    ),
     "TransferFunction": lambda: minilink.TransferFunction([1.0], [1.0, 2.0, 1.0]),
     "ComputedTorque": lambda: minilink.ComputedTorque(minilink.Pendulum()),
     "SlidingMode": lambda: minilink.SlidingMode(minilink.Pendulum()),

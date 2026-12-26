@@ -40,16 +40,6 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Workaround:** an adaptive solver, `solver="scipy"`, which gives 0.033 rad/s.
 - **Fix:** TODO §1.14, the row "`LongitudinalTorqueCar` near standstill".
 
-### A continuous loop's `record="all"` leaves out the plant's input
-- **Symptom:** for a continuous loop `controller @ plant`,
-  `loop.compute_trajectory(tf=1.0, record="all")` records `controller:u`, `plant:x` and
-  `plant:y` but not `plant:u`, and `traj.of("plant").u` is empty. The sampled loop
-  `(controller % 0.05) @ plant` records `plant:u`, and so does `problem.evaluate(...,
-  trajectories=True)`. Reproduced on NumPy, 2026-12-08.
-- **Workaround:** read the signal wired to the plant's input (`traj.signals["controller:u"]`
-  here), or score the loop with `problem.evaluate(controller, trajectories=True)`.
-- **Fix:** TODO §3, the D3 hardening row "The plant's input in a continuous loop's record".
-
 ## Planning
 
 ### The grid-world notebook names the loop engine with `backend=`
@@ -60,22 +50,6 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Workaround:** `DynamicProgrammingPlanner(..., method="loop")`.
 - **Fix:** merged in teaching's `dev`, which passes `method="loop"`; it reaches teaching's
   `main` with the next release pin.
-
-### A tree search that never leaves its root cannot be scored
-- **Symptom:** when an RRT or RRT* result is the root alone, `problem.evaluate(solution)`
-  raises `ValueError: u_seq must have shape (N, 1), got (222, 0)`. Two ways to get there, on
-  the pendulum (`x0 = [0, 0]`, horizon 10 s, `X` and `U` the plant's boxes, a quadratic
-  cost): the start already in the goal set (`Xf = BallSet([0, 0], 0.3)`, RRT*: `success`
-  true), or a search that adds no edge (`Xf = BallSet([π, 0], 0.3)`,
-  `RRTStarPlanner(problem, seed=0, max_iterations=300)`, or RRT with `max_iterations=0`:
-  `success` false, the best effort the root). The plan is one sample with no step
-  (`solution.dt` is `None`), and `Tree.extract_trajectory` builds its input with no channel
-  (`u` of shape `(0, 1)`), which the controller's `TrajectorySource` carries. The record
-  itself is right: `solution.record.J` is `NaN`. Reproduced on NumPy, 2026-12-08.
-- **Workaround:** check `solution.trajectory.x.shape[1] > 1` before scoring; for a search
-  short of its goal, more iterations (`max_iterations=`).
-- **Fix:** TODO §3, the D3 hardening row "A tree search whose result is the root alone":
-  the root-only path holds the plant's nominal input.
 
 ### An MPC loop linearized at rest misses its warm start
 - **Symptom:** an MPC block marks "no plan yet" by its memory equal to the default guess
@@ -91,48 +65,17 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
 
-### Value iteration on a time-varying plant differs between NumPy and JAX
-- **Symptom:** a `DynamicProgrammingPlanner` on a finite horizon, with a plant whose `f`
-  reads `t`, gives a different cost-to-go on `backend="numpy"` and `backend="jax"` (a
-  pendulum forced by `2 sin(3t)`, `t0 = 0.7`, horizon 2 s, a 15 × 15 grid, 5 inputs,
-  `dt = 0.1`: `J` summed over the grid 8522.32 on NumPy, 8727.43 on JAX). The JAX engine
-  builds its transition tables once, at the final time, and uses them on every stage
-  (`solution.record.frozen_at` says so); NumPy, on a grid without `precompute`, builds them
-  at each stage's time. Reproduced 2026-12-08, JAX.
-- **Workaround:** `backend="numpy"` for a plant that depends on time.
-- **Fix:** TODO §3, the D3 hardening row "Value iteration on JAX at each stage's time".
-
-### Value iteration with nearest interpolation differs between NumPy and JAX
-- **Symptom:** a `DynamicProgrammingPlanner(..., interpolation="nearest")` gives another
-  cost-to-go on `backend="jax"` than on NumPy at some nodes: an arrival exactly halfway
-  between two nodes is rounded away from zero on JAX and to the even index on NumPy, so
-  the two read different nodes. Reproduced on a 15 × 15 pendulum grid, 5 actions,
-  `dt = 0.1`: 28 of 225 nodes differ after two sweeps, 2026-12-08. Linear interpolation,
-  the default, agrees.
-- **Workaround:** `interpolation="linear"`, or `backend="numpy"` with nearest.
-- **Fix:** TODO §3, the D3 hardening row "Value iteration's nearest node on JAX".
-
-### A hand-wired loop on a discretized plant cannot be scored
-- **Symptom:** a `SampledDiagramSystem` wired by hand, `Gain(K) % 0.1` around
-  `discretize(Pendulum(), 0.1)`, is refused by `problem.evaluate(loop)`: "the loop has no
-  plant integrated inside its period to carry the stage cost (...): discretize the plant with
-  solver='rk4' or 'euler' to score the loop". The plant is already integrated by RK4, so the
-  advice cannot be followed. The same loop around the continuous `Pendulum()` is scored.
-  Reproduced on NumPy and JAX, 2026-12-08.
-- **Workaround:** wire the continuous plant into the loop (the sampled loop integrates it), or
-  score the law itself, `problem.evaluate(Gain(K) % 0.1)`.
-- **Fix:** TODO §3, the D3 hardening row "A hand-wired loop on a discretized plant".
-
-### A cost of shape `(1,)` is reported as "not JAX-traceable"
-- **Symptom:** a `CostFunction` whose `g` returns an array of shape `(1,)` (for instance
-  `xp.reshape(x @ x + u @ u, (1,))`) makes `TrajectoryOptimizationPlanner(...,
-  backend="jax")` raise `RuntimeError: MathematicalProgram function 'J' is not
-  JAX-traceable`, though the cost traces; the real fault, the shape, is only in the chained
-  exception. On NumPy the same cost fails with NumPy's own "only 0-dimensional arrays can be
-  converted to Python scalars". Reproduced on the pendulum, direct collocation and single
-  shooting, 2026-12-08.
-- **Workaround:** return a scalar from `g` and `h` (`x @ x + u @ u`, or `value[0]`).
-- **Fix:** TODO §3, the D3 hardening row "A cost's shape checked before its trace".
+### Value iteration on a precomputed grid freezes a time-varying plant
+- **Symptom:** `StateSpaceGrid` precomputes one transition table by default
+  (`precompute=True`) and value iteration reads it at every stage, so a plant whose `f` reads
+  `t` is solved as if time stood still, at `t = 0` on `backend="numpy"` and at the final time
+  on `backend="jax"`: the two cost-to-go differ, and neither is the time-varying plant's.
+  `solution.record.frozen_at` names the final time on both. Reproduced on a pendulum forced
+  by `2 sin(3t)`, 2026-12-25.
+- **Workaround:** `precompute=False` on the grid, with a finite horizon: the tables are built
+  at each stage's time, the same on both backends.
+- **Fix:** TODO §3, the D3 hardening row "The time a precomputed value-iteration grid is read
+  at".
 
 ## Messages and small surprises
 
@@ -161,25 +104,3 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   float64. Reproduced 2026-11-12.
 - **Workaround:** `float(evaluation.feasibility_rate)`.
 - **Fix:** none planned yet.
-
-### A gradient in a time-shaped parameter fails when `t` is a Python float
-- **Symptom:** `jax.grad` of `Sine().h(x, u, t, params)` in `params["omega"]` (or `"phase"`)
-  raises `TracerArrayConversionError` when `t` is a Python float such as `0.3`: the block
-  picks its array module from `t` alone, so the traced parameter meets NumPy. With `t` a JAX
-  array the gradient is right. The independent test review reports the same failure for the
-  time grid of a scheduled `QuadraticField` (`matrix_at`). `Sine` reproduced 2026-12-03, JAX,
-  a cloud machine.
-- **Workaround:** pass `t` as a JAX array (`jnp.asarray(0.3)`); a compiled evaluator already
-  does.
-- **Fix:** **The array module read from the parameters too** (TODO §1.1).
-
-## Tooling
-
-### The basin of a region of attraction takes minutes without JAX
-- **Symptom:** `plot_region_of_attraction(sys, region, basin=True)` simulates one run per
-  point of a 201 × 201 plane. With JAX the runs are one batched, compiled call; on NumPy
-  they run state by state, about ten minutes for the saturated pendulum loop (a cloud
-  machine, 2026-11-25), with nothing printed meanwhile.
-- **Workaround:** install JAX (`pip install "minilink[full]"`), or draw without `basin=True`.
-- **Fix:** the hardening row of TODO §3 ("The basin plot on NumPy"): a coarser plane on
-  NumPy, or one vectorized NumPy rollout over the plane.

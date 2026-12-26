@@ -80,18 +80,19 @@ class RealtimeOutput(ABC):
     @abstractmethod
     def publish(self, t, x, u, outputs):
         """
-        Publish one frame sample.
+        Publish the sample of the frame starting at ``t``: the state, and the input applied from it.
 
         Parameters
         ----------
         t : float
-            Simulation time of the sample.
+            Simulation time of the frame.
         x : np.ndarray
             State with shape ``(n,)``.
         u : np.ndarray
-            Input held over the frame that produced ``x``, shape ``(m,)``.
+            Input held over the coming frame, shape ``(m,)``.
         outputs : dict of str to np.ndarray
-            Named boundary outputs from ``evaluator.outputs(x, u, t)``.
+            Named boundary outputs at ``(t, x, u)``; on a loop on a clock, also every
+            block's output of the tick (``"controller:u"``).
         """
 
     def close(self):

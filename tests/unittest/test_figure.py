@@ -174,6 +174,16 @@ def test_a_record_saved_without_an_extension_returns_the_file_written(
     plt.close("all")
 
 
+@pytest.mark.parametrize(
+    "renderer, suffix", [("matplotlib", ".png"), ("plotly", ".html")]
+)
+def test_a_dot_in_a_figure_name_is_not_a_format(renderer, suffix, tmp_path):
+    result = draw(LAYERS["trace"], renderer=renderer, show=False)
+    written = result.save(tmp_path / "step_0.5")
+    assert written == tmp_path / f"step_0.5{suffix}" and written.exists()
+    plt.close("all")
+
+
 def test_saving_leaves_the_global_font_settings_alone(tmp_path):
     draw(LAYERS["trace"], show=False).save(tmp_path / "figure.pdf")
     for key in ("pdf.fonttype", "ps.fonttype"):

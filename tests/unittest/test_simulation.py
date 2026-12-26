@@ -643,7 +643,8 @@ class TestRealtimeSimulator(unittest.TestCase):
         self.assertEqual(traj.x.shape, (1, 6))
         self.assertEqual(traj.u.shape, (1, 6))
         np.testing.assert_allclose(np.diff(traj.t), 0.01)
-        np.testing.assert_allclose(traj.u[:, 1:], 2.0)
+        # Sample k holds the input applied from x_k, the end sample the last one
+        np.testing.assert_allclose(traj.u, 2.0)
         # dx = -x + u with u=2 pulls the state up from x0=1 toward 2.
         self.assertGreater(traj.x[0, -1], traj.x[0, 0])
         self.assertIs(rt_sim.last_traj, traj)
@@ -733,7 +734,7 @@ class TestRealtimeSimulator(unittest.TestCase):
         self.assertAlmostEqual(rt_sim.sim_dt, frame_dt / 10)
         rt_sim.run()
         self.assertAlmostEqual(rt_sim.sim_dt, frame_dt / 10)
-        self.assertTrue(rt_sim._auto_sim_dt)
+        self.assertTrue(rt_sim.stepper.auto_sim_dt)
 
     def test_auto_sim_dt_fine_cap_follows_offline_auto_dt(self):
         frame_dt = 1 / 30.0
@@ -747,7 +748,7 @@ class TestRealtimeSimulator(unittest.TestCase):
             backend="numpy",
             max_steps=1,
         )
-        n_max = rt_sim._auto_n_sub_max()
+        n_max = rt_sim.stepper.max_substeps()
         self.assertEqual(n_max, 3)
         self.assertAlmostEqual(rt_sim.sim_dt, frame_dt / 3)
         rt_sim.run()
@@ -765,7 +766,7 @@ class TestRealtimeSimulator(unittest.TestCase):
             max_steps=1,
         )
         real_step = rt_sim.evaluator.step
-        n_cap = rt_sim._auto_n_sub_max()
+        n_cap = rt_sim.stepper.max_substeps()
 
         def slow_step(x, u, t, params=None, *, dt, solver="rk4", substeps=1):
             # ~3 ms per substep → probe exceeds the quarter-frame budget.
@@ -775,8 +776,8 @@ class TestRealtimeSimulator(unittest.TestCase):
         x0 = rt_sim.sys.x0
         u0 = rt_sim.sys.u_nominal
         with patch.object(rt_sim.evaluator, "step", side_effect=slow_step):
-            sim_dt = rt_sim._calibrate_sim_dt(x0, u0, 0.0)
-        n_sub = int(round(frame_dt / sim_dt))
+            rt_sim.stepper.calibrate(x0, u0, 0.0)
+        n_sub = int(round(frame_dt / rt_sim.sim_dt))
         self.assertLess(n_sub, n_cap)
         self.assertGreaterEqual(n_sub, 1)
 
@@ -792,10 +793,10 @@ class TestRealtimeSimulator(unittest.TestCase):
                 input=CallbackInput(lambda t, x: np.array([np.sin(t)])),
                 tf=0.5,
             )
-            with patch.object(rt_sim, "_calibrate_sim_dt") as calibrate:
+            with patch.object(rt_sim.stepper, "calibrate") as calibrate:
                 runs.append(rt_sim.run())
             calibrate.assert_not_called()
-            self.assertEqual(rt_sim.sim_dt, frame_dt / rt_sim._auto_n_sub_max())
+            self.assertEqual(rt_sim.sim_dt, frame_dt / rt_sim.stepper.max_substeps())
         np.testing.assert_array_equal(runs[0].x, runs[1].x)
         np.testing.assert_array_equal(runs[0].t, runs[1].t)
 
@@ -843,9 +844,9 @@ class TestRealtimeSimulator(unittest.TestCase):
         traj = rt_sim.run()
 
         self.assertEqual(traj.t.size, 7)
-        # Window of 0.03 s at t=0.06 keeps samples from t=0.03..0.06 (4 samples).
+        # Window of 0.03 s at the last frame, t=0.05, keeps t=0.02..0.05 (4 samples).
         win_traj = live_out.window_trajectory()
-        np.testing.assert_allclose(win_traj.t, [0.03, 0.04, 0.05, 0.06])
+        np.testing.assert_allclose(win_traj.t, [0.02, 0.03, 0.04, 0.05])
         self.assertEqual(len(live_out.lines), 2)  # x and u
         np.testing.assert_allclose(live_out.lines[0].get_xdata(), win_traj.t)
         np.testing.assert_allclose(live_out.lines[0].get_ydata(), win_traj.x[0])
@@ -1712,6 +1713,9 @@ def test_record_names_all_and_the_refusals():
     for sys_id, block in loop.subsystems.items():
         for port_id in block.outputs:
             assert every.has_signal(f"{sys_id}:{port_id}")
+    assert every.signal_names.count("plant:u") == 1
+    default = loop.compute_trajectory(tf=0.5)
+    np.testing.assert_array_equal(every.of("plant").u, default.of("plant").u)
     named = loop.compute_trajectory(tf=0.5, record=("controller:u",))
     assert named.signal_names == ("x", "u", "controller:u")
     as_array = loop.compute_trajectory(

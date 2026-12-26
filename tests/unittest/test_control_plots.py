@@ -479,6 +479,22 @@ class TestPlots(unittest.TestCase):
             r.renderer, "plotly"
         )  # the cached trajectory is overlaid again
 
+    def test_phase_plane_announces_its_default_window(self):
+        import warnings
+
+        mass = TransferFunction([1.0], [1.0, 0.0, 0.0])
+        with pytest.warns(UserWarning, match="bounds"):
+            r = mass.plot_phase_plane(show=False)
+        self.assertEqual(r.axes.get_xlim(), (-10.0, 10.0))
+
+        # A given window, or a trajectory that spans one, is no guess
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            mass.plot_phase_plane(bounds=((-1.0, 1.0), (-2.0, 2.0)), show=False)
+            mass.x0 = np.array([0.5, 1.0])
+            traj = mass.compute_trajectory(tf=1.0, verbose=False)
+            mass.plot_phase_plane(traj, show=False)
+
 
 if __name__ == "__main__":
     unittest.main()

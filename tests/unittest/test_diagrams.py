@@ -28,6 +28,12 @@ class TestDiagrams(unittest.TestCase):
         self.assertIn('PORT="in_r"', html)
         self.assertIn('PORT="out_u"', html)
 
+    def test_a_port_name_with_markup_characters_is_escaped(self):
+        block = Gain(np.eye(1))
+        block.add_output_port("a<b", function=lambda x, u, t, params: u, dim=1)
+        html = get_system_block_html(block, "gain")
+        self.assertIn(">a&lt;b</TD>", html)
+
     def test_error_block_html_shows_plus_minus_e(self):
         from minilink.blocks.routing import Error
 

@@ -38,7 +38,7 @@ from minilink.planning.planner import (
     planner_tree_parts,
     problem_with,
 )
-from minilink.planning.problems import PlanningProblem, require_cost
+from minilink.planning.problems import PlanningProblem, require_scalar_cost
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
@@ -116,7 +116,7 @@ class TrajectoryOptimizationPlanner(Planner):
             (structure, as ``n_iterations``).
         """
         super().__init__(problem)
-        require_cost(self.problem)
+        require_scalar_cost(self.problem)
 
         # Discretization: a transcription instance, or a preset on n_steps intervals
         self.transcription = resolve_transcription(transcription, n_steps)

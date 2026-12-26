@@ -153,6 +153,9 @@ class RRTPlanner(Planner):
         Xf_params = design_params(self.problem)["Xf"]
         x0 = np.asarray(self.problem.x0, dtype=float)
 
+        # The input a path of the start alone holds: the plant's nominal one
+        u_rest = self.problem.sys.u_nominal
+
         # The tree, rooted at the start
         self.tree = Tree(
             Node(x=x0, parent=None, edge=None, cost_to_come=0.0),
@@ -185,7 +188,7 @@ class RRTPlanner(Planner):
                 self.solution_node = node
                 report("explore", n_iterations, reached_goal)
                 return self.finish_trajectory(
-                    self.tree.extract_trajectory(node, self.problem.t0),
+                    self.tree.extract_trajectory(node, self.problem.t0, u_rest=u_rest),
                     self.search_record(
                         reached_goal, n_iterations, time.perf_counter() - started
                     ),
@@ -202,7 +205,7 @@ class RRTPlanner(Planner):
             raise RuntimeError("RRT failed to reach goal within max_iterations")
 
         return self.finish_trajectory(
-            self.tree.extract_trajectory(closest, self.problem.t0),
+            self.tree.extract_trajectory(closest, self.problem.t0, u_rest=u_rest),
             self.search_record(
                 reached_goal, n_iterations, time.perf_counter() - started
             ),

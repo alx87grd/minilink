@@ -10,7 +10,7 @@ from copy import deepcopy
 import numpy as np
 
 from minilink.core.backends import is_jax_key, require_jax
-from minilink.core.costs import CostFunction
+from minilink.core.costs import CostFunction, StepCost
 from minilink.core.distributions import Distribution, child_seed, split_keys, tiled_mean
 from minilink.core.inspect import (
     body_line,
@@ -951,6 +951,28 @@ def require_cost(problem) -> CostFunction:
         raise ValueError("This planner requires problem.cost")
 
     return problem.cost
+
+
+def require_scalar_cost(problem) -> CostFunction:
+    """Refuse a problem without a cost, or whose stage cost (``g``, or a step cost's ``c``) or ``h`` is not a scalar at the start and the nominal input; return the cost."""
+    cost = require_cost(problem)
+    x0 = np.asarray(problem.x0, dtype=float)
+    u_nominal = np.asarray(problem.sys.u_nominal, dtype=float)
+
+    # The stage and terminal costs at the start: a step cost reads the tick, 0
+    if isinstance(cost, StepCost):
+        values = {"c": cost.c(x0, u_nominal, 0), "h": cost.h(x0, 0)}
+    else:
+        values = {"g": cost.g(x0, u_nominal, problem.t0), "h": cost.h(x0, problem.t0)}
+
+    for name, value in values.items():
+        if np.shape(value) != ():
+            raise ValueError(
+                f"the cost's {name} returns an array of shape {np.shape(value)}, where a "
+                "planner needs a scalar: write x @ Q @ x, or read its one entry, value[0]"
+            )
+
+    return cost
 
 
 def require_finite_horizon(problem) -> float:

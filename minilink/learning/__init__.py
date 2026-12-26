@@ -1,4 +1,4 @@
-"""Learning: policies learned from interaction, reinforcement learning on a planning problem."""
+"""Learning: policies learned on a planning problem, from interaction or from demonstrations."""
 
 from __future__ import annotations
 
@@ -15,6 +15,35 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "ReinforcementLearningPlanner": (
         "minilink.learning.reinforcement_learning.planner",
         "ReinforcementLearningPlanner",
+    ),
+    # Imitation learning
+    "ImitationLearningPlanner": (
+        "minilink.learning.imitation.planner",
+        "ImitationLearningPlanner",
+    ),
+    "collect_demonstrations": (
+        "minilink.learning.imitation.demonstrations",
+        "collect_demonstrations",
+    ),
+    "EpisodeKeyboard": (
+        "minilink.learning.imitation.demonstrations",
+        "EpisodeKeyboard",
+    ),
+    "plot_policy_draws": (
+        "minilink.learning.imitation.plotting",
+        "plot_policy_draws",
+    ),
+    "plot_sequence_draws": (
+        "minilink.learning.imitation.plotting",
+        "plot_sequence_draws",
+    ),
+    "plot_denoising_field": (
+        "minilink.learning.imitation.plotting",
+        "plot_denoising_field",
+    ),
+    "animate_denoising": (
+        "minilink.learning.imitation.plotting",
+        "animate_denoising",
     ),
 }
 

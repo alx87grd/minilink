@@ -1,5 +1,13 @@
 [
   {
+    "id": "car_imitates_a_driver",
+    "path": "examples/new_features/car_imitates_a_driver.py",
+    "timeout": 300,
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "cartpole_lqg",
     "path": "examples/cartpole_lqg.py",
     "requires": [
@@ -9,6 +17,13 @@
   {
     "id": "cartpole_swingup_trajopt",
     "path": "examples/cartpole_swingup_trajopt.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
+    "id": "diffusion_policy_two_answers",
+    "path": "examples/new_features/diffusion_policy_two_answers.py",
     "requires": [
       "jax"
     ]
@@ -54,6 +69,14 @@
     "requires": []
   },
   {
+    "id": "push_t_diffusion_policy",
+    "path": "examples/new_features/push_t_diffusion_policy.py",
+    "timeout": 500,
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "racecar_dynamic_mpc",
     "path": "examples/racecar_dynamic_mpc.py",
     "requires": [
@@ -68,8 +91,25 @@
     ]
   },
   {
+    "id": "robot_arm_from_dh",
+    "path": "examples/new_features/robot_arm_from_dh.py",
+    "requires": []
+  },
+  {
+    "id": "robot_arm_from_urdf",
+    "path": "examples/new_features/robot_arm_from_urdf.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "robot_arm_impedance",
     "path": "examples/robot_arm_impedance.py",
+    "requires": []
+  },
+  {
+    "id": "robot_arm_trajectory_tracking",
+    "path": "examples/new_features/robot_arm_trajectory_tracking.py",
     "requires": []
   },
   {
