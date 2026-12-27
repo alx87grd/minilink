@@ -24,7 +24,7 @@ SHORTCUTS = {
         "core/facades/simulation.py": {"evaluated_trajectory"},
         # The law's snapshot shares its last run instead of copying it
         "learning/reinforcement_learning/planner.py": {"snapshot_of"},
-        # The fitted copy drops the run made on the numbers before the fit
+        # The fitted copy drops the trajectory simulated before the fit
         "system_identification/fitting.py": {"fitted_copy"},
     },
 }
