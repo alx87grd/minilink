@@ -35,6 +35,7 @@ FACADES = (
     "minilink.control",
     "minilink.analysis",
     "minilink.estimation",
+    "minilink.system_identification",
     "minilink.simulation",
     "minilink.optimization",
     "minilink.planning",

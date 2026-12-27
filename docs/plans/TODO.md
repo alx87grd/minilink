@@ -682,11 +682,14 @@ and a plot.
   test oracle at the ticks; the GRO501 game demos re-pinned once. Reads core §5. Done when every
   realtime demo runs the same blocks the judge scores and matches the scan at the ticks.
 
-- [ ] **Identification and experiment design** (C4) (its design states which fitting route it takes and
-  flags it for the behavior-cloning decision): identification is the cost's program export
-  (`J.program(wrt=["plant.…"])` and the `Optimizer`) with a data-mismatch cost (`identification/fitting.py` on `rollout_batch`; physical params and NN
-  weights are one verb), its first data consumer; experiment-design
-  helpers (the PRBS / chirp inputs would live in `blocks/sources.py`).
+- [ ] **System identification and experiment design** (C4) (its first layer, the function
+  `identify` on a `LeastSquaresProgram`, in review; contract in DESIGN §6, "System
+  identification"). Left:
+  - the second layer: a problem object, a tool with `solve()` and a solution object, `identify`
+    a shortcut over them; it lands with a second method, or with the fit's uncertainties and plots;
+  - fits on measured outputs `y`, and the start of each run as an unknown;
+  - network weights and physical parameters fitted by one verb;
+  - experiment-design helpers (the PRBS / chirp inputs would live in `blocks/sources.py`).
   Also: the simulated `Trajectory` logs `dx` and `y`, so an equation-error fit has its data
   (scan: analysis#14).
 - [ ] **LQGPlanner** **[ask — planner API]**: `LQGPlanner(problem)` on a
@@ -979,8 +982,7 @@ each plan states.
   process, ball and beam, differential drive, 3-D quadrotor, each with `tf`, a skin and the
   catalog both-backends contract test; LQI beside the `N` matrix. Done when each has a
   one-line demo.
-- C4 (identification, experiment design) is a §4 row, as the cost's program export with
-  a data cost.
+- C4 (system identification, experiment design) is a §4 row.
 
 ### v0.9 — the reference site
 
@@ -1010,8 +1012,8 @@ each plan states.
 - [ ] **Imitation learning** **[ask]** (in review; contract in DESIGN, "Imitation learning"): what
   the first version leaves open.
   - How fitting enters the API: a planner whose `solve` fits (the version in review), a program
-    export with a data-mismatch cost, or a `fit` verb with a dataset noun. Identification (C4)
-    reads the ruling.
+    export with a data-mismatch cost, or a `fit` verb with a dataset noun. System
+    identification (C4) is a function, `identify`.
   - What `n_episodes` counts with a `folder`: the runs kept (the version in review) or the
     episodes played.
   - Demonstrations recorded by the realtime runner on the pure blocks (§4), which stores each

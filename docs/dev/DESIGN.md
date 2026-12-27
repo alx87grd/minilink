@@ -123,7 +123,8 @@ state-feedback block):
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned on a problem: `reinforcement_learning/` (from interaction), `imitation/` (from demonstrations) |
-| `optimization/` | `MathematicalProgram`, `Optimizer` (generic NLP) |
+| `system_identification/` | a model fitted to recorded runs: `fitting.py` (`identify(sys, trajectories, wrt) -> System`), research lane (§6) |
+| `optimization/` | `MathematicalProgram`, `LeastSquaresProgram`, `Optimizer` (generic NLP); `decision.py`, the named leaves of a parameter tree read from the decision vector |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
 | `interfaces/` | lazy facade: `load_urdf` (a URDF file → `SerialManipulator`, the standard library's XML reader), `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
 
@@ -144,6 +145,8 @@ state-feedback block):
   trajectory optimization planner, so it lives with it).
 - **Exception:** `learning/` builds on `planning/`: the problem, the planner base
   and the solution.
+- **Exception:** `system_identification/` imports `optimization`: a fit is a least-squares
+  program.
 - **Exception:** `learning.imitation` runs an expert in game mode through `simulation.realtime`.
 - **Exception:** `learning.reinforcement_learning`, `learning.imitation` and `planning` (the planner base, the
   problem evaluator, the MPC block) may import `control.neural` and `blocks` (a learned
@@ -1421,14 +1424,20 @@ is a sampled loop: `(ctl % dt) @ plant` holds the torque between ticks, the inte
 `Optimizer(program, z0=None, method=, backend=)` binds a method: `method=` names the
 algorithm, `gd` and `adam` (the first-order backend, projected on the box), `l-bfgs`,
 `slsqp`, `trust-constr` (SciPy's spellings), `ipopt`; the default is `method="auto"`.
+**The least-squares program:** `LeastSquaresProgram(n_z=, residual=r)` is the mathematical program
+`J(z) = ½ ‖r(z)‖²`, `J` derived from `r`, so every method solves it; the method `least-squares`
+(`scipy.optimize.least_squares`, the box included) reads the residual and its Jacobian
+(`jac_residual=`, else autodiff on JAX and finite differences on NumPy) and scales its steps by the
+Jacobian's columns. With constraint rows it is of the class `constrained`.
 `backend=` is the array module the program is evaluated on (`"numpy"`, `"jax"`, default the
 program's). One method table (`optimizer.METHODS`) gives each method its adapter class and
 default settings; each algorithm has one implementation on either backend (SciPy and Ipopt on
 the host, the first-order loop on the program's array module). The compiled program,
 `optimizer.compiled`, is one class on both backends: the program's functions as given on
 NumPy, JIT-compiled with the missing derivatives by autodiff on JAX. The program's class is read from its
-fields (`unconstrained`, `bounded`, `constrained`); `method="auto"` picks L-BFGS for the
-first two and SLSQP for the third, and a method the class does not admit (`gd` on
+fields (`unconstrained`, `bounded`, `constrained`) or its type (`least squares`);
+`method="auto"` picks L-BFGS for the first two, SLSQP for the third and `least-squares` for the
+last, and a method the class does not admit (`gd` on
 constraint rows) is refused. `z0` defaults to the program's own start, `program.z0` (an exported program sets it). A program may
 declare parameters: `MathematicalProgram(..., params=tree)` takes callables of
 `(z, params)`, `tree` their default; `Optimizer(program).solve(params=, z0=)` takes the
@@ -1922,6 +1931,18 @@ components that lack them.
 open-loop paths over two state axes, beside the nearest demonstrations),
 `plot_denoising_field(solution, x, axes=)` (the field `da/dφ` a draw follows) and
 `animate_denoising(solution, x)`. Example: `examples/new_features/diffusion_policy_two_answers.py`.
+
+**System identification (`system_identification/`, research lane):**
+`identify(sys, trajectories, wrt, bounds=, n_steps=, hold=, substeps=, scale=, backend=)` returns a
+copy of a continuous system (a plant or a diagram) whose parameters `wrt`, dotted paths as in
+`J.program`, minimize `½ Σ ‖(x̂ − x) / s‖²`. The runs are cut into segments of `n_steps` samples
+(`None`: whole runs); `x̂` is simulated from a segment's first recorded state, at its own time,
+under the recorded input, held (`hold="zoh"`) or linear between the samples (`hold="linear"`, a
+continuous loop's `traj.of("plant")`). `s` is each state's standard deviation over the runs unless
+`scale=` gives it. The runs share one sampling period, record the full state, and are of any
+lengths. The start is `sys.params`; `sys` is unchanged. A warning names the parameters the runs do
+not separate, from the null directions of the residual's Jacobian at the answer. Example:
+`examples/new_features/car_tires_from_a_driving_log.py`.
 
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
 `PlanningSolution` whose controller is a linear `TrajectorySource` of the knot

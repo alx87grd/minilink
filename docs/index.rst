@@ -25,4 +25,5 @@ The user guide is the tutorial notebooks; this site is the API reference.
    api/optimization
    api/planning
    api/learning
+   api/system_identification
    api/graphical

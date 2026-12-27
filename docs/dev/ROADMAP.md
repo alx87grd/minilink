@@ -51,8 +51,8 @@ is TODO's. *Now* is one phrase.
 | **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration; iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
 | **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`); tree search (A*, rollout, MCTS); the CBF safety filter |
 | **Reinforcement learning and imitation** | PPO and SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling; behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
-| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) |
-| **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints; convergence as stability |
+| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export; a system's parameters fitted to its recorded runs by least squares | the identification problem, its solution and their methods; fits on measured outputs and unknown starts; experiment design (excitation inputs) |
+| **Optimization** | `MathematicalProgram`, SciPy and Ipopt, the least-squares program, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, Gauss–Newton, constraints; convergence as stability |
 | **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide |
 
 ## 3. Releases
@@ -100,7 +100,7 @@ What each area does is DESIGN's; what is next is TODO's.
 | Analysis: region of attraction | research | 4 |
 | Interfaces (the Gymnasium bridge) | research | 4 |
 | Realtime simulation | provisional | 2 |
-| Identification | planned | 0 |
+| System identification | research | 2 |
 | C export | research | 1 |
 | External multibody leaf (MJX) | research | 0 |
 

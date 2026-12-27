@@ -741,7 +741,8 @@ class PlanningProblem:
         loop's, ``J.program(wrt, bounds, params=J.realize(key, n_trials))``.
         """
         # Lazy import: the engine loads with its first evaluator
-        from minilink.planning.evaluator import paths_of, require_undrawn
+        from minilink.optimization.decision import paths_of
+        from minilink.planning.evaluator import require_undrawn
 
         J = self.compile(
             controller,

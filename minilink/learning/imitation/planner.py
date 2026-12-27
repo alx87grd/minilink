@@ -10,6 +10,7 @@ from minilink.control.neural import NeuralPolicy
 from minilink.core.backends import require_jax, require_jax_numpy
 from minilink.core.discrete.sampled_diagram import base_period_of
 from minilink.core.roles import command_port
+from minilink.core.trajectory import require_common_period
 from minilink.learning.imitation.models import Diffusion, Regression
 from minilink.learning.imitation.policy import SequencePolicy, require_applied_steps
 from minilink.learning.reinforcement_learning.planner import (
@@ -365,19 +366,6 @@ def require_method(method):
     """Refuse a method that names no model."""
     if method not in MODELS:
         raise ValueError(f"method must be one of {sorted(MODELS)}, got {method!r}")
-
-
-def require_common_period(demonstrations) -> float:
-    """The sampling period of the demonstrations; refuses none, an empty run, or several periods."""
-    if len(demonstrations) == 0:
-        raise ValueError("imitation learning needs at least one demonstration")
-    if min(len(traj.t) for traj in demonstrations) < 2:
-        raise ValueError("a demonstration needs at least two samples")
-    steps = np.concatenate([np.diff(traj.t) for traj in demonstrations])
-    if not np.allclose(steps, steps[0]):
-        raise ValueError("the demonstrations must be sampled at one common period")
-
-    return float(steps[0])
 
 
 def require_fraction(fraction) -> float:

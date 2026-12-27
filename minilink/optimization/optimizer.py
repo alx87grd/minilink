@@ -59,6 +59,7 @@ METHODS: dict[str, tuple[str, dict]] = {
         "scipy_minimize.ScipyMinimizeOptimizer",
         {"scipy_method": "trust-constr", "options": {}},
     ),
+    "least-squares": ("least_squares.LeastSquaresOptimizer", {"options": {}}),
     "ipopt": ("ipopt.IpoptOptimizer", {"options": {}, "tol": 1e-8}),
 }
 
@@ -68,6 +69,15 @@ NATIVE_METHODS = ("gd", "adam")
 # The program's class, read from its fields, and the methods each class admits
 # ("auto" picks the first).
 PROGRAM_CLASSES: dict[str, tuple[str, ...]] = {
+    "least squares": (
+        "least-squares",
+        "l-bfgs",
+        "gd",
+        "adam",
+        "slsqp",
+        "trust-constr",
+        "ipopt",
+    ),
     "unconstrained": (
         "l-bfgs",
         "gd",
@@ -118,11 +128,14 @@ class Optimizer:
     method : str, optional
         The algorithm: ``"gd"`` and ``"adam"`` (first-order, projected on the
         box), ``"l-bfgs"``, ``"slsqp"``, ``"trust-constr"`` (SciPy's
-        spellings), ``"ipopt"``; or ``"auto"``, the default of the
+        spellings), ``"ipopt"``, ``"least-squares"`` (Gauss–Newton steps in a
+        trust region, on the residual of a
+        :class:`~minilink.optimization.mathematical_program.LeastSquaresProgram`);
+        or ``"auto"``, the default of the
         program's class (see
         :func:`~minilink.optimization.mathematical_program.program_class`):
-        L-BFGS for an unconstrained or box-bounded program, SLSQP for a
-        constrained one. A method the class does not admit is refused (``gd``
+        ``"least-squares"`` for a least-squares program, L-BFGS for an
+        unconstrained or box-bounded one, SLSQP for a constrained one. A method the class does not admit is refused (``gd``
         on a program with constraint rows).
     backend : str, optional
         The array module the program is evaluated on, ``"numpy"`` or
