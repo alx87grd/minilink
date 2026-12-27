@@ -41,7 +41,7 @@ def integrate_rk4(evaluator, times, x0, u=None, params=None, record=()):
 
 
 def rk4_reading_the_input(evaluator, x0, u_of_t, t0, steps, n_steps, params):
-    """The RK4 run with the input ``u(t)`` read at each stage time: the states ``(n, n_pts)``."""
+    """The RK4 simulation with the input ``u(t)`` read at each stage time: the states ``(n, n_pts)``."""
     dt, dt_last = steps
     u_unused = np.zeros(evaluator.m)
 

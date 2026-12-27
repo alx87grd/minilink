@@ -1,4 +1,4 @@
-"""The two kinds of system a live run advances over a frame: a continuous one, and a loop on a clock."""
+"""The two kinds of system a live simulation advances over a frame: a continuous one, and a loop on a clock."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from minilink.core.system import automatic_step_of, steps_per_period
 # The frame of a continuous system when none is given [s]
 DEFAULT_FRAME_DT = 1 / 30.0
 
-# Live ceiling on the substeps per frame of an automatic ``sim_dt``: a live run
+# Live ceiling on the substeps per frame of an automatic ``sim_dt``: a live simulation
 # prefers a coarser step to a late frame
 DEFAULT_SIM_STEPS_PER_FRAME = 10
 
@@ -176,7 +176,7 @@ class ClockedStepper:
         )
         self.scene = LoopScene(loop, self.evaluator, overlays, blocks)
 
-        # The run's own: the clock's origin, the tick, the signals read at it
+        # The simulation's own: the clock's origin, the tick, the signals read at it
         self.t0 = 0.0
         self.k = 0
         self.signals = None

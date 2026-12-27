@@ -1550,9 +1550,9 @@ def test_a_number_a_law_draws_is_not_tuned():
     problem = cart_problem(distributions={"U": {"field": {"k": Uniform(2.5, 3.5)}}})
     J = cart_evaluator(problem)
     runs = J.realize(3, 4)
-    with pytest.raises(ValueError, match="'plant.k' holds one value per run"):
+    with pytest.raises(ValueError, match="'plant.k' holds one value per trial"):
         J.program(wrt=["plant.k"], params=runs)
-    with pytest.raises(ValueError, match="'U.field.k' holds one value per run"):
+    with pytest.raises(ValueError, match="'U.field.k' holds one value per trial"):
         J.program(wrt=["U.field.k"], params=runs)
     assert J.program(wrt=["plant.m"], params=runs).n_z == 1
 

@@ -24,11 +24,11 @@ def collect_demonstrations(
     problem, expert, n_episodes, *, dt, key=0, folder=None, renderer="pygame"
 ):
     """
-    Run ``expert`` on ``n_episodes`` starts of ``problem``; return the successful runs, a list of ``Trajectory``.
+    Run ``expert`` on ``n_episodes`` starts of ``problem``; return the successful trajectories, a list of ``Trajectory``.
 
     The starts are drawn from ``problem.x0`` and an episode lasts
-    ``problem.horizon``. A run is kept when it stays in the constraints and
-    ends in ``problem.Xf``; a warning counts the runs dropped. The runs are
+    ``problem.horizon``. A trajectory is kept when it stays in the constraints and
+    ends in ``problem.Xf``; a warning counts the trajectories dropped. The trajectories are
     sampled at ``dt``: ``u[:, k]`` is the mean of the input applied from
     ``x[:, k]`` to ``x[:, k + 1]``.
 
@@ -38,12 +38,12 @@ def collect_demonstrations(
         A controller that ``problem.evaluate`` accepts, run in closed loop, or
         an input device, run in game mode by a person.
     folder : path, optional
-        Where the runs are saved. The runs already there count: only the
+        Where the trajectories are saved. The trajectories already there count: only the
         missing episodes are played, on new starts.
     renderer : str or None
         The view of the game mode.
     """
-    # A policy fitted to the runs ticks at dt: a period no clock holds is refused here
+    # A policy fitted to the trajectories ticks at dt: a period no clock holds is refused here
     base_period_of([dt])
 
     demonstrations = [] if folder is None else load_demonstrations(folder)
@@ -56,16 +56,16 @@ def collect_demonstrations(
     n_played = 0 if folder is None else played_episodes(folder)
     seed = child_seed(key, f"demonstrations {n_played}")
 
-    # The same (run, success) pairs from either kind of expert
+    # The same (trajectory, success) pairs from either kind of expert
     if isinstance(expert, RealtimeInput):
         episodes = game_episodes(problem, expert, n_missing, dt, seed, renderer)
     else:
         episodes = closed_loop_episodes(problem, expert, n_missing, dt, seed)
 
-    n_runs = 0
+    n_played = 0
     n_dropped = 0
     for i, (traj, success) in enumerate(episodes, start=n_played):
-        n_runs += 1
+        n_played += 1
         if success:
             demonstrations.append(traj)
         else:
@@ -75,7 +75,7 @@ def collect_demonstrations(
 
     if n_dropped > 0:
         warnings.warn(
-            f"{n_dropped} of the {n_runs} runs played were dropped: they left the "
+            f"{n_dropped} of the {n_played} trajectories played were dropped: they left the "
             "constraints or did not end in problem.Xf. "
             f"{len(demonstrations)} demonstrations are returned",
             stacklevel=2,
@@ -85,7 +85,7 @@ def collect_demonstrations(
 
 
 def load_demonstrations(folder):
-    """The runs saved in ``folder``, in order."""
+    """The trajectories saved in ``folder``, in order."""
     return [Trajectory.load(path) for path in sorted(Path(folder).glob("*.npz"))]
 
 
@@ -123,7 +123,7 @@ class EpisodeKeyboard(PygameInput):
 
 
 def closed_loop_episodes(problem, controller, n_episodes, dt, seed):
-    """The evaluator's runs of ``controller``, each with its success."""
+    """The evaluator's trajectories of ``controller``, each with its success."""
     # A sampled controller keeps its own clock; a continuous one is recorded between the samples
     loop = closed_loop_of(problem, controller_of(controller))
     sampled = is_sampled(loop)
@@ -138,15 +138,15 @@ def closed_loop_episodes(problem, controller, n_episodes, dt, seed):
     success = np.asarray(evaluation.reached) & ~np.asarray(evaluation.failed)
 
     for i, traj in enumerate(evaluation.trajectories):
-        run = traj.of("plant")
+        plant = traj.of("plant")
         if not sampled:
-            run = held_input_of(run)
+            plant = held_input_of(plant)
 
-        yield sampled_at(run, dt), success[i]
+        yield sampled_at(plant, dt), success[i]
 
 
 def game_episodes(problem, device, n_episodes, dt, seed, renderer):
-    """One live run per start, each with its success; a run stopped early ends the session."""
+    """One live simulation per start, each with its success; a trajectory stopped early ends the session."""
     jax = require_jax()
     require_playable(problem)
 
@@ -176,7 +176,7 @@ def game_episodes(problem, device, n_episodes, dt, seed, renderer):
 
 
 def held_input_of(traj):
-    """The run with its continuous input replaced by its mean over each step, the input held there."""
+    """The trajectory with its continuous input replaced by its mean over each step, the input held there."""
     u = np.asarray(traj.u)
 
     # ū_j = ½ (u_j + u_{j+1}), the trapezoidal rule; the end sample keeps its own
@@ -186,7 +186,7 @@ def held_input_of(traj):
 
 
 def sampled_at(traj, dt):
-    """The run at ``0, dt, 2 dt, …``, the input averaged over each period; refuses a ``dt`` its step does not divide."""
+    """The trajectory at ``0, dt, 2 dt, …``, the input averaged over each period; refuses a ``dt`` its step does not divide."""
     t = np.asarray(traj.t)
     x = np.asarray(traj.x)
     u = np.asarray(traj.u)
@@ -194,7 +194,9 @@ def sampled_at(traj, dt):
     step = t[1] - t[0]
     stride = round(dt / step)
     if stride < 1 or abs(stride * step - dt) > 1e-6 * dt:
-        raise ValueError(f"the run's step {step:.4g} s does not divide dt={dt} s")
+        raise ValueError(
+            f"the trajectory's step {step:.4g} s does not divide dt={dt} s"
+        )
 
     # ū_k = (1 / s) Σ_j u_{ks + j}, j = 0 … s − 1: the held input of the same displacement
     k = np.arange(0, len(t), stride)
@@ -205,18 +207,18 @@ def sampled_at(traj, dt):
 
 
 def save_episode(folder, i, traj):
-    """Count episode ``i`` as played, and save its run under its number when there is one."""
+    """Count episode ``i`` as played, and save its trajectory under its number when there is one."""
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "n_played.txt").write_text(str(i + 1))
+    (folder / "n_runs.txt").write_text(str(i + 1))
     if traj is not None:
         traj.save(folder / f"{i:04d}.npz")
 
 
 def played_episodes(folder) -> int:
-    """The number of episodes played into ``folder``, the runs dropped included."""
+    """The number of episodes played into ``folder``, the trajectories dropped included."""
     folder = Path(folder)
-    counter = folder / "n_played.txt"
+    counter = folder / "n_runs.txt"
     n_saved = max((int(path.stem) + 1 for path in folder.glob("*.npz")), default=0)
     n_counted = int(counter.read_text()) if counter.exists() else 0
 
@@ -224,11 +226,11 @@ def played_episodes(folder) -> int:
 
 
 def require_period(demonstrations, dt):
-    """Refuse saved runs sampled at another period than ``dt``."""
+    """Refuse saved trajectories sampled at another period than ``dt``."""
     for traj in demonstrations:
         if not np.isclose(traj.t[1] - traj.t[0], dt):
             raise ValueError(
-                f"the folder holds runs sampled at {traj.t[1] - traj.t[0]:.4g} s, "
+                f"the folder holds trajectories sampled at {traj.t[1] - traj.t[0]:.4g} s, "
                 f"not at dt={dt} s: use another folder"
             )
 

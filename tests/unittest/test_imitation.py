@@ -150,7 +150,7 @@ def test_a_period_the_step_does_not_divide_is_refused():
 
 def test_failed_runs_are_dropped_and_counted():
     with pytest.warns(
-        UserWarning, match="of the 10 runs played were dropped"
+        UserWarning, match="of the 10 trajectories played were dropped"
     ) as caught:
         runs = collect_demonstrations(robot_problem(), Law(0.0), 10, dt=DT)
 

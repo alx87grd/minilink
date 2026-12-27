@@ -67,7 +67,7 @@ class Trajectory(SampledSignals):
     signals : dict of str to np.ndarray, optional
         Additional sampled signals, each with shape ``(dim, N)``.
     roles : dict, optional
-        The static layout of a loop's run: for each role (``"plant"``), the
+        The static layout of a loop's trajectory: for each role (``"plant"``), the
         ``(start, stop)`` of its state in ``x`` and the name of the signal that
         records its input, read by :meth:`of`.
 
@@ -123,7 +123,7 @@ class Trajectory(SampledSignals):
         ``"J"`` its integral from ``t0`` (the trapezoid of
         :meth:`~minilink.core.costs.CostFunction.integrate`) with the discounted
         terminal cost ``e^{−ρ (t_N − t0)} h(x_N, t_N)`` added at the last sample: its
-        last value is the run's ``J``, an evaluation's ``raw_cost`` on the same run.
+        last value is the trajectory's ``J``, an evaluation's ``raw_cost`` on the same trajectory.
         """
         xp = array_module(self.x)
         h = cost.h
@@ -142,14 +142,14 @@ class Trajectory(SampledSignals):
 
     def of(self, role: str) -> Trajectory:
         """
-        The run of one block of a diagram: its state slice and its recorded input.
+        The trajectory of one block of a diagram: its state slice and its recorded input.
 
         ``traj.of("plant")`` indexes the diagram's samples by the static layout in
         :attr:`roles`, so it traces under JAX like any slice; a block inside a
-        nested diagram is a path, ``traj.of("inner/plant")``. A diagram's run
+        nested diagram is a path, ``traj.of("inner/plant")``. A diagram's trajectory
         records every block's state slice and, by default, the plant's input
-        ``"plant:u"``; another block's input is there when the run named it
-        (``record=("controller:u",)``), else empty, ``(0, N)`` (a run made with
+        ``"plant:u"``; another block's input is there when the simulation named it
+        (``record=("controller:u",)``), else empty, ``(0, N)`` (a simulation made with
         ``record=None`` keeps no input at all).
         """
         require_role(self, role)
@@ -371,7 +371,7 @@ def require_extra_channel(name):
 
 
 def require_common_period(trajectories) -> float:
-    """Refuse recorded runs without one common sampling period (no run, a run of one sample, uneven samples); return that period."""
+    """Refuse recorded trajectories without one common sampling period (no trajectory, a trajectory of one sample, uneven samples); return that period."""
     if len(trajectories) == 0:
         raise ValueError("at least one trajectory is needed, got none")
     if min(traj.n_samples for traj in trajectories) < 2:
@@ -411,7 +411,7 @@ def require_role(traj, role):
         recorded = ", ".join(traj.roles) or "none"
         raise ValueError(
             f"this trajectory records no {role!r} role (roles: {recorded}); a "
-            "diagram's run records every block's state slice under its id"
+            "diagram's trajectory records every block's state slice under its id"
         )
 
 

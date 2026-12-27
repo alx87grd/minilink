@@ -201,16 +201,16 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Blocks:** nothing.
 - **Answer:**
 
-### A batch of runs as one `Trajectory`
+### A batch of trajectories as one `Trajectory`
 - **Context:** `t, xs = system.compute_rollout_batch(...)` returns arrays, `xs[member, sample,
-  state]`, while one run is a `Trajectory` whose `x` is `(n, N)`: the index order differs
+  state]`, while one trajectory is a `Trajectory` whose `x` is `(n, N)`: the index order differs
   between the two. `Evaluation.trajectories` is a list of `Trajectory`, one per trial, split
   from one batched pytree. Measured on a cloud CPU (warm, median of 7): building 1000
   `Trajectory` objects from a 1000 × 1001 batch costs 22 ms beside the 112 ms rollout.
 - **Options:** keep the arrays (ruled for now); a list of `Trajectory`; one batched
   `Trajectory` (`x` of shape `(B, n, N)`, `t` shared), which the plots and `with_cost` would
   learn to read.
-- **Recommendation:** reopen when a second tool needs batched runs; then the batched
+- **Recommendation:** reopen when a second tool needs batched trajectories; then the batched
   `Trajectory` for both `compute_rollout_batch` and `Evaluation.trajectories`.
 - **Blocks:** nothing.
 - **Answer:**

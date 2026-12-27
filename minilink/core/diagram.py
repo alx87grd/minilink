@@ -140,8 +140,8 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
             (``"plant/arm:u"``): only those and the blocks they read are
             evaluated. ``None``: every output port.
         params : dict, optional
-            The tree the run was made with; ``None`` reads the blocks' current
-            numbers, which are the run's only when they were not changed since.
+            The tree the trajectory was made with; ``None`` reads the blocks' current
+            numbers, which are the trajectory's only when they were not changed since.
 
         Returns
         -------
@@ -212,13 +212,13 @@ class DiagramSystem(WiredDiagramMixin, DynamicSystem):
         ``"block:port"`` is an output port and the blocks it reads; ``"block:u"``
         on a block without an output port named ``u`` is its whole input, every
         port stacked; another input port by its name; a nested block by its path
-        (``"plant/arm:u"``), one level at a time. ``params`` is the tree the run
+        (``"plant/arm:u"``), one level at a time. ``params`` is the tree the trajectory
         was made with (``None``: the blocks' current numbers).
         """
         path, _, port_id = name.rpartition(":")
         outer, _, rest = path.partition("/")
         if rest:
-            # Down one level: the nested diagram's own run, then its signal
+            # Down one level: the nested diagram's own trajectory, then its signal
             sys_id = self.subsystem_id(outer)
             inner = self.subsystems[sys_id]
             inner_params = None if params is None else params[sys_id]
@@ -271,11 +271,11 @@ def require_flow_subsystem(sys, sys_id):
 
 def subsystem_layouts(diagram, recorded=(), offset=0, prefix=""):
     """
-    Every subsystem's layout in a diagram's run, by id: its state slice, and its recorded input signal or ``None``.
+    Every subsystem's layout in a diagram's trajectory, by id: its state slice, and its recorded input signal or ``None``.
 
     A subsystem inside a nested diagram is keyed by its path (``"inner/plant"``),
     its slice offset into the outer state; ``recorded`` names the signals the
-    run kept, the subsystem's input among them as ``"plant:u"``.
+    simulation kept, the subsystem's input among them as ``"plant:u"``.
     """
     layouts = {}
     for sys_id, subsystem in diagram.subsystems.items():

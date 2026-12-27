@@ -1,4 +1,4 @@
-"""MPC visualization: the receding horizons of a sampled MPC loop's run, as animation overlays."""
+"""MPC visualization: the receding horizons of a sampled MPC loop's trajectory, as animation overlays."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def mpc_animation_overlays(
     samples: int | None = None,
 ) -> list:
     """
-    Build ``animate(overlays=[...])`` layers for a sampled MPC loop's run.
+    Build ``animate(overlays=[...])`` layers for a sampled MPC loop's trajectory.
 
     The receding horizons from the plan ``z`` the MPC block records at each
     tick, optionally an executed-path trail, a straight reference line, an
@@ -57,24 +57,24 @@ def mpc_animation_overlays(
     Parameters
     ----------
     rollout : Trajectory
-        A run of the loop ``mpc % dt @ plant`` (``compute_rollout``, or the
+        A trajectory of the loop ``mpc % dt @ plant`` (``compute_rollout``, or the
         evaluator's ``trajectory``), the MPC block's ``z`` among its signals.
     mpc : ModelPredictiveController
         The MPC box (its compiled face reads the plans).
     loop : SampledDiagramSystem, optional
-        The loop the run is of, for a run that records its state only
+        The loop the trajectory is of, for a trajectory that records its state only
         (``loop.compute_trajectory``): the plan is read from its state slice,
         the plant's trajectory rebuilt through the loop.
     block : str, optional
         The path of the block holding the plan in the loop
         (``"controller/memory"`` for ``mpc % dt @ plant``); default: the block
-        of ``loop`` that holds ``mpc``'s face, else the run's one plan signal.
+        of ``loop`` that holds ``mpc``'s face, else the trajectory's one plan signal.
     scene : Scene, optional
         Collision scene drawn via :meth:`~minilink.planning.spatial.scene.Scene.as_visualizer`.
     track : Track, optional
         2-D track corridor edges and centerline.
     traj : Trajectory, optional
-        Executed path for the trail; default the run's plant.
+        Executed path for the trail; default the trajectory's plant.
     trail : bool, optional
         Draw the executed-path polyline.
     reference_pad : float, optional
@@ -92,7 +92,7 @@ def mpc_animation_overlays(
     samples : int, optional
         For a sampling planner (MPPI): draw each tick's ``samples`` heaviest
         sampled futures, shaded by weight, and the plan they moved to
-        (:func:`mpc_sampled_futures`, rebuilt from the run, needs ``loop``).
+        (:func:`mpc_sampled_futures`, rebuilt from the trajectory, needs ``loop``).
 
     Returns
     -------
@@ -104,7 +104,7 @@ def mpc_animation_overlays(
     # The receding horizons: one plan per tick, in absolute time
     mpc_plans = mpc_plans_from_rollout(rollout, mpc, loop=loop, block=block)
 
-    # The sampled futures of each tick, rebuilt from the run (a sampling planner)
+    # The sampled futures of each tick, rebuilt from the trajectory (a sampling planner)
     futures = None
     if samples is not None:
         futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=samples)
@@ -161,13 +161,13 @@ def mpc_plans_from_rollout(
     rollout: Trajectory, mpc, *, loop=None, block: str | None = None
 ) -> list[tuple[float, Trajectory]]:
     """
-    The plans a sampled MPC loop's run solved, in absolute time: ``(origin, plan)`` pairs.
+    The plans a sampled MPC loop's trajectory solved, in absolute time: ``(origin, plan)`` pairs.
 
     Each plan is the MPC block's ``z`` read on its knots: its origin ``z[-1]``
     plus the knots' offsets, the state and input rows of a collocation plan,
     the pairs :class:`~minilink.graphical.animation.primitives.HorizonPolyline`
-    draws. The plan is the run's ``"<block>:z"`` signal, else the block's
-    state slice of ``loop``; a dense run repeats it inside each period, and
+    draws. The plan is the trajectory's ``"<block>:z"`` signal, else the block's
+    state slice of ``loop``; a dense simulation repeats it inside each period, and
     each solved plan is kept once (the default guess of tick 0 is not a
     solve). A plan without state knots (single shooting) is refused.
     """
@@ -197,7 +197,7 @@ def mpc_plans_from_rollout(
 
 def mpc_sampled_futures(rollout: Trajectory, mpc, *, loop, n_shown: int = 32) -> list:
     """
-    The fan of every solve of a sampled MPC loop's run on a sampling planner (MPPI): one dict per solve.
+    The fan of every solve of a sampled MPC loop's trajectory on a sampling planner (MPPI): one dict per solve.
 
     Each tick's solve inputs are read back through the loop (the block's
     inputs from the blocks it reads, the solve not run) and its samples drawn
@@ -232,7 +232,7 @@ def plot_sampled_futures(
 
     ``x_axis`` and ``y_axis`` name what is drawn against what: two state
     indices (``0`` and ``1``, the car's plane), or ``x_axis="t"`` for the state
-    ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the run.
+    ``y_axis`` against time (the pendulum's angle). ``ticks`` index the solves of the trajectory.
     """
     futures = mpc_sampled_futures(rollout, mpc, loop=loop, n_shown=n_shown)
     plant = plant_trajectory_in(rollout, loop)
@@ -342,7 +342,7 @@ class SampledFutures(Overlay):
 
 
 def tick_solves_of(rollout, mpc, loop):
-    """``[(t_k, P_k, z0_k)]`` of every solve of a sampled MPC loop's run: each tick's solve inputs read back through the loop, the solve not run."""
+    """``[(t_k, P_k, z0_k)]`` of every solve of a sampled MPC loop's trajectory: each tick's solve inputs read back through the loop, the solve not run."""
     # Lazy import: the sampled plan's layout loads with the first read
     from minilink.core.compile.plan import nested_layout
 
@@ -430,7 +430,7 @@ def plan_history_of(rollout, mpc, loop, block):
 
 
 def subsystem_path_of(rollout, mpc, loop, block):
-    """The MPC block's path: as given, else the block of ``loop`` holding ``mpc``'s face, else the run's one plan signal."""
+    """The MPC block's path: as given, else the block of ``loop`` holding ``mpc``'s face, else the trajectory's one plan signal."""
     if block is not None:
         return tuple(block.split("/"))
     if loop is not None:
@@ -469,15 +469,15 @@ def require_one_subsystem(found):
     """Refuse a search for the MPC block that finds none, or several."""
     if len(found) != 1:
         raise ValueError(
-            f"found {len(found)} MPC plan(s) in the run ({found}): pass block= "
+            f"found {len(found)} MPC plan(s) in the trajectory ({found}): pass block= "
             "(its path in the loop, as 'controller' or 'controller/<id>')"
         )
 
 
 def require_loop(loop, name):
-    """Refuse a run with no plan signal when no loop names the plan's state slice."""
+    """Refuse a trajectory with no plan signal when no loop names the plan's state slice."""
     if loop is None:
         raise ValueError(
-            f"the run records no {name!r} signal: pass loop= (the loop it is a run "
+            f"the simulation records no {name!r} signal: pass loop= (the loop it is a trajectory "
             "of) to read the plan from its state"
         )

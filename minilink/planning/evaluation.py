@@ -1,4 +1,4 @@
-"""The scores of a run: the problem's failure cost, its margins, and the Evaluation record of a batch."""
+"""The scores of a trajectory: the problem's failure cost, its margins, and the Evaluation record of a batch."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from minilink.core.trajectory import Trajectory
 PROBLEM_FAILURE_COST = "problem"  # evaluation_row's failure cost read from the problem
 
 
-# The run's discounted running cost, integrated with the state: the evaluator's recorded signal
+# The trajectory's discounted running cost, integrated with the state: the evaluator's recorded signal
 RUNNING_COST = "plant:running_cost"
 
 ###############################################################################
@@ -30,19 +30,19 @@ RUNNING_COST = "plant:running_cost"
 @dataclass(frozen=True)
 class Evaluation:
     """
-    The scores of the runs of one evaluation: one row per run, and their statistics.
+    The scores of the trajectories of one evaluation: one row per trial, and their statistics.
 
     A pytree record (traceable inside a trace, plain arrays outside), each field
     of shape ``(n_trials,)``:
 
     - ``raw_cost``: ``∫_{t0}^{tf} e^{−ρ(t − t0)} g dt + e^{−ρ(tf − t0)} h(x(tf))``,
-      ``tf`` the run's end, ``+inf`` for a run that is not finite;
-    - ``J``: the raw cost, plus the problem's failure cost when the run failed or
+      ``tf`` the trajectory's end, ``+inf`` for a trajectory that is not finite;
+    - ``J``: the raw cost, plus the problem's failure cost when the trajectory failed or
       missed the goal (with ``penalize_failure`` on);
     - ``feasibility_margin``: the least margin of ``x`` to ``X`` and of ``u`` to
-      ``U`` along the run, and ``failed`` (not finite, or a negative margin);
+      ``U`` along the trajectory, and ``failed`` (not finite, or a negative margin);
     - ``reachability_margin``: the margin of ``x(tf)`` to ``Xf`` (``+inf`` without
-      ``Xf``), and ``reached`` (a finite run ending in ``Xf``);
+      ``Xf``), and ``reached`` (a finite trajectory ending in ``Xf``);
     - ``x0``: the starts, ``(n_trials, n)``.
 
     :attr:`objective` is the problem's criterion over ``J``: the one number a
@@ -61,27 +61,27 @@ class Evaluation:
 
     @property
     def n_trials(self) -> int:
-        """Number of runs."""
+        """Number of trajectories."""
         return int(np.shape(self.J)[0])
 
     @property
     def objective(self):
-        """The criterion over the runs' ``J``: the mean, a CVaR or the worst."""
+        """The criterion over the trajectories' ``J``: the mean, a CVaR or the worst."""
         return reduce_criterion(self.J, self.criterion)
 
     @property
     def mean(self):
-        """Mean of ``J`` over the runs."""
+        """Mean of ``J`` over the trajectories."""
         return array_module(self.J).mean(self.J)
 
     @property
     def std(self):
-        """Standard deviation of ``J`` over the runs."""
+        """Standard deviation of ``J`` over the trajectories."""
         return array_module(self.J).std(self.J)
 
     @property
     def worst(self):
-        """Largest ``J`` over the runs."""
+        """Largest ``J`` over the trajectories."""
         return array_module(self.J).max(self.J)
 
     def cvar(self, alpha):
@@ -90,17 +90,17 @@ class Evaluation:
 
     @property
     def feasibility_rate(self):
-        """Fraction of the runs that stayed finite, in ``X`` and in ``U``."""
+        """Fraction of the trajectories that stayed finite, in ``X`` and in ``U``."""
         return array_module(self.J).mean(~self.failed)
 
     @property
     def reachability_rate(self):
-        """Fraction of the runs that ended in ``Xf``."""
+        """Fraction of the trajectories that ended in ``Xf``."""
         return array_module(self.J).mean(self.reached)
 
     @property
     def success_rate(self):
-        """Fraction of the runs that stayed feasible and ended in ``Xf``."""
+        """Fraction of the trajectories that stayed feasible and ended in ``Xf``."""
         return array_module(self.J).mean(self.reached & ~self.failed)
 
     # Display
@@ -119,7 +119,7 @@ class Evaluation:
             )
 
         return (
-            f"J over {self.n_trials} runs: objective {float(self.objective):.4g}, "
+            f"J over {self.n_trials} trials: objective {float(self.objective):.4g}, "
             f"mean {float(self.mean):.4g}, std {float(self.std):.4g}, "
             f"worst {float(self.worst):.4g}; feasible {100 * float(self.feasibility_rate):.0f}%, "
             f"reached {100 * float(self.reachability_rate):.0f}%"
@@ -137,13 +137,13 @@ def evaluation_row(
     running_cost=None,
 ) -> dict:
     """
-    The scores of one plant run under the problem: the formula every evaluation reports.
+    The scores of one plant trajectory under the problem: the formula every evaluation reports.
 
-    ``traj`` is the plant's run (its state and its input on a time grid). On the
+    ``traj`` is the plant's trajectory (its state and its input on a time grid). On the
     trajectory's array module, so it traces under JAX::
 
         finite              = every x_k and u_k finite
-        feasibility_margin  = min over the run of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)
+        feasibility_margin  = min over the trajectory of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)
                               (−inf when not finite)
         failed              = feasibility_margin < 0
         reachability_margin = Xf.margin(x(t_end), t_end)  (−inf when not finite)
@@ -154,20 +154,20 @@ def evaluation_row(
                               raw_cost + failure_cost · (failed or not reached)   finite
                               cost_bound + failure_cost                       not finite
 
-    A run that is not finite is in no set: its two margins are ``−inf``, read
+    A trajectory that is not finite is in no set: its two margins are ``−inf``, read
     after the sets are evaluated on zeros (a safe ``where``), and with
     the failure charged its cost term is the problem's cost bound, the largest cost a finite
-    run can reach: its ``J`` stays finite and above that of any finite run. Its
+    trajectory can reach: its ``J`` stays finite and above that of any finite trajectory. Its
     gradient is not defined, since the rollout itself overflowed before the
-    ``where``. ``running_cost`` is the run's integral of
+    ``where``. ``running_cost`` is the trajectory's integral of
     ``e^{−ρ(t − t0)} g`` carried with the state by the step model (the
-    evaluator's), ``(N + 1,)``; without it, a logged run, the integral is
-    the trapezoid on the samples. ``horizon`` is the run's length (by default the
-    run's own, ``t[-1] − t0``) and ``t0`` its start. ``params`` overrides
+    evaluator's), ``(N + 1,)``; without it, a logged trajectory, the integral is
+    the trapezoid on the samples. ``horizon`` is the trajectory's length (by default the
+    trajectory's own, ``t[-1] − t0``) and ``t0`` its start. ``params`` overrides
     the problem's own leaves (``"cost"``, the sets' by role, ``"t0"``,
     ``"discount_rate"``); ``None`` reads the problem's. ``failure_cost``
     is the cost of a failure (``None``: not charged); by default the problem's.
-    ``cost_bound`` is the cost bound of a run not finite; by default the one
+    ``cost_bound`` is the cost bound of a trajectory not finite; by default the one
     :func:`failure_charge` resolves with the failure cost, the problem's
     ``cost_bound(horizon)``, its ``1e6`` fallback when the boxes bound no cost.
     """
@@ -197,12 +197,12 @@ def evaluation_row(
     elif failure_cost is PROBLEM_FAILURE_COST:
         failure_cost, _ = failure_charge(problem, horizon)
 
-    # Finite: every sample, then the run on zeros where it is not (the safe where)
+    # Finite: every sample, then the trajectory on zeros where it is not (the safe where)
     finite = xp.all(xp.isfinite(x)) & xp.all(xp.isfinite(u))
     x = xp.where(finite, x, 0.0)
     u = xp.where(finite, u, 0.0)
 
-    # The least margin to X and U along the run, the margin of x(t_end) to Xf
+    # The least margin to X and U along the trajectory, the margin of x(t_end) to Xf
     feasibility_margin = xp.minimum(
         least_margin(lambda xk, uk, tk: X.margin(xk, tk, X_params), x, u, t),
         least_margin(lambda xk, uk, tk: U.margin(uk, xk, tk, U_params), x, u, t),
@@ -213,8 +213,8 @@ def evaluation_row(
         reachability_margin = xp.min(problem.Xf.margin(x[-1], t_end, Xf_params))
 
     # raw_cost = ∫ e^{−ρ(t − t0)} g dt + e^{−ρ horizon} h(x(t_end), t_end): the
-    # integral the run carried, or the trapezoid on a logged run's samples; 0
-    # without a cost, the run judged on X, U and Xf only
+    # integral the simulation carried, or the trapezoid on a logged trajectory's samples; 0
+    # without a cost, the trajectory judged on X, U and Xf only
     if cost_fn is None:
         raw_cost = xp.zeros(())
     else:
@@ -286,27 +286,27 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
     """
     The :class:`Evaluation` of a trajectory you already hold: one row, by :func:`evaluation_row`.
 
-    A loop's run is projected to the plant's by its ``plant`` role
+    A loop's trajectory is projected to the plant's by its ``plant`` role
     (``traj.of("plant")``); a trajectory without roles is the plant's own only
     when its ``x`` and ``u`` have the plant's sizes and it records no signals
-    (a logged run). A loop's run from the evaluator carries its running cost,
+    (a logged trajectory). A loop's trajectory from the evaluator carries its running cost,
     the stage cost integrated with the state, so its score is the
-    evaluator's; a logged run, which has none, is scored by the trapezoid on
+    evaluator's; a logged trajectory, which has none, is scored by the trapezoid on
     its samples. On the trajectory's array module.
     """
-    run = plant_trajectory_of(problem, traj)
-    xp = array_module(run.x)
+    plant_traj = plant_trajectory_of(problem, traj)
+    xp = array_module(plant_traj.x)
 
-    # A loop's run carries its running cost: its score is the evaluator's;
-    # a logged run is scored on its samples by the trapezoid
+    # A loop's trajectory carries its running cost: its score is the evaluator's;
+    # a logged trajectory is scored on its samples by the trapezoid
     running = traj.signals.get(RUNNING_COST)
     row = evaluation_row(
-        problem, run, running_cost=None if running is None else running[0]
+        problem, plant_traj, running_cost=None if running is None else running[0]
     )
 
     return Evaluation(
         **{name: xp.reshape(value, (1,)) for name, value in row.items()},
-        x0=xp.reshape(run.x[:, 0], (1, -1)),
+        x0=xp.reshape(plant_traj.x[:, 0], (1, -1)),
         trajectories=[traj],
         criterion=criterion_of(problem),
     )
@@ -314,25 +314,25 @@ def evaluate_trajectory(problem, traj: Trajectory) -> Evaluation:
 
 def least_margins(constraints: dict, traj: Trajectory) -> dict:
     """
-    Each named set's least margin along a run you already hold: below zero, the run left it.
+    Each named set's least margin along a trajectory you already hold: below zero, the trajectory left it.
 
     ``constraints`` maps a name to a state set (``margin(x, t)``) or an input set
     (``margin(u, x, t)``); each entry of the result is ``min_k min mᵢ(z_k)`` over the
-    run's samples and the set's rows, ``+inf`` for a set with no rows. A loop's run is
-    read on its plant (``traj.of("plant")``), a logged run as it is. A read after the
-    run, which no evaluation computes: the evaluation's single ``feasibility_margin`` is
+    trajectory's samples and the set's rows, ``+inf`` for a set with no rows. A loop's trajectory is
+    read on its plant (``traj.of("plant")``), a logged trajectory as it is. A read after the
+    simulation, which no evaluation computes: the evaluation's single ``feasibility_margin`` is
     the least of these when the sets are the members of ``X`` and ``U``. Plain floats
-    for a run on NumPy, so the result prints as numbers; JAX scalars for a run on JAX,
+    for a trajectory on NumPy, so the result prints as numbers; JAX scalars for a trajectory on JAX,
     so it traces.
     """
-    run = traj
+    plant_traj = traj
     if "plant" in traj.roles:
         require_recorded_input(traj, "plant")
-        run = traj.of("plant")
+        plant_traj = traj.of("plant")
 
-    t = run.t
-    x = run.x.T
-    u = run.u.T
+    t = plant_traj.t
+    x = plant_traj.x.T
+    u = plant_traj.u.T
     on_numpy = array_module(x) is np
 
     # The least margin of each set over the samples, min_k min mᵢ(x_k, u_k, t_k)
@@ -360,21 +360,21 @@ def plant_trajectory_of(problem, traj):
     if traj.signals:
         raise ValueError(
             "a trajectory with recorded signals and no 'plant' role: score a loop's "
-            "run as its diagram returned it (it names its plant), and the plant's own "
-            "run, a planner's plan included, without its signals: "
+            "trajectory as its diagram returned it (it names its plant), and the plant's own "
+            "trajectory, a planner's plan included, without its signals: "
             "Trajectory(traj.t, traj.x, traj.u)"
         )
     if sizes != (int(plant.n), int(plant.m)):
         raise ValueError(
             f"the trajectory's (n, m) = {sizes} is not the plant's "
-            f"({int(plant.n)}, {int(plant.m)}): pass the plant's run"
+            f"({int(plant.n)}, {int(plant.m)}): pass the plant's trajectory"
         )
 
     return traj
 
 
 def least_margin(margin, x, u, t):
-    """``min_k min margin(x_k, u_k, t_k)`` over the run (``+inf`` for no rows)."""
+    """``min_k min margin(x_k, u_k, t_k)`` over the trajectory (``+inf`` for no rows)."""
     xp = array_module(x)
     if xp is np:
         rows = [xp.reshape(margin(xk, uk, tk), (-1,)) for xk, uk, tk in zip(x, u, t)]
@@ -394,7 +394,7 @@ def least_margin(margin, x, u, t):
 
 
 def problem_leaves(problem) -> dict:
-    """The problem's own leaves of a run's tree: ``"cost"``, the sets' parameters by role, ``"x0"``, ``"t0"``, ``"discount_rate"``."""
+    """The problem's own leaves of a simulation's tree: ``"cost"``, the sets' parameters by role, ``"x0"``, ``"t0"``, ``"discount_rate"``."""
     leaves = {"cost": problem.cost.params if problem.cost is not None else None}
     for role in ("X", "U", "Xf"):
         set_params = getattr(getattr(problem, role), "params", None)
@@ -416,7 +416,7 @@ def failure_charge(
     failure_cost=PROBLEM_FAILURE_COST,
 ):
     """
-    ``(failure_cost, cost_bound)``: what a failed or missed run of length ``horizon`` is charged, and what a run that is not finite is charged in place of its cost.
+    ``(failure_cost, cost_bound)``: what a failed or missed trajectory of length ``horizon`` is charged, and what a trajectory that is not finite is charged in place of its cost.
 
     Both ``None`` with the failure not charged. The failure cost is the
     problem's ``failure_cost``, else its cost bound; a given ``failure_cost``
@@ -449,7 +449,7 @@ def failure_charge(
 
 
 def criterion_of(problem):
-    """The criterion over the runs: the problem's, or the expectation of one run."""
+    """The criterion over the trajectories: the problem's, or the expectation of one trajectory."""
     return getattr(problem, "criterion", "expectation")
 
 
@@ -457,7 +457,7 @@ def reduce_criterion(J, criterion):
     """The criterion over ``J``: ``"expectation"``, ``"worst_case"`` or ``("cvar", α)``."""
     xp = array_module(J)
 
-    # E[J], max J, or CVaR_α: the mean of the worst ⌈α n⌉ runs
+    # E[J], max J, or CVaR_α: the mean of the worst ⌈α n⌉ trajectories
     if criterion == "expectation":
         objective = xp.mean(J)
     elif criterion == "worst_case":
@@ -500,10 +500,10 @@ def register_evaluation_pytree():
 
 
 def require_recorded_input(traj, role):
-    """Refuse a block's run whose input the run did not record: a score of it needs the input."""
+    """Refuse a block's trajectory whose input the simulation did not record: a score of it needs the input."""
     if traj.roles[role]["u"] is None:
         raise ValueError(
-            f"this run records no input for {role!r}: simulate with "
+            f"this trajectory records no input for {role!r}: simulate with "
             f"record=({role + ':u'!r},), or score the loop with "
             f"loop.compute_cost(cost, of={role!r})"
         )

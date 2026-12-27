@@ -437,7 +437,7 @@ def loop_algebra(blocks, plant):
     loop's one continuous system, integrated inside every period of the base
     clock ``Δ`` (the greatest common divisor of the clocked blocks' periods:
     the controller's, a filter's, a source's), by RK4 in ``n = ⌈Δ / Δt⌉``
-    steps, ``Δt`` the continuous simulator's automatic step (the run's ``dt=``
+    steps, ``Δt`` the continuous simulator's automatic step (the trajectory's ``dt=``
     or the compile's ``substeps=`` choose another).
     """
     clocked = [b for b in blocks if isinstance(b, System) and kind_of(b) == "clocked"]

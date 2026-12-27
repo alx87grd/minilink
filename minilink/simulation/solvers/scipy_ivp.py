@@ -16,10 +16,10 @@ def integrate_scipy(
 
     ``u`` and the result as in :meth:`~minilink.simulation.simulator.Simulator.select_backend`:
     the nominal input and a function of time are one adaptive solve over
-    the run (a function read at the solver's own points); a sampled input is
+    the trajectory (a function read at the solver's own points); a sampled input is
     one solve per sample period, the sample held. ``options`` go to
     ``solve_ivp`` (``method``, ``rtol``, ``atol``); ``use_jac`` supplies
-    ``∂f/∂x`` from the evaluator on the nominal run. A failed solve raises
+    ``∂f/∂x`` from the evaluator on the nominal simulation. A failed solve raises
     with SciPy's message.
     """
     t0 = times[0]
@@ -76,7 +76,7 @@ def integrate_scipy(
         x[:, k + 1] = sol.y[:, -1]
         nfev += sol.nfev
 
-    # The run's counters: the periods' evaluations summed
+    # The simulation's counters: the periods' evaluations summed
     counters = {
         "solver": "scipy",
         "mode": "forced",

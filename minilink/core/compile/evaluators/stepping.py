@@ -1,4 +1,4 @@
-"""The step model: one sample period of a continuous plant, its input held, and a run of them."""
+"""The step model: one sample period of a continuous plant, its input held, and a rollout of them."""
 
 from __future__ import annotations
 
@@ -165,7 +165,7 @@ def iterate(evaluator, transition, x0, sequences, *, records=False):
     """``[x_0, …, x_N]`` of ``x_{k+1} = transition(x_k, *row_k)`` over the rows of ``sequences``.
 
     With ``records``, ``transition`` returns ``(x_{k+1}, record_k)`` (a vector
-    computed at tick ``k``) and the run returns ``(x_samples, records)``,
+    computed at tick ``k``) and the simulation returns ``(x_samples, records)``,
     ``records`` ``(N, r)``. A Python loop on NumPy, one ``lax.scan`` on JAX.
     """
     if evaluator.backend != "jax":
@@ -202,12 +202,12 @@ def iterate(evaluator, transition, x0, sequences, *, records=False):
 
 
 def iterate_dense(evaluator, period, x0, sequences):
-    """``[x_0, …]`` of every point a run keeps: ``period(x_k, *row_k) -> (x_{k+1}, points_k[, record_k])``.
+    """``[x_0, …]`` of every point a trajectory keeps: ``period(x_k, *row_k) -> (x_{k+1}, points_k[, record_k])``.
 
     ``points_k`` is ``(S, n)``, the state at the ``S`` points of the period after
-    its start, its last row ``x_{k+1}``; the run returns ``(N·S + 1, n)``. A
+    its start, its last row ``x_{k+1}``; the simulation returns ``(N·S + 1, n)``. A
     period that also returns ``record_k`` (a vector, the signals recorded at
-    tick ``k``) makes the run return ``(x_samples, records)``, ``records``
+    tick ``k``) makes the simulation return ``(x_samples, records)``, ``records``
     ``(N, r)``. A Python loop on NumPy, one ``lax.scan`` on JAX.
     """
     if evaluator.backend != "jax":

@@ -17,7 +17,7 @@ from minilink.core.signals import InputPort, OutputPort, VectorSignal
 if TYPE_CHECKING:
     from minilink.core.diagram import DiagramSystem
 
-# Automatic step of a fixed-step run, smooth or discontinuous loop alike:
+# Automatic step of a fixed-step simulation, smooth or discontinuous loop alike:
 # dt = AUTO_DT_SCALE × solver_info["smallest_time_constant"] (automatic_step_of)
 AUTO_DT_SCALE = 0.1
 
@@ -702,7 +702,7 @@ class DynamicSystem(
 
 def automatic_step_of(solver_info) -> float:
     """
-    The step of a fixed-step run that names none: ``Δt = AUTO_DT_SCALE · τ_min``, rounded down to divide the hold period.
+    The step of a fixed-step simulation that names none: ``Δt = AUTO_DT_SCALE · τ_min``, rounded down to divide the hold period.
 
     ``τ_min`` is the hints' smallest time constant, the blocks' physics. A
     system that states none, ``τ_min = ∞``, takes :data:`DEFAULT_STEP`. A

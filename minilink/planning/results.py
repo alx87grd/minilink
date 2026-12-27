@@ -227,7 +227,7 @@ class PlanningSolution:
         its colour limits from the input set, so laws of one problem share one
         scale (``bounds``, ``grid_shape``, ``t`` or ``is_3d`` given, a grid
         law is swept the same way); ``anchor`` pins a grid law's other axes
-        (a controller's are at their nominal values). ``trajectory`` overlays a run, ``title``
+        (a controller's are at their nominal values). ``trajectory`` overlays a trajectory, ``title``
         replaces the title. ``renderer``, ``show`` and ``ax`` are those of every plot
         (:func:`~minilink.graphical.figure.draw`).
         """
@@ -276,7 +276,7 @@ class PlanningSolution:
         ``anchor`` (the goal, else the start). ``jmax`` tops the colour scale,
         by default the field's value past its grid (the failure cost) when it
         has one, ``np.inf`` for the renderer's own scale; ``is_3d`` draws the
-        surface instead of the heatmap, ``trajectory`` overlays a run,
+        surface instead of the heatmap, ``trajectory`` overlays a trajectory,
         ``title`` replaces the title. ``renderer``, ``show`` and ``ax`` are
         those of every plot (:func:`~minilink.graphical.figure.draw`).
         """
@@ -353,12 +353,12 @@ def drawn_trajectory_of(solution, dt=None) -> Trajectory:
 
 def controller_trajectory_of(solution, dt=None) -> Trajectory:
     """
-    A solution's controller run once from the problem's start: the plant's run.
+    A solution's controller run once from the problem's start: the plant's trajectory.
 
-    The run is the loop the score runs, ``problem.compile(controller, dt)`` (a
+    The loop is the one the score runs, ``problem.compile(controller, dt)`` (a
     continuous law integrated on ``dt``, ``None`` the automatic step), with
     nominal parameters (a stochastic problem at its mean start), the plant's
-    own run read back (``traj.of("plant")``); on a step problem, its model's
+    own trajectory read back (``traj.of("plant")``); on a step problem, its model's
     rollout (:func:`step_trajectory_of`).
     """
     problem = solution.problem
@@ -371,10 +371,10 @@ def controller_trajectory_of(solution, dt=None) -> Trajectory:
 
 
 def plain_plant_trajectory_of(loop_traj) -> Trajectory:
-    """The plant's part of a loop's run (a logged plant run as it is) as plain arrays, its signals left out."""
-    run = loop_traj.of("plant") if "plant" in loop_traj.roles else loop_traj
+    """The plant's part of a loop's trajectory (a logged plant trajectory as it is) as plain arrays, its signals left out."""
+    plant = loop_traj.of("plant") if "plant" in loop_traj.roles else loop_traj
     plant_traj = Trajectory(
-        t=np.asarray(run.t), x=np.asarray(run.x), u=np.asarray(run.u)
+        t=np.asarray(plant.t), x=np.asarray(plant.x), u=np.asarray(plant.u)
     )
 
     return plant_traj

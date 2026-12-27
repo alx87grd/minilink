@@ -41,7 +41,7 @@ class ImitationLearningPlanner(Planner):
     problem : PlanningProblem
         The task: its system, and the input bounds that normalize ``U``.
     demonstrations : list of Trajectory
-        Runs sampled at one period, ``u[:, k]`` applied from ``x[:, k]``.
+        Trajectories sampled at one period, ``u[:, k]`` applied from ``x[:, k]``.
     method : {"regression", "diffusion"}
         The model of the expert: the mean sequence, or a draw.
     n_steps, n_applied : int
@@ -54,12 +54,12 @@ class ImitationLearningPlanner(Planner):
     n_iterations, batch_size, learning_rate : int, int, float
         Adam steps on random minibatches, the step size falling to zero.
     validation_fraction : float
-        The share of the runs held out of the training, at least one run when
+        The share of the trajectories held out of the training, at least one trajectory when
         there are two or more; ``0`` trains on all of them. The record's
-        ``validation_loss`` is the loss on these runs: far above the training
+        ``validation_loss`` is the loss on these trajectories: far above the training
         loss, the policy fits its demonstrations and not the expert.
     seed : int
-        Seed of the weights, the minibatches, the draws and the held-out runs.
+        Seed of the weights, the minibatches, the draws and the held-out trajectories.
     """
 
     accepts_stochastic = True
@@ -136,7 +136,7 @@ class ImitationLearningPlanner(Planner):
 
         model = self.model
 
-        # Whole runs are held out: the samples of one run are close to each other
+        # Whole trajectories are held out: the samples of one trajectory are close to each other
         training, held_out = split_runs(
             self.demonstrations, self.validation_fraction, self.seed
         )
@@ -154,7 +154,7 @@ class ImitationLearningPlanner(Planner):
             seed=self.seed,
         )
 
-        # The same loss on the runs the training has not seen
+        # The same loss on the trajectories the training has not seen
         validation_loss = None
         if held_out:
             z_new, a_new = self.normalized_samples(held_out)
@@ -199,7 +199,7 @@ class ImitationLearningPlanner(Planner):
         )
 
     def normalized_samples(self, demonstrations):
-        """The samples ``(x, U)`` of the runs in the network's units: the features ``z`` and ``a``, flat."""
+        """The samples ``(x, U)`` of the trajectories in the network's units: the features ``z`` and ``a``, flat."""
         jax = require_jax()
 
         N = self.n_steps
@@ -243,7 +243,7 @@ class ImitationLearningRecord:
     The training facts: the number of pairs ``(x, U)`` fitted and the loss of every iteration.
 
     ``validation_loss`` is the loss of the trained model on the ``n_held_out``
-    runs kept out of the training, ``None`` without any.
+    trajectories kept out of the training, ``None`` without any.
     """
 
     method: str
@@ -261,11 +261,9 @@ class ImitationLearningRecord:
     def __str__(self) -> str:
         loss = np.mean(self.history[-100:])
         if self.validation_loss is None:
-            validation = "no run held out"
+            validation = "no trajectory held out"
         else:
-            validation = (
-                f"{self.validation_loss:.4f} on held-out runs ({self.n_held_out})"
-            )
+            validation = f"{self.validation_loss:.4f} on held-out trajectories ({self.n_held_out})"
         return (
             f"{self.method}: {self.n_pairs} pairs (x, U), training loss {loss:.4f}, "
             f"{validation}{solve_time_text(self.solve_time_s)}"
@@ -336,7 +334,7 @@ def mean_loss(loss, theta, z, a, *, seed, n_draws=16) -> float:
 
 
 def split_runs(demonstrations, fraction, seed):
-    """The runs to train on and the runs held out, drawn at ``seed``: ``⌈fraction n⌉`` of ``n``, one run at least left to train on."""
+    """The trajectories to train on and the trajectories held out, drawn at ``seed``: ``⌈fraction n⌉`` of ``n``, one trajectory at least left to train on."""
     n = len(demonstrations)
     n_held_out = min(int(np.ceil(fraction * n)), n - 1)
 
@@ -369,7 +367,7 @@ def require_method(method):
 
 
 def require_fraction(fraction) -> float:
-    """Refuse a share of held-out runs outside ``[0, 1)``."""
+    """Refuse a share of held-out trajectories outside ``[0, 1)``."""
     if not 0.0 <= fraction < 1.0:
         raise ValueError(f"validation_fraction must be in [0, 1), got {fraction}")
 
