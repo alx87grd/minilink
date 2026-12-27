@@ -8,10 +8,12 @@ The map is also the README's first figure, as a PNG (a raw-URL SVG does not show
 PyPI): ``python docs/make_assets.py map`` rebuilds both.
 """
 
+from math import cos, exp
 from pathlib import Path
 
 from matplotlib import rcParams
 from matplotlib.textpath import TextPath
+from numpy import linspace
 
 rcParams["mathtext.fontset"] = "cm"  # The equations in Computer Modern, as in the notes
 
@@ -101,7 +103,7 @@ class Figure:
 JAX_TILES = (
     ("jit", "compile once"),
     ("grad", "exact gradients"),
-    ("vmap", "batch many runs"),
+    ("vmap", "batch trajectories"),
 )
 
 
@@ -171,6 +173,7 @@ def link(f, x0, y0, x1, y1, kind="jax", dash="3 3"):
 PATHS = {
     "Simulate": r"$x(t) = x_0 + \int_0^t f\, d\tau$",
     "Analyze": r"$\dot{\tilde{x}} = A\tilde{x} + B\tilde{u}$",
+    "Identify": r"$\min_{p}\; \Vert \hat{x}(p) - x \Vert^2$",
     "Design": r"$\lambda(A - BK) = \{p_i\}$",
     "Plan": r"$\pi^* = \mathrm{arg\,min}_{\pi}\; J$",
     "Learn": r"$p \leftarrow p + \eta \nabla_{p} \mathbb{E}[G]$",
@@ -181,7 +184,8 @@ ACCENT = {
     # The System's tools, cool
     "Simulate": ("#ecfeff", "#0891b2", "#164e63"),
     "Play": ("#eff6ff", "#2563eb", "#1e3a8a"),
-    "Analyze": ("#ecfdf5", "#059669", "#064e3b"),
+    "Analyze": ("#f0fdfa", "#0d9488", "#134e4a"),
+    "Identify": ("#f0fdf4", "#16a34a", "#14532d"),
     "Design": ("#f7fee7", "#65a30d", "#365314"),
     # The problem's tools, warm
     "Plan": ("#fff7ed", "#ea580c", "#7c2d12"),
@@ -192,10 +196,21 @@ RESULT = {
     "Simulate": "Trajectory",
     "Play": "Animation",
     "Analyze": "Poles · Bode",
+    "Identify": "Fitted System",
     "Design": "Controller",
     "Plan": "PlanningSolution",
     "Learn": "Neural policy",
     "Evaluate": "Evaluation",
+}
+# The methods of a tool, named under its equation
+METHODS = {
+    "Simulate": "continuous · sampled",
+    "Analyze": "margins · Lyapunov",
+    "Identify": "least squares",
+    "Design": "PID · LQR · LQG",
+    "Plan": "DP · RRT · MPC",
+    "Learn": "PPO · SAC · imitation",
+    "Evaluate": "mean · CVaR · worst",
 }
 BLUE = COLORS["obj"]
 
@@ -249,6 +264,27 @@ def pic_bode(f, x, y, w, h, c):
         f'<path d="M{x + 4},{y + h * 0.25} L{x + w * 0.4},{y + h * 0.25} '
         f'Q{x + w * 0.52},{y + h * 0.15} {x + w * 0.58},{y + h * 0.4} L{x + w - 4},{y + h * 0.95}" '
         f'fill="none" stroke="{c}" stroke-width="2.4" stroke-linecap="round"/>'
+    )
+
+
+def pic_fit(f, x, y, w, h, c):
+    """Recorded samples and the fitted model's trajectory through them."""
+    f.add(
+        f'<path d="M{x},{y} L{x},{y + h} L{x + w},{y + h}" fill="none" stroke="{c}" '
+        f'stroke-width="1" opacity="0.4"/>'
+    )
+    # x(s) = 0.5 - 0.42 e^(-1.6 s) cos(7 s), the samples off it by a fixed error
+    curve = [(s, 0.5 - 0.42 * exp(-1.6 * s) * cos(7 * s)) for s in linspace(0, 1, 40)]
+    errors = (0.07, -0.1, 0.09, -0.06, 0.1, -0.09, 0.07, -0.08)
+    for (s, v), e in zip(curve[2::5], errors):
+        f.add(
+            f'<circle cx="{x + 5 + (w - 10) * s:.1f}" cy="{y + h * (1 - v - e):.1f}" r="3" '
+            f'fill="{MUTED}" opacity="0.6"/>'
+        )
+    d = " L".join(f"{x + 5 + (w - 10) * s:.1f},{y + h * (1 - v):.1f}" for s, v in curve)
+    f.add(
+        f'<path d="M{d}" fill="none" stroke="{c}" stroke-width="2.4" '
+        f'stroke-linecap="round" stroke-linejoin="round"/>'
     )
 
 
@@ -374,6 +410,7 @@ PICS = {
     "Simulate": pic_trajectory,
     "Play": pic_screen,
     "Analyze": pic_bode,
+    "Identify": pic_fit,
     "Design": pic_poles,
     "Plan": pic_path,
     "Learn": pic_network,
@@ -553,15 +590,41 @@ def pic_blocks(f, x, y, w, h, c):
     )
 
 
+def pic_robot(f, x, y, w, h, c):
+    """A serial arm: its base, three links, the joints between them and a gripper."""
+    base = y + h - 6
+    f.add(f'<path d="M{x},{base} L{x + w},{base}" stroke="{GREY}" stroke-width="1.5"/>')
+    cx = x + w / 2
+    joints = [(cx - 34, base - 12), (cx - 22, y + 14), (cx + 18, y + 6)]
+    tip = (cx + 36, y + 30)
+    f.add(
+        f'<rect x="{cx - 46}" y="{base - 10}" width="24" height="10" rx="2" fill="{c}"/>'
+    )
+    d = " L".join(f"{px},{py}" for px, py in [*joints, tip])
+    f.add(
+        f'<path d="M{d}" fill="none" stroke="{c}" stroke-width="4" stroke-linejoin="round"/>'
+    )
+    for px, py in joints:
+        f.add(
+            f'<circle cx="{px}" cy="{py}" r="5.5" fill="{BLUE[0]}" stroke="{c}" stroke-width="2"/>'
+        )
+    f.add(
+        f'<path d="M{tip[0] - 7},{tip[1] + 11} L{tip[0] - 7},{tip[1]} L{tip[0] + 7},{tip[1]} '
+        f'L{tip[0] + 7},{tip[1] + 11}" fill="none" stroke="{c}" stroke-width="2.2"/>'
+    )
+
+
 def origin_cards(f, x0, y, width, h, target):
-    """How a System is made: three cards, a composition, a class, the catalog, each arrow meeting the System."""
-    gap = 24
-    w = (width - 2 * gap) / 3
+    """How a System is made: four cards, a composition, a class, the catalog, a robot's description, each arrow meeting the System."""
+    gap = 20
     origins = (
         ("A composition of blocks", pic_blocks, "ctl @ plant · a >> b · DiagramSystem"),
         ("Your own class", pic_class, "f, h, tf written by hand"),
         ("The catalog", pic_catalog, "Pendulum(), CartPole(), …"),
+        ("A robot description", pic_robot, "load_urdf(file) · dh_manipulator"),
     )
+    n = len(origins)
+    w = (width - (n - 1) * gap) / n
     tx, ty, tw = target
     for k, (title, pic, line) in enumerate(origins):
         x = x0 + k * (w + gap)
@@ -570,11 +633,11 @@ def origin_cards(f, x0, y, width, h, target):
             f'stroke="{BLUE[1]}" stroke-width="1.6"/>'
         )
         f.text(x + w / 2, y + 24, title, 15.5, 700, BLUE[2])
-        pic(f, x + 40, y + 34, w - 80, h - 66, BLUE[1])
+        pic(f, x + 26, y + 34, w - 52, h - 66, BLUE[1])
         code(f, x + w / 2, y + h - 12, line)
 
         # The arrow from the card's foot to the System's definition
-        end_x = tx + tw * (k + 1) / 4
+        end_x = tx + tw * (k + 1) / (n + 1)
         f.arrow(
             f"M{x + w / 2},{y + h} C{x + w / 2},{y + h + 26} {end_x},{ty - 30} {end_x},{ty - 3}",
             BLUE[1],
@@ -584,9 +647,9 @@ def origin_cards(f, x0, y, width, h, target):
 
 
 def library_map():
-    """The whole library on one page: where a System comes from, three foundations, seven tools as coloured lanes, JAX beside."""
+    """The whole library on one page: where a System comes from, three foundations, eight tools as coloured lanes, JAX beside."""
     order = list(ACCENT)
-    x0, w, gap = 58, 144, 14
+    x0, w, gap = 72, 146, 14
     pair = 14  # Simulate and Play share a lane, the replay arrow between them
     cols = {
         name: x0 + i * (w + gap) + (pair if i else 0) for i, name in enumerate(order)
@@ -597,10 +660,10 @@ def library_map():
     org_y, org_h = 30, 132
     sys_y, sys_h = org_y + org_h + 56, 134
     py, ph = sys_y + sys_h + 36, 120
-    ry, rh = py + ph + 36, 92
+    ry, rh = py + ph + 36, 112
     oy, oh = ry + rh + 30, 104
-    bus_y = oy + oh + 28
-    by, bh = bus_y + 44, 88
+    fit_y, bus_y = oy + oh + 22, oy + oh + 38
+    by, bh = bus_y + 40, 88
     f = Figure(jx + jw + 30, by + bh + 30)
     markers(f)
 
@@ -628,9 +691,14 @@ def library_map():
         width=2,
     )
 
-    # The program, reached by Plan and Evaluate: straight down from what they give back
+    # The program, reached by Identify, Plan and Evaluate: straight down from what they give back
     plan_cx = cols["Plan"] + w / 2
-    links = {"Plan": plan_cx + 30, "Evaluate": cols["Evaluate"] + w / 2}
+    fit_cx = cols["Identify"] + w / 2
+    links = {
+        "Identify": fit_cx + 30,
+        "Plan": plan_cx + 30,
+        "Evaluate": cols["Evaluate"] + w / 2,
+    }
     for name, lx in links.items():
         f.arrow(
             f"M{lx},{oy + oh} L{lx},{by - 2}",
@@ -640,7 +708,7 @@ def library_map():
             width=1.8,
         )
 
-    # Seven lanes: the tool, then what it gives back, in one colour
+    # Eight lanes: the tool, then what it gives back, in one colour
     for name, x in cols.items():
         fill, stroke, ink = ACCENT[name]
         cx = x + w / 2
@@ -652,7 +720,7 @@ def library_map():
             )
         top = (
             sys_y + sys_h
-            if name in ("Simulate", "Play", "Analyze", "Design")
+            if name in ("Simulate", "Play", "Analyze", "Identify", "Design")
             else py + ph
         )
         f.arrow(f"M{cx},{top} L{cx},{ry - 10}", stroke, marker=f"m{name}", width=2)
@@ -666,9 +734,10 @@ def library_map():
         )
         f.text(cx, ry + 28, name, 15.5, 700, ink)
         if name == "Play":
-            pic_gamepad(f, x + 14, ry + 40, w - 28, rh - 44, stroke)
+            pic_gamepad(f, x + 14, ry + 46, w - 28, rh - 50, stroke)
         else:
-            f.math(cx, ry + 62, TOOL_TEX[name], 17, "#0f172a", max_width=w - 28)
+            f.math(cx, ry + 60, TOOL_TEX[name], 17, "#0f172a", max_width=w - 20)
+            f.text(cx, ry + rh - 12, METHODS[name], 13, 500, ink)
         f.arrow(f"M{cx},{ry + rh} L{cx},{oy - 2}", stroke, marker=f"m{name}", width=2)
         f.add(
             f'<rect x="{x}" y="{oy}" width="{w}" height="{oh}" rx="10" fill="#ffffff" '
@@ -689,7 +758,7 @@ def library_map():
     # Every controller is a System again: one bold loop back to the composition card
     drops = [cols["Design"] + w / 2, plan_cx - 30, cols["Learn"] + w / 2]
     loop = BLUE[1]
-    lx = 34
+    lx = 28
     path = f"M{max(drops)},{bus_y} L{lx},{bus_y} L{lx},{org_y + org_h / 2} L{x0 - 2},{org_y + org_h / 2}"
     f.add(f'<path d="{path}" fill="none" stroke="#ffffff" stroke-width="8"/>')
     for cx in drops:
@@ -708,11 +777,30 @@ def library_map():
         anchor="start",
     )
 
+    # A fitted model is the System again, its parameters identified
+    fit, sx, mid = ACCENT["Identify"][1], 48, sys_y + sys_h / 2
+    f.add(f'<circle cx="{fit_cx - 30}" cy="{oy + oh + 8}" r="3.5" fill="{fit}"/>')
+    f.arrow(
+        f"M{fit_cx - 30},{oy + oh + 8} L{fit_cx - 30},{fit_y} L{sx},{fit_y} L{sx},{mid} L{x0 - 2},{mid}",
+        fit,
+        marker="mIdentify",
+        width=2.4,
+    )
+    f.text(
+        x0,
+        bus_y + 46,
+        "fitted model: the System, p identified from data",
+        14.5,
+        650,
+        ACCENT["Identify"][2],
+        anchor="start",
+    )
+
     foundation(
         f,
-        px0,
+        cols["Identify"],
         by,
-        px1 - px0,
+        px1 - cols["Identify"],
         bh,
         "MathematicalProgram · Optimizer",
         [r"$\min_{z}\; J(z) \quad \mathrm{s.t.} \quad h(z) = 0,\;\; g(z) \geq 0$"],
@@ -727,18 +815,18 @@ def library_map():
         link(f, right if y < by else px1, y, jx, y)
 
     # A two-line key, in the free corner
-    kx, ky = x0 + 4, by + bh / 2 - 6
-    for k, name in enumerate(("Plan", "Evaluate")):
+    kx, ky = x0, by + bh - 36
+    for k, name in enumerate(("Identify", "Plan", "Evaluate")):
         c = ACCENT[name][1]
         f.add(
             f'<path d="M{kx + 18 * k},{ky} L{kx + 18 * k + 14},{ky}" stroke="{c}" stroke-width="2.2"/>'
         )
     f.add(
-        f'<path d="M{kx},{ky + 28} L{kx + 32},{ky + 28}" stroke="{COLORS["jax"][1]}" '
+        f'<path d="M{kx},{ky + 28} L{kx + 50},{ky + 28}" stroke="{COLORS["jax"][1]}" '
         f'stroke-width="2.2" stroke-dasharray="3 3"/>'
     )
-    f.text(kx + 46, ky + 5, "solved as a program", 14.5, 500, MUTED, anchor="start")
-    f.text(kx + 46, ky + 33, "traces under JAX", 14.5, 500, MUTED, anchor="start")
+    f.text(kx + 64, ky + 5, "solved as a program", 14.5, 500, MUTED, anchor="start")
+    f.text(kx + 64, ky + 33, "traces under JAX", 14.5, 500, MUTED, anchor="start")
     return f.svg()
 
 
