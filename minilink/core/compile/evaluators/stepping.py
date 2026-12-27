@@ -11,9 +11,9 @@ from minilink.core.backends import array_module
 SOLVERS = ("rk4", "euler")
 HOLDS = ("zoh", "linear")
 
-# Substeps traced one by one under JAX up to this count; more run in a rolled loop,
-# so a plant at the automatic step (a thousand steps a period) traces as one body
-UNROLLED_SUBSTEPS = 64
+# Substeps traced one by one under JAX up to this count; more run in a rolled loop:
+# the compile time of unrolled steps grows with their count, their run time no better
+UNROLLED_SUBSTEPS = 4
 
 ###############################################################################
 # Public API
