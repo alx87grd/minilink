@@ -9,6 +9,10 @@ from minilink.core.exports import lazy_facade
 # modules stay importable (``minilink.optimization.optimizer``, ...). Each exported
 # name maps to its (module path, attribute).
 _EXPORTS: dict[str, tuple[str, str]] = {
+    "LeastSquaresProgram": (
+        "minilink.optimization.mathematical_program",
+        "LeastSquaresProgram",
+    ),
     "MathematicalProgram": (
         "minilink.optimization.mathematical_program",
         "MathematicalProgram",

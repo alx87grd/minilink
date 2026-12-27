@@ -8,6 +8,13 @@
     ]
   },
   {
+    "id": "car_tires_from_a_driving_log",
+    "path": "examples/new_features/car_tires_from_a_driving_log.py",
+    "requires": [
+      "jax"
+    ]
+  },
+  {
     "id": "cartpole_lqg",
     "path": "examples/cartpole_lqg.py",
     "requires": [

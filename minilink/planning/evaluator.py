@@ -34,11 +34,10 @@ from minilink.core.params import (
     require_complete,
     require_named_once,
     set_leaf,
-    split_path,
-    with_leaf,
 )
 from minilink.core.sets import has_finite_face
 from minilink.core.trajectory import Trajectory
+from minilink.optimization import decision
 from minilink.planning.evaluation import (
     RUNNING_COST,
     Evaluation,
@@ -360,14 +359,14 @@ class ProblemEvaluator:
         # Lazy import: the optimization package loads with its first program
         from minilink.optimization.mathematical_program import MathematicalProgram
 
-        wrt = paths_of(wrt)
-        require_no_seed(wrt)
+        wrt = decision.paths_of(wrt)
+        decision.require_no_seed(wrt)
 
         base = self.merged(params)
         require_named_once(base, wrt)
         axes = batch_axes_of(base, self.defaults)
         require_one_value(axes, wrt)
-        z0 = packed(base, wrt)
+        z0 = decision.packed(base, wrt)
         rows = declared_rows(self.problem)
         one_trial = one_trial_of(base, axes, self.defaults)
 
@@ -378,10 +377,10 @@ class ProblemEvaluator:
             charge = self.failure_cost_and_bound(base)
 
         def report_of(z):
-            return self.report(unpacked(z, wrt, base), False, charge)
+            return self.report(decision.unpacked(z, wrt, base), False, charge)
 
         def unpack(z):
-            return unpacked(z, wrt, copy.deepcopy(one_trial))
+            return decision.unpacked(z, wrt, copy.deepcopy(one_trial))
 
         def J(z):
             return report_of(z).objective
@@ -397,7 +396,7 @@ class ProblemEvaluator:
             jax = ensure_jax_x64()
             grad_J = jax.grad(J)
 
-        lower, upper = box_of(bounds, wrt, base)
+        lower, upper = decision.box_of(bounds, wrt, base)
         warn_if_infinite(J(z0), self.problem)
 
         return MathematicalProgram(
@@ -1179,21 +1178,6 @@ def require_one_trial_axis(params, axes):
     return next(iter(sizes.values()), None)
 
 
-def paths_of(wrt):
-    """``wrt`` as a tuple of paths (one path given as a string)."""
-    return (wrt,) if isinstance(wrt, str) else tuple(wrt)
-
-
-def require_no_seed(wrt):
-    """Refuse a seed among the tuned leaves: an integer leaf, never a decision."""
-    seeds = [path for path in wrt if split_path(path)[-1] == "seed"]
-    if seeds:
-        raise ValueError(
-            f"cannot put {seeds} in wrt: a seed is an integer leaf, a parameter of the "
-            "program, never a decision; fix it, or average over seeds with n_trials"
-        )
-
-
 def require_one_value(axes, wrt):
     """Refuse a ``wrt`` path whose leaf carries a run axis (``axes``, the tree's): each run holds its own value, which would stand for the tuned one."""
     for path in wrt:
@@ -1202,15 +1186,6 @@ def require_one_value(axes, wrt):
                 f"{path!r} holds one value per run (a draw, or a sweep): it cannot "
                 "be tuned; tune it on a tree where it has one value"
             )
-
-
-def packed(params, wrt):
-    """The leaves of ``params`` named by ``wrt``, flattened into one vector ``z``."""
-    xp = array_module(*(lookup(params, path) for path in wrt))
-
-    leaves = [xp.reshape(lookup(params, path), (-1,)) for path in wrt]
-
-    return xp.concatenate(leaves)
 
 
 def declared_rows(problem):
@@ -1231,57 +1206,6 @@ def one_trial_of(params, axes, reference):
     return map_leaves(
         lambda leaf, axis, own: leaf if axis is None else own, params, axes, reference
     )
-
-
-def unpacked(z, wrt, params):
-    """``params`` with the leaves named by ``wrt`` read from ``z``."""
-    tree = params
-
-    # Each leaf takes the next size(leaf) entries of z, in the leaf's shape
-    start = 0
-    for path in wrt:
-        shape = np.shape(lookup(tree, path))
-        size = int(np.prod(shape))
-        tree = with_leaf(tree, path, z[start : start + size].reshape(shape))
-        start += size
-
-    return tree
-
-
-def box_of(bounds, wrt, base):
-    """The program's box on ``z`` from ``{path: (lower, upper)}``; ``None`` sides open."""
-    if not bounds:
-        return None, None
-
-    require_bounds_in_wrt(bounds, wrt, base)
-
-    lower, upper = [], []
-    for path in wrt:
-        size = int(np.size(lookup(base, path)))
-        lo, hi = bounds.get(path, (None, None))
-        lower.append(
-            np.full(size, -np.inf) if lo is None else np.broadcast_to(lo, size)
-        )
-        upper.append(np.full(size, np.inf) if hi is None else np.broadcast_to(hi, size))
-
-    return np.concatenate(lower).astype(float), np.concatenate(upper).astype(float)
-
-
-def require_bounds_in_wrt(bounds, wrt, base):
-    """Refuse a bound on a path ``wrt`` does not name, naming the ``wrt`` path of the same number when it reaches one."""
-    unknown = sorted(set(bounds) - set(wrt))
-    if not unknown:
-        return
-    tuned = {number_of(base, path): path for path in wrt}
-    for path in unknown:
-        same = tuned.get(number_of(base, path))
-        if same is not None:
-            raise ValueError(
-                f"bounds name {path!r}, the number wrt names {same!r}: bound it as "
-                f"{same!r}"
-            )
-
-    raise ValueError(f"bounds name {unknown}, which are not in wrt={list(wrt)}")
 
 
 def warn_if_infinite(J0, problem):

@@ -15,6 +15,7 @@ FACADES = (
     "minilink.core",
     "minilink.control",
     "minilink.estimation",
+    "minilink.system_identification",
     "minilink.blocks",
     "minilink.analysis",
     "minilink.simulation",

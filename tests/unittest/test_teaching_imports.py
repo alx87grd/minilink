@@ -29,6 +29,7 @@ TEACHING_MODULES = {
     "minilink.control",
     "minilink.planning.trajectory_optimization.mpc",
     "minilink.estimation",
+    "minilink.system_identification",
     "minilink.analysis",
     "minilink.analysis.linearization",
     "minilink.analysis.discretization",

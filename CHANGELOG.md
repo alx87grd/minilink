@@ -65,6 +65,16 @@ The design behind a change is in its commit message; the contracts are in
   inputs of which `n_applied` are applied before the next. A tenth of the runs is held out of
   the training (`validation_fraction=`), and the record prints the loss on them beside the
   training loss; a warning says when the state has no finite bounds to scale it.
+- `identify(sys, trajectories, wrt)` (`minilink.system_identification`): a copy of a continuous
+  system with the parameters `wrt` that best reproduce one or several recorded runs, by least
+  squares on the simulated states. `n_steps=` sets the length simulated from each recorded state,
+  `hold=` how the recorded input is read between samples; a warning names the parameters the runs
+  do not separate.
+- `LeastSquaresProgram(n_z=, residual=)` (`minilink.optimization`): the mathematical program
+  `J(z) = ½ ‖r(z)‖²`, and `Optimizer(method="least-squares")`, its default method, which reads the
+  residual.
+- An example, `examples/new_features/car_tires_from_a_driving_log.py`: the grip, the tires and the
+  yaw inertia of a car from two noisy logs.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
 - Four views of a sequence policy: `plot_policy_draws` (its draws over the state, or their mean
   and spread), `plot_sequence_draws` (its sequences from one state, beside the nearest

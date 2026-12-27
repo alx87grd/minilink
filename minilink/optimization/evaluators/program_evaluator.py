@@ -10,7 +10,10 @@ from minilink.core.backends import (
     require_jax_numpy,
 )
 from minilink.core.params import canonical_tree, merge_known, tree_digest
-from minilink.optimization.mathematical_program import MathematicalProgram
+from minilink.optimization.mathematical_program import (
+    LeastSquaresProgram,
+    MathematicalProgram,
+)
 
 ###############################################################################
 # Public API
@@ -60,6 +63,7 @@ class MathematicalProgramEvaluator:
         # The program and its size
         self.program = program
         self.n_z = int(program.n_z)
+        self.n_r = 0  # The residual's, of a least-squares program
 
         # The sample point, the origin unless given
         self.sample_z = decision_vector(
@@ -85,6 +89,8 @@ class MathematicalProgramEvaluator:
             self.parametric = self.raw_forms
             self.n_h = int(np.asarray(self.h(self.sample_z)).size)
             self.n_g = int(np.asarray(self.g(self.sample_z)).size)
+            if self.has_residual:
+                self.n_r = int(np.asarray(self.form("r")(self.sample_z)).size)
             self.check_derivative_shapes(self.sample_z)
             return
 
@@ -110,6 +116,9 @@ class MathematicalProgramEvaluator:
         g_raw = self.raw_forms["g"]
         self.n_h = int(np.prod(jax.eval_shape(h_raw, z_sample, self.params).shape))
         self.n_g = int(np.prod(jax.eval_shape(g_raw, z_sample, self.params).shape))
+        if self.has_residual:
+            r_raw = self.raw_forms["r"]
+            self.n_r = int(np.prod(jax.eval_shape(r_raw, z_sample, self.params).shape))
         self.check_traced_shapes(z_sample)
 
     @property
@@ -136,6 +145,16 @@ class MathematicalProgramEvaluator:
     def has_jacobian_g(self) -> bool:
         """True when :meth:`jac_g` can be evaluated (see :attr:`has_jacobian_h`)."""
         return self.n_g == 0 or "jac_g" in self.raw_forms
+
+    @property
+    def has_residual(self) -> bool:
+        """True on a least-squares program: :meth:`residual` can be called."""
+        return "r" in self.raw_forms
+
+    @property
+    def has_jacobian_residual(self) -> bool:
+        """True when :meth:`jac_residual` can be called."""
+        return "jac_r" in self.raw_forms
 
     def bind(self, params=None) -> None:
         """
@@ -211,6 +230,11 @@ class MathematicalProgramEvaluator:
         """Return ``g(z)`` as a flat NumPy nonnegative margin vector."""
         return self.as_vector(self.g(z), self.n_g, "inequality margin")
 
+    def residual(self, z) -> np.ndarray:
+        """Return the least-squares residual ``r(z)`` as a flat NumPy vector."""
+        require_form(self, "r")
+        return self.as_vector(self.form("r")(self.vector(z)), self.n_r, "residual")
+
     def constraint_violations(self, z) -> tuple[float, float | None, float]:
         """Constraint-violation summary of a solution ``z``.
 
@@ -279,6 +303,12 @@ class MathematicalProgramEvaluator:
         require_form(self, "jac_g")
         value = self.form("jac_g")(self.vector(z))
         return self.as_matrix(value, (self.n_g, self.n_z), "inequality Jacobian")
+
+    def jac_residual(self, z) -> np.ndarray:
+        """Return the residual Jacobian ``dr/dz`` or raise if unavailable."""
+        require_form(self, "jac_r")
+        value = self.form("jac_r")(self.vector(z))
+        return self.as_matrix(value, (self.n_r, self.n_z), "residual Jacobian")
 
     def scipy_bounds(self):
         """Return SciPy ``minimize`` bounds or ``None``."""
@@ -361,9 +391,11 @@ class MathematicalProgramEvaluator:
             self.jac_h(z)
         if self.has_jacobian_g:
             self.jac_g(z)
+        if self.has_jacobian_residual:
+            self.jac_residual(z)
 
     def check_traced_shapes(self, z_sample) -> None:
-        """Every derivative's shape at the sample, by tracing alone: ``∇J`` ``(n_z,)``, ``∂h/∂z`` ``(n_h, n_z)``, ``∂g/∂z`` ``(n_g, n_z)``, ``∇²J`` ``(n_z, n_z)``."""
+        """Every derivative's shape at the sample, by tracing alone: ``∇J`` ``(n_z,)``, ``∂h/∂z`` ``(n_h, n_z)``, ``∂g/∂z`` ``(n_g, n_z)``, ``∇²J`` ``(n_z, n_z)``, ``∂r/∂z`` ``(n_r, n_z)``."""
         n_z = int(np.asarray(self.sample_z).size)
         expected = {
             "J": (),
@@ -371,6 +403,7 @@ class MathematicalProgramEvaluator:
             "hess_J": (n_z, n_z),
             "jac_h": (self.n_h, n_z),
             "jac_g": (self.n_g, n_z),
+            "jac_r": (self.n_r, n_z),
         }
 
         for name, shape in expected.items():
@@ -431,12 +464,12 @@ class MathematicalProgramEvaluator:
 
 def raw_forms_of(program, xp, backend, use_hessian):
     """
-    The program's functions of ``(z, params)``, by name: ``J``, ``h`` and ``g``, and the derivatives the backend has.
+    The program's functions of ``(z, params)``, by name: ``J``, ``h`` and ``g``, a least-squares program's residual ``r``, and the derivatives the backend has.
 
     A derivative is the program's own when it supplies one. On NumPy that is
     all; on JAX a missing ``∇J`` comes by reverse-mode autodiff in ``z``, a
-    missing ``∂h/∂z`` or ``∂g/∂z`` by forward mode (for a constraint the
-    program has), and a missing ``∇²J`` only when ``use_hessian`` asks.
+    missing ``∂h/∂z``, ``∂g/∂z`` or ``∂r/∂z`` by forward mode (for a function
+    the program has), and a missing ``∇²J`` only when ``use_hessian`` asks.
     """
 
     def own(function):
@@ -457,12 +490,20 @@ def raw_forms_of(program, xp, backend, use_hessian):
             return xp.zeros(0, dtype=z.dtype)
         return xp.asarray(program_call(program, program.g, z, p)).reshape(-1)
 
+    def r_raw(z, p):
+        return xp.asarray(program_call(program, program.residual, z, p)).reshape(-1)
+
     forms = {"J": J_raw, "h": h_raw, "g": g_raw}
+    least_squares = isinstance(program, LeastSquaresProgram)
+    if least_squares:
+        forms["r"] = r_raw
     supplied = {
         name: getattr(program, name)
         for name in ("grad_J", "hess_J", "jac_h", "jac_g")
         if getattr(program, name) is not None
     }
+    if least_squares and program.jac_residual is not None:
+        supplied["jac_r"] = program.jac_residual
     if backend == BACKEND_NUMPY:
         forms.update({name: own(function) for name, function in supplied.items()})
         return forms
@@ -488,6 +529,12 @@ def raw_forms_of(program, xp, backend, use_hessian):
         forms["jac_g"] = own(program.jac_g)
     elif program.g is not None:
         forms["jac_g"] = jax.jacfwd(g_raw)
+
+    # ∂r/∂z: the program's own, else by forward-mode autodiff in z
+    if "jac_r" in supplied:
+        forms["jac_r"] = own(program.jac_residual)
+    elif least_squares:
+        forms["jac_r"] = jax.jacfwd(r_raw)
 
     return forms
 
@@ -536,6 +583,8 @@ def require_form(evaluator, name):
             "hess_J": "objective Hessian",
             "jac_h": "equality Jacobian",
             "jac_g": "inequality Jacobian",
+            "r": "least-squares residual",
+            "jac_r": "residual Jacobian",
         }[name]
         raise ValueError(f"This mathematical-program evaluator has no {label}")
 

@@ -140,12 +140,12 @@ the first solver that needs it):
 | Category | The form | What it unlocks | First consumer |
 | --- | --- | --- | --- |
 | unconstrained / bounded / constrained | as today | the optimizer's method table | every program |
-| **least squares** | `J(z) = ½‖r(z)‖²`, the residual `r` given | Gauss–Newton, Levenberg–Marquardt (native); `scipy.optimize.least_squares` | identification (C4), inverse kinematics (`Manipulator` calls `scipy.optimize.least_squares` by hand today) |
+| **least squares** (`LeastSquaresProgram`, solved by `scipy.optimize.least_squares`) | `J(z) = ½‖r(z)‖²`, the residual `r` given | Gauss–Newton, Levenberg–Marquardt (native) | `identify`, inverse kinematics (`Manipulator` calls `scipy.optimize.least_squares` by hand today) |
 | **stochastic** | the seed a leaf of `params` (no `J(z, key)`); comes with the optimizer seed strategies | SGD and Adam on minibatches | the Monte Carlo evaluator's objective, the ML lessons |
 | **parametric** | `J(z, params)`, `h(z, params)`, `g(z, params)` on the one noun | one compile, many solves; `vmap` over `params`; the sensitivity `dz*/dp` | the MPC |
 
-A category is read from the program's fields (a `residual` field makes it least squares, as `h`
-makes it constrained today), not from a modelling language: CONSTITUTION §1.4 ("not an
+A category is read from the program's fields (`h` makes it constrained) or its type (a
+`LeastSquaresProgram`), not from a modelling language: CONSTITUTION §1.4 ("not an
 optimization modeling language or solver framework") holds. Quadratic and linear programs
 (a linear MPC with OSQP) are a later row, if a consumer appears.
 
@@ -247,7 +247,7 @@ The order and each row's "done when" are TODO §4's.
 - **NS-3 Implicit differentiation** of the unconstrained and box-bounded answer
   (`custom_vjp`); `dz*/dp` matches finite differences on a parametric quadratic and on a small
   least-squares identification.
-- **NS-4 The least-squares category** with Gauss–Newton and Levenberg–Marquardt;
+- **NS-4 Native least squares**: Gauss–Newton and Levenberg–Marquardt on `LeastSquaresProgram`;
   `Manipulator`'s inverse kinematics can use it in place of its hand SciPy call.
 - **NS-5 The teaching face**: the loop of §3.1 wired from `as_step_system`, rolled out and
   linearized; one notebook-sized demo (the step-size stability lesson).

@@ -154,6 +154,51 @@ class MathematicalProgram:
 
 
 @dataclass(frozen=True)
+class LeastSquaresProgram(MathematicalProgram):
+    """
+    Least-squares program: a mathematical program whose objective is half a sum of squares.
+
+    ``minimize J(z) = ½ ‖r(z)‖²``, the residual ``r(z)`` given and ``J`` derived from
+    it. Every method of a mathematical program solves it through ``J``; the method
+    ``"least-squares"`` reads the residual itself, whose Jacobian ``R = ∂r/∂z`` gives
+    both the gradient ``Rᵀ r`` and the Gauss–Newton Hessian ``Rᵀ R``::
+
+        program = LeastSquaresProgram(n_z=2, residual=lambda z: A @ z - b)
+        z = Optimizer(program, z0=np.zeros(2)).solve().z
+
+    Parameters
+    ----------
+    residual : callable
+        Residual ``r(z) -> array`` with shape ``(n_r,)``, native to the active
+        backend; ``r(z, params)`` when the program declares ``params``.
+    jac_residual : callable, optional
+        Residual Jacobian ``∂r/∂z`` with shape ``(n_r, n_z)``.
+    **fields
+        The other fields of :class:`MathematicalProgram` (the bounds, ``backend``,
+        ``params``, ``z0``, ``unpack``, …), as keywords.
+    """
+
+    J: ObjectiveFunction = field(init=False)
+    residual: ArrayFunction | None = None
+    jac_residual: ArrayFunction | None = None
+
+    def __post_init__(self) -> None:
+        residual = self.residual
+        require_residual(residual)
+
+        def J(z, *params):
+            r = residual(z, *params)
+
+            # J = ½ ‖r‖²
+            J = 0.5 * (r @ r)
+
+            return J
+
+        object.__setattr__(self, "J", J)
+        super().__post_init__()
+
+
+@dataclass(frozen=True)
 class OptimizationResult:
     """
     Result returned by an :class:`~minilink.optimization.optimizer.Optimizer`.
@@ -202,9 +247,11 @@ class OptimizationResult:
 
 
 def program_class(program) -> str:
-    """The program's class from its fields: ``"constrained"`` (rows ``g`` or ``h``), ``"bounded"`` (a finite box face) or ``"unconstrained"``."""
+    """The program's class: ``"constrained"`` (rows ``g`` or ``h``), ``"least squares"`` (a residual, in a box or not), ``"bounded"`` (a finite box face) or ``"unconstrained"``."""
     if program.g is not None or program.h is not None:
         return "constrained"
+    if isinstance(program, LeastSquaresProgram):
+        return "least squares"
 
     faces = [side for side in (program.lower, program.upper) if side is not None]
     if any(np.any(np.isfinite(side)) for side in faces):
@@ -225,6 +272,15 @@ def no_read_back(z):
         "from a problem (problem.program(controller, wrt)); a program written by "
         "hand reads its own z"
     )
+
+
+def require_residual(residual):
+    """Refuse a least-squares program without its residual."""
+    if residual is None:
+        raise ValueError(
+            "a LeastSquaresProgram needs its residual: residual=r, a function r(z) "
+            "of shape (n_r,)"
+        )
 
 
 def require_params_tree(params):
@@ -272,7 +328,7 @@ def program_text(program):
     kind = program_class(program)
     has_h = program.h is not None
     has_g = program.g is not None
-    headline = f"MathematicalProgram, n_z={program.n_z}"
+    headline = f"{type(program).__name__}, n_z={program.n_z}"
     body = [
         body_line("class", kind),
         body_line("h", f"{'yes' if has_h else 'no'} (n={constraint_rows(program.h)})"),
@@ -327,7 +383,10 @@ def optimization_result_text(result):
 
 def program_latex(program):
     """The program's LaTeX summary: ``min J(z)`` and the kinds of constraint it holds."""
-    parts = [r"\min_{z} J(z)"]
+    least_squares = isinstance(program, LeastSquaresProgram)
+    parts = [
+        r"\min_{z} \tfrac{1}{2} \| r(z) \|^2" if least_squares else r"\min_{z} J(z)"
+    ]
     if program.h is not None:
         parts.append(r"\text{subject to } h(z) = 0")
     if program.g is not None:

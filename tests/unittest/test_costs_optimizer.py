@@ -1035,3 +1035,71 @@ def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
 
     assert record.success
     assert 100 < record.n_iterations <= 500
+
+
+def exponential_fit(backend="numpy", params=None, **fields):
+    """``y = a e^{−b t}`` sampled at ``a = 2000``, ``b = 0.5``: two decisions of very different sizes."""
+    from minilink.core.backends import array_module
+    from minilink.optimization import LeastSquaresProgram
+
+    t = np.linspace(0.0, 4.0, 30)
+    y = 2000.0 * np.exp(-0.5 * t)
+
+    def residual(z, params=None):
+        gain = 1.0 if params is None else params["gain"]
+        return gain * z[0] * array_module(z).exp(-z[1] * t) - y
+
+    return LeastSquaresProgram(
+        n_z=2,
+        residual=residual,
+        backend=backend,
+        params=params,
+        z0=[100.0, 2.0],
+        **fields,
+    )
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_least_squares_program_is_solved_on_its_residual(backend):
+    program = exponential_fit(backend)
+    r = np.asarray(program.residual(program.z0))
+    assert program.J(program.z0) == pytest.approx(0.5 * r @ r)
+
+    optimizer = Optimizer(program)
+    assert optimizer.method == "least-squares"
+    result = optimizer.solve()
+    np.testing.assert_allclose(result.z, [2000.0, 0.5], rtol=1e-6)
+    assert result.success and result.J == pytest.approx(0.0, abs=1e-6)
+
+    # The box, and the program's numbers rebound
+    bounded = Optimizer(exponential_fit(backend, lower=[0.0, 0.6])).solve()
+    assert bounded.z[1] == pytest.approx(0.6)
+    parametric = Optimizer(exponential_fit(backend, params={"gain": 1.0}))
+    halved = parametric.solve(params=edited(parametric.params, {"gain": 2.0}))
+    np.testing.assert_allclose(halved.z, [1000.0, 0.5], rtol=1e-6)
+
+
+def test_a_least_squares_program_is_a_mathematical_program():
+    from minilink.optimization import LeastSquaresProgram
+
+    A = np.array([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]])
+    b = np.array([1.0, 3.0, 5.0])
+    program = LeastSquaresProgram(
+        n_z=2, residual=lambda z: A @ z - b, jac_residual=lambda z: A, z0=[0.0, 0.0]
+    )
+    for method in ("least-squares", "l-bfgs", "slsqp"):
+        z = Optimizer(program, method=method).solve().z
+        np.testing.assert_allclose(z, [1.0, 2.0], atol=1e-4)
+
+
+def test_the_least_squares_method_needs_a_residual():
+    from minilink.optimization import LeastSquaresProgram
+
+    with pytest.raises(ValueError, match="does not take a unconstrained"):
+        Optimizer(quadratic_program(), z0=np.zeros(2), method="least-squares")
+    with pytest.raises(ValueError, match="needs its residual"):
+        LeastSquaresProgram(n_z=2)
+    with pytest.raises(NotImplementedError, match="callback"):
+        Optimizer(exponential_fit()).solve(callback=lambda z, J, t: None)

@@ -370,6 +370,22 @@ def require_extra_channel(name):
         raise ValueError("Use the constructor to define core channels 'x' and 'u'")
 
 
+def require_common_period(trajectories) -> float:
+    """Refuse recorded runs without one common sampling period (no run, a run of one sample, uneven samples); return that period."""
+    if len(trajectories) == 0:
+        raise ValueError("at least one trajectory is needed, got none")
+    if min(traj.n_samples for traj in trajectories) < 2:
+        raise ValueError("a trajectory needs at least two samples")
+    steps = np.concatenate([np.diff(traj.t) for traj in trajectories])
+    if not np.allclose(steps, steps[0]):
+        raise ValueError(
+            "the trajectories must be sampled at one common period: resample them, "
+            "traj.resample(n_samples=...)"
+        )
+
+    return float(steps[0])
+
+
 def time_grid_of(traj, t_new, n_samples):
     """The resampling grid: ``t_new``, or ``n_samples`` uniform times over ``[t0, tf]``."""
     if (t_new is None) == (n_samples is None):

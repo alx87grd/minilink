@@ -152,9 +152,6 @@ candidates for later and the rule that keeps the set small.
 
 The maintainer's to pick:
 
-- **Identification of a car from a driving log, by gradient through the simulator:** the
-  differentiable path has no demo on anything larger than a pendulum's gains; the numbers
-  to find are the tire parts' (`params["tire"]`).
 - **A rocket landing that works:** the README's front row shows one, and
   `rl/rocket_landing_rl.py` did not learn it; by a larger training budget, or by
   trajectory optimization with feedback.
