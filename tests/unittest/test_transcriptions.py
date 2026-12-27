@@ -192,10 +192,11 @@ def test_success_is_the_plans_feasibility_not_the_solvers_flag(transcription, ba
     assert not failed.success and not failed.optimizer_success
     assert failed.max_equality_violation > failed.feasibility_tol
 
-    # One iteration on linear dynamics: short of the optimum, on the constraints
+    # Stopped early on linear dynamics: short of the optimum, on the constraints.
+    # Some SciPy versions count the starting point, infeasible here, as an SLSQP iteration
     regulation = PlanningProblem(
         plant, x0=np.array([1.0, 0.0]), cost=cost, U=plant.input_box, horizon=1.0
     )
-    stopped = record_of(regulation, maxiter=1)
+    stopped = record_of(regulation, maxiter=2)
     assert stopped.success and not stopped.optimizer_success
     assert "limit" in stopped.message
