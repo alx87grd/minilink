@@ -16,12 +16,13 @@ or `dh_manipulator` on a Denavit-Hartenberg table). The tools cannot tell them a
 
 Three foundations (CONSTITUTION §1.1) hold the library: the model, a `System`; the task, a
 `PlanningProblem` built on it; and the solver boundary, a `MathematicalProgram` and its
-`Optimizer`. Every tool is a path from them: simulate, analyze, identify and design straight
-from the system; plan, learn and evaluate from the problem. Each tool's card holds its
+`Optimizer`. Every tool is a path from them: simulate, play, analyze, identify and design
+straight from the system; plan, learn and evaluate from the problem. Each tool's card holds its
 equation and a picture of what it gives back.
 
-- **Simulate** returns a trajectory, which replays as an animation (`sys.animate(traj)`);
-  `sys.game()` is the live session, keyboard or joystick on the wall clock.
+- **Simulate** returns a trajectory.
+- **Play** is the live session (`sys.game()`), keyboard or joystick on the wall clock; a
+  simulated trajectory replays as the same animation (`sys.animate(traj)`).
 - **Identify** (`identify(sys, trajectories, wrt)`) fits the parameters of the system to
   recorded trajectories by least squares and returns the system with the fitted values.
 - **Learn** fits a policy from interaction (PPO, SAC) or from an expert's demonstrations

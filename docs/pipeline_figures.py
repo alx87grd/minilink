@@ -172,6 +172,7 @@ PATHS = {
 ACCENT = {
     # The System's tools, cool
     "Simulate": ("#ecfeff", "#0891b2", "#164e63"),
+    "Play": ("#eff6ff", "#2563eb", "#1e3a8a"),
     "Analyze": ("#f0fdfa", "#0d9488", "#134e4a"),
     "Identify": ("#f0fdf4", "#16a34a", "#14532d"),
     "Design": ("#f7fee7", "#65a30d", "#365314"),
@@ -182,6 +183,7 @@ ACCENT = {
 }
 RESULT = {
     "Simulate": "Trajectory",
+    "Play": "Animation",
     "Analyze": "Poles · Bode",
     "Identify": "Fitted System",
     "Design": "Controller",
@@ -338,8 +340,54 @@ def pic_histogram(f, x, y, w, h, c):
     )
 
 
+def pic_screen(f, x, y, w, h, c):
+    """A screen on its stand, a cart and its pendulum in it."""
+    sw, sh = min(w, 1.6 * h), h - 8
+    sx = x + (w - sw) / 2
+    f.add(
+        f'<rect x="{sx}" y="{y}" width="{sw}" height="{sh}" rx="4" fill="none" stroke="{c}" '
+        f'stroke-width="2"/>'
+    )
+    mx = sx + sw / 2
+    f.add(
+        f'<path d="M{mx},{y + sh} L{mx},{y + h} M{mx - 10},{y + h} L{mx + 10},{y + h}" '
+        f'stroke="{c}" stroke-width="2" stroke-linecap="round"/>'
+    )
+    gy = y + sh - 9
+    f.add(
+        f'<path d="M{sx + 8},{gy} L{sx + sw - 8},{gy}" stroke="{c}" stroke-width="1" opacity="0.4"/>'
+    )
+    cx = mx - 10
+    f.add(f'<rect x="{cx - 9}" y="{gy - 8}" width="18" height="8" rx="2" fill="{c}"/>')
+    f.add(
+        f'<path d="M{cx},{gy - 8} L{cx + 16},{y + 9}" stroke="{c}" stroke-width="2" '
+        f'stroke-linecap="round"/>'
+    )
+    f.add(f'<circle cx="{cx + 16}" cy="{y + 9}" r="4" fill="{c}"/>')
+
+
+def pic_gamepad(f, x, y, w, h, c):
+    """A gamepad: a body with two grips, a d-pad and two buttons, centred in the box."""
+    cx, cy = x + w / 2, y + h / 2 - 4
+    f.add(
+        f'<path d="M{cx - 26},{cy - 13} L{cx + 26},{cy - 13} Q{cx + 39},{cy - 13} {cx + 41},{cy + 2} '
+        f"L{cx + 44},{cy + 17} Q{cx + 45},{cy + 25} {cx + 36},{cy + 23} L{cx + 21},{cy + 10} "
+        f"L{cx - 21},{cy + 10} L{cx - 36},{cy + 23} Q{cx - 45},{cy + 25} {cx - 44},{cy + 17} "
+        f'L{cx - 41},{cy + 2} Q{cx - 39},{cy - 13} {cx - 26},{cy - 13} Z" fill="none" '
+        f'stroke="{c}" stroke-width="2.2" stroke-linejoin="round"/>'
+    )
+    dx = cx - 22
+    f.add(
+        f'<path d="M{dx - 6},{cy - 1} L{dx + 6},{cy - 1} M{dx},{cy - 7} L{dx},{cy + 5}" '
+        f'stroke="{c}" stroke-width="3" stroke-linecap="round"/>'
+    )
+    for bx, by in ((cx + 18, cy - 5), (cx + 26, cy + 2)):
+        f.add(f'<circle cx="{bx}" cy="{by}" r="3.2" fill="{c}"/>')
+
+
 PICS = {
     "Simulate": pic_trajectory,
+    "Play": pic_screen,
     "Analyze": pic_bode,
     "Identify": pic_fit,
     "Design": pic_poles,
@@ -547,10 +595,13 @@ def origin_cards(f, x0, y, width, h, target_y):
 
 
 def library_map():
-    """The library on one page: where a System comes from, three foundations, seven tools, JAX under them."""
+    """The library on one page: where a System comes from, three foundations, eight tools, JAX under them."""
     order = list(ACCENT)
-    x0, w, gap = 62, 154, 14
-    cols = {name: x0 + i * (w + gap) for i, name in enumerate(order)}
+    x0, w, gap = 62, 142, 12
+    replay = 16  # Simulate and Play stand apart, the replay arrow between them
+    cols = {
+        name: x0 + i * (w + gap) + (replay if i else 0) for i, name in enumerate(order)
+    }
     right = cols["Evaluate"] + w
     org_y, org_h = 28, 132
     sys_y, sys_h = org_y + org_h + 32, 78
@@ -625,7 +676,7 @@ def library_map():
             width=1.8,
         )
 
-    # Seven tools: the name, the equation, and a picture of what it gives back
+    # Eight tools: the name, the equation (a gamepad for Play), and a picture of what it gives back
     for name, x in cols.items():
         fill, stroke, ink = ACCENT[name]
         cx = x + w / 2
@@ -640,9 +691,21 @@ def library_map():
             f'stroke-linecap="round"/>'
         )
         f.text(cx, ry + 30, name, 17, 700, ink)
-        f.math(cx, ry + 62, TOOL_TEX[name], 17.5, INK, max_width=w - 18)
+        if name == "Play":
+            pic_gamepad(f, x, ry + 40, w, 48, stroke)
+        else:
+            f.math(cx, ry + 62, TOOL_TEX[name], 17.5, INK, max_width=w - 16)
         PICS[name](f, x + 28, ry + 94, w - 56, 50, stroke)
         f.text(cx, ry + rh - 13, RESULT[name], 14.5, 600, ink)
+
+    # A trajectory replays as an animation
+    replay_y = ry + 119
+    f.arrow(
+        f"M{cols['Simulate'] + w},{replay_y} L{cols['Play'] - 2},{replay_y}",
+        ACCENT["Play"][1],
+        marker="mPlay",
+        width=2,
+    )
 
     foundation(
         f,
