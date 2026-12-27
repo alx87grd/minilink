@@ -41,12 +41,10 @@ class LeastSquaresOptimizer(OptimizerBackend):
     ) -> OptimizationResult:
         """Solve ``program_evaluator`` from ``z0`` and return a backend-neutral result."""
         require_no_callback(callback)
-        program = program_evaluator.program
         n_z = program_evaluator.n_z
 
         # The box, an open side at ∓∞, and the start inside it
-        lower = np.full(n_z, -np.inf) if program.lower is None else program.lower
-        upper = np.full(n_z, np.inf) if program.upper is None else program.upper
+        lower, upper = program_evaluator.box
         z_start = np.clip(np.asarray(z0, dtype=float).reshape(n_z), lower, upper)
 
         # The solve; SciPy's options over the scaling by the Jacobian's columns

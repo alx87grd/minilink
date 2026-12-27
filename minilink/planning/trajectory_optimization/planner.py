@@ -18,6 +18,7 @@ from minilink.core.reporting import (
     preview_vector,
 )
 from minilink.core.trajectory import Trajectory
+from minilink.optimization.evaluators.scaled_evaluator import typical_sizes
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
@@ -81,6 +82,7 @@ class TrajectoryOptimizationPlanner(Planner):
         backend: str = BACKEND_NUMPY,
         n_iterations: int | None = None,
         use_hessian: bool = False,
+        scale=None,
         feasibility_tol: float = 1e-6,
         guess=None,
         options: dict | None = None,
@@ -106,6 +108,15 @@ class TrajectoryOptimizationPlanner(Planner):
             dense Hessian, the plan's constraint tolerance (``success`` is the
             returned plan satisfying the program to it, even after an iteration
             limit), and the default initial guess.
+        scale : {"auto"} or array_like, optional
+            Solve with every state and input scaled to order one: a power of 1e5 W
+            then weighs as much in the solver's steps as an angle. ``"auto"`` takes one size
+            per state and per input, half its box in ``X`` or ``U``, else its largest
+            value in the guess; an array gives the sizes, one per entry of the
+            decision vector. The problem, the plan and the controller keep their
+            units; ``ftol`` is on the scaled cost
+            (:class:`~minilink.optimization.Optimizer`). ``None`` (default) does not
+            scale.
         options : dict, optional
             An external solver's own knobs (SciPy's ``maxiter``, ``ftol``;
             Ipopt's), passed through untouched; refused for a native method.
@@ -126,6 +137,7 @@ class TrajectoryOptimizationPlanner(Planner):
         self.backend = backend
         self.n_iterations = n_iterations
         self.use_hessian = bool(use_hessian)
+        self.scale = scale
         self.feasibility_tol = float(feasibility_tol)
         self.guess = guess
 
@@ -376,11 +388,17 @@ class TrajectoryOptimizationPlanner(Planner):
         self, program: MathematicalProgram, z0: np.ndarray
     ) -> Optimizer:
         """The offline optimizer of ``program``, from the method preset and its options."""
+        # One size per state and input, the same at every knot
+        scale = self.scale
+        if isinstance(scale, str) and scale == "auto":
+            scale = typical_sizes(program, z0, self.transcription.n_knots)
+
         return Optimizer(
             program,
             z0=z0,
             method=self.method,
             use_hessian=self.use_hessian,
+            scale=scale,
             options=dict(self.options),
             n_iterations=self.n_iterations,
             **self.method_limits,

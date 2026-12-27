@@ -1429,6 +1429,17 @@ algorithm, `gd` and `adam` (the first-order backend, projected on the box), `l-b
 (`scipy.optimize.least_squares`, the box included) reads the residual and its Jacobian
 (`jac_residual=`, else autodiff on JAX and finite differences on NumPy) and scales its steps by the
 Jacobian's columns. With constraint rows it is of the class `constrained`.
+**The scaled solve:** `Optimizer(program, scale="auto")` solves in `w = z / s` on `J̃ = c J`: the
+solver reads a view of the compiled program (`evaluators/scaled_evaluator.py`), which multiplies the
+derivatives by `s` and `c` and compiles nothing of its own. `s` is half the box of a variable bounded on both sides,
+else `|z0|`, else 1 (an array gives the sizes); `c` makes the largest entry of `c s ∇J(z0)` 100, so
+the solve does not depend on the unit of `J`. Both are powers of two, so `z = s w` is exact, and are fixed at
+construction: a new value of the parameters or of the start rescales nothing. The program,
+`optimizer.compiled`, the start, the callback and the result are in the program's units; a method's own
+numbers (`ftol`, `learning_rate`), its message and `raw_result` are in the scaled ones, and the
+constraint rows are not scaled. The default is `scale=None`. `TrajectoryOptimizationPlanner(scale="auto")` takes one
+size per state and per input, the same at every knot, so a plant in watts and radians needs no
+model in scaled units; `identify` solves scaled.
 `backend=` is the array module the program is evaluated on (`"numpy"`, `"jax"`, default the
 program's). One method table (`optimizer.METHODS`) gives each method its adapter class and
 default settings; each algorithm has one implementation on either backend (SciPy and Ipopt on

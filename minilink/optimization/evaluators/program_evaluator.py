@@ -156,6 +156,17 @@ class MathematicalProgramEvaluator:
         """True when :meth:`jac_residual` can be called."""
         return "jac_r" in self.raw_forms
 
+    @property
+    def box(self):
+        """The box of ``z``, ``(lower, upper)``, open sides at ∓∞."""
+        lower = self.program.lower
+        upper = self.program.upper
+
+        lower = np.full(self.n_z, -np.inf) if lower is None else lower
+        upper = np.full(self.n_z, np.inf) if upper is None else upper
+
+        return lower, upper
+
     def bind(self, params=None) -> None:
         """
         Bind the parameter values of the next calls: the program's defaults with ``params`` merged over them.
@@ -312,17 +323,12 @@ class MathematicalProgramEvaluator:
 
     def scipy_bounds(self):
         """Return SciPy ``minimize`` bounds or ``None``."""
-        n_z = self.n_z
-        lower = self.program.lower
-        upper = self.program.upper
-
         # An unbounded program passes no bounds
-        if lower is None and upper is None:
+        if self.program.lower is None and self.program.upper is None:
             return None
 
         # One (lower, upper) pair per entry of z, an open side at ∓∞
-        lower = np.full(n_z, -np.inf) if lower is None else lower
-        upper = np.full(n_z, np.inf) if upper is None else upper
+        lower, upper = self.box
         bounds = list(zip(lower, upper))
 
         return bounds
