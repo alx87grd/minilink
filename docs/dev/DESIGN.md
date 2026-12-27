@@ -1944,15 +1944,21 @@ open-loop paths over two state axes, beside the nearest demonstrations),
 `animate_denoising(solution, x)`. Example: `examples/new_features/diffusion_policy_two_answers.py`.
 
 **System identification (`system_identification/`, research lane):**
-`identify(sys, trajectories, wrt, bounds=, n_steps=, hold=, substeps=, scale=, backend=)` returns a
+`identify(sys, trajectories, wrt, bounds=, n_steps=, starts=, hold=, substeps=, scale=, backend=)` returns a
 copy of a continuous system (a plant or a diagram) whose parameters `wrt`, dotted paths as in
 `J.program`, minimize `½ Σ ‖(x̂ − x) / s‖²`. The runs are cut into segments of `n_steps` samples
-(`None`: whole runs); `x̂` is simulated from a segment's first recorded state, at its own time,
+(`None`: whole runs); `x̂` is simulated from the segment's start `x₀`, at its own time,
 under the recorded input, held (`hold="zoh"`) or linear between the samples (`hold="linear"`, a
 continuous loop's `traj.of("plant")`). `s` is each state's standard deviation over the runs unless
 `scale=` gives it. The runs share one sampling period, record the full state, and are of any
-lengths. The start is `sys.params`; `sys` is unchanged. A warning names the parameters the runs do
-not separate, from the null directions of the residual's Jacobian at the answer. Example:
+lengths. The start is `sys.params`; `sys` is unchanged. The decisions are the parameters and, with
+`starts="fitted"` (the default), every segment's `x₀`, so the noise of its first sample does
+not enter the simulation, solved from the parameters fitted over the recorded starts;
+`starts="recorded"` stops there and takes that sample as exact. Warnings read the
+answer: the parameters the runs do not separate (the null directions of the residual's
+Jacobian), those whose standard deviation is large beside their value (the inverse of
+`RᵀR`, grown for an error that repeats), and a fit whose error repeats from sample to sample
+(a poor local minimum, a drifting sensor, an effect the model lacks). Example:
 `examples/new_features/car_tires_from_a_driving_log.py`.
 
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →

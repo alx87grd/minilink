@@ -1,9 +1,12 @@
 """System identification: a system's parameters recovered from its recorded runs."""
 
+import warnings
+
 import numpy as np
 import pytest
 
 from minilink import PID, Pendulum, Sine, Trajectory
+from minilink.catalog import CartPole, DynamicBicycle
 from minilink.core.system import DynamicSystem
 from minilink.system_identification import identify
 
@@ -67,9 +70,11 @@ def test_noise_leaves_the_parameters_close():
 
 def test_bounds_hold():
     bounds = {"m": (None, 1.1)}
-    fitted = identify(
-        Pendulum(), recorded_runs(), ["m", "d"], bounds=bounds, backend="numpy"
-    )
+    # The bound keeps the model away from the runs, and the warning says so
+    with pytest.warns(UserWarning, match="misses the runs"):
+        fitted = identify(
+            Pendulum(), recorded_runs(), ["m", "d"], bounds=bounds, backend="numpy"
+        )
     assert fitted.params["m"] == pytest.approx(1.1, abs=1e-6)
 
 
@@ -133,6 +138,79 @@ def test_parameters_the_runs_do_not_separate_are_named(backend):
         identify(Pendulum(), recorded_runs(), ["m", "l", "I", "d"], backend=backend)
 
 
+def test_a_wrong_first_sample_is_fitted_or_taken_as_exact():
+    runs = recorded_runs()
+    for run in runs:
+        run.x[:, 0] += 0.2
+    error = {}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for starts in ("fitted", "recorded"):
+            fitted = identify(Pendulum(), runs, WRT, starts=starts, backend="numpy")
+            ratio = np.array(numbers(fitted)) / list(TRUE.values())
+            error[starts] = np.max(np.abs(ratio - 1.0))
+    assert error["fitted"] < 0.06
+    assert error["recorded"] > 0.1
+
+
+@pytest.mark.jax
+def test_noise_alone_does_not_warn_and_a_short_noisy_run_does():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        identify(Pendulum(), recorded_runs((5.0, 4.0, 3.0), noise=0.2), WRT)
+    with pytest.warns(UserWarning, match="leave .*d.* uncertain"):
+        identify(Pendulum(), recorded_runs((1.5,), noise=0.02), WRT)
+
+
+@pytest.mark.jax
+def test_a_poor_minimum_warns_and_short_segments_leave_it():
+    # A pole that swings over the top: whole runs stop on a poor minimum
+    truth = CartPole()
+    truth.params.update(lcg=0.4, m1=1.4, m2=0.25)
+    t = np.linspace(0.0, 5.0, 251)
+    u = 2.0 * np.sin(2.0 * t + 0.8 * t**2)[None]
+    names = ["lcg", "m1", "m2"]
+    runs = [
+        truth.compute_trajectory(tf=5.0, u=u, x0=x0, n_samples=251, solver="rk4")
+        for x0 in np.array([[0.0, 2.7, 0.0, 0.0], [0.0, 3.9, 0.0, 0.0]])
+    ]
+    with pytest.warns(UserWarning, match="misses the runs"):
+        identify(CartPole(), runs, names)
+
+    fitted = identify(CartPole(), runs, names, n_steps=25)
+    np.testing.assert_allclose(numbers(fitted, names), [0.4, 1.4, 0.25], rtol=1e-3)
+
+
+@pytest.mark.jax
+def test_the_grip_of_a_car_stays_in_reach_of_the_solver():
+    # A step that takes the grip past what the tires use leaves no slope to come back
+    truth = DynamicBicycle()
+    truth.params.update(mu=0.8, Ca=78000.0, inertia=3125.0)
+    dt = 0.01
+    t = np.arange(0.0, 8.0 + dt / 2, dt)
+    sizes = np.array([0.02, 0.02, 0.005, 0.05, 0.05, 0.01])
+    rng = np.random.default_rng(1)
+    runs = []
+    for speed, steer in ((8.0, 0.05), (12.0, 0.12)):
+        w_rear = (speed + 1.5 * np.sin(1.5 * t)) / truth.params["r_r"]
+        u = np.stack([w_rear, steer * np.sin(0.8 * t + 0.15 * t**2)])
+        x0 = np.array([0.0, 0.0, 0.0, speed, 0.0, 0.0])
+        x = truth.compile(backend="jax").rollout(x0, u.T[:-1], 0.0, dt, substeps=4).T
+        x = np.asarray(x) + sizes[:, None] * rng.standard_normal(x.shape)
+        runs.append(Trajectory(t=t, x=x, u=u))
+
+    names = ["mu", "Ca", "inertia"]
+    fitted = identify(DynamicBicycle(), runs, names, n_steps=50, substeps=1)
+    np.testing.assert_allclose(numbers(fitted, names), numbers(truth, names), rtol=0.05)
+
+
+def test_a_parameter_that_starts_almost_at_zero_is_fitted_by_finite_differences():
+    model = Pendulum()
+    model.params["d"] = 1e-12
+    fitted = identify(model, recorded_runs(), WRT, backend="numpy")
+    np.testing.assert_allclose(numbers(fitted), list(TRUE.values()), rtol=1e-3)
+
+
 def test_wrong_data_and_wrong_names_are_refused():
     runs = recorded_runs()
     traj = runs[0]
@@ -146,5 +224,9 @@ def test_wrong_data_and_wrong_names_are_refused():
         identify(Pendulum(), runs, ["mass"])
     with pytest.raises(ValueError, match="n_steps"):
         identify(Pendulum(), runs, WRT, n_steps=0)
+    with pytest.raises(ValueError, match="bounds of 'd'.*leave it out of wrt"):
+        identify(Pendulum(), runs, WRT, bounds={"d": (0.3, 0.3)})
+    with pytest.raises(ValueError, match="starts"):
+        identify(Pendulum(), runs, WRT, starts="free")
     with pytest.raises(TypeError, match="continuous system"):
         identify(PID() % 0.02 @ Pendulum(), runs, ["plant.m"])
