@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from minilink.core.diagram import DiagramSystem
 
 
-# The name of the plant's input among a run's signals: the plant role's u
+# The name of the plant's input among a trajectory's signals: the plant role's u
 PLANT_INPUT = "plant:u"
 
 ###############################################################################
@@ -359,7 +359,7 @@ def gather_sources_of(
     dependencies : list or ``"all"``
         Which input ports are required.  ``"all"`` means every input port.
     edge_inputs : dict, optional
-        The edge inputs the run's ``u`` carries, in order (default: the diagram's).
+        The edge inputs the trajectory's ``u`` carries, in order (default: the diagram's).
         An edge input of the diagram beyond them, a nested box's unwired input
         that flattening brought to the edge, reads its nominal value.
 
@@ -384,7 +384,7 @@ def gather_sources_of(
             source_type = NOMINAL
             source_val = in_port.nominal_value
         elif source[0] == "input" and source[1] not in edge_inputs:
-            # An edge input the run does not carry: its nominal value
+            # An edge input the simulation does not carry: its nominal value
             source_type = NOMINAL
             source_val = diagram.inputs[source[1]].nominal_value
         elif source[0] == "input":
@@ -449,7 +449,7 @@ class StepPortOperation:
 class StepOperation:
     """One state advance of a step plan: ``update(x, u, t_k)`` or ``step(x, u, k)``, on its clock.
 
-    ``system`` is the block itself, which the dense run and the host clock
+    ``system`` is the block itself, which the dense simulation and the host clock
     runner read (its substeps, its continuous source).
     """
 
@@ -504,7 +504,7 @@ class StepExecutionPlan:
 
     @property
     def dense_points(self) -> int:
-        """``S``, the points per base period the dense run keeps: the plant's substeps (1 with no plant)."""
+        """``S``, the points per base period the dense simulation keeps: the plant's substeps (1 with no plant)."""
         op = self.plant_op
         return 1 if op is None else op.system.substeps
 

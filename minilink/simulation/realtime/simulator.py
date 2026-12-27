@@ -4,7 +4,7 @@ The live simulator: a system advanced on the wall clock, its input read from a p
 :class:`RealtimeSimulator` owns the session (the clock, the input, the view, the
 output, the record). What a frame computes belongs to the system's kind, in
 :mod:`minilink.simulation.realtime.steppers`: a continuous system integrates its
-state over the frame, a loop on a clock runs its ticks. The offline runs are
+state over the frame, a loop on a clock runs its ticks. The offline simulations are
 :class:`~minilink.simulation.simulator.Simulator` and the sampled loop's
 ``compute_rollout`` and ``compute_trajectory``.
 
@@ -35,7 +35,7 @@ from minilink.simulation.sim_reporting import (
 # many frames: the rest is dropped, never played in fast motion
 MAX_LAG_FRAMES = 4
 
-# Minimum wall time between two warnings of a late run [s]
+# Minimum wall time between two warnings of a late simulation [s]
 OVERRUN_WARN_INTERVAL_S = 2.0
 
 
@@ -46,8 +46,8 @@ class RealtimeSimulator:
     ``sys`` is a continuous system or diagram, or a loop on a clock: a sampled loop
     (``law % dt @ plant``) or a step diagram. At each frame, at time ``t``: ``u`` is
     read from the input (the nominal one when there is none), the view and the output
-    receive ``(t, x, u)``, the state is advanced with ``u`` held, and the run waits
-    for the next frame's instant. A late run does not wait, and catches up over the
+    receive ``(t, x, u)``, the state is advanced with ``u`` held, and the simulation waits
+    for the next frame's instant. A late simulation does not wait, and catches up over the
     next frames; a stall longer than ``MAX_LAG_FRAMES`` frames is dropped.
 
     Parameters
@@ -61,8 +61,8 @@ class RealtimeSimulator:
         whose tick is faster than a screen.
     sim_dt : float, optional
         A continuous system's integration step. ``None`` sizes it at the start of a
-        drawn run: the finest step, no finer than the offline simulator's, that
-        leaves most of the frame to the drawing. A run with no view keeps the finest,
+        drawn simulation: the finest step, no finer than the offline simulator's, that
+        leaves most of the frame to the drawing. A simulation with no view keeps the finest,
         so it is deterministic. A loop's plant integrates by its own substeps.
     period : float, optional
         The wall time of a tick of a step diagram, which has no clock [s]. A sampled
@@ -106,7 +106,7 @@ class RealtimeSimulator:
 
     Notes
     -----
-    Sample ``k`` of the run is the state at ``t_k`` and the input applied from it, as
+    Sample ``k`` of the trajectory is the state at ``t_k`` and the input applied from it, as
     in ``compute_rollout``; the end sample repeats the last input.
 
     A frame whose computation exceeds ``frame_dt`` counts in ``n_overruns`` and raises
@@ -167,12 +167,12 @@ class RealtimeSimulator:
         self.tf = tf
         self.verbose = bool(verbose)
 
-        # The view, built here so that a wrong renderer is refused before the run
+        # The view, built here so that a wrong renderer is refused before the simulation
         self.animator, self.view = None, None
         if renderer is not None:
             self.animator, self.view = live_view_of(self.stepper.scene, renderer)
 
-        # The last run's
+        # The last simulation's
         self.last_traj = None
         self.n_overruns = 0
 
@@ -198,7 +198,7 @@ class RealtimeSimulator:
 
     def run(self, x0=None, t0=0.0):
         """
-        Run until the input or the view asks to stop, ``max_steps`` frames, or ``tf``: the run's :class:`Trajectory`.
+        Run until the input or the view asks to stop, ``max_steps`` frames, or ``tf``: return the :class:`Trajectory`.
 
         Parameters
         ----------
@@ -317,7 +317,7 @@ class RealtimeSimulator:
         """Size the step and compile before the wall clock runs, the scene left at the initial sample."""
         stepper = self.stepper
 
-        # A drawn run sizes its step to the machine; a run with no view keeps the finest
+        # A drawn simulation sizes its step to the machine; a simulation with no view keeps the finest
         start = time.perf_counter()
         if stepper.auto_sim_dt and self.view is not None:
             stepper.calibrate(x, u, t)
@@ -375,7 +375,7 @@ class RealtimeSimulator:
         return n_substeps * self.sim_dt
 
     def wait_for_next_frame(self, due):
-        """Sleep until the next frame's instant, one frame after ``due``, and return it: a late run does not sleep, its lag kept up to ``MAX_LAG_FRAMES`` frames."""
+        """Sleep until the next frame's instant, one frame after ``due``, and return it: a late simulation does not sleep, its lag kept up to ``MAX_LAG_FRAMES`` frames."""
         # A frame that advances by the measured time has no lag to make up
         max_lag = 0.0 if self.sync == "realtime" else MAX_LAG_FRAMES * self.frame_dt
 
@@ -465,7 +465,7 @@ def live_view_of(scene, renderer):
 
 
 def print_frame_status(t, compute_s, frame_dt):
-    """The run's one live line: a frame's compute time against its budget."""
+    """The simulation's one live line: a frame's compute time against its budget."""
     tag = "LATE" if compute_s > frame_dt else "ok"
     message = (
         f"t={t:.2f}s  compute={compute_s * 1000:.1f}ms / "

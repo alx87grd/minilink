@@ -121,13 +121,13 @@ class LiveAnimation:
         """
         Play the system live, with the keyboard or a gamepad on its free inputs.
 
-        The run of a
+        The trajectory of a
         :class:`~minilink.simulation.realtime.simulator.RealtimeSimulator`, which
         documents the options, with a
         :class:`~minilink.simulation.realtime.pygame_input.PygameInput` as its input:
         held keys or a connected gamepad sweep each input port between its bounds.
         A continuous system advances ``frame_dt`` per frame, a sampled loop or a step
-        diagram one tick (``period=`` on a step diagram, which has no clock). The run
+        diagram one tick (``period=`` on a step diagram, which has no clock). The trajectory
         ends when the user quits (ESC, ``Ctrl+C``, or window close) or the simulation
         time reaches ``tf``; its :class:`~minilink.core.trajectory.Trajectory` is
         returned, and stored in :attr:`traj` for ``plot_trajectory`` and ``animate``.

@@ -59,7 +59,7 @@ class Planner(ABC):
     :class:`~minilink.planning.results.PlanningSolution`, and mirrors it:
     :attr:`controller` is its block, :meth:`cost_to_go` its cost-to-go at a
     state, :meth:`plot_trajectory`, :meth:`animate` and :meth:`plot_cost` its
-    plan or its controller's run (integrated on the planner's :attr:`dt`, the
+    plan or its controller's trajectory (integrated on the planner's :attr:`dt`, the
     step its solution carries), :meth:`plot_control_law` and
     :meth:`plot_cost_to_go` its law and cost-to-go.
     """
@@ -71,7 +71,7 @@ class Planner(ABC):
     #: The constructor keywords that are the method's numbers, ``params["method"]``
     number_names: tuple = ()
 
-    #: The planner's own step: the step its solution carries, and of its views' run
+    #: The planner's own step: the step its solution carries, and of its views' simulation
     #: of a feedback law (``None``: none, the loop's automatic step)
     dt = None
 
@@ -165,7 +165,7 @@ class Planner(ABC):
         show=True,
         ax=None,
     ) -> PlotResult:
-        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_trajectory`)."""
+        """The latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_trajectory`)."""
         return require_solution(self).plot_trajectory(
             dt=self.dt if dt is None else dt,
             signals=signals,
@@ -187,7 +187,7 @@ class Planner(ABC):
         renderer="matplotlib",
         show=True,
     ):
-        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's, animated (:meth:`PlanningSolution.animate`)."""
+        """The latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's, animated (:meth:`PlanningSolution.animate`)."""
         return require_solution(self).animate(
             dt=self.dt if dt is None else dt,
             speed=speed,
@@ -202,7 +202,7 @@ class Planner(ABC):
     def plot_cost(
         self, *, dt=None, figsize=None, renderer="matplotlib", show=True, ax=None
     ) -> PlotResult:
-        """The running cost along the latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_cost`)."""
+        """The running cost along the latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_cost`)."""
         return require_solution(self).plot_cost(
             dt=self.dt if dt is None else dt,
             figsize=figsize,

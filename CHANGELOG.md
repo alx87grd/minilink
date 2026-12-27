@@ -15,14 +15,14 @@ The design behind a change is in its commit message; the contracts are in
 
 **Breaking:**
 
-- *The sample a live run records.* Sample `k` of the trajectory of `game()` and
+- *The sample a live simulation records.* Sample `k` of the trajectory of `game()` and
   `RealtimeSimulator` holds the state at `t_k` and the input applied from it, as
   `compute_rollout` does; it held the input that led to the state. The states and the times
   are unchanged, `traj.u` is shifted by one sample.
 - *The frame a `RealtimeOutput` receives and the view draws.* `publish(t, x, u, outputs)` is
   called at the start of the frame, with the input about to be applied; it was called at its
   end. The final state is on the trajectory and is not published.
-- *A late live run* catches up over the next frames, at most four frames of lag; it stayed
+- *A late live simulation* catches up over the next frames, at most four frames of lag; it stayed
   behind.
 
 **Added:**
@@ -55,14 +55,14 @@ The design behind a change is in its commit message; the contracts are in
 - `overlays=` on `game()` and `RealtimeSimulator`: fixed drawings in the live view.
 - A live plot (`plot=`) of a loop on a clock shows any of its signals, as computed at the tick.
 - An example, `examples/new_features/game_pendulum_pid.py`: a sampled PID loop run live.
-- `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful runs of an expert
+- `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful trajectories of an expert
   on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
   loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
-  the runs, and a later call plays the missing ones. A warning counts the runs dropped.
+  the trajectories, and a later call plays the missing ones. A warning counts the trajectories dropped.
 - `ImitationLearningPlanner(problem, demonstrations, method=)`: a policy fitted to the
   demonstrations, by least squares (`"regression"`, behavior cloning) or as a denoising
   diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
-  inputs of which `n_applied` are applied before the next. A tenth of the runs is held out of
+  inputs of which `n_applied` are applied before the next. A tenth of the trajectories is held out of
   the training (`validation_fraction=`), and the record prints the loss on them beside the
   training loss; a warning says when the state has no finite bounds to scale it.
 - `identify(sys, trajectories, wrt)` (`minilink.system_identification`): a copy of a continuous

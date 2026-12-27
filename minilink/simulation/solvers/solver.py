@@ -22,7 +22,7 @@ def fixed_steps_of(times: np.ndarray):
 
     The steps are compared to a relative tolerance; a last step equal to
     ``dt`` within it is ``dt`` itself, so a uniform grid has ``dt_last = dt``.
-    A shorter last step lands on ``tf`` when ``dt`` does not divide the run
+    A shorter last step lands on ``tf`` when ``dt`` does not divide the trajectory
     (:func:`~minilink.simulation.time_grid.build_time_grid`).
     """
     n_pts = times.shape[0]
@@ -50,7 +50,7 @@ def require_fixed_steps(times: np.ndarray, solver: str):
         raise ValueError(
             f"solver={solver!r} steps at a fixed dt and needs a uniform time grid; "
             "pass one (dt= or n_samples=; a last step shorter than dt lands on tf), "
-            "or solver='scipy' for an adaptive run on these knots"
+            "or solver='scipy' for an adaptive simulation on these knots"
         )
     return steps
 
@@ -87,7 +87,7 @@ def rollout_on_grid(evaluator, x0, u_seq, t0, steps, n_steps, params, record, **
     )
     x_last, records_last = last if record else (last, None)
 
-    # The two runs joined at x_{n−1}
+    # The two trajectories joined at x_{n−1}
     x_seq = np.concatenate([x_head, np.asarray(x_last)[1:]])
     if not record:
         return x_seq
@@ -97,7 +97,7 @@ def rollout_on_grid(evaluator, x0, u_seq, t0, steps, n_steps, params, record, **
 
 def integrate_on_grid(evaluator, times, x0, u, params, record, solver, f_per_step):
     """
-    A fixed-step run of ``solver`` on the ``times`` grid, each sample held over its period: ``(x, records, counters)``.
+    A fixed-step simulation of ``solver`` on the ``times`` grid, each sample held over its period: ``(x, records, counters)``.
 
     ``u`` is ``None`` (the nominal input) or the sampled ``(m, n_pts)``
     matrix; ``f_per_step`` counts the evaluations of ``f`` in one step.
@@ -125,14 +125,14 @@ def integrate_on_grid(evaluator, times, x0, u, params, record, solver, f_per_ste
     x_seq, records = run if record else (run, None)
     x = np.asarray(x_seq).T
 
-    # The run's counters: f_per_step evaluations of f per step
+    # The simulation's counters: f_per_step evaluations of f per step
     counters = fixed_step_counters(solver, mode, n_pts, f_per_step)
 
     return x, records, counters
 
 
 def fixed_step_counters(solver: str, mode: str, n_pts: int, f_per_step: int) -> dict:
-    """The counters of a fixed-step run: ``f_per_step`` evaluations of ``f`` per step, no Jacobian."""
+    """The counters of a fixed-step simulation: ``f_per_step`` evaluations of ``f`` per step, no Jacobian."""
     return {
         "solver": solver,
         "mode": mode,

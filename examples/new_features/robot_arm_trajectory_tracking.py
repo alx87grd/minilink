@@ -42,7 +42,7 @@ closed_loop_acceleration = ref_acceleration >> ctl_acceleration @ plant
 closed_loop_acceleration.plot_diagram()
 
 ########################################################
-### Runs and animation
+### Simulations and animation
 ########################################################
 
 traj = closed_loop.compute_trajectory(tf=TF, n_samples=301)

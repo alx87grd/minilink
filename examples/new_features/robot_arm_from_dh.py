@@ -48,7 +48,7 @@ arm = dh_manipulator(theta, d, a, alpha, m, c, I, b=b_m * N**2, I_r=J_m * N**2)
 arm.x0 = arm.q2x(np.array([0.0, 0.6, -0.8, 0.0, 0.5, 0.0]), np.zeros(6))
 
 ########################################################
-### Run and 3-D animation
+### Simulation and 3-D animation
 ########################################################
 
 arm.compute_trajectory(tf=TF)

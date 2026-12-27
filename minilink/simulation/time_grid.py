@@ -116,7 +116,7 @@ def require_dt(dt, *, label="dt"):
 
 
 def dt_grid(t0, tf, dt):
-    """``t0, t0 + dt, …``, ending at ``tf``: a ``dt`` that does not divide the run shortens the last step."""
+    """``t0, t0 + dt, …``, ending at ``tf``: a ``dt`` that does not divide the trajectory shortens the last step."""
     n_float = (tf - t0) / dt
     n = round(n_float)
 

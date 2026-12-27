@@ -10,7 +10,7 @@ import numpy as np
 def coerce_forced_input(sys, times, u, port=None):
     """Return the sampled ``(m, n_pts)`` input matrix for a forced simulation.
 
-    A run's ``u=`` accepts a callable ``u(t)``, a constant scalar or
+    A simulation's ``u=`` accepts a callable ``u(t)``, a constant scalar or
     vector, or a full sampled matrix, optionally for a single named input port
     (the other ports hold their nominal values); each becomes the solver's
     sampled ``(m, n_pts)`` input matrix.
@@ -142,7 +142,7 @@ def coerce_forced_array(data, expected_dim, n_pts, label):
 
 
 def sampled_shape_error(label, expected_shape, shape) -> str:
-    """The refusal of a sampled input off the run's grid, naming the grid's keywords."""
+    """The refusal of a sampled input off the simulation's grid, naming the grid's keywords."""
     text = f"{label} must have shape {expected_shape}, got {shape}"
     dim, n_pts = expected_shape
     n_given = shape[-1]
@@ -152,9 +152,9 @@ def sampled_shape_error(label, expected_shape, shape) -> str:
     if not samples or n_given == n_pts:
         return text
 
-    # A sample count off the grid: the run's grid is the caller's to choose
+    # A sample count off the grid: the simulation's grid is the caller's to choose
     return (
-        f"{text}: a sampled input has one column per time of the run's grid ({n_pts} "
+        f"{text}: a sampled input has one column per time of the simulation's grid ({n_pts} "
         f"here); run on a grid of {n_given} samples (n_samples={n_given}, or the dt "
         "that gives it), or give u as a function u(t)"
     )

@@ -89,7 +89,7 @@ concrete formatting, ordered by the cost of being wrong:
   caller could not rebuild from arrays. Do not add request/response classes, option bags, or
   adapter layers. Before proposing a new object, name the one it already is: a pair of bounds
   is a box set, a reset rule is a distribution, a sublevel set is a set, a scalar function of
-  the state is a field, a sampled run is a trajectory, and a model is a `System`. Graphics and
+  the state is a field, a sampled evolution is a trajectory, and a model is a `System`. Graphics and
   rendering machinery are exempt (CONSTITUTION §6).
 - **2.6 Names are short, and the class name is the name.** A block's display `name` is its
   class name unless the class sets its own, and a composite is named as the expression that
@@ -108,7 +108,7 @@ concrete formatting, ordered by the cost of being wrong:
   realtime simulator).
   `integrator=` is not used: it names the 1/s block. The flag names of 4.7 follow the same rule.
   Four words, one meaning each: `cost` is the cost object
-  (`problem.cost`, `cost=`, the parameter tree's `"cost"` key); `J` is a scalar, one run's cost
+  (`problem.cost`, `cost=`, the parameter tree's `"cost"` key); `J` is a scalar, one trajectory's cost
   or a program's at `z` (`J*` at the optimum: a record's `.J`, a solve's `status["J"]`, the
   running signal `"J"` and its rate `"dJ"`); `objective` is the criterion minimized over draws;
   `cost_to_go` is the function `J(x, t)` (a `Field`; `J*` or `J_π` by its source, not its
@@ -121,8 +121,8 @@ concrete formatting, ordered by the cost of being wrong:
 
   | Idea | The word | Not |
   | --- | --- | --- |
-  | Final time, absolute (a run's end, `Trajectory.tf`) | `tf` | `tf` as a length |
-  | Start time (a run's, a problem's) | `t0` | `t_start` |
+  | Final time, absolute (a trajectory's end, `Trajectory.tf`) | `tf` | `tf` as a length |
+  | Start time (a trajectory's, a problem's) | `t0` | `t_start` |
   | A problem's length, from `t0` (`[t0, t0 + horizon]`) | `horizon` | `tf` on a problem |
   | A system's dimensions, in its constructor (words), and as its attributes (textbook symbols) | `state_dim`, `input_dim`, `output_dim`; `n`, `m`, `p` | `n=` as the constructor's keyword |
   | A tool's step or period | `dt` | |
@@ -135,15 +135,15 @@ concrete formatting, ordered by the cost of being wrong:
   | Iterations, a cap | `max_iterations` | |
   | A training budget, episodes / plant steps (the RL planners' `solve`, their records) | `n_episodes` / `n_timesteps` | `episodes`, `timesteps` |
   | Operating point, target | `x_bar`, `u_bar`, `y_bar` (keyword, `params` key, attribute) | `xbar`, `ubar`, `ybar` |
-  | Initial state, `x(t0) = x0 ∈ X0`: a system's, a run's, a problem's (a point or a law) | `x0` | `x_start` |
+  | Initial state, `x(t0) = x0 ∈ X0`: a system's, a trajectory's, a problem's (a point or a law) | `x0` | `x_start` |
   | Discount rate ρ (1/s) | `discount_rate` | |
   | Discount factor γ per tick | `gamma` | `alpha` (the CVaR level `alpha` stays) |
   | A per-call draw | `key` | |
   | The number of draws of one key, on the verbs that score or realize (`evaluate`, `compare`, `program`, `realize`); a law's own `sample(key, n)` and `sample_x0(key, n)` keep `n` | `n_trials` | `n` on those four verbs |
-  | What a simulation returns, in a name | `trajectory` (`traj`), `trajectories` | `run` as a noun |
+  | What a simulation returns or a sensor log records, in names, docs, comments, docstrings and messages (the act is a *simulation*, a draw of an evaluation a *trial*) | `trajectory` (`traj`), `trajectories` | `run` as a noun (the verb stays, and so does a test, training or solver run) |
   | What `problem.evaluate` computes, in a name | `evaluate`, `evaluation` | `score` |
   | A planner's own step, on its solution (the step its views integrate a feedback law on; the judge takes the loop's automatic step) | `solution.dt` | |
-  | A seed stored at construction (`0` by default where a run draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
+  | A seed stored at construction (`0` by default where a simulation draws; `None` is a random block's mean, never fresh entropy) | `seed` | `rng` (internal only) |
   | The verb's algorithm (value iteration's `method="loop"`, RRT's `nearest_method`) | `method` | `algorithm`, `backend="loop"`, `nearest_backend` |
   | A bound on an object (a port, the state, a set, `Saturation`, the program; `add_input_port(lower=, upper=)`, `port.lower`, `state.upper`); a limit a law applies to a named signal carries that signal's name (`u_min`, `u_max`, `delta_max`, `e_int_min`) | `lower`, `upper` | `lower_bound`, `upper_bound` |
   | The optimizer's algorithm, and the implementation it runs (one table keyed `(method, backend)`, `backend=` the array module) | `method="slsqp"`, `"trust-constr"` (SciPy's spellings), `"l-bfgs"`, `"gd"`, `"adam"`, `"least-squares"`, `"ipopt"` | `"scipy_slsqp"`, `"scipy_trust_constr"`, a library in the method's name |
@@ -156,15 +156,15 @@ concrete formatting, ordered by the cost of being wrong:
   | A solution's planning family (`"value iteration"`, `"riccati"`, ...) | `solution.family` | `solution.method` |
   | A record's counts: tree nodes, iterations | `n_nodes`, `n_iterations` | `nodes`, `tree_nodes`, `iterations` |
   | A solve's wall time, on every planner's record (`None` where the solve has no wall clock) | `solve_time_s` | `train_time_s` for a solve's time (the neural learner's `train_time_s` counts every training of the planner) |
-  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`, a search's path on the problem); a search's path length (its cost-to-come), a tree node's cost-to-come, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored run's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_length`, `node.cost_to_come`, `best_path_length`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `path_cost`, `episode_cost`, `best_goal_cost` |
-  | A run's running cost signals (`traj.with_cost`, `plot_cost`, a step problem's `rollout`): the discounted rate, its integral with the terminal cost at the last sample | `"dJ"`, `"J"` | `"cost_rate"`, `"cost"` |
+  | A record's cost, named by its quantity: the objective at the solution (the `Optimizer`, trajectory optimization and an iterate, MPPI, a compiled solve's `status`, a search's path on the problem); a search's path length (its cost-to-come), a tree node's cost-to-come, RRT*'s best; a learner's mean episode cost at the end of training (each `history` entry's own cost is `"J"`); a scored trajectory's cost before the failure charge, beside its score `J` (`Evaluation`) | `J`; `path_length`, `node.cost_to_come`, `best_path_length`; `mean_episode_cost`; `raw_cost` | `cost` for any scalar (the cost is the object), `path_cost`, `episode_cost`, `best_goal_cost` |
+  | A trajectory's running cost signals (`traj.with_cost`, `plot_cost`, a step problem's `rollout`): the discounted rate, its integral with the terminal cost at the last sample | `"dJ"`, `"J"` | `"cost_rate"`, `"cost"` |
   | A trajectory-optimization iterate's constraint residuals (as on its record) | `max_equality_violation`, `min_inequality_margin` | `max_eq`, `min_ineq` |
   | A block's channel count (sources, white noise, routing, saturation, delay, the PID family, the impedance laws) | `dim` | `p`, `dof` (`dof` stays a manipulator's joints) |
   | The fixed-step time integration of `solver=` (the simulator, as `discretize` and the evaluators) | `"rk4"`, `"euler"` | `"rk4_fixedsteps"`, `"euler_fixedsteps"` |
-  | An author's reads: the input ports' values in `u`, by name; their nominal values, stacked; a recorded signal of a run | `sys.ports(u, "r", "y")`; `sys.u_nominal`; `traj.signal(name)` | `get_port_values_from_u`, `get_u_from_input_ports`, `get_signal` |
+  | An author's reads: the input ports' values in `u`, by name; their nominal values, stacked; a recorded signal of a trajectory | `sys.ports(u, "r", "y")`; `sys.u_nominal`; `traj.signal(name)` | `get_port_values_from_u`, `get_u_from_input_ports`, `get_signal` |
   | A system placed in a diagram (`add_subsystem`, `diagram.subsystems`, the printout's `subsystems:`, `get_subsystem_input_port`); "block" is kept for the standard components of `minilink.blocks` | `subsystem` | `block` for a diagram's member, `subsys` |
-  | A run's trajectories kept by `evaluate` | `trajectories=True` | `record=True` (a record is a planner's account) |
-  | A port a keyword names (a source's output, a run's prescribed input); the run a plot draws | `port=`; `traj=` | `input_port_id=`; `rollout=` |
+  | The trajectories kept by `evaluate` | `trajectories=True` | `record=True` (a record is a planner's account) |
+  | A port a keyword names (a source's output, a simulation's prescribed input); the trajectory a plot draws | `port=`; `traj=` | `input_port_id=`; `rollout=` |
   | How samples are read between their times (the step model's rollout, the noise sources, `TrajectorySource`) | `hold="zoh"`, `hold="linear"` | `interpolation=` for a hold between time samples (a grid field's `interpolation=` stays), `"previous"`, `"foh"` |
   | A drawing in 3-D; a file to write; a plot's two state axes; a plot's box | `is_3d`; `file_name`; `x_axis`, `y_axis`; `bounds` | `show_3d`; `filename`, `save_path`, a path in `save=`; `axes=(i, j)`, `axis_x`, `axis_y`; `limits` |
   | Playback rate of an animation (simulated seconds per wall second) | `speed` | `time_factor_video` |
@@ -645,7 +645,7 @@ concrete formatting, ordered by the cost of being wrong:
   `examples/pendulum_pid_autotuning.py`, for gradient descent).
 - **6.16 A demo's numbers: a few knobs on top, the rest where the story needs them.** A demo
   reads like a worked example: sections in the order a textbook builds it (the world, the
-  plant, its start, the law, the loop, the run, the look), each a title comment, then the
+  plant, its start, the law, the loop, the simulation, the look), each a title comment, then the
   section's named numbers, then the code that builds the object, a blank line between the
   three. The title comment names the object, and adds its equation in symbols only when the
   call below hides the math (`# Value iteration: J(x) = min_u [ g dt + J(x + f dt) ]` above
@@ -689,7 +689,7 @@ concrete formatting, ordered by the cost of being wrong:
   only shrinks (6.12).
 - **6.17 A system is named by the dynamics it is, and every object by its role.** A variable
   in a demo or a notebook names what the object is, never the scenario it is run on (`lap`,
-  `episode`, `sim`, `run`): the scenario is the run, and the run is the trajectory it returns.
+  `episode`, `sim`, `run`): the scenario is the simulation, and what it returns is the trajectory.
 
   | Object | Name |
   | --- | --- |
@@ -699,7 +699,7 @@ concrete formatting, ordered by the cost of being wrong:
   | The controller; several, by method | `ctl`; `mpc`, `pid`, `stanley` |
   | A system with its feedback closed, with or without a source in front, built with `@` or by hand; a loop nested in another | `closed_loop`; `inner_loop` |
   | An assembly with no feedback loop | `diagram` |
-  | A nominal planned trajectory; a simulated run | `plan`; `traj` |
+  | A nominal planned trajectory; a simulated trajectory | `plan`; `traj` |
   | The problem; the planner; a planner's answer | `problem`; `planner`; `sol` or `solution` |
   | The cost; the compiled cost | `cost`; `J`, one meaning per script |
   | `problem.evaluate(...)`; `problem.compare(...)` | `evaluation`; `comparison` |

@@ -97,7 +97,7 @@ the workboard's, [docs/plans/TODO.md](../plans/TODO.md).
 | Package | Role |
 | --- | --- |
 | `core/` | `System` (+ its shortcuts, `facades/` by what they do: `simulation.py`, `analysis.py`, `plotting.py`, `animation.py`), the package import tables (`exports.py`), `DynamicSystem`, `DiagramSystem` (subclasses `DynamicSystem`), shared diagram wiring (`wiring.py`: `WiredDiagramMixin`, gather, params nesting), the port-dependency graph (`topology.py`: evaluation order, algebraic loops), the composition grammar (`operators.py`: `+`, `>>`, `autowire`; `closed_loop.py`: `@`, `closed_loop`, `feedback`; `assembly.py`: the operands laid out flat, their ids, default ports and camera, which both build on; `roles.py`: the block roles the port names declare), signals/ports (`signals.py`), backend policy & helpers (`backends.py`), the parameter trees (`params.py`: `ParamTree`, the path lookup, merge and flatten of nested `params`, a shared part one dict), `Trajectory`, sets, distributions (`distributions.py`), costs, geometry (the package `core/geometry/`: `shapes.py`, the solids by their signed distance, and `paths.py`, the reference paths, a polyline open or `closed`; the track, the scene, `mount` and the spatial fields are in `planning/spatial/`) |
-| `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` and its two types, `DigitalSystem` and `DiscretizedSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's run inside it) |
+| `core/discrete/` | the discrete-time sibling, `x_{k+1} = F(x_k, u_k, k)` on an integer index: `StepSystem` (`step_system.py`), `SampledSystem` and its two types, `DigitalSystem` and `DiscretizedSystem` (`sampled_system.py`: a system on a clock), `StepDiagramSystem` (`step_diagram.py`), `SampledDiagramSystem` (`sampled_diagram.py`: the sampled loop, its holds and the plant's trajectory inside it) |
 | `core/compile/` | the compiler, its two execution plans (`ExecutionPlan` for a flow, `StepExecutionPlan` for a tick or sampled diagram) and its evaluators, two families, one per time model (`FlowEvaluator`, `StepEvaluator`), one class per kind of system |
 
 **System libraries** — `System` subclasses you drop into a diagram, shelved by
@@ -262,7 +262,7 @@ continuous block a sampled diagram holds, a diagram wired by hand included, and 
 plan integrates it inside every base period. Its integration step is the continuous
 simulator's, one rule (`automatic_step_of`, §5 "Automatic grid"): RK4 at
 `Δt = AUTO_DT_SCALE·τ_min` from the plant's physics, `substeps = ⌈Δ / Δt⌉`;
-`dt=` at the run verbs (`loop.compute_trajectory(tf, dt=0.01)`, `loop.compute_rollout(N,
+`dt=` at the simulation verbs (`loop.compute_trajectory(tf, dt=0.01)`, `loop.compute_rollout(N,
 dt=0.01)`) and `substeps=` at the compiles (`loop.compile(substeps=20)`,
 `problem.compile(mpc % Δ, substeps=20)`) choose another, `solver=` beside them (`"rk4"`,
 `"euler"`). More than `UNROLLED_SUBSTEPS` substeps run in one rolled
@@ -278,7 +278,7 @@ A
 `SampledDiagramSystem`'s base period `Δ` is the greatest common divisor of its clocked blocks'
 periods (on a nanosecond grid); a block of divisor `d > 1` fires on `k mod d = 0`, its held
 outputs state slots after the blocks' states (`hold_index`, labelled `controller:u (memory)`:
-the memory of the last firing, one period behind the signal a run records at the same tick),
+the memory of the last firing, one period behind the signal a trajectory records at the same tick),
 their start `hold_x0` a leaf of the evaluator's tree (`J.params["hold_x0"]`, differentiable
 like every `x0`; a layout change under a start that is not zero is refused); its compiled plan
 (`build_step_execution_plan`, nested boxes inlined into one flat schedule) forms
@@ -288,14 +288,14 @@ bare tick law; the firing is a `lax.cond` on the tick on JAX, a branch on NumPy,
 `where`. A bare tick law reads the base count of the loop it runs in, so a tick law designed
 for a rate names it (`filt % 0.01`); one inside a nested box clocked slower than the loop's base
 is refused at compile, since it would tick faster there than in its box alone. The loop's plant
-(the one continuous system, at any depth) is what the dense run keeps the substeps of; the dense run and the substeps exist exactly
+(the one continuous system, at any depth) is what the dense simulation keeps the substeps of; the dense simulation and the substeps exist exactly
 when the loop has one. Signals propagate within the tick: a delay is a
-block. A run records signals from its own signal pass, by the one `record=` rule of every
-diagram run (below, `DiagramSystem`): `compute_trajectory(record=…)` keeps each tick's value
+block. A simulation records signals from its own signal pass, by the one `record=` rule of every
+diagram's simulation (below, `DiagramSystem`): `compute_trajectory(record=…)` keeps each tick's value
 held over its period (the end sample the last tick's) in the trajectory's `signals`,
 `compute_rollout(record=)` the same at the ticks; by default the plant's input `"plant:u"`, so
 `traj.of("plant")`, the plots, the animation and the MPC overlays compute nothing again; the
-planning evaluator's run takes its signals from the same pass (`rollout(running_cost=, record=)`).
+planning evaluator's simulation takes its signals from the same pass (`rollout(running_cost=, record=)`).
 
 The reusable bases are `dynamics/abstraction`: `StateSpaceSystem` builds its matrices
 through methods `A(t, params)`, `B(t, params)`, `C(t, params)`, `D(t, params)`
@@ -365,7 +365,7 @@ project, outside this repository.
   `("u",)` (`()` on `DynamicSystem` and `StepSystem`, which declare their feedthrough).
 - **StepSystem (discrete leaf):** same port shortcut as `DynamicSystem`; evolution is
   `step(x, u, k, params)` → `x_new`. Facades: `compute_rollout` (a `Trajectory` of the
-  ticks, kept on `self.traj` like every run) / `plot_rollout`.
+  ticks, kept on `self.traj` like every trajectory) / `plot_rollout`.
   A flow `DiagramSystem` refuses it at `add_subsystem` (a `StepDiagramSystem`
   likewise refuses a `DynamicSystem` with states); it meets a continuous plant
   only on a clock, in a sampled loop: `block % dt @ plant`.
@@ -375,13 +375,13 @@ project, outside this repository.
   nominal `u` when none), draws through the `Animator`, publishes `(t, x, u, outputs)` to an optional
   `RealtimeOutput` (a `LiveSignalPlotOutput` beside it when `plot=True` or `plot=(signals)`, drawn by
   `plot_renderer`; `game` draws it with Plotly when Plotly is installed, else with matplotlib), and
-  advances the state with `u` held. Frames follow absolute instants: a late run catches up, a lag over
+  advances the state with `u` held. Frames follow absolute instants: a late simulation catches up, a lag over
   `MAX_LAG_FRAMES` frames is dropped. Sample `k` of the returned `Trajectory` is the state at `t_k`
   and the input applied from it, as in `compute_rollout`; the end sample repeats the last input.
   `game()` caches it on `self.traj`. What a frame computes belongs to the system's kind
   (`steppers.py`):
   - `ContinuousStepper`: `f` integrated over `frame_dt` in steps of `sim_dt`, sized to the machine
-    at `run` unless given (a run with no view, `renderer=None`, keeps the finest automatic step and
+    at `run` unless given (a simulation with no view, `renderer=None`, keeps the finest automatic step and
     is deterministic). `sync="realtime"` advances by the measured wall time instead of `frame_dt`.
   - `ClockedStepper`: a whole number of ticks per frame, one unless `frame_dt=` is given, the period
     a sampled loop's own or `period=` on a step diagram. The first tick's signals are evaluated once,
@@ -404,7 +404,7 @@ project, outside this repository.
   leaves (`cost`, `discount_rate`, `X`'s numbers among them), `temperature`, `noise`,
   `alpha` under `params["method"]`, `seed` under `params["seed"]` with the tick folded in.
   `pv.samples(params, z0, n_shown)` redraws a solve's own samples on that key (one `passes`
-  owns the sampling for both), so after a run `mpc_sampled_futures(run, mpc, loop=)` rebuilds
+  owns the sampling for both), so after a simulation `mpc_sampled_futures(run, mpc, loop=)` rebuilds
   every tick's fan from the solve inputs read back through the loop
   (`StepDiagramEvaluator.block_input`: the block's ancestors alone, the solve not run);
   `mpc_animation_overlays(..., samples=n)` draws them and `plot_sampled_futures` gives the
@@ -433,16 +433,16 @@ project, outside this repository.
   `pv.predict_start(x, u, t, Δ, params)` (the planner's model, the command held). The face's
   default guess `pv.initial(params)` traces: under a trace it follows the traced `x0`
   and `t0` (the guess is affine in its start), so a traced loop's first plan equals the
-  host's. `verbose=True` prints one line per solve on a host run (the tick's time, success,
+  host's. `verbose=True` prints one line per solve on a host simulation (the tick's time, success,
   iterations, `J`, wall time). Ports out: `u`, `z` (the plan solved at this tick) and
   `x_ref`, `u_ref` when the plan carries states. `PlanFollower(planner)` applies a received
   plan, `u = pv.command(z, x, t)`: the dual rate is `(mpc % slow) >> (PlanFollower(planner) %
   fast)`, the plan read at the slow tick itself; the one-period-late plan is the user's
   `UnitDelay(dim=n_z)` between them. A native fixed-iteration planner (single shooting,
   `method="adam"`, `n_iterations=K`) makes the tick traceable: `problem.compile(mpc % Δ)` is
-  one scan on JAX, `vmap`s over starts and differentiates in the plan's weights. Post-run
+  one scan on JAX, `vmap`s over starts and differentiates in the plan's weights. Post-simulation
   horizons and animation overlays: `planning/trajectory_optimization/mpc/viz.py`
-  (`mpc_plans_from_rollout`, `mpc_animation_overlays`, the plan read from the run's `z` or
+  (`mpc_plans_from_rollout`, `mpc_animation_overlays`, the plan read from the trajectory's `z` or
   from the memory's state). A sampled-data law written in seconds whose equation needs its
   period is a `NativeSampledSystem(state_dim, sample_period=Δ)`: its period set at construction, `%`
   on it refused; `output_dim=` gives it the output `y = h(x, u, t)`, its own `h` in seconds (a
@@ -556,12 +556,12 @@ One model for every object, in seven rules:
    equation method (`f h tf g margin value sdf sample step`, which read it as given, no
    merge, no check) and on every tool verb (`Simulator.solve`, `ev.f/step/rollout/
    rollout_batch`, `J(p)`, `J.trajectory/evaluate/program`, `planner.solve`, `pv.solve/
-   solution/initial`, `Optimizer.solve`). Nothing merges anywhere. **A tree of several runs**
-   is that tree with one more leading dimension on some leaves, one value per run: there is
-   one run axis, every such leaf of the same length, read member by member (nothing is
+   solution/initial`, `Optimizer.solve`). Nothing merges anywhere. **A tree of several trials**
+   is that tree with one more leading dimension on some leaves, one value per trial: there is
+   one trial axis, every such leaf of the same length, read member by member (nothing is
    broadcast or crossed; all combinations are a grid the caller builds and flattens), the
    other leaves shared. `ev.rollout_batch`, `J(p)`, `J.evaluate` and `J.program` take such a
-   tree, and `problem.realize` and `J.realize` return one; every other verb takes one run
+   tree, and `problem.realize` and `J.realize` return one; every other verb takes one trial
    and refuses a leaf of another shape. A one-off
    tree is the tool's own, edited: a tool's `params` is a copy (`p = sim.params;
    p["m"] = 2.0; sim.solve(params=p)`), a planner's on every problem too
@@ -600,7 +600,7 @@ One model for every object, in seven rules:
 7. **A problem's uncertain numbers are `Distribution`s in `problem.distributions`**, a sparse
    tree of the same shape (`distributions={"plant": {"m": Uniform([0.9], [1.1])}}`, the
    start's law `x0=law`); `problem.params` holds numbers only, and a law written into it is
-   refused. `realize(key, n_trials)` turns the laws into numbers with a run axis, one tree
+   refused. `realize(key, n_trials)` turns the laws into numbers with a trial axis, one tree
    (rule 4).
 
 Every number that is not structure is a leaf: a field's numbers are leaves of the set's and
@@ -664,9 +664,9 @@ The car models form a ladder (`dynamics/catalog/vehicles/`):
   iteration's `method="loop"`, RRT's `nearest_method=`); the optimizer's solver adapter,
   which a method binds, is `Optimizer.adapter`; `renderer=` is the drawing library on every
   drawing verb (`plot_renderer=` on `game` and the realtime simulator).
-- **One word for a run's origin:** `t0`, on every runner (`compute_trajectory`,
+- **One word for a trajectory's origin:** `t0`, on every runner (`compute_trajectory`,
   `Simulator`, the evaluator's `rollout`, the realtime
-  run, the gym bridge). A trajectory's first sample is its `t0` property.
+  simulator, the gym bridge). A trajectory's first sample is its `t0` property.
 - **Two words for two times.** `dt` is the step of a computation and names it at every
   call (`discretize(sys, dt)`, `sys % dt`, `problem.discretize(dt)`, the evaluator's `step(…, dt=)`);
   `sample_period` is the clock a block holds and names it on every such block (the sampled
@@ -723,35 +723,35 @@ compilers read); `DiagramSystem` adds flow-only `f`,
 `compile` and `reconstruct_internal_signals`; the wiring methods reach `DiagramSystem` through
 the mixin, `diagram.of("plant")` the subsystem by its id or role (a path, `"inner/plant"`, inside a
 nested diagram or one on a clock; or its id alone, `"mpc"`, when one block inside carries it,
-two of one id refused with their paths) and `subsystem_id` a subsystem or its id. **One subsystem selector on every run:** a
-diagram's run carries `roles`, every subsystem's state slice by id (a nested subsystem by its path), so
+two of one id refused with their paths) and `subsystem_id` a subsystem or its id. **One subsystem selector on every trajectory:** a
+diagram's trajectory carries `roles`, every subsystem's state slice by id (a nested subsystem by its path), so
 `traj.of("plant")` is the plant's own `(t, x, u)` by static indexing on a continuous loop as on
 a sampled one; the input is the recorded signal `"<subsystem>:u"`, else empty, `(0, N)`.
-**What a diagram run records**, one rule on every solver and both kinds of
+**What a diagram's simulation records**, one rule on every solver and both kinds of
 loop: `record="plant"`, the default, the plant's whole input `"plant:u"` when the diagram has a
-`plant` subsystem, so `traj.of("plant")` is complete on every default run; `record=None` nothing
-(the fastest run: hand sweeps, benchmarks, library loops); a tuple of names (`"block:port"` an
+`plant` subsystem, so `traj.of("plant")` is complete on every default simulation; `record=None` nothing
+(the fastest simulation: hand sweeps, benchmarks, library loops); a tuple of names (`"block:port"` an
 output port, `"block:u"` a subsystem's whole input when it has no output port named `u`, a nested
 subsystem by its path, `"plant/arm:u"`); `record="all"` every output port and the plant's input. A lone system records
-nothing and refuses names. A fixed-step run reads the record off each step's own first stage
+nothing and refuses names. A fixed-step simulation reads the record off each step's own first stage
 (`rollout(record=)`: `k₁` and the record from one signal pass, the states bit for bit the
-unrecorded run's, its program the same when the record is empty); an adaptive run and a run
+unrecorded trajectory's, its program the same when the record is empty); an adaptive simulation and a trajectory
 forced by a function of time take one signal pass per saved
-sample after the run, inside the `Simulator`, on the numbers the run was made with. A cost
+sample after the simulation, inside the `Simulator`, on the numbers the trajectory was made with. A cost
 written for the plant alone scores the plant inside any loop, `loop.compute_cost(cost,
 of="plant")` (the subsystem or its id). One method gives a block's trajectory inside a diagram's,
 `diagram.subsystem_trajectory(path, traj)`: as recorded (`traj.of(path)`), else the block's input
 rebuilt, from the stored states on a continuous diagram and, for the plant of a sampled loop,
 gathered again at each tick (`rebuilt_trajectory`, which, with `reconstruct_internal_signals` and `port_samples`,
-takes `params=`, the run's tree, and reads the subsystems' current numbers without it). Scoring a
-run whose plant input was not recorded (`evaluate_trajectory`, the MPC overlays) is refused,
+takes `params=`, the simulation's tree, and reads the subsystems' current numbers without it). Scoring a
+trajectory whose plant input was not recorded (`evaluate_trajectory`, the MPC overlays) is refused,
 naming `record=("plant:u",)`.
 **What a diagram's animation draws:** a continuous diagram draws every block that has a
 drawing, evaluating itself at each frame: each signal is a function of the state at that
 instant. A sampled loop cannot (a held command is the controller's answer to the state at the
 last tick, and a controller may be a solve), so it draws its plant, at its states and its
 recorded input. Another block of the loop is drawn when asked, by a `BlockOverlay(block, t, u,
-x=None)` built on the signals of the run it read and passed in `animate(overlays=[...])`:
+x=None)` built on the signals of the trajectory it read and passed in `animate(overlays=[...])`:
 nothing of the computer is drawn, or evaluated, unless named.
 Every `System` has the two cost shortcuts over that path:
 `sys.compute_cost(cost, *, of=None, traj=None)` returns `J` as a number and
@@ -970,8 +970,8 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   (JAX arrays kept) and a JAX pytree, its reporting verbs (`t0`, `tf`, `resample`, `save`,
   the plots) NumPy by contract; `traj.at(t, name="x")` reads one channel at a time, linear
   between the samples and held outside (`interpolate_schedule`, the one time-interpolation
-  the gain schedules read too); a diagram's run carries `roles`, every subsystem's state slice by
-  id, so `traj.of("plant")` is the plant's run by static indexing (its input recorded by
+  the gain schedules read too); a diagram's trajectory carries `roles`, every subsystem's state slice by
+  id, so `traj.of("plant")` is the plant's trajectory by static indexing (its input recorded by
   default, `DiagramSystem` above).
   `print(traj)` is `N`, the time span, and the array shapes, not the sample dump.
 - Sets: `margin ≥ 0` feasible; `contains` is that test on the array module (a traceable
@@ -1089,7 +1089,7 @@ edit of the plant's own ``params`` after the law is built, or a diagram-level
   discount_rate, params, t0)` is its trapezoid on the trajectory's array module, `g_max(X, U)`
   and `h_max(X)` its upper bounds over boxes (exact for a quadratic, sampled otherwise),
   `traj.with_cost(cost)` the plotting signals `"dJ"` (the discounted rate) and `"J"` (its
-  integral, `h` added at the last sample, so its last value is the run's `J`). Compose with `+` → `SumCost` and `*` →
+  integral, `h` added at the last sample, so its last value is the trajectory's `J`). Compose with `+` → `SumCost` and `*` →
   `ScaledCost` (e.g. `base + w * obstacle_cost`); parameters nest by term id ('Parameters').
   The horizon, the discount, the sets and the failure cost are the problem's.
 - Geometry (`core/geometry/shapes.py`; the rest of its package is in §3): `Shape.sdf(p)` is the signed distance to a workspace
@@ -1156,7 +1156,7 @@ initial states, input sequences, and params (a params leaf with one more
 dimension than the compiled value is swept): one `vmap` on JAX, a loop on NumPy. Its
 shortcut is `system.compute_rollout_batch(x0, tf=None, u=None, *, t0=0.0, dt=None, n_steps=None,
 params=None, solver="rk4", backend="auto")`, which resolves the time grid, compiles and
-returns `(t, xs)`, `xs[member, sample, state]` of shape `(B, N + 1, n)`; one run is
+returns `(t, xs)`, `xs[member, sample, state]` of shape `(B, N + 1, n)`; one trajectory is
 `compute_trajectory`. A step evaluator's `rollout_batch` is JAX only.
 
 Leaf `compile` accepts `numpy` or `jax` only (`auto` / `direct` are simulator /
@@ -1219,7 +1219,7 @@ no parametric twin, no trace tier, no `jit` namespace.
 
 **Compile once, in the form the call needs.** A compiled method has two forms behind its one
 name: `params=None` is the frozen form (the compiled values are constants of the trace, the
-fastest run of one fixed model), a tree is the parametric form (its leaves traced, so new
+fastest simulation of one fixed model), a tree is the parametric form (its leaves traced, so new
 values never retrace). Before the jitted call, every scalar argument and every leaf of the
 tree is made the dtype and shape of the compiled default (`9`, `9.0`, `np.float64(9.0)` and a
 0-d array share one trace) and passed as it is: a host leaf transferred by the call, a JAX
@@ -1310,12 +1310,12 @@ Keep `ExecutionPlan.output_slices` and `external_output_slices` aligned.
   on a clock with a continuous plant underneath, `compute_trajectory(tf, u=None, *, x0=None,
   t0=0.0, dt=None, solver=None)` is the same scan with the plant's substeps kept, over
   `round((tf − t0) / Δ)` ticks (a loop stops on a tick: a `tf` off the ticks is warned, naming
-  the end the run reaches) (the evaluator's
+  the end the trajectory reaches) (the evaluator's
   `rollout_dense`, `(N·S + 1, n)`, `S` the plant's substeps, `⌈Δ / dt⌉` when `dt` is given), equal to the ticks bit for
   bit at the ticks; a tick law refuses it
 
 `animate` / `plot_trajectory` live on `SystemAnimation` / `SystemPlotting` for continuous and static
-systems; a sampled loop caches its run on ``self.traj`` alike.
+systems; a sampled loop caches its trajectory on ``self.traj`` alike.
 Auto-sim fallback calls `compute_trajectory` (MRO picks engine on homogeneous diagrams).
 
 **Two static paths:** a static *leaf* (`Gain`, `Step` source) uses
@@ -1346,8 +1346,8 @@ samples on a horizon `[t0, tf]`, endpoints included, is `n_samples` (`Simulator`
 continuous or static `compute_trajectory`, `step_response`, `bode`, `nyquist`,
 `frequency_response`, the LQR gain schedule, `animate_modal`: `N`
 samples, `N − 1` intervals). `n_samples=100` on `[0, 1]` is thus a step of `1/99`, and
-`n_steps=100` is `100` steps of `dt` (`test_simulation.py` pins each verb). A run's grid of
-`dt` ends at `tf`: a `dt` that does not divide the run shortens its last step to land there
+`n_steps=100` is `100` steps of `dt` (`test_simulation.py` pins each verb). A simulation's grid of
+`dt` ends at `tf`: a `dt` that does not divide the trajectory shortens its last step to land there
 (`[0, 0.3, 0.6, 0.9, 1.0]` for `dt = 0.3` on `[0, 1]`), the fixed-step solvers taking that
 last step as it is.
 
@@ -1356,9 +1356,9 @@ last step as it is.
 holds a signal over a `sample_period`, else `scipy`) and the grid
 is sized to it: adaptive solvers report on `DEFAULT_N_SAMPLES = 10001` points (`simulation/time_grid.py`; a
 plotting resolution — the integrator picks its own steps); fixed-step solvers
-step at the automatic step, one rule wherever a fixed-step run picks its own step (a
+step at the automatic step, one rule wherever a fixed-step simulation picks its own step (a
 continuous diagram, discontinuous loops included; a sampled loop's plant; `problem.compile(law
-% dt)`), three cases in order: the `dt=` given at the run (and `substeps=` at a compile);
+% dt)`), three cases in order: the `dt=` given at the simulation (and `substeps=` at a compile);
 else `Δt = AUTO_DT_SCALE × τ_min` (0.1, `core/system.py`, `automatic_step_of`), `τ_min` the
 smallest time constant the blocks state; else `DEFAULT_STEP`, 1 ms, when no block states
 one (`τ_min = ∞`). The step is rounded down so it divides every hold period of the loop.
@@ -1398,7 +1398,7 @@ and the two fixed-step solvers, the step model's words on every tool: `euler` (t
 model's Euler rollout) and `rk4` (the RK4 rollout; auto-picked when a block holds a signal over a `sample_period`, on either backend; never from the point count). Both refuse a non-uniform grid (a shorter last step, landing on `tf`, aside), with one relative check (`atol=0`) shared with the simulator, naming `solver="scipy"` or a uniform `dt`.
 **One input rule on every solver** (`Simulator.solve(u=)`, `compute_trajectory(u=)`): a sampled
 input `(m, N)` is held over each sample period (`u(t) = u_k` on `[t_k, t_{k+1})`; one off the
-run's grid is refused, naming `n_samples=` and `dt=`), and a function
+simulation's grid is refused, naming `n_samples=` and `dt=`), and a function
 of time is read where the method evaluates `f`: the stage times of RK4, the adaptive solver's own
 points, the grid times of Euler (where the held sample is the same read). The automatic solver
 choice never changes the input model.
@@ -1490,7 +1490,7 @@ among them, as the offline `Optimizer` does.
 **Planning:** `PlanningProblem` (a plain class; `problem.replace(**fields)` derives one)
 owns system, sets (`X` and `U` unconstrained unless declared: `X=plant.state_box`,
 `U=plant.input_box`, or a `BoxSet` over the inputs, wrapped), cost, the continuous `horizon` `T` and its start `t0` (the
-run spans `[t0, t0 + T]`, `t0 = 0` by default; a run starts there, costs, sets and
+simulation spans `[t0, t0 + T]`, `t0 = 0` by default; a trajectory starts there, costs, sets and
 references read absolute time, the discount counts from it, the fixed grids of the
 transcriptions are `t0 + linspace(0, T, N)`; a leaf of `problem.params` and of the
 evaluator's tree, so `jax.grad` differentiates it), the discount rate and the failure cost
@@ -1561,7 +1561,7 @@ runs: a continuous law integrated on the views' optional `dt`, `None` the evalua
 automatic step, and the planner's mirrors pass the planner's own `dt`; nominal parameters; a
 step problem's `rollout`), titled nominal trajectory or simulation. The words keep one role
 each: a planner computes a **plan**; the `(t, x, u)` that plan predicts, `solution.trajectory`,
-is its **nominal trajectory**, the reference a tracking law follows; the judge's run of the
+is its **nominal trajectory**, the reference a tracking law follows; what the judge computes with the
 block handed out is its **simulation**. **Nominal** means the reference without
 uncertainty, as in the nominal state `x̄` and the deterministic `problem.nominal()`.
 `problem.compare(VI=..., PID=pid, dt=, n_trials=, key=)` → `Comparison` (or the entries as
@@ -1569,7 +1569,7 @@ one dict) names the answers side by side and scores every entry (a solution, a c
 or a given `Evaluation`) by `problem.evaluate` on the same draws and one backend (NumPy for
 all when one entry does not trace), its `dt` as `evaluate` reads it (a sampled controller on
 its own clock, `dt` only for a continuous one); a comparison always holds its problem
-(`Comparison.problem`), every entry's evaluation and the judge's runs in each
+(`Comparison.problem`), every entry's evaluation and the judge's trajectories in each
 evaluation (`trajectories`, one per trial: memory grows with `n_trials`);
 `plot_control_law` / `plot_cost_to_go` are the overlays on one scale;
 `difference(a, b)` is the paired `J_a − J_b`. `print` is the table, a framed panel titled by
@@ -1606,9 +1606,9 @@ the RL planner.
 The discount rate `rho` is the problem's, `problem.discount_rate`; value iteration and the
 RL planner read its per-tick `gamma` from the problem's step model, `e^{−ρ dt}` (a step
 problem's own `gamma`). `X` and `U` are hard
-constraints in every tool: a run that leaves them is a failure. **The failure switch**
+constraints in every tool: a trajectory that leaves them is a failure. **The failure switch**
 `penalize_failure` (a bool, default off: an evaluation reports the plain cost and the
-facts) adds the **failure cost** to a failed or missed run's `J`; `failure_cost` is that cost (a
+facts) adds the **failure cost** to a failed or missed trajectory's `J`; `failure_cost` is that cost (a
 number, `None` for the cost bound). **The cost bound** is one formula owned by the problem,
 `cost_bound(horizon=None, *, discount_rate=None, dt=None, params=None)`: `g_max ∫₀ᵀ e^{−ρt} dt + e^{−ρT} h_max`
 over the declared boxes for the continuous judge, and with a tool's `dt` the same maxima on its
@@ -1629,49 +1629,49 @@ there; it is a training choice, not a constraint. An exit is always a failure:
 terminating without cost would reward escaping under a cost. `h` keeps its one
 job: the end of a finite horizon.
 
-**One scoring formula** (`planning.evaluation.evaluation_row`, every evaluation's): a run is
+**One scoring formula** (`planning.evaluation.evaluation_row`, every evaluation's): a trajectory is
 integrated from `t0` to `t_end = t0 + horizon` (no event, no cut; `horizon` the problem's, or the
 episode's length on an infinite one), then
 
 ```
 finite              = every x_k and u_k finite
-feasibility_margin  = min over the run of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)   (−inf when not finite)
+feasibility_margin  = min over the trajectory of X.margin(x_k, t_k), U.margin(u_k, x_k, t_k)   (−inf when not finite)
 failed              = not finite, or feasibility_margin < 0
 reachability_margin = Xf.margin(x(t_end), t_end)  reached = finite and margin ≥ 0   (Xf = None: finite)
 cost                = C_N + e^{−ρ horizon} h(x(t_end), t_end),  C_N = Σ_k γᵏ c_k = ∫ e^{−ρ(t − t0)} g dt  (+inf when not finite; no h on an infinite horizon)
 J                   = cost, or with penalize_failure on cost + failure_cost · (failed or not reached),
-                      and cost_bound + failure_cost for a run not finite
+                      and cost_bound + failure_cost for a trajectory not finite
 ```
 
-**A problem without a cost is a feasibility question**: the judge scores every run `cost = 0`
+**A problem without a cost is a feasibility question**: the judge scores every trajectory `cost = 0`
 and `cost_bound = 0`, so it reports `failed`, `reached` and their margins, and a failure is
 charged only a `failure_cost` the problem is given. A planner that minimizes a cost (LQR, value
 iteration, trajectory optimization, MPPI, the learners) still refuses such a problem.
 
-**The stage cost is integrated with the state**: the evaluator's run carries the running
+**The stage cost is integrated with the state**: the evaluator's trajectory carries the running
 cost `C(t) = ∫ e^{−ρ(τ − t0)} g(x_plant, u_plant, τ) dτ` beside the loop's state, by the same
 scheme and substeps, read at the plant block's own state and input in the pass that computes
 `dx` (a sampled loop: inside the plant's period, `SampledSystem.update_with_cost`), recorded as
-the signal `"plant:running_cost"`; its last value is the run's running cost, the stage costs
+the signal `"plant:running_cost"`; its last value is the trajectory's running cost, the stage costs
 `c_k` of the step problem summed with their discount. `evaluate_trajectory` reads that signal when
-the run carries it (one score) and scores a logged run, which has none, by the trapezoid on its
-samples. A run that is not finite has both margins `−inf` and its cost scored on zeros behind a safe `where`, and with the failure
-charged its cost term is the problem's `cost_bound(horizon)`, the largest cost a finite run can reach
+the simulation carries it (one score) and scores a logged trajectory, which has none, by the trapezoid on its
+samples. A trajectory that is not finite has both margins `−inf` and its cost scored on zeros behind a safe `where`, and with the failure
+charged its cost term is the problem's `cost_bound(horizon)`, the largest cost a finite trajectory can reach
 (its `1e6` fallback, unannounced, when the boxes bound no cost and the failure cost is a number): its `J` stays
-finite and above that of any finite run, failed or not. Its gradient is not defined (the rollout
+finite and above that of any finite trajectory, failed or not. Its gradient is not defined (the rollout
 overflowed before the `where`). One function resolves the pair every judge charges,
 `failure_charge(problem, horizon)` (`planning/evaluation.py`): the failure cost and the cost
-that stands in for a run not finite. A run whose
+that stands in for a trajectory not finite. A trajectory whose
 states stay finite while its cost overflows scores `+inf`, charged or not. A trajectory is
-scored on its `plant` role; one without roles is scored as the plant's run only when `x`
-has the plant's `n`, `u` its `m`, and it carries no recorded signals (a logged run), and a
+scored on its `plant` role; one without roles is scored as the plant's trajectory only when `x`
+has the plant's `n`, `u` its `m`, and it carries no recorded signals (a logged trajectory), and a
 trajectory with recorded signals and no role is refused.
-`least_margins(constraints, traj)` reads, after a run, each named set's least margin along it
+`least_margins(constraints, traj)` reads, after a simulation, each named set's least margin along it
 (`{"corridor": X_corr, "phi_r": U_phi}` → `{"corridor": 0.42, "phi_r": -0.03}`), a state set on
 `x`, an input set on `u` at `x`; the evaluation keeps its one `feasibility_margin`, the least of
 them when the sets are the members of `X` and `U`, and computes none of them.
-`evaluate_trajectory(problem, traj)` scores a trajectory already held (a loop's run
-through its `plant` role; a logged plant run without signals). **The planning problem defines
+`evaluate_trajectory(problem, traj)` scores a trajectory already held (a loop's trajectory
+through its `plant` role; a logged plant trajectory without signals). **The planning problem defines
 the problem**: a tool may plan or train on a modified copy of it and its record names
 the modification, but the score is always the problem's. RL *trains* on `r_k = −g(x_k, u_k, t_k)
 dt`, one call of the cost's `g` at the period's start (`reward="stage"`: `−c_k`, the step model's stage
@@ -1689,7 +1689,7 @@ goes, a law may go. `x0=` takes a point, a `Set` (the uniform law on it, the set
 a block inside a diagram plant by its id); `disturbances=` takes source blocks on the plant's
 ports (`{"d": WhiteNoise(...)}`; a bare law is refused, naming the fix); `criterion`
 (`"expectation"` default, `"worst_case"`, or `("cvar", alpha)`, the mean of the worst `alpha`
-fraction; an evaluation's `objective` is this reduction of the runs' `J`, and the RL planner,
+fraction; an evaluation's `objective` is this reduction of the trajectories' `J`, and the RL planner,
 which optimizes the expectation, refuses the others). `problem.is_stochastic` is read off the
 parts; `problem.params` holds numbers only and `problem.distributions` the laws, the
 start's law its `start_law`;
@@ -1728,35 +1728,35 @@ grid of `dt` (omitted: the loop's automatic step, below); a sampled controller (
 refused, naming the period, `solver` and `substeps` its plant's integration per base period (`None`, the
 automatic step; a continuous loop's `substeps` is 1 by default); a tick law (an MPC box among
 them) with no clock is refused, naming the clock.
-`J.params` is the run's tree, a copy: the loop's subsystems by id, each its own `params`; the
+`J.params` is the simulation's tree, a copy: the loop's subsystems by id, each its own `params`; the
 starts of the stateful subsystems other than the plant by id under `"subsystem_x0"`; the
 problem's own leaves (`"cost"`, the sets' parameters, `"x0"`, `"discount_rate"`); and each
 free input at its nominal value. **`J` holds structure and numbers only, and every verb is a
-pure function of the tree it is given** (§4, rule 4): `J.trajectory(p)` is one run to the
+pure function of the tree it is given** (§4, rule 4): `J.trajectory(p)` is one trajectory to the
 horizon on the step model, every block output recorded (`"id:port"`, the plant's input
-`"plant:u"`, the role `plant`), and refuses a tree of several runs; `J.evaluate(p)` is the
-`Evaluation` (a pytree record, one row per run of the tree: `raw_cost`, `J` (the raw cost
-plus the failure cost of a failed or missed run), the margins, `failed`, `reached`, `x0`;
+`"plant:u"`, the role `plant`), and refuses a tree of several trials; `J.evaluate(p)` is the
+`Evaluation` (a pytree record, one row per trial of the tree: `raw_cost`, `J` (the raw cost
+plus the failure cost of a failed or missed trajectory), the margins, `failed`, `reached`, `x0`;
 `objective` the criterion over `J`, `mean` / `std` / `worst` / `cvar(alpha)` and the three
-rates), the runs `vmap`ped on JAX, one jitted form per layout of the run axis; `J(p)` is
-that objective, one run's cost or the criterion over the runs, so the instance reads as the
+rates), the trajectories `vmap`ped on JAX, one jitted form per layout of the trial axis; `J(p)` is
+that objective, one trajectory's cost or the criterion over the trajectories, so the instance reads as the
 closed loop's performance index and `jax.grad(J)(p)` reaches every gain, plant parameter,
-cost weight and the start. **The draws are data:** `J.realize(key, n_trials)` is the run's
-tree with each drawn leaf one value per run (a start drawn from a law, each law's leaf,
-each random subsystem's seed, a float leaf read as an integer inside the run), the other
+cost weight and the start. **The draws are data:** `J.realize(key, n_trials)` is the trajectory's
+tree with each drawn leaf one value per trial (a start drawn from a law, each law's leaf,
+each random subsystem's seed, a float leaf read as an integer inside the simulation), the other
 leaves shared, a point start among them; `key=None` draws nothing, the laws at their means
 and the seeds `None`; a sweep is the same tree written by hand (`p["plant"]["m"] = np.linspace(0.5, 2.0,
-50)`). `J` answers the tree it is given: a one-run tree on a problem with laws is the run at
+50)`). `J` answers the tree it is given: a one-trial tree on a problem with laws is the trajectory at
 those numbers. `solver="scipy*"` is the
 adaptive integral on NumPy, `dt` its reporting grid; `"auto"` falls back to NumPy when the
 loop, the cost or a set does not trace. `J.program(wrt, bounds, params=)` lowers the tuning
 `MathematicalProgram` over the leaves `wrt` (dotted paths, `"controller.Kp"`) at the tree
 `params`, its draws fixed in the program: the objective `J(p)`, its reverse-mode gradient on
-JAX, the per-run feasibility margin as a row when `X` or `U` is bounded and the
-reachability margin when `Xf` is set; a leaf with a run axis is refused in `wrt`, and a cost
-number with one is refused where the failure is charged (its bound is one per run). The program
-holds its start, `program.z0`, and its read-back, `program.unpack(z)`: the run's whole tree
-at `z`, one run's, so an entry assigns to its object (`pid.params = tuned["controller"]`)
+JAX, the per-trial feasibility margin as a row when `X` or `U` is bounded and the
+reachability margin when `Xf` is set; a leaf with a trial axis is refused in `wrt`, and a cost
+number with one is refused where the failure is charged (its bound is one per trial). The program
+holds its start, `program.z0`, and its read-back, `program.unpack(z)`: the simulation's whole tree
+at `z`, one trial's, so an entry assigns to its object (`pid.params = tuned["controller"]`)
 and the tree runs in `J.trajectory`. `live_plot(J, program, ...)` (`minilink.planning`) is a
 progress callback `callback(z, J, t)` for `Optimizer.solve(callback=)`, the closed loop at
 the iterate `z` redrawn on one live figure. **The problem's verbs** build `J`, realize the
@@ -1767,11 +1767,11 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
 its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on the
 loop's automatic step, a block and a planner's solution alike: the continuous simulator's
-`Δt` (`automatic_step_of`, §5) shortened to divide the run, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
+`Δt` (`automatic_step_of`, §5) shortened to divide the trajectory, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`
 block. A stochastic problem's verbs need `n_trials`; its draws are `problem.realize(key,
-n_trials)`, one tree (above), one key per call, and each run realizes the loop's random
-blocks under that key (run `i` is `loop.realize(child_seed(key, "trial i"))`), the same
+n_trials)`, one tree (above), one key per call, and each trial realizes the loop's random
+blocks under that key (trial `i` is `loop.realize(child_seed(key, "trial i"))`), the same
 noise on both backends for an integer key, while a deterministic problem runs each block's
 own seed. The program reads the same `J` as the report: with the failure charged, its cost is a step
 with no gradient, and a non-finite objective at `z0` warns once. **Scoring a
@@ -1783,10 +1783,10 @@ grid's `dt`, deep learning its environment's, the LQR its reporting grid `dt`, a
 plan its own knots, the interpolation its planner states; `None` when the planner has
 none): the planner's views read it, the judge does not; every answer is scored over the problem's horizon, one judge (an open-loop
 plan shorter than it holds its last input after it ends; an infinite horizon over the
-evaluator's default run, 10 s with its warning (rounded up to whole periods of a `dt` that does
+evaluator's default simulation, 10 s with its warning (rounded up to whole periods of a `dt` that does
 not divide it), or over `episode_length=`); a clocked
 controller on its own clock. A step problem has its own verb,
-`step_problem.evaluate(controller, n_trials=, key=)`, on its model's `rollout` (each run the
+`step_problem.evaluate(controller, n_trials=, key=)`, on its model's `rollout` (each trial the
 step problem's `J = Σ γᵏ c_k + γᴺ h` with the judge's margins and failure charge, an
 infinite horizon over an episode of 10 units of its time, or `episode_length=`). The planner's own `J` stays in
 its record, beside the measurement and never in its place. A law held over each period
@@ -1794,7 +1794,7 @@ of its grid is another controller, `law % dt`, scored as such:
 `problem.compile(law % dt).evaluate()`, `substeps=` for the planner's own physics.
 
 **What the gradient path is not.** Three limits of the differentiable evaluation:
-- **Single shooting is not collocation.** `J.program(wrt)` differentiates one forward run
+- **Single shooting is not collocation.** `J.program(wrt)` differentiates one forward simulation
   of the loop, single shooting (an open-loop source's leaves, a held input): through an unstable plant over a long horizon its gradients
   explode or vanish and the landscape is nonconvex. `ShootingTranscription` and
   `DirectCollocationTranscription` stay the trajectory-optimization path; the export is an
@@ -1843,13 +1843,13 @@ parameters `p`, and they form one tree `θ = J.params`, a branch per object unde
 cost, sets and start (or, on a stochastic problem, the distributions) belong to the problem,
 and the controller closes the loop on the problem's plant at compile. The problem evaluator
 is its own object: it simulates the closed loop (integrated forward from `x₀` to `tf`),
-scores its `Trajectory` (the cost `J`, and the margin `m` of the run to the sets, negative
+scores its `Trajectory` (the cost `J`, and the margin `m` of the trajectory to the sets, negative
 when it leaves one), and returns the objective with its `Evaluation`; `J.evaluate(θ)` alone
 evaluates a solution. Tuning is an optional export: `J.program(wrt)` minimizes the objective
 over the chosen leaves of `θ` (dotted paths such as `"controller.Kp"`) with `m ≥ 0` as its
 rows, and `program.unpack(z)` gives the tree at the tuned leaves. On a stochastic problem the
 noise's seed is a leaf of `θ` like any other, and so are the distributions' own parameters;
-the draws `ωᵢ` (starts, drawn parameters, block seeds) are realized from one key, the `n` runs
+the draws `ωᵢ` (starts, drawn parameters, block seeds) are realized from one key, the `n` trajectories
 go in one `vmap`, and the criterion `C` reduces their `Jᵢ`.
 
 **Reinforcement learning (`learning/reinforcement_learning/`):** a
@@ -1862,7 +1862,7 @@ control periods of `n_rollouts` parallel rollouts: `solve(n_timesteps=)` → `Pl
 `cost_to_go`, a `CriticField`, when the discounts match), `planner.controller` →
 `control.neural.NeuralPolicy` (`u = u_mid + u_half · squash(MLP(z(x)))`,
 weights in `params["mlp"]`, features normalized by the state box or a user
-map); the learned law's runs with draws are
+map); the learned law's trajectories with draws are
 `problem.evaluate(solution.controller, trajectories=True)`. The block being trained (given as `actor=`, else built
 from `hidden=` and `features=`), updated in place every learning iteration, is `planner.actor`; the plant steps trained so far,
 `planner.n_timesteps`. `solve` is the one verb: each call continues the training where the last
@@ -1917,12 +1917,12 @@ import through the teaching surface.
 demonstrations, on the same problem and under the same judge as every planner.
 
 `collect_demonstrations(problem, expert, n_episodes, dt=, folder=)` runs an expert on starts
-drawn from `problem.x0` and returns the successful runs (inside `X` and `U`, ending in `Xf`) as
-a list of `Trajectory` at the period `dt`; a warning counts the runs dropped. The expert is a controller `problem.evaluate`
+drawn from `problem.x0` and returns the successful trajectories (inside `X` and `U`, ending in `Xf`) as
+a list of `Trajectory` at the period `dt`; a warning counts the trajectories dropped. The expert is a controller `problem.evaluate`
 accepts, run in closed loop, or a `RealtimeInput`, run by a person in `RealtimeSimulator`;
 the game mode draws the start only and refuses random parameters and disturbances. The
 recorded input `u[:, k]` is the mean over `[t_k, t_{k+1})` of the input applied, which gives an
-integrator the displacement of the run.
+integrator the displacement of the trajectory.
 
 `ImitationLearningPlanner(problem, demonstrations, method=, n_steps=, n_applied=)` fits
 `U ≈ π_θ(x)`, `U` the `N` inputs that followed `x`. A model is two pure functions of its weights,
@@ -1932,7 +1932,7 @@ demonstrations' clock: a `NeuralPolicy` for a regression on one step, else a `Se
 a sampled diagram of two blocks. Its `predictor` gives a sequence `U` every `M dt`,
 `M = n_applied`, drawn at `CounterKey(seed, k)`; its `follower` applies the next input of `U`
 every `dt`. Example: `examples/new_features/car_imitates_a_driver.py`.
-`validation_fraction=` of the runs, whole runs, stay out of the training, and the record's
+`validation_fraction=` of the trajectories, whole trajectories, stay out of the training, and the record's
 `validation_loss` is the loss on them, printed beside the training loss. The features are the
 state scaled by its bounds; without finite bounds or `features=`, a warning names the
 components that lack them.
@@ -2152,7 +2152,7 @@ from waypoint polylines via `from_waypoints` (default `kind="polyline"`; `closed
 segment back to the first waypoint and wraps the arc length round the loop, a structural
 switch held on the path, not in its `params`; `path.at(s)` is the point at arc length `s`,
 `path.tangent(s)` its unit tangent; the distance has a zero derivative on the path itself,
-the guarded norm of `core/backends.py`, so a run that starts on its line has a gradient;
+the guarded norm of `core/backends.py`, so a trajectory that starts on its line has a gradient;
 `resample(waypoints, spacing, closed=)` evens the waypoints' arc-length spacing, the one
 `circuit_waypoints` takes), wrapped in
 `ReferenceTrack(path, half_width)`. Same export pattern as obstacles —
@@ -2229,7 +2229,7 @@ then the standard ones it takes, keyword-only and in one order: `renderer="matpl
 `show=True`, `ax=None`. Every `plot_*` takes the three, with `figsize=None` just before
 them (the plot's own size, in inches, unless one is given), and returns one `PlotResult`,
 annotated; `plot_diagram`, a Graphviz graph, takes `show=` (and its own `expand=`) without
-`renderer=` and `ax=`. A run drawn over a field
+`renderer=` and `ax=`. A trajectory drawn over a field
 has one look on every plot: a black path, a green dot at its start, a red star at its end,
 named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
 `Magnitude [dB]`).

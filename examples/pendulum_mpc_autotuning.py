@@ -6,7 +6,7 @@ from minilink import Optimizer, Pendulum, PlanningProblem, QuadraticCost
 from minilink.control import ModelPredictiveController
 from minilink.planning import TrajectoryOptimizationPlanner
 
-TF = 3.0  # the scored run, s
+TF = 3.0  # the scored trajectory, s
 DT = 0.1  # the MPC's period, s
 ITERATIONS = 30  # Adam steps per tick: a fixed count, so the tick traces
 

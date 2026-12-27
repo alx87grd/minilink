@@ -687,7 +687,7 @@ class SuspensionCar3D(DynamicSystem):
         return {"world": arrows}
 
     def stable_time_constant(self) -> float:
-        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit run takes stably.
+        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit simulation takes stably.
 
         As on the drivetrain bicycle, the tire modes at rest come from the slip
         floor ``v_eps``: the hint keeps Euler stable on the stiffest of them

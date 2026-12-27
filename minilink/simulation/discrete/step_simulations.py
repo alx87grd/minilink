@@ -34,7 +34,7 @@ def trajectory_dense(
     verbose=False,
 ):
     """
-    The run of a system on a clock with its continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
+    The trajectory of a system on a clock with its continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
 
     The scan of :func:`rollout_ticks`, its value at each tick the tick value bit
     for bit; inside each period the plant shows its substep ends and every
@@ -44,7 +44,7 @@ def trajectory_dense(
     require_continuous_underneath(system)
     require_run_solver(solver)
 
-    # The run's setup: whole ticks to tf, the compiled loop, the inputs per tick
+    # The simulation's setup: whole ticks to tf, the compiled loop, the inputs per tick
     h = system.sample_period
     n_steps = int(round((float(tf) - float(t0)) / h))
     warn_off_tick_end(tf, t0, h, n_steps)
@@ -55,7 +55,7 @@ def trajectory_dense(
     u_steps = u_samples[:, :n_steps].T
     S = ev.dense_points
 
-    # What the run records: the named signals, and a loop's plant input
+    # What the simulation records: the named signals, and a loop's plant input
     record = loop_record(record, ev)
     signals = {}
 
@@ -108,21 +108,21 @@ def rollout_ticks(
     on a system on a clock of period ``Δ``. The arguments are those of
     :meth:`~minilink.core.facades.simulation.StepSimulation.compute_rollout`.
     """
-    # The run's setup: the compiled system, the inputs per tick
+    # The simulation's setup: the compiled system, the inputs per tick
     stepped, steps = stepped_system(system, dt)
     ev = stepped.compile(backend=backend, verbose=verbose, **steps)
     x0 = x0 if x0 is not None else system.x0
     u_samples = ev.rollout_inputs_of(n_steps, u)
     u_steps = u_samples[:, :n_steps].T
 
-    # What the run records: the named signals, and a loop's plant input
+    # What the simulation records: the named signals, and a loop's plant input
     if record is not None and record != "plant":
         require_clocked_signals_to_record(system)
     record = loop_record(record, ev)
     signals = {}
 
     # x_{k+1} = step(x_k, u_k, k) for k = 0 … N − 1, at the ticks' times; a
-    # record keeps the ticks of the dense run, the same states bit for bit
+    # record keeps the ticks of the dense simulation, the same states bit for bit
     if record:
         S = ev.dense_points
         xs, dense = ev.rollout_dense(
@@ -157,7 +157,7 @@ def rollout_ticks(
 
 
 def require_continuous_underneath(system):
-    """Refuse the dense run of a system with no continuous time underneath: a tick law counts, it has no seconds."""
+    """Refuse the dense simulation of a system with no continuous time underneath: a tick law counts, it has no seconds."""
     on_a_clock = isinstance(system, (SampledSystem, SampledDiagramSystem))
     if (
         not on_a_clock
@@ -172,7 +172,7 @@ def require_continuous_underneath(system):
 
 
 def require_run_solver(solver):
-    """Refuse a solver the dense run does not have: the scan takes ``None``, ``"rk4"`` or ``"euler"``."""
+    """Refuse a solver the dense simulation does not have: the scan takes ``None``, ``"rk4"`` or ``"euler"``."""
     if solver not in (None, "rk4", "euler"):
         raise ValueError(
             f"solver must be None, 'rk4' or 'euler' (the scan with its substeps), "
@@ -181,7 +181,7 @@ def require_run_solver(solver):
 
 
 def warn_off_tick_end(tf, t0, h, n_steps):
-    """Warn when a run of whole ticks ends at another time than the ``tf`` asked for."""
+    """Warn when a trajectory of whole ticks ends at another time than the ``tf`` asked for."""
     t_end = float(t0) + n_steps * h
     gap = abs(t_end - float(tf))
 
@@ -189,7 +189,7 @@ def warn_off_tick_end(tf, t0, h, n_steps):
     if gap > 1e-9 * max(1.0, abs(float(tf))):
         warnings.warn(
             f"tf={float(tf):g} is not a whole number of ticks of {h:g} s from "
-            f"t0={float(t0):g}: the run takes {n_steps} ticks and ends at "
+            f"t0={float(t0):g}: the simulation takes {n_steps} ticks and ends at "
             f"{t_end:g} s",
             stacklevel=caller_stacklevel(),
         )
@@ -213,7 +213,7 @@ def stepped_system(system, dt=None, solver=None):
 
 
 def require_clocked_signals_to_record(system):
-    """Refuse a ticks-run record outside a sampled diagram: the signal pass it keeps is a sampled loop's."""
+    """Refuse a record of the ticks outside a sampled diagram: the signal pass it keeps is a sampled loop's."""
     if not isinstance(system, SampledDiagramSystem):
         raise TypeError(
             f"{system.name} is not a sampled diagram: record= keeps the signals of a "
@@ -236,7 +236,7 @@ def all_output_names(ev) -> tuple:
 
 def plant_roles_of(ev, signals) -> dict:
     """
-    The run's roles: the loop's plant, its state slice and its recorded input, and the blocks inside a plant that is itself a diagram.
+    The simulation's roles: the loop's plant, its state slice and its recorded input, and the blocks inside a plant that is itself a diagram.
 
     A lone block, or a loop with no continuous plant, has none.
     """

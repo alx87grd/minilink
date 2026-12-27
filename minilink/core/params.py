@@ -365,7 +365,7 @@ def require_complete(tree, reference, *, trial_axis=False):
     shape-checked. A part ``reference`` holds at two paths is given as one
     dict, and checked once: given as two dicts, it is refused. With ``trial_axis``
     a leaf may carry one more leading dimension than its reference, one value
-    per run (a tree of several runs).
+    per trial (a tree of several trials).
     """
     checked_parts = {}
 
@@ -955,7 +955,7 @@ def require_subtree(path, value):
 
 
 def require_same_shape(path, value, node, trial_axis=False):
-    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``trial_axis``: one more leading dimension passes, one value per run)."""
+    """Refuse a subtree where the tree has a leaf at ``path``, or a leaf of another shape (``trial_axis``: one more leading dimension passes, one value per trial)."""
     if isinstance(value, dict):
         raise ValueError(f"{where_of(path)} is a leaf, got a dict")
     if value is None or node is None:

@@ -1,4 +1,4 @@
-"""Simulation shortcuts: compile a system, simulate it, score the run."""
+"""Simulation shortcuts: compile a system, simulate it, score the trajectory."""
 
 import numpy as np
 
@@ -68,7 +68,7 @@ class SystemSimulation:
             to try JAX then fall back to NumPy.
         verbose : bool
             Print simulator setup (solver, ``dt``, compile backend). Default
-            ``False``: the run is silent unless asked.
+            ``False``: the simulation is silent unless asked.
 
         Returns
         -------
@@ -115,8 +115,8 @@ class SystemSimulation:
             Cost written for the system that is evaluated.
         of : System or str, optional
             On a diagram, the block to score, as it ran inside the diagram: the
-            block or its id, ``of="plant"``: its recorded run, ``traj.of`` (a
-            default run records the plant's input), else its input rebuilt from
+            block or its id, ``of="plant"``: its recorded trajectory, ``traj.of`` (a
+            default simulation records the plant's input), else its input rebuilt from
             the diagram's states with the blocks' current numbers. ``None``
             scores this whole system in its own ``(x, u)``.
         traj : Trajectory, optional
@@ -170,8 +170,8 @@ class DynamicSimulation:
         ----------
         u : array_like or callable, optional
             The prescribed input: a sampled matrix ``(m, N)`` (a column per
-            sample, the layout of ``traj.u``, so ``compute_trajectory(tf, u=run.u)``
-            replays a run), a function ``u(t)`` of the full input, a constant
+            sample, the layout of ``traj.u``, so ``compute_trajectory(tf, u=traj.u)``
+            replays a trajectory), a function ``u(t)`` of the full input, a constant
             vector, or a scalar on a one-input system; ``None`` is the nominal
             input. A sampled input is held over each sample period and a function
             of time is read where the solver evaluates ``f``, on every solver.
@@ -189,14 +189,14 @@ class DynamicSimulation:
             ``False``).
         record : "plant", None, sequence of str or "all"
             A diagram's signals kept in the trajectory's ``signals``, from the
-            run itself on the run's numbers: ``"plant"`` (the default) the
+            simulation itself on the simulation's numbers: ``"plant"`` (the default) the
             plant's whole input ``"plant:u"`` when the diagram has a ``plant``
-            block, so ``traj.of("plant")`` is the plant's complete run; ``None``
-            nothing (the fastest run); names, ``"block:port"``, a block's whole
+            block, so ``traj.of("plant")`` is the plant's complete trajectory; ``None``
+            nothing (the fastest simulation); names, ``"block:port"``, a block's whole
             input ``"block:u"``, a nested block by its path; ``"all"`` every
-            output port of every block and the plant's input. A fixed-step run
-            reads them off each step's own first stage; an adaptive run computes
-            them at the saved samples after the run. A lone block records nothing
+            output port of every block and the plant's input. A fixed-step simulation
+            reads them off each step's own first stage; an adaptive simulation computes
+            them at the saved samples after the simulation. A lone block records nothing
             (its ``x`` and ``u`` are the trajectory) and refuses names.
 
         Returns
@@ -222,7 +222,7 @@ class DynamicSimulation:
         )
         traj = sim.solve(u=u, port=port, record=diagram_record(self, record))
         if hasattr(self, "state_index"):
-            # A diagram's run: every block's state slice, the inputs recorded
+            # A diagram's trajectory: every block's state slice, the inputs recorded
             traj = Trajectory(
                 t=traj.t,
                 x=traj.x,
@@ -257,7 +257,7 @@ class DynamicSimulation:
         """
         Roll out a batch of trajectories from initial states ``x0`` (shape ``(B, n)``).
 
-        One run per start, on the compiled form of the system: one ``jax.vmap``
+        One trajectory per start, on the compiled form of the system: one ``jax.vmap``
         on JAX, a loop on NumPy (``backend="auto"``: JAX when it imports and
         the system traces).
 
@@ -294,7 +294,7 @@ class DynamicSimulation:
         t : np.ndarray, shape ``(N + 1,)``
             Sample times from ``t0`` to ``t0 + N * dt``.
         xs : np.ndarray, shape ``(B, N + 1, n)``
-            Sampled states, ``xs[member, sample, state]``; one run is
+            Sampled states, ``xs[member, sample, state]``; one trajectory is
             :meth:`compute_trajectory`.
         """
         # A real cycle through minilink.core.system
@@ -311,7 +311,7 @@ class DynamicSimulation:
 
 class StepSimulation:
     """
-    The run verbs of :class:`~minilink.core.discrete.step_system.StepSystem`: the ticks and, on a clock, the dense run.
+    The simulation verbs of :class:`~minilink.core.discrete.step_system.StepSystem`: the ticks and, on a clock, the dense simulation.
 
     :meth:`compute_rollout` gives the ticks, what ``evaluate`` scores;
     :meth:`compute_trajectory` is the same scan with a continuous plant's
@@ -335,7 +335,7 @@ class StepSimulation:
         verbose=False,
     ):
         """
-        The run with the continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
+        The trajectory with the continuous plant's substeps kept: a :class:`~minilink.core.trajectory.Trajectory` on ``[t0, tf]``.
 
         The same scan as :meth:`compute_rollout`, its value at each tick the tick
         value bit for bit; inside each period the plant shows its substep ends
@@ -346,7 +346,7 @@ class StepSimulation:
         Parameters
         ----------
         tf : float
-            End of the run in seconds; the run takes ``round((tf - t0) / Δ)`` ticks,
+            End of the trajectory in seconds; the simulation takes ``round((tf - t0) / Δ)`` ticks,
             and warns when it so ends at another time than ``tf``.
         u : array, sequence, callable, or None, optional
             The input of each tick, as for :meth:`compute_rollout`.
@@ -363,7 +363,7 @@ class StepSimulation:
             ``None``: the scan with the plant's own formula (RK4); ``"rk4"`` or
             ``"euler"``: the scan with that formula.
         record : "plant", None, sequence of str or "all"
-            Signals kept from the run's own signal pass, in the trajectory's
+            Signals kept from the simulation's own signal pass, in the trajectory's
             ``signals``: ``"plant"`` (the default) the plant's input
             ``"plant:u"`` when the loop has a plant, so ``traj.of("plant")`` and
             the read-backs (plots, animation, overlays) compute nothing again;
@@ -426,7 +426,7 @@ class StepSimulation:
         dt : float, optional
             The continuous plant's integration step, as for :meth:`compute_trajectory`.
         record : "plant", None, sequence of str or "all"
-            Signals kept at the ticks from the run's own signal pass, as for
+            Signals kept at the ticks from the simulation's own signal pass, as for
             :meth:`compute_trajectory`: the plant's input by default.
         backend : str
             Backend passed to :meth:`compile`.

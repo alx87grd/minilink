@@ -50,7 +50,7 @@ from minilink.planning.evaluation import (
 from minilink.planning.problems import seeds_of, source_id, stack_leaves
 
 BACKENDS = ("auto", BACKEND_JAX, BACKEND_NUMPY)
-EPISODE_LENGTH = 10.0  # [s], the run of a problem with no finite horizon named
+EPISODE_LENGTH = 10.0  # [s], the length of a simulation with no finite horizon named
 
 
 ###############################################################################
@@ -60,32 +60,32 @@ EPISODE_LENGTH = 10.0  # [s], the run of a problem with no finite horizon named
 
 class ProblemEvaluator:
     """
-    A planning problem and a controller, compiled into one parametric run and its score.
+    A planning problem and a controller, compiled into one parametric simulation and its score.
 
     The loop is the controller closed on the problem's plant (``controller @ plant``,
     every free input held at its port's nominal value), or a built loop whose block
-    ``plant`` is the problem's system. One run integrates the loop to the horizon on
+    ``plant`` is the problem's system. One simulation integrates the loop to the horizon on
     the fixed-step model (``solver``, ``dt``, ``substeps``), records every block
-    output, and scores the plant's run by the problem's formula. A held plan (a
+    output, and scores the plant's trajectory by the problem's formula. A held plan (a
     :class:`~minilink.blocks.sources.TrajectorySource` holding each sample, the
     controller of RRT, RRT* and MPPI) enters by the simulator's held-input rule:
     its sample is the plant's input, constant over each step, as
     ``plant.compute_trajectory(u=plan.u, dt=…)`` holds it::
 
         J = problem.compile(pid, dt=0.01)   # J(p), the closed loop's performance index
-        p = J.params                         # the run's numbers, one tree, a copy
-        J(p)                                 # the cost of the one run at p, a number
+        p = J.params                         # the simulation's numbers, one tree, a copy
+        J(p)                                 # the cost of the one trajectory at p, a number
         dJ = jax.grad(J)(p)                  # its gradient, every leaf of the tree
-        runs = J.realize(key=0, n_trials=20) # the same tree, the drawn leaves 20 deep
-        J(runs)                              # the criterion over the 20 runs
-        report = J.evaluate(runs)            # the Evaluation: rates, spread, the rows
-        program = J.program(["controller.Kp", "controller.Kd"], params=runs)
+        trials = J.realize(key=0, n_trials=20)  # the same tree, the drawn leaves 20 deep
+        J(trials)                            # the criterion over the 20 trajectories
+        report = J.evaluate(trials)          # the Evaluation: rates, spread, the rows
+        program = J.program(["controller.Kp", "controller.Kd"], params=trials)
         tuned = program.unpack(Optimizer(program).solve().z)
 
     Every verb is a pure function of the tree it is given. A tree is the numbers
-    of one run, each leaf in its shape at the compile; a leaf with one more
-    leading dimension holds one value per run. There is one run axis: every
-    such leaf has the same length and the runs read them member by member, the
+    of one trajectory, each leaf in its shape at the compile; a leaf with one more
+    leading dimension holds one value per trial. There is one trial axis: every
+    such leaf has the same length and the trajectories read them member by member, the
     other leaves shared. :meth:`realize` writes the draws of the problem's laws
     and of the loop's random subsystems as such a tree, and a sweep is one
     written by hand (``p["plant"]["m"] = np.linspace(0.5, 2.0, 50)``).
@@ -100,12 +100,12 @@ class ProblemEvaluator:
         block (no input) driving the plant's command, or a built loop with a
         ``plant`` block.
     dt : float, optional
-        Sample period of the run: the free inputs are held over it and the run is
+        Sample period of the trajectory: the free inputs are held over it and the trajectory is
         recorded on its grid. A sampled controller (``pid % 0.01``, a loop on a
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
         its automatic step, the continuous simulator's, shortened to divide
-        the run, a block and a planner's solution alike.
+        the trajectory, a block and a planner's solution alike.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -115,7 +115,7 @@ class ProblemEvaluator:
     backend : {"auto", "jax", "numpy"}
         ``"auto"`` is JAX when it is installed and the loop traces on it.
     episode_length : float, optional
-        Length of the run of an infinite-horizon problem (by default 10 s,
+        Length of the trajectory of an infinite-horizon problem (by default 10 s,
         announced, rounded up to whole periods of ``dt``).
     """
 
@@ -155,7 +155,7 @@ class ProblemEvaluator:
         self.substeps = 1 if substeps is None else int(substeps)
 
         # The grid: N periods of dt to the horizon, a continuous loop that names
-        # no dt on its automatic step; the default run, announced, ends on a period
+        # no dt on its automatic step; the default simulation, announced, ends on a period
         horizon = horizon_of(problem, episode_length)
         if dt is None:
             dt = automatic_dt_of(
@@ -170,7 +170,7 @@ class ProblemEvaluator:
             self.loop, backend, self.plant_steps
         )
 
-        # The static layout of the run: the plant's state slice, the sources of its
+        # The static layout of the trajectory: the plant's state slice, the sources of its
         # input, the recorded signals and the free inputs
         self.plant_slice = self.loop.state_index["plant"]
         self.plant_input = plant_input_sources(self.loop, self.evaluator, self.sampled)
@@ -182,11 +182,11 @@ class ProblemEvaluator:
         require_free_names(self.free_inputs, self.subsystem_ids)
 
         # The forms generated once: one simulation and the batch of trials, jitted on JAX
-        # at their first call, by the layout of the run axis
+        # at their first call, by the layout of the trial axis
         self.trials_fn = {}
         self.simulate_fn = None
 
-        # The run's numbers, taken now: a held evaluator runs on them unless a call
+        # The simulation's numbers, taken now: a held evaluator runs on them unless a call
         # gives a tree (a later edit of the problem is a new compile's)
         self.defaults = self.tree_of_objects()
 
@@ -204,12 +204,12 @@ class ProblemEvaluator:
 
     @property
     def params(self) -> dict:
-        """The run's numbers as one nested tree, taken at the compile: a copy, the tree a call edits (:meth:`tree_of_objects`)."""
+        """The simulation's numbers as one nested tree, taken at the compile: a copy, the tree a call edits (:meth:`tree_of_objects`)."""
         return copy.deepcopy(self.defaults)
 
     def tree_of_objects(self) -> dict:
         """
-        The run's parameters as one nested tree, read from the objects.
+        The trajectory's parameters as one nested tree, read from the objects.
 
         ``{subsystem_id: its own params}`` for every subsystem of the loop; the
         starts of the stateful subsystems other than the plant by id under
@@ -239,19 +239,19 @@ class ProblemEvaluator:
 
     def realize(self, key, n_trials) -> dict:
         """
-        The run's tree over ``n_trials`` draws from one ``key``: the tree :meth:`evaluate`, ``J(p)`` and :meth:`program` take.
+        The simulation's tree over ``n_trials`` draws from one ``key``: the tree :meth:`evaluate`, ``J(p)`` and :meth:`program` take.
 
-        :attr:`params` with each drawn leaf one value per run: a start drawn
+        :attr:`params` with each drawn leaf one value per trial: a start drawn
         from a law ``(n_trials, n)``, each law's leaf ``(n_trials, *shape)`` and
         each random subsystem's seed ``(n_trials,)``; every other leaf, a point
         start among them, is shared. The laws are the problem's, drawn by its
-        ``realize(key, n_trials)``; run ``i`` realizes the loop's random
+        ``realize(key, n_trials)``; trial ``i`` realizes the loop's random
         subsystems under ``child_seed(key, "trial i")``, whether they are the
         problem's sources or subsystems of the loop itself (a subsystem's own
         seed is only its default realization, never a draw's): an integer key
         gives the same draws on NumPy and JAX, and ``key=None`` draws nothing,
-        every law at its mean and every seed ``None``, its mean signal. A run
-        with nothing random is the one run (``n_trials`` ``None`` or 1),
+        every law at its mean and every seed ``None``, its mean signal. A trajectory
+        with nothing random is the one trajectory (``n_trials`` ``None`` or 1),
         :attr:`params` itself; a problem with laws, or a loop with a random
         subsystem, needs ``n_trials``.
         """
@@ -266,66 +266,66 @@ class ProblemEvaluator:
 
         # x0 ~ p(x0), each law and each source's seed, n_trials times: one tree,
         # drawn on the host from an integer key whatever the backend; a point
-        # start stays the one start every run shares
+        # start stays the one start every trajectory shares
         draws = {}
         if problem.is_stochastic:
             drawn = problem.realize(key, n_trials)
             if problem.start_law is not None:
                 draws["x0"] = drawn["x0"]
             # Each draw at its number's first path: two laws on one part write one
-            # dict; a number the run does not read (the start's own box) stays out
+            # dict; a number the simulation does not read (the start's own box) stays out
             for path in problem.drawn_paths()[1:]:
                 at = first_path(tree, path)
                 if at is not None:
                     set_leaf(draws, at, lookup(drawn, path))
 
-        # Each run's seeds of the loop's random subsystems replace theirs: floats, as
-        # every leaf of the tree (the run reads them as integers); without a key,
+        # Each trajectory's seeds of the loop's random subsystems replace theirs: floats, as
+        # every leaf of the tree (the trajectory reads them as integers); without a key,
         # every seed None, the mean signal
         if loop.is_random and key is None:
             draws = merge_tree(draws, seeds_of(loop, loop.realize(None)))
         elif loop.is_random:
             draws = merge_tree(draws, float_leaves(trial_seeds(loop, key, n_trials)))
 
-        runs = merge_tree(tree, draws)
+        trials = merge_tree(tree, draws)
 
-        return runs
+        return trials
 
     def trajectory(self, params=None) -> Trajectory:
         """
-        One run of the loop, every subsystem output recorded: the loop's trajectory.
+        One trajectory of the loop, every subsystem output recorded: the loop's trajectory.
 
         ``params`` is ``None`` (the numbers taken at the compile) or the complete
-        tree of :attr:`params`, edited: the tree of one run, read as it is (a
+        tree of :attr:`params`, edited: the tree of one trial, read as it is (a
         stochastic problem's at its mean start unless the tree holds a draw). A
-        tree of several runs is refused: their trajectories are
-        ``J.evaluate(p, trajectories=True).trajectories``. The plant's run is
+        tree of several trajectories is refused: their trajectories are
+        ``J.evaluate(p, trajectories=True).trajectories``. The plant's trajectory is
         ``traj.of("plant")``.
         """
         params = self.one_trial_tree(self.merged(params))
 
-        # One jitted run on JAX (its scan and its recorded signals one dispatch)
+        # One jitted simulation on JAX (its scan and its recorded signals one dispatch)
         if self.backend == BACKEND_JAX and self.adaptive is None:
             return self.simulate_compiled(params)
 
         return self.simulate(params)
 
     def __call__(self, params=None):
-        """``J(p)``: the objective of :meth:`evaluate` at ``params``, one run's cost or the criterion over a tree of runs, so ``jax.grad(J)(p)`` is its gradient."""
+        """``J(p)``: the objective of :meth:`evaluate` at ``params``, one trajectory's cost or the criterion over a tree of trials, so ``jax.grad(J)(p)`` is its gradient."""
         return self.evaluate(params).objective
 
     def evaluate(self, params=None, *, trajectories=False):
         """
-        The :class:`Evaluation` of the loop on the problem at ``params``: one row per run of the tree.
+        The :class:`Evaluation` of the loop on the problem at ``params``: one row per trial of the tree.
 
         ``params`` is ``None`` (the numbers taken at the compile), the complete
-        tree of :attr:`params` edited, one run, or a tree of several runs: the
+        tree of :attr:`params` edited, one trajectory, or a tree of several trials: the
         draws of :meth:`realize`, or a sweep written by hand (a leaf with one
-        more leading dimension, one value per run). The tree is answered as it
-        is given: a one-run tree on a problem with laws is the run at those
+        more leading dimension, one value per trial). The tree is answered as it
+        is given: a one-trial tree on a problem with laws is the trajectory at those
         numbers. On JAX the whole evaluation traces, so ``jax.grad`` of
         ``.objective`` gives the gradient with respect to every leaf of
-        ``params``. ``trajectories=True`` keeps the runs' trajectories in
+        ``params``. ``trajectories=True`` keeps the trajectories' trajectories in
         :attr:`Evaluation.trajectories` (outside a trace).
         """
         return self.report(self.merged(params), trajectories)
@@ -337,21 +337,21 @@ class ProblemEvaluator:
         ``J(z)`` is the objective of :meth:`evaluate` with the leaves named by
         ``wrt`` (dotted paths into :attr:`params`, as ``"controller.Kp"``) read
         from ``z`` and every other leaf at its value in ``params``: ``None``, the
-        complete tree of :attr:`params` edited, or a tree of several runs
+        complete tree of :attr:`params` edited, or a tree of several trials
         (``params=J.realize(key, n_trials)``), whose draws stay fixed in the
-        program. A leaf with a run axis is not tuned: each run holds its own
-        value. The constraint rows ``g(z) ≥ 0`` are the per-run feasibility
+        program. A leaf with a trial axis is not tuned: each trial holds its own
+        value. The constraint rows ``g(z) ≥ 0`` are the per-trial feasibility
         margin when ``X`` or ``U`` is bounded and the reachability margin when
         ``Xf`` is set. ``bounds`` maps a path to ``(lower, upper)`` (``None``
         for an open side). The start ``z0`` reads the tuned leaves of ``params``,
-        and ``program.unpack(z)`` is the run's whole tree at ``z``, the tree of
-        one run (a leaf with a run axis at its value in :attr:`params`): an
+        and ``program.unpack(z)`` is the simulation's whole tree at ``z``, the tree of
+        one trajectory (a leaf with a trial axis at its value in :attr:`params`): an
         entry assigns to its object (``pid.params = tuned["controller"]``) and
         the tree runs in :meth:`trajectory`.
 
         Three caveats of the failure switch: the failure cost is a step, with no
         gradient; with sets declared it counts beside their rows; with the switch
-        off, one diverging run makes ``J`` infinite and a line search fails, so a
+        off, one diverging trajectory makes ``J`` infinite and a line search fails, so a
         search that may cross into unstable gains sets ``penalize_failure=True``. A smooth
         alternative for gradient tuning is a penalty term in the cost,
         ``cost + w * X.as_cost()``, with ``X`` left undeclared.
@@ -417,7 +417,7 @@ class ProblemEvaluator:
     ###########################################################################
 
     def merged(self, params):
-        """The tree a call runs on: the compile's numbers for ``None``, else ``params`` checked complete against them (a part held at two paths one dict; a leaf may carry the run axis), each leaf in its default's dtype and, one run's, its shape (one trace for every value)."""
+        """The tree a call runs on: the compile's numbers for ``None``, else ``params`` checked complete against them (a part held at two paths one dict; a leaf may carry the trial axis), each leaf in its default's dtype and, one trajectory's, its shape (one trace for every value)."""
         defaults = self.defaults
         if params is None:
             return defaults
@@ -427,14 +427,14 @@ class ProblemEvaluator:
         return canonical_tree(params, defaults)
 
     def one_trial_tree(self, params):
-        """Refuse a tree of several runs; return the tree of the one run ``params`` holds, as it is or the member of a run axis of length one."""
+        """Refuse a tree of several trials; return the tree of the one trial ``params`` holds, as it is or the member of a trial axis of length one."""
         axes = batch_axes_of(params, self.defaults)
         n_trials = require_one_trial_axis(params, axes)
         if n_trials is None:
             return params
         if n_trials > 1:
             raise ValueError(
-                f"the tree holds {n_trials} runs and a trajectory is one run: their "
+                f"the tree holds {n_trials} trials and a trajectory is that of one trial: their "
                 "trajectories are J.evaluate(p, trajectories=True).trajectories"
             )
 
@@ -442,7 +442,7 @@ class ProblemEvaluator:
 
     def report(self, params, trajectories, charge=None):
         """
-        The :class:`Evaluation` at a tree already checked (:meth:`merged`): the runs it holds, scored.
+        The :class:`Evaluation` at a tree already checked (:meth:`merged`): the trials it holds, scored.
 
         ``charge`` is the failure cost and the cost bound when the caller holds
         them (a program whose cost is not tuned); ``None`` reads them at the
@@ -450,25 +450,25 @@ class ProblemEvaluator:
         """
         xp = array_module(*flat_leaves(params))
 
-        # The runs: one per member of the run axis, the start among its leaves; a
-        # tree of one run is one member
+        # The trajectories: one per member of the trial axis, the start among its leaves; a
+        # tree of one trial is one member
         axes = batch_axes_of(params, self.defaults)
         n_trials = require_one_trial_axis(params, axes)
         n = int(self.problem.sys.n)
         x0s = xp.broadcast_to(
             xp.reshape(params["x0"], (-1, n)), (1 if n_trials is None else n_trials, n)
         )
-        runs = copy.copy(params)
-        runs["x0"] = x0s
+        trials = copy.copy(params)
+        trials["x0"] = x0s
         axes["x0"] = 0
 
-        # The cost of a failure and the cost bound of a run not finite, then the
-        # runs and their scores, batched on JAX
+        # The cost of a failure and the cost bound of a trajectory not finite, then the
+        # trajectories and their scores, batched on JAX
         failure_cost, bound = (
             self.failure_cost_and_bound(params) if charge is None else charge
         )
         rows, trajs = self.evaluate_trials(
-            runs, axes, trajectories, failure_cost, bound
+            trials, axes, trajectories, failure_cost, bound
         )
 
         return Evaluation(
@@ -479,7 +479,7 @@ class ProblemEvaluator:
         )
 
     def simulate_compiled(self, params):
-        """:meth:`simulate` jitted once, at its first call: the recorded run in one dispatch."""
+        """:meth:`simulate` jitted once, at its first call: the recorded trajectory in one dispatch."""
         jax = ensure_jax_x64()
 
         if self.simulate_fn is None:
@@ -489,14 +489,14 @@ class ProblemEvaluator:
 
     def failure_cost_and_bound(self, params):
         """
-        The cost of a failure and the cost bound of a run not finite, at the cost's numbers of ``params``.
+        The cost of a failure and the cost bound of a trajectory not finite, at the cost's numbers of ``params``.
 
         The compile's numbers give the bound taken at the build; a tree with other
         cost weights or another discount rate computes its own for this call
         (each bound samples ``g`` over the boxes). Under a trace the weights have
         no value, and the bound is the compile's (a failure cost is a step: it
-        carries no gradient). A cost number with a run axis has one bound per
-        run: with the failure charged it is refused, a sweep being the runs one
+        carries no gradient). A cost number with a trial axis has one bound per
+        trial: with the failure charged it is refused, a sweep being the trials one
         at a time.
         """
         problem = self.problem
@@ -520,7 +520,7 @@ class ProblemEvaluator:
         return failure_cost, bound
 
     def cost_varies(self, params) -> bool:
-        """Whether a number the cost bound reads (the cost's, the discount rate) carries a run axis in ``params``."""
+        """Whether a number the cost bound reads (the cost's, the discount rate) carries a trial axis in ``params``."""
         defaults = self.defaults
         axes = batch_axes_of(
             {"cost": params["cost"] or {}, "rate": params["discount_rate"]},
@@ -545,7 +545,7 @@ class ProblemEvaluator:
         return x0_loop
 
     def simulate(self, params) -> Trajectory:
-        """One run of the loop at the tree of one run, from its start ``x0``: the loop's trajectory, signals recorded."""
+        """One simulation of the loop at the tree of one trial, from its start ``x0``: the loop's trajectory, signals recorded."""
         ev = self.evaluator
         loop = self.loop
         xp = array_module(*flat_leaves(params))
@@ -599,7 +599,7 @@ class ProblemEvaluator:
             xs, running = zs[:, :-1], zs[:, -1]
 
         # Every block output at every sample, and the plant's input among them: a
-        # sampled loop's from the run's own signal pass
+        # sampled loop's from the simulation's own signal pass
         if not self.sampled:
             signals = signals_along(ev, xs, us, ts, loop_params)
         u_plant = gather_samples(self.plant_input, signals, us, xp)
@@ -620,13 +620,13 @@ class ProblemEvaluator:
         )
 
     def cost_rate(self, params):
-        """The plant's discounted cost rate ``e^{−ρ(τ − t0)} g(x, u, τ)`` on the run's tree: the integrand the run carries; ``0`` without a cost."""
+        """The plant's discounted cost rate ``e^{−ρ(τ − t0)} g(x, u, τ)`` on the simulation's tree: the integrand the simulation carries; ``0`` without a cost."""
         cost = self.problem.cost
         cost_params = params["cost"]
         rho = params["discount_rate"]
         t0 = params["t0"]
 
-        # Without a cost the run costs nothing: a feasibility question, judged on X, U and Xf
+        # Without a cost the trajectory costs nothing: a feasibility question, judged on X, U and Xf
         if cost is None:
             return lambda x, u, tau: 0.0 * tau
 
@@ -641,11 +641,11 @@ class ProblemEvaluator:
         return rate
 
     def traces(self) -> bool:
-        """Whether one run's score traces on JAX (the loop does; the cost, ``X``, ``U`` and ``Xf`` may not)."""
+        """Whether one simulation and its score trace on JAX (the loop does; the cost, ``X``, ``U`` and ``Xf`` may not)."""
         jax = ensure_jax_x64()
         params = self.params
 
-        # An abstract trace of the run and its score: no compile, no numbers
+        # An abstract trace of the simulation and its score: no compile, no numbers
         try:
             failure_cost, bound = failure_charge(self.problem, self.horizon)
             jax.eval_shape(
@@ -707,7 +707,7 @@ class ProblemEvaluator:
         return row, (traj if trajectories else None)
 
     def evaluate_trials(self, params, axes, trajectories, failure_cost, bound):
-        """The rows of every run of the tree (``axes``: its run axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
+        """The rows of every trajectory of the tree (``axes``: its trial axis, leaf by leaf): a ``vmap`` on JAX, a loop on NumPy."""
         if self.backend == BACKEND_JAX:
             return self.evaluate_trials_jax(
                 params, axes, trajectories, failure_cost, bound
@@ -718,11 +718,11 @@ class ProblemEvaluator:
         )
 
     def evaluate_trials_jax(self, params, axes, trajectories, failure_cost, bound):
-        """The runs as one ``vmap`` of the run, jitted once per layout of the run axis."""
+        """The trials as one ``vmap`` of the simulation, jitted once per layout of the trial axis."""
         jax = ensure_jax_x64()
         register_evaluation_pytree()
 
-        # A leaf with the run axis is mapped, the others are shared; one jitted
+        # A leaf with the trial axis is mapped, the others are shared; one jitted
         # form per layout, a structure
         layout = (trajectories, tuple(flat_leaves(axes)))
         if layout not in self.trials_fn:
@@ -738,7 +738,7 @@ class ProblemEvaluator:
         return rows, unbatch(trajs, n_trials) if trajectories else None
 
     def evaluate_trials_numpy(self, params, axes, trajectories, failure_cost, bound):
-        """The runs one at a time, stacked into the record's arrays."""
+        """The trials one at a time, stacked into the record's arrays."""
         rows, trajs = [], []
         for i in range(params["x0"].shape[0]):
             row, traj = self.evaluate_trial(
@@ -772,7 +772,7 @@ def closed_loop_of(problem, controller, *, held_plan=False):
     A built loop (a diagram with a block ``plant`` of the plant's state size) is
     taken as it is; a solution gives its controller; a source block (no input) drives
     the plant's command (a ``held_plan`` sits beside the plant, whose command is
-    the loop's input ``"plan"``, fed by the run); any other block is closed by
+    the loop's input ``"plan"``, fed by the simulation); any other block is closed by
     ``controller @ plant``.
     """
     # Lazy imports: the composition tools and the results load with the first loop
@@ -817,7 +817,7 @@ def closed_loop_of(problem, controller, *, held_plan=False):
 
 def adaptive_options(solver):
     """The SciPy method and tolerances of an adaptive solver label (``"scipy"`` …), or ``None`` for a step."""
-    # Lazy import: the simulator's labels load with the first adaptive run
+    # Lazy import: the simulator's labels load with the first adaptive simulation
     from minilink.simulation.simulator import SOLVER_PRESETS
 
     if solver not in SOLVER_PRESETS or SOLVER_PRESETS[solver][0] != "scipy":
@@ -830,11 +830,11 @@ def adaptive_options(solver):
 
 
 def require_numpy_for_adaptive(backend):
-    """An adaptive run integrates on NumPy (SciPy): ``"auto"`` resolves to it, JAX is refused."""
+    """An adaptive simulation integrates on NumPy (SciPy): ``"auto"`` resolves to it, JAX is refused."""
     if backend == BACKEND_JAX:
         raise ValueError(
             "an adaptive solver integrates with SciPy on NumPy: pass backend='numpy' "
-            "(or 'auto'), or a step solver ('rk4', 'euler') for a traceable run"
+            "(or 'auto'), or a step solver ('rk4', 'euler') for a traceable simulation"
         )
 
     return BACKEND_NUMPY
@@ -842,7 +842,7 @@ def require_numpy_for_adaptive(backend):
 
 def integrate_adaptive(f, x0, u, ts, options):
     """``x(t_k)`` on the grid ``ts`` by SciPy's adaptive integrator, the input ``u`` held: ``(N + 1, n)``."""
-    # Lazy import: SciPy's integrators load with the first adaptive run
+    # Lazy import: SciPy's integrators load with the first adaptive simulation
     from scipy.integrate import solve_ivp
 
     # ẋ = f(x, u, t) from x(0) = x₀, reported at the samples
@@ -974,7 +974,7 @@ def plant_knobs_of(solver, substeps) -> dict:
 
 def automatic_dt_of(loop, horizon):
     """
-    A continuous loop's period when it names none: its automatic step, shortened to divide the run.
+    A continuous loop's period when it names none: its automatic step, shortened to divide the trajectory.
 
     ``Δt`` is the continuous simulator's automatic step of the loop
     (:func:`~minilink.core.system.automatic_step_of`), and
@@ -1085,7 +1085,7 @@ def gather_samples(sources, signals, us, xp):
 
 
 def horizon_of(problem, episode_length):
-    """The length of a run: the finite horizon, else ``episode_length``; ``None`` when neither is given (the default run)."""
+    """The length of a simulation: the finite horizon, else ``episode_length``; ``None`` when neither is given (the default simulation)."""
     if problem.horizon_kind() == "finite":
         return float(problem.horizon)
     if episode_length is None:
@@ -1095,7 +1095,7 @@ def horizon_of(problem, episode_length):
 
 
 def default_horizon_of(dt):
-    """The default run of a problem with no finite horizon, announced: 10 s, rounded up to whole periods of ``dt`` when ``dt`` does not divide it."""
+    """The default simulation of a problem with no finite horizon, announced: 10 s, rounded up to whole periods of ``dt`` when ``dt`` does not divide it."""
     # N = 10 s / dt periods when dt divides 10 s, else N = ⌈10 s / dt⌉ and T = N dt
     n_steps = int(round(EPISODE_LENGTH / dt))
     if abs(n_steps * dt - EPISODE_LENGTH) <= 1e-9 * EPISODE_LENGTH:
@@ -1109,7 +1109,7 @@ def default_horizon_of(dt):
     # A default that sets what is scored is announced
     warnings.warn(
         f"the problem has no finite horizon, so the evaluation uses a default "
-        f"horizon: the run is scored over {horizon:g} s{rounded}. Give the problem "
+        f"horizon: the trajectory is scored over {horizon:g} s{rounded}. Give the problem "
         "a horizon to choose it (or pass episode_length= where the call takes it)",
         stacklevel=caller_stacklevel(),
     )
@@ -1132,11 +1132,11 @@ def steps_of(horizon, dt):
 
 
 def require_trials(draws, n_trials):
-    """Refuse a count of draws that does not fit: one run when nothing is random, ``n_trials`` (required) when the problem or the loop draws; return the number of runs."""
+    """Refuse a count of draws that does not fit: one trial when nothing is random, ``n_trials`` (required) when the problem or the loop draws; return the number of trials."""
     if not draws:
         if n_trials not in (None, 1):
             raise ValueError(
-                "a deterministic problem is one run: n_trials must be 1 or unset, "
+                "a deterministic problem is one trial: n_trials must be 1 or unset, "
                 f"got {n_trials!r}"
             )
         return 1
@@ -1151,10 +1151,10 @@ def require_trials(draws, n_trials):
 
 
 def require_no_failure_charge(problem):
-    """Refuse a cost number swept over the runs on a problem that charges a failure: the charge is the cost's bound, one per run."""
+    """Refuse a cost number swept over the trials on a problem that charges a failure: the charge is the cost's bound, one per trial."""
     if problem.penalize_failure:
         raise ValueError(
-            "a number of the cost (or the discount rate) holds one value per run on "
+            "a number of the cost (or the discount rate) holds one value per trial on "
             "a problem with penalize_failure on: the failure cost is the cost's bound "
             "at each value. Evaluate each value in its own call, or sweep with "
             "penalize_failure off"
@@ -1162,7 +1162,7 @@ def require_no_failure_charge(problem):
 
 
 def require_one_trial_axis(params, axes):
-    """Refuse leaves whose run axes differ in length; return the one length, or ``None`` for a tree of one run."""
+    """Refuse leaves whose trial axes differ in length; return the one length, or ``None`` for a tree of one trial."""
     sizes = {
         ".".join(path): int(np.shape(lookup(params, path))[0])
         for path, axis in flatten(axes)
@@ -1170,8 +1170,8 @@ def require_one_trial_axis(params, axes):
     }
     if len(set(sizes.values())) > 1:
         raise ValueError(
-            f"the tree's leaves hold different numbers of runs, {sizes}: there is "
-            "one run axis, every leaf with one more leading dimension of the same "
+            f"the tree's leaves hold different numbers of trials, {sizes}: there is "
+            "one trial axis, every leaf with one more leading dimension of the same "
             "length (all combinations are a grid the caller builds and flattens)"
         )
 
@@ -1179,11 +1179,11 @@ def require_one_trial_axis(params, axes):
 
 
 def require_one_value(axes, wrt):
-    """Refuse a ``wrt`` path whose leaf carries a run axis (``axes``, the tree's): each run holds its own value, which would stand for the tuned one."""
+    """Refuse a ``wrt`` path whose leaf carries a trial axis (``axes``, the tree's): each trial holds its own value, which would stand for the tuned one."""
     for path in wrt:
         if lookup(axes, path) is not None:
             raise ValueError(
-                f"{path!r} holds one value per run (a draw, or a sweep): it cannot "
+                f"{path!r} holds one value per trial (a draw, or a sweep): it cannot "
                 "be tuned; tune it on a tree where it has one value"
             )
 
@@ -1202,7 +1202,7 @@ def declared_rows(problem):
 
 
 def one_trial_of(params, axes, reference):
-    """The tree of one run under ``params``: a leaf with a run axis (``axes``) at its value in ``reference``, the others as they are."""
+    """The tree of one trial under ``params``: a leaf with a trial axis (``axes``) at its value in ``reference``, the others as they are."""
     return map_leaves(
         lambda leaf, axis, own: leaf if axis is None else own, params, axes, reference
     )
@@ -1214,7 +1214,7 @@ def warn_if_infinite(J0, problem):
         return
 
     warnings.warn(
-        "the program's objective is infinite at its start: a run diverged or left "
+        "the program's objective is infinite at its start: a trajectory diverged or left "
         "the horizon unfinished. Set penalize_failure=True on the problem to charge it, "
         "or start from a stabilizing point",
         stacklevel=3,
@@ -1222,7 +1222,7 @@ def warn_if_infinite(J0, problem):
 
 
 def require_undrawn(base, wrt, laws):
-    """Refuse a ``wrt`` path whose number a law draws, at any path: each run's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
+    """Refuse a ``wrt`` path whose number a law draws, at any path: each trial's draw would stand for the tuned value (a law on a number the tree does not hold, the start's box, cannot meet ``wrt``)."""
     drawn = {
         number_of(base, path): ".".join(path)
         for path, _ in flatten(laws)
@@ -1232,7 +1232,7 @@ def require_undrawn(base, wrt, laws):
         law = drawn.get(number_of(base, path))
         if law is not None:
             raise ValueError(
-                f"{path!r} is drawn by the law at {law!r}: each run draws it, so "
+                f"{path!r} is drawn by the law at {law!r}: each trial draws it, so "
                 "it cannot be tuned; tune it on the problem without that law"
             )
 
@@ -1265,16 +1265,16 @@ def require_free_names(free_inputs, subsystem_ids):
     )
     if clash:
         raise ValueError(
-            f"the loop's name(s) {clash} clash in the run's parameter tree (a block, a "
+            f"the loop's name(s) {clash} clash in the simulation's parameter tree (a block, a "
             "free input, the starts' subsystem_x0, or the problem's cost, sets, x0, "
             "discount_rate): rename the port or the block"
         )
 
 
 def trial_seeds(loop, key, n_trials):
-    """The seeds of the loop's random blocks for each run, stacked on a leading run axis.
+    """The seeds of the loop's random blocks for each trial, stacked on a leading trial axis.
 
-    Run ``i`` is the loop's realization under ``child_seed(key, "trial i")``,
+    Trial ``i`` is the loop's realization under ``child_seed(key, "trial i")``,
     the library's cipher on the host, so the seeds do not depend on the backend.
     """
     require_integer_key(key)
@@ -1318,7 +1318,7 @@ def integer_seeds(system, params):
 
 
 def unbatch(trajs, n):
-    """The batched trajectory of the runs as a list of NumPy trajectories."""
+    """The batched trajectories as a list of NumPy trajectories."""
     return [
         Trajectory(
             t=np.asarray(trajs.t[i]),

@@ -87,7 +87,7 @@ class DrivetrainBicycle(DynamicBicycle):
     The default numbers are the full-size car of :class:`DynamicBicycle` (its mass,
     inertia, geometry and drag, its ``Ca`` and ``Ck`` over the static loads), with a
     100 kW drive, a road-car steering servo, a rear axle of 10 kg m^2 and a slip
-    floor of 0.5 m/s, so a fixed-step run takes about 1 ms steps (:meth:`stable_time_constant`).
+    floor of 0.5 m/s, so a fixed-step simulation takes about 1 ms steps (:meth:`stable_time_constant`).
     Its track and the height of its centre of gravity, :class:`DynamicBicycle`'s, are the
     3-D car's, 1.6 m and 0.55 m.
     """
@@ -404,16 +404,16 @@ class DrivetrainBicycle(DynamicBicycle):
         return ltr
 
     def stable_time_constant(self) -> float:
-        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit run takes stably.
+        """The solver hint ``smallest_time_constant``, in seconds: ten times the largest step an explicit simulation takes stably.
 
-        A fixed-step run without a step of its own takes ``Δt = 0.1 τ`` from this hint.
+        A fixed-step simulation without a step of its own takes ``Δt = 0.1 τ`` from this hint.
         The tire modes are stiffest at rest, where the slip denominators sit on their
         floor ``v_eps``: three are estimated, the wheel against the
         longitudinal stiffness, the yaw and the sideslip against the cornering
         stiffnesses. Those standstill modes come from the slip floor, not from the
         car's behaviour, so the hint does not resolve them: it keeps Euler stable on
         the stiffest, ``|λ| Δt < 2``, with a margin, and resolves the actuator lags.
-        It is a solver convenience, not a mode of the model; a run that needs
+        It is a solver convenience, not a mode of the model; a simulation that needs
         accuracy names its own step or uses an adaptive solver.
         """
         params = self.params

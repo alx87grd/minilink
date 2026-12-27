@@ -74,7 +74,7 @@ def plot_policy_draws(
     n_draws, grid_shape : int, tuple of int
         The draws at each state, and the number of states along each axis.
     demonstrations : list of Trajectory, optional
-        Runs whose samples ``(x, u)`` are drawn under the policy's, over one axis.
+        Trajectories whose samples ``(x, u)`` are drawn under the policy's, over one axis.
     renderer, show, ax : optional
         As in :func:`minilink.graphical.figure.draw`.
     """
@@ -179,7 +179,7 @@ def plot_sequence_draws(
     The default draws each input against time. With ``x_axis`` and ``y_axis``,
     the plant runs from ``x`` under each sequence, open loop, and the paths
     are drawn over these two state axes. ``demonstrations`` adds what the
-    expert did in the ``n_nearest`` runs that pass closest to ``x`` (in the
+    expert did in the ``n_nearest`` trajectories that pass closest to ``x`` (in the
     policy's features).
     """
     predictor = predictor_of(solution)
@@ -436,7 +436,7 @@ def path_at(path, phis, angle):
 
 
 def nearest_sequences(solution, x, demonstrations, n_nearest):
-    """The expert's nearest state to ``x`` in each run and the ``N`` inputs that followed, of the ``n_nearest`` closest runs."""
+    """The expert's nearest state to ``x`` in each trajectory and the ``N`` inputs that followed, of the ``n_nearest`` closest trajectories."""
     # A real cycle: the planner is the user of these views' models
     from minilink.learning.imitation.planner import samples_of
 
@@ -473,7 +473,7 @@ def sequence_traces(solution, X, U, view, color, label):
     # The plant's states under each sequence
     else:
         x = plant_paths(solution.problem.sys, X, U, dt)
-        lines = [(run[:, axis[0]], run[:, axis[1]]) for run in x]
+        lines = [(path[:, axis[0]], path[:, axis[1]]) for path in x]
 
     return tuple(
         Trace(a, b, color=color, alpha=0.5, label=label if k == 0 else "")

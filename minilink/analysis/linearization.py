@@ -128,7 +128,7 @@ def linearize(
     D (u − ū)`` in the system's own coordinates: its state, inputs (the
     selected ones) and output (the selected rows) carry the system's labels
     and units, its nominal point is ``(x̄, ū)``, its ``x0`` the system's, so
-    a design made on it (``lqr``, ``kalman``) regulates to ``x̄`` and a run of
+    a design made on it (``lqr``, ``kalman``) regulates to ``x̄`` and a trajectory of
     it is the linear prediction of the system's. A step or sampled system
     gives a :class:`~minilink.dynamics.abstraction.state_space.LinearizedStepSystem`,
     ``x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)``, a tick law (a

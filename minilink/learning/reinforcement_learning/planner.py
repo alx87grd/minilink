@@ -780,7 +780,7 @@ def require_finite_input_box(problem):
 
 
 def snapshot_of(controller):
-    """The law at its current weights, as its own block: the plant it reads and its last run shared, everything else copied."""
+    """The law at its current weights, as its own block: the plant it reads and its last trajectory shared, everything else copied."""
     shared = [controller.sys, controller.traj]
     memo = {id(obj): obj for obj in shared if obj is not None}
 

@@ -154,7 +154,7 @@ class SampledDiagramSystem(StepDiagramSystem):
         show=True,
     ):
         """
-        Animate the loop's plant on its own run: its states, and the input the loop held on it each period.
+        Animate the loop's plant on its own trajectory: its states, and the input the loop held on it each period.
 
         The loop's blocks are evaluated once per tick to read the plant's input
         (a pure MPC solves once per tick), never once per frame. A loop with no
@@ -172,11 +172,11 @@ class SampledDiagramSystem(StepDiagramSystem):
             overlays=overlays,
         )
 
-        # The run passed, else the last one computed, else a fresh one
+        # The trajectory passed, else the last one computed, else a fresh one
         if traj is None:
             traj = self.traj if self.traj is not None else self.compute_trajectory()
 
-        # The plant's own run, drawn by the continuous plant it samples
+        # The plant's own trajectory, drawn by the continuous plant it samples
         plant = self.continuous_plant()
         if plant is None:
             return super().animate(traj, **options)
@@ -390,7 +390,7 @@ def has_continuous_states(sys) -> bool:
 
 
 def samples_per_period(rollout, period) -> int:
-    """``S``, the samples per base period of a run: its own spacing read (the dense run's substeps, a ticks run's one)."""
+    """``S``, the samples per base period of a trajectory: its own spacing read (the dense simulation's substeps, a ticks simulation's one)."""
     n_samples = rollout.t.size
     period = float(period)
     spacing = float(rollout.t[1] - rollout.t[0]) if n_samples > 1 else period

@@ -835,7 +835,7 @@ def test_an_open_loop_plan_on_no_horizon_is_scored_over_the_announced_default():
     )
     solution = planner.solve()
     with pytest.warns(
-        UserWarning, match="default horizon: the run is scored over 10 s"
+        UserWarning, match="default horizon: the trajectory is scored over 10 s"
     ):
         report = problem.evaluate(solution, backend="numpy")
     assert report.n_trials == 1
