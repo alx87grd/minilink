@@ -229,3 +229,52 @@ def test_a_plan_of_a_plant_in_newtons_and_radians(box):
     pv = planner.compile()
     _, status = pv.solve()
     assert status["J"] == pytest.approx(scaled.J, rel=1e-6)
+
+
+@pytest.mark.parametrize("offset", [0.0, 1e-14, 1e-9])
+def test_a_start_at_a_minimum_does_not_blow_up_the_objective(offset):
+    # At a = 1 the start is the minimum, to rounding; the solve is asked at a = 3
+    def J(z, params):
+        a = params["a"]
+        return (z[0] - a) ** 2 + 3.0 * (z[1] - 1.0) ** 2 + 0.1 * (z[0] * z[1] - a) ** 2
+
+    program = MathematicalProgram(
+        n_z=2,
+        J=J,
+        h=lambda z, params: z[:1] + z[1:] - params["a"] - 1.0,
+        params={"a": 1.0},
+        z0=[1.0 + offset, 1.0],
+    )
+    optimizer = Optimizer(program, scale="auto")
+    assert optimizer.c == 1.0
+    result = optimizer.solve(params=edited(optimizer.params, {"a": 3.0}))
+    np.testing.assert_allclose(result.z, [3.0, 1.0], atol=1e-4)
+
+
+@pytest.mark.jax
+@pytest.mark.parametrize("y0", [8.0 * np.sin(np.pi), 1e-9, 1e-5])
+def test_a_plan_from_a_start_close_to_zero(y0):
+    from minilink import PlanningProblem, QuadraticCost, TrajectoryOptimizationPlanner
+    from minilink.catalog import Boat2D
+
+    plant = Boat2D()
+    thrust = np.array([1.0e4, 1.0e3])  # [N]
+    W = np.diag([0.01, 0.01, 1.0, 0.1, 0.1, 0.5])
+    cost = QuadraticCost(Q=W, R=np.diag(0.1 / thrust**2), S=10.0 * W, x_bar=np.zeros(6))
+
+    def plan(y0):
+        problem = PlanningProblem(
+            plant,
+            x0=np.array([-8.0, y0, 0.5, 0.0, 0.0, 0.0]),
+            cost=cost,
+            horizon=10.0,
+            U=plant.input_box,
+        )
+        planner = TrajectoryOptimizationPlanner(
+            problem, n_steps=10, backend="jax", scale="auto"
+        )
+        return planner.solve().record
+
+    close, at_zero = plan(y0), plan(0.0)
+    assert close.success and close.optimizer_success
+    assert close.J == pytest.approx(at_zero.J, rel=1e-3)

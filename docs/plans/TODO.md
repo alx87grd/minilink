@@ -687,7 +687,8 @@ and a plot.
   identification"). Left:
   - the second layer: a problem object, a tool with `solve()` and a solution object, `identify`
     a shortcut over them; it lands with a second method, or with the fit's uncertainties and plots;
-  - fits on measured outputs `y`, and the start of each run as an unknown;
+  - fits on measured outputs `y`;
+  - a robust loss for outliers, and a delay between `u` and `x` as a parameter;
   - network weights and physical parameters fitted by one verb;
   - experiment-design helpers (the PRBS / chirp inputs would live in `blocks/sources.py`).
   Also: the simulated `Trajectory` logs `dx` and `y`, so an equation-error fit has its data

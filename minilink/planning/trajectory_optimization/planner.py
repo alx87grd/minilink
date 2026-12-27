@@ -46,6 +46,10 @@ from minilink.planning.trajectory_optimization.transcription import (
     plant_function,
 )
 
+# The least value of a guess read as the size of a state or an input: a start that is zero
+# to rounding, or close to it, is no measure of the motion
+SMALLEST_GUESS = 1e-3
+
 _TRANSCRIPTION_PRESETS = frozenset(
     {"direct_collocation", "multiple_shooting", "single_shooting"}
 )
@@ -112,9 +116,9 @@ class TrajectoryOptimizationPlanner(Planner):
             Solve with every state and input scaled to order one: a power of 1e5 W
             then weighs as much in the solver's steps as an angle. ``"auto"`` takes one size
             per state and per input, half its box in ``X`` or ``U``, else its largest
-            value in the guess; an array gives the sizes, one per entry of the
-            decision vector. The problem, the plan and the controller keep their
-            units; ``ftol`` is on the scaled cost
+            value in the guess (1 when that is under ``1e-3``); an array gives the
+            sizes, one per entry of the decision vector. The problem, the plan and the
+            controller keep their units; ``ftol`` is on the scaled cost
             (:class:`~minilink.optimization.Optimizer`). ``None`` (default) does not
             scale.
         options : dict, optional
@@ -388,10 +392,12 @@ class TrajectoryOptimizationPlanner(Planner):
         self, program: MathematicalProgram, z0: np.ndarray
     ) -> Optimizer:
         """The offline optimizer of ``program``, from the method preset and its options."""
-        # One size per state and input, the same at every knot
+        # One size per state and input, the same at every knot; a guess close to zero is
+        # no size
         scale = self.scale
         if isinstance(scale, str) and scale == "auto":
-            scale = typical_sizes(program, z0, self.transcription.n_knots)
+            guess = np.where(np.abs(z0) > SMALLEST_GUESS, z0, 0.0)
+            scale = typical_sizes(program, guess, self.transcription.n_knots)
 
         return Optimizer(
             program,
