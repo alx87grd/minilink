@@ -7,6 +7,10 @@ from scipy.optimize import approx_fprime
 # tolerances (a gradient of 1e-5, a decrease of 1e-6) then sit far below it
 GRADIENT_SIZE = 100.0
 
+# The start is a stationary point when the gradient there is under this fraction of the
+# gradient one typical size away: what is left of it is no measure of the objective
+STATIONARY_TOL = 1e-6
+
 ###############################################################################
 # Public API
 ###############################################################################
@@ -184,7 +188,8 @@ def typical_sizes(program, z0, n_knots=1):
     A variable with two finite bounds takes ``(upper − lower) / 2``. Another takes
     ``|z0_i|``; ``z`` is read as rows of ``n_knots`` samples of one quantity, and a row
     takes one size, its largest. A variable that starts at zero, with an open side,
-    takes 1.
+    takes 1; one that starts close to zero takes that small size, so give the sizes
+    when the solution is much larger.
     """
     n_z = program.n_z
     lower = np.full(n_z, -np.inf) if program.lower is None else program.lower
@@ -224,20 +229,35 @@ def sizes_of(scale, program, z0):
 
 
 def objective_factor(compiled, s, z0):
-    """The factor ``c`` of the objective: ``‖c s ∇J(z0)‖∞ = 100``, 1 when the gradient is zero or not finite."""
-    # ∇J: from the residual when there is one, else supplied, else by differences in w
-    if compiled.has_jacobian_residual:
-        grad = compiled.jac_residual(z0).T @ compiled.residual(z0)
-    elif compiled.has_gradient:
-        grad = compiled.grad_J(z0)
-    else:
-        grad = approx_fprime(z0 / s, lambda w: compiled.objective(s * w)) / s
+    """The factor ``c`` of the objective: ``‖c s ∇J(z0)‖∞ = 100``, 1 when the start is a stationary point or the gradient is not finite."""
+    lower, upper = compiled.box
 
-    size = np.max(np.abs(s * grad))
-    if size == 0.0 or not np.isfinite(size):
+    # ‖s ∇J‖∞ at the start, and one typical size away inside the box
+    size = scaled_gradient_size(compiled, s, z0)
+    with np.errstate(all="ignore"):
+        size_away = scaled_gradient_size(compiled, s, np.clip(z0 + s, lower, upper))
+
+    stationary = size == 0.0 or size < STATIONARY_TOL * size_away
+    if stationary or not np.isfinite(size):
         return 1.0
 
-    return float(power_of_two(GRADIENT_SIZE / size))
+    c = float(power_of_two(GRADIENT_SIZE / size))
+
+    return c
+
+
+def scaled_gradient_size(compiled, s, z):
+    """``‖s ∇J(z)‖∞``, the gradient from the residual when there is one, else supplied, else by differences in ``w``."""
+    if compiled.has_jacobian_residual:
+        grad = compiled.jac_residual(z).T @ compiled.residual(z)
+    elif compiled.has_gradient:
+        grad = compiled.grad_J(z)
+    else:
+        grad = approx_fprime(z / s, lambda w: compiled.objective(s * w)) / s
+
+    size = np.max(np.abs(s * grad))
+
+    return size
 
 
 def power_of_two(value):

@@ -152,7 +152,8 @@ class Optimizer:
         ``z0`` (:func:`~minilink.optimization.evaluators.scaled_evaluator.typical_sizes`);
         an array ``(n_z,)`` gives them, for a box much wider than the values the
         solution takes. ``c`` makes the largest entry of ``c s ∇J(z0)`` 100, so the
-        solve does not depend on the unit of ``J``; both are rounded to a power of
+        solve does not depend on the unit of ``J`` (1 when ``z0`` is a stationary
+        point); both are rounded to a power of
         two and fixed at construction. The program, ``z0``, the callback and the
         result keep the program's units; a method's own numbers (a tolerance on
         ``J``, a learning rate) and ``result.raw_result`` are the scaled ones.
