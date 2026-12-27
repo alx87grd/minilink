@@ -371,7 +371,7 @@ def require_extra_channel(name):
 
 
 def require_common_period(trajectories) -> float:
-    """Refuse recorded trajectories without one common sampling period (no trajectory, a trajectory of one sample, uneven samples); return that period."""
+    """Refuse trajectories without one common sampling period (none given, one of a single sample, uneven samples); return that period."""
     if len(trajectories) == 0:
         raise ValueError("at least one trajectory is needed, got none")
     if min(traj.n_samples for traj in trajectories) < 2:
