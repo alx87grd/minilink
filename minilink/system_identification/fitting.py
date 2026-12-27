@@ -31,7 +31,7 @@ from minilink.optimization.mathematical_program import LeastSquaresProgram
 from minilink.optimization.optimizer import Optimizer
 
 #: Relative singular value of the residual Jacobian under which a combination of
-#: parameters has no effect on the runs
+#: parameters has no effect on the trajectories
 SEPARATION_TOL = 1e-6
 
 #: The part of the fit's error that is not noise, over the states' deviation, that warns
@@ -66,12 +66,12 @@ def identify(
     """
     The system with the parameters ``wrt`` that best reproduce its recorded trajectories.
 
-    Each run is cut into segments of ``n_steps`` samples, simulated under the recorded
-    input. The parameters, and the state each segment starts from, minimize the
+    Each trajectory is cut into segments of ``n_steps`` samples, simulated under the
+    recorded input. The parameters, and the state each segment starts from, minimize the
     squared distance between the simulated and the recorded states, summed over every
     segment::
 
-        fitted = identify(Pendulum(), [run_1, run_2], ["m", "l", "d"])
+        fitted = identify(Pendulum(), [traj_1, traj_2], ["m", "l", "d"])
 
     Parameters
     ----------
@@ -79,8 +79,8 @@ def identify(
         A continuous plant or diagram. Its ``params`` are the starting guess; it is
         left unchanged.
     trajectories : Trajectory or list of Trajectory
-        Runs of ``sys``, their full state ``x`` and input ``u``, sampled at one
-        common period, of any lengths. A loop's run gives its plant's by
+        Recorded on ``sys``: the full state ``x`` and the input ``u``, sampled at one
+        common period, of any lengths. A loop's trajectory gives its plant's by
         ``traj.of("plant")``.
     wrt : str or list of str
         The parameters to fit, dotted paths into ``sys.params`` (``"m"``, a
@@ -88,14 +88,14 @@ def identify(
     bounds : dict, optional
         ``{path: (lower, upper)}``, ``None`` for an open side.
     n_steps : int, optional
-        Length of a segment, in sample periods; ``None`` simulates each run whole.
+        Length of a segment, in sample periods; ``None`` takes each trajectory whole.
         Long segments average the measurement noise; short ones keep the fit from
         stopping on a poor local minimum when the start is far or the motion is
         unstable. One fit can start from another: short segments first, then
-        ``identify(fitted, trajectories, wrt)`` on whole runs.
+        ``identify(fitted, trajectories, wrt)`` on whole trajectories.
     starts : {"fitted", "recorded"}
         The state a segment starts from: ``"fitted"`` finds it with the parameters,
-        ``"recorded"`` takes the first sample as exact, for runs without noise, or
+        ``"recorded"`` takes the first sample as exact, for trajectories without noise, or
         for hundreds of short segments, whose starts would be as many decisions.
     hold : {"zoh", "linear"}
         The input between two samples: ``"zoh"`` holds ``u[:, k]`` from ``x[:, k]`` to
@@ -106,7 +106,7 @@ def identify(
         step, cautious on a plant with one very fast mode.
     scale : array_like, optional
         The size of a typical error on each state, shape ``(n,)``, that makes the
-        states comparable; by default their standard deviation over the runs.
+        states comparable; by default their standard deviation over the trajectories.
     backend : {"auto", "jax", "numpy"}
         JAX differentiates the simulation; NumPy takes finite differences.
     verbose : bool
@@ -120,25 +120,27 @@ def identify(
     Warns
     -----
     UserWarning
-        When the runs do not separate the parameters (several combinations fit
+        When the trajectories do not separate the parameters (several combinations fit
         equally well) or leave one uncertain, when the fitted model stays far from
-        the runs, or when the solver stops before it converges.
+        the trajectories, or when the solver stops before it converges.
 
     Notes
     -----
     The fit is accurate when the sensors' noise is independent from sample to sample,
     the input moves every parameter's effect well above that noise, and the segments
     are short beside the time over which two nearby motions part (a chaotic or
-    unstable plant). It is biased, whatever the length of the runs, by what repeats: a
+    unstable plant). It is biased, whatever the length of the trajectories, by what repeats: a
     sensor offset or drift, a delay between ``u`` and ``x``, an effect the model lacks,
     which the parameters absorb. Least squares gives a wild sample a weight that grows
     with its distance: take the outliers out first.
     """
-    runs = [trajectories] if isinstance(trajectories, Trajectory) else trajectories
+    trajectories = (
+        [trajectories] if isinstance(trajectories, Trajectory) else trajectories
+    )
     wrt = paths_of(wrt)
     require_continuous(sys)
-    require_runs_of(sys, runs)
-    dt = require_common_period(runs)
+    require_trajectories_of(sys, trajectories)
+    dt = require_common_period(trajectories)
     require_no_seed(wrt)
     require_named_once(sys.params, wrt)
 
@@ -148,11 +150,11 @@ def identify(
         substeps = steps_per_period(dt, automatic_step_of(sys.solver_info))
     params = model.params
 
-    # The segments of the runs, their recorded starts, and the size of each state
-    segments = segments_of(runs, n_steps, hold)
+    # The segments of the trajectories, their recorded starts, and the size of each state
+    segments = segments_of(trajectories, n_steps, hold)
     x0s = np.concatenate([x[:, 0] for _, x, _ in segments])
     cuts = np.cumsum([len(x) for _, x, _ in segments])[:-1]
-    s = scale_of(sys, runs, scale)
+    s = scale_of(sys, trajectories, scale)
 
     def residual_of(p, x0s):
         q = unpacked(p, wrt, params)
@@ -206,7 +208,7 @@ def identify(
         return optimizer, optimizer.solve(verbose=verbose)
 
     # p* over the recorded starts, then p*, δ* from there: with every start free at once,
-    # a far parameter can leave the range the runs feel
+    # a far parameter can leave the range the trajectories feel
     optimizer, result = solve_from(p0, with_starts=False)
     if starts == "fitted":
         optimizer, result = solve_from(result.z, with_starts=True)
@@ -214,7 +216,7 @@ def identify(
 
     # e = x̂ − x over the deviation of each state, and its products e_k e_{k+1}
     e = optimizer.compiled.residual(result.z).reshape(-1, sys.n) * s
-    e = e / scale_of(sys, runs, None)
+    e = e / scale_of(sys, trajectories, None)
     products = neighbour_products(e, segments)
     warn_poor_fit(products)
 
@@ -225,7 +227,7 @@ def identify(
     _, sigma, Vt = np.linalg.svd(np.linalg.qr(R / size, mode="r"))
     sigma = np.pad(sigma, (0, len(Vt) - len(sigma)))
 
-    # A null direction v, R v = 0, moves the decisions and not the runs
+    # A null direction v, R v = 0, moves the decisions and not the trajectories
     is_null = sigma <= SEPARATION_TOL * sigma[0]
     warn_inseparable(Vt[is_null, :n_p], wrt, sys.params)
 
@@ -248,12 +250,12 @@ def identify(
 ###############################################################################
 
 
-def segments_of(runs, n_steps, hold):
+def segments_of(trajectories, n_steps, hold):
     """
-    The runs cut into segments of ``n_steps`` periods, grouped by length: a list of ``(t0, x, u)``.
+    The trajectories cut into segments of ``n_steps`` periods, grouped by length: a list of ``(t0, x, u)``.
 
     A group of ``B`` segments of ``N`` periods holds ``t0`` ``(B,)``, ``x``
-    ``(B, N + 1, n)`` and ``u`` ``(B, N, m)``, one sample more on a linear hold. The end of a run that ``n_steps`` does
+    ``(B, N + 1, n)`` and ``u`` ``(B, N, m)``, one sample more on a linear hold. The end of a trajectory that ``n_steps`` does
     not divide is a shorter segment, so every sample is used once.
     """
     if n_steps is not None and (int(n_steps) != n_steps or n_steps < 1):
@@ -263,11 +265,11 @@ def segments_of(runs, n_steps, hold):
     extra = 1 if hold == "linear" else 0
 
     groups = {}
-    for traj in runs:
-        N_run = traj.n_samples - 1
-        N = N_run if n_steps is None else int(n_steps)
-        for k in range(0, N_run, N):
-            end = min(k + N, N_run)
+    for traj in trajectories:
+        N_traj = traj.n_samples - 1
+        N = N_traj if n_steps is None else int(n_steps)
+        for k in range(0, N_traj, N):
+            end = min(k + N, N_traj)
             segment = (
                 traj.t[k],
                 traj.x[:, k : end + 1].T,
@@ -344,10 +346,12 @@ def felt_sizes(residual, z0, sizes):
     return sizes
 
 
-def scale_of(sys, runs, scale):
-    """The size of each state: ``scale`` checked, else its standard deviation over the runs (1 for a state that never moves)."""
+def scale_of(sys, trajectories, scale):
+    """The size of each state: ``scale`` checked, else its standard deviation over the trajectories (1 for a state that never moves)."""
     if scale is None:
-        s = np.concatenate([np.asarray(traj.x) for traj in runs], axis=1).std(axis=1)
+        s = np.concatenate([np.asarray(traj.x) for traj in trajectories], axis=1).std(
+            axis=1
+        )
         return np.where(s > 0.0, s, 1.0)
 
     s = np.asarray(scale, dtype=float).reshape(-1)
@@ -361,7 +365,7 @@ def scale_of(sys, runs, scale):
 
 
 def simulate(model, x0s, us, t0s, dt, params, substeps, hold):
-    """The states ``(B, N + 1, n)`` of ``B`` runs under recorded inputs, each from its own state and time: one ``vmap`` on JAX, a loop on NumPy."""
+    """The states ``(B, N + 1, n)`` of ``B`` trajectories under recorded inputs, each from its own state and time: one ``vmap`` on JAX, a loop on NumPy."""
 
     def run(x0, u, t0):
         return model.rollout(x0, u, t0, dt, params, substeps=substeps, hold=hold)
@@ -373,7 +377,7 @@ def simulate(model, x0s, us, t0s, dt, params, substeps, hold):
 
 
 def fitted_copy(sys, z, wrt):
-    """A copy of ``sys`` with the parameters ``wrt`` read from ``z``, without its last run."""
+    """A copy of ``sys`` with the parameters ``wrt`` read from ``z``, without its last trajectory."""
     fitted = copy.deepcopy(sys, {id(sys.traj): None})
 
     # Each number back as a float, an array as an array
@@ -388,7 +392,7 @@ def fitted_copy(sys, z, wrt):
 
 
 def require_continuous(sys):
-    """Refuse a system that is not continuous: its runs are simulated from ``ẋ = f(x, u, t; p)``."""
+    """Refuse a system that is not continuous: its trajectories are simulated from ``ẋ = f(x, u, t; p)``."""
     if not isinstance(sys, DynamicSystem) or sys.n == 0:
         raise TypeError(
             f"identify fits a continuous system with a state, got {type(sys).__name__}: "
@@ -396,13 +400,13 @@ def require_continuous(sys):
         )
 
 
-def require_runs_of(sys, runs):
-    """Refuse a run whose state or input is not of the system's size, or holds a value that is not finite."""
-    for i, traj in enumerate(runs):
+def require_trajectories_of(sys, trajectories):
+    """Refuse a trajectory whose state or input is not of the system's size, or holds a value that is not finite."""
+    for i, traj in enumerate(trajectories):
         if (traj.n, traj.m) != (sys.n, sys.m):
             raise ValueError(
                 f"trajectory {i} has {traj.n} states and {traj.m} inputs, {sys.name} "
-                f"has {sys.n} and {sys.m}; a loop's run gives its plant's by "
+                f"has {sys.n} and {sys.m}; a loop's trajectory gives its plant's by "
                 "traj.of('plant')"
             )
         if not (np.all(np.isfinite(traj.x)) and np.all(np.isfinite(traj.u))):
@@ -422,10 +426,10 @@ def require_open_bounds(bounds):
 
 
 def require_finite_start(optimizer):
-    """Refuse a start whose simulated runs diverge."""
+    """Refuse a start whose simulated trajectories diverge."""
     if not np.all(np.isfinite(optimizer.compiled.residual(optimizer.z0))):
         raise ValueError(
-            "the runs simulated at the starting parameters diverge: start from "
+            "the trajectories simulated at the starting parameters diverge: start from "
             "parameters closer to the system, or shorten the segments (n_steps=)"
         )
 
@@ -453,14 +457,14 @@ def neighbour_products(e, segments):
 
 
 def warn_poor_fit(products):
-    """Warn when the fitted model misses the runs by more than noise, from the ``products`` of neighbouring errors: a wrong model's error repeats."""
+    """Warn when the fitted model misses the trajectories by more than noise, from the ``products`` of neighbouring errors: a wrong model's error repeats."""
     mean = np.mean(products)
     repeated = np.sqrt(max(0.0, mean))
 
     # Above three standard errors of the mean, so a loud white noise does not warn
     if repeated > POOR_FIT and mean > 3.0 * np.std(products) / np.sqrt(products.size):
         warnings.warn(
-            f"the fitted model misses the runs by {repeated:.0%} of their standard "
+            f"the fitted model misses the trajectories by {repeated:.0%} of their standard "
             "deviation, noise apart: a poor local minimum (fit short segments first, "
             "n_steps=, then fit the result on longer ones), a sensor that "
             "drifts, or an effect the model lacks",
@@ -469,7 +473,7 @@ def warn_poor_fit(products):
 
 
 def warn_inseparable(directions, wrt, params):
-    """Warn when the runs do not separate some parameters, naming those that move along the null ``directions``."""
+    """Warn when the trajectories do not separate some parameters, naming those that move along the null ``directions``."""
     if len(directions) == 0:
         return
 
@@ -478,7 +482,7 @@ def warn_inseparable(directions, wrt, params):
 
     warnings.warn(
         f"the trajectories do not separate {names}: other values fit "
-        "equally well. Fix one of them (leave it out of wrt), or add a run that "
+        "equally well. Fix one of them (leave it out of wrt), or add a trajectory that "
         "excites them",
         stacklevel=3,
     )
@@ -491,8 +495,8 @@ def warn_uncertain(deviation, p, p0, wrt, params):
         return
 
     warnings.warn(
-        f"the runs leave {paths_with(large, wrt, params)} uncertain: the standard "
-        f"deviation is over {UNCERTAIN:.0%} of the value. Add longer runs, or an "
+        f"the trajectories leave {paths_with(large, wrt, params)} uncertain: the standard "
+        f"deviation is over {UNCERTAIN:.0%} of the value. Add longer trajectories, or an "
         "input that excites them more",
         stacklevel=3,
     )

@@ -66,11 +66,12 @@ The design behind a change is in its commit message; the contracts are in
   the training (`validation_fraction=`), and the record prints the loss on them beside the
   training loss; a warning says when the state has no finite bounds to scale it.
 - `identify(sys, trajectories, wrt)` (`minilink.system_identification`): a copy of a continuous
-  system with the parameters `wrt` that best reproduce one or several recorded runs, by least
-  squares on the simulated states. `n_steps=` sets the length of the segments simulated,
+  system with the parameters `wrt` that best reproduce one or several recorded trajectories, by
+  least squares on the simulated states. `n_steps=` sets the length of the segments simulated,
   `starts=` whether each starts from a state fitted with the parameters or from its first sample,
-  `hold=` how the recorded input is read between samples; warnings name the parameters the runs do
-  not separate or leave uncertain, and tell a fit that misses the runs by more than noise.
+  `hold=` how the recorded input is read between samples; warnings name the parameters the
+  trajectories do not separate or leave uncertain, and tell a fit that misses the trajectories by
+  more than noise.
 - `LeastSquaresProgram(n_z=, residual=)` (`minilink.optimization`): the mathematical program
   `J(z) = ½ ‖r(z)‖²`, and `Optimizer(method="least-squares")`, its default method, which reads the
   residual.

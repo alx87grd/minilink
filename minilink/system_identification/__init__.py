@@ -6,7 +6,7 @@ from minilink.core.exports import lazy_facade
 
 # The band facade for short teaching imports, e.g.
 # ``from minilink.system_identification import identify``. Offline, on logged data: a
-# system and its runs in, the fitted system out. Each exported name maps to its
+# system and its trajectories in, the fitted system out. Each exported name maps to its
 # (module path, attribute).
 _EXPORTS: dict[str, tuple[str, str]] = {
     "identify": ("minilink.system_identification.fitting", "identify"),

@@ -123,7 +123,7 @@ state-feedback block):
 | `analysis/` | one calling pattern `tool(sys, x_bar, u_bar, t, params, *, method="auto", eps)` on any `System` (the linear model as is, the rest linearized at the operating point): `jacobian`, `linearize` (→ `LinearizedSystem`, `ẋ = f(x̄, ū) + A (x − x̄) + B (u − ū)` in the plant's own coordinates, ports, labels and units, `deviation_model()` its pure `LTISystem`; a step or sampled system → `LinearizedStepSystem`, `x_{k+1} = F(x̄, ū) + A_d (x_k − x̄) + B_d (u_k − ū)`, a tick law as `DiscreteLTISystem` (no period of its own: seconds come from a clock, `model % Δ`), its poles in `z`, its frequency tools at `G(e^{jω})` per tick and at `G(e^{jωΔ})` up to `π/Δ` on `model % Δ`, its `plot_pzmap` and `plot_root_locus` with the unit circle, its `step_response` the samples `y_k` at `t_k = k` (`k Δ` on the clock)), the one-channel frequency and time tools (`bode`, `pzmap`, `nyquist`, `margins`, `root_locus`, `step_response`, `step_info`, `transfer_function` (continuous only: a step or sampled system refused), the sensitivity functions `sensitivity(plant, controller, x_bar, …, *, filter=, of=, wrt=)`, the plant read on `bode`'s channel, the controller and the filter SISO) with their `plot_` twins, `structural` (controllability, observability), `linear` (the one-channel matrix math, `minreal`), `equilibria` (`find_equilibrium`, `f = 0` on every state; `find_steady_motion(sys, x_guess, u_guess, zero=, free=)`, a trim: the rates named in `zero` vanish over the states and inputs named in `free`, returning `(x, u)`; a tool only, no method on the blocks), `modal` (`poles(sys, x_bar)`, the eigenvalues of the linear model's `A`, in `z` on a step system; `modal_analysis` with the mode shapes), `lyapunov`, `riccati`, `discretization`. The API reference is the docs site |
 | `planning/` | `problems.py`, `step_problems.py` (the step problem, which answers its own equations) and `step_model.py` (the internal evaluator they delegate to), `planner.py` (the `Planner` base every planner subclasses), `results.py`, `policies.py` (a controller block read as its policy `u = π(x, t)`), `evaluator.py` (the problem evaluator, `evaluate`), `evaluation.py` (`evaluation_row`, `evaluate_trajectory`, `least_margins`, the `Evaluation` record), `environment.py` (`RolloutEnvironment`: the problem as step functions for the learners and MPPI), `plotting.py` (a solution's cost-to-go, control-law and trajectory views), `comparison.py`; `dynamic_programming/` (value iteration, policy evaluation, `LQRPlanner`, the lookup policy), `trajectory_optimization/` (collocation, shooting; `compiled.py` the planner's face; `path_integral.py` MPPI; `mpc/`, the receding-horizon block), `search/` (RRT), `spatial/` (scenes, obstacles and the workspace fields; the paths and shapes they read live in `core/geometry/` and import from there, never through `planning.spatial`) |
 | `learning/` | policies learned on a problem: `reinforcement_learning/` (from interaction), `imitation/` (from demonstrations) |
-| `system_identification/` | a model fitted to recorded runs: `fitting.py` (`identify(sys, trajectories, wrt) -> System`), research lane (§6) |
+| `system_identification/` | a model fitted to recorded trajectories: `fitting.py` (`identify(sys, trajectories, wrt) -> System`), research lane (§6) |
 | `optimization/` | `MathematicalProgram`, `LeastSquaresProgram`, `Optimizer` (generic NLP); `decision.py`, the named leaves of a parameter tree read from the decision vector |
 | `graphical/` | the figure description and `draw` (`figure.py`), its two renderers (`figure_renderers/`), the records and the show step (`common/`); the plots' builders (signals, phase plane, port map, the control style), diagrams, animation (`animation/`, its four renderers in `animation/renderers/`) and the matplotlib-only figures (the grid and search animations, the live figures) |
 | `interfaces/` | lazy facade: `load_urdf` (a URDF file → `SerialManipulator`, the standard library's XML reader), `Sys2Gym` / `SB3Controller` (gymnasium in the `full` extra; stable-baselines3 from `environment-bridge.yml`) |
@@ -1944,21 +1944,21 @@ open-loop paths over two state axes, beside the nearest demonstrations),
 `animate_denoising(solution, x)`. Example: `examples/new_features/diffusion_policy_two_answers.py`.
 
 **System identification (`system_identification/`, research lane):**
-`identify(sys, trajectories, wrt, bounds=, n_steps=, starts=, hold=, substeps=, scale=, backend=)` returns a
-copy of a continuous system (a plant or a diagram) whose parameters `wrt`, dotted paths as in
-`J.program`, minimize `½ Σ ‖(x̂ − x) / s‖²`. The runs are cut into segments of `n_steps` samples
-(`None`: whole runs); `x̂` is simulated from the segment's start `x₀`, at its own time,
-under the recorded input, held (`hold="zoh"`) or linear between the samples (`hold="linear"`, a
-continuous loop's `traj.of("plant")`). `s` is each state's standard deviation over the runs unless
-`scale=` gives it. The runs share one sampling period, record the full state, and are of any
-lengths. The start is `sys.params`; `sys` is unchanged. The decisions are the parameters and, with
-`starts="fitted"` (the default), every segment's `x₀`, so the noise of its first sample does
-not enter the simulation, solved from the parameters fitted over the recorded starts;
-`starts="recorded"` stops there and takes that sample as exact. Warnings read the
-answer: the parameters the runs do not separate (the null directions of the residual's
-Jacobian), those whose standard deviation is large beside their value (the inverse of
-`RᵀR`, grown for an error that repeats), and a fit whose error repeats from sample to sample
-(a poor local minimum, a drifting sensor, an effect the model lacks). Example:
+`identify(sys, trajectories, wrt, bounds=, n_steps=, starts=, hold=, substeps=, scale=, backend=)`
+returns a copy of a continuous system (a plant or a diagram) whose parameters `wrt`, dotted paths as
+in `J.program`, minimize `½ Σ ‖(x̂ − x) / s‖²`. The trajectories are cut into segments of `n_steps`
+samples (`None`: whole trajectories); `x̂` is simulated from the segment's start `x₀`, at its own
+time, under the recorded input, held (`hold="zoh"`) or linear between the samples (`hold="linear"`,
+a continuous loop's `traj.of("plant")`). `s` is each state's standard deviation over the
+trajectories unless `scale=` gives it. The trajectories share one sampling period, record the full
+state, and are of any lengths. The start is `sys.params`; `sys` is unchanged. The decisions are the
+parameters and, with `starts="fitted"` (the default), every segment's `x₀`, so the noise of its
+first sample does not enter the simulation, solved from the parameters fitted over the recorded
+starts; `starts="recorded"` stops there and takes that sample as exact. Warnings read the answer:
+the parameters the trajectories do not separate (the null directions of the residual's Jacobian),
+those whose standard deviation is large beside their value (the inverse of `RᵀR`, grown for an error
+that repeats), and a fit whose error repeats from sample to sample (a poor local minimum, a drifting
+sensor, an effect the model lacks). Example:
 `examples/new_features/car_tires_from_a_driving_log.py`.
 
 **Trajopt:** `TrajectoryOptimizationPlanner` → transcription → NLP →
