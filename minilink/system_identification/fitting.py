@@ -147,7 +147,7 @@ def identify(
         backend=backend,
         z0=packed(params, wrt),
     )
-    optimizer = Optimizer(program)
+    optimizer = Optimizer(program, scale="auto")
     require_finite_start(optimizer)
     result = optimizer.solve(verbose=verbose)
     warn_unconverged(result)

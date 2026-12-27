@@ -73,6 +73,10 @@ The design behind a change is in its commit message; the contracts are in
 - `LeastSquaresProgram(n_z=, residual=)` (`minilink.optimization`): the mathematical program
   `J(z) = ½ ‖r(z)‖²`, and `Optimizer(method="least-squares")`, its default method, which reads the
   residual.
+- `Optimizer(program, scale="auto")` and `TrajectoryOptimizationPlanner(scale="auto")`: the solve
+  in variables and with an objective of order one, the sizes read from the bounds and the start (or
+  given as an array); the program, the callback and the result keep their units. The default,
+  `scale=None`, is unchanged.
 - An example, `examples/new_features/car_tires_from_a_driving_log.py`: the grip, the tires and the
   yaw inertia of a car from two noisy logs.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.

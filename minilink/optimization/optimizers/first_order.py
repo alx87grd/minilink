@@ -70,7 +70,7 @@ class FirstOrderOptimizer(OptimizerBackend):
 
     def law(self, program_evaluator):
         """The method's pure law on the program's box: :class:`GradientDescentLaw` or :class:`AdamLaw`."""
-        lower, upper = box_of(program_evaluator)
+        lower, upper = program_evaluator.box
 
         return self.law_of(lower, upper)
 
@@ -89,7 +89,7 @@ class FirstOrderOptimizer(OptimizerBackend):
 
         max_iterations = int(opts["max_iterations"])
         tol = float(opts["tol"])
-        lower, upper = box_of(program_evaluator)
+        lower, upper = program_evaluator.box
         method = self.numbers(method)
 
         # The law, Adam's update compiled once per JAX program (not once per step,
@@ -215,7 +215,7 @@ class FirstOrderOptimizer(OptimizerBackend):
 
     def numbers_key(self, program_evaluator):
         """What the law bakes in at trace time: the step rule, its structure (a clip or none) and the program's box."""
-        lower, upper = box_of(program_evaluator)
+        lower, upper = program_evaluator.box
         options = (self.options["max_grad_norm"] is None,)
 
         return (
@@ -481,14 +481,3 @@ def require_no_constraints(program_evaluator):
 def projected_gradient_norm(z, grad, lower, upper):
     """The stationarity measure on the box, ``‖z − Π(z − ∇J)‖``: ``‖∇J‖`` inside it."""
     return float(np.linalg.norm(z - np.clip(z - grad, lower, upper)))
-
-
-def box_of(program_evaluator):
-    """The box of ``z``, open sides at ∓∞."""
-    n_z = program_evaluator.n_z
-    program = program_evaluator.program
-
-    lower = np.full(n_z, -np.inf) if program.lower is None else program.lower
-    upper = np.full(n_z, np.inf) if program.upper is None else program.upper
-
-    return lower, upper

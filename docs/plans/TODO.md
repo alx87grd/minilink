@@ -1026,7 +1026,6 @@ each plan states.
 
 One line each; open a plan doc only when a design needs a writeup.
 
-- **Automatic scaling in trajectory optimization**: an option of the transcription that scales each state and input to order one (from the bounds, the nominal values or the guess) before the solver sees it, and scales the plan back. A plant whose input is in watts beside one in radians is otherwise rescaled by hand, in a subclass with scaled units and a gain on each side of the controller.
 - **The MPC's command on the plant's named input ports** (maybe): `ModelPredictiveController` gives one stacked `u`, so a plant with several named inputs needs a `Demux` after it. The MPC could carry one output per input port of the plan's model, as the plant names them.
 
 - **The value-iteration speed gate times the cost table and the sweeps apart**: its one solve line holds both, and the table is three quarters of a NumPy solve (0.33 s of 0.44 s on the gate's grid), so a slowdown of the sweeps alone hides in it.
