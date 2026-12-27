@@ -1,4 +1,4 @@
-"""Cart-pole LQG: a Kalman filter and an LQR gain balancing under noise, scored over many runs."""
+"""Cart-pole LQG: a Kalman filter and an LQR gain balancing under noise, scored over many trials."""
 
 import numpy as np
 
@@ -76,7 +76,7 @@ gain = lqr(plant, Q, R, x_bar=x_up)
 observer = kalman(plant, Q_n, R_n, x_bar=x_up)
 
 ########################################################
-### One stochastic closed-loop run
+### One stochastic closed-loop trajectory
 ########################################################
 
 loop = closed_loop(
@@ -111,5 +111,7 @@ problem = PlanningProblem(
 )
 compensator = lqg(plant, Q, R, Q_n, R_n, x_bar=x_up)
 
-runs = problem.evaluate(compensator, dt=0.01, backend="jax", n_trials=N_TRIALS, key=1)
-print(runs)
+evaluation = problem.evaluate(
+    compensator, dt=0.01, backend="jax", n_trials=N_TRIALS, key=1
+)
+print(evaluation)

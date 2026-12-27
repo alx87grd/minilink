@@ -105,7 +105,7 @@ problem = PlanningProblem(
 
 
 class Driver(System):
-    """Steer to a point ahead, on the side drawn for the run up to the obstacle, on the lane after it; a noisy hand."""
+    """Steer to a point ahead, on the side drawn for the trajectory up to the obstacle, on the lane after it; a noisy hand."""
 
     is_random = True
 
@@ -125,7 +125,7 @@ class Driver(System):
         gain = params["gain"]
         hand = Gaussian(np.zeros(2), [0.2, 0.05])
 
-        # The side of the run, draw 0, and the noise of the tick, draw k + 1
+        # The side of the trajectory, draw 0, and the noise of the tick, draw k + 1
         k = sample_index(t, dt)
         side = xp.sign(hand.sample(CounterKey(seed, 0))[0])
         w = hand.sample(CounterKey(seed, k + 1))

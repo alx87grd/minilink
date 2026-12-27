@@ -51,7 +51,7 @@ closed_loop = target >> ctl @ plant
 closed_loop.plot_diagram()
 
 ########################################################
-### Run and 3-D animation
+### Simulation and 3-D animation
 ########################################################
 
 traj = closed_loop.compute_trajectory(tf=TF, backend="jax")

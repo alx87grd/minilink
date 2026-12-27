@@ -224,7 +224,7 @@ class Pilot(StepSystem):
 
 if EXPERT == "keyboard":
     # An episode waits for a first key; push the T onto the green outline, then
-    # wait for the end. Escape stops the session: the runs kept are saved, the
+    # wait for the end. Escape stops the session: the trajectories kept are saved, the
     # next session adds to them
     demonstrations = collect_demonstrations(
         problem,
