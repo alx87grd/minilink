@@ -164,10 +164,10 @@ plot_region_of_attraction(closed_loop, region, x_axis=0, y_axis=1)
 # The Monte Carlo cost J(p) on the same draws, compiled once on JAX: p holds every number of
 # the loop (plant, network, cost, starts), and ∂J/∂p comes through the network in one pass
 J = problem.compile(ctl, dt=0.05, backend="jax", episode_length=10.0)
-runs = J.realize(key=1, n_trials=100)
-dJ = jax.grad(J)(runs)
+trials = J.realize(key=1, n_trials=100)
+dJ = jax.grad(J)(trials)
 print(
     "\nThe Monte Carlo cost J and its gradient ∂J/∂m with respect to the drone's mass\n"
 )
-print(J(runs))
+print(J(trials))
 print(dJ["plant"]["mass"])

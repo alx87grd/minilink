@@ -245,7 +245,7 @@ def test_a_deterministic_problem_is_one_run():
     pe = upright_problem().compile(pid(), dt=0.01, backend="numpy")
     assert pe.evaluate(upright(pe)).n_trials == 1
     assert pe.realize(0, None)["x0"].shape == (2,)
-    with pytest.raises(ValueError, match="one run"):
+    with pytest.raises(ValueError, match="one trial"):
         pe.realize(0, 5)
 
 
@@ -291,7 +291,7 @@ def test_a_sweep_written_by_hand_is_one_call(backend):
 
     # One run axis: leaves of different lengths are refused, by name
     sweep["controller"]["Kd"] = np.ones((4, 1))
-    with pytest.raises(ValueError, match="different numbers of runs"):
+    with pytest.raises(ValueError, match="different numbers of trials"):
         pe.evaluate(sweep)
 
 
@@ -691,7 +691,7 @@ def test_each_trial_realizes_the_noise_blocks_of_the_loop():
         pe.trajectory(pe.realize(1, 1)).x,
         pe.evaluate(pe.realize(1, 1), trajectories=True).trajectories[0].x,
     )
-    with pytest.raises(ValueError, match="a trajectory is one run"):
+    with pytest.raises(ValueError, match="a trajectory is that of one trial"):
         pe.trajectory(pe.realize(1, 3))
     with pytest.raises(TypeError, match="integer key"):
         pe.realize(np.random.default_rng(1), 3)
@@ -1298,5 +1298,5 @@ def test_a_swept_cost_number_is_refused_when_the_failure_is_charged():
     charged = upright_problem(penalize_failure=True).compile(
         pid(), dt=0.01, backend="numpy"
     )
-    with pytest.raises(ValueError, match="one value per run"):
+    with pytest.raises(ValueError, match="one value per trial"):
         charged.evaluate(sweep)

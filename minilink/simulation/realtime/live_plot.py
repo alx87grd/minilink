@@ -41,7 +41,7 @@ class LiveSignalPlotOutput(RealtimeOutput):
         Whether to display the plot window (default ``True``; ``False`` for
         headless testing).
     close_on_stop : bool
-        Close the plot window when the real-time run ends (default ``False`` so
+        Close the plot window when the real-time simulation ends (default ``False`` so
         the final window stays visible when the user quits).
     """
 

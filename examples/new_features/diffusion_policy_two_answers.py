@@ -52,12 +52,12 @@ problem = PlanningProblem(
 )
 
 ########################################################
-### The expert: a side drawn at random for each run
+### The expert: a side drawn at random for each trajectory
 ########################################################
 
 
 class Driver(System):
-    """Go to the side ``s = ±1`` of the run: ``u = 3 (s − x)``, within the input's bounds."""
+    """Go to the side ``s = ±1`` of the trajectory: ``u = 3 (s − x)``, within the input's bounds."""
 
     is_random = True
 

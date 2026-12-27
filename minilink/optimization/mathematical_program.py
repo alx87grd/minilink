@@ -99,7 +99,7 @@ class MathematicalProgram:
         The program's read-back ``unpack(z)``: the decision vector as the object
         it stands for, a pure function of ``z`` beside ``J(z)``, ``h(z)`` and
         ``g(z)``, set where the program is lowered (a tuning program's is the
-        run's parameter tree at ``z``). A program written by hand has none, and
+        simulation's parameter tree at ``z``). A program written by hand has none, and
         its ``unpack(z)`` says so.
     """
 

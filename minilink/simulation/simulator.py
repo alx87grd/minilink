@@ -95,7 +95,7 @@ class Simulator:
     input trajectories and converts them to the solver's sampled input matrix.
     The system has state dimension ``n`` and input dimension ``m`` (from
     ``sys.n`` and ``sys.m``). ``compute_trajectory`` is the facade; use the class
-    directly for repeated runs with the same solver, grid and backend.
+    directly for repeated simulations with the same solver, grid and backend.
 
     Parameters
     ----------
@@ -230,9 +230,9 @@ class Simulator:
 
         ``record`` names a diagram's signals to keep in the trajectory's
         ``signals`` (``"block:port"``, a block's whole input ``"block:u"``, a
-        nested block by its path): a fixed-step run reads them off each step's
-        own first stage, any other run computes them at the saved samples after
-        the run, both on the numbers the run was made with.
+        nested block by its path): a fixed-step simulation reads them off each step's
+        own first stage, any other simulation computes them at the saved samples after
+        the simulation, both on the numbers the trajectory was made with.
 
         The solver's statistics (evaluations of ``f``, of ``∂f/∂x``, LU
         decompositions) are kept in :attr:`last_stats`.
@@ -286,7 +286,7 @@ class Simulator:
         return self.evaluator.params
 
     def tree_of(self, params):
-        """The tree a run takes: ``None`` (the compiled numbers), or ``params`` checked complete against them."""
+        """The tree a solve takes: ``None`` (the compiled numbers), or ``params`` checked complete against them."""
         return None if params is None else checked(params, self.evaluator.params)
 
     # Solver and time-grid selection
@@ -371,7 +371,7 @@ class Simulator:
         ``f``). ``x`` is ``(n, n_pts)``; ``records`` are a diagram's named
         signals read off each step's own pass, ``(n_steps, r)``, when a
         fixed-step preset is given ``record=`` (else ``None``); ``counters``
-        are the run's evaluation counts for the verbose panel.
+        are the simulation's evaluation counts for the verbose panel.
         """
         if solver_backend_key == "scipy":
             return integrate_scipy
@@ -383,9 +383,9 @@ class Simulator:
 
     def recorded_signals(self, x_traj, u_traj, params, local, nested, records):
         """
-        The run's named signals by name, ``(dim, n_samples)`` each, on the run's numbers.
+        The trajectory's named signals by name, ``(dim, n_samples)`` each, on the simulation's numbers.
 
-        ``records`` are the fixed-step run's own, at the start of each step, the
+        ``records`` are the fixed-step simulation's own, at the start of each step, the
         last sample one more signal pass; without them every saved sample takes
         one pass (vectorized on JAX). A nested block's signal is read one level at
         a time by the diagram.
@@ -413,9 +413,9 @@ class Simulator:
 
         if nested:
             tree = self.evaluator.params if params is None else params
-            run = Trajectory(t=self.t, x=x_traj, u=u_traj)
+            traj = Trajectory(t=self.t, x=x_traj, u=u_traj)
             for name in nested:
-                signals[name] = self.sys.port_samples(run, name, tree)
+                signals[name] = self.sys.port_samples(traj, name, tree)
 
         return signals
 
@@ -426,7 +426,7 @@ class Simulator:
 
 
 def split_record(record):
-    """``(local, nested)``: the names a run's own signal pass reads, and those of a block inside a nested diagram."""
+    """``(local, nested)``: the names a simulation's own signal pass reads, and those of a block inside a nested diagram."""
     names = tuple(record or ())
     local = tuple(name for name in names if "/" not in name.rpartition(":")[0])
     nested = tuple(name for name in names if name not in local)
@@ -436,7 +436,7 @@ def split_record(record):
 
 def input_of(sys, evaluator, times, u, port):
     """
-    ``(u_traj, u_solver)``: a run's input as the trajectory keeps it, ``(m, n_samples)``, and as the solver reads it.
+    ``(u_traj, u_solver)``: a trajectory's input as the trajectory keeps it, ``(m, n_samples)``, and as the solver reads it.
 
     ``None`` is the nominal input ``ū`` on every sample, which the solver reads
     as ``None``; a function of time is sampled for the trajectory and read by

@@ -451,7 +451,7 @@ def test_the_backends_score_a_fixed_law_on_their_own_draws():
     # different draws (JAX vs NumPy streams), same order of magnitude
     mean_jax, mean_np = float(report_jax.mean), float(report_np.mean)
     assert abs(mean_jax - mean_np) < 0.5 * max(mean_jax, mean_np) + 0.1
-    assert "runs" in str(report_jax)
+    assert "trials" in str(report_jax)
 
 
 def test_the_evaluation_refuses_a_period_that_does_not_divide_the_horizon():

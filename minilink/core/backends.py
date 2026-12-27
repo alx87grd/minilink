@@ -121,7 +121,7 @@ def guarded_norm(v, axis=None):
 
     The Euclidean norm has no derivative at ``v = 0``, and autodiff gives NaN there
     (``0 / 0``). A distance, a speed or a used grip that reaches zero, and every
-    minimum over the samples of a run that holds that zero, then has a NaN gradient.
+    minimum over the samples of a trajectory that holds that zero, then has a NaN gradient.
     Zero is a subgradient of the norm at the origin, so it is taken there; the value
     is the norm everywhere, the whole array's as ``linalg.norm`` gives it.
     """

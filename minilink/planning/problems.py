@@ -95,7 +95,7 @@ class PlanningProblem:
     sys : System
         Minilink system or diagram to plan for.
     x0 : array_like, Distribution or Set, optional
-        The evaluation start, where runs begin and what :meth:`realize` draws: a
+        The evaluation start, where trajectories begin and what :meth:`realize` draws: a
         point, or a law over ``x(0)`` (a set given here is the uniform law on
         it; no randomness unless a law is given). It must belong to ``X0``. By
         default: the point of a singleton ``X0``; for a region, the centre of its
@@ -130,7 +130,7 @@ class PlanningProblem:
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
     t0 : float, optional
-        The start time of the horizon, ``[t0, t0 + horizon]``: a run
+        The start time of the horizon, ``[t0, t0 + horizon]``: a trajectory
         starts at ``t0``, its costs, sets and references read absolute
         time, and the discount counts from it. ``0`` (default) is today's
         horizon; it is a leaf of :attr:`params`, so an MPC binds the time of its
@@ -141,7 +141,7 @@ class PlanningProblem:
         iteration's and reinforcement learning's ``γ`` are
         :meth:`discount_factor` of their step). ``0`` (default) is undiscounted.
     penalize_failure : bool, optional
-        Whether an evaluation charges a run that fails (leaves ``X`` or ``U``, or
+        Whether an evaluation charges a trajectory that fails (leaves ``X`` or ``U``, or
         stops being finite) or misses ``Xf``: ``False`` (default) reports the
         plain cost and the facts; ``True`` adds the failure cost to its ``J``.
     failure_cost : float, optional
@@ -163,7 +163,7 @@ class PlanningProblem:
         is refused: a disturbance states its time behaviour as a block.
     criterion : {"expectation", "worst_case"} or ("cvar", alpha)
         What "optimal" means over the draws of a stochastic problem: the mean,
-        the worst, or the mean of the worst ``alpha`` fraction of the runs' ``J``
+        the worst, or the mean of the worst ``alpha`` fraction of the trajectories' ``J``
         (the conditional value at risk). An evaluation reports every statistic
         and its ``objective`` is this one.
     """
@@ -418,9 +418,9 @@ class PlanningProblem:
         (``child_seed(key, "x0")``, ``child_seed(key, "plant.m")``; a
         source's seed by its port and the trial): adding a law or a source
         leaves every other draw unchanged. An integer key draws on the host,
-        the same values for a NumPy and a JAX run; a JAX key draws
+        the same values for a NumPy and a JAX simulation; a JAX key draws
         traceable JAX arrays.
-        :meth:`drawn_paths` names the leaves with a run axis. A deterministic
+        :meth:`drawn_paths` names the leaves with a trial axis. A deterministic
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
@@ -456,7 +456,7 @@ class PlanningProblem:
         return tree
 
     def drawn_paths(self):
-        """The paths of the leaves :meth:`realize` draws with a run axis."""
+        """The paths of the leaves :meth:`realize` draws with a trial axis."""
         paths = [("x0",)]
         paths.extend(path for path, _ in flatten(self.distributions))
         for sys_id, block in sources_of(self).items():
@@ -552,11 +552,11 @@ class PlanningProblem:
 
     def cost_bound(self, horizon=None, *, discount_rate=None, dt=None, params=None):
         """
-        An upper bound of the cost of any run that stays in the boxes: always finite.
+        An upper bound of the cost of any trajectory that stays in the boxes: always finite.
 
         ``g_max ∫₀ᵀ e^{−ρt} dt + e^{−ρT} h_max``, with ``g_max`` and ``h_max`` the
         cost's bounds over the boxes of ``X`` and ``U`` (the declared sets', else
-        the plant's declared state and input ranges), ``T`` the run's length
+        the plant's declared state and input ranges), ``T`` the trajectory's length
         (``horizon``, default the problem's) and ``ρ`` the problem's rate (or
         ``discount_rate``, a planner's own). A stepped tool passes its period
         ``dt``: the integral is then its sum ``Σ_{k<N} γᵏ dt``, ``γ = e^{−ρ dt}``,
@@ -564,7 +564,7 @@ class PlanningProblem:
         with ``ρ = 0``, or boxes with no finite bound, falls back to ``1e6`` with
         a warning naming ``failure_cost``. ``params`` are the cost's numbers to
         bound (an evaluation's overridden weights); ``None`` reads its own.
-        Without a cost every run costs 0, so the bound is 0: a failure is then
+        Without a cost every trajectory costs 0, so the bound is 0: a failure is then
         charged only a ``failure_cost`` given to the problem.
         """
         cost = self.cost
@@ -640,7 +640,7 @@ class PlanningProblem:
         """
         The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem.
 
-        One run for a deterministic problem, ``n_trials`` draws from ``key`` for
+        One trajectory for a deterministic problem, ``n_trials`` draws from ``key`` for
         a stochastic one, which needs ``n_trials``: the compiled loop of
         :meth:`compile` at its ``realize(key, n_trials)``. ``controller`` is a
         block, a built loop, or a planner's answer,
@@ -649,7 +649,7 @@ class PlanningProblem:
         continuous controller runs on ``dt``, the period its loop is integrated
         and recorded on, and with ``dt`` omitted on its automatic step, a
         block and a solution alike.
-        ``trajectories=True`` keeps the runs in
+        ``trajectories=True`` keeps the trajectories in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
         J = self.compile(
@@ -687,7 +687,7 @@ class PlanningProblem:
         ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
         runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
         and with ``dt`` omitted on the evaluator's automatic step. The judge's
-        runs are kept, one per trial, so memory grows with ``n_trials`` (a
+        trajectories are kept, one per trial, so memory grows with ``n_trials`` (a
         pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
         17 MB for 4 answers × 100 draws).
         """
@@ -725,12 +725,12 @@ class PlanningProblem:
         The tuning program of ``controller`` on this problem over the numbers ``wrt``: a :class:`~minilink.optimization.MathematicalProgram`.
 
         ``min_z J(z)``, ``J`` the objective of :meth:`evaluate` with the leaves
-        named by ``wrt`` (dotted paths into the run's parameter tree, as
+        named by ``wrt`` (dotted paths into the simulation's parameter tree, as
         ``"controller.Kp"``) read from ``z``, over the ``n_trials`` draws of
         ``key`` on a stochastic problem, fixed in the program; ``bounds`` maps a
         path to ``(lower, upper)``. An :class:`~minilink.optimization.Optimizer`
         solves it from its own start ``program.z0``, and ``program.unpack(z)``
-        reads the answer back as the run's tree, an entry of which assigns to
+        reads the answer back as the simulation's tree, an entry of which assigns to
         its object::
 
             program = problem.program(pid, ["controller.Kp", "controller.Kd"])
@@ -771,7 +771,7 @@ class PlanningProblem:
 
         The controller closed on the plant (or a built loop with a ``plant`` block),
         compiled once, structure and numbers only: ``J(p)`` is the objective at
-        the parameter tree ``p``, ``J.params`` holds every parameter of the run
+        the parameter tree ``p``, ``J.params`` holds every parameter of the trajectory
         (``jax.grad(J)(J.params)`` is the gradient), ``J.evaluate(p)`` the full
         score, ``J.program(wrt, params=p)`` the tuning program. The draws of a
         stochastic problem are a tree the caller holds, ``J.realize(key,

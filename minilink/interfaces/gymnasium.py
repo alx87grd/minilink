@@ -112,7 +112,7 @@ class Sys2Gym(gym.Env):
         self.t0 = t0
         self.episode_length = episode_length  # for truncation of episodes
 
-        # The step model of one env step, compiled once for the whole run
+        # The step model of one env step, compiled once for the whole training
         require_step_knobs(solver, substeps)
         self.solver = solver
         self.substeps = int(substeps)
@@ -373,7 +373,7 @@ class ProblemEnv(Sys2Gym):
         x, t = self.x, self.t
 
         # A failure is charged its cost; the end of a finite horizon its h, a
-        # failure on the last step both, as the evaluation scores the run
+        # failure on the last step both, as the evaluation scores the trajectory
         failed = not problem.X.contains(x, t, None)
         ended = (
             self.finite_horizon and t >= self.t0 + self.episode_length - 0.5 * self.dt

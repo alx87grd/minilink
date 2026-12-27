@@ -50,7 +50,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "minilink.planning.dynamic_programming.lookup_policy",
         "LookupPolicy",
     ),
-    # Evaluation: a controller on a problem, one run or the problem's draws
+    # Evaluation: a controller on a problem, one trajectory or the problem's draws
     "evaluate_trajectory": ("minilink.planning.evaluation", "evaluate_trajectory"),
     "least_margins": ("minilink.planning.evaluation", "least_margins"),
     "Evaluation": ("minilink.planning.evaluation", "Evaluation"),

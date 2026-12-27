@@ -99,7 +99,7 @@ class CostFunction(InspectDisplayMixin, ABC):
 
     def integrate(self, traj: Trajectory, *, discount_rate=0.0, params=None, t0=0.0):
         """
-        The run's discounted running cost: ``(dJ, running)``, both shape ``(N,)``.
+        The trajectory's discounted running cost: ``(dJ, running)``, both shape ``(N,)``.
 
         ``dJ`` is the integrand ``e^{−ρ (t_k − t0)} g(x_k, u_k, t_k)``
         at each sample, the discount counted from the horizon's start,

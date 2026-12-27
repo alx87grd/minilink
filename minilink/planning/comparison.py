@@ -78,7 +78,7 @@ def compare(
     """The :class:`Comparison` of :meth:`PlanningProblem.compare`: every entry scored on the same draws."""
     named = entries_of(args, entries)
 
-    # Every entry scored on the same draws, its runs kept, its solution kept for the
+    # Every entry scored on the same draws, its trajectories kept, its solution kept for the
     # table and the overlays (each loop's period as evaluate reads it: a sampled
     # one's own clock, else dt)
     evaluations = evaluate_entries(
@@ -113,10 +113,10 @@ class Comparison:
     its :class:`~minilink.planning.evaluation.Evaluation`; ``problem`` is the
     judged problem: the nominal trajectories are scored on it and the figures
     draw its goal and limits. Each evaluation :meth:`PlanningProblem.compare`
-    makes keeps the judge's runs, one per trial, in its ``trajectories``: the
-    one home of the simulations the figure draws. One run each on the
+    makes keeps the judge's trajectories, one per trial, in its ``trajectories``: the
+    one home of the simulations the figure draws. One trajectory each on the
     deterministic problem reads the answers' behaviour; the same problem with
-    its distributions reads their spread, every run drawn.
+    its distributions reads their spread, every trajectory drawn.
 
     ``print`` is the table, a framed panel titled by the judged system, its
     horizon and, on several draws, the criterion and their number: each
@@ -302,17 +302,17 @@ class Comparison:
         input limits, and every row the horizon. The legend holds the answers'
         names and the limits. An
         :class:`~minilink.planning.evaluation.Evaluation` entry is drawn when
-        it keeps its runs, else left out.
+        it keeps its trajectories, else left out.
         """
         colors = colors_of(self)
 
         # Each answer's simulations in its colour, one solid, several thin and faint
         lines = []
         for name, color in colors.items():
-            runs = drawn_trajectories_of(self, name)
-            width = FAINT_WIDTH if len(runs) > 1 else SOLID_WIDTH
-            alpha = draw_alpha(len(runs))
-            lines += [(name, color, width, alpha, run) for run in runs]
+            trajs = drawn_trajectories_of(self, name)
+            width = FAINT_WIDTH if len(trajs) > 1 else SOLID_WIDTH
+            alpha = draw_alpha(len(trajs))
+            lines += [(name, color, width, alpha, traj) for traj in trajs]
         require_some_simulation(lines)
         spec = trajectory_figure(self, lines, signals, title)
 
@@ -387,7 +387,7 @@ def entries_of(args, entries) -> dict:
 
 
 def evaluate_entries(problem, named, settings, n_trials, key):
-    """Every entry's :class:`Evaluation` on one key and one backend (NumPy for all when one entry does not trace), its runs kept."""
+    """Every entry's :class:`Evaluation` on one key and one backend (NumPy for all when one entry does not trace), its trajectories kept."""
     scored = {n: e for n, e in named.items() if not isinstance(e, Evaluation)}
 
     # The loops compiled, then on NumPy for all when one of them is
@@ -484,10 +484,10 @@ def trajectory_figure(comparison, lines, signals, title) -> FigureSpec:
 
 
 def drawn_trajectories_of(comparison, name) -> list:
-    """The plant runs the simulated figure draws for an answer: its evaluation's; none for an evaluation that keeps no run."""
+    """The plant trajectories the simulated figure draws for an answer: its evaluation's; none for an evaluation that keeps no trajectory."""
     evaluation = comparison.evaluations[name]
 
-    return [plain_plant_trajectory_of(run) for run in evaluation.trajectories or ()]
+    return [plain_plant_trajectory_of(traj) for traj in evaluation.trajectories or ()]
 
 
 def deadline_marks_of(problem, signal, k) -> tuple:
@@ -535,19 +535,19 @@ NOMINAL_TITLE = "nominal trajectory"
 SIMULATION_TITLE = "simulation"
 COLUMNS = ("goal", "constraints")
 
-# The J column of one run: its value, the criterion over a single draw
+# The J column of one trajectory: its value, the criterion over a single draw
 ONE_RUN = (("J", "objective"),)
 
 
 def comparison_text(comparison) -> str:
     """The print text: a framed panel, its title, then one line per answer, its nominal trajectory beside its simulation."""
-    runs = comparison.evaluations
-    names = list(runs)
+    evaluations = comparison.evaluations
+    names = list(evaluations)
 
     # The numbers: each nominal trajectory's score; the draws, the judged criterion and
     # the statistics the simulations show
     nominals = {name: nominal_evaluation_of(comparison, name) for name in names}
-    several = [e for e in runs.values() if e.n_trials > 1]
+    several = [e for e in evaluations.values() if e.n_trials > 1]
     criterion = comparison.problem.criterion
     statistics = statistics_of(criterion, several)
 
@@ -557,7 +557,7 @@ def comparison_text(comparison) -> str:
         for name, nominal in nominals.items()
     }
     simulation_halves = {
-        name: cells(runs[name], statistics, criterion) for name in names
+        name: cells(evaluations[name], statistics, criterion) for name in names
     }
     headers = (
         (*(label for label, _ in ONE_RUN), *COLUMNS),
@@ -585,7 +585,7 @@ def nominal_evaluation_of(comparison, name):
     if starts_after_deadline(solution.trajectory, problem):
         return "starts after the deadline"
 
-    # The nominal trajectory as the plant's run on the horizon, scored without simulation
+    # The nominal trajectory on the horizon, for the plant, scored without simulation
     evaluation = evaluate_trajectory(
         problem, nominal_on_horizon(solution.trajectory, problem)
     )
@@ -602,7 +602,7 @@ def starts_after_deadline(nominal, problem) -> bool:
 
 
 def nominal_on_horizon(nominal, problem) -> Trajectory:
-    """The nominal trajectory as the plant's run ``(t, x, u)``, cut at ``t0 + T``: the state there interpolated, the input held from the sample before."""
+    """The nominal trajectory as the plant's trajectory ``(t, x, u)``, cut at ``t0 + T``: the state there interpolated, the input held from the sample before."""
     t = np.asarray(nominal.t, dtype=float)
     x = np.asarray(nominal.x, dtype=float)
     u = np.asarray(nominal.u, dtype=float)
@@ -629,7 +629,7 @@ def statistics_of(criterion, several) -> tuple:
     """
     The simulation half's ``J`` columns, ``(label, statistic)`` each.
 
-    One run: ``J``. Several draws: ``E[J]``, ``σ(J)`` and ``max J``, the
+    One trajectory: ``J``. Several draws: ``E[J]``, ``σ(J)`` and ``max J``, the
     judged criterion first when it is not the expectation (a CVaR its own
     column; the worst case is ``max J`` itself), each statistic once.
     """
@@ -650,10 +650,10 @@ def statistics_of(criterion, several) -> tuple:
 
 def cells(evaluation, statistics, criterion="expectation"):
     """
-    One half's cells from its numbers: each statistic's value, then goal and constraints; words for one run, counts for several.
+    One half's cells from its numbers: each statistic's value, then goal and constraints; words for one trajectory, counts for several.
 
     The ``criterion`` statistic is the judged criterion over the evaluation's
-    ``J``, whatever criterion the evaluation was made with. One run among
+    ``J``, whatever criterion the evaluation was made with. One trajectory among
     several draws shows its ``J`` in the first column, ``-`` in the others: it
     has no spread.
     """
@@ -668,7 +668,7 @@ def cells(evaluation, statistics, criterion="expectation"):
     if n == 1 and len(values) > 1:
         values = [values[0], *("-" for _ in values[1:])]
 
-    # One run: in words; several: how many of them
+    # One trajectory: in words; several: how many of them
     if n == 1:
         goal = "reached" if reached[0] else "missed"
         constraints = "diverged" if not finite[0] else "violated" if failed[0] else "ok"
@@ -750,16 +750,16 @@ def require_paired(J_a, J_b, names):
     """Refuse a difference of two evaluations that do not hold the same trials."""
     if J_a.shape != J_b.shape:
         raise ValueError(
-            f"{names[0]!r} holds {J_a.shape[0]} runs and {names[1]!r} {J_b.shape[0]}: "
+            f"{names[0]!r} holds {J_a.shape[0]} trials and {names[1]!r} {J_b.shape[0]}: "
             "a paired difference needs the same trials, as compare scores them"
         )
 
 
 def require_some_simulation(lines):
-    """Refuse a figure of simulations when no answer carries one: every entry an evaluation that keeps no run."""
+    """Refuse a figure of simulations when no answer carries one: every entry an evaluation that keeps no trajectory."""
     if not lines:
         raise ValueError(
-            "no entry carries a run to draw: an Evaluation that keeps no trajectories "
+            "no entry carries a trajectory to draw: an Evaluation that keeps no trajectories "
             "is scored, not drawn; pass a solution, a controller, or "
             "problem.evaluate(..., trajectories=True)"
         )

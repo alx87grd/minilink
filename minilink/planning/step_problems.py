@@ -45,7 +45,7 @@ class StepPlanningProblem:
     composition (:attr:`parts`); the laws (``x0=`` a law, ``distributions=``)
     are over the problem's own tree (:attr:`params`), which :meth:`realize`
     draws. ``t0`` is the tick offset, an integer, for a native step problem:
-    tick ``k`` of a run is ``t0 + k``, its stage cost ``c(x_k, u_k, t0 + k)``
+    tick ``k`` of a trajectory is ``t0 + k``, its stage cost ``c(x_k, u_k, t0 + k)``
     discounted by ``γᵏ``; a discretized problem
     (:meth:`PlanningProblem.discretize`) keeps ``(dt, t0)`` in seconds, its plant a :class:`~minilink.core.discrete.sampled_system.DiscretizedSystem`
     and its cost a :class:`~minilink.core.costs.SampledCost`. The problem
@@ -295,9 +295,9 @@ class StepPlanningProblem:
         """
         The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem: its model's rollouts, scored.
 
-        One run for a deterministic problem, ``n_trials`` draws of
+        One trajectory for a deterministic problem, ``n_trials`` draws of
         ``realize(key, n_trials)`` for a stochastic one, which needs
-        ``n_trials``; each run is the model's ``J = Σ γᵏ c_k + γᴺ h`` over its
+        ``n_trials``; each trajectory is the model's ``J = Σ γᵏ c_k + γᴺ h`` over its
         horizon (an infinite one over ``episode_length``, 10 by default, in
         the problem's time), with its margins to ``X``, ``U`` and ``Xf`` and
         the failure cost when ``penalize_failure`` is on. ``controller`` is a
@@ -343,7 +343,7 @@ class StepPlanningProblem:
 
     def cost_bound(self, n_steps=None, *, gamma=None, params=None):
         """
-        An upper bound of the cost of any run that stays in the boxes: ``Σ_{k<N} γᵏ c_max + γᴺ h_max``.
+        An upper bound of the cost of any trajectory that stays in the boxes: ``Σ_{k<N} γᵏ c_max + γᴺ h_max``.
 
         ``c_max`` and ``h_max`` are the stage and terminal costs' largest values
         on a quasi-random sample of the boxes of ``X`` and ``U`` (the declared

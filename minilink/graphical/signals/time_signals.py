@@ -98,7 +98,7 @@ def signal_figure(
             traj = traj.with_signals({name: values})
             nested[name] = (labels, units)
 
-    # A block of this diagram: the signals the run did not record, and only those
+    # A block of this diagram: the signals the simulation did not record, and only those
     if isinstance(sys, DiagramSystem):
         missing = []
         for name in requested:
