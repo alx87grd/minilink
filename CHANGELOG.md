@@ -27,6 +27,10 @@ The design behind a change is in its commit message; the contracts are in
 
 **Added:**
 
+- A warning when `problem.evaluate`, `compare`, `compile` or `program` integrates a continuous
+  loop with a step longer than the fastest time constant of the closed loop, linearized at its
+  start: the cost may not represent the real behavior, and a smaller `dt=` corrects it. The
+  step and the scores are unchanged.
 - `PolynomialSource(t, waypoints, order=5)`: a reference block, the smooth motion through
   waypoints at rest at both ends, `r = [q; dq]`, or `[q; dq; ddq]` with
   `acceleration=True`; each derivative also has its own port, up to any order

@@ -1,15 +1,19 @@
 """Scores of a closed loop, its trials and its gradients."""
 
+import warnings
+
 import numpy as np
 import pytest
 
 from minilink import (
     PID,
+    DoubleIntegrator,
     LTISystem,
     Pendulum,
     PlanningProblem,
     QuadraticCost,
     Simulator,
+    StateFeedback,
     WhiteNoise,
     closed_loop,
 )
@@ -836,3 +840,26 @@ def test_a_moving_goal_is_read_at_the_absolute_end():
         evaluation.reachability_margin[0] == pytest.approx(0.5)
         and evaluation.reached[0]
     )
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_step_longer_than_the_loops_fastest_time_constant_is_announced(backend):
+    # θ̈ = u with u = −100 θ − 101 θ̇: poles −1 and −100, τ = 0.01 s
+    cart = DoubleIntegrator()
+    problem = PlanningProblem(
+        cart, x0=[1.0, 0.0], cost=QuadraticCost.from_system(cart), horizon=1.0
+    )
+    law = StateFeedback([[100.0, 101.0]])
+
+    with pytest.warns(UserWarning, match="fastest time constant"):
+        problem.evaluate(law, dt=0.02, backend=backend)
+
+    # A step shorter than τ is silent, by dt or by substeps, and so is an adaptive solver
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        problem.evaluate(law, dt=0.005, backend=backend)
+        problem.evaluate(law, dt=0.02, substeps=4, backend=backend)
+        if backend == "numpy":
+            problem.evaluate(law, dt=0.02, solver="scipy", backend=backend)

@@ -1766,7 +1766,9 @@ dt=None, ..., n_trials=, key=)` is `J.evaluate(J.realize(key, n_trials))`,
 params=J.realize(key, n_trials))`, refusing a number a law draws. A sampled controller runs on
 its clock with `dt` omitted, a continuous one on `dt`, and with `dt` omitted on the
 loop's automatic step, a block and a planner's solution alike: the continuous simulator's
-`Δt` (`automatic_step_of`, §5) shortened to divide the trajectory, `dt = tf / ⌈tf / Δt⌉`. No backend clips the law:
+`Δt` (`automatic_step_of`, §5) shortened to divide the trajectory, `dt = tf / ⌈tf / Δt⌉`. A step, given
+or automatic, longer than the fastest time constant `1 / max |λᵢ(A)|` of the loop linearized at
+its start is announced; the step and the score are unchanged. No backend clips the law:
 port bounds are information, and saturation lives inside the law or in a `Saturation`
 block. A stochastic problem's verbs need `n_trials`; its draws are `problem.realize(key,
 n_trials)`, one tree (above), one key per call, and each trial realizes the loop's random

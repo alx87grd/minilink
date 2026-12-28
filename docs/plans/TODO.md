@@ -1006,6 +1006,8 @@ each plan states.
 
 One line each; open a plan doc only when a design needs a writeup.
 
+- **The lower gain limit in `margins`** (parked by the maintainer, 2026-12-28, until he has looked into the stability margins of unstable plants): a loop around an unstable plant also has a least stabilizing gain, and `margins` misses it when the phase crossover is at `ω = 0`. `Pendulum()` linearized at the upright (`θ̈ = 4.905 θ + 0.5 τ`) under the PD `30 θ + 8 θ̇`: `margins` gives `gm = inf`, and the loop is unstable below 0.327 times the gain, `4.905 / (0.5 · 30)`.
+- **A solve-success output port on the MPC block** (optional; the maintainer, 2026-12-28): a port that reads 1 when the tick's solve succeeded and 0 when it failed, to plot as a diagnostic or to wire into a fallback controller. `verbose=True` is the way to see a failed solve; no new state in the controller.
 - **The MPC's command on the plant's named input ports** (maybe): `ModelPredictiveController` gives one stacked `u`, so a plant with several named inputs needs a `Demux` after it. The MPC could carry one output per input port of the plan's model, as the plant names them.
 
 - **The value-iteration speed gate times the cost table and the sweeps apart**: its one solve line holds both, and the table is three quarters of a NumPy solve (0.33 s of 0.44 s on the gate's grid), so a slowdown of the sweeps alone hides in it.
