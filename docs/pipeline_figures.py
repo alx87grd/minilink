@@ -8,10 +8,12 @@ The map is also the README's first figure, as a PNG (a raw-URL SVG does not show
 PyPI): ``python docs/make_assets.py map`` rebuilds both.
 """
 
+from math import cos, exp
 from pathlib import Path
 
 from matplotlib import rcParams
 from matplotlib.textpath import TextPath
+from numpy import linspace
 
 rcParams["mathtext.fontset"] = "cm"  # The equations in Computer Modern, as in the notes
 
@@ -101,7 +103,7 @@ class Figure:
 JAX_TILES = (
     ("jit", "compile once"),
     ("grad", "exact gradients"),
-    ("vmap", "batch many runs"),
+    ("vmap", "batch trajectories"),
 )
 
 
@@ -136,41 +138,31 @@ def jax_icon(f, name, ix, iy):
             )
 
 
-def jax_column(f, x, y, w, h):
-    """JAX as a column: its name, then jit, grad and vmap, evenly spaced."""
+def jax_strip(f, x, y, w, h):
+    """JAX as a strip under the page: its name, then jit, grad and vmap, evenly spaced."""
     fill, stroke, ink = COLORS["jax"]
     f.add(
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fill}" '
         f'stroke="{stroke}" stroke-width="1.6"/>'
     )
-    f.text(x + w / 2, y + 30, "JAX", 19, 750, ink)
-    top, step = y + 50, (h - 60) / 3
+    mid, name_w = y + h / 2, 130
+    f.text(x + name_w / 2, mid + 7, "JAX", 19, 750, ink)
+    step = (w - name_w) / 3
     for k, (name, line) in enumerate(JAX_TILES):
-        ty = top + k * step
-        if k:
-            f.add(
-                f'<path d="M{x + 24},{ty} L{x + w - 24},{ty}" stroke="{stroke}" '
-                f'stroke-width="1" opacity="0.25"/>'
-            )
-        mid = ty + step / 2
-        jax_icon(f, name, x + w / 2 - 22, mid - 52)
-        f.text(x + w / 2, mid + 22, name, 16, 700, ink)
-        f.text(x + w / 2, mid + 42, line, 14, 500, ink)
-
-
-def link(f, x0, y0, x1, y1, kind="jax", dash="3 3"):
-    """A dotted link from an object to a panel, a dot on the object."""
-    stroke = COLORS[kind][1]
-    f.add(
-        f'<path d="M{x0},{y0} L{x1},{y1}" stroke="{stroke}" stroke-width="1.6" '
-        f'stroke-dasharray="{dash}" fill="none"/>'
-    )
-    f.add(f'<circle cx="{x0}" cy="{y0}" r="4" fill="{stroke}"/>')
+        tx = x + name_w + k * step
+        f.add(
+            f'<path d="M{tx},{y + 14} L{tx},{y + h - 14}" stroke="{stroke}" '
+            f'stroke-width="1" opacity="0.25"/>'
+        )
+        jax_icon(f, name, tx + 52, mid - 24)
+        f.text(tx + 116, mid - 4, name, 16, 700, ink, anchor="start")
+        f.text(tx + 116, mid + 17, line, 14.5, 500, ink, anchor="start")
 
 
 PATHS = {
     "Simulate": r"$x(t) = x_0 + \int_0^t f\, d\tau$",
     "Analyze": r"$\dot{\tilde{x}} = A\tilde{x} + B\tilde{u}$",
+    "Identify": r"$\min_{p}\; \Vert \hat{x}(p) - x \Vert^2$",
     "Design": r"$\lambda(A - BK) = \{p_i\}$",
     "Plan": r"$\pi^* = \mathrm{arg\,min}_{\pi}\; J$",
     "Learn": r"$p \leftarrow p + \eta \nabla_{p} \mathbb{E}[G]$",
@@ -181,7 +173,8 @@ ACCENT = {
     # The System's tools, cool
     "Simulate": ("#ecfeff", "#0891b2", "#164e63"),
     "Play": ("#eff6ff", "#2563eb", "#1e3a8a"),
-    "Analyze": ("#ecfdf5", "#059669", "#064e3b"),
+    "Analyze": ("#f0fdfa", "#0d9488", "#134e4a"),
+    "Identify": ("#f0fdf4", "#16a34a", "#14532d"),
     "Design": ("#f7fee7", "#65a30d", "#365314"),
     # The problem's tools, warm
     "Plan": ("#fff7ed", "#ea580c", "#7c2d12"),
@@ -192,6 +185,7 @@ RESULT = {
     "Simulate": "Trajectory",
     "Play": "Animation",
     "Analyze": "Poles · Bode",
+    "Identify": "Fitted System",
     "Design": "Controller",
     "Plan": "PlanningSolution",
     "Learn": "Neural policy",
@@ -249,6 +243,27 @@ def pic_bode(f, x, y, w, h, c):
         f'<path d="M{x + 4},{y + h * 0.25} L{x + w * 0.4},{y + h * 0.25} '
         f'Q{x + w * 0.52},{y + h * 0.15} {x + w * 0.58},{y + h * 0.4} L{x + w - 4},{y + h * 0.95}" '
         f'fill="none" stroke="{c}" stroke-width="2.4" stroke-linecap="round"/>'
+    )
+
+
+def pic_fit(f, x, y, w, h, c):
+    """Recorded samples and the fitted model's trajectory through them."""
+    f.add(
+        f'<path d="M{x},{y} L{x},{y + h} L{x + w},{y + h}" fill="none" stroke="{c}" '
+        f'stroke-width="1" opacity="0.4"/>'
+    )
+    # x(s) = 0.5 - 0.42 e^(-1.6 s) cos(7 s), the samples off it by a fixed error
+    curve = [(s, 0.5 - 0.42 * exp(-1.6 * s) * cos(7 * s)) for s in linspace(0, 1, 40)]
+    errors = (0.07, -0.1, 0.09, -0.06, 0.1, -0.09, 0.07, -0.08)
+    for (s, v), e in zip(curve[2::5], errors):
+        f.add(
+            f'<circle cx="{x + 5 + (w - 10) * s:.1f}" cy="{y + h * (1 - v - e):.1f}" r="3" '
+            f'fill="{MUTED}" opacity="0.6"/>'
+        )
+    d = " L".join(f"{x + 5 + (w - 10) * s:.1f},{y + h * (1 - v):.1f}" for s, v in curve)
+    f.add(
+        f'<path d="M{d}" fill="none" stroke="{c}" stroke-width="2.4" '
+        f'stroke-linecap="round" stroke-linejoin="round"/>'
     )
 
 
@@ -374,6 +389,7 @@ PICS = {
     "Simulate": pic_trajectory,
     "Play": pic_screen,
     "Analyze": pic_bode,
+    "Identify": pic_fit,
     "Design": pic_poles,
     "Plan": pic_path,
     "Learn": pic_network,
@@ -470,22 +486,15 @@ TOOL_TEX = {**PATHS, "Plan": r"$\pi^{\star} = \arg\min_{\pi}\; J$"}
 
 
 def system_card(f, x, y, w, h):
-    """The System: its definition, centred, the first thing the eye meets; returns the definition's box."""
+    """The System: its name and its two equations on one line, the first thing the eye meets."""
     f.add(
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#f0f9ff" '
-        f'stroke="{BLUE[1]}" stroke-width="1.4"/>'
-    )
-    bw, bh = 440, h - 20
-    bx, by = x + (w - bw) / 2, y + 10
-    f.add(
-        f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="10" fill="#ffffff" '
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#ffffff" '
         f'stroke="{BLUE[1]}" stroke-width="3" filter="url(#lift)"/>'
     )
-    cx = bx + bw / 2
-    f.text(cx, by + 28, "System", 19, 750, BLUE[2])
-    f.math(cx, by + 58, r"$\dot{x} = f(x, u, t;\, p)$", 25, BLUE[2])
-    f.math(cx, by + 92, r"$y = h(x, u, t;\, p)$", 25, BLUE[2])
-    return bx, by, bw
+    mid = y + h / 2
+    f.text(x + w * 0.16, mid + 8, "System", 24, 750, BLUE[2])
+    f.math(x + w * 0.44, mid, r"$\dot{x} = f(x, u, t;\, p)$", 27, BLUE[2])
+    f.math(x + w * 0.76, mid, r"$y = h(x, u, t;\, p)$", 27, BLUE[2])
 
 
 def pic_class(f, x, y, w, h, c):
@@ -505,7 +514,7 @@ def pic_class(f, x, y, w, h, c):
 
 
 def pic_catalog(f, x, y, w, h, c):
-    """The catalog: a shelf of plants, a pendulum, a cart-pole and a car."""
+    """The catalog: a shelf of plants, a pendulum, a car and a robot arm."""
     base = y + h - 6
     f.add(f'<path d="M{x},{base} L{x + w},{base}" stroke="{GREY}" stroke-width="1.5"/>')
     # A pendulum on its pivot
@@ -519,17 +528,8 @@ def pic_catalog(f, x, y, w, h, c):
     f.add(
         f'<circle cx="{px + 16}" cy="{py + 32}" r="6" fill="{BLUE[0]}" stroke="{c}" stroke-width="2"/>'
     )
-    # A cart and its pole
-    cx = x + w * 0.5
-    f.add(
-        f'<rect x="{cx - 20}" y="{base - 18}" width="40" height="14" rx="3" fill="{BLUE[0]}" '
-        f'stroke="{c}" stroke-width="1.8"/>'
-    )
-    f.add(
-        f'<path d="M{cx},{base - 18} L{cx + 10},{y + 6}" stroke="{c}" stroke-width="2.2"/>'
-    )
     # A car seen from above
-    vx = x + w * 0.84
+    vx = x + w * 0.46
     f.add(
         f'<rect x="{vx - 14}" y="{y + 8}" width="28" height="{base - y - 16}" rx="7" '
         f'fill="{BLUE[0]}" stroke="{c}" stroke-width="1.8"/>'
@@ -537,6 +537,25 @@ def pic_catalog(f, x, y, w, h, c):
     for wy in (y + 14, base - 16):
         for wx in (vx - 18, vx + 14):
             f.add(f'<rect x="{wx}" y="{wy}" width="4" height="9" rx="1.5" fill="{c}"/>')
+    # A serial arm: its base, three links, the joints between them and a gripper
+    ax = x + w * 0.82
+    joints = [(ax - 34, base - 12), (ax - 22, y + 14), (ax + 14, y + 6)]
+    tx, ty = ax + 30, y + 28
+    f.add(
+        f'<rect x="{ax - 46}" y="{base - 10}" width="24" height="10" rx="2" fill="{c}"/>'
+    )
+    d = " L".join(f"{jx},{jy}" for jx, jy in [*joints, (tx, ty)])
+    f.add(
+        f'<path d="M{d}" fill="none" stroke="{c}" stroke-width="4" stroke-linejoin="round"/>'
+    )
+    for jx, jy in joints:
+        f.add(
+            f'<circle cx="{jx}" cy="{jy}" r="5.5" fill="{BLUE[0]}" stroke="{c}" stroke-width="2"/>'
+        )
+    f.add(
+        f'<path d="M{tx - 7},{ty + 11} L{tx - 7},{ty} L{tx + 7},{ty} L{tx + 7},{ty + 11}" '
+        f'fill="none" stroke="{c}" stroke-width="2.2"/>'
+    )
 
 
 def pic_blocks(f, x, y, w, h, c):
@@ -553,64 +572,54 @@ def pic_blocks(f, x, y, w, h, c):
     )
 
 
-def origin_cards(f, x0, y, width, h, target):
-    """How a System is made: three cards, a composition, a class, the catalog, each arrow meeting the System."""
+def origin_cards(f, x0, y, width, h, target_y):
+    """How a System is made: three cards, a composition, a class, the catalog, each above the System."""
     gap = 24
     w = (width - 2 * gap) / 3
     origins = (
-        ("A composition of blocks", pic_blocks, "ctl @ plant · a >> b · DiagramSystem"),
+        ("A composition of blocks", pic_blocks, "ctl @ plant · a >> b"),
         ("Your own class", pic_class, "f, h, tf written by hand"),
-        ("The catalog", pic_catalog, "Pendulum(), CartPole(), …"),
+        ("The catalog", pic_catalog, "Pendulum() · load_urdf(file)"),
     )
-    tx, ty, tw = target
     for k, (title, pic, line) in enumerate(origins):
         x = x0 + k * (w + gap)
+        cx = x + w / 2
         f.add(
             f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="url(#gblue)" '
             f'stroke="{BLUE[1]}" stroke-width="1.6"/>'
         )
-        f.text(x + w / 2, y + 24, title, 15.5, 700, BLUE[2])
+        f.text(cx, y + 24, title, 16, 700, BLUE[2])
         pic(f, x + 40, y + 34, w - 80, h - 66, BLUE[1])
-        code(f, x + w / 2, y + h - 12, line)
-
-        # The arrow from the card's foot to the System's definition
-        end_x = tx + tw * (k + 1) / 4
-        f.arrow(
-            f"M{x + w / 2},{y + h} C{x + w / 2},{y + h + 26} {end_x},{ty - 30} {end_x},{ty - 3}",
-            BLUE[1],
-            marker="mblue",
-            width=2,
-        )
+        code(f, cx, y + h - 12, line)
+        f.arrow(f"M{cx},{y + h} L{cx},{target_y - 3}", BLUE[1], marker="mblue", width=2)
 
 
 def library_map():
-    """The whole library on one page: where a System comes from, three foundations, seven tools as coloured lanes, JAX beside."""
+    """The library on one page: where a System comes from, three foundations, eight tools, JAX under them."""
     order = list(ACCENT)
-    x0, w, gap = 58, 144, 14
-    pair = 14  # Simulate and Play share a lane, the replay arrow between them
+    x0, w, gap = 62, 142, 12
+    replay = 16  # Simulate and Play stand apart, the replay arrow between them
     cols = {
-        name: x0 + i * (w + gap) + (pair if i else 0) for i, name in enumerate(order)
+        name: x0 + i * (w + gap) + (replay if i else 0) for i, name in enumerate(order)
     }
-    right = cols[order[-1]] + w
-    jx, jw = right + 24, 134
-    px0, px1 = cols["Plan"], right
-    org_y, org_h = 30, 132
-    sys_y, sys_h = org_y + org_h + 56, 134
-    py, ph = sys_y + sys_h + 36, 120
-    ry, rh = py + ph + 36, 92
-    oy, oh = ry + rh + 30, 104
-    bus_y = oy + oh + 28
-    by, bh = bus_y + 44, 88
-    f = Figure(jx + jw + 30, by + bh + 30)
+    right = cols["Evaluate"] + w
+    org_y, org_h = 28, 132
+    sys_y, sys_h = org_y + org_h + 32, 78
+    py, ph = sys_y + sys_h + 32, 120
+    ry, rh = py + ph + 32, 182
+    bus_y = ry + rh + 24
+    by, bh = bus_y + 34, 84
+    jy, jh = by + bh + 22, 70
+    f = Figure(right + 30, jy + jh + 28)
     markers(f)
 
-    target = system_card(f, x0, sys_y, right - x0, sys_h)
-    origin_cards(f, x0, org_y, right - x0, org_h, target)
+    system_card(f, x0, sys_y, right - x0, sys_h)
+    origin_cards(f, x0, org_y, right - x0, org_h, sys_y)
     foundation(
         f,
-        px0,
+        cols["Plan"],
         py,
-        px1 - px0,
+        right - cols["Plan"],
         ph,
         "PlanningProblem",
         [
@@ -621,98 +630,88 @@ def library_map():
         92,
         16,
     )
+    problem_cx = (cols["Plan"] + right) / 2
     f.arrow(
-        f"M{(px0 + px1) / 2},{sys_y + sys_h} L{(px0 + px1) / 2},{py - 2}",
+        f"M{problem_cx},{sys_y + sys_h} L{problem_cx},{py - 2}",
         BLUE[1],
         marker="mblue",
         width=2,
     )
 
-    # The program, reached by Plan and Evaluate: straight down from what they give back
-    plan_cx = cols["Plan"] + w / 2
-    links = {"Plan": plan_cx + 30, "Evaluate": cols["Evaluate"] + w / 2}
-    for name, lx in links.items():
+    # Every controller, and every fitted model, is a System again: one bold loop back
+    drops = {
+        "Identify": cols["Identify"] + w / 2 - 30,
+        "Design": cols["Design"] + w / 2,
+        "Plan": cols["Plan"] + w / 2 - 30,
+        "Learn": cols["Learn"] + w / 2,
+    }
+    lx, sys_mid = 26, sys_y + sys_h / 2
+    for cx in drops.values():
+        f.add(
+            f'<path d="M{cx},{ry + rh} L{cx},{bus_y}" stroke="{BLUE[1]}" stroke-width="2.4"/>'
+        )
+    f.arrow(
+        f"M{drops['Learn']},{bus_y} L{lx},{bus_y} L{lx},{sys_mid} L{x0 - 3},{sys_mid}",
+        BLUE[1],
+        marker="mblue",
+        width=2.4,
+    )
+    for k, line in enumerate(
+        ("policy @ plant, or a fitted model,", "is a System again")
+    ):
+        f.text(x0, by + 20 + 22 * k, line, 16, 650, BLUE[2], anchor="start")
+
+    # The program, reached by the tools that solve one
+    links = {
+        "Identify": cols["Identify"] + w / 2 + 30,
+        "Plan": cols["Plan"] + w / 2 + 30,
+        "Evaluate": cols["Evaluate"] + w / 2,
+    }
+    for name, cx in links.items():
         f.arrow(
-            f"M{lx},{oy + oh} L{lx},{by - 2}",
+            f"M{cx},{ry + rh} L{cx},{by - 2}",
             ACCENT[name][1],
             dashed=True,
             marker=f"m{name}",
             width=1.8,
         )
 
-    # Seven lanes: the tool, then what it gives back, in one colour
+    # Eight tools: the name, the equation (a gamepad for Play), and a picture of what it gives back
     for name, x in cols.items():
         fill, stroke, ink = ACCENT[name]
         cx = x + w / 2
-        if name != "Play":
-            bw = cols["Play"] + w - x if name == "Simulate" else w
-            f.add(
-                f'<rect x="{x - 4}" y="{ry - 8}" width="{bw + 8}" height="{oy + oh - ry + 16}" '
-                f'rx="14" fill="{fill}"/>'
-            )
-        top = (
-            sys_y + sys_h
-            if name in ("Simulate", "Play", "Analyze", "Design")
-            else py + ph
-        )
-        f.arrow(f"M{cx},{top} L{cx},{ry - 10}", stroke, marker=f"m{name}", width=2)
+        top = py + ph if name in ("Plan", "Learn", "Evaluate") else sys_y + sys_h
+        f.arrow(f"M{cx},{top} L{cx},{ry - 4}", stroke, marker=f"m{name}", width=2)
         f.add(
-            f'<rect x="{x}" y="{ry}" width="{w}" height="{rh}" rx="10" fill="#ffffff" '
+            f'<rect x="{x}" y="{ry}" width="{w}" height="{rh}" rx="10" fill="{fill}" '
             f'stroke="{stroke}" stroke-width="1.6"/>'
         )
         f.add(
             f'<path d="M{x + 10},{ry} L{x + w - 10},{ry}" stroke="{stroke}" stroke-width="5" '
             f'stroke-linecap="round"/>'
         )
-        f.text(cx, ry + 28, name, 15.5, 700, ink)
+        f.text(cx, ry + 30, name, 17, 700, ink)
         if name == "Play":
-            pic_gamepad(f, x + 14, ry + 40, w - 28, rh - 44, stroke)
+            pic_gamepad(f, x, ry + 40, w, 48, stroke)
         else:
-            f.math(cx, ry + 62, TOOL_TEX[name], 17, "#0f172a", max_width=w - 28)
-        f.arrow(f"M{cx},{ry + rh} L{cx},{oy - 2}", stroke, marker=f"m{name}", width=2)
-        f.add(
-            f'<rect x="{x}" y="{oy}" width="{w}" height="{oh}" rx="10" fill="#ffffff" '
-            f'stroke="{stroke}" stroke-width="1.6"/>'
-        )
-        f.text(cx, oy + 24, RESULT[name], 14.5, 650, ink)
-        PICS[name](f, x + 24, oy + 40, w - 48, oh - 54, stroke)
+            f.math(cx, ry + 62, TOOL_TEX[name], 17.5, INK, max_width=w - 16)
+        PICS[name](f, x + 28, ry + 94, w - 56, 50, stroke)
+        f.text(cx, ry + rh - 13, RESULT[name], 14.5, 600, ink)
 
-    # A trajectory replays as an animation too
-    ty = oy + oh / 2 + 8
+    # A trajectory replays as an animation
+    replay_y = ry + 119
     f.arrow(
-        f"M{cols['Simulate'] + w},{ty} L{cols['Play'] - 2},{ty}",
+        f"M{cols['Simulate'] + w},{replay_y} L{cols['Play'] - 2},{replay_y}",
         ACCENT["Play"][1],
         marker="mPlay",
         width=2,
     )
 
-    # Every controller is a System again: one bold loop back to the composition card
-    drops = [cols["Design"] + w / 2, plan_cx - 30, cols["Learn"] + w / 2]
-    loop = BLUE[1]
-    lx = 34
-    path = f"M{max(drops)},{bus_y} L{lx},{bus_y} L{lx},{org_y + org_h / 2} L{x0 - 2},{org_y + org_h / 2}"
-    f.add(f'<path d="{path}" fill="none" stroke="#ffffff" stroke-width="8"/>')
-    for cx in drops:
-        f.add(
-            f'<path d="M{cx},{oy + oh + 8} L{cx},{bus_y}" stroke="{loop}" stroke-width="2.4"/>'
-        )
-        f.add(f'<circle cx="{cx}" cy="{oy + oh + 8}" r="3.5" fill="{loop}"/>')
-    f.arrow(path, loop, marker="mblue", width=2.4)
-    f.text(
-        x0,
-        bus_y + 24,
-        "closed loop: policy @ plant is a System again",
-        14.5,
-        650,
-        BLUE[2],
-        anchor="start",
-    )
-
     foundation(
         f,
-        px0,
+        cols["Identify"],
         by,
-        px1 - px0,
+        right - cols["Identify"],
         bh,
         "MathematicalProgram · Optimizer",
         [r"$\min_{z}\; J(z) \quad \mathrm{s.t.} \quad h(z) = 0,\;\; g(z) \geq 0$"],
@@ -720,25 +719,7 @@ def library_map():
         92,
         17,
     )
-
-    # JAX
-    jax_column(f, jx, sys_y, jw, by + bh - sys_y)
-    for y in (sys_y + sys_h / 2, py + ph / 2, ry + rh / 2, by + bh / 2):
-        link(f, right if y < by else px1, y, jx, y)
-
-    # A two-line key, in the free corner
-    kx, ky = x0 + 4, by + bh / 2 - 6
-    for k, name in enumerate(("Plan", "Evaluate")):
-        c = ACCENT[name][1]
-        f.add(
-            f'<path d="M{kx + 18 * k},{ky} L{kx + 18 * k + 14},{ky}" stroke="{c}" stroke-width="2.2"/>'
-        )
-    f.add(
-        f'<path d="M{kx},{ky + 28} L{kx + 32},{ky + 28}" stroke="{COLORS["jax"][1]}" '
-        f'stroke-width="2.2" stroke-dasharray="3 3"/>'
-    )
-    f.text(kx + 46, ky + 5, "solved as a program", 14.5, 500, MUTED, anchor="start")
-    f.text(kx + 46, ky + 33, "traces under JAX", 14.5, 500, MUTED, anchor="start")
+    jax_strip(f, x0, jy, right - x0, jh)
     return f.svg()
 
 
