@@ -824,16 +824,15 @@ def test_game_plays_a_loop_on_a_clock():
     assert np.all(traj.u == 0.5)
 
 
-def test_a_long_stall_is_not_played_in_fast_motion():
+def test_a_long_stall_is_not_played_in_fast_motion(monkeypatch):
     from minilink.simulation.realtime.simulator import MAX_LAG_FRAMES
 
     simulator = RealtimeSimulator(pendulum_loop(), renderer=None)
 
-    # A frame due 10 s ago: the lag kept is the cap's
-    due = simulator.wait_for_next_frame(time.perf_counter() - 10.0)
-
-    lag = time.perf_counter() - due
-    assert lag == pytest.approx(MAX_LAG_FRAMES * 0.02, abs=0.01)
+    # At t = 100 s, a frame due 10 s ago: the lag kept is the cap's
+    monkeypatch.setattr(time, "perf_counter", lambda: 100.0)
+    due = simulator.wait_for_next_frame(90.0)
+    assert 100.0 - due == pytest.approx(MAX_LAG_FRAMES * 0.02)
 
 
 def test_another_period_than_the_loops_own_is_refused():
