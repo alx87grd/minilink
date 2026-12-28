@@ -240,12 +240,10 @@ the surface, the internals, the API and the tests. The order and the size orient
   started by an IDE without the environment's activation does not see (reproduced on
   Linux). The option: `pip install -e . --no-deps` in its place, in README and the files'
   headers. Done when ruled.
-- [ ] **The tests consolidated**: [tests-and-benchmarks.md](tests-and-benchmarks.md), planned
-  again on 2026-12-28, its details left to the agent by the maintainer. Eight steps, a pull
-  request each into `dev-alex`: the shared base and the slow cases; the repository's rules;
-  graphics; the catalog; analysis and control; core and simulation; planning; learning. Each
-  package is proved by changing its equations one at a time, then by its coverage. It does not
-  wait for the pass below. Done when `tests/unittest/` is gone.
+- [ ] **The tests trimmed**: [tests-and-benchmarks.md](tests-and-benchmarks.md). The core of
+  checks worked out outside the library is in `tests/math/`. Left: the renderers' internals and
+  the printed text; then each module's old tests in the change that simplifies the module, on
+  the rule of the plan's section 4. Done when section 5 of the plan is empty.
 - [ ] **The maintainer's pass over the demos and features**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The

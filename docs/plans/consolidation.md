@@ -56,7 +56,8 @@ enforces them.
   mathematical contracts; the docs collapsed; the release.
 - **The tests are the net of the core cut:** rebuilt after it, not before. The ones that check
   words and conventions rather than numbers can go first. (Reopened on 2026-12-15 while the
-  cut is paused: the tests are consolidated first, [tests-and-benchmarks.md](tests-and-benchmarks.md) §2.)
+  cut is paused: a small core of checks comes first, and an old test goes with its module,
+  [tests-and-benchmarks.md](tests-and-benchmarks.md).)
 - **"Reads like a textbook" is the bar of the core math objects** (the plants' equations, the
   control laws, the planners' algorithms), not of the whole library: the machinery and the
   drawing code are judged on robustness, and their size is not a concern.
@@ -332,7 +333,7 @@ to the workbench, the teaching repository, `examples/` or deletion.
 | Showcase, basics, advanced tutorials | 9 notebooks | keep | 3 | H | Just brought up to date; one per audience. |
 | Core notebooks (`tutorials/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
 | Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
-| Vocabulary test (`test_vocabulary.py`) | 1 090 lines | minimize | 2 | M | Guards the public names; shrinks with the surface. |
+| Vocabulary test (`test_vocabulary.py`) | 320 lines | keep | 2 | M | Guards the arguments passed by position and the named values. |
 | Demo and notebook checks (`tests/demo_checks/`, `tests/run/`) | 1 600 lines | keep | 3 | H | The gate that kept the tutorials honest in this run. |
 | Benchmarks (`benchmarks/`, 35 files) | 5 900 lines | reduce to core | 2 | M | Keep the regression gate CI runs and the speed claims the README makes (four suites). The scenarios and host profiles beyond that are the scratchpad's. |
 | Developer docs (`docs/dev/`) | 4 600 lines | reduce | 2 | M | DESIGN and RULES are law; ROADMAP and QUESTIONS shrink as v0.4 closes. |
@@ -488,7 +489,7 @@ Kept for the clean slate:
 
 ### 9.2 The test layers (MS-D2)
 
-The layers, what each file becomes and the order of work are in
+The core of the tests, and how an old test leaves, are in
 [tests-and-benchmarks.md](tests-and-benchmarks.md).
 
 ## 10. The sums
@@ -673,7 +674,8 @@ branches no consumer reaches, in files whose code stays.
 
 ### 13.7 The tests of the options no consumer reaches
 
-They are cut with their package's step of [tests-and-benchmarks.md](tests-and-benchmarks.md) §4.
+They are cut when their module is simplified, by the rule of
+[tests-and-benchmarks.md](tests-and-benchmarks.md) §4.
 
 ### 13.8 The cut (run 2026-12-15)
 

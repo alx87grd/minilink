@@ -169,6 +169,16 @@ many near-duplicate files.
 **Domain modules**: one `tests/unittest/test_<domain>.py` per band or contract; add a test
 to the module of the band it exercises before creating a new file.
 
+**The equations** are checked in `tests/math/`, against values worked out in the test:
+
+- The expected value comes from a closed form, a textbook or the geometry of the body, never
+  from the library. "NumPy and JAX agree" never stands alone on an equation.
+- The point is general: every state, rate and input nonzero, no two parameters equal.
+- A new plant or law is a row of `test_plant_physics.py` or `test_law_equations.py`.
+- A new test shows what it catches: change a sign in the equation, see the test fail. The same
+  check comes before deleting a test of a number: another test must fail.
+- A case takes under 2 s or shares a compiled function.
+
 Kinematic render check (graphics contract): ``run_flagship_graphics.py`` and manifest under
 ``tests/fixtures/kinematic_baseline/``.
 Regenerate manifest: `python tests/fixtures/kinematic_baseline/regenerate_manifest.py`.
