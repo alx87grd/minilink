@@ -23,12 +23,12 @@ Measured on a cloud machine (4 cores, Python 3.13, JAX 0.12.2), 2026-12-28:
 
 | | Before | After |
 | --- | ---: | ---: |
-| Test functions | 2,489 | 719 |
-| Lines of the tests | 50,100 | 19,000 |
+| Test functions | 2,489 | 749 |
+| Lines of the tests | 50,100 | 19,300 |
 | `pytest -n 4`, first run | 6 min 02 s | 3 min 41 s |
 | `pytest -n 4`, later runs (JAX keeps what it compiled) | 6 min 02 s | 1 min 02 s |
 
-Two stress tests, on breaks that played no part in the choice:
+Three stress tests, on breaks that played no part in the choice:
 
 - **112 more breaks of one line,** each run against both suites: the old one noticed 67 and
   the new one 58. Nine of the ten that only the old suite saw have their test again; the
@@ -37,6 +37,9 @@ Two stress tests, on breaks that played no part in the choice:
   plan shifted twice, a planner that reports a success it does not have): 28 passed the new
   suite, and 16 of them passed the old one too. Each has its test now, and the tests of its
   own package notice each of the 52.
+- **51 more, by another reviewer, on the finished suite:** 29 that change a result passed it,
+  and 19 of them passed the old one too. Each has its test now. One more shows in no result:
+  a phase off by a full turn, folded afterwards.
 
 ## 2. What was deleted, and is no longer checked
 
