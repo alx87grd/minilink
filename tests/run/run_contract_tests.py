@@ -22,7 +22,7 @@ import _common  # noqa: E402
 # --- optional IDE toggles (defaults are fine for daily use) ---
 HEADLESS_PYGAME = False  # True → SDL_VIDEODRIVER=dummy for pygame tests
 MARKER = None  # e.g. "not optional" for minimal-deps-only run
-EXTRA_ARGS: list[str] = []  # e.g. ["tests/unittest/test_mpc.py"] for one module
+EXTRA_ARGS: list[str] = []  # e.g. ["tests/planning/test_mpc.py"] for one module
 
 
 def main() -> int:

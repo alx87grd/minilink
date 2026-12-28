@@ -32,9 +32,12 @@ tests/
   README.md              ← this file (entry points)
   run/                   ← the levels (levels.py) and the IDE launchers (click Run)
   demo_checks/           ← catalog, demo, notebook and packaging check scripts
-  unittest/              ← contract tests (pytest)
-  math/                  ← accuracy: each number against a closed form or a tight reference (pytest)
-  fixtures/              ← graphics/regression fixtures
+  core/ analysis/ …      ← pytest: one folder per package of minilink/
+  repo/                  ← pytest: links, notebooks, imports, CI jobs, style
+  nightly/               ← pytest: the outcomes of long solves
+  breaks.py              ← breaks the library on purpose and lists what no test notices
+  helpers.py             ← what several test files share
+  fixtures/              ← the poses the graphics runner draws
   interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
 benchmarks/
@@ -54,7 +57,7 @@ Every check sits on one level, by how long it takes; a level includes the ones b
 
 | Level | Budget | What runs |
 | --- | --- | --- |
-| **Fast** | about a minute on the Mac | lint, format, notebooks stripped; `pytest` on the Basic install and the full one (the `slow` tests left out); the demo-check bridge; packaging |
+| **Fast** | about a minute on the Mac | lint, format, notebooks stripped; `pytest` on the Basic install and the full one (the `slow` tests left out); `tests/repo/test_demos.py`; packaging |
 | **Medium** | a few minutes | the fast level; the scenarios at `tiny`, gated; the flagship examples; the tutorial notebooks; the docs build |
 | **Long** | up to an hour or more | the medium level; the `slow`, Ipopt and learning tests; the scenarios at `full`, with a saved report; every example and every notebook; the other Pythons and the laptops (CI only) |
 
@@ -93,7 +96,8 @@ by its name here.
 | --- | --- |
 | Always before push | `ruff check . && ruff format --check .` (the pre-commit hooks run the same two); fix with `ruff check --fix . && ruff format .` |
 | Docs/markdown only | skip pytest |
-| Narrow module change | `pytest tests/unittest/test_<domain>.py` |
+| Narrow module change | `pytest tests/<package>`: `minilink/control/siso.py` → `pytest tests/control`. A change under `minilink/core/` → `pytest -n auto` |
+| New equation, refusal or option | `python -m tests.breaks --since origin/dev`: each line it prints is a break no test noticed |
 | Cross-cutting or handoff | `python -m tests.run fast` (`pytest -n auto` alone for the tests only; the tests marked `slow` are deselected) |
 | Slow tests | `pytest --runslow -m "slow or ipopt or rl"`; every test: `pytest --runslow` |
 | Scenarios against the base (compile / `Simulator` / trajopt / MPC / value iteration) | `python -m benchmarks check --against dev` |
@@ -117,13 +121,13 @@ Merge gate: [`.github/workflows/test.yml`](../.github/workflows/test.yml). Each 
 
 | Job | When | Steps |
 | --- | --- | --- |
-| **`fast`** (basic, full, packaging) | every push and pull request | py 3.12. Basic tier: lint, format, notebooks stripped, `pytest -n auto` with a coverage report (no gate; JAX tests skip), the demo-check bridge. Full stack: `pytest -n auto`, JAX tests included. Packaging: `python -m build`, wheel/sdist check (no `experimental/`), `twine check`, the wheel installed and imported |
-| **`medium`** (scenarios, examples, notebooks, docs) | pull requests, and pushes to `dev`, `main` and `dev-alex`; after `fast` passes | py 3.12, the full stack; the scenarios on py 3.13 in the pinned speed environment (`benchmarks/requirements.txt`). Scenarios: `python -m benchmarks check --size tiny --against <base>` (a pull request's base branch, a push's previous commit), the report uploaded. Examples: the demo-check bridge with `--runslow` (the **flagship demos**). Notebooks: the **notebook smoke**, three at once. Docs: the Sphinx build, warnings as errors |
+| **`fast`** (basic, full, packaging) | every push and pull request | py 3.12. Basic tier: lint, format, notebooks stripped, `pytest -n auto` with a coverage report (no gate; JAX tests skip), `tests/repo/test_demos.py`. Full stack: `pytest -n auto`, JAX tests included. Packaging: `python -m build`, wheel/sdist check (no `experimental/`), `twine check`, the wheel installed and imported |
+| **`medium`** (scenarios, examples, notebooks, docs) | pull requests, and pushes to `dev`, `main` and `dev-alex`; after `fast` passes | py 3.12, the full stack; the scenarios on py 3.13 in the pinned speed environment (`benchmarks/requirements.txt`). Scenarios: `python -m benchmarks check --size tiny --against <base>` (a pull request's base branch, a push's previous commit), the report uploaded. Examples: `tests/repo/test_demos.py` with `--runslow` (the **flagship demos**). Notebooks: the **notebook smoke**, three at once. Docs: the Sphinx build, warnings as errors |
 | **`pythons`** | pull requests into `main`, on demand | py 3.10, 3.11, 3.13: `pytest -n auto` |
 | **`laptops`** | pull requests into `main`, on demand | Basic tier on `windows-latest` and `macos-latest`, py 3.12: `pytest -n auto` + **notebook smoke** (notebooks that need an extra skip) |
 
 A change to Markdown only skips `test.yml`; [`markdown.yml`](../.github/workflows/markdown.yml)
-checks its links and prose (`test_repo_contract.py`). A newer push to a branch cancels the
+checks its links (`tests/repo/test_repository.py`). A newer push to a branch cancels the
 run it replaces.
 
 Not merge gates: [`nightly.yml`](../.github/workflows/nightly.yml) runs the long level on a
@@ -144,11 +148,10 @@ machine's baseline uploaded, the other Pythons and the laptops.
 | --- | --- | --- | --- | --- |
 | **Contract tests** | API types, shapes, compile/sim/MPC behavior | `run_contract_tests.py` | `pytest` | fast |
 | **Scenarios** | Speed and accuracy of the compute-heavy tools | `benchmarks/run_all.py`, a scenario's file | `python -m benchmarks check` | medium (`tiny`), long (`full`) |
-| **Graphics contract** | Draw-list + headless PNG checks | (in contract tests) | `test_flagship_graphics_contract.py` (in `pytest`) | fast |
 | **Graphics visual** | You confirm Meshcat/MPL/Plotly locally | `tests/demo_checks/run_graphics_visual_check.py` | local | — |
 | **Demo checks** | Catalog + flagship demos must not throw | `run_demo_checks.py` | `run_catalog_checks.py`, `run_flagship_demos.py` | fast (catalog), medium (flagships), long (every example) |
 | **Notebook smoke** | Teaching notebooks' code cells must not throw | `run_notebook_checks.py` | `tests/demo_checks/run_notebook_checks.py` | medium (tutorials), long (`--all`) |
-| **Repo contract** | Doc links resolve, public prose names no other tool, no pseudo-private methods | (in contract tests) | `test_repo_contract.py` (in `pytest`) | fast |
+| **Repository** | Links resolve, notebooks open in Colab, exported names are documented, the Basic install works | (in contract tests) | `tests/repo` (in `pytest`) | fast |
 | **Pre-push** | Lint and format, then the contract tests | `run_pre_push.py` | ruff + `pytest` | fast |
 | **Packaging** | Wheel/sdist ship the library (teaching surface and provisional bands), not `experimental/` | — | `tests/demo_checks/check_packaging.py` | fast |
 
@@ -159,65 +162,42 @@ The scenarios, the host record, the gate and the comparisons are
 
 ---
 
-## Philosophy
+## What a test is for
 
-Tests guard **stable public contracts** (compile evaluators, planning transcriptions,
-graphics frame keys, catalog equation references)—not implementation trivia or
-third-party print formatting. Prefer one parametrized or table-driven test over
-many near-duplicate files.
+The suite protects the core and stays quick enough to run after every edit. A test earns
+its place when it notices a break that no other test notices.
 
-**Domain modules**: one `tests/unittest/test_<domain>.py` per band or contract; add a test
-to the module of the band it exercises before creating a new file.
+**What is tested:**
 
-**The equations** are checked in `tests/math/`, against values worked out in the test:
+- **Every public object, once, on both backends:** `core/test_contract.py` and
+  `dynamics/test_catalog.py` walk the public names, so a new plant, block, cost or set is
+  covered the day it is exported.
+- **Every equation, against a value worked out in the test:** a closed form, a textbook or
+  Newton's law. "NumPy and JAX agree" never stands alone on an equation: both would be wrong
+  together. The point is general: every state, rate and input nonzero, no two parameters
+  equal. A new plant or law is a row of `dynamics/test_physics.py` or
+  `control/test_equations.py`.
+- **Every planner, on one problem with a known optimum:** `planning/test_known_optimum.py`.
+- **A refusal that prevents a wrong number,** by its error type and one key word.
+- **The first lessons on the Basic install, the notebooks, the kept examples.**
 
-- The expected value comes from a closed form, a textbook or the geometry of the body, never
-  from the library. "NumPy and JAX agree" never stands alone on an equation.
-- The point is general: every state, rate and input nonzero, no two parameters equal.
-- A new plant or law is a row of `test_plant_physics.py` or `test_law_equations.py`.
-- A new test shows what it catches: change a sign in the equation, see the test fail. The same
-  check comes before deleting a test of a number: another test must fail.
-- A case takes under 2 s or shares a compiled function.
+**What is not tested:** a preference of wording or layout, the text of a message or a print,
+private helpers, pixels, a list of names that repeats the code. A remark in a review becomes
+a test only when breaking it gives a user a wrong number or an error.
 
-Kinematic render check (graphics contract): ``run_flagship_graphics.py`` and manifest under
-``tests/fixtures/kinematic_baseline/``.
-Regenerate manifest: `python tests/fixtures/kinematic_baseline/regenerate_manifest.py`.
+**Adding one:** a row in an existing table before a function, a function before a file. A case
+takes under 2 s; over 15 s it is marked `slow` and lives in `nightly/`. Then
+`python -m tests.breaks --since origin/dev` shows what the new code still hides.
 
-Shared fixtures: `graphics_contract_helpers.py` (draw-list resolution),
-`planning_helpers.py` (RRT holonomic obstacle scene).
+**Removing one:** break what it guards, and see another test fail.
 
-The benchmark scenarios live under repo-root `benchmarks/`; the harness, the host record and
-the gate have their tests in `test_benchmark_harness.py`. See [Entry points](#entry-points)
-for the commands and [benchmarks/README.md](../benchmarks/README.md).
+JAX keeps what it compiled in `.pytest_cache/jax`, so a second run takes less than half the
+time of the first. Deleting the folder is always safe.
 
-**Demo checks** live in [`tests/demo_checks/`](demo_checks/) (assertions and reports
-there). A thin pytest bridge ([`test_demo_check_runners.py`](unittest/test_demo_check_runners.py))
-invokes those runners so the CI ``fast`` job covers catalog / non-JAX flagships /
-graphics without re-implementing checks as pytest cases. The ``medium`` job's examples part
-(JAX installed) re-runs it with ``--runslow`` so the flagships are gated; its notebooks part
-runs ``run_notebook_checks.py`` so teaching notebooks' code cells do not throw, and the
-``laptops`` job runs the same smoke on the Basic tier under Windows and macOS.
-
-Demos and teaching notebooks must **not** branch on smoke/CI env vars — the runner
-only sets headless display knobs. A contract test scans ``tutorials/``,
-``examples/`` for forbidden harness names (see
-``test_examples_have_no_smoke_env_hooks``).
-
-The demo and notebook runners are the "Demo-check change" and "Notebook change" rows of the
-Agent table above.
-
-Opt-in pytest bridge for notebooks: `MINILINK_NOTEBOOK_CHECKS=1 pytest tests/unittest/test_demo_check_runners.py`.
-
-IDE launchers: [`tests/run/`](run/). Headless PNG check: `tests/demo_checks/run_flagship_graphics.py`.
-
-
-## Core behavior without optional extras
-
-```bash
-pytest -m "not optional"
-```
-
-Optional tests skip at runtime when their dependency is not installed (see [Marker policy](#marker-policy)).
+Demos and teaching notebooks never branch on a test variable: the runners of
+[`tests/demo_checks/`](demo_checks/) set headless display knobs only. The graphics runner
+draws the poses of `fixtures/`; regenerate its manifest with
+`python tests/fixtures/kinematic_baseline/regenerate_manifest.py`.
 
 ## Full functionality run
 
@@ -245,10 +225,7 @@ runners and CI) shows no figure, whatever `show=` asks.
 
 ## Marker policy
 
-- `optional`: any test that needs a dependency outside the base package
-- `jax`: tests requiring `jax` / `jaxlib`
-- `visualization`: tests requiring `meshcat` or `pygame`
-- `plotting`: tests requiring `plotly`
+- `jax`: tests requiring `jax` / `jaxlib`; skipped without them (`tests/conftest.py`)
 - `ipopt`: tests requiring `cyipopt`
 - `rl`: tests requiring `gymnasium`; the Stable-Baselines3 bridge test also needs
   `stable_baselines3` and skips without it (the nightly installs it)
@@ -257,11 +234,6 @@ runners and CI) shows no figure, whatever `show=` asks.
   and the nightly run, the release check (`publish.yml`) and the `medium` job's demo-check
   bridge run it
 
-When adding optional behavior, put the import inside a guarded block and add the
-appropriate marker(s). This keeps `pytest -m "not optional"` a dependable
-behavior suite for minimal installations.
-
-A test marked `jax` is skipped when jax is not installed (`tests/conftest.py`).
-Guard JAX tests per test or per class: a module-level `pytest.importorskip("jax")`
-skips every test of its module, so it belongs only in the modules that are JAX
-from end to end (listed in `test_repo_contract.py`).
+A test that needs another optional library starts with `pytest.importorskip("plotly")`. A
+module-level `pytest.importorskip("jax")` skips every test of its module, so it belongs only
+in a module that is JAX from end to end.

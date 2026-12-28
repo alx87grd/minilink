@@ -76,8 +76,7 @@ site/
 .idea/modules.xml
 .idea/pyro.iml
 .idea/vcs.xml
-.pytest_cache/v/cache/lastfailed
-.pytest_cache/v/cache/nodeids
+.pytest_cache/
 .coverage
 .idea/other.xml
 .idea/workspace.xml
