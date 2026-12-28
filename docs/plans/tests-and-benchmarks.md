@@ -1,111 +1,136 @@
-# Tests and benchmarks: the rebuild
+# The tests: the consolidation plan
 
-**What it is:** the plan for the tests' rebuild, the second of two overnight runs. The first,
-the benchmarks and the ladder of three levels, is built: its design lives in
-[`benchmarks/README.md`](../../benchmarks/README.md) and [`tests/README.md`](../../tests/README.md).
-Iterated with the maintainer on 2026-12-15; section 7 lists his rulings for the tests.  
-**What it is not:** a record of work done.  
+**What it is:** the plan for a smaller and stronger test suite, built package by package in
+several pull requests. First written on 2026-12-15 and planned again on 2026-12-28 against
+`dev-alex` (`64c0dcec`). The maintainer leaves the details of the test code to the agent
+(2026-12-27); section 7 separates his rulings from the agent's choices.  
+**What it is not:** a record of work done. The benchmarks and the three levels of checks are
+built, and described in [`benchmarks/README.md`](../../benchmarks/README.md) and
+[`tests/README.md`](../../tests/README.md).  
 **Inputs:** the independent review of the suite, [test-suite-review.md](test-suite-review.md);
-the usage measurement, [consolidation.md](consolidation.md) §13; the code of `tests/` on `dev`.
+the usage measurement, [consolidation.md](consolidation.md) §13; the measurements of section 1.
 
-## 1. What the maintainer asked for
+## 1. Where things stand
 
-**Unit tests, delegated:** the layers, what is overkill and what is good practice are the
-agent's call. Rebuild, refactor or a mix: the plan recommends. The tests run on the ladder's
-three levels (fast, medium, long), whose entries and CI jobs are built.
+Measured on a cloud machine (4 cores, Python 3.13, JAX 0.12.2), one run of `tests/unittest` and
+`tests/math` without the slow tests and the demo-check bridge.
 
-## 2. Where things stand (measured on `dev`, 2026-12-15)
+| | 2026-12-15 | 2026-12-28 |
+| --- | ---: | ---: |
+| Test files (`test_*.py`) | 77 | 89 |
+| Their lines | 45 075 | 48 218 |
+| Cases run | | 3 528 passed, 28 skipped |
+| Time | | 13 min 19 s on 4 workers, 2 584 s of test time |
 
-**Tests:** 77 test files, 47 600 lines, 3 295 cases, 90 s on the Mac on all cores.
+- **The suite grows by about 260 lines a day.** The features merged since (imitation learning,
+  serial arms, live simulation, system identification, scaled solves) brought seven files.
+- **Few cases take most of the time.** 281 cases over 2 s take 81 % of it. The slowest five take
+  14 %: a spinning car body (168 s), value iteration on JAX against NumPy (87 s), the cart-pole
+  under SLSQP (52 s), a grid memory mode (32 s), the fit of a car's grip (30 s).
+- **Most tests reach no line of their own.** 1 768 of the 2 304 test functions run no library
+  statement that another test does not also run. 560 functions, 7 000 lines of test bodies,
+  reach 99 % of the statements the suite reaches.
+- **Reaching a line is not checking it.** One sign or factor was changed in 18 equations, one
+  at a time, and the tests that run the line were run. Five changes were noticed by no test:
 
-- 28 % of the lines are setup: 100 plants defined inside test files, 264 problems built by
-  hand, one pytest fixture in the whole suite (the review's count).
-- 258 of the cases reach 95 % of the line coverage of the whole suite (the review).
-- About 7 900 lines exist only for code no consumer runs, and 2 700 check words and
-  conventions ([consolidation.md](consolidation.md) §13).
-- The review's size for a rebuilt suite: 13 000 to 16 000 lines.
-- The math layer is started: `tests/math/`, five files against closed forms (simulation,
-  compile, optimization, trajectory optimization, MPC), and `tests/math/conftest.py` with
-  the `backend` fixture. About ten files in `tests/unittest/` run both backends their own way
-  (`parametrize("backend", ...)`, a local `BACKENDS` list).
+  | Equation | Change | Tests that run the line |
+  | --- | --- | ---: |
+  | the joint PD law, `τ = Kp e + Kd ė` (`control/robotic.py`) | the damping's sign | 9 |
+  | the inverse of a pose, `−Rᵀp` (`core/kinematics.py`) | the translation's sign | 5 |
+  | the PID's anti-windup command, in `f` (`control/siso.py`) | the derivative term's sign | 128 |
+  | the RRT* radius, `(1 + 1/d)^(1/d)` (`planning/search/rrt_star.py`) | the constant | 13 |
+  | the variance of a fitted parameter (`system_identification/fitting.py`) | the factor of ρ inverted | 12 |
 
-## 3. The strategic recommendation
+  The equations are right today; nothing would say so if one were broken. The PID's own command
+  is a separate line, and tests guard it.
+- **What was planned and is done:** the features ruled out left the library with their tests
+  (2026-12-15), and `tests/math/` holds its first five files.
+- **What the review found and is fixed:** `Sine` and the scheduled fields differentiate in every
+  number (its gap G3); the simulator is checked against closed forms (G6).
 
-**Hybrid:** keep the files that already have the right shape, rebuild the rest package by
-package, delete what checks words. A suite dumped at once leaves the library unguarded for
-the whole rebuild; package by package, coverage is compared before each old file goes. The
-benchmark scenarios are the end-to-end net under the rebuild.
+## 2. What changes from the plan of 2026-12-15
 
-## 4. The tests, rebuilt
-
-### 4.1 The layers
-
-A test is kept when it answers one of four questions. Folder names say which.
-
-| Layer | The question | Size | Runs |
+| | 2026-12-15 | Now | Why |
 | --- | --- | --- | --- |
-| `tests/contract/` | does every public object build, wire, run on both backends and differentiate? One file per kind of object, parametrized over the catalog | about 2 000 | every push |
-| `tests/math/` | is the number right against a textbook value or a closed form? One file per chapter: linear analysis, control design, simulation, optimization, trajectory optimization, dynamic programming, MPC and MPPI, learning, estimation, plant physics | about 6 500 | every push |
-| `tests/core/` | the machinery a user never sees but every tool stands on: the parameter tree, the draws, the scoring formula, compile against the reference | about 2 500 | every push |
-| `tests/behaviour/` | the refusals whose absence gives a wrong number, as one table per package; the plot verbs, as one table of "returns its record on every renderer" | about 1 600 | every push |
-| `tests/repo/` | the repository's own rules, reduced (section 4.6) | about 900 | every push |
-| `tests/conftest.py` | shared plants at fixed points, four reference problems, a `backend` fixture | about 400 | |
+| The work | one overnight run, one pull request | eight steps, a pull request each | `dev-alex` moves every day, and 48 000 lines changed at once cannot be reviewed |
+| The base | `dev` | `dev-alex` | it holds the newest features and their tests |
+| The first gain | after the rebuild | the slow cases, in the first step | 281 cases hold 81 % of the time |
+| The proof | coverage, then five to ten changed equations per package | changed equations first, coverage second | five of 18 changes went unnoticed on lines the tests do run |
+| The folders | five | four: the refusals and the plots join `contract/` | a refusal and a plot's record are part of an object's contract |
+| The size | 13 000 to 15 000 lines | about 18 000, an orientation and not a gate | the features added since, and the review's own count from the bottom up (17 000 to 19 000) |
+| The feature pass | the older rows made the tests wait for it and for the core cut | no wait | the features ruled out are gone and the rest of the cut is paused; a test of what a user observes survives a refactor, and is a better net for it than today's |
 
-**Target:** 13 000 to 15 000 lines, under 60 s on the Mac.
+## 3. The target
 
-**Outside pytest, as today:** the demo and notebook runners, and the benchmark scenarios,
-which are the end-to-end layer.
+| Folder | The question it answers | Lines, about |
+| --- | --- | ---: |
+| `tests/contract/` | does every public object build, wire, run on both backends, differentiate, refuse what would give a wrong number, and draw? One file per kind of object, over the catalog | 4 000 |
+| `tests/math/` | is the number right against a closed form or a textbook value? One file per chapter | 9 500 |
+| `tests/core/` | the machinery every tool stands on: the parameter tree, the draws, the score, compile, the sampled loop | 3 500 |
+| `tests/repo/` | the repository's own rules (section 5) and the check scripts' tests | 1 000 |
 
-### 4.2 What good practice says here
+`tests/conftest.py` holds the shared plants, four reference problems and the `backend` fixture.
+The demo, notebook and catalog runners (`tests/demo_checks/`), the levels (`tests/run/`) and the
+benchmarks stay as they are, apart from the paths they name.
 
-- **Test what a user can observe.** A number, a shape, a refusal, a figure's record. A test
-  of an internal helper follows the helper and is not rebuilt.
-- **One statement, one place.** "Every plant has ports and `params`" is one parametrized
-  test, not a test in each family's file.
-- **Shared fixtures, no local plants.** A test file defines a plant only when the plant is
-  the subject.
-- **A backend is a parameter.** The `backend` fixture, moved up to `tests/conftest.py`, replaces
-  the twin classes and the files' own `parametrize("backend", ...)` loops in one pass.
-- **Each number says where it comes from:** a closed form in the test, or a textbook page.
-  A number pinned from the code's own output guards against change, not against error; it
-  belongs to the scenarios.
-- **A message is tested by its error type and one key word,** never its full text.
-- **Slow is rare and marked.** A case over two seconds is shortened, shares a compiled
-  function, or is marked `slow`.
+**Done when** `tests/unittest/` is gone, every changed equation of section 4 is noticed by a
+test, and the test time is under 900 s on the machine of section 1, a third of today's.
 
-### 4.3 What is kept as it is
+**How a test is written:**
 
-The review's list, checked against `dev`: `test_contract.py`, `test_catalog_backends.py`,
-`test_engine.py`, the short law-in-symbols files (`test_tires.py`, `test_terrain.py`,
-`test_geometric_control.py`, `test_finite_horizon.py`, `test_lqr_planner.py`,
-`test_analysis_riccati.py`), and the physics of the suspension car and the racecar. They
-move into their layer unchanged.
+- It checks what a user can observe: a number, a shape, a refusal, a figure's record.
+- A statement is checked in one place. "NumPy and JAX agree" is one parametrized test over the
+  objects, not one per family.
+- A backend is a parameter; a plant is defined in a test file only when it is the subject.
+- A number says where it comes from: a closed form in the test, or a textbook page.
+- A refusal is checked by its error type and one key word.
+- A case takes under 2 s, or shares a compiled function, or is marked `slow`.
 
-### 4.4 What is deleted without a replacement
+## 4. The steps
 
-- Tests of renderer internals and of printed text.
-- Tests of internal mechanisms no user reaches, and of options no consumer takes, when the
-  option has no code of its own (the option's code is the maintainer's ruling, TODO §1.12).
-- The twin classes, `test_v03_core.py` as a file (three or four of its numbers move to the
-  math layer), `test_benchmark_helpers.py`.
+Each step is one pull request into `dev-alex`, from a branch cut that day.
 
-### 4.5 How a package is rebuilt
+| Step | What it does | Lines today |
+| --- | --- | ---: |
+| 1. The base and the time | the four folders and shared fixtures; the contracts over the whole catalog that the review sketched (a composite is its equation, `f` solves the manipulator equation, the mass matrix is symmetric positive definite, every planner reaches the Riccati cost); a test for each of the five equations of section 1; the ten slowest cases shortened or marked `slow` | |
+| 2. The repository's rules | section 5 | 3 700 |
+| 3. Graphics and plots | renderer internals and printed text go; one table of "every plot on every renderer returns its record" | 4 300 |
+| 4. Catalog plants | the repeats of the catalog contracts go; each family keeps its physics | 4 300 |
+| 5. Analysis, control, estimation, identification | one chapter each in `math/` | 4 900 |
+| 6. Core, simulation, draws, sampled loops | the twin classes for the two backends merge; `test_v03_core.py` goes, its numbers moved to `math/` | 17 600 |
+| 7. Planning, scoring, MPC | the solved problems shared between files; the longest step in time | 11 000 |
+| 8. Learning, then the close | PPO, imitation; `tests/unittest/` and this plan are deleted | 2 000 |
 
-One package at a time, in the order core, simulation, analysis and control, planning,
-learning, catalog, graphics:
+Steps 6 and 7 may take two pull requests each. Steps 1 and 2 come first; the others can change
+order, so that a package another branch is changing waits.
 
-1. write the new files;
-2. **coverage:** the package's statement coverage under the new files is not below the old
-   one, apart from a written list of dropped lines;
-3. **mutation:** flip a sign in five to ten of the package's equations, one at a time, and
-   confirm a new test fails for each; an equation no test catches gets a test;
-4. only then delete the old files, in the same commit.
+**How a package is done:**
 
-### 4.6 The repository's own rules, reduced
+1. **Equations.** List the package's equations, at least ten, and change a sign or a factor in
+   each, one at a time. Note which changes today's tests notice.
+2. **New files.** Move the good tests, merge the duplicates, write what is missing.
+3. **Check.** Every change of point 1 is noticed by the new files alone, and the package's
+   statement coverage is not lower, apart from a written list of dropped lines.
+4. **Delete** the old files in the same pull request, whose text gives the lines, the time, the
+   changed equations and the dropped lines, before and after.
 
-Ruled by the maintainer (2026-12-15): from 2 700 lines to about 900. A rule stays when
-breaking it is invisible in a diff; a name pinned in a list is dropped, since the diff
-already shows the change.
+**Kept, and moved into their folder as they are:** `test_contract.py`,
+`test_catalog_backends.py`, `test_engine.py`, the short files that state a law in symbols
+(`test_tires.py`, `test_racecar_tires.py`, `test_terrain.py`, `test_geometric_control.py`,
+`test_finite_horizon.py`, `test_lqr_planner.py`, `test_analysis_riccati.py`), and the physics of
+the suspension car and the racecar, with shorter simulations.
+
+**Tests of new features meanwhile** go to `tests/contract/` or `tests/math/` from step 1 on, so
+`tests/unittest/` only shrinks.
+
+**The agent stops and asks when** a check needs a change of behaviour under `minilink/`, or when a
+public feature would lose its last test. A defect a new test finds is recorded in
+[KNOWN_ISSUES.md](../dev/KNOWN_ISSUES.md) and fixed in its own change.
+
+## 5. The repository's own rules, reduced
+
+Ruled by the maintainer (2026-12-15). A rule stays when breaking it is invisible in a diff; a
+name pinned in a list is dropped, since the diff already shows the change.
 
 | Rule | Fate |
 | --- | --- |
@@ -120,28 +145,23 @@ already shows the change.
 | The tutorials' import allowlist | stays |
 | The demos' knob count (RULES 6.16) | stays, as it is |
 
-## 5. The overnight run
+The checks this table does not name (the CI jobs match the levels, a missing extra skips only its
+own tests, only the shortcuts read the last answer, every plot takes the same keywords) are cheap
+and stay. The files AGENTS, RULES and DESIGN cite are updated in the step that moves them.
 
-A cloud agent on minilink alone, under AGENTS' rules for automatic runs: its own feature
-branch from `dev`, one commit per package, one pull request at the end, never merged by the
-agent. First the layers' folders and the shared fixtures, then section 4.5 package by
-package.
+## 6. What the measurement does not say
 
-**The agent stops and asks when:** a package's coverage cannot be held without a test of an
-internal; a mutation survives and the equation is in a demo's path; anything needs a change
-inside `minilink/`. Every other open choice takes this plan's recommendation and is logged in
-the pull request ("decisions taken during the run").
+- The time and the coverage come from one run each, with the slow and Ipopt tests left out.
+- The 18 equations were picked by hand across the packages. They show that gaps exist, not how
+  many there are; point 1 of each package's work measures that.
+- The line counts of section 3 are estimates.
 
-## 6. What the plan does not change
+## 7. Who decided what
 
-- The demo, notebook and catalog runners (`tests/demo_checks/`).
-- Any code under `minilink/`: a defect a new test finds is reported (KNOWN_ISSUES), fixed in
-  its own change.
-- The benchmarks (`benchmarks/`) and the ladder (`tests/run/`).
+**The maintainer:** the repository's rules (section 5), the benchmarks before the tests
+(2026-12-15), and the details of the test code left to the agent (2026-12-27).
 
-## 7. What the maintainer ruled (2026-12-15)
-
-1. **The repository-rule tests:** reduced as in section 4.6.
-2. **Two runs:** the benchmarks and the ladder first, the tests after, on top of them.
-3. **The `backend` fixture:** stays in `tests/math/conftest.py` until the rebuild, which moves
-   it up and converts the other files in the same pass (section 4.2).
+**The agent, under that delegation:** the steps and their order, the four folders, the size and
+time orientations, the changed equations as the main proof, and `dev-alex` as the base. Also no
+wait for the core cut: the orientation of 2026-11-12 ([consolidation.md](consolidation.md) §1)
+put the tests after it, and the maintainer reopened them on 2026-12-15 while the cut is paused.

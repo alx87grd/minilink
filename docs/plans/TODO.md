@@ -38,7 +38,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
    cut of whole features. Its number is a minor one because public names leave; left of it:
    the release row of §1.10.
 3. **v0.6: the simplified core.** The maintainer's pass over the features (§1.12), the core
-   cut it decides and the clean-up lane (§2), with the tests rebuilt on the result. Its
+   cut it decides and the clean-up lane (§2), with the tests consolidated beside it. Its
    contract: every name the kept examples, the tutorials and the teaching notebooks use keeps
    its name and behaviour, and what they show is unchanged (RULES 7.7); a name nothing kept uses may go,
    listed in the CHANGELOG under "Removed". The rows that change a name or a number wait for
@@ -49,7 +49,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 **The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
 (§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
-are. The rebuild of the tests is reopened, its plan ruled
+are. The consolidation of the tests is open, its plan
 ([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
 "Large diagrams" group first, without waiting for v0.6.
 
@@ -240,19 +240,18 @@ the surface, the internals, the API and the tests. The order and the size orient
   started by an IDE without the environment's activation does not see (reproduced on
   Linux). The option: `pip install -e . --no-deps` in its place, in README and the files'
   headers. Done when ruled.
-- [ ] **The tests rebuilt**: [tests-and-benchmarks.md](tests-and-benchmarks.md), ruled by
-  the maintainer (2026-12-15). A hybrid: the files of the right shape kept, the rest rebuilt
-  package by package under a coverage and a mutation check, the tests of words and of
-  options no consumer reaches ([consolidation.md](consolidation.md) §13.5, §13.6) deleted.
-  One overnight run, its own feature branch and pull request. Done when the old test files
-  are gone.
-- [ ] **The maintainer's pass over the demos and features, then the tests' clean slate**
+- [ ] **The tests consolidated**: [tests-and-benchmarks.md](tests-and-benchmarks.md), planned
+  again on 2026-12-28, its details left to the agent by the maintainer. Eight steps, a pull
+  request each into `dev-alex`: the shared base and the slow cases; the repository's rules;
+  graphics; the catalog; analysis and control; core and simulation; planning; learning. Each
+  package is proved by changing its equations one at a time, then by its coverage. It does not
+  wait for the pass below. Done when `tests/unittest/` is gone.
+- [ ] **The maintainer's pass over the demos and features**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
   core is then cut one decision of his at a time, by
-  what no kept example and no course notebook uses, with the tests still in place; once the
-  demos are what he wants, the test infrastructure is rebuilt around the kept library (the
-  layers' details, MS-D2a–e, decided then). Agents update the demo checks (the
+  what no kept example and no course notebook uses; a feature's tests leave with it. The tests
+  are consolidated on their own row, above. Agents update the demo checks (the
   flagship list, the allowlists) after each of his changes. Decided with the kept set:
   - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_ppo.py`): the
     training reward is `−g·dt`; measured
@@ -266,7 +265,7 @@ the surface, the internals, the API and the tests. The order and the size orient
     `J ≈ 1756` (seed 5), to check against its `X` (`|θ| ≤ 20`);
   - the supported plants (K8-3), in §2, drawn after it.
 
-  Done when the kept demo set and the new suite replace the old ones.
+  Done when the kept demo set replaces the old one.
 
 ### 1.13 The root exports and the tutorials' quirks
 
@@ -652,8 +651,7 @@ wait for his pass over the demos and features (§1.12):
   its steps with a bare workboard-style id (scan: docs-gov#3); the CI regression flags agree
   across `test.yml`, `tests/run/_common.py` and the tests/README Agent table (scan:
   tests-ci#4); the subprocess demo-check tests behind a marker; wall-clock claims out of
-  unit tests; unit tests stop importing
-  `benchmarks/systems`; one both-backends test
+  unit tests; one both-backends test
   over every control law, the catalog with perturbed `params`, and the `params.sets`
   scoring parity.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
