@@ -23,14 +23,20 @@ Measured on a cloud machine (4 cores, Python 3.13, JAX 0.12.2), 2026-12-28:
 
 | | Before | After |
 | --- | ---: | ---: |
-| Test functions | 2,489 | 724 |
-| Lines of the tests | 50,100 | 19,500 |
-| `pytest -n 4`, first run | 4 min 30 s | 1 min 50 s |
-| `pytest -n 4`, later runs | 4 min 30 s | 45 s |
+| Test functions | 2,489 | 729 |
+| Lines of the tests | 50,100 | 19,300 |
+| `pytest -n 4`, first run | 6 min 02 s | 3 min 41 s |
+| `pytest -n 4`, later runs (JAX keeps what it compiled) | 6 min 02 s | 1 min 02 s |
 
-The stress test: 112 other breaks, never used in the choice, each run against both suites.
-The old one noticed 67 and the new one 58. Nine of the ten that only the old suite saw have
-their test again; the tenth is a refusal in the drawing code.
+Two stress tests, on breaks that played no part in the choice:
+
+- **112 more breaks of one line,** each run against both suites: the old one noticed 67 and
+  the new one 58. Nine of the ten that only the old suite saw have their test again; the
+  tenth is a refusal in the drawing code.
+- **52 bugs written by hand** by an independent reviewer (a wrong discount, a stale cache, a
+  plan shifted twice, a planner that reports a success it does not have): 28 passed the new
+  suite, and 16 of them passed the old one too. Each has its test now, and the tests of its
+  own package notice each of the 52.
 
 ## 2. What was deleted, and is no longer checked
 
@@ -46,17 +52,18 @@ The rules themselves stay in RULES and are read in review.
 | Which code reads the last answer of a planner; who probes for Ipopt; the list of the JAX-only modules | a scan of the source, not of a result |
 | The size of the README's GIFs, the figure builder of the README | seen when the README is read |
 | Every public name appears in a test | true of a name that is only imported |
-| The text of messages, prints and legends; the inner steps of the renderers | an error is checked by its type and one key word |
+| The text of messages, prints and legends (every public object still has to print); the inner steps of the renderers | an error is checked by its type and one key word |
 | Most tests of the test tools and of the benchmark tool itself | the tools fail in plain sight |
 
 ## 3. What could still go **[ask]**
 
-| Check | What it gives | What it costs |
-| --- | --- | --- |
-| The textbook style scan (`tests/repo/textbook_style.py`) | stops a pseudo-private method or a flat matrix from entering the library | 500 lines and an allowlist |
-| Every exported name has a docstring and a page in the docs | the API site stays complete | a new name needs both the same day |
-| The benchmark harness's own tests | the speed gate cannot pass by mistake | 150 lines |
-| Python 3.10, 3.11 and 3.13, Windows and macOS on a pull request into `main` | students' laptops | machine time only |
+| Check | What it gives | What it costs | Recommendation |
+| --- | --- | --- | --- |
+| How a drawing looks: line opacity, palettes, arrow styles (`tests/graphical`) | a plot keeps its look when the drawing code changes | about 450 lines, to edit with each change of look | drop, keep "every plant and every plot draws" |
+| The textbook style scan (`tests/repo/textbook_style.py`) | stops a pseudo-private method or a flat matrix from entering the library | 500 lines and an allowlist | keep: it corrects the agents |
+| Every exported name has a docstring and a page in the docs | the API site stays complete | a new name needs both the same day | keep |
+| The click-to-run scripts of `tests/run/` | the checks without a terminal | about 250 lines | drop the ones the maintainer does not click |
+| Python 3.10, 3.11 and 3.13, Windows and macOS on a pull request into `main` | the students' laptops | machine time only | keep |
 
 ## 4. What no test notices yet
 

@@ -7,6 +7,7 @@ from scipy.linalg import solve_continuous_are
 from minilink import (
     DoubleIntegrator,
     DynamicProgrammingPlanner,
+    Integrator,
     LQRPlanner,
     Pendulum,
     PlanningProblem,
@@ -471,3 +472,13 @@ def test_a_step_trajectory_that_is_not_finite_has_no_margin_and_costs_the_bound(
     assert report.failed[0] and not report.reached[0]
     assert report.raw_cost[0] == np.inf
     assert report.J[0] == pytest.approx(sampled.cost_bound() + 50.0)
+
+
+def test_a_rollout_discounts_its_terminal_cost_by_every_tick():
+    """No stage cost, x held at 2, two ticks of e^{−ρ dt} = ½: J = ¼ h = ¼ · 4."""
+    cost = QuadraticCost(np.zeros((1, 1)), np.zeros((1, 1)), S=np.eye(1))
+    problem = PlanningProblem(
+        Integrator(), x0=[2.0], cost=cost, horizon=1.0, discount_rate=2.0 * np.log(2.0)
+    )
+    traj = problem.discretize(0.5).rollout(lambda x, t: np.zeros(1))
+    assert traj.signals["J"][0, -1] == pytest.approx(1.0)

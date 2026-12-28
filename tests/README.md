@@ -191,8 +191,8 @@ takes under 2 s; over 15 s it is marked `slow` and lives in `nightly/`. Then
 
 **Removing one:** break what it guards, and see another test fail.
 
-JAX keeps what it compiled in `.pytest_cache/jax`, so a second run takes less than half the
-time of the first. Deleting the folder is always safe.
+JAX keeps what it compiled in `.pytest_cache/jax`, so a second run takes about a third
+of the time of the first. Deleting the folder is always safe.
 
 Demos and teaching notebooks never branch on a test variable: the runners of
 [`tests/demo_checks/`](demo_checks/) set headless display knobs only. The graphics runner

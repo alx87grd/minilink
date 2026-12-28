@@ -94,6 +94,9 @@ are. The test suite is rebuilt; what may still go is listed in its plan
      point, and the derivative of the branch not taken.
 
   Recommendation: option 1. Done when a test linearizes such a loop at the zero state.
+- [ ] **A plant's list matrices under MPPI** (agent lane; KNOWN_ISSUES): `LTISystem` keeps the
+  matrices as passed, and the merge of a traced tree (`core/params.py`) calls NumPy on a list
+  leaf. Done when MPPI solves a plant built from lists.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step):
   - the robust-tuning and identification demos run on the export;

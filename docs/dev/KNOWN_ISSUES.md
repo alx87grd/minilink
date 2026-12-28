@@ -65,6 +65,13 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
 
+### MPPI refuses a plant whose matrices are lists
+- **Symptom:** `MPPIPlanner(problem, dt=0.1).solve()` on `LTISystem([[0.0]], [[1.0]])`
+  raises JAX's `TracerArrayConversionError`: the lists stay lists in the plant's `params`,
+  and the traced solve cannot turn them into arrays. Trajectory optimization accepts the same plant.
+- **Workaround:** arrays: `LTISystem(np.array([[0.0]]), np.array([[1.0]]))`.
+- **Fix:** **A plant's list matrices under MPPI** (TODO §1.1).
+
 ### Value iteration on a precomputed grid freezes a time-varying plant
 - **Symptom:** `StateSpaceGrid` precomputes one transition table by default
   (`precompute=True`) and value iteration reads it at every stage, so a plant whose `f` reads
