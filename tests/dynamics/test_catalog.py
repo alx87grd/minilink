@@ -312,8 +312,6 @@ class TestCartPole(unittest.TestCase):
         ]
         self.assertEqual(len(wheels), 2)
         self.assertAlmostEqual(wheels[0].radius, sys.wheel_radius)
-        pole = next(p for p in frame["primitives"] if isinstance(p, Rod))
-        self.assertAlmostEqual(pole.linewidth, sys.line_width)
         self.assertTrue(any((isinstance(p, Rod) for p in frame["primitives"])))
         geometry_smoke(sys)
 

@@ -6,9 +6,13 @@ import numpy as np
 import pytest
 
 from minilink.graphical import (
+    Arrows,
+    Contour,
     FigureSpec,
     Heatmap,
+    Note,
     Panel,
+    RefLine,
     Surface,
     Trace,
     draw,
@@ -32,10 +36,27 @@ def one_panel(*layers, **panel):
 
 
 LAYERS = {
+    "markers": one_panel(Trace(X, X, mode="markers", marker="o-open")),
+    "fill": one_panel(Trace([0, 1, 1, 0], [0, 0, 1, 1], fill=True, color="red")),
+    "reference and note": one_panel(RefLine("y", 0.5), Note("hello")),
+    "contour": one_panel(Contour(X, Y, Z, levels=(1.0, 2.0), color="black")),
+    "contour band": one_panel(
+        Contour(X, Y, Z, levels=(0.5, 1.5), filled=True, color="#cfe3f7")
+    ),
+    "quiver": one_panel(Arrows(GX, GY, -GY, GX)),
+    "stream": one_panel(Arrows(GX, GY, -GY, GX, style="stream")),
     "trace": one_panel(Trace(X, X**2, label="x²")),
     "heatmap": one_panel(Heatmap(X, Y, Z, colorbar="z")),
     "surface": one_panel(Surface(X, Y, Z), is_3d=True),
 }
+
+
+@pytest.mark.parametrize("renderer", RENDERERS)
+@pytest.mark.parametrize("layer", LAYERS)
+def test_every_layer_draws_on_every_renderer(layer, renderer):
+    pytest.importorskip(renderer)
+    assert draw(LAYERS[layer], renderer=renderer, show=False).figure is not None
+    plt.close("all")
 
 
 @pytest.mark.parametrize("renderer", RENDERERS)

@@ -23,8 +23,8 @@ Measured on a cloud machine (4 cores, Python 3.13, JAX 0.12.2), 2026-12-28:
 
 | | Before | After |
 | --- | ---: | ---: |
-| Test functions | 2,489 | 729 |
-| Lines of the tests | 50,100 | 19,300 |
+| Test functions | 2,489 | 719 |
+| Lines of the tests | 50,100 | 19,000 |
 | `pytest -n 4`, first run | 6 min 02 s | 3 min 41 s |
 | `pytest -n 4`, later runs (JAX keeps what it compiled) | 6 min 02 s | 1 min 02 s |
 
@@ -53,13 +53,13 @@ The rules themselves stay in RULES and are read in review.
 | The size of the README's GIFs, the figure builder of the README | seen when the README is read |
 | Every public name appears in a test | true of a name that is only imported |
 | The text of messages, prints and legends (every public object still has to print); the inner steps of the renderers | an error is checked by its type and one key word |
+| How a drawing looks: line opacity, dashes, palettes, widths, legend keys | seen at a glance; every plant, primitive and plot layer still has to draw on each renderer |
 | Most tests of the test tools and of the benchmark tool itself | the tools fail in plain sight |
 
 ## 3. What could still go **[ask]**
 
 | Check | What it gives | What it costs | Recommendation |
 | --- | --- | --- | --- |
-| How a drawing looks: line opacity, palettes, arrow styles (`tests/graphical`) | a plot keeps its look when the drawing code changes | about 450 lines, to edit with each change of look | drop, keep "every plant and every plot draws" |
 | The textbook style scan (`tests/repo/textbook_style.py`) | stops a pseudo-private method or a flat matrix from entering the library | 500 lines and an allowlist | keep: it corrects the agents |
 | Every exported name has a docstring and a page in the docs | the API site stays complete | a new name needs both the same day | keep |
 | The click-to-run scripts of `tests/run/` | the checks without a terminal | about 250 lines | drop the ones the maintainer does not click |

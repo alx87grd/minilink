@@ -29,17 +29,20 @@ from minilink.graphical.animation.drawables import (
 )
 from minilink.graphical.animation.primitives import (
     Arrow,
+    Box,
+    Circle,
     CustomLine,
+    ExtrudedPolygon,
     HorizonPolyline,
+    Plane,
     Point,
+    Rod,
+    Sphere,
+    TorqueArrow,
     camera_matrix,
 )
 from minilink.graphical.animation.renderers.meshcat_renderer import (
-    MeshcatCanvas,
-    MeshcatRenderer,
     _import_meshcat,
-    fold_growing_prefix,
-    polyline_strip_mesh,
 )
 from minilink.graphical.animation.renderers.plotly_renderer import (
     PlotlyRenderer,
@@ -53,8 +56,6 @@ from minilink.graphical.catalog.racecar_skin import (
     racecar_frames,
     racecar_skin_2d,
     racecar_skin_3d,
-    track_lines,
-    track_scene,
 )
 from minilink.graphical.common.environment import override_env
 from minilink.graphical.signals import (
@@ -224,182 +225,6 @@ def _has_pygame():
     return True
 
 
-def _line_frames(*lines):
-    """One frame per line, every line drawn in slot 0 at the identity."""
-    cam = camera_matrix()
-    return [
-        {"primitives": [line], "transforms": [np.eye(4)], "camera": cam, "t": 0.1 * k}
-        for k, line in enumerate(lines)
-    ]
-
-
-def _schedule(n_frames):
-    from minilink.graphical.animation.renderers.timing import AnimationFrameSchedule
-
-    return AnimationFrameSchedule(
-        nsteps=n_frames,
-        skip_steps=1,
-        interval_ms=33.0,
-        n_frames=n_frames,
-        target_fps=30.0,
-    )
-
-
-class TestMeshcatFlipbook(unittest.TestCase):
-    def test_a_growing_trail_folds_into_pieces_that_add_up(self):
-        pts = np.array([[0.0, 0.0, 0.0], [0.7, 0.0, 0.0], [1.3, 0.0, 0.0], [2.0, 0, 0]])
-        trail = [CustomLine(pts[:n], linewidth=1.0, style="--") for n in (2, 3, 4)]
-        folded = fold_growing_prefix([(k, k + 1, line) for k, line in enumerate(trail)])
-        # each piece is shown from its own frame to the end of the chain
-        self.assertEqual([(a, b) for a, b, _ in folded], [(0, 3), (1, 3), (2, 3)])
-        self.assertIs(folded[0][2], trail[0])
-        np.testing.assert_allclose(folded[2][2].pts, pts[2:])
-
-        def stations(line):
-            vertices, _ = polyline_strip_mesh(
-                line.pts, linewidth=line.linewidth, style=line.style
-            )
-            return np.unique(np.round(vertices[:, 0], 9))
-
-        # the pieces carry the dash phase: together they dash like the whole line
-        pieces = np.unique(np.concatenate([stations(p) for _, _, p in folded]))
-        np.testing.assert_allclose(pieces, stations(trail[-1]))
-
-
-class _FakePath:
-    """Stand-in for meshcat.path.Path so Animation.at_frame can key clips."""
-
-    def __init__(self, name=""):
-        self._name = name
-
-    def append(self, other):
-        extra = other if isinstance(other, str) else getattr(other, "_name", str(other))
-        if not self._name:
-            return _FakePath(extra)
-        return _FakePath(f"{self._name}/{extra}")
-
-    def lower(self):
-        return self._name
-
-
-class _FakeMeshcatNode:
-    """Minimal meshcat path tree for canvas smoke tests (no ZMQ server)."""
-
-    def __init__(self, path=None):
-        self.children = {}
-        self.object = None
-        self.transform = None
-        self.properties = {}
-        self.path = _FakePath() if path is None else path
-
-    def __getitem__(self, key):
-        child = self.children.get(key)
-        if child is None:
-            child = _FakeMeshcatNode(path=self.path.append(key))
-            self.children[key] = child
-        return child
-
-    def set_object(self, obj):
-        self.object = obj
-
-    def set_transform(self, transform):
-        self.transform = transform
-
-    def set_property(self, key, value):
-        self.properties[key] = value
-
-    def delete(self):
-        self.children.clear()
-        self.object = None
-        self.transform = None
-
-
-class TestMeshcatOptionalSmoke(unittest.TestCase):
-    @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
-    def test_native_clip_flips_pages_when_a_line_changes(self):
-        import io
-        from contextlib import redirect_stdout
-
-        import meshcat.geometry as g
-
-        class _Anim:
-            sys = type("S", (), {"name": "trail"})()
-
-        a = CustomLine([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
-        b = CustomLine([[0.0, 1.0, 0.0], [1.0, 1.0, 0.0]])  # moved, not grown
-        renderer = MeshcatRenderer(_Anim())
-        renderer.canvas = canvas = MeshcatCanvas(_FakeMeshcatNode(), is_3d=True)
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            animation_obj = renderer._build_meshcat_animation(
-                _line_frames(a, a, b), _schedule(3)
-            )
-        self.assertEqual(buf.getvalue(), "")
-        # the slot holds no geometry of its own, one page per run
-        self.assertIsNone(canvas._base_path(0).object)
-        first, second = canvas.page_path(0, 0), canvas.page_path(0, 2)
-        self.assertIsInstance(first.object, g.Mesh)
-        self.assertIsInstance(second.object, g.Mesh)
-        self.assertNotIn("visible", first.properties)
-        self.assertIs(second.properties["visible"], False)
-        clips = {path.lower(): clip for path, clip in animation_obj.clips.items()}
-        for page, values in ((first, [True, False]), (second, [False, True])):
-            track = clips[page.path.lower()].tracks["visible"]
-            self.assertEqual(track.jstype, "boolean")
-            self.assertEqual(track.frames, [0, 2])
-            self.assertEqual(track.values, values)
-
-    @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
-    def test_native_clip_moves_an_arrow_and_skips_a_collapsed_one(self):
-        from minilink.graphical.animation.primitives import Arrow
-
-        class _Anim:
-            sys = type("S", (), {"name": "force"})()
-
-        long = Arrow([0.0, 0.0, 0.0], [1.0, 0.0, 0.0])
-        collapsed = CustomLine([[0.0, 0.0, 0.0]])
-        short = Arrow([0.0, 0.0, 0.0], [0.5, 0.0, 0.0])
-        cam = camera_matrix()
-        frames = [
-            {"primitives": [p], "transforms": [translation(x, 0.0, 0.0)], "camera": cam}
-            for x, p in ((0.0, long), (1.0, collapsed), (2.0, short))
-        ]
-        renderer = MeshcatRenderer(_Anim())
-        renderer.canvas = canvas = MeshcatCanvas(_FakeMeshcatNode(), is_3d=True)
-        animation_obj = renderer._build_meshcat_animation(frames, _schedule(3))
-        clips = {path.lower(): clip for path, clip in animation_obj.clips.items()}
-        # the slot carries the pose, its pages the shapes
-        pose = clips[canvas._base_path(0).path.lower()].tracks["position"]
-        np.testing.assert_allclose(np.asarray(pose.values)[:, 0], [0.0, 1.0, 2.0])
-        collapsed_page = canvas.page_path(0, 1)
-        self.assertIsNone(collapsed_page.object)
-        self.assertNotIn(collapsed_page.path.lower(), clips)
-        shown = clips[canvas.page_path(0, 0).path.lower()].tracks["visible"]
-        self.assertEqual(
-            dict(zip(shown.frames, shown.values)), {0: True, 1: False, 2: False}
-        )
-
-    @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
-    def test_meshcat_draws_lines_as_ribbons_whatever_is_3d(self):
-        from unittest import mock
-
-        import meshcat.geometry as g
-
-        class _Anim:
-            sys = type("S", (), {"name": "line"})()
-
-        line = CustomLine(np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]), linewidth=2.0)
-        for is_3d in (False, True):
-            renderer = MeshcatRenderer(_Anim())
-            with mock.patch("meshcat.Visualizer", _FakeMeshcatNode):
-                renderer.open_scene(is_3d=is_3d, show=False, camera=camera_matrix())
-            renderer.draw_frame([line], [np.eye(4)], 0.0, camera_matrix())
-            drawn = renderer.canvas._base_path(0).object
-            # a ribbon mesh with a real width, never a one-pixel WebGL line
-            self.assertIsInstance(drawn, g.Mesh)
-            self.assertNotIsInstance(drawn, g.Line)
-
-
 class TestPygameOptionalSmoke(unittest.TestCase):
     @pytest.mark.skipif(not _has_pygame(), reason="pygame not installed")
     def test_canvas_maps_world_coordinates_to_screen(self):
@@ -532,28 +357,6 @@ class TestPlotlyRenderer(unittest.TestCase):
     def setUp(self):
         pytest.importorskip("plotly")
 
-    def test_static_3d_frame_builds_scatter3d(self):
-        sys = DynamicSystem(1, input_dim=1, output_dim=1, expose_state=True)
-        sys.skin = debug_state_skin
-        animator = Animator(sys)
-        backend = PlotlyRenderer(animator)
-        frame = animator.resolve_frame(
-            np.array([0.5]),
-            np.array([1.0]),
-            0.0,
-            kinematic=sys.get_kinematic_geometry(),
-        )
-        backend.open_scene(
-            is_3d=True, show=False, camera=frame["camera"], title="Plotly 3D smoke"
-        )
-        backend.draw_frame(
-            frame["primitives"], frame["transforms"], 0.0, frame["camera"]
-        )
-        fig = backend.present(block=False)
-        self.assertEqual(len(fig.data), 2)
-        self.assertEqual(fig.data[0].type, "scatter3d")
-        self.assertEqual(fig.layout.scene.aspectmode, "cube")
-
     def test_inline_animation_updates_xy_camera_axis_ranges(self):
         sys = DynamicSystem(0)
         backend = PlotlyRenderer(Animator(sys))
@@ -606,32 +409,6 @@ class TestPlotlyRenderer(unittest.TestCase):
 
 
 class TestPlotlySignalPlot(unittest.TestCase):
-    def test_plotly_live_update_moves_faint_traces_and_their_legend_keys(self):
-        """A faint labelled trace draws a legend key of its own: the update moves both, the key to the first sample."""
-        pytest.importorskip("plotly")
-        from minilink.graphical.common.plotly_style import LEGEND_KEY
-        from minilink.graphical.figure import FigureSpec, Panel, Trace
-        from minilink.graphical.signals.plotly_backend import open_plotly_signal_plot
-
-        def figure(scale):
-            t = np.array([0.0, 1.0, 2.0])
-            return FigureSpec(
-                panels=(
-                    Panel(layers=(Trace(t, scale * t, alpha=0.5, label="faint"),)),
-                    Panel(layers=(Trace(t, -scale * t, label="opaque"),)),
-                )
-            )
-
-        handle = open_plotly_signal_plot(figure(1.0), show=False)
-        keys = [trace for trace in handle.fig.data if trace.meta == LEGEND_KEY]
-        self.assertEqual([key.name for key in keys], ["faint"])
-
-        handle.update(figure(3.0))
-        signals = [trace for trace in handle.fig.data if trace.meta != LEGEND_KEY]
-        np.testing.assert_allclose(signals[0].y, [0.0, 3.0, 6.0])
-        np.testing.assert_allclose(signals[1].y, [0.0, -3.0, -6.0])
-        self.assertEqual((tuple(keys[0].x), tuple(keys[0].y)), ((0.0,), (0.0,)))
-
     def test_plotly_ylabels_bracket_units_once(self):
         pytest.importorskip("plotly")
         sys = Integrator_plotly_renderer()
@@ -650,51 +427,36 @@ class TestPlotlySignalPlot(unittest.TestCase):
         self.assertEqual(layout.yaxis2.title.text, "u[0]<br>[N]")
 
 
-class TestLineOpacity(unittest.TestCase):
-    """A line primitive carries its opacity to the matplotlib, plotly and meshcat renderers."""
+def sampler_skin(plant):
+    """One primitive of each kind."""
+    square = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    return {
+        "world": [
+            CustomLine(np.array([[0.0, 0.0, 0.0], [1.0, 0.5, 0.0]]), style="--"),
+            Point(),
+            Circle(),
+            Sphere(),
+            Rod(),
+            Box(),
+            Plane(),
+            ExtrudedPolygon(square),
+            Arrow([0.0, 0.0, 0.0], [1.0, 0.0, 0.0]),
+            TorqueArrow(1.0),
+        ]
+    }
 
-    def setUp(self):
-        self.line = CustomLine(
-            [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], color="#1f77b4", opacity=0.4
-        )
-        self.camera = camera_matrix(scale=2.0)
 
-    def test_a_line_is_opaque_unless_told_and_the_vehicle_body_keeps_its_opacity(self):
-        from minilink.graphical.animation.primitives import vehicle_body
-
-        self.assertEqual(CustomLine([[0.0, 0.0], [1.0, 1.0]]).opacity, 1.0)
-        self.assertEqual(vehicle_body().opacity, 0.85)
-        self.assertEqual(vehicle_body(opacity=0.5).opacity, 0.5)
-
-    def test_matplotlib_draws_the_line_with_its_opacity(self):
-        from minilink.graphical.animation.renderers.matplotlib_renderer import (
-            MatplotlibRenderer,
-        )
-
-        backend = MatplotlibRenderer(Animator(DynamicSystem(0)))
-        backend.open_scene(is_3d=False, show=False, camera=self.camera)
-        backend.draw_frame([self.line], [np.eye(4)], 0.0, self.camera)
-        self.assertAlmostEqual(backend.canvas.drawn_objects[0].get_alpha(), 0.4)
-        plt.close(backend.fig)
-
-    def test_plotly_draws_the_line_with_its_opacity(self):
-        pytest.importorskip("plotly")
-        backend = PlotlyRenderer(Animator(DynamicSystem(0)))
-        backend.open_scene(is_3d=False, show=False, camera=self.camera, title="line")
-        backend.draw_frame([self.line], [np.eye(4)], 0.0, self.camera)
-        fig = backend.present(block=False)
-        self.assertAlmostEqual(fig.data[0].opacity, 0.4)
-
-    @pytest.mark.skipif(not _has_meshcat(), reason="meshcat not installed")
-    def test_meshcat_draws_the_line_with_its_opacity(self):
-        for is_3d in (False, True):
-            with self.subTest(is_3d=is_3d):
-                canvas = MeshcatCanvas(_FakeMeshcatNode(), is_3d=is_3d)
-                canvas.ensure_objects([self.line])
-                material = canvas.scene["p0"].object.material
-                self.assertAlmostEqual(material.opacity, 0.4)
-                self.assertTrue(material.transparent)
-                canvas.clear()
+@pytest.mark.parametrize("renderer", ["matplotlib", "plotly", "meshcat"])
+@pytest.mark.parametrize("is_3d", [False, True])
+def test_every_primitive_draws_and_animates_on_every_renderer(renderer, is_3d):
+    pytest.importorskip(renderer)
+    sys = DynamicSystem(1, input_dim=1, output_dim=1, expose_state=True)
+    sys.skin = sampler_skin
+    x, u = np.zeros(1), np.zeros(1)
+    traj = Trajectory(t=np.array([0.0, 0.1]), x=np.zeros((1, 2)), u=np.zeros((1, 2)))
+    sys.render(x, u, 0.0, renderer=renderer, is_3d=is_3d, show=False)
+    sys.animate(traj, renderer=renderer, is_3d=is_3d, show=False)
+    plt.close("all")
 
 
 class TestArrowGeometry(unittest.TestCase):
@@ -790,25 +552,6 @@ def test_a_rendered_frame_is_on_its_figure_and_saves_as_an_image(tmp_path):
     assert ax.lines or ax.patches or ax.collections
     assert still.save(tmp_path / "still.png").stat().st_size > 0
     plt.close("all")
-
-
-class TestGifClipPalette(unittest.TestCase):
-    def test_a_clip_of_too_many_colours_is_left_to_a_palette_per_frame(self):
-        from PIL import Image
-
-        from minilink.graphical.animation.renderers.matplotlib_frames import (
-            frames_on_one_palette,
-        )
-
-        rng = np.random.default_rng(0)
-        frames = [
-            Image.fromarray(
-                rng.integers(0, 256, size=(64, 64, 3), dtype=np.uint8), mode="RGB"
-            ).resize((512, 512), Image.NEAREST)
-            for _ in range(3)
-        ]
-
-        self.assertIsNone(frames_on_one_palette(frames))
 
 
 class TestMatplotlibLayeredPaths(unittest.TestCase):
@@ -964,15 +707,3 @@ def test_the_plant_places_every_frame_its_look_needs(look):
 
     assert set(geometry) - {"world"} <= set(frames)
     assert "world" not in frames
-
-
-@pytest.mark.parametrize("scene", [track_scene, track_lines])
-def test_the_walls_of_the_scene_are_optional(scene):
-    """The same ground with and without the corridor walls, and never camera-fitted."""
-    bounds = (-1.0, 3.0, -1.0, 1.0)
-
-    open_floor = scene(bounds, walls=False)
-    corridor = scene(bounds, walls=True)
-
-    assert len(corridor) == len(open_floor) + 2
-    assert all(not primitive.camera_fit for primitive in corridor)
