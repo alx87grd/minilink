@@ -49,7 +49,7 @@ run's record. Landed rows leave this file; their history is git. The pieces live
 
 **The clean-up is paused** (the maintainer, 2026-12-15). The core's remaining structure
 (§1.14) and the clean-up lane (§2) wait, each until he reopens it; their rows stay as they
-are. The consolidation of the tests is open, its plan
+are. The test suite is rebuilt; what may still go is listed in its plan
 ([tests-and-benchmarks.md](tests-and-benchmarks.md)). Features (§4) land on `dev` now, the
 "Large diagrams" group first, without waiting for v0.6.
 
@@ -89,11 +89,11 @@ are. The consolidation of the tests is open, its plan
   linearization at rest takes the cold branch (KNOWN_ISSUES). Measured on the
   pendulum: the two Jacobians, JAX's and finite differences', differ by up to 1. Options:
   1. a one-number flag in the memory's state, set by the first solve: the memory says what it
-     holds; it adds one state to every MPC loop, so a saved state or a test of its size changes;
+     holds; it adds one state to every MPC loop, so a saved state changes size;
   2. a default guess no plan can equal (NaN): no new state, but a NaN enters the linearization
      point, and the derivative of the branch not taken.
 
-  Recommendation: option 1. Done when `tests/unittest/test_differentiable_loops.py` linearizes at the zero state.
+  Recommendation: option 1. Done when a test linearizes such a loop at the zero state.
 - [ ] **Sets as costs, the lowerings, the metrics as constraints** (the path to the cost's last
   open step):
   - the robust-tuning and identification demos run on the export;
@@ -240,17 +240,16 @@ the surface, the internals, the API and the tests. The order and the size orient
   started by an IDE without the environment's activation does not see (reproduced on
   Linux). The option: `pip install -e . --no-deps` in its place, in README and the files'
   headers. Done when ruled.
-- [ ] **The tests trimmed**: [tests-and-benchmarks.md](tests-and-benchmarks.md). The core of
-  checks worked out outside the library is in `tests/math/`. Left: the renderers' internals and
-  the printed text; then each module's old tests in the change that simplifies the module, on
-  the rule of the plan's section 4. Done when section 5 of the plan is empty.
+- [ ] **The checks that could still go** **[ask]**: the test suite is rebuilt
+  ([tests-and-benchmarks.md](tests-and-benchmarks.md)); its section 3 lists the checks the
+  maintainer may still drop. Done when each is kept or deleted.
 - [ ] **The maintainer's pass over the demos and features**
   (MS-D1) **[maintainer]**: the demos are sorted (`examples/` holds the kept set, the rest went
   to `teaching`, `workbench` or deletion; the top-level `experimental/` folder is gone). The
   core is then cut one decision of his at a time, by
   what no kept example and no course notebook uses; a feature's tests leave with it. The tests
   are consolidated on their own row, above. Agents update the demo checks (the
-  flagship list, the allowlists) after each of his changes. Decided with the kept set:
+  flagship list) after each of his changes. Decided with the kept set:
   - the cart-pole RL demo's budget **[ask]** (the teaching repository's `reinforcement_learning/cartpole_ppo.py`): the
     training reward is `−g·dt`; measured
     2026-11-07 (PPO, 3 M steps, `dt = 0.05`, seeds 0–7, the demo's own
@@ -273,12 +272,7 @@ the surface, the internals, the API and the tests. The order and the size orient
   import, for the maintainer's review; a name that leaves the root stays on its band facade.
   Today's candidates, with no example use or half a pair: `StaticSimulator`, the four `*_gain` verbs,
   `BoxInputSet`; `lqr_gain` without `lqr_gain_schedule`. Nothing changes before the pass. Done
-  when the maintainer has reviewed the list and `test_teaching_surface.py` pins it.
-- [ ] **A single capital in a demo: a textbook symbol or a knob** **[ask]**:
-  `test_demo_knobs.py` counts a module-level `J` as a knob, so
-  `examples/pendulum_mpc_autotuning.py` keeps `pe` for the compiled loop. Options: exempt single
-  capitals (`J`, `Q`, `K`), or keep `pe` there (the tutorials and the showcase already write
-  `J`). Done when the test and the demo agree with the ruling.
+  when the maintainer has reviewed the list.
 - [ ] **The RRT demo's run length** **[ask]**: `motion_planning/holonomic_robot_rrt_vs_rrt_star.py`
   (teaching repository) computes `episode_length` from the longer plan to score both plans on
   a problem with no horizon, and its table shows the RRT* plan, simulated, missing the goal its
@@ -416,8 +410,7 @@ per feature" became: the moves and removals below are drafted for his review, no
 
   Done when the root prelude lists exactly the course plants, `minilink.catalog` lists only
   tested plants, no two supported plants differ by parameters alone (except the UdeS Racecar's
-  thin preset classes, ruled 2026-11-11: vehicle-models.md), and `test_teaching_surface.py`
-  pins both lists.
+  thin preset classes, ruled 2026-11-11: vehicle-models.md).
 - [ ] **The kinematic car family declares its time constant** (v0.6): `KinematicBicycle` and
   `UdeSRacecar` (`dynamics/catalog/vehicles/steering.py`, `racecar.py`) get default input
   bounds and declare `τ = L / (v_max tan δ_max)`, so their loops leave the 1 ms default (1000
@@ -511,7 +504,7 @@ follow-ups.
 
 ### Wave D — textbook code, minimal demos, consolidation
 
-**Order:** the S69 follow-up now; the T rows' leftovers as picked; D1.1, D1.2, then D1.3
+**Order:** the S69 follow-up now; the T rows' leftovers as picked; D1.1, then D1.3
 file by file; D2, D3 and S68 as picked.
 
 **T — the textbook pass.** Its style sheet is RULES §5 and §7.8; the recipe and the reference
@@ -539,17 +532,10 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
   examples#6). Also, planned with the evaluation record and not built: the
   `Evaluation` record's `plot_cost` / `plot_trajectories`, `Comparison.plot_cost`, and the
   per-trial `keys` for a replay.
-- [ ] **The flatness ratchet** (D1.2) in `test_teaching_imports.py`: no top-level `def` or
-  utility class in `examples/`, no notebook cell mixing an API
-  call with matplotlib code; today's offenders allowlisted, the list shrinking with D1.3.
-  Also: teaching code stops rebinding `sys` (scan: examples#7); one owner for the
-  teaching-facade list the two teaching tests share (scan: tests-ci#7).
 - [ ] **The sweep** (D1.3), one file per step, maintainer reviews each diff **[ask per file]**:
   the showcase (`tutorials/showcase_minilink.ipynb`, awaiting review), then the
-  non-clean demos the pass keeps, then the tutorial notebooks. Done when the D1.2 allowlist is
-  empty and the notebook checks pass.
-  Also: the facade gaps the import allowlist records closed
-  (`tests/unittest/teaching_import_allowlist.txt`; scan: examples#13).
+  non-clean demos the pass keeps, then the tutorial notebooks. Done when each file is reviewed
+  and the notebook checks pass.
 - [ ] **The planning demos on the solution verbs** (D1.4) **[ask]**: the planning demos the
   pass keeps run on `problem.compare(...)` and the solution's plots (as
   `examples/pendulum_compare_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
@@ -599,9 +585,8 @@ wait for his pass over the demos and features (§1.12):
   renamed to `trajectory` and `evaluation` keep "run" and "score" in their docstrings and
   locals (`core/diagram.py`, `core/discrete/sampled_diagram.py`, `planning/results.py`,
   `comparison.py`, `evaluation.py`, `evaluator.py`, `core/facades/simulation.py`,
-  `core/params.py`), and RULES 2.7's own rows use them. `test_vocabulary.py` locks nine old
-  names, not the two words. Done when those texts read trajectory, trial and evaluation,
-  and the lock is one check on the two words with an allowlist that only shrinks.
+  `core/params.py`), and RULES 2.7's own rows use them. Done when those texts read
+  trajectory, trial and evaluation.
 - [ ] RRT* tracks goal nodes incrementally; the transcriptions lower the state set
   member-wise (scan: planning#6, planning#12).
 - [ ] **Third-round notes from the 2026-09-23 fix reviews** (small, or design questions;
@@ -636,22 +621,12 @@ wait for his pass over the demos and features (§1.12):
 - [ ] **The Plotly live signal plot and the one show step** (agent lane, plotting;
   `minilink/graphical/signals/plotly_backend.py`): it decides where it shows on its own
   (`open_plotly_signal_plot`, its local page), outside `resolve_show`. Done when it shows
-  through the resolver, or DESIGN §7 names it as a live session's exception, with its row in
-  `test_show.py`.
+  through the resolver, or DESIGN §7 names it as a live session's exception.
 - [ ] **Unshown matplotlib figures stay open in a script** (agent lane, plotting): each
   `plot_*(show=False)` leaves its figure in pyplot's registry (two calls, two open figures),
   and the record has no close step. Done when the record releases its figure (a close step, or
   closed once saved), stated with DESIGN §7's show rules, and a long script raises no "too many
   figures" warning.
-- [ ] **Contracts as tests** (S68) (RULES 6.12; scan: tests-ci#3, tests-ci#5, tests-ci#9,
-  tests-ci#10, tests-ci#11, tests-ci#14, docs-gov#1, docs-gov#2, examples#8, control#11,
-  planning#10, dynamics#11): the TODO rows and the plan docs agree, and no plan doc numbers
-  its steps with a bare workboard-style id (scan: docs-gov#3); the CI regression flags agree
-  across `test.yml`, `tests/run/_common.py` and the tests/README Agent table (scan:
-  tests-ci#4); the subprocess demo-check tests behind a marker; wall-clock claims out of
-  unit tests; one both-backends test
-  over every control law, the catalog with perturbed `params`, and the `params.sets`
-  scoring parity.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
   requests into `main`, on demand and nightly; confirm one green run of it.
 
@@ -701,7 +676,7 @@ and a plot.
   design [plans-as-policies.md](plans-as-policies.md), the contracts of its first two changes
   DESIGN §4 "Fields" and §6): additive, no name breaks. Done when the MPC and the
   follower read the state for a feedback face (`pv.feedback`), the open-loop loops
-  byte-identical (`bicycle_mpc_dual_rate.py`, `test_mpc.py`, `test_v03_core.py`, the MPC parity
+  byte-identical (`bicycle_mpc_dual_rate.py`, the tests of the MPC, the MPC parity
   benchmark); `pv.solution(pv.solve(p)[0])` equals `planner.solve()` on the fields of the plan's
   §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
@@ -932,7 +907,7 @@ each plan states.
   when it has its teaching demo, its test, and has gone through one release unchanged. `StepSystem`, `StepDiagramSystem`, `UnitDelay` (blocks facade), `ModelPredictiveController`
   (control facade) and the spatial names A3 moves to `core/geometry/` (provisional teaching
   names, DESIGN §2) join it or move behind a visibly provisional name. Done when the
-  teaching-surface registry (`tests/unittest/test_teaching_surface.py`) marks each name
+  docs mark each name
   frozen or provisional and the API site shows the mark. With it, the v0.9 name pass: the
   compiled-model classes renamed `Compiled…` (deferred by v0.3's names sweep).
 
@@ -952,7 +927,7 @@ each plan states.
   `pip install minilink` and recommends conda from `environment.yml` for Graphviz and Ipopt, one `full` extra beside it (one install story). What remains: the Colab setup cell
   clones a pinned release (`git clone --depth 1 -b vX.Y`, the notebooks' relative
   imports of the examples tree keep working) instead of `git clone main`;
-  `COLAB_CLONE` in `tests/unittest/test_repo_contract.py` follows.
+  `COLAB_CLONE` in `tests/repo/test_repository.py` follows.
   The form of the pin is [repository-structure.md](repository-structure.md) §3; the teaching
   repository sets its own with its `tests/set_minilink.py`.
   Done when every notebook carries the pinned cell and runs in Colab.
@@ -990,7 +965,7 @@ each plan states.
 
 ### v1.0 — a stable API
 
-- [ ] **Textbook-validation suite** (V8): `tests/unittest/test_textbook_examples.py`, worked
+- [ ] **Textbook-validation suite** (V8): `tests/repo/test_textbook_examples.py`, worked
   examples from Dorf & Bishop, Ogata, Franklin–Powell asserted numerically (margins, step
   specifications, root locus, LQR and Kalman gains), each citing its example number. Done when the README links it as the correctness evidence.
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,

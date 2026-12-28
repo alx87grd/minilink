@@ -61,7 +61,7 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   same point is also singular: Adam's step divides by the gradient's size, which vanishes at
   rest (JAX and finite differences then differ by about 10⁵).
 - **Workaround:** linearize with the memory holding a plan (its entries off the default guess,
-  `1e-3` in `tests/unittest/test_differentiable_loops.py`), or `warm_start=False`; for poles,
+  `1e-3`), or `warm_start=False`; for poles,
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
 

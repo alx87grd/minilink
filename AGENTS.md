@@ -324,11 +324,11 @@ scenarios at full size each take tens of minutes on a cloud machine; spend them 
 handoff, not once per commit:
 
 - **A series of commits on one branch** (a sweep, a multi-step refactor): after each commit,
-  the narrow rows only (the touched modules' test files, `test_vocabulary.py`, the touched
+  the narrow rows only (the touched packages' tests, the touched
   notebooks and demos); the long rows once, on the finished branch, before the push that
   hands it off or the merge.
 - **Run the suite in parallel:** `pytest -n auto` (`pytest-xdist` is in the `dev` extra, as in
-  CI); the demo-check bridge (`tests/unittest/test_demo_check_runners.py`) runs its demos under
+  CI); the demo-check bridge (`tests/repo/test_demos.py`) runs its demos under
   time limits, so run it on its own.
 - **A demo no CI job runs** runs only when the change touches it, under a `timeout`; a
   timeout counts as a failure only after the same demo, on the base branch, finishes in time.

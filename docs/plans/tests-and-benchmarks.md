@@ -1,92 +1,66 @@
-# The tests: a small core first, then the trim
+# The tests: what was cut, and what can still go
 
-**What it is:** how the test suite gets smaller and stronger. Ruled by the maintainer
-(2026-12-27), after two independent reviews: the missing checks are written first, the slow
-tests are shortened, the low-value ones are cut, and the other old tests go only when their
-module is simplified. The details of the test code are the agent's.  
-**What it is not:** a rebuild. `tests/unittest/` stays, and shrinks module by module.  
-**Beside it:** the levels and the commands, [`tests/README.md`](../../tests/README.md); the
-benchmarks, [`benchmarks/README.md`](../../benchmarks/README.md); the usage of each feature,
-[consolidation.md](consolidation.md) §13; the first review, [test-suite-review.md](test-suite-review.md).
+**What it is:** the design of the test suite and the choices that wait for the maintainer.
+The details of the test code are the agent's (the maintainer, 2026-12-27 and 2026-12-28).  
+**What it is not:** how to write or start a test. That is
+[`tests/README.md`](../../tests/README.md); the benchmarks are
+[`benchmarks/README.md`](../../benchmarks/README.md)'s.
 
-## 1. What was measured
+## 1. The design
 
-On a cloud machine (4 cores, Python 3.13, JAX 0.12.2), 2026-12-28, on `dev-alex` (`64c0dcec`).
+- **One folder per package.** A change in `minilink/control` is checked by
+  `pytest tests/control`; the whole suite is for a change of the core and before a push.
+- **Chosen by what each test notices.** The library was broken 2,390 times on purpose, one
+  line at a time: a sign flipped, a refusal removed, a condition reversed, an argument
+  dropped. A test stayed when it noticed a break that the others did not. `tests/breaks.py`
+  does the same on any module, so a later test is judged the same way.
+- **The equations are checked against values worked out in the test,** never against the
+  other backend alone.
+- **Two nets hold what is not written yet:** every public object on both backends, and one
+  linear-quadratic problem with a known optimum for every planner.
 
-- **The size:** 89 test files and 48 218 lines.
-- **The time is in few cases:** 281 cases over 2 s take 81 % of it.
-- **Most tests overlap:** 1 768 of the 2 304 test functions run no library statement that
-  another test does not also run.
-- **A line that runs is not a line that is checked.** 993 signs were flipped in the equations of
-  the library, one at a time, and the old tests that run the line were run, up to 15 s of them
-  per flip: 622 flips were noticed. With the core of section 2, 846 are; in the catalog's plants,
-  404 of 449, against 265. The rest are mostly drawings, guards and symmetric terms; section 5
-  names the ones that change a number.
+Measured on a cloud machine (4 cores, Python 3.13, JAX 0.12.2), 2026-12-28:
 
-| | Before | With the core and the first trim |
+| | Before | After |
 | --- | ---: | ---: |
-| Cases | 3 528 | 3 496 |
-| Test time | 2 584 s | 1 768 s |
-| On 4 workers | 13 min 19 s | 7 min 35 s |
+| Test functions | 2,489 | 724 |
+| Lines of the tests | 50,100 | 19,500 |
+| `pytest -n 4`, first run | 4 min 30 s | 1 min 50 s |
+| `pytest -n 4`, later runs | 4 min 30 s | 45 s |
 
-Six of the slowest cases moved to the `slow` tests of the nightly run; the others that weighed
-most are shorter.
+The stress test: 112 other breaks, never used in the choice, each run against both suites.
+The old one noticed 67 and the new one 58. Nine of the ten that only the old suite saw have
+their test again; the tenth is a refusal in the drawing code.
 
-## 2. The core
+## 2. What was deleted, and is no longer checked
 
-`tests/math/` holds the numbers: each value is worked out in the test, from a closed form, a
-textbook or the geometry of the body, and never from the library.
+The rules themselves stay in RULES and are read in review.
 
-| File | What it checks |
+| Check | Why it went |
 | --- | --- |
-| `test_plant_physics.py` | the catalog plants against Newton's law or d'Alembert's principle, at one general point; the tires, the sensors of the cars, the pushed block |
-| `test_law_equations.py` | the control laws, the observer, the affine models, the sampled cost |
-| `test_learning_targets.py` | the losses and the targets of PPO and SAC, the densities of the policies |
-| `test_compile.py`, `test_simulation.py`, `test_optimization.py`, `test_trajectory_optimization.py`, `test_mpc.py` | the engines, against closed forms and convergence orders |
+| The names of other tools in README, the showcase and the docs page | a wording preference |
+| The vocabulary lists: the words of RULES 2.7, the arguments passed by position | a wording preference |
+| The number of settings at the top of a demo, with its allowlist | a layout preference |
+| The imports a tutorial may use, with their allowlist | a layout preference |
+| The order of the keywords of the plots, the shape of the analysis functions' signatures | a layout preference |
+| Which code reads the last answer of a planner; who probes for Ipopt; the list of the JAX-only modules | a scan of the source, not of a result |
+| The size of the README's GIFs, the figure builder of the README | seen when the README is read |
+| Every public name appears in a test | true of a name that is only imported |
+| The text of messages, prints and legends; the inner steps of the renderers | an error is checked by its type and one key word |
+| Most tests of the test tools and of the benchmark tool itself | the tools fail in plain sight |
 
-Two defects came out of it: the rotating cart-pole missed the centrifugal terms of its pole,
-and the plane at rest did not linearize on JAX.
+## 3. What could still go **[ask]**
 
-## 3. How a test is written
+| Check | What it gives | What it costs |
+| --- | --- | --- |
+| The textbook style scan (`tests/repo/textbook_style.py`) | stops a pseudo-private method or a flat matrix from entering the library | 500 lines and an allowlist |
+| Every exported name has a docstring and a page in the docs | the API site stays complete | a new name needs both the same day |
+| The benchmark harness's own tests | the speed gate cannot pass by mistake | 150 lines |
+| Python 3.10, 3.11 and 3.13, Windows and macOS on a pull request into `main` | students' laptops | machine time only |
 
-- **The expected value is worked out in the test.** "NumPy and JAX agree" never stands alone on
-  an equation: both would be wrong together.
-- **At a general point:** every state, rate and input nonzero, no two parameters equal, so that
-  each term counts.
-- **A new plant or law is a row** of the tables of section 2, not a file.
-- **A new test shows what it catches:** change a sign in the equation, see the test fail.
-- **A case takes under 2 s,** or shares a compiled function; over 15 s it is marked `slow`.
-- **A refusal** is checked by its error type and one key word.
+## 4. What no test notices yet
 
-## 4. How an old test leaves
-
-1. Its module is being simplified, or it is one of the cuts of section 5.
-2. If it checks a number, change the equation it guards and see another test fail. If none
-   does, write the missing row first.
-3. Delete it in the same pull request as the change of its module, with the lines and the time
-   before and after in the description.
-
-**The agent stops and asks when** a check needs a change of a public behaviour, or when a public
-feature would lose its last test.
-
-## 5. What is left
-
-| Work | When |
-| --- | --- |
-| The renderers' internals and the printed text: one table of "every plot returns its record on every renderer" | the next trim |
-| The tests of options no consumer reaches ([consolidation.md](consolidation.md) §13.7) | with their module |
-| The twin NumPy and JAX classes, merged on the `backend` fixture | with their module |
-| The code of `README.md` and the kept examples run with their results checked, not only without an error | before the freeze of the API |
-| The equations a sign flip still passes: the step-size hints of the cars, the start time in a plan's time-varying constraints, the grid distance's edges, the RRT* radius constant, the variance factor of a fitted parameter | with their module |
-
-## 6. The repository's own rules
-
-Ruled by the maintainer (2026-12-15). A rule stays when breaking it is invisible in a diff; a
-name pinned in a list is dropped, since the diff already shows the change.
-
-| Rule | State |
-| --- | --- |
-| Doc links, packaging, every public name has a test, no leading underscore, no other tool named, the tutorials' import allowlist, the demos' knob count | stay |
-| The vocabulary lists | cut: the retired words and the placement of helpers left; the arguments passed by position, the named values and the shortcuts' keywords stay |
-| The textbook style check | stays, to become a lint outside pytest |
-| The teaching surface, pinned name by name | to reduce: the list generated from the facades |
+`python -m tests.breaks <module>` lists them for any module. The known ones that change a
+number: the step-size hints of the cars, the edges of the grid distance, the RRT* radius
+constant, the variance factor of a fitted parameter. Each is a row to add when its module is
+next changed.

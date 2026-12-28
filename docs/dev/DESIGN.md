@@ -17,7 +17,7 @@ opts out for GPU/RL workloads. Tools built on JAX evaluators (trajopt,
 `Optimizer`, DP) never require the caller to call `configure_jax` first.
 
 **The Basic tier.** With NumPy, SciPy and Matplotlib only, simulation, plots, linearization,
-LQR and value iteration run (`test_teaching_surface.py`, `TestBasicTier`).
+LQR and value iteration run (`tests/repo/test_facades.py`).
 
 ## 2. Interface Layers
 
@@ -72,7 +72,7 @@ but outside the registry, and provisional.
 promise, and the provisional spatial names. `minilink/experimental/` is repo-only.
 
 The teaching surface is the root prelude plus the band facades, registered in `minilink/__init__.py` and the band
-`__init__` files, and checked as a set by `test_teaching_surface.py`. A name reaches the root
+`__init__` files, and checked as a set by `tests/repo/test_facades.py`. A name reaches the root
 when a lesson uses it: `StepPlanningProblem` (`minilink.planning`), `StepCost` and
 `SampledCost` (`minilink.core`) are on their bands only; `StepSystem` is
 on the root. The core band facade exports the core's mathematical types, the composites
@@ -493,8 +493,7 @@ project, outside this repository.
   `DynamicSystem` and a `StepDiagramSystem`; `DynamicAnimation`: `animate_modal`). `System`, `DynamicSystem` and `StepSystem` list
   their kind's mixins as bases. The
   analysis shortcuts are written out, so every
-  editor shows their parameters, and `tests/unittest/test_system_shortcuts.py` pins each
-  to its band function (parameters, defaults, forwarding, docstring target). Every facade is a two-line delegation to the tool's module and
+  editor shows their parameters. Every facade is a two-line delegation to the tool's module and
   stores no run state on the system (RULES 2.4): `jacobian` compiles its
   evaluator per call, about a millisecond on the eager JAX path, and a loop
   holds a compiled evaluator and takes its `jacobian` as the function instead. The exception
@@ -591,7 +590,7 @@ One model for every object, in seven rules:
    answer: Minilink keeps no cache. A held
    tool is the fast route for repeated calls: its pure functions (`pv.solve`, `shift`,
    `command`, `prediction`) compile once, at the build or the first call, and never for new
-   numbers, which are their arguments (`tests/unittest/test_no_recompile.py`); a NumPy program
+   numbers, which are their arguments (`tests/core/test_tracing.py`); a NumPy program
    has no compile, and a face on it binds new numbers to its one program. `pv.solution` is the
    face's host-side read-back, on the face's numbers: it builds what it reads back (the plant's
    rates) each call. A planner's `solve(params=)` rebuilds at the tree (`planner_at`): a
@@ -611,9 +610,9 @@ under `"model"`. A number stays out only for a written structural reason: a size
 choice of method, a boolean switch, a clock's period (it decides the plan), a summing
 junction's signs, the action box of a neural policy (the plant's input bounds), the drawn
 geometry of a skin (link lengths drawn, wheel tracks), an LTI model's operating point (it
-never enters `f`). `tests/unittest/test_contract.py` walks every public system, cost, set and
+never enters `f`). `tests/core/test_contract.py` walks every public system, cost, set and
 law on both backends (`params=None` its defaults, the same values twice, the JAX numbers the
-NumPy ones, a finite gradient through a float leaf); `tests/unittest/test_params_model.py`
+NumPy ones, a finite gradient through a float leaf); `tests/core/test_params.py`
 pins the seven rules. The leaves are numbers and numeric arrays, an integer leaf (a seed)
 never in `wrt`; every function is deterministic given its parameters, the seed among them.
 A car is assembled from parts the same way: a tire given to a car (`tire=`) owns its numbers
@@ -1191,7 +1190,7 @@ only** (dict keyed by port id, not diagram internals); a diagram's internal sign
 `signals(x, u, t, params=None)`, the buffer, which the evaluator's `layout` names (keyed
 `"block:port"`). `h(x, u=None, t=0.0, params=None)` is the output map, the `"y"` port as
 `sys.h` (empty when there is none, a `PID`'s output being its command `"u"`): one contract,
-`h` *is* the `"y"` port on every block, plant and evaluator (`test_output_map.py`).
+`h` *is* the `"y"` port on every block, plant and evaluator.
 
 **One body per method, compiled on JAX.** Every evaluator method takes `params=None`
 (`None` reads the parameters compiled in; a dict replaces them, a diagram's subsystem by
@@ -1346,7 +1345,7 @@ samples on a horizon `[t0, tf]`, endpoints included, is `n_samples` (`Simulator`
 continuous or static `compute_trajectory`, `step_response`, `bode`, `nyquist`,
 `frequency_response`, the LQR gain schedule, `animate_modal`: `N`
 samples, `N − 1` intervals). `n_samples=100` on `[0, 1]` is thus a step of `1/99`, and
-`n_steps=100` is `100` steps of `dt` (`test_simulation.py` pins each verb). A simulation's grid of
+`n_steps=100` is `100` steps of `dt`. A simulation's grid of
 `dt` ends at `tf`: a `dt` that does not divide the trajectory shortens its last step to land there
 (`[0, 0.3, 0.6, 0.9, 1.0]` for `dt = 0.3` on `[0, 1]`), the fixed-step solvers taking that
 last step as it is.
@@ -2233,7 +2232,6 @@ annotated; `plot_diagram`, a Graphviz graph, takes `show=` (and its own `expand=
 has one look on every plot: a black path, a green dot at its start, a red star at its end,
 named "trajectory". An axis label writes its unit in brackets (`Time [s]`,
 `Magnitude [dB]`).
-`tests/unittest/test_plot_contract.py` checks these rules on the source.
 
 - **The record:** `PlotResult(renderer, figure, axes, spec)`. `figure` is the drawn figure
   (matplotlib's or Plotly's; Graphviz's graph), `axes` matplotlib's `Axes` for a one-panel
@@ -2277,8 +2275,7 @@ first.save("circuit.pdf")
 
 **Where a figure is shown.** `show=` takes `True`, `False`, `"inline"` or
 `"window"`. One resolver, `resolve_show(show, renderer)` in
-`graphical/common/environment.py`, decides for every plot, animation and diagram
-(`tests/unittest/test_show.py` enumerates its table). `show=True` goes to:
+`graphical/common/environment.py`, decides for every plot, animation and diagram. `show=True` goes to:
 
 | Renderer | Script, terminal IPython | Jupyter | Colab |
 | --- | --- | --- | --- |

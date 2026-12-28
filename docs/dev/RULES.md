@@ -63,7 +63,7 @@ concrete formatting, ordered by the cost of being wrong:
   named attributes views of it; a composed object's `params` holds its parts' own dicts by
   key, so a number has one home; every function is deterministic given its parameters, the
   seed among them. The seven rules: DESIGN §4, 'Parameters'. The written exceptions are DESIGN
-  §4's list, and `tests/unittest/test_contract.py` walks every other public core object.
+  §4's list, and `tests/core/test_contract.py` walks every other public core object.
   However, the core framework remains forgiving:
   models where a student hard-codes constants directly into equations must simulate without friction.
   Costs, sets, fields and shapes owe the same signature. Override rule and the remaining
@@ -77,7 +77,7 @@ concrete formatting, ordered by the cost of being wrong:
   `last_solution` on a `Planner` (the grid planners' tables are its record's `J` and `pi`); a new one is
   named `last_<what the run returns>`. Only those verbs read
   it, as a default; library code never does. A tool takes the result it needs, or uses the one
-  its run returned (`tests/unittest/test_last_answer.py` lists every reader). An engine that
+  its run returned. An engine that
   tools call (`Optimizer`, `ProblemEvaluator`, `Simulator`) keeps none. Two other kinds of
   state are not run state: what a method learned and reuses on its next run (the RL weights,
   the RRT tree), and diagnostics of the machinery that no tool reads
@@ -116,9 +116,8 @@ concrete formatting, ordered by the cost of being wrong:
   (`raw_cost`, `path_length`, `cost_to_come`, `mean_episode_cost`). Recorded exception:
   `Manipulator.J(q)` is the Jacobian, the robotics textbook's letter; the compiled closed loop
   `J = problem.compile(controller)` is that scalar as a function of the parameter tree, `J(p)`.
-  The whole vocabulary, one word per idea and one idea per word
-  (`tests/unittest/test_vocabulary.py` guards the arguments passed by position and the named
-  values; a new name is read against this table in review):
+  The whole vocabulary, one word per idea and one idea per word (a new name is read against
+  this table in review):
 
   | Idea | The word | Not |
   | --- | --- | --- |
@@ -430,7 +429,7 @@ concrete formatting, ordered by the cost of being wrong:
   ```
   Reserve leading underscores for module-level
   private constants and purely local closures. Existing underscore helpers migrate under
-  the repo-wide ratchet `tests/unittest/textbook_style.py`, whose allowlist only shrinks.
+  the repo-wide ratchet `tests/repo/textbook_style.py`, whose allowlist only shrinks.
 - **5.9 The first-screen rule:** The module docstring and primary class definition must appear within
   the first screen (~50 lines). Place complex validation and helper machinery below.
 - **5.10 Standard module section order:**
@@ -597,8 +596,7 @@ concrete formatting, ordered by the cost of being wrong:
   No superlatives; speed claims follow DESIGN §5 (batches, never a per-call ratio). The main
   line is readable by an undergraduate; expert depth sits in short "under the hood"
   asides. GIF assets stay under 1 MB
-  and use catalog plant framing. The no-other-tool rule
-  is enforced by `tests/unittest/test_repo_contract.py`.
+  and use catalog plant framing.
 - **6.10 Flat demos.** No functions or classes in a demo or a teaching notebook except the
   model or cost it is about (its `f`, `h`, `g`, or the script's own planning model, its inputs
   normalized and its bounds set for its problem) and a step the text teaches by hand (a
@@ -608,9 +606,10 @@ concrete formatting, ordered by the cost of being wrong:
 - **6.11 Side work is quarantined.** A custom plot or a side analysis that earns its place is
   its own cell in a notebook, or its own block at the end of a script under one comment line.
   It never interleaves with the API lines, and the demo still reads with that cell removed.
-- **6.12 Cheap rules are tests.** When a rule can be checked by an AST walk or a grep, the
-  check lands with the rule (`test_teaching_imports.py`, `test_repo_contract.py`, the
-  set-probe check).
+- **6.12 A rule is read in review, not tested.** It gets a test only when breaking it gives a
+  user a wrong number or an error, and nothing else shows it (a dead link, a notebook that
+  does not open in Colab). A preference of wording or layout never does; the one exception is
+  the style ratchet of 5.8.
 - **6.13 `print` is rare; a teaching cell stays readable.** A demo *script* is the API
   sequence, then a native plot or `animate`. A notebook splits that (6.14). `print` is
   not how the student is shown what happened. Use it only when the number is the lesson
@@ -686,8 +685,7 @@ concrete formatting, ordered by the cost of being wrong:
   ```
 
   Research scripts (benchmarks, prototypes) keep whatever settings block they
-  need. A demo over three knobs is listed in `tests/unittest/demo_knob_allowlist.txt`, which
-  only shrinks (6.12).
+  need.
 - **6.17 A system is named by the dynamics it is, and every object by its role.** A variable
   in a demo or a notebook names what the object is, never the scenario it is run on (`lap`,
   `episode`, `sim`, `run`): the scenario is the simulation, and what it returns is the trajectory.
@@ -734,7 +732,7 @@ concrete formatting, ordered by the cost of being wrong:
 - **7.5 Incremental refactoring.** No broad restructures unless the maintainer asks. Match the
   neighborhood; change only what the task requires.
 - **7.6 Cross-link sparingly.** Every link is a maintenance edge: renames and section
-  moves break them (`tests/unittest/test_repo_contract.py` checks the links of the
+  moves break them (`tests/repo/test_repository.py` checks the links of the
   governance documents, `README.md`, the `tests/` and
   `benchmarks/` READMEs, and `docs/plans/`). Link on first mention
   only, and only when the reader must open the target to act. Otherwise name the document in

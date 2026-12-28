@@ -199,7 +199,7 @@ benchmarks/                            benchmarks/README.md
   values.json                          the committed values
 
 tests/
-  unittest/                            (gains public_names.py, the public-name inventory)
+  core/ control/ …                     one folder per package
   demo_checks/
   …
 
