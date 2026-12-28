@@ -85,13 +85,6 @@ def test_ci_runs_every_check_of_the_levels():
     assert named == set(ci_jobs())
 
 
-def test_the_wheel_leaves_the_experimental_folder_out():
-    config = (REPO / "pyproject.toml").read_text(encoding="utf-8")
-
-    assert '"minilink/experimental/**"' in config
-    assert '"/minilink/experimental"' in config
-
-
 def test_the_library_parses_on_the_oldest_python():
     for module in (REPO / "minilink").rglob("*.py"):
         ast.parse(module.read_text(encoding="utf-8"), feature_version=(3, 10))

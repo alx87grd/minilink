@@ -3,11 +3,12 @@
 import os
 import unittest
 from dataclasses import dataclass
+from unittest import mock
 
 import numpy as np
 import pytest
 
-from minilink import Pendulum
+from minilink import Impedance, Optimizer, Pendulum, Uniform
 from minilink.core.backends import array_module, configure_jax
 from minilink.core.costs import QuadraticCost
 from minilink.core.fields import Field
@@ -848,7 +849,6 @@ class TestTextbookOptions(unittest.TestCase):
     """live_plot builds the trajopt callback."""
 
     def test_trajopt_live_plot_composes_with_a_user_callback(self):
-        from unittest import mock
 
         from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 
@@ -1231,3 +1231,102 @@ def test_a_continuous_problem_needs_a_period_for_its_step_model():
     assert step_model_of(problem.discretize(0.05)).period == 0.05
     with pytest.raises(ValueError, match="period"):
         step_model_of(problem)
+
+
+def test_a_dubins_segment_lasts_its_length_over_its_speed():
+    steering = DubinsSteering(wheelbase=1.0, max_steering=0.5, speed=4.0)
+    _, _, times, cost = steering.connect(
+        np.zeros(3), np.array([8.0, 0.0, 0.0]), max_distance=50.0, resolution=0.5
+    )
+    assert cost == pytest.approx(8.0) and times[-1] == pytest.approx(2.0)
+
+
+def test_the_excess_is_paid_above_its_threshold():
+    penalty = quadratic_excess(0.5)
+    np.testing.assert_allclose(penalty(np.array([-1.0, 0.5, 2.0])), [0.0, 0.0, 2.25])
+
+
+class TestPlanningProblemShortcuts:
+    """PlanningProblem.evaluate and .compare score as the compiled loop J does."""
+
+    def test_compare_scores_each_entry_as_evaluate_does(self):
+        plant = Pendulum()
+        cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
+        problem = PlanningProblem(
+            plant,
+            x0=[1.0, 0.0],
+            horizon=2.0,
+            cost=cost,
+            distributions={"plant": {"m": Uniform(0.9, 1.1)}},
+        )
+        entries = {
+            "Soft": Impedance(Kp=2.0, Kd=1.0),
+            "Stiff": Impedance(Kp=10.0, Kd=3.0),
+        }
+
+        comparison = problem.compare(dt=0.05, n_trials=4, backend="numpy", **entries)
+
+        assert list(comparison.evaluations) == ["Soft", "Stiff"]
+        assert comparison.problem is problem
+        for name, ctrl in entries.items():
+            alone = problem.evaluate(ctrl, dt=0.05, n_trials=4, backend="numpy")
+            assert np.allclose(comparison.evaluations[name].J, alone.J)
+
+    def test_the_tuning_program_of_J_solves(self):
+        plant = Pendulum()
+        cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
+        problem = PlanningProblem(plant, x0=[1.0, 0.0], horizon=2.0, cost=cost)
+        J = problem.compile(Impedance(Kp=1.0, Kd=1.0), dt=0.05, backend="numpy")
+        wrt = ["controller.Kp", "controller.Kd"]
+        bounds = {"controller.Kp": (0.0, 30.0), "controller.Kd": (0.0, 15.0)}
+
+        program = J.program(wrt, bounds=bounds)
+        best = Optimizer(program, method="slsqp").solve()
+
+        assert best.success and best.J < program.J(program.z0)
+        assert np.isclose(program.J(best.z), J(program.unpack(best.z)))
+
+
+def test_a_solve_times_itself_on_its_record():
+    import numpy as np
+
+    from minilink import (
+        DynamicProgrammingPlanner,
+        LQRPlanner,
+        Pendulum,
+        PlanningProblem,
+        QuadraticCost,
+    )
+    from minilink.dynamics.catalog.equations import DoubleIntegrator
+    from minilink.planning.search.extenders import KinodynamicExtender
+    from minilink.planning.search.rrt import RRTPlanner
+    from tests.helpers import make_holonomic_obstacle_problem
+
+    plant = DoubleIntegrator()
+    plant.state.lower, plant.state.upper = np.array([-2.0, -2.0]), np.array([2.0, 2.0])
+    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-1.0]), np.array([1.0])
+    grid_problem = PlanningProblem(
+        plant,
+        x0=[1.0, 0.0],
+        cost=QuadraticCost.from_system(plant),
+        X=plant.state.box,
+        U=plant.input_box,
+    )
+    grid = dict(x_grid=(5, 5), u_grid=(3,), dt=0.2)
+    pendulum = Pendulum()
+    regulator = PlanningProblem(
+        pendulum, x0=[0.1, 0.0], cost=QuadraticCost.from_system(pendulum)
+    )
+    search_problem, _ = make_holonomic_obstacle_problem()
+    extender = KinodynamicExtender(controls=[[1.0, 0.0]], horizon=0.5, n_steps=2)
+
+    solutions = (
+        DynamicProgrammingPlanner(grid_problem, gamma=0.9, **grid).solve(),
+        DynamicProgrammingPlanner(grid_problem, gamma=0.9, **grid).solve_steps(3),
+        LQRPlanner(regulator).solve(),
+        RRTPlanner(search_problem, extender=extender, max_iterations=5).solve(),
+    )
+    for solution in solutions:
+        solve_time_s = solution.record.solve_time_s
+        assert isinstance(solve_time_s, float) and solve_time_s >= 0.0
+        assert "solved in" in str(solution.record)

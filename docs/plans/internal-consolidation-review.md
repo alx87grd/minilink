@@ -49,7 +49,7 @@ Separately, [consolidation.md](consolidation.md) section 8.5 already inventories
 ### 3.1 One fixed-step solver backend instead of two
 
 - **What and where.** `minilink/simulation/solvers/rk4_fixed.py` (103 lines, `RK4SolverBackend`) and `euler_fixed.py` (87 lines, `EulerFixedStepSolverBackend`).
-- **Evidence.** The two classes are the same code except the string `"rk4"` or `"euler"` passed to the step body and the count of function evaluations per step (4 or 1). Inside each class, `integrate` and `integrate_forced` differ only in whether the input sequence is `None` or `u[:, :n_steps].T`. The only users are `simulation/simulator.py` lines 401 to 405 and `tests/unittest/test_simulation.py` lines 354 to 382.
+- **Evidence.** The two classes are the same code except the string `"rk4"` or `"euler"` passed to the step body and the count of function evaluations per step (4 or 1). Inside each class, `integrate` and `integrate_forced` differ only in whether the input sequence is `None` or `u[:, :n_steps].T`. The only users are `simulation/simulator.py` lines 401 to 405 and `tests/simulation/test_simulation.py`.
 - **Proposed shape.** One file, one class `FixedStepSolverBackend(solver)` with `evaluations = {"euler": 1, "rk4": 4}[solver]`; `integrate` calls `integrate_forced` with no input sequence.
 - **Stays identical for users.** `Simulator(solver="rk4")` and `solver="euler"`, every trajectory, the reported evaluation counts.
 - **API change.** Internal only (two test imports change).
@@ -204,7 +204,7 @@ The already-inventoried unused leftovers confirmed still present: `resolve_stand
 
 ## 4. Examined and recommended to leave
 
-- **The explicit keyword forwarders** in `core/facades/plotting.py`, the `Planner` mirrors of `PlanningSolution` views (`planning/planner.py` 158 to 284), and `core/facades/analysis.py`, about 500 lines: ruled 2026-11-19 and held by `tests/unittest/test_plot_contract.py`. One cost worth knowing: a default such as `grid_shape=(51, 51)` now lives in three places, and `planning/plotting.py` depends on them agreeing.
+- **The explicit keyword forwarders** in `core/facades/plotting.py`, the `Planner` mirrors of `PlanningSolution` views (`planning/planner.py` 158 to 284), and `core/facades/analysis.py`, about 500 lines: ruled 2026-11-19. One cost worth knowing: a default such as `grid_shape=(51, 51)` now lives in three places, and `planning/plotting.py` depends on them agreeing.
 - **`DoublePendulum` and `TwoLinkManipulator`** (identical `H`, `C`, `g`), the planar aircraft, drone and rocket, `Pendulum` and `OneLinkManipulator`: plant equations stay on each plant's page (RULES 7.8).
 - **`GeneralizedMechanicalSystem` and `MechanicalSystem`**: two textbook pages; the surface review covers their fate.
 - **The controllers' repeated laws** (PID, impedance, sliding mode in `f` and `ctl`): a textbook law in each method is not a helper (RULES 7.8).

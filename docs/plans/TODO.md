@@ -508,7 +508,7 @@ follow-ups.
 ### Wave D — textbook code, minimal demos, consolidation
 
 **Order:** the S69 follow-up now; the T rows' leftovers as picked; D1.1, then D1.3
-file by file; D2, D3 and S68 as picked.
+file by file; D2 and D3 as picked.
 
 **T — the textbook pass.** Its style sheet is RULES §5 and §7.8; the recipe and the reference
 are AGENTS'. The row below holds what the pass left, behaviour, backend or API items:
@@ -539,6 +539,8 @@ maintainer's pass keeps (§1.12), and to the tutorial notebooks.
   the showcase (`tutorials/showcase_minilink.ipynb`, awaiting review), then the
   non-clean demos the pass keeps, then the tutorial notebooks. Done when each file is reviewed
   and the notebook checks pass.
+- [ ] **Teaching code stops rebinding `sys`** (scan: examples#7), the module's name, for a
+  plant in `examples/` and `tutorials/`. Done when no kept demo does.
 - [ ] **The planning demos on the solution verbs** (D1.4) **[ask]**: the planning demos the
   pass keeps run on `problem.compare(...)` and the solution's plots (as
   `examples/pendulum_compare_planner.py` does), their hand-rolled comparisons replaced by `solution.plot_*` and `problem.compare(...)`.
@@ -630,6 +632,9 @@ wait for his pass over the demos and features (§1.12):
   and the record has no close step. Done when the record releases its figure (a close step, or
   closed once saved), stated with DESIGN §7's show rules, and a long script raises no "too many
   figures" warning.
+- [ ] **The plan docs agree with TODO** (scan: docs-gov#1 to docs-gov#3): the TODO rows and
+  the plan docs say the same, and no plan doc numbers its steps with a bare workboard-style
+  id. Done when read once, end to end.
 - [ ] **follow-up** (S69): the `laptops` job (Windows and macOS legs, `test.yml`) runs on pull
   requests into `main`, on demand and nightly; confirm one green run of it.
 

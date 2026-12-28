@@ -160,9 +160,6 @@ def test_the_keyboard_waits_for_a_key_and_escape_ends_the_session(monkeypatch):
     assert len(collect_demonstrations(problem, keyboard, 2, dt=DT)) == 2
 
 
-# Models
-
-
 # The receding-horizon policy
 
 
@@ -327,7 +324,6 @@ def test_bad_demonstrations_are_refused(demonstrations, message):
         ImitationLearningPlanner(robot_problem(), demonstrations)
 
 
-DT = 0.1
 X_START = np.array([0.5, 0.5])
 
 
@@ -454,3 +450,12 @@ def test_a_sample_pairs_a_state_with_the_inputs_that_follow_it():
     np.testing.assert_array_equal(
         U[:, :, 0], [[10.0, 11.0], [11.0, 12.0], [12.0, 12.0]]
     )
+
+
+def test_a_period_holds_the_mean_of_its_own_inputs():
+    traj = Trajectory(
+        t=np.arange(9) * 0.1, x=np.arange(9.0)[None], u=np.arange(9.0)[None]
+    )
+    sampled = sampled_at(traj, 0.4)
+    np.testing.assert_allclose(sampled.x, [[0.0, 4.0, 8.0]])
+    np.testing.assert_allclose(sampled.u, [[1.5, 5.5, 8.0]])

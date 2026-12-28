@@ -5,7 +5,7 @@ import importlib.util
 
 import numpy as np
 
-from minilink import Pendulum, QuadraticCost
+from minilink import DynamicSystem, Pendulum, QuadraticCost
 from minilink.core.geometry import Sphere
 from minilink.core.params import flatten, set_leaf
 from minilink.core.sets import BallSet
@@ -136,8 +136,11 @@ def geometry_smoke(system, x=None, u=None, t=0.0):
         assert np.all(np.isfinite(transform))
 
 
-def resolved_primitive_count(system, primitive_type, x=None, u=None, t=0.0):
-    frame = resolve_draw_frame(system, x, u, t)
-    return sum(
-        isinstance(primitive, primitive_type) for primitive in frame["primitives"]
-    )
+class Clock(DynamicSystem):
+    """ẋ = t + u, so x(t) = x0 + (t² − t0²) / 2 at rest."""
+
+    def __init__(self):
+        super().__init__(1, input_dim=1, output_dim=1, expose_state=True)
+
+    def f(self, x, u, t=0.0, params=None):
+        return t + u

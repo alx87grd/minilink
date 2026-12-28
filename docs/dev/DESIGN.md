@@ -34,7 +34,7 @@ deep defining-module paths stay valid but are not what README / intro show.
 
 | Layer | Example | Role |
 | --- | --- | --- |
-| **Root prelude** | `from minilink import Pendulum, Impedance, lqr, QuadraticCost, DynamicProgrammingPlanner, ReinforcementLearningPlanner` | **The teaching surface, one import line** — every name a student meets (tested as a set in `test_teaching_surface.py`) |
+| **Root prelude** | `from minilink import Pendulum, Impedance, lqr, QuadraticCost, DynamicProgrammingPlanner, ReinforcementLearningPlanner` | **The teaching surface, one import line** — every name a student meets (tested as a set in `tests/repo/test_facades.py`) |
 | **Band facades** | `from minilink.catalog import Pendulum` · `from minilink.control import Impedance` · `from minilink.analysis import bode` · `from minilink.control import lqr` · `from minilink.analysis import linearize` | Canonical course / script API |
 | **Defining module** | `from minilink.dynamics.catalog.pendulum.pendulum import Pendulum` | Implementation home; always valid |
 
@@ -610,8 +610,8 @@ under `"model"`. A number stays out only for a written structural reason: a size
 choice of method, a boolean switch, a clock's period (it decides the plan), a summing
 junction's signs, the action box of a neural policy (the plant's input bounds), the drawn
 geometry of a skin (link lengths drawn, wheel tracks), an LTI model's operating point (it
-never enters `f`). `tests/core/test_contract.py` walks every public system, cost, set and
-law on both backends (`params=None` its defaults, the same values twice, the JAX numbers the
+never enters `f`). `tests/core/test_contract.py` walks every public system, and the listed costs, sets,
+fields and laws, on both backends (`params=None` its defaults, the same values twice, the JAX numbers the
 NumPy ones, a finite gradient through a float leaf); `tests/core/test_params.py`
 pins the seven rules. The leaves are numbers and numeric arrays, an integer leaf (a seed)
 never in `wrt`; every function is deterministic given its parameters, the seed among them.

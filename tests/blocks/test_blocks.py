@@ -7,10 +7,12 @@ import pytest
 from scipy.interpolate import make_interp_spline
 
 from minilink import ComputedTorque, Pendulum, WhiteNoise, closed_loop
+from minilink.blocks import NoiseSource
 from minilink.blocks.neural import MLP
 from minilink.blocks.nonlinear import Saturation
 from minilink.blocks.polynomial import PolynomialSource
-from minilink.blocks.sources import Sine, Source
+from minilink.blocks.sources import Sine, Source, TrajectorySource, intensity_root
+from minilink.core.distributions import Gaussian
 
 
 class TestBlocks(unittest.TestCase):
@@ -153,3 +155,32 @@ def test_the_sample_variance_is_the_intensity_over_the_period():
     e = np.zeros(0)
     w = [noise.h(e, e, 0.02 * (k + 0.5))[0] for k in range(5000)]
     assert np.var(w) == pytest.approx(0.5 / 0.02, rel=0.1)
+
+
+def test_a_full_intensity_colors_the_noise():
+    A = np.array([[1.0, 0.0, 0.0], [2.0, 1.0, 0.0], [-1.0, 0.5, 3.0]])
+    W = A @ A.T
+    L = intensity_root(W, 3)
+    np.testing.assert_allclose(L @ L.T, W, atol=1e-12)
+
+
+def test_a_held_sample_starts_at_its_own_time():
+    source = TrajectorySource([0.0, 1.0, 2.0], [3.0, 4.0, 5.0], hold="zoh")
+    values = [
+        source.h(np.zeros(0), np.zeros(0), t)[0] for t in (0.0, 0.9, 1.0, 1.9, 2.0)
+    ]
+    np.testing.assert_allclose(values, [3.0, 3.0, 4.0, 4.0, 5.0])
+
+
+def test_a_noise_held_linearly_joins_its_samples():
+    law = Gaussian(np.array([0.4]), cov=np.array([[0.3]]))
+    held = NoiseSource(law, sample_period=0.5, seed=2)
+    joined = NoiseSource(law, sample_period=0.5, seed=2, hold="linear")
+
+    # 30 % of the way from the sample at t = 1.5 to the sample at t = 2
+    samples = held.h(None, None, 1.5), held.h(None, None, 2.0)
+
+    assert samples[0] != samples[1]
+    np.testing.assert_allclose(
+        joined.h(None, None, 1.65), 0.7 * samples[0] + 0.3 * samples[1]
+    )

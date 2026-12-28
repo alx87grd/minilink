@@ -91,7 +91,7 @@ The design behind a change is in its commit message; the contracts are in
 **Fixed:**
 
 - `RotatingCartPole` carries the centrifugal terms of its tilted pole, `m2 l2² sin² θ2` in the
-  arm's inertia and the matching Coriolis terms; its arm turned too fast with the pole down.
+  arm's inertia and the matching Coriolis terms; its arm turned too fast with the pole tilted.
 - `Plane2D().linearize()` works at its default start, at rest, with JAX installed; it raised on
   a NaN gradient.
 - On JAX, a plant simulated with 5 to 64 integration steps per sample period compiles in about a

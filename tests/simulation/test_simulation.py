@@ -30,7 +30,8 @@ from minilink.simulation.realtime import (
 from minilink.simulation.realtime.steppers import ClockedStepper
 from minilink.simulation.simulator import Simulator
 from minilink.simulation.static_simulator import StaticSimulator
-from tests.helpers import HAS_JAX
+from minilink.simulation.time_grid import build_time_grid
+from tests.helpers import HAS_JAX, Clock
 
 
 class StableLinearSystem(DynamicSystem):
@@ -914,3 +915,18 @@ def test_every_tick_of_a_frame_reads_the_loop_again():
     stepper.read(x, u, 0.0)
     _, xs = stepper.advance(x, u, 0.0)
     np.testing.assert_allclose(np.ravel(xs), [0.9, 0.81, 0.729])
+
+
+def test_a_step_that_divides_the_span_adds_no_sample():
+    # (0.9 − 0.7) / 0.1 is two steps to a rounding error
+    t, _, n = build_time_grid(0.7, 0.9, dt=0.1)
+    assert n == 3
+    np.testing.assert_allclose(np.diff(t), 0.1)
+
+
+def test_a_live_loop_run_twice_restarts_its_clock():
+    loop = (StateFeedback([[0.0]]) % 0.1) @ Clock()
+    sim = RealtimeSimulator(loop, renderer=None, tf=0.5)
+    first, second = sim.run(), sim.run()
+    assert first.x[0, -1] == pytest.approx(0.125)
+    np.testing.assert_allclose(second.x, first.x)

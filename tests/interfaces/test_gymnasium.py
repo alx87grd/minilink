@@ -5,8 +5,12 @@ import unittest
 import numpy as np
 import pytest
 
+from minilink import PlanningProblem
 from minilink.core.costs import QuadraticCost
+from minilink.core.sets import BoxSet
 from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
+from minilink.interfaces.gymnasium import Sys2Gym
+from tests.helpers import Clock
 
 try:
     import gymnasium  # noqa: F401
@@ -131,3 +135,38 @@ class TestSB3Controller(unittest.TestCase):
         np.testing.assert_allclose(mesh.get_array(), 0.2)
         self.assertIn(plant.state.labels[0], res.axes.get_xlabel())
         plt.close(res.figure)
+
+
+def gym_view(**fields):
+    plant = Clock()
+    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-9.0]), np.array([9.0])
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost(Q=[[2.0]], R=[[4.0]], S=[[0.0]], x_bar=[0.0], u_bar=[0.0]),
+        U=plant.input_box,
+        x0=[0.5],
+        horizon=1.0,
+        **fields,
+    )
+    return Sys2Gym.from_problem(problem, dt=0.5)
+
+
+@pytest.mark.rl
+def test_the_reward_is_the_running_cost_at_the_start_of_the_step():
+    pytest.importorskip("gymnasium")
+    env = gym_view()
+    env.reset(seed=0)
+    # −(2 x² + 4 u²) dt at x = 0.5, u = 1
+    assert env.step(np.array([1.0]))[1] == pytest.approx(-2.25)
+
+
+@pytest.mark.rl
+def test_a_failure_on_the_last_step_is_charged():
+    pytest.importorskip("gymnasium")
+    env = gym_view(X=BoxSet([-9.0], [1.5]), penalize_failure=True, failure_cost=50.0)
+    env.reset(seed=0)
+    # x = 0.5, 0.625 under u = 0, then 0.625 + 0.375 + 1 = 2 > 1.5 under u = 2
+    assert not env.step(np.array([0.0]))[2]
+    _, r, terminated, truncated, _ = env.step(np.array([2.0]))
+    assert terminated and not truncated
+    assert r == pytest.approx(-50.0 - (2 * 0.625**2 + 16.0) * 0.5)

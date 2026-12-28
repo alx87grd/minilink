@@ -74,8 +74,8 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
   1. tires and springs take their numbers at construction (`BrushTire(mu=1.6)`); terrains do
      not (`Bumps()`, then `car.params["terrain"]["amplitude"] = 0.8`);
   2. the parts are imported from their modules
-     (`from minilink.dynamics.catalog.vehicles.terrain import Bumps`), which the demos'
-     import check allowlists; the cars come from `minilink`;
+     (`from minilink.dynamics.catalog.vehicles.terrain import Bumps`),
+     while the cars come from `minilink`;
   3. `TerrainBlock` (ruled: "also exported as a static block") has no car port to wire to:
      no car outputs its contact positions or takes ground heights.
 - **Options,** per item:

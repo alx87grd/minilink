@@ -279,7 +279,7 @@ def test_the_overlays_rebuild_the_plants_trail_of_a_trajectory_without_roles():
 
 @pytest.mark.jax
 def test_the_traced_default_guess_follows_the_traced_start():
-    # The review's D-4: a traced loop's first tick starts from the host's guess
+    # A traced loop's first tick starts from the host's guess
     jax = pytest.importorskip("jax")
     configure_jax(enable_x64=True)
     pv = integrator_planner().compile()

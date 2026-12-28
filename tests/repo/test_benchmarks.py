@@ -56,9 +56,6 @@ def test_a_scenario_in_its_own_process_imports_the_library_it_is_given(tmp_path)
     assert "the fake library" in record["error"]
 
 
-# The host record
-
-
 # The gate
 
 

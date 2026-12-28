@@ -136,9 +136,6 @@ def test_an_observer_needs_a_measured_y():
     assert lqr(plant, np.eye(2), np.eye(1)).params["K"].shape == (1, 2)
 
 
-# lqg: an LQR gain on a Kalman estimate, one controller box
-
-
 # closed_loop(observer=): the gain and the filter wired by role
 
 
@@ -269,3 +266,8 @@ def test_an_observer_moves_as_the_model_corrected_by_the_innovation():
     np.testing.assert_allclose(
         observer.f(x_bar + [0.9, 1.2], np.concatenate([u_bar - 1.3, y])), expected
     )
+
+
+def test_the_observer_hints_its_own_fastest_pole():
+    observer = StateObserver(LTISystem([[-1.0]], [[1.0]], [[1.0]], [[0.0]]), [[9.0]])
+    assert observer.solver_info["smallest_time_constant"] == pytest.approx(0.1)

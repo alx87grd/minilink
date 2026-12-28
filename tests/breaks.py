@@ -2,11 +2,11 @@
 
     python -m tests.breaks minilink/control/siso.py                # its package's tests
     python -m tests.breaks minilink/control/siso.py --tests tests/core
-    python -m tests.breaks --since origin/dev                      # the changed lines only
+    python -m tests.breaks --since REF                             # the lines changed since REF
 
 The tests must pass before anything is broken: they run once on the untouched copy first.
-A break is a flipped sign, a refusal removed, a condition inverted or a keyword argument
-dropped. Each is tried in a copy of the repository, never in the working tree. A break that
+A break is a flipped sign, a minus removed in front of a term, a refusal removed, a condition
+inverted or a keyword argument dropped. Each is tried in a copy of the repository, never in the working tree. A break that
 survives is an equation, a refusal or an option without a test, or a line whose change shows
 in no number (a drawing, a guard on rounding).
 """
@@ -45,7 +45,12 @@ def breaks_of(source: bytes):
                 (b"+", b"-") if isinstance(node.op, ast.Add) else (b"-", b"+")
             )
             at = source.find(sign, start, end)
-            yield node.lineno, at, at + 1, flipped
+            yield source.count(b"\n", 0, at) + 1, at, at + 1, flipped
+
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            if not isinstance(node.operand, ast.Constant):  # an index [-1], a bound
+                start, _ = span(node)
+                yield node.lineno, start, start + 1, b""
 
         elif isinstance(node, ast.If):
             start, end = span(node.test)
@@ -89,10 +94,11 @@ def changed_lines(ref):
 
 
 def tests_of(module):
-    """The tests of a module's package: ``tests/control`` and the contract."""
-    folder = Path("tests", *module.parts[1:2])
+    """The tests of a module's package and the contract; every test for the core."""
+    package = module.parts[1]
+    folder = Path("tests", package)
 
-    if not (REPO / folder).is_dir():
+    if package == "core" or not (REPO / folder).is_dir():
         return ["tests"]
 
     return [folder.as_posix(), "tests/core/test_contract.py"]
@@ -118,6 +124,7 @@ def passes(folder, tests):
             [*command, *tests], cwd=folder, env=env, capture_output=True, timeout=600
         )
     except subprocess.TimeoutExpired:
+        print(f"timed out: {' '.join(tests)}", file=sys.stderr, flush=True)
         return False
 
     return result.returncode == 0
@@ -141,7 +148,7 @@ def main():
         "--since", metavar="REF", help="only the lines changed since REF"
     )
     parser.add_argument("--tests", nargs="+", help="the tests to run")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 1) // 2))
     args = parser.parse_args()
 
     targets = changed_lines(args.since) if args.since else dict.fromkeys(args.modules)

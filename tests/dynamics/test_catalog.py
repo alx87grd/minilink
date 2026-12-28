@@ -11,13 +11,10 @@ import minilink.catalog as catalog
 from minilink.catalog import PushT
 from minilink.core.backends import configure_jax
 from minilink.dynamics.catalog.aerial.drone import (
-    ConstantSpeedHelicopterTunnel,
     Drone2D,
     Drone2DWithSideThruster,
-    SpeedControlledDrone2D,
 )
 from minilink.dynamics.catalog.aerial.plane import Plane2D
-from minilink.dynamics.catalog.aerial.rocket import Rocket
 from minilink.dynamics.catalog.astro.three_body import ThreeBody
 from minilink.dynamics.catalog.contact.bouncing_spheres import BouncingSpheres
 from minilink.dynamics.catalog.equations.integrators import (
@@ -40,7 +37,6 @@ from minilink.dynamics.catalog.mass_spring_damper.linear import (
     TwoMass,
 )
 from minilink.dynamics.catalog.pendulum.cartpole import (
-    CartPole,
     NoisyCartPole,
     RotatingCartPole,
     UnderactuatedRotatingCartPole,
@@ -67,12 +63,9 @@ from minilink.dynamics.catalog.vehicles.steering import (
     KinematicBicycle,
 )
 from minilink.dynamics.catalog.vehicles.suspension import QuarterCar
-from minilink.graphical.animation.primitives import Arrow, Box, Circle, Rod, TorqueArrow
 from minilink.graphical.catalog.skins import car_skin_2d, car_skin_3d
 from tests.helpers import (
     geometry_smoke,
-    resolve_draw_frame,
-    resolved_primitive_count,
 )
 
 # Plants that need constructor arguments.
@@ -111,6 +104,11 @@ def test_plant_compiles_on_both_backends_and_agrees(name):
             np.testing.assert_allclose(
                 np.asarray(outs_jax[port]), value, rtol=1e-9, atol=1e-11
             )
+
+
+@pytest.mark.parametrize("name", catalog.__all__)
+def test_every_plant_is_drawn_at_finite_poses(name):
+    geometry_smoke(FACTORIES.get(name, getattr(catalog, name))())
 
 
 # The tf of these plants reads its params and is one xp body: it traces under jax.jit.
@@ -240,81 +238,8 @@ class TestCatalogSmoke(unittest.TestCase):
         np.testing.assert_allclose(a3 - a0, 3.0 * b * car.dz(2.0) / mass)
         np.testing.assert_allclose(a3, 1.5436826659862837, rtol=1e-12)
 
-    def test_drone_body_is_drawn_with_its_width_and_height(self):
-        drone = Drone2D()
-        drone.width = 2.0
-        drone.height = 0.3
-        body = drone.get_kinematic_geometry()["body"][0]
-        self.assertEqual((body.length_x, body.length_y), (2.0, 0.3))
-        default = Drone2D().get_kinematic_geometry()["body"][0]
-        self.assertEqual((default.length_x, default.length_y), (1.2, 0.18))
-
-    def test_pyro_designed_force_velocity_and_torque_arrows_are_present(self):
-        arrow_cases = [
-            (Plane2D(), 6),
-            (Drone2D(), 2),
-            (Drone2DWithSideThruster(), 3),
-            (SpeedControlledDrone2D(), 1),
-            (ConstantSpeedHelicopterTunnel(), 1),
-            (Rocket(), 1),
-            (Boat2D(), 1),
-            (Boat2DWithCurrent(), 2),
-            (QuarterCar(), 1),
-            (MountainCar(), 1),
-            (HolonomicMobileRobot(), 1),
-            (LongitudinalTorqueCar(), 1),
-            (CartPole(), 1),
-            (KinematicManipulator(2, 2), 1),
-        ]
-        for system, expected in arrow_cases:
-            with self.subTest(system=system.name):
-                self.assertEqual(resolved_primitive_count(system, Arrow), expected)
-                geometry_smoke(system)
-        boat = Boat2D()
-        boat.show_hydrodynamic_forces = True
-        self.assertEqual(resolved_primitive_count(boat, Arrow), 2)
-        self.assertEqual(resolved_primitive_count(boat, TorqueArrow), 1)
-        geometry_smoke(boat)
-        torque_cases = [
-            (Pendulum(), 1),
-            (TwoIndependentPendulums(), 2),
-            (Acrobot(), 1),
-            (OneLinkManipulator(), 1),
-            (TwoLinkManipulator(), 2),
-        ]
-        for system, expected in torque_cases:
-            with self.subTest(system=system.name):
-                self.assertEqual(
-                    resolved_primitive_count(system, TorqueArrow), expected
-                )
-                geometry_smoke(system)
-
 
 class TestCartPole(unittest.TestCase):
-    def test_compile_and_graphics_contract(self):
-        sys = CartPole()
-        x = np.zeros(sys.n)
-        u = np.zeros(sys.m)
-        np.testing.assert_allclose(
-            sys.compile(backend="numpy").f(x, u, 0.0), np.zeros(sys.n)
-        )
-        frame = resolve_draw_frame(sys)
-        cart_boxes = [
-            primitive for primitive in frame["primitives"] if isinstance(primitive, Box)
-        ]
-        self.assertEqual(len(cart_boxes), 1)
-        self.assertEqual(cart_boxes[0].length_z, sys.cart_depth)
-        self.assertEqual(sys.camera_scale, 10.0)
-        wheels = [
-            primitive
-            for primitive in frame["primitives"]
-            if isinstance(primitive, Circle) and primitive.color == "black"
-        ]
-        self.assertEqual(len(wheels), 2)
-        self.assertAlmostEqual(wheels[0].radius, sys.wheel_radius)
-        self.assertTrue(any((isinstance(p, Rod) for p in frame["primitives"])))
-        geometry_smoke(sys)
-
     def test_noise_ports_add_disturbance_and_sensor_noise(self):
         sys = NoisyCartPole()
         self.assertEqual(sys.name, "NoisyCartPole")
@@ -567,9 +492,6 @@ def test_a_method_reads_the_params_it_is_given(make, method, key, value):
         np.testing.assert_equal(given, default)
 
 
-# The dynamic bicycles on a law of the tire module
-
-
 # The boat's damping: the current loads of the attack angle, smooth at rest
 
 
@@ -593,9 +515,6 @@ def test_boat_damping_is_the_attack_angle_current_load():
         expected = p["damping_coef"] * vr + current_load + [0.0, 0.0, yaw_drag]
 
         np.testing.assert_allclose(boat.damping(vr), expected, rtol=1e-12)
-
-
-# The drivetrain bicycle: the full-size car launches, reaches its top speed, turns
 
 
 # The car ladder's heading is psi, and the wheelbase is a + b

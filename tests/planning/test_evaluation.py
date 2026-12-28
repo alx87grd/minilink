@@ -13,18 +13,14 @@ from minilink import (
     WhiteNoise,
     closed_loop,
 )
-from minilink.analysis import linearize_matrices, poles
-from minilink.blocks import MLP
-from minilink.control import ModelPredictiveController
-from minilink.core.backends import configure_jax
 from minilink.core.costs import CostFunction
 from minilink.core.distributions import Gaussian, Particles, Uniform
-from minilink.core.sets import BallSet, BoxSet
+from minilink.core.sets import BallSet, BoxSet, CallableSet
 from minilink.core.trajectory import Trajectory
-from minilink.planning import TrajectoryOptimizationPlanner, evaluate_trajectory
+from minilink.planning import evaluate_trajectory
 from minilink.planning.dynamic_programming.dp import DynamicProgrammingPlanner
 from minilink.planning.evaluation import reduce_criterion
-from tests.helpers import edited
+from tests.helpers import Clock, edited
 
 UPRIGHT = {"r": np.array([np.pi])}
 
@@ -808,54 +804,6 @@ def test_a_problem_without_a_cost_is_judged_on_its_sets_only():
     np.testing.assert_array_equal(J, np.where(judged.reached, 0.0, 7.0))
 
 
-def double_loop():
-    """The compiled double loop's evaluator: the MPC (period 0.1 s) around the network on the pendulum, scored over 1 s."""
-    configure_jax(enable_x64=True)
-
-    # The inner loop: u = MLP(x) on the pendulum, a free input d added to u
-    plant = Pendulum()
-    net = MLP(input_dim=2, output_dim=1, hidden=(4,), output_gain=0.1)
-    inner = closed_loop(
-        net.rename_ports(u="x"), plant, reference=False, disturbance=True
-    )
-    inner.inputs["d"].lower = np.array([-2.0])
-    inner.inputs["d"].upper = np.array([2.0])
-
-    # The outer loop: an MPC planning d by three gradient steps a tick, its setpoint r
-    x0 = np.array([1.0, 0.0])
-    cost = QuadraticCost.from_system(inner, Q=np.diag([1.0, 0.1]), R=0.01 * np.eye(1))
-    plan = PlanningProblem(inner, cost=cost, x0=x0, horizon=0.3, U=inner.input_box)
-    planner = TrajectoryOptimizationPlanner(
-        plan,
-        n_steps=3,
-        transcription="single_shooting",
-        backend="jax",
-        method="gd",
-        n_iterations=3,
-        learning_rate=0.05,
-    )
-    mpc = ModelPredictiveController(planner, inputs={"x0": "y", "cost.x_bar": "r"})
-
-    problem = PlanningProblem(inner, cost=cost, x0=x0, horizon=1.0)
-    return problem.compile(mpc % 0.1, backend="jax")
-
-
-@pytest.mark.jax
-def test_the_loop_linearization_matches_finite_differences_and_has_finite_poles():
-    loop = double_loop().loop
-
-    # The operating point: the pendulum at rest, the MPC's memory holding a plan
-    x_bar = np.zeros(loop.n)
-    x_bar[:-2] = 1e-3
-
-    A_jax = linearize_matrices(loop, x_bar, method="jax")[0]
-    A_fd = linearize_matrices(loop, x_bar, method="fd")[0]
-    p = poles(loop, x_bar, method="jax")
-
-    np.testing.assert_allclose(A_jax, A_fd, atol=1e-5)
-    assert np.all(np.isfinite(p))
-
-
 def test_the_judge_discounts_from_the_problems_start():
     # g = 0, h = x² = 4 at t0 + T, e^{−ρT} = ½
     plant = LTISystem([[0.0]], [[1.0]])
@@ -870,3 +818,21 @@ def test_the_judge_discounts_from_the_problems_start():
 def test_the_cvar_tail_is_rounded_up():
     # ⌈0.3 · 5⌉ = 2: the mean of 4 and 5
     assert reduce_criterion(np.array([5.0, 1.0, 4.0, 2.0, 3.0]), ("cvar", 0.3)) == 4.5
+
+
+def test_a_moving_goal_is_read_at_the_absolute_end():
+    problem = PlanningProblem(
+        Clock(),
+        cost=QuadraticCost(Q=[[1.0]], R=[[1.0]], S=[[0.0]], x_bar=[0.0], u_bar=[0.0]),
+        horizon=1.0,
+        t0=3.0,
+        Xf=CallableSet(lambda x, t, params: np.array([t - 3.5])),
+    )
+    t = np.linspace(3.0, 4.0, 11)
+    evaluation = evaluate_trajectory(
+        problem, Trajectory(t=t, x=np.zeros((1, 11)), u=np.zeros((1, 11)))
+    )
+    assert (
+        evaluation.reachability_margin[0] == pytest.approx(0.5)
+        and evaluation.reached[0]
+    )

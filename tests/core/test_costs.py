@@ -1,15 +1,19 @@
-"""Costs and the optimizer."""
+"""Costs: their value, their bound on a box and their sum over a period."""
 
 import copy
 
 import numpy as np
 import pytest
 
-from minilink import QuadraticCost
+from minilink import DoublePendulum, QuadraticCost
 from minilink.core.costs import (
+    CostFunction,
+    SampledCost,
     SumCost,
     TimeCost,
+    quadratic_max,
 )
+from minilink.core.sets import BoxSet
 from minilink.core.trajectory import Trajectory
 
 
@@ -137,3 +141,38 @@ def test_running_cost_discounts_from_t0():
         traj, discount_rate=0.7, t0=2.0
     )
     assert running[-1] == pytest.approx((1.0 - np.exp(-0.7)) / 0.7, rel=1e-6)
+
+
+def test_the_bound_of_a_cost_with_a_negative_weight():
+    reward = -1.0 * QuadraticCost(
+        Q=[[1.0]], R=[[1.0]], S=[[1.0]], x_bar=[0.0], u_bar=[0.0]
+    )
+    X, U = BoxSet([1.0], [2.0]), BoxSet([1.0], [3.0])
+
+    # max −(x² + u²) on [1, 2] × [1, 3] is −2, at the corner nearest zero
+    assert reward.g_max(X, U) == pytest.approx(-2.0, abs=0.1)
+    assert reward.h_max(X) == pytest.approx(-1.0, abs=0.1)
+
+
+def test_the_largest_quadratic_cost_of_a_box_is_at_its_far_corner():
+    box = BoxSet([-1.0, 0.5], [2.0, 3.0])
+
+    # Offsets from the center in [−2, 1] × [1.5, 4]: 2·2² + 0.5·4²
+    assert quadratic_max(np.diag([2.0, 0.5]), [1.0, -1.0], box) == pytest.approx(16.0)
+
+
+def test_a_sampled_cost_reads_the_time_of_its_period():
+    """The integral of ``g = t`` over the period that starts at ``t_k = t0 + k dt``."""
+
+    class Clock(CostFunction):
+        def g(self, x, u, t=0.0, params=None):
+            return t
+
+        def h(self, x, t=0.0, params=None):
+            return t
+
+    sampled = SampledCost(Clock(), DoublePendulum(), 0.2, t0=1.0)
+
+    x, u = np.zeros(4), np.zeros(2)
+    np.testing.assert_allclose(sampled.c(x, u, k=3), 0.5 * (1.8**2 - 1.6**2))
+    np.testing.assert_allclose(sampled.h(x, k=3), 1.6)

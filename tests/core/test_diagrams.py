@@ -271,7 +271,7 @@ class TestSubsystemEvolutionKind(unittest.TestCase):
 
 
 class TestFeedbackMissingPortMessage(unittest.TestCase):
-    """S04: a plant without a 'y' port gets a message that names the fix."""
+    """A plant without a 'y' port gets a message that names the fix."""
 
     def test_missing_plant_output_port_message(self):
         from minilink.control.siso import P

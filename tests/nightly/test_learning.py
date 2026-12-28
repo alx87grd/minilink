@@ -22,9 +22,6 @@ def no_wall_clock(monkeypatch):
     monkeypatch.setattr(time, "sleep", lambda s: None)
 
 
-# Demonstrations
-
-
 # Models
 
 
@@ -51,9 +48,3 @@ def test_regression_gives_the_mean_of_two_answers_and_diffusion_one_of_them():
     assert abs(mean[0]) < 0.15
     assert np.mean(np.abs(np.abs(draws) - 0.5) < 0.15) > 0.7
     assert 0.3 < np.mean(draws > 0) < 0.7
-
-
-# The receding-horizon policy
-
-
-# The planner

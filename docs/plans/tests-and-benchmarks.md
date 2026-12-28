@@ -40,7 +40,10 @@ Two stress tests, on breaks that played no part in the choice:
 
 ## 2. What was deleted, and is no longer checked
 
-The rules themselves stay in RULES and are read in review.
+The rules themselves stay in RULES and are read in review. Four of these checks were ruled to
+stay on 2026-12-15: no other tool named in public prose, the knobs of a demo, the imports of a
+tutorial, a test for every public name. The maintainer's ruling of 2026-12-28, that a remark
+on wording or style is not a test, replaces that one.
 
 | Check | Why it went |
 | --- | --- |

@@ -165,3 +165,24 @@ def test_mppi_reports_a_plan_that_leaves_X():
         U=plant.input_box,
     )
     assert not MPPIPlanner(problem, dt=0.1, n_rollouts=16).solve().success
+
+
+def test_a_shift_on_a_knot_reads_that_knots_input():
+    pytest.importorskip("jax")
+
+    plant = Integrator()
+    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-9.0]), np.array([9.0])
+    problem = PlanningProblem(
+        plant,
+        cost=QuadraticCost.from_system(plant),
+        horizon=0.5,
+        x0=[0.0],
+        U=plant.input_box,
+    )
+    pv = MPPIPlanner(
+        problem, dt=0.1, n_rollouts=8, temperature=0.1, noise=1.0
+    ).compile()
+    z = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 0.0])
+
+    # 3 · 0.1 / 0.1 < 3 in floats: the shift still starts at the third input
+    np.testing.assert_allclose(pv.shift(z, 0.3)[:-1], [3.0, 4.0, 4.0, 4.0, 4.0])

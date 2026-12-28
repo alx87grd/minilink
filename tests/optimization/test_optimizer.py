@@ -7,6 +7,7 @@ from minilink.core.backends import array_module
 from minilink.optimization import LeastSquaresProgram
 from minilink.optimization.mathematical_program import MathematicalProgram
 from minilink.optimization.optimizer import Optimizer
+from minilink.optimization.optimizers.first_order import GradientDescentLaw
 from tests.helpers import edited
 
 
@@ -367,3 +368,31 @@ def test_a_start_without_a_slope_and_a_wrong_scale():
     for scale in ("box", [1.0], [1.0, 0.0], [1.0, np.inf]):
         with pytest.raises(ValueError):
             Optimizer(flat, z0=np.ones(2), scale=scale)
+
+
+def test_gradient_descent_starts_on_the_box():
+    law = GradientDescentLaw(0.1, np.array([-1.0]), np.array([1.0]))
+    state = law.init(np.array([5.0]))
+    # z0 = 5 projected on 1, then 1 − 0.1 · 1 for ∇J = z
+    np.testing.assert_allclose(law.update(state["z"], state)["z"], [0.9])
+
+
+def test_a_mathematical_program_without_a_start_has_none():
+
+    def J(z: np.ndarray):
+        return z @ z
+
+    program = MathematicalProgram(n_z=2, J=J, metadata={"source": "test"})
+    assert program.backend == "numpy"
+    assert program.n_z == 2
+    assert program.z0 is None
+    assert program.metadata == {"source": "test"}
+    with pytest.raises(ValueError, match=r"z0 must have shape \(2,\)"):
+        MathematicalProgram(n_z=2, J=J, z0=np.zeros(3))
+
+
+def test_mathematical_program_validates_bounds_order():
+    with pytest.raises(ValueError, match="lower bounds must be less"):
+        MathematicalProgram(
+            n_z=1, J=lambda z: z[0] * z[0], lower=np.array([2.0]), upper=np.array([1.0])
+        )

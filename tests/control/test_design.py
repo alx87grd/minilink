@@ -4,7 +4,9 @@ import unittest
 
 import numpy as np
 import pytest
+from scipy.integrate import solve_ivp
 
+from minilink import DynamicSystem
 from minilink.analysis.linearization import linearize
 from minilink.control.design import (
     lqr,
@@ -141,8 +143,8 @@ class TestCompensatorStateLayout(unittest.TestCase):
         self.plant.params["d"] = 0.5
         self.plant.x0 = np.zeros(2)
 
-    def test_pid_law_is_unchanged_by_the_split(self):
-        """The full form still computes what it did: u = Kp e + Ki e_int - Kd dm."""
+    def test_the_pid_law(self):
+        """u = Kp e + Ki e_int - Kd dm."""
         ctl = PID(Kp=2.0, Ki=3.0, Kd=0.5, tau=0.1)
         x, u = np.array([1.5, -0.25]), np.array([0.4])
         dm = (-0.4 - (-0.25)) / 0.1
@@ -223,3 +225,30 @@ def test_pi_and_pd_are_the_pid_without_the_missing_term():
     np.testing.assert_allclose(pd.f(x, signals), pid.f(x_full, signals)[1:])
 
     assert PI(1.0, 1.0, dim=2).m == PD(1.0, 1.0, dim=2).m == 2
+
+
+def test_the_gain_along_a_trajectory_follows_the_riccati_equation():
+    class Growing(DynamicSystem):  # ẋ = 3 t x + u
+        def __init__(self):
+            super().__init__(1, input_dim=1)
+
+        def f(self, x, u, t=0.0, params=None):
+            return 3.0 * t * x + u
+
+    t = np.linspace(0.0, 1.0, 11)
+    law = lqr_trajectory(
+        Growing(),
+        Trajectory(t=t, x=np.zeros((1, 11)), u=np.zeros((1, 11))),
+        [[1.0]],
+        [[1.0]],
+        [[1.0]],
+    )
+    # −Ṡ = 2 (3 t) S − S² + 1 from S(1) = 1, and K = S
+    exact = solve_ivp(
+        lambda t, S: -(6.0 * t * S - S**2 + 1.0),
+        (1.0, 0.0),
+        [1.0],
+        rtol=1e-10,
+        atol=1e-12,
+    ).y[0, -1]
+    assert law.params["K"][0, 0, 0] == pytest.approx(exact, rel=5e-3)

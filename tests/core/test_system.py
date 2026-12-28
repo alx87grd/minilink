@@ -17,11 +17,9 @@ from minilink import (
     PID,
     Impedance,
     LTISystem,
-    Optimizer,
     Pendulum,
     PlanningProblem,
     QuadraticCost,
-    Uniform,
 )
 from minilink.blocks.basic import Integrator
 from minilink.blocks.nonlinear import Saturation
@@ -145,9 +143,6 @@ def test_signal_dim_is_a_whole_nonnegative_number():
     ):
         with pytest.raises(ValueError, match=message):
             infer_signal_dim("r", dim=dim)
-
-
-# The native trajectory
 
 
 # A diagram's h is its y port, on every kind of diagram
@@ -294,47 +289,6 @@ class TestSystemShortcuts(unittest.TestCase):
         self.assertIs(result.axes.figure, result.figure)
 
 
-class TestPlanningProblemShortcuts:
-    """PlanningProblem.evaluate and .compare score as the compiled loop J does."""
-
-    def test_compare_scores_each_entry_as_evaluate_does(self):
-        plant = Pendulum()
-        cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
-        problem = PlanningProblem(
-            plant,
-            x0=[1.0, 0.0],
-            horizon=2.0,
-            cost=cost,
-            distributions={"plant": {"m": Uniform(0.9, 1.1)}},
-        )
-        entries = {
-            "Soft": Impedance(Kp=2.0, Kd=1.0),
-            "Stiff": Impedance(Kp=10.0, Kd=3.0),
-        }
-
-        comparison = problem.compare(dt=0.05, n_trials=4, backend="numpy", **entries)
-
-        assert list(comparison.evaluations) == ["Soft", "Stiff"]
-        assert comparison.problem is problem
-        for name, ctrl in entries.items():
-            alone = problem.evaluate(ctrl, dt=0.05, n_trials=4, backend="numpy")
-            assert np.allclose(comparison.evaluations[name].J, alone.J)
-
-    def test_the_tuning_program_of_J_solves(self):
-        plant = Pendulum()
-        cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
-        problem = PlanningProblem(plant, x0=[1.0, 0.0], horizon=2.0, cost=cost)
-        J = problem.compile(Impedance(Kp=1.0, Kd=1.0), dt=0.05, backend="numpy")
-        wrt = ["controller.Kp", "controller.Kd"]
-        bounds = {"controller.Kp": (0.0, 30.0), "controller.Kd": (0.0, 15.0)}
-
-        program = J.program(wrt, bounds=bounds)
-        best = Optimizer(program, method="slsqp").solve()
-
-        assert best.success and best.J < program.J(program.z0)
-        assert np.isclose(program.J(best.z), J(program.unpack(best.z)))
-
-
 class TestSystemRolloutBatch:
     """System.compute_rollout_batch and the compiled rollout_batch: the same runs on NumPy and JAX."""
 
@@ -397,51 +351,6 @@ class TestSystemRolloutBatch:
             )
 
 
-def test_a_solve_times_itself_on_its_record():
-    import numpy as np
-
-    from minilink import (
-        DynamicProgrammingPlanner,
-        LQRPlanner,
-        Pendulum,
-        PlanningProblem,
-        QuadraticCost,
-    )
-    from minilink.dynamics.catalog.equations import DoubleIntegrator
-    from minilink.planning.search.extenders import KinodynamicExtender
-    from minilink.planning.search.rrt import RRTPlanner
-    from tests.helpers import make_holonomic_obstacle_problem
-
-    plant = DoubleIntegrator()
-    plant.state.lower, plant.state.upper = np.array([-2.0, -2.0]), np.array([2.0, 2.0])
-    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([-1.0]), np.array([1.0])
-    grid_problem = PlanningProblem(
-        plant,
-        x0=[1.0, 0.0],
-        cost=QuadraticCost.from_system(plant),
-        X=plant.state.box,
-        U=plant.input_box,
-    )
-    grid = dict(x_grid=(5, 5), u_grid=(3,), dt=0.2)
-    pendulum = Pendulum()
-    regulator = PlanningProblem(
-        pendulum, x0=[0.1, 0.0], cost=QuadraticCost.from_system(pendulum)
-    )
-    search_problem, _ = make_holonomic_obstacle_problem()
-    extender = KinodynamicExtender(controls=[[1.0, 0.0]], horizon=0.5, n_steps=2)
-
-    solutions = (
-        DynamicProgrammingPlanner(grid_problem, gamma=0.9, **grid).solve(),
-        DynamicProgrammingPlanner(grid_problem, gamma=0.9, **grid).solve_steps(3),
-        LQRPlanner(regulator).solve(),
-        RRTPlanner(search_problem, extender=extender, max_iterations=5).solve(),
-    )
-    for solution in solutions:
-        solve_time_s = solution.record.solve_time_s
-        assert isinstance(solve_time_s, float) and solve_time_s >= 0.0
-        assert "solved in" in str(solution.record)
-
-
 def test_a_pose_yaws_then_pitches_then_rolls():
     # Roll 90° then yaw 90°: the body's y goes to z, then stays; its x goes to y
     T = pose(np.zeros(3), np.array([np.pi / 2, 0.0, np.pi / 2]))
@@ -459,3 +368,10 @@ def test_a_problem_its_plan_and_its_report_print(capsys):
     assert str(problem) and str(solution) and str(traj)
     assert str(problem.compare(LQR=solution, dt=0.1))
     assert latex_inspect(LTISystem([[0.0]], [[1.0]])) and latex_inspect(cost)
+
+
+def test_the_later_sample_holds_at_a_repeated_time():
+    traj = Trajectory(
+        t=[0.0, 1.0, 1.0, 2.0], x=[[0.0, 1.0, 5.0, 6.0]], u=np.zeros((1, 4))
+    )
+    np.testing.assert_allclose(traj.at(1.0), [5.0])

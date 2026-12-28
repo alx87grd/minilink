@@ -96,7 +96,7 @@ by its name here.
 | Always before push | `ruff check . && ruff format --check .` (the pre-commit hooks run the same two); fix with `ruff check --fix . && ruff format .` |
 | Docs/markdown only | skip pytest |
 | Narrow module change | `pytest tests/<package> tests/core/test_contract.py`: `minilink/control/siso.py` → `tests/control`. A change under `minilink/core/` → `pytest -n auto` |
-| New equation, refusal or option | `python -m tests.breaks --since origin/dev`: each line it prints is a break no test noticed |
+| New equation, refusal or option | `python -m tests.breaks --since <base>`: each line it prints is a break no test noticed |
 | Cross-cutting or handoff | `python -m tests.run fast` (`pytest -n auto` alone for the tests only; the tests marked `slow` are deselected) |
 | Slow tests | `pytest --runslow -m "slow or ipopt or rl"`; every test: `pytest --runslow` |
 | Scenarios against the base (compile / `Simulator` / trajopt / MPC / value iteration) | `python -m benchmarks check --against dev` |
@@ -169,8 +169,9 @@ its place when it notices a break that no other test notices.
 **What is tested:**
 
 - **Every public object, once, on both backends:** `core/test_contract.py` and
-  `dynamics/test_catalog.py` walk the public names, so a new plant, block, cost or set is
-  called on the day it is exported. This finds a crash, a parameter that is not read and a
+  `dynamics/test_catalog.py` walk the exported systems, so a new plant, block or law is
+  called on the day it is exported; a new cost, set, distribution or field needs its row in
+  `other_cases()`. This finds a crash, a parameter that is not read and a
   difference between backends, never a wrong equation.
 - **Every equation, against a value worked out in the test:** a closed form, a textbook or
   Newton's law. "NumPy and JAX agree" never stands alone on an equation: both would be wrong
@@ -187,7 +188,8 @@ a test only when breaking it gives a user a wrong number or an error.
 
 **Adding one:** a row in an existing table before a function, a function before a file. A case
 takes under 2 s; over 15 s it is marked `slow` and lives in `nightly/`. Then
-`python -m tests.breaks --since origin/dev` shows what the new code still hides.
+`python -m tests.breaks --since <base>` (the branch the work
+started from) shows what the new code still hides.
 
 **Removing one:** break what it guards, and see another test fail.
 

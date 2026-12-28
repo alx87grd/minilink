@@ -15,6 +15,10 @@ from minilink import (
 from minilink.core.backends import array_module
 from minilink.core.costs import CostFunction
 from minilink.core.sets import InputSet
+from minilink.planning.trajectory_optimization.direct_collocation import (
+    DirectCollocationTranscription,
+)
+from tests.helpers import Clock
 
 T = 2.0  # [s]
 OPTIONS = {"ftol": 1e-12, "maxiter": 1000}
@@ -168,3 +172,19 @@ def test_an_input_limit_reads_the_state_of_its_own_knot():
     )
     plan = TrajectoryOptimizationPlanner(problem, n_steps=8).solve().trajectory
     assert np.max(plan.u[0] + plan.x[0]) <= 2.0 + 1e-6
+
+
+def test_the_collocated_plant_reads_the_absolute_time():
+    problem = PlanningProblem(
+        Clock(),
+        cost=QuadraticCost(Q=[[1.0]], R=[[1.0]], S=[[0.0]], x_bar=[0.0], u_bar=[0.0]),
+        horizon=1.0,
+        t0=2.0,
+        x0=[0.0],
+    )
+    law = DirectCollocationTranscription(n_steps=4)
+    program = law.transcribe(problem)
+    # x = (t² − t0²) / 2 under u = 0: the trapezoid is exact on a rate linear in t
+    t = 2.0 + np.linspace(0.0, 1.0, 5)
+    z = np.concatenate([(t**2 - 4.0) / 2, np.zeros(5)])
+    np.testing.assert_allclose(program.h(z, program.params), 0.0, atol=1e-12)

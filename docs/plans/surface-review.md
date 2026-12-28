@@ -133,7 +133,7 @@ Cut: [tests-and-benchmarks.md](tests-and-benchmarks.md) §2.
 
 Settled by the benchmarks' rebuild ([`benchmarks/README.md`](../../benchmarks/README.md)): the
 human-run studies are the comparisons, the host profiles are the host record, and the parity
-goldens moved to `tests/math/` and the scenarios' values.
+goldens moved to the tests and the scenarios' values.
 
 ### 3.5 The run-me blocks inside library modules
 

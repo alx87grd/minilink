@@ -22,6 +22,7 @@ from minilink.analysis.frequency import (
     root_locus,
     transfer_function,
 )
+from minilink.analysis.linear import settling_horizon
 from minilink.analysis.time_response import (
     plot_step_response,
     step_info,
@@ -258,3 +259,23 @@ class TestPlots(unittest.TestCase):
             mass.x0 = np.array([0.5, 1.0])
             traj = mass.compute_trajectory(tf=1.0, verbose=False)
             mass.plot_phase_plane(traj, show=False)
+
+
+def test_the_default_horizon_of_a_difference_equation_is_in_seconds():
+    # z = 1/2 every 0.1 s is σ = ln 2 / 0.1; eight time constants 1/σ
+    assert settling_horizon([[0.5]], 0.1) == pytest.approx(0.8 / np.log(2.0))
+
+
+def test_the_rise_time_runs_from_ten_to_ninety_percent():
+    t = np.linspace(0.0, 12.0, 120001)
+    info = step_info(t, 1.0 - np.exp(-t))
+    assert info["rise_time"] == pytest.approx(np.log(9.0), abs=1e-3)
+
+
+def test_the_step_response_of_a_model_with_a_direct_term():
+    """``G(s) = 3 / (s + 2) + 0.5`` gives ``y = 1.5 (1 − e^{−2t}) + 0.5``."""
+    t = np.linspace(0.0, 2.0, 21)
+
+    y = linear.step_response([[-2.0]], [[1.0]], [[3.0]], [[0.5]], t)
+
+    np.testing.assert_allclose(y, 1.5 * (1.0 - np.exp(-2.0 * t)) + 0.5)

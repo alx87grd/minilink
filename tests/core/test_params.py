@@ -32,9 +32,6 @@ from minilink.core.params import (
     with_leaf,
 )
 
-# A system deep-copies and pickles after a run
-
-
 # A composite takes its whole tree: a partial one is refused and changes nothing
 
 
@@ -44,21 +41,6 @@ def test_a_sum_refuses_a_partial_term():
 
     with pytest.raises(ValueError, match="missing"):
         total.params = {term: {"R": np.array([[10.0]])}}
-
-
-# The program's form is decided once per bind, never per call
-
-
-# planner.solve builds every call: it sees an in-place edit, a lowered box included
-
-
-# A sum reads its own numbers when given none
-
-
-# One params property: an assignment keeps the dict a composite holds
-
-
-# Values hold their numbers: one home, edited in place
 
 
 # Composites hold their own numbers: a write to one lands
@@ -73,18 +55,6 @@ def test_a_diagram_refuses_a_block_added_twice():
 
     with pytest.raises(ValueError, match="already in the diagram as 'plant'"):
         diagram.add_subsystem(plant, "plant2")
-
-
-# Complete trees everywhere: a verb takes None or its tool's whole tree
-
-
-# A held simulator sweeps a parameter: one compile, each value read
-
-
-# A held problem evaluator runs on the numbers taken at its compile
-
-
-# The RRT extender reads the plant's numbers at each solve
 
 
 # A tool's params is a copy of its snapshot: editing it never changes the tool
@@ -191,8 +161,6 @@ pytestmark = [
         "ignore:TrajectoryOptimizationPlanner is a deterministic"
     ),
 ]
-
-# The pieces: a part held twice is one dict, and every tree function keeps it one
 
 
 # The cart: m ẍ = u, the power P = k u ẋ a limit and a cost term on the plant itself
@@ -474,9 +442,6 @@ def test_a_track_read_by_a_law_and_the_cost_is_one_dict():
     assert lookup(p, ("X", "field", "track")) is lookup(p, TRACK)
 
 
-# The MPC: a port binds the number at any path, and its tree is its own
-
-
 # A diagram whose two blocks hold one part: the compiled tree holds it once
 
 
@@ -737,30 +702,6 @@ def test_a_law_on_a_number_the_planners_tree_leaves_out_is_kept():
         distributions=law,
     )
     MPPIPlanner(problem, dt=0.1, n_rollouts=8).solve()
-
-
-# Script 1
-
-
-# Script 2
-
-
-# Script 3
-
-
-# Script 10
-
-
-# Script 11
-
-
-# Script 6
-
-
-# Script 5
-
-
-# Script 7
 
 
 def test_a_held_loops_run_scores_on_the_step_problems_own_sum():

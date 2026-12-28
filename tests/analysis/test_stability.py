@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from minilink import InvertedPendulum, VanDerPol
+from minilink import InvertedPendulum, LTISystem, VanDerPol
 from minilink.analysis.lyapunov import (
     plot_region_of_attraction,
     region_of_attraction,
@@ -157,3 +157,11 @@ def test_the_region_stops_at_the_unstable_equilibria():
     sys = Cubic(1)
     sys.state.lower, sys.state.upper = np.array([-3.0]), np.array([3.0])
     assert 0.9 < region_of_attraction(sys).half_width[0] < 1.01
+
+
+@pytest.mark.parametrize("lower, upper", [(-0.1, 5.0), (-5.0, 0.1)])
+def test_the_region_stays_in_the_state_box(lower, upper):
+    sys = LTISystem([[-1.0]], [[1.0]], [[1.0]], [[0.0]])
+    sys.state.lower, sys.state.upper = np.array([lower]), np.array([upper])
+    region = region_of_attraction(sys, n_samples=200)
+    np.testing.assert_allclose(region.half_width, 0.1, rtol=1e-6)

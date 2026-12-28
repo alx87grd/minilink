@@ -27,8 +27,8 @@ knows every demo and every test layer, and a CI that answers in minutes.
   they replay (`record_history=True`, `record.history`) is not separately removable: the
   animations read it.
 - **MS-D1, tests (2026-11-07):** at the end of v0.4 the maintainer rebuilds a minimalist
-  demo set himself; once the new demos are what he wants, the test infrastructure is rebuilt
-  from scratch around the new library (§9).
+  demo set himself; the tests, planned then to follow the new demos, are rebuilt before the
+  core cut (2026-12-28, which replaces this part of the ruling): [tests-and-benchmarks.md](tests-and-benchmarks.md).
 - **MS-D4, the demo set (2026-11-07):** the maintainer's; sorted on 2026-12-03 into the 11
   scripts and 4 games of `examples/` ([repository-structure.md](repository-structure.md) §4).
 - **The notebooks (2026-11-13):** the course and topic notebooks live in the teaching
@@ -52,8 +52,7 @@ enforces them.
 
 - **The order:** the list of examples, each naming the core tools it shows (the maintainer's);
   the core cut, one decision at a time, by what no example and no course notebook uses, with
-  the tests still in place; the tests rebuilt around the examples and each module's
-  mathematical contracts; the docs collapsed; the release.
+  the rebuilt tests as the net; the docs collapsed; the release.
 - **The tests are the net of the core cut.** They are rebuilt before it (the maintainer,
   2026-12-28): [tests-and-benchmarks.md](tests-and-benchmarks.md).
 - **"Reads like a textbook" is the bar of the core math objects** (the plants' equations, the
@@ -472,17 +471,13 @@ core in a file a student can read in one sitting.
 
 ## 9. The tests' clean slate (MS-D1, MS-D2)
 
-### 9.1 What the audit found (2026-10-31)
-
-Kept for the clean slate:
+What the audit found (2026-10-31):
 - the demos held pyro ports (six robotics, two control), one-concept step toys (six),
   duplicates (six value-iteration demos, five racecar MPCs, two hybrid sliding modes, the
   closed loop wired three times), and few demos written for the v0.3 core;
 - about 40 tests made half of the suite's time.
 
-### 9.2 The test layers (MS-D2)
-
-[tests-and-benchmarks.md](tests-and-benchmarks.md).
+The design that answers it: [tests-and-benchmarks.md](tests-and-benchmarks.md).
 
 ## 10. The sums
 

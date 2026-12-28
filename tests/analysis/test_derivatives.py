@@ -264,18 +264,10 @@ class TestFamilyPattern(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "u_bar has 2 entries"):
             pzmap(plant, u_bar=[0.0, 0.0])
 
-    def test_old_channel_keywords_are_gone(self):
-        with self.assertRaises(TypeError):
-            bode(Pendulum(), input_port="u")
-        with self.assertRaises(TypeError):
-            linearize_matrices(Pendulum(), inputs=["u"])
-        with self.assertRaises(TypeError):
-            linearize_matrices(Pendulum(), epsilon=1e-6)
+    def test_a_channel_is_one_name_or_an_integer_index(self):
         loop = _closed_loop()
         with self.assertRaisesRegex(TypeError, "integer index"):
-            linearize_matrices(
-                loop, of=("controller", "u")
-            )  # the old (sys_id, port_id) form
+            linearize_matrices(loop, of=("controller", "u"))
         with self.assertRaisesRegex(TypeError, "one channel"):
             bode(loop, of=["y", "y"])
         with self.assertRaisesRegex(TypeError, "LTISystem"):

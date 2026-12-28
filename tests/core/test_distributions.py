@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from minilink.core.distributions import (
+    Particles,
     threefry_2x32,
 )
 
@@ -203,3 +204,11 @@ def test_the_nominal_problem_is_the_problem_at_its_means():
     assert source.params["seed"] is None
     np.testing.assert_allclose(source.h(None, None, 0.35), [0.3])  # the mean signal
     assert problem.disturbances["d"].params["seed"] == 4
+
+
+def test_a_jax_key_draws_every_particle():
+    jax = pytest.importorskip("jax")
+
+    draws = Particles([[0.0], [1.0], [2.0]]).sample(jax.random.PRNGKey(0), 3000)
+    share = [np.mean(np.asarray(draws) == p) for p in (0.0, 1.0, 2.0)]
+    np.testing.assert_allclose(share, 1.0 / 3.0, atol=0.05)

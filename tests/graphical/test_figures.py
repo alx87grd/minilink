@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
+from minilink import DynamicSystem
 from minilink.graphical import (
     Arrows,
     Contour,
@@ -19,6 +20,7 @@ from minilink.graphical import (
 )
 from minilink.graphical.common import environment
 from minilink.graphical.common.environment import override_env, resolve_show
+from minilink.graphical.phase_plane.phase_plane import phase_plane_figure
 
 matplotlib.use("Agg")
 
@@ -163,3 +165,20 @@ def test_a_notebook_shows_inline(place, renderer, backend, expected):
 @pytest.mark.parametrize("renderer", ["matplotlib", "plotly", "meshcat", "graphviz"])
 def test_colab_shows_inline(place, renderer):
     assert place(True, renderer, env="colab", backend="inline") == "inline"
+
+
+def test_a_phase_plane_holds_the_other_states_at_the_reference():
+    class Coupled(DynamicSystem):  # ẋ₁ = x₃
+        def __init__(self):
+            super().__init__(3, input_dim=1)
+
+        def f(self, x, u, t=0.0, params=None):
+            return np.array([x[2], x[0], 0.0])
+
+    figure = phase_plane_figure(
+        Coupled(), x_ref=[0.0, 0.0, 7.0], bounds=((-1, 1), (-1, 1)), grid_shape=(3, 3)
+    )
+    arrows = figure.panels[0].layers[0]
+    _, _, V, W = list(vars(arrows).values())[:4]
+    np.testing.assert_allclose(V, 7.0)
+    np.testing.assert_allclose(W, [[-1.0, 0.0, 1.0]] * 3)

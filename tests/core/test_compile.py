@@ -17,10 +17,11 @@ from minilink.core.assembly import flatten_diagram
 from minilink.core.backends import array_module
 from minilink.core.compile.compiler import compile
 from minilink.core.compile.evaluators.base import signals_by_name
+from minilink.core.compile.evaluators.stepping import step_body, step_path
 from minilink.core.discrete.step_diagram import StepDiagramSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.topology import check_algebraic_loops, evaluation_order_of
-from minilink.optimization.mathematical_program import MathematicalProgram
+from tests.helpers import Clock
 
 
 class _JAXFriendlyPController(System):
@@ -89,13 +90,6 @@ def _build_small_closed_loop():
     diag.connect("input", "r", "controller", "r")
     diag.connect("plant", "y", "controller", "y")
     diag.connect("controller", "u", "plant", "u")
-    return diag
-
-
-def _build_closed_loop_with_external_output():
-    """Same as ``_build_small_closed_loop`` plus one diagram output port."""
-    diag = _build_small_closed_loop()
-    diag.connect_new_output_port("plant", "y", "y_meas")
     return diag
 
 
@@ -257,29 +251,8 @@ class TestEvaluatorApi(unittest.TestCase):
         self.assertFalse(hasattr(ev, "h_p"))
 
 
-def test_a_mathematical_program_without_a_start_has_none():
-
-    def J(z: np.ndarray):
-        return z @ z
-
-    program = MathematicalProgram(n_z=2, J=J, metadata={"source": "test"})
-    assert program.backend == "numpy"
-    assert program.n_z == 2
-    assert program.z0 is None
-    assert program.metadata == {"source": "test"}
-    with pytest.raises(ValueError, match=r"z0 must have shape \(2,\)"):
-        MathematicalProgram(n_z=2, J=J, z0=np.zeros(3))
-
-
-def test_mathematical_program_validates_bounds_order():
-    with pytest.raises(ValueError, match="lower bounds must be less"):
-        MathematicalProgram(
-            n_z=1, J=lambda z: z[0] * z[0], lower=np.array([2.0]), upper=np.array([1.0])
-        )
-
-
 class TestEquationShapeValidation(unittest.TestCase):
-    """S02: wrong-shape f / h fail loudly at compile on both backends."""
+    """A wrong-shape f / h fails at compile on both backends."""
 
     def _bad_f(self):
         class BadF(DynamicSystem):
@@ -442,3 +415,30 @@ def test_a_linear_hold_integrates_a_ramp_exactly(substeps):
         substeps=substeps,
     )
     np.testing.assert_allclose(x[-1], [0.5], atol=1e-6)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "jax"])
+@pytest.mark.parametrize("substeps", [2, 8])
+@pytest.mark.parametrize("solver", ["euler", "rk4"])
+def test_every_substep_reads_its_own_time(backend, substeps, solver):
+    if backend == "jax":
+        pytest.importorskip("jax")
+        from minilink.core.backends import require_jax_numpy
+
+        xp = require_jax_numpy()
+    else:
+        xp = np
+    t0, dt = 2.0, 0.4
+    x, u = xp.zeros(1), xp.zeros(1)
+    f = Clock().f
+    h = dt / substeps
+    i = np.arange(substeps)
+    # Euler sums h (t0 + i h); RK4 is exact on a rate linear in t
+    ends = t0 * h * (i + 1) + (
+        h**2 * np.cumsum(i) if solver == "euler" else (h * (i + 1)) ** 2 / 2
+    )
+
+    path = step_path(f, x, u, u, t0, dt, solver, substeps)
+    np.testing.assert_allclose(np.asarray(path)[:, 0], ends, rtol=1e-12)
+    end = step_body(f, x, u, u, t0, dt, solver, substeps)
+    np.testing.assert_allclose(np.asarray(end), ends[-1:], rtol=1e-12)

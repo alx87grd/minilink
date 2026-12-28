@@ -133,3 +133,41 @@ def test_each_segment_starts_at_its_own_time():
     traj = Trajectory(t=t, x=1.5 * t[None, :] ** 2, u=np.zeros((1, 21)))
     fitted = identify(Ramp(), traj, "a", n_steps=5, starts="recorded", backend="numpy")
     assert fitted.params["a"] == pytest.approx(3.0, rel=1e-6)
+
+
+class Rate(DynamicSystem):
+    """ẋ = a u."""
+
+    def __init__(self):
+        super().__init__(1, input_dim=1)
+        self.params = {"a": 1.0}
+
+    def f(self, x, u, t=0.0, params=None):
+        params = self.params if params is None else params
+        return params["a"] * u
+
+
+def test_the_shorter_last_segment_is_fitted_too():
+    # ẋ = a u, a = 3, moved only on the last 2 of 8 periods
+    u = np.array([[0.0] * 6 + [1.0] * 3])
+    x = 3.0 * 0.1 * np.array([[0.0] * 7 + [1.0, 2.0]])
+    traj = Trajectory(t=0.1 * np.arange(9), x=x, u=u)
+    fitted = identify(Rate(), traj, "a", n_steps=3, starts="recorded", backend="numpy")
+    assert fitted.params["a"] == pytest.approx(3.0, rel=1e-6)
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_an_error_that_repeats_widens_the_uncertainty():
+    # x = a t with a = 0.2 over 20 s. White noise of deviation σ = 4 leaves
+    # σ_a = σ / √(Σ t²) = 0.024, 12 % of a; correlated by ρ = 0.9 it leaves
+    # √((1 + ρ) / (1 − ρ)) = 4.4 times more, over the 20 % that warns
+    t = 0.1 * np.arange(201)
+    w = np.random.default_rng(3).standard_normal(201)
+    e = np.zeros(201)
+    for k in range(1, 201):
+        e[k] = 0.9 * e[k - 1] + np.sqrt(1.0 - 0.9**2) * 4.0 * w[k]
+    traj = Trajectory(t=t, x=(0.2 * t + e)[None], u=np.ones((1, 201)))
+    sys = Rate()
+    sys.params["a"] = 0.2
+    with pytest.warns(UserWarning, match="uncertain"):
+        identify(sys, traj, "a", starts="recorded", backend="numpy")

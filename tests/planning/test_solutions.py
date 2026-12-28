@@ -451,9 +451,6 @@ def test_an_unknown_number_is_refused_with_the_known_ones():
         vi.solve(params={"method": {"learning_rate": 0.1}})
 
 
-WORKFLOW = {"verbose", "callback", "live_plot", "record_history", "history_stride"}
-
-
 def test_solve_steps_takes_a_tree_as_solve_does():
     build, numbers = PLANNERS["value iteration"]
     planner = build()

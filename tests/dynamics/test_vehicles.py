@@ -7,6 +7,7 @@ from minilink import KinematicBicycle
 from minilink.catalog import (
     DrivetrainBicycle,
     DynamicBicycle,
+    FormulaCar3D,
     UdeSRacecar,
     UdeSRacecarDyn,
 )
@@ -14,6 +15,7 @@ from minilink.core.backends import configure_jax
 from minilink.core.diagram import DiagramSystem
 from minilink.core.system import DynamicSystem, automatic_step_of
 from minilink.dynamics.catalog.vehicles.dynamic_bicycle import BicycleDynRate
+from minilink.dynamics.catalog.vehicles.propulsion import LongitudinalSlipCar
 from minilink.dynamics.catalog.vehicles.suspension_car import (
     SuspensionCar3D,
 )
@@ -350,15 +352,6 @@ def cruising(car, v, **states):
     return x
 
 
-# The attitude block
-
-
-# The corners
-
-
-# The car on flat ground
-
-
 # The car on the terrains
 
 
@@ -462,3 +455,28 @@ def test_a_friction_map_lowers_the_grip_of_the_axle_on_it_only():
     )
     assert abs(front) < 0.2 * abs(front_dry)
     assert rear == rear_dry
+
+
+def test_the_axle_nearer_the_centre_of_gravity_carries_more():
+    car = FormulaCar3D()
+    car.params["a"], car.params["b"] = 0.8, 1.4
+    fl, fr, rl, rr = np.asarray(car.loads(car.rest_state(), np.zeros(car.m)))
+
+    # Vertical and pitch balance at rest: ΣFz = m g, a F_front = b F_rear
+    weight = car.params["mass"] * car.params["gravity"]
+    assert fl + fr + rl + rr == pytest.approx(weight, rel=1e-2)
+    assert 0.8 * (fl + fr) == pytest.approx(1.4 * (rl + rr), rel=1e-2)
+
+
+@pytest.mark.parametrize("slip", [0.02, -0.02])
+def test_the_load_moves_off_the_driven_axle_with_the_acceleration(slip):
+    car = LongitudinalSlipCar()
+    car.params.update(xc=0.9, yc=0.6, length=2.3, mass=3.0, rho=1.2, cdA=0.4)
+    p, v = car.params, 5.0
+    a = car.f(np.array([0.0, v]), np.array([slip]))[1]
+
+    # m a = μ N − ½ ρ CdA v², with N = m (g x_c − a y_c) / L
+    mu = np.tanh(p["mu_slope"] * slip / 2) * p["mu_max"]
+    N = p["mass"] * (p["gravity"] * p["xc"] - a * p["yc"]) / p["length"]
+    drag = 0.5 * p["rho"] * p["cdA"] * v**2
+    assert p["mass"] * a == pytest.approx(mu * N - drag, rel=1e-10)

@@ -122,15 +122,6 @@ def test_pursuit_target_is_the_point_the_steer_aims_at():
     )
 
 
-# Stanley
-
-
-# Line of sight
-
-
-# The heading loop
-
-
 # Refusals
 
 
@@ -241,3 +232,9 @@ def test_the_laws_trace_under_jax(law, where):
     assert np.isfinite(on_numpy[0])
     assert float(on_jax) == pytest.approx(float(on_numpy[0]), rel=1e-6, abs=1e-6)
     assert np.all(np.isfinite(gradient["path"]["waypoints"]))
+
+
+def test_the_tangent_of_a_loop_repeats_at_every_lap():
+    square = from_waypoints([[0, 0], [1, 0], [1, 1], [0, 1]], closed=True)
+    np.testing.assert_allclose(square.tangent(4.5), [1.0, 0.0], atol=1e-12)
+    np.testing.assert_allclose(square.tangent(-0.5), [0.0, -1.0], atol=1e-12)

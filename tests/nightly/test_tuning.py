@@ -9,26 +9,6 @@ from minilink import (
     QuadraticCost,
 )
 
-# Script 1
-
-
-# Script 2
-
-
-# Script 3
-
-
-# Script 10
-
-
-# Script 11
-
-
-# Script 6
-
-
-# Script 5
-
 
 def native_mpc_problem():
     """The pendulum regulated from 0.5 rad over 2 s, and a native fixed-iteration planner on it (single shooting, Adam)."""
@@ -58,7 +38,7 @@ def native_mpc_problem():
 
 @pytest.mark.jax
 @pytest.mark.slow
-def test_script_05_join_the_native_mpcs_closed_loop_is_one_scan_tuned_by_gradient():
+def test_the_native_mpcs_closed_loop_is_one_scan_tuned_by_gradient():
     jax = pytest.importorskip("jax")
     import jax.numpy as jnp
 
@@ -99,6 +79,3 @@ def test_script_05_join_the_native_mpcs_closed_loop_is_one_scan_tuned_by_gradien
 
     # One gradient step on R lowers the loop's J
     assert J_of_R(R - 0.05 * g / jnp.abs(g).max()) < J
-
-
-# Script 7

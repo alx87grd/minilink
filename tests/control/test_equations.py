@@ -1,4 +1,4 @@
-"""Control laws, observers and models at one general point, against the textbook's equation.
+"""Control laws at one general point, against the textbook's equation.
 
 Every gain, offset, error and rate is nonzero, so that each term of an equation counts.
 """
@@ -7,8 +7,6 @@ import numpy as np
 import pytest
 
 from minilink import DoublePendulum
-from minilink.analysis.linear import step_response
-from minilink.blocks import NoiseSource
 from minilink.control import (
     PID,
     ComputedTorque,
@@ -21,11 +19,8 @@ from minilink.control import (
     Stanley,
     TimeVaryingFeedback,
 )
-from minilink.core.costs import CostFunction, SampledCost, quadratic_max
-from minilink.core.distributions import Gaussian
 from minilink.core.geometry import from_waypoints
 from minilink.core.kinematics import inv, pose
-from minilink.core.sets import BoxSet
 from minilink.dynamics import DiscreteLTISystem, LinearizedStepSystem, LinearizedSystem
 
 A = np.array([[0.2, 1.1], [-0.7, 0.3]])
@@ -234,56 +229,6 @@ def test_the_heading_loop_asks_for_a_yaw_rate(turns):
 
     # v tan(δ) / L = k (ψ_ref − ψ), with the softened speed
     np.testing.assert_allclose(3.5 * np.tan(delta) / 0.5, 4.0 * 0.3)
-
-
-# Costs
-
-
-def test_the_largest_quadratic_cost_of_a_box_is_at_its_far_corner():
-    box = BoxSet([-1.0, 0.5], [2.0, 3.0])
-
-    # Offsets from the center in [−2, 1] × [1.5, 4]: 2·2² + 0.5·4²
-    assert quadratic_max(np.diag([2.0, 0.5]), [1.0, -1.0], box) == pytest.approx(16.0)
-
-
-def test_a_sampled_cost_reads_the_time_of_its_period():
-    """The integral of ``g = t`` over the period that starts at ``t_k = t0 + k dt``."""
-
-    class Clock(CostFunction):
-        def g(self, x, u, t=0.0, params=None):
-            return t
-
-        def h(self, x, t=0.0, params=None):
-            return t
-
-    sampled = SampledCost(Clock(), DoublePendulum(), 0.2, t0=1.0)
-
-    x, u = np.zeros(4), np.zeros(2)
-    np.testing.assert_allclose(sampled.c(x, u, k=3), 0.5 * (1.8**2 - 1.6**2))
-    np.testing.assert_allclose(sampled.h(x, k=3), 1.6)
-
-
-def test_a_noise_held_linearly_joins_its_samples():
-    law = Gaussian(np.array([0.4]), cov=np.array([[0.3]]))
-    held = NoiseSource(law, sample_period=0.5, seed=2)
-    joined = NoiseSource(law, sample_period=0.5, seed=2, hold="linear")
-
-    # 30 % of the way from the sample at t = 1.5 to the sample at t = 2
-    samples = held.h(None, None, 1.5), held.h(None, None, 2.0)
-
-    assert samples[0] != samples[1]
-    np.testing.assert_allclose(
-        joined.h(None, None, 1.65), 0.7 * samples[0] + 0.3 * samples[1]
-    )
-
-
-def test_the_step_response_of_a_model_with_a_direct_term():
-    """``G(s) = 3 / (s + 2) + 0.5`` gives ``y = 1.5 (1 − e^{−2t}) + 0.5``."""
-    t = np.linspace(0.0, 2.0, 21)
-
-    y = step_response([[-2.0]], [[1.0]], [[3.0]], [[0.5]], t)
-
-    np.testing.assert_allclose(y, 1.5 * (1.0 - np.exp(-2.0 * t)) + 0.5)
 
 
 def test_the_integral_stops_at_its_own_end_stop():
