@@ -117,7 +117,8 @@ concrete formatting, ordered by the cost of being wrong:
   `Manipulator.J(q)` is the Jacobian, the robotics textbook's letter; the compiled closed loop
   `J = problem.compile(controller)` is that scalar as a function of the parameter tree, `J(p)`.
   The whole vocabulary, one word per idea and one idea per word
-  (`tests/unittest/test_vocabulary.py` refuses the retired words on the public surface):
+  (`tests/unittest/test_vocabulary.py` guards the arguments passed by position and the named
+  values; a new name is read against this table in review):
 
   | Idea | The word | Not |
   | --- | --- | --- |
