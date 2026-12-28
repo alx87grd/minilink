@@ -36,6 +36,7 @@ from minilink.core.params import (
     set_leaf,
 )
 from minilink.core.sets import has_finite_face
+from minilink.core.system import fastest_time_constant
 from minilink.core.trajectory import Trajectory
 from minilink.optimization import decision
 from minilink.planning.evaluation import (
@@ -105,7 +106,8 @@ class ProblemEvaluator:
         clock) runs on its own base period: ``dt`` omitted reads it, and a ``dt``
         that differs is refused. A continuous loop with ``dt`` omitted runs on
         its automatic step, the continuous simulator's, shortened to divide
-        the trajectory, a block and a planner's solution alike.
+        the trajectory, a block and a planner's solution alike. A step longer than
+        the fastest time constant of the loop linearized at its start is announced.
     solver : {"rk4", "euler"}
         Integration formula of one step (a sampled loop: its plant's).
     substeps : int, optional
@@ -201,6 +203,10 @@ class ProblemEvaluator:
             self.backend, self.evaluator = compile_loop(
                 self.loop, BACKEND_NUMPY, self.plant_steps
             )
+
+        # A fixed step the closed loop is too fast for is announced
+        if not self.sampled and self.adaptive is None:
+            warn_if_coarse(self)
 
     @property
     def params(self) -> dict:
@@ -1219,6 +1225,30 @@ def warn_if_infinite(J0, problem):
         "or start from a stabilizing point",
         stacklevel=3,
     )
+
+
+def warn_if_coarse(evaluator):
+    """Warn when the integration step is longer than the fastest time constant of the loop linearized at its start."""
+    params = evaluator.defaults
+    x0 = evaluator.loop_start(params, params["x0"], np)
+    u0 = evaluator.loop.u_nominal
+    step = evaluator.dt / evaluator.substeps
+
+    # A = ∂f/∂x at the start; a law with no derivative there has no poles to read
+    A = evaluator.evaluator.jacobian("f", "x", x0, u0, float(params["t0"]))
+    if not np.all(np.isfinite(A)):
+        return
+
+    # τ = 1 / max |λᵢ(A)|
+    tau = fastest_time_constant(np.linalg.eigvals(A))
+    if step > tau:
+        warnings.warn(
+            f"the integration step ({step:.2g} s) is longer than the fastest time "
+            f"constant of the closed loop linearized at its start ({tau:.2g} s): the "
+            "simulated trajectory and its cost may not represent the real behavior. "
+            "Pass a smaller dt",
+            stacklevel=caller_stacklevel(),
+        )
 
 
 def require_undrawn(base, wrt, laws):

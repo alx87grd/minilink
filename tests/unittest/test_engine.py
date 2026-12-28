@@ -1,9 +1,11 @@
 """The problem evaluator: the run, the scoring formula, the draws, the gradient and the program."""
 
+import warnings
+
 import numpy as np
 import pytest
 
-from minilink import PID, Pendulum, Simulator
+from minilink import PID, DoubleIntegrator, Pendulum, Simulator
 from minilink.blocks.sources import WhiteNoise
 from minilink.core.closed_loop import closed_loop
 from minilink.core.costs import QuadraticCost
@@ -334,6 +336,33 @@ def test_the_facade_reads_a_sampled_controllers_clock_and_a_continuous_ones_auto
     automatic = problem.evaluate(pid(), backend="numpy")
     stated = problem.evaluate(pid(), dt=pe.dt, backend="numpy")
     np.testing.assert_array_equal(automatic.J, stated.J)
+
+
+@pytest.mark.parametrize(
+    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
+)
+def test_a_step_longer_than_the_closed_loops_fastest_time_constant_is_announced(
+    backend,
+):
+    from minilink import StateFeedback
+
+    # θ̈ = u with u = −100 θ − 101 θ̇: poles −1 and −100, τ = 0.01 s
+    cart = DoubleIntegrator()
+    problem = PlanningProblem(
+        cart, x0=np.array([1.0, 0.0]), cost=QuadraticCost.from_system(cart), horizon=1.0
+    )
+    law = StateFeedback(np.array([[100.0, 101.0]]))
+
+    with pytest.warns(UserWarning, match="fastest time constant"):
+        problem.evaluate(law, dt=0.02, backend=backend)
+
+    # A step shorter than τ is silent, by dt or by substeps, and so is an adaptive solver
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        problem.evaluate(law, dt=0.005, backend=backend)
+        problem.evaluate(law, dt=0.02, substeps=4, backend=backend)
+        if backend == "numpy":
+            problem.evaluate(law, dt=0.02, solver="scipy", backend=backend)
 
 
 # --- the gradient and the program ---
