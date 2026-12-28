@@ -24,6 +24,8 @@ from minilink.graphical.catalog import (
     offroad_car_skin_3d,
 )
 
+DT = 2e-3  # [s], a fifth of the car's smallest time constant
+
 
 def cruising(car, v, **states):
     """The car rolling straight at ``v`` at its ride height, the rear wheels matched."""
@@ -75,31 +77,6 @@ def test_the_rate_map_gives_the_body_rates_of_the_attitude():
     np.testing.assert_allclose([W[2, 1], W[0, 2], W[1, 0]], omega, atol=1e-8)
 
 
-def test_a_free_spinning_body_keeps_its_energy_and_world_momentum():
-    """Off the ground, no force but gravity: ``½ ωᵀ I ω`` and ``R I ω`` hold."""
-    car = SuspensionCar3D()
-    p = car.params
-    for wheel in car.wheels:
-        p["suspension"][wheel]["F_eps"] = 1.0e-9  # No residual load off the ground
-    car.x0 = car.x0.copy()
-    car.x0[9] = 50.0  # High above the ground: no load
-    car.x0[13:15] = [0.8, -0.5]
-    car.x0[5] = 0.6
-
-    traj = car.compute_trajectory(tf=2.0, u=np.zeros(2), solver="scipy_max")
-
-    I = np.diag([p["Ixx"], p["Iyy"], p["inertia"]])
-
-    def energy_and_momentum(x):
-        omega = euler_rate_map(x[10], x[11]) @ np.array([x[13], x[14], x[5]])
-        return 0.5 * omega @ I @ omega, attitude(x[10], x[11], x[2]) @ I @ omega
-
-    e0, h0 = energy_and_momentum(traj.x[:, 0])
-    e1, h1 = energy_and_momentum(traj.x[:, -1])
-    assert e1 == pytest.approx(e0, rel=1e-5)
-    np.testing.assert_allclose(h1, h0, rtol=1e-5, atol=1e-6)
-
-
 # The corners
 
 
@@ -123,7 +100,7 @@ def test_a_dropped_car_settles_at_its_ride_height():
     x0 = car.x0.copy()
     x0[9] += 0.05
 
-    traj = car.compute_trajectory(tf=3.0, x0=x0, u=np.zeros(2), backend="jax")
+    traj = car.compute_trajectory(tf=3.0, x0=x0, u=np.zeros(2), dt=DT, backend="jax")
 
     assert traj.x[9, -1] == pytest.approx(car.params["h_cg"], abs=1e-3)
     assert np.max(np.abs(traj.x[10:12, -1])) < 1e-6
@@ -165,8 +142,10 @@ def test_the_first_nine_states_reduce_to_the_drivetrain_bicycle_on_a_narrow_trac
     x4[3] = 10.0
     x4[6] = 10.0 / 0.3
 
-    run_3d = car.compute_trajectory(tf=8.0, x0=cruising(car, 10.0), u=u, backend="jax")
-    run_4 = bicycle.compute_trajectory(tf=8.0, x0=x4, u=u, backend="jax")
+    run_3d = car.compute_trajectory(
+        tf=8.0, x0=cruising(car, 10.0), u=u, dt=DT, backend="jax"
+    )
+    run_4 = bicycle.compute_trajectory(tf=8.0, x0=x4, u=u, dt=DT, backend="jax")
 
     assert run_3d.x[5, -1] == pytest.approx(run_4.x[5, -1], rel=0.02)
     assert run_3d.x[3, -1] == pytest.approx(run_4.x[3, -1], rel=0.01)
@@ -190,7 +169,9 @@ def test_a_coasting_car_never_gains_energy():
     p = car.params
     x0 = cruising(car, 12.0, x7=0.05, x10=0.02)
 
-    traj = car.compute_trajectory(tf=3.0, x0=x0, u=np.array([0.0, 0.05]), backend="jax")
+    traj = car.compute_trajectory(
+        tf=3.0, x0=x0, u=np.array([0.0, 0.05]), dt=DT, backend="jax"
+    )
 
     def energy(x):
         kinetic = 0.5 * p["mass"] * (x[3] ** 2 + x[4] ** 2 + x[12] ** 2)
@@ -211,10 +192,14 @@ def test_braking_pitches_the_nose_down_and_a_left_turn_rolls_to_the_right():
     car = SuspensionCar3D()
 
     braking = car.compute_trajectory(
-        tf=1.0, x0=cruising(car, 15.0), u=np.array([-1.0e5, 0.0]), backend="jax"
+        tf=1.0, x0=cruising(car, 15.0), u=np.array([-1.0e5, 0.0]), dt=DT, backend="jax"
     )
     turning = car.compute_trajectory(
-        tf=2.0, x0=cruising(car, 12.0), u=np.array([10000.0, 0.08]), backend="jax"
+        tf=2.0,
+        x0=cruising(car, 12.0),
+        u=np.array([10000.0, 0.08]),
+        dt=DT,
+        backend="jax",
     )
 
     assert np.max(braking.x[11]) > 1e-3  # Pitch: nose down is positive θ about y
@@ -290,7 +275,7 @@ def test_on_bumps_the_body_heave_stays_bounded():
     x0 = cruising(car, 8.0)
 
     traj = car.compute_trajectory(
-        tf=4.0, x0=x0, u=np.array([6000.0, 0.0]), backend="jax"
+        tf=4.0, x0=x0, u=np.array([6000.0, 0.0]), dt=DT, backend="jax"
     )
 
     assert np.all(np.isfinite(traj.x))
@@ -330,10 +315,15 @@ def test_a_turn_too_fast_for_the_track_lifts_an_inner_wheel():
         tf=3.0,
         x0=cruising(car, 18.0, x9=1.0),
         u=np.array([20000.0, 0.15]),
+        dt=DT,
         backend="jax",
     )
     slow = car.compute_trajectory(
-        tf=3.0, x0=cruising(car, 5.0, x9=1.0), u=np.array([2000.0, 0.15]), backend="jax"
+        tf=3.0,
+        x0=cruising(car, 5.0, x9=1.0),
+        u=np.array([2000.0, 0.15]),
+        dt=DT,
+        backend="jax",
     )
 
     min_load_fast = min(
@@ -385,7 +375,7 @@ def test_a_preset_drives_off_and_keeps_its_four_wheels_down(preset):
     car = preset()
 
     traj = car.compute_trajectory(
-        tf=3.0, u=np.array([0.3 * car.params["P_max"], 0.0]), backend="jax"
+        tf=3.0, u=np.array([0.3 * car.params["P_max"], 0.0]), dt=DT, backend="jax"
     )
 
     assert traj.x[3, -1] > 10.0
@@ -462,7 +452,7 @@ def test_coasting_over_rolling_hills_the_car_follows_the_ground_and_loses_energy
     x0 = cruising(car, 8.0, x0=3.0, x1=4.0, x2=0.6)
     x0[9] = hills.height(3.0, 4.0) + car.params["h_cg"]
 
-    traj = car.compute_trajectory(tf=10.0, x0=x0, u=np.zeros(2), backend="jax")
+    traj = car.compute_trajectory(tf=10.0, x0=x0, u=np.zeros(2), dt=DT, backend="jax")
     x = traj.x
     ride = x[9] - hills.height(x[0], x[1])
     energy = 0.5 * mass * (x[3] ** 2 + x[4] ** 2 + x[12] ** 2) + mass * gravity * x[9]

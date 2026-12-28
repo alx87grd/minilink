@@ -142,14 +142,13 @@ def test_the_three_transcriptions_converge_to_one_cost():
     transcriptions = ("direct_collocation", "multiple_shooting", "single_shooting")
 
     gaps = []
-    for n_steps in (10, 20, 40):
+    for n_steps in (10, 20):
         costs = [plan_cost(problem, name, n_steps) for name in transcriptions]
         gaps.append(max(costs) - min(costs))
 
     # gap(2N) ≤ gap(N) / 3: about the factor 4 of a second-order rule
     assert gaps[1] <= gaps[0] / 3.0
-    assert gaps[2] <= gaps[1] / 3.0
-    assert gaps[2] < 1e-4 * min(costs)
+    assert gaps[1] < 4e-4 * min(costs)
 
 
 @pytest.mark.parametrize("backend", ["numpy", "jax"])

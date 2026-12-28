@@ -57,9 +57,11 @@ ENGINES = {
 }
 
 
-def solve(problem, *, precompute=True, record_history=False, **opt_kwargs):
+def solve(
+    problem, *, precompute=True, record_history=False, x_grid=(31, 31), **opt_kwargs
+):
     grid = StateSpaceGrid(
-        problem, x_grid=(31, 31), u_grid=(7,), dt=0.1, precompute=precompute
+        problem, x_grid=x_grid, u_grid=(7,), dt=0.1, precompute=precompute
     )
     options = dict(gamma=0.95, tol=0.001, max_iterations=400, **opt_kwargs)
     planner = DynamicProgrammingPlanner(problem, grid=grid, **options)
@@ -182,8 +184,8 @@ class TestValueIteration(unittest.TestCase):
 
     def test_memory_mode_parity(self):
         problem = make_problem()
-        _, fast = solve(problem, precompute=True)
-        _, slow = solve(problem, precompute=False)
+        _, fast = solve(problem, precompute=True, x_grid=(15, 15))
+        _, slow = solve(problem, precompute=False, x_grid=(15, 15))
         self.assertTrue(np.allclose(fast.J, slow.J))
         self.assertTrue(np.array_equal(fast.pi, slow.pi))
 
@@ -359,8 +361,9 @@ class TestBackends(unittest.TestCase):
 
         pytest.importorskip("jax")
         problem = make_pendulum_problem()
-        _, vectorized = solve(problem, backend="numpy", precompute=False)
-        _, jax_result = solve(problem, backend="jax", precompute=False)
+        options = dict(precompute=False, x_grid=(15, 15))
+        _, vectorized = solve(problem, backend="numpy", **options)
+        _, jax_result = solve(problem, backend="jax", **options)
         feasible = vectorized.J < 100000.0
         gap = np.max(np.abs(jax_result.J[feasible] - vectorized.J[feasible]))
         self.assertLess(gap, 0.0001)

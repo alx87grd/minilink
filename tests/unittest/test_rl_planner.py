@@ -157,6 +157,7 @@ def test_neural_policy_controller_normalizes_and_composes():
 # --- planner ---
 
 
+@pytest.mark.slow
 def test_solve_at_another_tree_trains_the_planner_rebuilt_there_from_its_seed():
     import copy
 

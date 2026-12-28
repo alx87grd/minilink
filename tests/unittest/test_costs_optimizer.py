@@ -996,6 +996,7 @@ def test_the_default_terminal_cost_traces_on_jax():
 
 
 @pytest.mark.jax
+@pytest.mark.slow
 def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
     """SLSQP's preset caps the iterations at 500: the swing-up needs more than SciPy's own 100."""
     from minilink import (

@@ -1402,6 +1402,7 @@ def test_a_solution_is_solved_again_from_its_params(name):
 
 
 @pytest.mark.jax
+@pytest.mark.slow
 def test_a_learned_solution_is_learned_again_from_its_params():
     pytest.importorskip("jax")
     from minilink.learning.reinforcement_learning import ReinforcementLearningPlanner

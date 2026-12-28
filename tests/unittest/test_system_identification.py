@@ -177,6 +177,7 @@ def test_noise_alone_does_not_warn_and_a_short_noisy_trajectory_does():
 
 
 @pytest.mark.jax
+@pytest.mark.slow
 def test_a_poor_minimum_warns_and_short_segments_leave_it():
     # A pole that swings over the top: whole trajectories stop on a poor minimum
     truth = CartPole()
@@ -196,6 +197,7 @@ def test_a_poor_minimum_warns_and_short_segments_leave_it():
 
 
 @pytest.mark.jax
+@pytest.mark.slow
 def test_the_grip_of_a_car_stays_in_reach_of_the_solver():
     # A step that takes the grip past what the tires use leaves no slope to come back
     truth = DynamicBicycle()

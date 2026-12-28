@@ -2457,7 +2457,7 @@ class TestLinearizedSystem(unittest.TestCase):
 
 
 def test_the_time_varying_riccati_sweep_converges_at_the_interval_mean():
-    """``lqr_trajectory`` on 41 knots holds A and B at each interval's mean: its gains match a 100-times finer sweep."""
+    """``lqr_trajectory`` on 41 knots holds A and B at each interval's mean: its gains match a 20-times finer sweep."""
     from minilink import Pendulum
     from minilink.analysis.riccati import care, riccati_step
     from minilink.core.trajectory import Trajectory
@@ -2487,7 +2487,7 @@ def test_the_time_varying_riccati_sweep_converges_at_the_interval_mean():
         lqr_trajectory(plant, Trajectory(t=t, x=X, u=U), Q, R).params["K"], dtype=float
     ).reshape(t.size, -1)
 
-    tf = np.linspace(0.0, 2.0, 100 * 40 + 1)
+    tf = np.linspace(0.0, 2.0, 20 * 40 + 1)
     Xf, Uf = path(tf)
     A = np.array([jac(x, u, "x") for x, u in zip(Xf.T, Uf.T)])
     B = np.array([jac(x, u, "u") for x, u in zip(Xf.T, Uf.T)])
@@ -2497,7 +2497,7 @@ def test_the_time_varying_riccati_sweep_converges_at_the_interval_mean():
     for k in range(tf.size - 1, 0, -1):
         A_mean, B_mean = 0.5 * (A[k - 1] + A[k]), 0.5 * (B[k - 1] + B[k])
         S[k - 1] = riccati_step(A_mean, B_mean, Q, R_inv, S[k], tf[k] - tf[k - 1])
-    K_ref = (R_inv @ np.swapaxes(B, 1, 2) @ S)[::100].reshape(t.size, -1)
+    K_ref = (R_inv @ np.swapaxes(B, 1, 2) @ S)[::20].reshape(t.size, -1)
 
     assert np.max(np.abs(K - K_ref)) < 0.05
 

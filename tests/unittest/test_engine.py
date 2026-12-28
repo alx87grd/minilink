@@ -618,6 +618,7 @@ def test_the_recorded_plant_command_is_the_reconstructed_signal():
 
 
 @pytest.mark.jax
+@pytest.mark.slow
 def test_a_tuning_that_leaves_X_comes_back_inside_through_the_margin_row():
     from minilink import Optimizer
     from minilink.core.sets import BoxSet
