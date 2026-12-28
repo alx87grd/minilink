@@ -6,13 +6,9 @@ import numpy as np
 import pytest
 
 from minilink.graphical import (
-    Arrows,
-    Contour,
     FigureSpec,
     Heatmap,
-    Note,
     Panel,
-    RefLine,
     Surface,
     Trace,
     draw,
@@ -37,22 +33,14 @@ def one_panel(*layers, **panel):
 
 LAYERS = {
     "trace": one_panel(Trace(X, X**2, label="x²")),
-    "markers": one_panel(Trace(X, X, mode="markers", marker="o-open")),
-    "fill": one_panel(Trace([0, 1, 1, 0], [0, 0, 1, 1], fill=True, color="red")),
-    "reference and note": one_panel(RefLine("y", 0.5), Note("hello")),
     "heatmap": one_panel(Heatmap(X, Y, Z, colorbar="z")),
-    "contour lines": one_panel(Contour(X, Y, Z, levels=(1.0, 2.0), color="black")),
-    "contour band": one_panel(
-        Contour(X, Y, Z, levels=(0.5, 1.5), filled=True, color="#cfe3f7", label="in")
-    ),
     "surface": one_panel(Surface(X, Y, Z), is_3d=True),
-    "quiver": one_panel(Arrows(GX, GY, -GY, GX)),
-    "stream": one_panel(Arrows(GX, GY, -GY, GX, style="stream")),
 }
 
 
 @pytest.mark.parametrize("renderer", RENDERERS)
 def test_a_tick_offset_labels_the_colour_bar_by_the_shifted_values(renderer):
+    pytest.importorskip(renderer)
     spec = one_panel(Heatmap(X, Y, Z, vmin=0.0, vmax=4.0, tick_offset=10.0))
     result = draw(spec, renderer=renderer, show=False)
     if renderer == "plotly":
@@ -85,6 +73,7 @@ def test_axes_refuse_a_plot_they_cannot_take_by_name(host, plot, message):
 
 
 def test_plotly_takes_no_axes():
+    pytest.importorskip("plotly")
     fig, ax = plt.subplots()
     with pytest.raises(ValueError, match="takes no ax="):
         draw(LAYERS["trace"], renderer="plotly", ax=ax, show=False)

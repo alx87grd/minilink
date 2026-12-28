@@ -1,7 +1,5 @@
 """Problems, sampling planners, spatial constraints, options."""
 
-import contextlib
-import io
 import os
 import unittest
 from dataclasses import dataclass
@@ -201,24 +199,6 @@ class TestPlanningArchitecture(unittest.TestCase):
         guess = mechanical_cubic_initial_trajectory(problem, np.linspace(0.0, 2.0, 5))
         np.testing.assert_allclose(guess.x[:, 0], x0)
         np.testing.assert_allclose(guess.x[:, -1], x_goal)
-
-    def test_trajopt_solve_verbose_prints_planning_report(self):
-        problem = self.make_single_integrator_problem()
-        planner = TrajectoryOptimizationPlanner(
-            problem,
-            transcription=DirectCollocationTranscription(n_steps=5),
-            backend="numpy",
-            options={"maxiter": 100, "ftol": 1e-09},
-        )
-        stdout = io.StringIO()
-        with contextlib.redirect_stdout(stdout):
-            planner.solve(verbose=True)
-        report = stdout.getvalue()
-        self.assertIn("Trajectory Optimization Program", report)
-        self.assertIn("transcription: DirectCollocationTranscription", report)
-        self.assertIn("method='slsqp'", report)
-        self.assertNotIn("===               Optimization Program", report)
-        self.assertIn("terminal_error_inf:", report)
 
     def test_generic_trajopt_planner_solves_single_integrator(self):
         problem = self.make_single_integrator_problem()
@@ -548,27 +528,6 @@ def test_the_live_plot_filters_for_itself():
     plt.close(ax.figure)
 
 
-def test_live_plot_runs_beside_the_callback():
-    """A solve with callback=[record, LiveSearchPlot(...)] hands every step to both."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    from minilink.planning import LiveSearchPlot
-
-    calls = []
-    problem, _ = make_holonomic_obstacle_problem()
-    planner = RRTPlanner(
-        problem, extender=make_steering_extender(), seed=0, max_iterations=10
-    )
-    _, ax = plt.subplots()
-    planner.solve(callback=[calls.append, LiveSearchPlot(pause=0.0, ax=ax)])
-    assert calls
-    assert ax.lines
-    plt.close(ax.figure)
-
-
 def test_convergence_patience_stops_search():
     problem, _ = make_holonomic_obstacle_problem()
     planner = RRTStarPlanner(
@@ -766,7 +725,6 @@ def test_occupancy_is_bounded_unit_interval():
 
 
 def test_scene_plot_smoke():
-    import os
 
     os.environ.setdefault("MPLBACKEND", "Agg")
     import matplotlib
@@ -884,18 +842,6 @@ def test_path_distance_as_soft_cost():
     off_path = np.array([5.0, 2.0])
     assert cost.g(on_path, np.zeros(1)) == pytest.approx(0.0)
     assert cost.g(off_path, np.zeros(1)) == pytest.approx(2.0 * 2.0**2)
-
-
-def test_plot_track_smoke():
-    os.environ.setdefault("MPLBACKEND", "Agg")
-    import matplotlib
-
-    matplotlib.use("Agg", force=True)
-    track = ReferenceTrack(from_waypoints([[0, 0], [5, 1], [10, 0]]), half_width=0.8)
-    drawn = track.plot(show=False)
-    fig, ax = drawn.figure, drawn.axes
-    assert fig is not None
-    assert len(ax.lines) >= 1
 
 
 class TestTextbookOptions(unittest.TestCase):
@@ -1128,9 +1074,6 @@ def test_a_field_has_four_conversions_and_a_gradient():
     assert V.as_terminal_cost(weight=3.0).h(x) == pytest.approx(6.0)
     assert V.as_terminal_cost().g(x, u) == 0.0
     np.testing.assert_allclose(V.gradient(x), [2.0], rtol=1e-8)
-
-
-# --- the planner's compiled face ---
 
 
 @pytest.mark.jax

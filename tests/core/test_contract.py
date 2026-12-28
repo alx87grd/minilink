@@ -7,7 +7,11 @@ import numpy as np
 import pytest
 
 import minilink
+import minilink.blocks as blocks
+import minilink.control as control
 import minilink.core as core
+import minilink.dynamics as dynamics
+import minilink.estimation as estimation
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.geometry import from_waypoints
 from minilink.core.params import ParamTree, flatten, holds_own_tree, with_leaf
@@ -69,6 +73,13 @@ SYSTEM_FACTORIES = {
     "LTISystem": lambda: minilink.LTISystem(
         np.array([[0.0, 1.0], [-2.0, -0.5]]), np.array([[0.0], [1.0]])
     ),
+    "NoiseSource": lambda: blocks.NoiseSource(minilink.Gaussian([0.0], [1.0])),
+    "DiscreteLTISystem": lambda: dynamics.DiscreteLTISystem(
+        np.array([[0.9, 0.1], [0.0, 0.8]]), np.array([[0.0], [0.1]])
+    ),
+    "LinearizedStepSystem": lambda: minilink.linearize(
+        core.DiscretizedSystem(minilink.Pendulum(), 0.1), np.array([np.pi, 0.0])
+    ),
     "LinearizedSystem": lambda: minilink.linearize(
         minilink.Pendulum(), np.array([np.pi, 0.0])
     ),
@@ -83,6 +94,13 @@ SYSTEM_EXCEPTIONS = {
     "StepDiagramSystem",
     "SampledDiagramSystem",
     "SampledSystem",
+    "StateSpaceSystem",
+    "GeneralizedMechanicalSystem",
+    "Manipulator",
+    "SerialManipulator",
+    # Built on a planner: tests/planning
+    "ModelPredictiveController",
+    "PlanFollower",
 }
 
 
@@ -103,21 +121,21 @@ def lookup_policy():
 
 
 def public_systems():
-    names = sorted(set(minilink.__all__) | set(core.__all__))
-    systems = []
-    for name in names:
-        cls = getattr(minilink, name, None) or getattr(core, name, None)
-        if not (inspect.isclass(cls) and issubclass(cls, System)):
-            continue
-        if name in SYSTEM_EXCEPTIONS:
-            continue
-        systems.append(name)
+    """``{name: class}`` of every system a facade exports."""
+    facades = (minilink, core, blocks, control, dynamics, estimation)
+    exported = {name: getattr(band, name) for band in facades for name in band.__all__}
 
-    return systems
+    return {
+        name: cls
+        for name, cls in sorted(exported.items())
+        if inspect.isclass(cls)
+        and issubclass(cls, System)
+        and name not in SYSTEM_EXCEPTIONS
+    }
 
 
 def build_system(name):
-    cls = getattr(minilink, name, None) or getattr(core, name)
+    cls = public_systems()[name]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return SYSTEM_FACTORIES[name]() if name in SYSTEM_FACTORIES else cls()
@@ -263,6 +281,7 @@ def case_of(name, obj, call):
 def test_params_none_reads_the_defaults_and_twice_is_the_same(name, obj, call):
     obj, call = case_of(name, obj, call)
     assert isinstance(obj.params, dict), f"{name}.params is {type(obj.params).__name__}"
+    assert str(obj)
 
     first = np.asarray(call(obj, None, np))
     with_defaults = np.asarray(call(obj, obj.params, np))

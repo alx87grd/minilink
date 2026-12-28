@@ -2,8 +2,7 @@
 
 **Human (IDE):** open this file and click **Run** — no terminal needed.
 
-Also runs graphics-contract tests and demo-check bridge via
-``test_demo_check_runners.py``.
+One package only: put its folder in ``EXTRA_ARGS``.
 """
 
 from __future__ import annotations
@@ -21,8 +20,8 @@ import _common  # noqa: E402
 
 # --- optional IDE toggles (defaults are fine for daily use) ---
 HEADLESS_PYGAME = False  # True → SDL_VIDEODRIVER=dummy for pygame tests
-MARKER = None  # e.g. "not optional" for minimal-deps-only run
-EXTRA_ARGS: list[str] = []  # e.g. ["tests/planning/test_mpc.py"] for one module
+MARKER = None  # e.g. "not jax" for the tests of the NumPy side
+EXTRA_ARGS: list[str] = []  # e.g. ["tests/planning"] for one package
 
 
 def main() -> int:

@@ -5,6 +5,7 @@ import pytest
 
 from minilink import (
     PID,
+    LTISystem,
     Pendulum,
     PlanningProblem,
     QuadraticCost,
@@ -20,7 +21,7 @@ from minilink.core.costs import CostFunction
 from minilink.core.distributions import Gaussian, Particles, Uniform
 from minilink.core.sets import BallSet, BoxSet
 from minilink.core.trajectory import Trajectory
-from minilink.planning import TrajectoryOptimizationPlanner
+from minilink.planning import TrajectoryOptimizationPlanner, evaluate_trajectory
 from minilink.planning.dynamic_programming.dp import DynamicProgrammingPlanner
 from minilink.planning.evaluation import reduce_criterion
 from tests.helpers import edited
@@ -51,9 +52,6 @@ def pid():
     return PID(Kp=40.0, Ki=1.0, Kd=8.0)
 
 
-# --- the run: the loop's trajectory, its signals and the plant's role ---
-
-
 @pytest.mark.jax
 def test_the_fixed_step_run_matches_the_adaptive_simulator():
     problem = upright_problem()
@@ -68,12 +66,6 @@ def test_the_fixed_step_run_matches_the_adaptive_simulator():
     assert np.allclose(traj.x[:, -1], reference.x[:, -1], rtol=1e-5, atol=1e-6)
 
 
-# --- the score: one formula for every run ---
-
-
-# --- the draws: one run, or n_trials from one key ---
-
-
 def stochastic_problem(**fields):
     sys = plant()
     cost = QuadraticCost.from_system(sys)
@@ -86,9 +78,6 @@ def stochastic_problem(**fields):
         distributions={"plant": {"m": Uniform(np.array([0.9]), np.array([1.1]))}},
         **fields,
     )
-
-
-# --- the gradient and the program ---
 
 
 def test_the_program_holds_its_start_and_reads_its_z_back():
@@ -167,12 +156,6 @@ def test_a_stochastic_program_refuses_x0_in_wrt():
         pe.program(["controller.Kp", "x0"], params=pe.realize(0, 4))
 
 
-# --- the loop: what the evaluator accepts ---
-
-
-# --- a trajectory you already hold ---
-
-
 def test_evaluate_trajectory_scores_the_plant_run_of_a_loop_or_a_logged_run():
     from minilink.planning.evaluation import evaluate_trajectory
 
@@ -203,9 +186,6 @@ def test_evaluate_trajectory_scores_the_plant_run_of_a_loop_or_a_logged_run():
         evaluate_trajectory(problem, plan)
     bare = evaluate_trajectory(problem, Trajectory(plan.t, plan.x, plan.u)).J
     np.testing.assert_array_equal(bare, logged)
-
-
-# --- the problem's parameters: a live view of the parts, and leaves of the run ---
 
 
 def test_the_problems_params_are_a_live_view_whose_writes_reach_the_parts():
@@ -367,7 +347,7 @@ def swing_up_plan():
 
 
 def test_a_plan_is_scored_over_the_problems_horizon():
-    """Ruling 23b: one judge, the problem's horizon; the plan's last input held after it ends."""
+    """One judge, the problem's horizon; the plan's last input held after it ends."""
     problem, solution = swing_up_plan()
     plan = solution.trajectory
     dt = float(np.median(np.diff(plan.t)))
@@ -398,9 +378,6 @@ def test_a_held_plan_scores_alike_on_jax():
 
     np.testing.assert_allclose(reports[1].J, reports[0].J, rtol=1e-10)
     assert bool(reports[1].reached[0])
-
-
-# --- the problem's laws, sources and starts: the seam review's cases ---
 
 
 def two_noise_source():
@@ -509,9 +486,6 @@ def quadratic(plant):
     return QuadraticCost.from_system(plant, Q=np.eye(2), R=np.eye(1))
 
 
-# --- cost horizon and discount, problem exit rule ---
-
-
 def test_horizon_is_the_problem_tf_and_the_cost_only_discounts():
     plant = pendulum()
     cost = quadratic(plant)
@@ -595,9 +569,6 @@ def test_the_cost_bound_integrates_the_cost_maximum_over_the_horizon():
         assert undiscounted.cost_bound() == 1.0e6
 
 
-# --- distributions and the stochastic problem ---
-
-
 def test_stochastic_problem_is_a_planning_problem_with_a_nominal_bridge():
     plant = pendulum()
     problem = PlanningProblem(
@@ -633,9 +604,6 @@ def test_stochastic_problem_is_a_planning_problem_with_a_nominal_bridge():
             distributions={"plant": {"nope": Uniform([0.0], [1.0])}},
             U=plant.input_box,
         )
-
-
-# --- the shared scoring contract ---
 
 
 def test_evaluate_trajectory_applies_the_discount_rate():
@@ -769,9 +737,6 @@ def test_gymnasium_view_of_a_stochastic_problem():
     assert terminated
 
 
-# --- the Evaluation record, and open-loop policies in the loop ---
-
-
 def test_the_evaluation_of_one_trajectory_prints_a_single_cost():
     from minilink.control import StateFeedback
     from minilink.planning import evaluate_trajectory
@@ -889,3 +854,19 @@ def test_the_loop_linearization_matches_finite_differences_and_has_finite_poles(
 
     np.testing.assert_allclose(A_jax, A_fd, atol=1e-5)
     assert np.all(np.isfinite(p))
+
+
+def test_the_judge_discounts_from_the_problems_start():
+    # g = 0, h = x² = 4 at t0 + T, e^{−ρT} = ½
+    plant = LTISystem([[0.0]], [[1.0]])
+    cost = QuadraticCost(np.zeros((1, 1)), np.zeros((1, 1)), S=np.eye(1))
+    problem = PlanningProblem(
+        plant, x0=[2.0], cost=cost, t0=3.0, horizon=1.0, discount_rate=np.log(2.0)
+    )
+    traj = Trajectory(t=[3.0, 4.0], x=[[2.0, 2.0]], u=[[0.0, 0.0]])
+    assert evaluate_trajectory(problem, traj).raw_cost[0] == pytest.approx(2.0)
+
+
+def test_the_cvar_tail_is_rounded_up():
+    # ⌈0.3 · 5⌉ = 2: the mean of 4 and 5
+    assert reduce_criterion(np.array([5.0, 1.0, 4.0, 2.0, 3.0]), ("cvar", 0.3)) == 4.5

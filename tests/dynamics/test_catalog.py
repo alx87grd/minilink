@@ -80,17 +80,6 @@ FACTORIES = {
     "KinematicManipulator": lambda: catalog.KinematicManipulator(2, 2),
 }
 
-# Still NumPy-only (S22). Empty since 2026-09-06: every catalog plant traces.
-NUMPY_ONLY: frozenset[str] = frozenset()
-
-
-def _cases():
-    for name in catalog.__all__:
-        marks = ()
-        if name in NUMPY_ONLY:
-            marks = pytest.mark.xfail(strict=True, reason=f"{name} is NumPy-only (S22)")
-        yield pytest.param(name, id=name, marks=marks)
-
 
 def _random_points(sys, count=3, seed=0):
     rng = np.random.default_rng(seed)
@@ -105,7 +94,7 @@ def _random_points(sys, count=3, seed=0):
 
 
 @pytest.mark.jax
-@pytest.mark.parametrize("name", list(_cases()))
+@pytest.mark.parametrize("name", catalog.__all__)
 def test_plant_compiles_on_both_backends_and_agrees(name):
     pytest.importorskip("jax")
     sys = FACTORIES.get(name, getattr(catalog, name))()

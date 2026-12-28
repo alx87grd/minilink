@@ -38,7 +38,6 @@ tests/
   breaks.py              ← breaks the library on purpose and lists what no test notices
   helpers.py             ← what several test files share
   fixtures/              ← the poses the graphics runner draws
-  interfaces/            ← test_c_harness.c, a C harness no test or workflow references
 
 benchmarks/
   scenarios/             ← the gated scenarios
@@ -96,7 +95,7 @@ by its name here.
 | --- | --- |
 | Always before push | `ruff check . && ruff format --check .` (the pre-commit hooks run the same two); fix with `ruff check --fix . && ruff format .` |
 | Docs/markdown only | skip pytest |
-| Narrow module change | `pytest tests/<package>`: `minilink/control/siso.py` → `pytest tests/control`. A change under `minilink/core/` → `pytest -n auto` |
+| Narrow module change | `pytest tests/<package> tests/core/test_contract.py`: `minilink/control/siso.py` → `tests/control`. A change under `minilink/core/` → `pytest -n auto` |
 | New equation, refusal or option | `python -m tests.breaks --since origin/dev`: each line it prints is a break no test noticed |
 | Cross-cutting or handoff | `python -m tests.run fast` (`pytest -n auto` alone for the tests only; the tests marked `slow` are deselected) |
 | Slow tests | `pytest --runslow -m "slow or ipopt or rl"`; every test: `pytest --runslow` |
@@ -171,12 +170,13 @@ its place when it notices a break that no other test notices.
 
 - **Every public object, once, on both backends:** `core/test_contract.py` and
   `dynamics/test_catalog.py` walk the public names, so a new plant, block, cost or set is
-  covered the day it is exported.
+  called on the day it is exported. This finds a crash, a parameter that is not read and a
+  difference between backends, never a wrong equation.
 - **Every equation, against a value worked out in the test:** a closed form, a textbook or
   Newton's law. "NumPy and JAX agree" never stands alone on an equation: both would be wrong
   together. The point is general: every state, rate and input nonzero, no two parameters
-  equal. A new plant or law is a row of `dynamics/test_physics.py` or
-  `control/test_equations.py`.
+  equal. A new plant or law needs its row in `dynamics/test_physics.py` or
+  `control/test_equations.py`: without it, a wrong sign passes every other test.
 - **Every planner, on one problem with a known optimum:** `planning/test_known_optimum.py`.
 - **A refusal that prevents a wrong number,** by its error type and one key word.
 - **The first lessons on the Basic install, the notebooks, the kept examples.**

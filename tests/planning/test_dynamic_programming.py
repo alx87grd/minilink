@@ -7,13 +7,12 @@ import pytest
 
 from minilink.core.costs import QuadraticCost
 from minilink.core.system import DynamicSystem
+from minilink.planning import DynamicProgrammingPlanner
 from minilink.planning.dynamic_programming import dp_jax, plotting
 from minilink.planning.dynamic_programming.discretizer import StateSpaceGrid
-from minilink.planning.dynamic_programming.dp import (
-    DynamicProgrammingPlanner,
-)
 from minilink.planning.dynamic_programming.lookup_policy import LookupPolicy
 from minilink.planning.problems import PlanningProblem
+from tests.helpers import GRID, regulation
 
 
 class DoubleIntegrator(DynamicSystem):
@@ -477,3 +476,13 @@ def test_clean_infeasible_set_flags_within_a_relative_tolerance_of_the_penalty()
 
     assert record.J[0] == INF
     assert record.J[1] == (1.0 - 1e-5) * INF
+
+
+def test_a_planner_reused_at_another_horizon_sweeps_that_many_times():
+    pytest.importorskip("jax")
+
+    planner = DynamicProgrammingPlanner(regulation(), backend="jax", **GRID)
+    planner.solve_steps(2)
+    reused = planner.solve_steps(9).record.J
+    fresh = DynamicProgrammingPlanner(regulation(), backend="numpy", **GRID)
+    np.testing.assert_allclose(reused, fresh.solve_steps(9).record.J, rtol=1e-6)

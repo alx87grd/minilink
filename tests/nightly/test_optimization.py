@@ -41,9 +41,6 @@ def test_ipopt_inequality_with_bounds():
     assert np.allclose(out.z, [1.0, 0.0], atol=0.0001)
 
 
-# --- the method table: the program's class, "auto", and the first-order backend ---
-
-
 @pytest.mark.jax
 @pytest.mark.slow
 def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():

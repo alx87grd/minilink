@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from scipy.interpolate import make_interp_spline
 
-from minilink import ComputedTorque, Pendulum, closed_loop
+from minilink import ComputedTorque, Pendulum, WhiteNoise, closed_loop
 from minilink.blocks.neural import MLP
 from minilink.blocks.nonlinear import Saturation
 from minilink.blocks.polynomial import PolynomialSource
-from minilink.blocks.sources import Sine, Source, WhiteNoise
+from minilink.blocks.sources import Sine, Source
 
 
 class TestBlocks(unittest.TestCase):
@@ -146,3 +146,10 @@ class TestOneHiddenLayerMLP(unittest.TestCase):
         )
         self.assertEqual(y.shape, (1,))
         np.testing.assert_allclose(y, expected)
+
+
+def test_the_sample_variance_is_the_intensity_over_the_period():
+    noise = WhiteNoise(1, psd=0.5, sample_period=0.02, seed=5)
+    e = np.zeros(0)
+    w = [noise.h(e, e, 0.02 * (k + 0.5))[0] for k in range(5000)]
+    assert np.var(w) == pytest.approx(0.5 / 0.02, rel=0.1)

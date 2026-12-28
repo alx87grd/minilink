@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from minilink import PID, Pendulum, Sine, Trajectory
+from minilink.core.system import DynamicSystem
 from minilink.system_identification import identify
 
 TRUE = {"m": 1.3, "l": 0.8, "d": 0.25}
@@ -115,3 +116,20 @@ def test_wrong_data_and_wrong_names_are_refused():
         identify(Pendulum(), trajectories, WRT, starts="free")
     with pytest.raises(TypeError, match="continuous system"):
         identify(PID() % 0.02 @ Pendulum(), trajectories, ["plant.m"])
+
+
+def test_each_segment_starts_at_its_own_time():
+    class Ramp(DynamicSystem):  # ẋ = a t
+        def __init__(self):
+            super().__init__(1, input_dim=1)
+            self.params = {"a": 1.0}
+
+        def f(self, x, u, t=0, params=None):
+            params = self.params if params is None else params
+            return params["a"] * t + 0.0 * u
+
+    # x = ½ a t² with a = 3, cut into segments of 5 periods
+    t = np.linspace(0.0, 2.0, 21)
+    traj = Trajectory(t=t, x=1.5 * t[None, :] ** 2, u=np.zeros((1, 21)))
+    fitted = identify(Ramp(), traj, "a", n_steps=5, starts="recorded", backend="numpy")
+    assert fitted.params["a"] == pytest.approx(3.0, rel=1e-6)

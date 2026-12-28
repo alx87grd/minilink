@@ -7,6 +7,7 @@ from minilink.analysis.linearization import linearize
 from minilink.control.design import lqg, lqr, place_gain
 from minilink.core.closed_loop import closed_loop
 from minilink.core.roles import roles
+from minilink.core.sets import BoxSet
 from minilink.core.system import DynamicSystem
 from minilink.dynamics.abstraction.state_space import LinearizedSystem, LTISystem
 from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
@@ -50,7 +51,7 @@ def test_the_operating_point_is_an_equilibrium_of_the_estimate():
 
 
 def test_an_observer_is_continuous_and_its_gain_reads_z():
-    """Ruling Q4: the observer refuses a step model; the gain on its matrices has its poles in z."""
+    """The observer refuses a step model; the gain on its matrices has its poles in z."""
     from minilink.control.design import place
     from minilink.dynamics.abstraction.state_space import DiscreteLTISystem
 
@@ -215,7 +216,6 @@ def test_refusals_name_what_to_pass():
     """A wrong weight, solver, plant or shaping is refused in the caller's words, with the valid choices."""
     from minilink import Optimizer
     from minilink.control.robotic import TaskImpedance
-    from minilink.core.sets import BoxSet
     from minilink.optimization.mathematical_program import MathematicalProgram
 
     plant = Pendulum()
@@ -242,7 +242,6 @@ def test_refusals_name_what_to_pass():
 def test_core_objects_print_one_line_in_a_list():
     """``repr`` is the head of the summary, so a list, a record or an error names its objects."""
     from minilink.core.roles import roles
-    from minilink.core.sets import BoxSet
 
     plant = Pendulum()
     gain = lqr(plant, np.eye(2), np.eye(1), x_bar=[np.pi, 0.0])
@@ -250,3 +249,23 @@ def test_core_objects_print_one_line_in_a_list():
     assert repr(plant) == "<Pendulum, n=2>"
     assert repr(BoxSet([-1.0], [1.0])).startswith("<BoxSet, dim=1")
     assert "plant=<Pendulum, n=2>" in repr(roles(gain @ plant))
+
+
+def test_an_observer_moves_as_the_model_corrected_by_the_innovation():
+    A, B = np.array([[0.3, 1.1], [-1.7, -0.6]]), np.array([[0.4], [1.3]])
+    C, D = np.array([[1.2, -0.5]]), np.array([[0.7]])
+    x_bar, u_bar, y_bar = np.array([0.2, -0.3]), np.array([0.5]), np.array([0.1])
+    drift = np.array([0.15, -0.25])
+    model = LinearizedSystem(
+        A, B, C, D, x_bar=x_bar, u_bar=u_bar, y_bar=y_bar, dx_bar=drift
+    )
+    L = np.array([[2.1], [-1.7]])
+    observer = StateObserver(model, L)
+    y = np.array([0.35])
+
+    predicted = y_bar + C @ [0.9, 1.2] + D @ [-1.3]
+    expected = drift + A @ [0.9, 1.2] + B @ [-1.3] + L @ (y - predicted)
+
+    np.testing.assert_allclose(
+        observer.f(x_bar + [0.9, 1.2], np.concatenate([u_bar - 1.3, y])), expected
+    )

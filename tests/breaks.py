@@ -1,9 +1,10 @@
 """Break the library on purpose, one place at a time, and list the breaks no test notices.
 
     python -m tests.breaks minilink/control/siso.py                # its package's tests
-    python -m tests.breaks minilink/control/siso.py --tests tests/control/test_siso.py
+    python -m tests.breaks minilink/control/siso.py --tests tests/core
     python -m tests.breaks --since origin/dev                      # the changed lines only
 
+The tests must pass before anything is broken: they run once on the untouched copy first.
 A break is a flipped sign, a refusal removed, a condition inverted or a keyword argument
 dropped. Each is tried in a copy of the repository, never in the working tree. A break that
 survives is an equation, a refusal or an option without a test, or a line whose change shows
@@ -23,7 +24,6 @@ from pathlib import Path
 from queue import Queue
 
 REPO = Path(__file__).resolve().parents[1]
-COPIED = ("minilink", "tests", "benchmarks", "pyproject.toml")
 
 
 def breaks_of(source: bytes):
@@ -55,58 +55,63 @@ def breaks_of(source: bytes):
 
         elif isinstance(node, ast.Call):
             for keyword in node.keywords:
-                if keyword.arg:
+                if keyword.arg and keyword.arg != "dtype":
                     start, end = span(keyword)
                     comma = re.compile(rb"\s*,").match(source, end)
                     yield keyword.lineno, start, comma.end() if comma else end, b""
 
 
-def changed_lines(ref):
-    """``{module: the lines changed since ref}``, from ``git diff``."""
-    diff = subprocess.run(
-        ["git", "diff", "-U0", ref, "--", "minilink"],
+def git(*command):
+    """The output of a git command, line by line."""
+    return subprocess.run(
+        ["git", *command],
         cwd=REPO,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=True,
-    ).stdout
+    ).stdout.splitlines()
+
+
+def changed_lines(ref):
+    """``{module: the lines changed}`` since the branch left ``ref``; ``None`` for a new module."""
+    (base,) = git("merge-base", ref, "HEAD")
     changed = {}
-    for line in diff.splitlines():
+    for line in git("diff", "-U0", base, "--", "minilink"):
         if line.startswith("+++ b/"):
             lines = changed.setdefault(Path(line[6:]), set())
         elif match := re.match(r"@@ .*\+(\d+)(?:,(\d+))? @@", line):
             first, count = int(match[1]), int(match[2] or 1)
             lines.update(range(first, first + count))
+    for new in git("ls-files", "--others", "--exclude-standard", "minilink"):
+        changed[Path(new)] = None
 
     return {path: lines for path, lines in changed.items() if path.suffix == ".py"}
 
 
 def tests_of(module):
-    """The tests of a module's package: ``minilink/control/siso.py`` -> ``tests/control``."""
+    """The tests of a module's package: ``tests/control`` and the contract."""
     folder = Path("tests", *module.parts[1:2])
 
-    return [str(folder)] if (REPO / folder).is_dir() else ["tests"]
+    if not (REPO / folder).is_dir():
+        return ["tests"]
+
+    return [folder.as_posix(), "tests/core/test_contract.py"]
 
 
 def copy_of_the_repository(folder):
-    for name in COPIED:
-        source = REPO / name
-        if source.is_dir():
-            skip = shutil.ignore_patterns("__pycache__", "reports")
-            shutil.copytree(source, folder / name, ignore=skip)
-        else:
-            shutil.copy(source, folder / name)
+    for name in git("ls-files", "--cached", "--others", "--exclude-standard"):
+        if (REPO / name).is_file():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / name, folder / name)
 
     return folder
 
 
-def survives(folder, module, edit, tests):
-    """Whether the tests still pass with the break in place."""
-    _, start, end, replacement = edit
-    source = (REPO / module).read_bytes()
-    (folder / module).write_bytes(source[:start] + replacement + source[end:])
+def passes(folder, tests):
+    """Whether the tests pass in a copy; a test that never ends counts as a failure."""
     env = {**os.environ, "MINILINK_HEADLESS": "1", "MPLBACKEND": "Agg"}
     env.update(PYTHONPATH=str(folder), PYTHONDONTWRITEBYTECODE="1")
+    env.setdefault("JAX_COMPILATION_CACHE_DIR", str(REPO / ".pytest_cache" / "jax"))
     command = [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"]
     try:
         result = subprocess.run(
@@ -114,10 +119,19 @@ def survives(folder, module, edit, tests):
         )
     except subprocess.TimeoutExpired:
         return False
-    finally:
-        (folder / module).write_bytes(source)
 
     return result.returncode == 0
+
+
+def survives(folder, module, edit, tests):
+    """Whether the tests still pass with the break in place."""
+    _, start, end, replacement = edit
+    source = (REPO / module).read_bytes()
+    (folder / module).write_bytes(source[:start] + replacement + source[end:])
+    try:
+        return passes(folder, tests)
+    finally:
+        (folder / module).write_bytes(source)
 
 
 def main():
@@ -143,12 +157,19 @@ def main():
             if lines is None or edit[0] in lines:
                 trials.append((module, edit, args.tests or tests_of(module)))
 
+    if not trials:
+        sys.exit("nothing to break: name a module, or change one")
+
     with tempfile.TemporaryDirectory() as root:
         copies = Queue()
         for i in range(args.jobs):
             folder = Path(root, str(i))
             folder.mkdir()
             copies.put(copy_of_the_repository(folder))
+
+        for tests in {tuple(tests) for _, _, tests in trials}:
+            if not passes(Path(root, "0"), tests):
+                sys.exit(f"{' '.join(tests)} fails before anything is broken")
 
         def attempt(trial):
             folder = copies.get()
@@ -162,8 +183,10 @@ def main():
             for (module, edit, _), alive in zip(trials, pool.map(attempt, trials)):
                 if alive:
                     survived += 1
-                    line = (REPO / module).read_text().splitlines()[edit[0] - 1]
-                    print(f"{module}:{edit[0]}: {line.strip()}", flush=True)
+                    lines = (REPO / module).read_text("utf-8").splitlines()
+                    print(
+                        f"{module}:{edit[0]}: {lines[edit[0] - 1].strip()}", flush=True
+                    )
 
     print(f"{survived} of {len(trials)} breaks noticed by no test")
 

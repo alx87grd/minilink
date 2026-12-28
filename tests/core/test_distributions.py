@@ -20,9 +20,6 @@ def test_threefry_matches_the_random123_vectors():
     assert x1.tolist() == [0x99BA4EFE, 0xBB002BE7, 0x483DF7A0]
 
 
-# --- realizations: one key per experiment, the mean for analysis ---
-
-
 def noisy_plant():
     """A pendulum with white noise on its sensor and its action port exported."""
     from minilink import DiagramSystem, NoisyPendulum, WhiteNoise
@@ -34,9 +31,6 @@ def noisy_plant():
     plant.add_input_port("u", dim=1)
     plant.connect("input", "u", "plant", "u")
     return plant
-
-
-# --- the two warnings: a shared seed, noise the stepped tools never see ---
 
 
 def test_the_rollout_environment_warns_about_noise_it_never_sees():

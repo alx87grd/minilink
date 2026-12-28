@@ -249,20 +249,6 @@ class TestDiagramParamsContract(unittest.TestCase):
             self.diag.subsystem_params([1.0, 2.0], "plant")
 
 
-class TestNumpyDiagramParametricTier(unittest.TestCase):
-    """The diagram evaluator's ``f`` / ``outputs`` with nested params."""
-
-    def setUp(self):
-        self.diag = _build_closed_loop_with_external_output()
-        self.evaluator = compile(self.diag, backend="numpy")
-        self.x = np.array([0.5])
-        self.u = np.array([2.0])
-
-    def test_a_missing_block_raises(self):
-        with self.assertRaises(ValueError):
-            self.evaluator.f(self.x, self.u, 0.0, {"plant": {"k": 3.0}})
-
-
 class TestEvaluatorApi(unittest.TestCase):
     def test_dynamic_evaluator_h_is_the_y_port(self):
         ev = compile(Integrator())
@@ -414,33 +400,6 @@ def test_compile_probes_a_custom_port_function_for_an_undeclared_input():
     compile(Doubler(dependencies=("u",)))
 
 
-def test_verbose_compile_reads_its_steps_in_order_on_every_path(capsys):
-    """compile(verbose=True) names its steps in the order it runs them, and closes with Done on every backend."""
-    from minilink.core.compile.compiler import compile
-    from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
-
-    backends = ("numpy", "jax")
-    loop = P(2.0) @ Pendulum()
-    for backend in backends:
-        if backend == "jax":
-            pytest.importorskip("jax")
-        compile(Pendulum(), backend=backend, verbose=True)
-        leaf = capsys.readouterr().out.splitlines()
-        assert leaf[-1].startswith("[compile] Done.")
-
-        compile(flatten_diagram(loop)[0], backend=backend, verbose=True)
-        lines = capsys.readouterr().out.splitlines()
-        steps = [line.split("...")[0] for line in lines]
-        expected = [
-            "[compile] Checking for algebraic loops",
-            "[compile] Building execution plan (6 ports, 1 states)",
-        ]
-        if backend == "jax":
-            expected.append("[compile] Checking JAX compatibility of 4 subsystems")
-        assert steps[:-1] == expected
-        assert lines[-1].startswith("[compile] Done.")
-
-
 @pytest.mark.parametrize(
     "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
 )
@@ -466,3 +425,20 @@ def test_a_running_cost_integrates_the_plants_cost_from_zero(backend):
     x0, u = np.array([0.4, -0.1]), np.array([0.3])
     _, C = leaf.rollout(x0, u[None, :], 0.0, 0.01, solver="euler", running_cost=g)
     np.testing.assert_allclose(C, [0.0, 0.01 * g(x0, u, 0.0)], rtol=1e-12)
+
+
+@pytest.mark.parametrize("substeps", [1, 8])
+def test_a_linear_hold_integrates_a_ramp_exactly(substeps):
+    pytest.importorskip("jax")
+
+    # ẋ = u, u from 0 to 2 over 0.5 s: x = ½ · 2 · 0.5
+    plant = Integrator().compile(backend="jax")
+    x = plant.rollout(
+        np.zeros(1),
+        np.array([[0.0], [2.0]]),
+        0.0,
+        0.5,
+        hold="linear",
+        substeps=substeps,
+    )
+    np.testing.assert_allclose(x[-1], [0.5], atol=1e-6)

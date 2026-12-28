@@ -1,5 +1,4 @@
-# Markdown — a change of Markdown runs the document checks (links resolve, public prose
-# names no other tool) and nothing else: test.yml ignores Markdown-only changes.
+# Markdown — a change of Markdown runs the document checks (links resolve) and nothing else: test.yml ignores Markdown-only changes.
 name: Markdown
 
 on:

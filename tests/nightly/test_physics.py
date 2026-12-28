@@ -32,12 +32,6 @@ def test_the_held_train_reproduces_the_lyapunov_variance():
     assert abs(variance / P - 1.0) < 0.15
 
 
-# --- realizations: one key per experiment, the mean for analysis ---
-
-
-# --- the two warnings: a shared seed, noise the stepped tools never see ---
-
-
 def cruise_state(car, speed, delta=0.0, power=0.0):
     """State of the car rolling at ``speed`` with its rear wheel matched."""
     x = np.zeros(car.n)

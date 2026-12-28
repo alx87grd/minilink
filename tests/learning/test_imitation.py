@@ -2,6 +2,9 @@
 
 import pytest
 
+from minilink.core.trajectory import Trajectory
+from minilink.learning.imitation.planner import samples_of
+
 pytest.importorskip("jax")
 
 import time
@@ -18,7 +21,6 @@ from minilink import (
     Uniform,
 )
 from minilink.catalog import HolonomicMobileRobot
-from minilink.core.trajectory import Trajectory
 from minilink.learning import (
     EpisodeKeyboard,
     ImitationLearningPlanner,
@@ -441,3 +443,14 @@ def test_plot_control_law_draws_every_policy(fitted):
     for name in ("diffusion", "regression", "feedback"):
         spec = fitted[name].plot_control_law(grid_shape=(5, 5), renderer=None).spec
         assert np.isfinite(spec.panels[0].layers[0].z).all()
+
+
+def test_a_sample_pairs_a_state_with_the_inputs_that_follow_it():
+    traj = Trajectory(
+        t=np.arange(4.0), x=[[0.0, 1.0, 2.0, 3.0]], u=[[10.0, 11.0, 12.0, 12.0]]
+    )
+    X, U = samples_of([traj], 2, slice(0, 1))
+    np.testing.assert_array_equal(X[:, 0], [0.0, 1.0, 2.0])
+    np.testing.assert_array_equal(
+        U[:, :, 0], [[10.0, 11.0], [11.0, 12.0], [12.0, 12.0]]
+    )

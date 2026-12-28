@@ -147,3 +147,13 @@ def test_backward_step_integrates_the_control_equation():
     reference = solve_ivp(rhs, (0.0, dt), S_f.ravel(), rtol=1e-11, atol=1e-13).y[:, -1]
     S = riccati_step(A, B, Q, R_inv, S_f, dt)
     np.testing.assert_allclose(S, reference.reshape(2, 2), rtol=1e-7, atol=1e-9)
+
+
+def test_the_region_stops_at_the_unstable_equilibria():
+    class Cubic(DynamicSystem):  # ẋ = −x + x³: the basin of 0 is |x| < 1
+        def f(self, x, u, t=0, params=None):
+            return -x + x**3
+
+    sys = Cubic(1)
+    sys.state.lower, sys.state.upper = np.array([-3.0]), np.array([3.0])
+    assert 0.9 < region_of_attraction(sys).half_width[0] < 1.01

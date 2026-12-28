@@ -22,6 +22,7 @@ from minilink.analysis import linearize
 from minilink.analysis.linear import poles
 from minilink.blocks.routing import Gain
 from minilink.blocks.step import UnitDelay
+from minilink.control import StateFeedback
 from minilink.core.assembly import flatten_diagram
 from minilink.core.backends import array_module
 from minilink.core.compile.compiler import compile
@@ -601,3 +602,10 @@ def test_flatten_params_remap_follows_a_renamed_block():
     np.testing.assert_allclose(
         ev.f(x, u, 0.0, params=flat_params), outer.f(x, u, 0.0, params=params)
     )
+
+
+def test_a_resampled_loop_trajectory_keeps_its_plant():
+    loop = StateFeedback(K=[[5.0, 1.0]]) @ Pendulum()
+    traj = loop.compute_trajectory(tf=1.0, dt=0.1)
+    plant = traj.resample(n_samples=5).of("plant")
+    np.testing.assert_allclose(plant.x[:, -1], traj.x[:, -1])

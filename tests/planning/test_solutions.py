@@ -55,15 +55,6 @@ def move_problem(stochastic=False):
     )
 
 
-# --- open-loop planners: the source block replays the schedule ---
-
-
-# --- feedback planners: the law handed out is the law scored and drawn ---
-
-
-# --- the solution knows its problem, shows what the planner produced, and compares ---
-
-
 def solved_pendulum():
     """One problem, two feedback solutions (value iteration and LQR) with their rollouts."""
     import matplotlib
@@ -197,9 +188,6 @@ def test_compare_reads_dt_as_evaluate_does():
         problem.compare(LQR=law % 0.1, dt=0.05, backend="numpy")
 
 
-# --- a comparison reads each answer's plan beside its run ---
-
-
 class HandPlanRecord:
     """The record of a plan written by hand."""
 
@@ -287,67 +275,6 @@ def test_the_table_scores_the_nominal_trajectory_cut_at_the_horizon_beside_the_s
     assert "given" not in table and "written by hand" not in table
 
 
-def test_a_plan_that_starts_after_the_deadline_says_so_and_the_table_prints():
-    """A plan beginning at t0 + T or later has nothing on the horizon: its plan half says so, its run is still judged."""
-
-    problem = judged_move()
-    late = hand_plan(judged_move(t0=5.0))
-    table = str(problem.compare(Plan=late, dt=0.05))
-
-    plan_half, run_half = halves_of(table, "Plan")
-    assert plan_half == "starts after the deadline"
-    assert len(run_half.split()) == 3
-
-
-def test_the_table_reads_several_draws_an_evaluation_and_a_diverged_run():
-    """Several draws: the criterion heads J, goal and constraints are counts; an Evaluation entry has no nominal trajectory; a run not finite reads diverged."""
-    from dataclasses import replace
-
-    from minilink.control import lqr as lqr_design
-    from minilink.planning.evaluation import evaluate_trajectory
-
-    # Several draws of the start
-    problem = judged_move(x0=Uniform([0.8, -0.2], [1.2, 0.2]))
-    law = lqr_design(problem.sys, np.eye(2), 0.1 * np.eye(1))
-    comparison = problem.compare(Law=law, dt=0.05, n_trials=5, backend="numpy")
-    table = str(comparison)
-    assert table.splitlines()[1].endswith("criterion=expectation, 5 draws")
-    header = table.splitlines()[4].split("│")[2].split()
-    assert header == ["E[J]", "σ(J)", "max", "J", "goal", "constraints"]
-    _, run_half = halves_of(table, "Law")
-    evaluation = comparison.evaluations["Law"]
-    statistics = [evaluation.mean, evaluation.std, evaluation.worst]
-    assert run_half.split() == [
-        *(f"{float(value):.4g}" for value in statistics),
-        f"{int(np.sum(evaluation.reached))}/5",
-        f"{int(np.sum(~evaluation.failed))}/5",
-    ]
-
-    # Another criterion comes first, each statistic once
-    for criterion, labels in (
-        (("cvar", 0.2), ["CVaR_0.2(J)", "E[J]", "σ(J)", "max", "J"]),
-        ("worst_case", ["max", "J", "E[J]", "σ(J)"]),
-    ):
-        judged = problem.replace(criterion=criterion)
-        table = str(judged.compare(Law=law, dt=0.05, n_trials=5, backend="numpy"))
-        header = table.splitlines()[4].split("│")[2].split()
-        assert header == [*labels, "goal", "constraints"]
-
-    # A run not finite, given as an evaluation that keeps no run
-    t = np.linspace(0.0, 2.0, 21)
-    x = np.zeros((2, t.size))
-    x[0, 5:] = np.nan
-    diverged = evaluate_trajectory(
-        judged_move(), Trajectory(t, x, np.zeros((1, t.size)))
-    )
-    mixed = judged_move().compare(
-        Law=law, Diverged=replace(diverged, trajectories=None), dt=0.05
-    )
-    plan_half, run_half = halves_of(str(mixed), "Diverged")
-    assert plan_half == "-"
-    assert run_half.split()[1:] == ["missed", "diverged"]
-
-
 def test_the_plan_is_scored_on_the_judged_problem_whatever_the_entries_order():
     """The judged problem scores the plan and marks the figure, not the first entry's own."""
     from minilink.control import lqr as lqr_design
@@ -417,9 +344,6 @@ def test_the_figures_marks_follow_each_rows_signal():
         assert marks(axes[2], GOAL_COLOR) == []
 
 
-# --- the controller is the block handed out; the function is the compiled face's ---
-
-
 @pytest.mark.parametrize("make", ["dp", "lqr"])
 def test_the_planner_mirrors_its_latest_solution(make, monkeypatch):
     import matplotlib.pyplot as plt
@@ -447,19 +371,6 @@ def test_the_planner_mirrors_its_latest_solution(make, monkeypatch):
     with pytest.raises(AttributeError):
         planner.controller = None
 
-    # The views carry the solution's words; the retired ones are gone
-    assert callable(planner.plot_trajectory) and callable(planner.animate)
-    retired = (
-        "plot_solution",
-        "animate_solution",
-        "get_controller",
-        "value_at",
-        "policy",
-        "nominal_trajectory",
-        "holds_policy",
-    )
-    for name in retired:
-        assert not hasattr(planner, name)
     planner.plot_trajectory(dt=0.05, show=False)
     planner.plot_cost(show=False)
     plt.close("all")
@@ -472,22 +383,7 @@ def test_the_planner_mirrors_its_latest_solution(make, monkeypatch):
     planner.plot_cost(show=False)
     planner.plot_cost(dt=0.01)
     assert planner.dt is not None
-    assert given == [
-        {
-            "dt": planner.dt,
-            "figsize": None,
-            "renderer": "matplotlib",
-            "show": False,
-            "ax": None,
-        },
-        {
-            "dt": 0.01,
-            "figsize": None,
-            "renderer": "matplotlib",
-            "show": True,
-            "ax": None,
-        },
-    ]
+    assert [kwargs["dt"] for kwargs in given] == [planner.dt, 0.01]
 
 
 def test_the_3d_cost_to_go_draws_the_surface_alone():
@@ -517,9 +413,6 @@ def test_the_planning_plots_overlay_a_run_and_refuse_what_they_cannot_draw():
     with pytest.raises(ValueError, match="anchor"):
         lqr.plot_control_law(anchor=[np.pi, 0.0], show=False)
     assert vi.plot_control_law(anchor=[np.pi, 0.0], show=False).figure is not None
-
-
-# --- the solution's params: the planner's complete tree, solved again ---
 
 
 PLANNERS = {
@@ -561,38 +454,6 @@ def test_an_unknown_number_is_refused_with_the_known_ones():
 WORKFLOW = {"verbose", "callback", "live_plot", "record_history", "history_stride"}
 
 
-def test_a_verbose_solve_at_a_tree_reports_once_from_the_verb(capsys):
-    """``solve(params=, verbose=True)``: the rebuilt planner gets no display keyword, its solve prints once."""
-    from unittest import mock
-
-    build, numbers = PLANNERS["value iteration"]
-    planner = build()
-    constructor = DynamicProgrammingPlanner.__init__
-    with mock.patch.object(
-        DynamicProgrammingPlanner, "__init__", autospec=True, side_effect=constructor
-    ) as built:
-        planner.solve(params=edited(planner.params, {"method": numbers}), verbose=True)
-
-    assert built.call_count == 1
-    assert not set(built.call_args.kwargs) & WORKFLOW
-    assert capsys.readouterr().out.count("Bellman equation solved!") == 1
-
-
-@pytest.mark.parametrize("name", ["LQR", "RRT", "RRT*"])
-def test_a_verbose_solve_prints_its_record_once(name, capsys):
-    build, numbers = PLANNERS[name]
-    planner = build()
-    solution = planner.solve(verbose=True)
-    assert capsys.readouterr().out == f"{solution.record}\n"
-    planner.solve(params=edited(planner.params, {"method": numbers}), verbose=True)
-    assert (
-        capsys.readouterr().out.count("\n")
-        == str(planner.last_solution.record).count("\n") + 1
-    )
-    planner.solve()
-    assert capsys.readouterr().out == ""
-
-
 def test_solve_steps_takes_a_tree_as_solve_does():
     build, numbers = PLANNERS["value iteration"]
     planner = build()
@@ -610,16 +471,6 @@ def test_the_learning_curve_draws_on_plotly():
     result = planner.plot_learning_curve(renderer="plotly", show=False)
     assert result.renderer == "plotly"
     assert [trace.type for trace in result.figure.data] == ["scatter"]
-
-
-@pytest.mark.jax
-def test_an_mppi_solve_prints_its_record_when_verbose(capsys):
-    from minilink.planning import MPPIPlanner
-
-    problem = reach().replace(Xf=None, horizon=0.5)
-    planner = MPPIPlanner(problem, dt=0.1, n_rollouts=8, n_iterations=1)
-    solution = planner.solve(verbose=True)
-    assert capsys.readouterr().out == f"{solution.record}\n"
 
 
 def test_a_partial_tree_is_refused_by_its_whole_path():

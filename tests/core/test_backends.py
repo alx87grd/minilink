@@ -80,7 +80,7 @@ def test_quadratic_cost_numpy_math_and_reporting_helpers():
     np.testing.assert_allclose(evaluated.signals["J"], [[0.0, 16.0]])
 
 
-# JAX 64-bit precision policy (S05)
+# JAX 64-bit precision policy
 
 
 def test_input_sets_intersect_like_sets():

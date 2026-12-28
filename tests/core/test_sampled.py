@@ -10,6 +10,7 @@ from minilink import (
     PID,
     Gain,
     Integrator,
+    LTISystem,
     P,
     Pendulum,
     Sine,
@@ -466,7 +467,7 @@ def test_a_sampled_data_law_takes_its_period_at_construction():
 
 
 def test_a_sampled_data_law_takes_output_dim_and_writes_its_h():
-    """Ruling Q6: output_dim= like its siblings; an h that would read its own output port refused."""
+    """output_dim= like its siblings; an h that would read its own output port refused."""
     from minilink.core.discrete.sampled_system import NativeSampledSystem
 
     class Accumulator(NativeSampledSystem):
@@ -530,3 +531,19 @@ def test_a_wide_output_held_by_a_slow_clock_is_announced():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         loop(10).compile(backend="numpy")
+
+
+def test_a_rebuilt_input_reads_the_clocks_origin():
+    class Clock(System):  # u = t
+        def __init__(self):
+            super().__init__(0)
+            self.add_input_port("y", dim=1)
+            self.add_output_port("u", dim=1, function=self.ctl, dependencies=("y",))
+
+        def ctl(self, x, u, t=0, params=None):
+            return np.array([1.0 * t])
+
+    loop = (Clock() % 0.5) @ LTISystem([[0.0]], [[1.0]])
+    bare = loop.compute_rollout(2, t0=3.0, record=None)
+    u = loop.subsystem_trajectory("plant", bare).u
+    np.testing.assert_allclose(u, [[3.0, 3.5, 3.5]])

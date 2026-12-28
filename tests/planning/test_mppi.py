@@ -2,6 +2,10 @@
 
 import pytest
 
+from minilink import Integrator, PlanningProblem, QuadraticCost
+from minilink.core.sets import BoxSet
+from minilink.planning import MPPIPlanner
+
 pytest.importorskip("jax")
 
 import jax.numpy as jnp
@@ -10,11 +14,9 @@ import numpy as np
 from minilink import (
     CostFunction,
     Pendulum,
-    PlanningProblem,
-    QuadraticCost,
 )
 from minilink.control import ModelPredictiveController
-from minilink.planning import MPPIPlanner, MPPIRecord
+from minilink.planning import MPPIRecord
 
 pytestmark = pytest.mark.jax
 
@@ -157,3 +159,20 @@ def test_two_solves_between_the_knots_draw_their_own_keys():
     np.testing.assert_array_equal(on_knots[1], expected)
     assert not np.array_equal(halfway, on_knots[0])
     assert not np.array_equal(halfway, on_knots[1])
+
+
+def test_mppi_reports_a_plan_that_leaves_X():
+    pytest.importorskip("jax")
+
+    # ẋ = u ≥ 4: x(1) ≥ 4 whatever the plan
+    plant = Integrator()
+    plant.inputs["u"].lower, plant.inputs["u"].upper = np.array([4.0]), np.array([6.0])
+    problem = PlanningProblem(
+        plant,
+        x0=[0.0],
+        cost=QuadraticCost.from_system(plant),
+        horizon=1.0,
+        X=BoxSet([-1.0], [1.0]),
+        U=plant.input_box,
+    )
+    assert not MPPIPlanner(problem, dt=0.1, n_rollouts=16).solve().success

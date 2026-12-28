@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from minilink.control import HeadingController, LineOfSight, PurePursuit, Stanley
+from minilink.core.backends import configure_jax
 from minilink.core.geometry import (
     circuit_waypoints,
     from_waypoints,
@@ -219,6 +220,7 @@ def test_the_laws_trace_under_jax(law, where):
     """Each law runs inside a compiled loop with the same number out, the path's
     numbers traced too, and a finite gradient with respect to the waypoints."""
     jax = pytest.importorskip("jax")
+    configure_jax(enable_x64=True)
     jnp = jax.numpy
     waypoints = circuit_waypoints(length=8.0, width=6.0, radius=1.5)
     block = LAWS[law](from_waypoints(waypoints, closed=True))

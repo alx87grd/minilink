@@ -27,7 +27,6 @@ from minilink.core.geometry import from_waypoints
 from minilink.core.kinematics import inv, pose
 from minilink.core.sets import BoxSet
 from minilink.dynamics import DiscreteLTISystem, LinearizedStepSystem, LinearizedSystem
-from minilink.estimation import StateObserver
 
 A = np.array([[0.2, 1.1], [-0.7, 0.3]])
 B = np.array([[0.4], [1.3]])
@@ -58,21 +57,6 @@ def test_a_linearized_model_is_affine_about_its_point():
     np.testing.assert_allclose(step.step(X, U), ahead)
     np.testing.assert_allclose(step.h(X, U), y)
     np.testing.assert_allclose(tick.h(X, U), C @ X + D @ U)
-
-
-def test_an_observer_moves_as_the_model_corrected_by_the_innovation():
-    drift = np.array([0.15, -0.25])
-    model = LinearizedSystem(
-        A, B, C, D, x_bar=X_BAR, u_bar=U_BAR, y_bar=Y_BAR, dx_bar=drift
-    )
-    L = np.array([[2.1], [-1.7]])
-    observer = StateObserver(model, L)
-    y = np.array([0.35])
-
-    predicted = Y_BAR + C @ [0.9, 1.2] + D @ [-1.3]
-    expected = drift + A @ [0.9, 1.2] + B @ [-1.3] + L @ (y - predicted)
-
-    np.testing.assert_allclose(observer.f(X, np.concatenate([U, y])), expected)
 
 
 def test_the_inverse_of_a_pose_undoes_it():
@@ -300,3 +284,29 @@ def test_the_step_response_of_a_model_with_a_direct_term():
     y = step_response([[-2.0]], [[1.0]], [[3.0]], [[0.5]], t)
 
     np.testing.assert_allclose(y, 1.5 * (1.0 - np.exp(-2.0 * t)) + 0.5)
+
+
+def test_the_integral_stops_at_its_own_end_stop():
+    pid = PID(1.0, 1.0, e_int_max=0.5)
+    assert pid.f(np.array([0.5, 0.0]), np.array([0.3]))[0] == 0.0
+    assert pid.f(np.array([0.5, 0.0]), np.array([-0.3]))[0] == -0.3
+
+
+def test_a_reference_step_does_not_kick_the_derivative():
+    # Kp = 2, Kd/τ = 10, y = y_filt = 0.4: u = 2 (r − 0.4), the derivative term zero
+    pid = PID(2.0, 0.0, 1.0, tau=0.1, ports="reference")
+    u = pid.ctl(np.array([0.0, 0.4]), np.array([1.0, 0.4]))
+    np.testing.assert_allclose(u, [1.2])
+
+
+def test_the_integral_impedance_saturates():
+    law = IntegralImpedance(10.0, 1.0, 1.0, u_min=-2.0, u_max=3.0)
+    np.testing.assert_allclose(law.ctl(np.zeros(1), np.array([1.0, 0.0, 0.0])), 3.0)
+    np.testing.assert_allclose(law.ctl(np.zeros(1), np.array([-1.0, 0.0, 0.0])), -2.0)
+
+
+def test_the_stationary_gain_applies_past_the_schedule():
+    law = TimeVaryingFeedback([0.0, 2.0], [[[1.0]], [[3.0]]], K_after=[[7.0]])
+    x = np.array([1.0, 0.0])
+    np.testing.assert_allclose(law.ctl(None, x, t=2.0), [-3.0])
+    np.testing.assert_allclose(law.ctl(None, x, t=2.1), [-7.0])

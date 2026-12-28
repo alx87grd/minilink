@@ -678,15 +678,15 @@ and a plot.
   follower read the state for a feedback face (`pv.feedback`), the open-loop loops
   byte-identical (`bicycle_mpc_dual_rate.py`, the tests of the MPC, the MPC parity
   benchmark); `pv.solution(pv.solve(p)[0])` equals `planner.solve()` on the fields of the plan's
-  §6 for LQR and value iteration, both modes, NumPy and JAX; `test_no_recompile.py` covers the
+  §6 for LQR and value iteration, both modes, NumPy and JAX; `tests/core/test_tracing.py` covers the
   two faces; LQR and value iteration close in the dual-rate loop (and the MPC loop where `z` fits
   a tick); DESIGN §6 carries the contract and the plan doc is deleted.
 - [ ] **The rest of the field object** **[ask — core]** (A1): `CallableField` (RL critics);
   `lqr_finite_horizon`
   handing out `QuadraticField(x̄, S, t)` beside its controller (scan: planning#4). Done when
   the DP
-  baselines `cmp` and `test_planning_solution.py` and
-  `test_rl_planner.py` pass.
+  baselines `cmp` and the tests of `tests/planning` and
+  `tests/learning` pass.
 
 **Large diagrams.** What a large hybrid loop wired by port name asks of the library: blocks
 on several clocks, signals as wide as a map, a controller that reads what other blocks
@@ -777,7 +777,7 @@ each plan states.
 - [ ] **The two robot arm demos move to the teaching repository**: `robot_arm_from_urdf.py`,
   `robot_arm_from_dh.py` and `robots/` sit in `examples/new_features/` on `dev` for a time. They
   move once teaching installs a release with `load_urdf` and
-  `dh_manipulator`; the robot file `test_serial_manipulator.py` reads then moves under
+  `dh_manipulator`; the robot file its tests read then moves under
   `tests/fixtures/`.
 - **The former wave G rows** (moved from v0.3; none is needed by GMC714):
   - [ ] **Pyro parity** (C1) — [pyro-port-remaining.md](pyro-port-remaining.md), re-audited
@@ -965,7 +965,7 @@ each plan states.
 
 ### v1.0 — a stable API
 
-- [ ] **Textbook-validation suite** (V8): `tests/repo/test_textbook_examples.py`, worked
+- [ ] **Textbook-validation suite** (V8): a folder of tests, worked
   examples from Dorf & Bishop, Ogata, Franklin–Powell asserted numerically (margins, step
   specifications, root locus, LQR and Kalman gains), each citing its example number. Done when the README links it as the correctness evidence.
 - [ ] **The public face** (V10) **[ask]**: the README opens on a teaching quickstart; TRL,

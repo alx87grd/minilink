@@ -6,6 +6,7 @@ from scipy.integrate import trapezoid
 
 from minilink import (
     DoubleIntegrator,
+    LTISystem,
     PlanningProblem,
     QuadraticCost,
     SingletonSet,
@@ -13,7 +14,7 @@ from minilink import (
 )
 from minilink.core.backends import array_module
 from minilink.core.costs import CostFunction
-from minilink.optimization import LeastSquaresProgram, MathematicalProgram, Optimizer
+from minilink.core.sets import InputSet
 
 T = 2.0  # [s]
 OPTIONS = {"ftol": 1e-12, "maxiter": 1000}
@@ -102,122 +103,6 @@ def test_multiple_and_single_shooting_solve_the_same_discrete_program():
     assert J_multiple == pytest.approx(J_single, rel=1e-9)
 
 
-SIZES = np.array([1.0, 6.0e4])  # two decisions of very different sizes
-
-
-def valley(units=np.ones(2), unit_J=1.0, backend="numpy", **fields):
-    """Rosenbrock's valley over ``z = SIZES · units · [a, b]``, its cost in ``unit_J``: the minimum at ``a = b = 1``."""
-    size = SIZES * units
-
-    def J(z):
-        a, b = z[0] / size[0], z[1] / size[1]
-        return unit_J * (100.0 * (b - a**2) ** 2 + (1.0 - a) ** 2)
-
-    def grad_J(z):
-        a, b = z[0] / size[0], z[1] / size[1]
-        xp = array_module(z)
-        dJ = [-400.0 * a * (b - a**2) - 2.0 * (1.0 - a), 200.0 * (b - a**2)]
-        return unit_J * xp.stack(dJ) / size
-
-    fields = {"grad_J": grad_J, "z0": np.array([-1.5, 2.0]) * size, **fields}
-    return MathematicalProgram(n_z=2, J=J, backend=backend, **fields)
-
-
-@pytest.mark.parametrize("method", ["slsqp", "trust-constr"])
-def test_the_constraints_the_callback_and_the_result_keep_their_units(method):
-    # On b = 0.25 the minimum is at a = 0.5, up to the pull of (1 − a)²
-    def h(z):
-        return z[1:] - 0.25 * SIZES[1]
-
-    def jac_h(z):
-        return np.array([[0.0, 1.0]])
-
-    iterates = []
-    program = valley(h=h, jac_h=jac_h, z0=[1.0, SIZES[1]])
-    result = Optimizer(program, method=method, scale="auto").solve(
-        callback=lambda z, J, t: iterates.append((z, J))
-    )
-    assert result.success
-    assert result.z[1] == pytest.approx(0.25 * SIZES[1])
-    assert result.z[0] == pytest.approx(0.505, abs=2e-3)
-    z, J = iterates[-1]
-    np.testing.assert_allclose(z, result.z, rtol=1e-3)
-    assert J == program.J(z)
-
-
-def test_the_scaled_derivatives_follow_the_chain_rule():
-    A = np.array([[2.0, 1.0e-4], [0.5, 3.0e-5], [1.0, 0.0]])
-    program = LeastSquaresProgram(
-        n_z=2,
-        residual=lambda z: A @ z - 1.0,
-        jac_residual=lambda z: A,
-        grad_J=lambda z: A.T @ (A @ z - 1.0),
-        hess_J=lambda z: A.T @ A,
-        g=lambda z: z * z,
-        jac_g=lambda z: np.diag(2.0 * z),
-        z0=[2.0, 5.0e4],
-    )
-    optimizer = Optimizer(program, method="slsqp", scale="auto")
-    scaled = optimizer.evaluator
-    w = optimizer.z0 / optimizer.s
-    eps = 1e-6
-
-    def differences(function):
-        steps = eps * np.eye(2)
-        return np.stack(
-            [(function(w + d) - function(w - d)) / (2 * eps) for d in steps], axis=-1
-        )
-
-    np.testing.assert_allclose(scaled.grad_J(w), differences(scaled.objective), 1e-5)
-    np.testing.assert_allclose(scaled.hess_J(w), differences(scaled.grad_J), 1e-5)
-    np.testing.assert_allclose(
-        scaled.jac_residual(w), differences(scaled.residual), 1e-5
-    )
-    np.testing.assert_allclose(
-        scaled.jac_g(w), differences(scaled.inequality_margin), 1e-5, atol=1e-3
-    )
-    r = scaled.residual(w)
-    assert scaled.objective(w) == pytest.approx(0.5 * r @ r)
-    assert 50.0 <= np.max(np.abs(scaled.grad_J(w))) <= 200.0
-
-
-@pytest.mark.parametrize(
-    "backend", ["numpy", pytest.param("jax", marks=pytest.mark.jax)]
-)
-def test_a_fixed_count_solve_is_the_solve_of_the_program_written_in_w(backend):
-    program = valley(backend=backend)
-    numbers = {"method": "adam", "learning_rate": 0.05, "n_iterations": 30}
-    optimizer = Optimizer(program, scale="auto", **numbers)
-    s, c = optimizer.s, optimizer.c
-
-    by_hand = MathematicalProgram(
-        n_z=2,
-        J=lambda w: c * program.J(s * w),
-        grad_J=lambda w: c * s * program.grad_J(s * w),
-        backend=backend,
-        z0=program.z0 / s,
-    )
-    w = Optimizer(by_hand, **numbers).solve().z
-
-    result = optimizer.solve()
-    np.testing.assert_allclose(result.z, s * w, rtol=1e-12)
-    assert result.J == pytest.approx(float(program.J(result.z)))
-    law = optimizer.as_step_system()
-    x = law.compute_rollout(30).x[:, -1]
-    np.testing.assert_allclose(law.h(x, None), result.z, rtol=1e-9)
-
-
-def test_a_start_without_a_slope_and_a_wrong_scale():
-    flat = MathematicalProgram(n_z=2, J=lambda z: z @ z, grad_J=lambda z: 2.0 * z)
-    optimizer = Optimizer(flat, z0=np.zeros(2), scale="auto")
-    assert optimizer.c == 1.0
-    np.testing.assert_array_equal(optimizer.s, 1.0)
-
-    for scale in ("box", [1.0], [1.0, 0.0], [1.0, np.inf]):
-        with pytest.raises(ValueError):
-            Optimizer(flat, z0=np.ones(2), scale=scale)
-
-
 @pytest.mark.jax
 @pytest.mark.parametrize("y0", [8.0 * np.sin(np.pi), 1e-9, 1e-5])
 def test_a_plan_from_a_start_close_to_zero(y0):
@@ -245,3 +130,41 @@ def test_a_plan_from_a_start_close_to_zero(y0):
     close, at_zero = plan(y0), plan(0.0)
     assert close.success and close.optimizer_success
     assert close.J == pytest.approx(at_zero.J, rel=1e-3)
+
+
+def test_success_is_the_plans_feasibility_not_the_solvers_flag():
+    # A stop at the first iteration leaves the solver's flag down on a feasible plan
+    plant = LTISystem([[0.0]], [[1.0]])
+    problem = PlanningProblem(
+        plant,
+        x0=[0.0],
+        Xf=SingletonSet([1.0]),
+        horizon=1.0,
+        cost=QuadraticCost(np.eye(1), np.eye(1)),
+    )
+    record = (
+        TrajectoryOptimizationPlanner(problem, n_steps=5, options={"maxiter": 1})
+        .solve()
+        .record
+    )
+    assert record.max_equality_violation < 1e-6
+    assert record.success and not record.optimizer_success
+
+
+def test_an_input_limit_reads_the_state_of_its_own_knot():
+    class Slowing(InputSet):  # u ≤ 2 − x
+        def margin(self, u, x=None, t=0.0, params=None):
+            return 2.0 - x - u
+
+    # x from 0 to 1: the bound falls from 2 to 1 on the way
+    plant = LTISystem([[0.0]], [[1.0]])
+    problem = PlanningProblem(
+        plant,
+        x0=[0.0],
+        Xf=SingletonSet([1.0]),
+        U=Slowing(),
+        horizon=0.8,
+        cost=QuadraticCost(np.zeros((1, 1)), np.eye(1)),
+    )
+    plan = TrajectoryOptimizationPlanner(problem, n_steps=8).solve().trajectory
+    assert np.max(plan.u[0] + plan.x[0]) <= 2.0 + 1e-6

@@ -46,6 +46,3 @@ def test_optimize_after_goal_runs_longer_and_refines_cost():
     assert optimized_record.reached_goal
     assert optimized_record.n_iterations > first_record.n_iterations
     assert path_cost(optimized) <= path_cost(first_hit) + 1e-09
-
-
-# --- the planner's compiled face ---

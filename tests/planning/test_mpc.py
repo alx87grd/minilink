@@ -1,28 +1,27 @@
 """Model predictive control."""
 
-import contextlib
-import io
 import unittest
 
 import matplotlib
 import numpy as np
 import pytest
 
+from minilink import (
+    LTISystem,
+    PlanningProblem,
+    QuadraticCost,
+    TrajectoryOptimizationPlanner,
+)
 from minilink.control import ModelPredictiveController
 from minilink.core.backends import configure_jax, require_jax_numpy
-from minilink.core.costs import QuadraticCost
 from minilink.core.system import DynamicSystem
 from minilink.planning.initial_guess import default_initial_trajectory
-from minilink.planning.problems import PlanningProblem
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
 )
 from minilink.planning.trajectory_optimization.mpc import (
     mpc_animation_overlays,
     mpc_plans_from_rollout,
-)
-from minilink.planning.trajectory_optimization.planner import (
-    TrajectoryOptimizationPlanner,
 )
 from tests.helpers import edited
 
@@ -241,28 +240,6 @@ class TestTheMPCOnANumPyPlanner(unittest.TestCase):
         p0, p1 = loop.state_index["plant"]
         assert abs(run.x[p0:p1, -1][0] - 2.0) < 0.6
 
-    def test_verbose_prints_one_line_per_solve_and_is_off_by_default(self):
-        def printed(verbose):
-            planner = integrator_planner(backend="numpy")
-            mpc = ModelPredictiveController(planner, delay=False, verbose=verbose)
-            loop = (mpc % DT) @ planner.problem.sys
-            loop.subsystems["plant"].x0 = np.array([0.5])
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                loop.compute_trajectory(tf=1.0, dt=DT / 4)
-            return [line for line in out.getvalue().splitlines() if "MPC @" in line]
-
-        # Five ticks, one line each, at the ticks' times
-        lines = printed(True)
-        assert [line.split()[2] for line in lines] == [
-            "t=0.00s",
-            "t=0.20s",
-            "t=0.40s",
-            "t=0.60s",
-            "t=0.80s",
-        ]
-        assert printed(False) == []
-
 
 @pytest.mark.jax
 class TestTheMPCsSeamFixes(unittest.TestCase):
@@ -313,3 +290,31 @@ def test_the_traced_default_guess_follows_the_traced_start():
     )
     np.testing.assert_allclose(np.asarray(traced), host, rtol=0, atol=1e-12)
     assert host[0] == 1.3 and host[-1] == 0.4
+
+
+def test_shift_rereads_the_plan_once_at_the_new_time():
+    plant = LTISystem([[0.0]], [[1.0]])
+    problem = PlanningProblem(
+        plant, x0=[0.0], cost=QuadraticCost.from_system(plant), horizon=1.0
+    )
+    pv = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy").compile()
+    # x and u knots 0 … 5 from t = 1, moved one knot: 1 … 5, the last held
+    z = np.concatenate([np.arange(6.0), 10.0 + np.arange(6.0), [1.0]])
+    moved = pv.shift(z, 1.2)
+    np.testing.assert_allclose(moved, [1, 2, 3, 4, 5, 5, 11, 12, 13, 14, 15, 15, 1.2])
+
+
+def test_a_failed_solve_keeps_the_last_plan(monkeypatch):
+    plant = LTISystem([[0.0]], [[1.0]])
+    problem = PlanningProblem(
+        plant, x0=[0.0], cost=QuadraticCost.from_system(plant), horizon=1.0
+    )
+    planner = TrajectoryOptimizationPlanner(problem, n_steps=5, backend="numpy")
+    solver = ModelPredictiveController(planner).subsystems["solve"]
+    failed = {"success": False, "n_iterations": 1, "J": np.nan}
+    monkeypatch.setattr(
+        type(solver.pv), "solve", lambda pv, P, z0: (np.full(pv.n_z, np.nan), failed)
+    )
+    z_prev = 0.1 * np.arange(solver.pv.n_z)
+    z = solver.compute_z(None, np.concatenate([[0.3], z_prev]), 0.2)
+    np.testing.assert_array_equal(z, z_prev)

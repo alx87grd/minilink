@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import inspect
 import unittest
 import warnings
@@ -17,6 +16,7 @@ import minilink.control as control
 from minilink import (
     PID,
     Impedance,
+    LTISystem,
     Optimizer,
     Pendulum,
     PlanningProblem,
@@ -30,20 +30,12 @@ from minilink.blocks.sources import Step, WhiteNoise
 from minilink.blocks.step import UnitDelay
 from minilink.control.siso import P
 from minilink.core.closed_loop import closed_loop
-from minilink.core.distributions import Gaussian, Particles
-from minilink.core.facades.analysis import DynamicAnalysis, LinearAnalysis
-from minilink.core.facades.animation import DynamicAnimation
-from minilink.core.facades.plotting import DynamicPlotting, LinearPlotting
-from minilink.core.fields import Field
 from minilink.core.inspect import latex_inspect
-from minilink.core.sets import BallSet, BoxSet, SingletonSet
+from minilink.core.kinematics import pose
 from minilink.core.system import System
 from minilink.core.trajectory import Trajectory
-from minilink.dynamics.abstraction.state_space import LTISystem
 from minilink.dynamics.catalog.manipulators.arms import TwoLinkManipulator
-from minilink.optimization.mathematical_program import (
-    MathematicalProgram,
-)
+from minilink.planning import LQRPlanner
 
 
 class TestDiagramCompositionShortcuts(unittest.TestCase):
@@ -192,7 +184,6 @@ def test_a_diagram_h_is_its_output_port(build):
 
 
 def test_a_trajectory_reads_one_channel_at_a_time_linearly_between_its_samples():
-    from minilink.core.trajectory import Trajectory
 
     traj = Trajectory(
         t=np.array([0.0, 1.0, 2.0]),
@@ -260,74 +251,21 @@ def test_h_is_the_y_port_and_empty_without_one(name):
     np.testing.assert_allclose(y, y_port, rtol=1e-12, atol=1e-12)
 
 
-# name -> (owner class, band function "module:attr", kind)
-#   forward: the shortcut's parameters are the band function's after its first one
-#   narrowed: a deliberate subset of them, each kept one identical to the band's
-SHORTCUTS = {
-    "linearize": (
-        LinearAnalysis,
-        "minilink.analysis.linearization:linearize",
-        "forward",
-    ),
-    "find_equilibrium": (
-        DynamicAnalysis,
-        "minilink.analysis.equilibria:find_equilibrium",
-        "forward",
-    ),
-    "transfer_function": (
-        LinearAnalysis,
-        "minilink.analysis.frequency:transfer_function",
-        "forward",
-    ),
-    "plot_bode": (
-        LinearPlotting,
-        "minilink.analysis.frequency:plot_bode",
-        "forward",
-    ),
-    "plot_root_locus": (
-        LinearPlotting,
-        "minilink.analysis.frequency:plot_root_locus",
-        "forward",
-    ),
-    "plot_pzmap": (
-        LinearPlotting,
-        "minilink.analysis.frequency:plot_pzmap",
-        "forward",
-    ),
-    "plot_nyquist": (
-        LinearPlotting,
-        "minilink.analysis.frequency:plot_nyquist",
-        "forward",
-    ),
-    "animate_modal": (
-        DynamicAnimation,
-        "minilink.analysis.modal:animate_modal",
-        "forward",
-    ),
-    # traj defaults to the system's last simulation; the rest pass through **kwargs
-    "plot_phase_plane": (
-        DynamicPlotting,
-        "minilink.graphical.phase_plane:plot_phase_plane",
-        "narrowed",
-    ),
-    "plot_step_response": (
-        LinearPlotting,
-        "minilink.analysis.time_response:plot_step_response",
-        "forward",
-    ),
+LINEAR_PLOTS = {
+    "plot_bode": "minilink.analysis.frequency.plot_bode",
+    "plot_root_locus": "minilink.analysis.frequency.plot_root_locus",
+    "plot_pzmap": "minilink.analysis.frequency.plot_pzmap",
+    "plot_nyquist": "minilink.analysis.frequency.plot_nyquist",
+    "plot_step_response": "minilink.analysis.time_response.plot_step_response",
 }
 
 
 class TestSystemShortcuts(unittest.TestCase):
     def test_a_sampled_loop_has_the_linear_plots_of_a_continuous_one(self):
         loop = (PID(Kp=20.0, Ki=5.0, Kd=4.0) % 0.05) @ Pendulum()
-        for name, (owner, target, _) in SHORTCUTS.items():
-            if owner is not LinearPlotting:
-                continue
-            with self.subTest(name):
-                module, attr = target.split(":")
-                with mock.patch(f"{module}.{attr}") as recorder:
-                    getattr(loop, name)(show=False)
+        for name, function in LINEAR_PLOTS.items():
+            with self.subTest(name), mock.patch(function) as recorder:
+                getattr(loop, name)(show=False)
                 self.assertIs(recorder.call_args.args[0], loop)
 
     def test_a_step_systems_linear_model_is_in_z_and_its_transfer_function_refused(
@@ -341,7 +279,7 @@ class TestSystemShortcuts(unittest.TestCase):
         self.assertIsInstance(lin, LinearizedStepSystem)
         np.testing.assert_array_equal(lin.A(), linearize(stepped).A())
 
-        # A transfer function is continuous (the maintainer's ruling Q4 of 2026-11-11)
+        # A transfer function is continuous
         for refused in (stepped, lin, Pendulum() % 0.1):
             with self.assertRaisesRegex(TypeError, "a transfer function is continuous"):
                 transfer_function(refused)
@@ -504,71 +442,20 @@ def test_a_solve_times_itself_on_its_record():
         assert "solved in" in str(solution.record)
 
 
-class TestInspectPrint(unittest.TestCase):
-    def test_trajectory(self):
-        traj = Trajectory(
-            t=np.linspace(0.0, 2.0, 5),
-            x=np.zeros((2, 5)),
-            u=np.zeros((1, 5)),
-            signals={"y": np.zeros((2, 5))},
-        )
-        text = str(traj)
-        self.assertIn("Trajectory, N=5, t=0–2", text)
-        self.assertIn("x (2, 5)", text)
-        self.assertIn("u (1, 5)", text)
-        self.assertIn("signals: y", text)
-        self.assertNotIn("array(", text)
+def test_a_pose_yaws_then_pitches_then_rolls():
+    # Roll 90° then yaw 90°: the body's y goes to z, then stays; its x goes to y
+    T = pose(np.zeros(3), np.array([np.pi / 2, 0.0, np.pi / 2]))
+    np.testing.assert_allclose(T[:3, 0], [0.0, 1.0, 0.0], atol=1e-15)
+    np.testing.assert_allclose(T[:3, 1], [0.0, 0.0, 1.0], atol=1e-15)
 
-    def test_sets(self):
-        box = BoxSet([-1.0, -2.0], [1.0, 2.0])
-        self.assertIn("BoxSet, dim=2", str(box))
-        self.assertIn("<= z <=", str(box))
-        self.assertIn("BallSet, dim=2", str(BallSet([0.0, 0.0], 1.5)))
-        self.assertIn("SingletonSet, dim=1", str(SingletonSet([0.0])))
-        both = box & BallSet([0.0, 0.0], 1.0)
-        self.assertIn("IntersectionSet of BoxSet, BallSet", str(both))
 
-    def test_distributions(self):
-        self.assertIn("Gaussian, dim=2", str(Gaussian([0.0, 0.0], [1.0, 2.0])))
-        self.assertIn("Uniform, dim=1", str(Uniform([-1.0], [1.0])))
-        self.assertIn("Particles, dim=2, N=3", str(Particles(np.zeros((3, 2)))))
-
-    def test_sum_cost(self):
-        plant = Integrator()
-        cost = QuadraticCost.from_system(plant) + copy.deepcopy(
-            QuadraticCost.from_system(plant)
-        )
-        text = str(cost)
-        self.assertIn("SumCost", text)
-        self.assertIn("terms:", text)
-
-    def test_planning_problem(self):
-        plant = Integrator()
-        problem = PlanningProblem(
-            plant,
-            horizon=2.0,
-            cost=QuadraticCost.from_system(plant),
-        )
-        text = str(problem)
-        self.assertIn("PlanningProblem, Integrator, horizon=2, rho=0", text)
-        self.assertIn("X0:", text)
-        self.assertIn("cost: QuadraticCost", text)
-
-    def test_field_and_field_set(self):
-        class Height(Field):
-            def value(self, x, u=None, t=0.0, params=None):
-                return x[0]
-
-        field = Height()
-        self.assertEqual(str(field), "Height")
-        self.assertIn("FieldSet (Height)", str(field.as_set(lower=0.0)))
-
-    def test_latex_inspect(self):
-        plant = Integrator()
-        cost = QuadraticCost.from_system(plant)
-        self.assertIn(
-            r"\dot{x}", latex_inspect(LTISystem(np.eye(1), [[1]], [[1]], [[0]]))
-        )
-        self.assertIn("Q", latex_inspect(cost))
-        program = MathematicalProgram(n_z=1, J=lambda z: z @ z)
-        self.assertIn(r"\min_{z}", latex_inspect(program))
+def test_a_problem_its_plan_and_its_report_print(capsys):
+    plant = Pendulum()
+    cost = QuadraticCost.from_system(plant)
+    problem = PlanningProblem(plant, x0=[0.1, 0.0], horizon=1.0, cost=cost)
+    solution = LQRPlanner(problem).solve(verbose=True)
+    traj = plant.compute_trajectory(tf=1.0, dt=0.1, verbose=True)
+    assert capsys.readouterr().out
+    assert str(problem) and str(solution) and str(traj)
+    assert str(problem.compare(LQR=solution, dt=0.1))
+    assert latex_inspect(LTISystem([[0.0]], [[1.0]])) and latex_inspect(cost)

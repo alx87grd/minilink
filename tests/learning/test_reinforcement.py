@@ -2,6 +2,15 @@
 
 import pytest
 
+from minilink import LTISystem, PlanningProblem, QuadraticCost
+from minilink.learning.reinforcement_learning.collect import (
+    ReplayBuffer,
+    advantages,
+    restart_finished_episodes,
+)
+from minilink.planning.environment import RolloutEnvironment
+from tests.helpers import small_rl_planner
+
 pytest.importorskip("jax")
 
 import warnings
@@ -21,7 +30,6 @@ from minilink.learning.reinforcement_learning import (
     PPO,
     ReinforcementLearningPlanner,
 )
-from minilink.planning.problems import PlanningProblem
 from minilink.planning.step_problems import StepPlanningProblem
 
 pytestmark = pytest.mark.jax
@@ -58,12 +66,6 @@ def problem(**kwargs):
     )
 
 
-# --- environment semantics ---
-
-
-# --- policy block ---
-
-
 def test_neural_policy_controller_normalizes_and_composes():
     plant = bounded_pendulum()
     ctl = NeuralPolicy(plant, hidden=(8,), seed=0)
@@ -77,9 +79,6 @@ def test_neural_policy_controller_normalizes_and_composes():
     cl_sys = ctl @ plant
     traj = cl_sys.compute_trajectory(tf=0.2, dt=0.1, verbose=False)
     assert np.all(np.isfinite(traj.x))
-
-
-# --- planner ---
 
 
 def test_the_planner_trains_the_actor_it_is_given():
@@ -100,25 +99,6 @@ def test_the_planner_trains_the_actor_it_is_given():
     np.testing.assert_allclose(
         solution.controller.params["mlp"]["W0"], actor.params["mlp"]["W0"]
     )
-
-
-def test_training_reports_only_when_the_verb_asks(capsys):
-    planner = ReinforcementLearningPlanner(
-        problem(horizon=np.inf),
-        dt=0.1,
-        hidden=(8, 8),
-        n_rollouts=4,
-        n_steps_per_update=8,
-        batch_size=32,
-    )
-    assert capsys.readouterr().out == ""
-    planner.solve(n_timesteps=32, verbose=True)
-    logged = capsys.readouterr().out
-    assert "ReinforcementLearningPlanner: " in logged and "steps" in logged
-    planner.solve(n_timesteps=32)
-    assert capsys.readouterr().out == ""
-    planner.solve(n_timesteps=32, verbose=True)
-    assert "steps" in capsys.readouterr().out
 
 
 def test_the_discount_has_one_owner_and_an_announced_default():
@@ -190,9 +170,6 @@ def test_the_solutions_run_is_the_undisturbed_loop_from_the_start():
     np.testing.assert_array_equal(first.x, second.x)
 
 
-# --- the evaluation of a learned law ---
-
-
 def test_the_backends_score_a_fixed_law_on_their_own_draws():
     prob = problem(horizon=np.inf)
     plant = prob.sys
@@ -207,9 +184,6 @@ def test_the_backends_score_a_fixed_law_on_their_own_draws():
     mean_jax, mean_np = float(report_jax.mean), float(report_np.mean)
     assert abs(mean_jax - mean_np) < 0.5 * max(mean_jax, mean_np) + 0.1
     assert "trials" in str(report_jax)
-
-
-# --- the off-policy family through the same planner ---
 
 
 def test_sac_trains_through_the_same_planner_loop():
@@ -268,9 +242,6 @@ def test_replay_buffer_refuses_a_draw_before_any_transition():
     assert buffer.sample(jax.random.PRNGKey(0), 4)["reward"].shape == (4,)
 
 
-# --- the learned law is a System: compile, differentiate, linearize ---
-
-
 def test_solve_reports_the_monte_carlo_score_and_rejects_other_criteria():
     prob = problem(horizon=np.inf)
     planner = ReinforcementLearningPlanner(
@@ -317,12 +288,6 @@ def test_planner_trains_with_randomized_parameters():
     assert set(np.unique(np.asarray(episode["plant"]["m"]))) <= {0.5, 2.0}
     planner.solve(n_timesteps=64)
     assert np.all(np.isfinite(np.asarray(planner.carry[0])))
-
-
-# --- an inner loop as the plant: the action port is its reference, params are nested ---
-
-
-# --- the pieces the algorithms share ---
 
 
 def test_gae_limits_are_the_td_error_and_the_return_minus_the_baseline():
@@ -471,9 +436,6 @@ def test_the_record_states_a_training_discount_that_is_not_the_scored_one():
     assert "trained at gamma=0.9" in str(record)
 
 
-# --- a native step problem ---
-
-
 class GridWalker(StepSystem):
     """A walker on a 7 × 7 grid of cells: ``x_{k+1} = x_k + round(u_k)``, a move to a neighbour or none, clipped to the grid."""
 
@@ -534,3 +496,65 @@ def test_an_undiscounted_grid_world_trains_at_the_default_discount_in_ticks():
     assert planner.gamma == 0.99 and planner.env.model.gamma == 1.0
     with pytest.raises(ValueError, match="own clock"):
         ReinforcementLearningPlanner(grid_world(gamma=0.9), dt=0.1, hidden=(4,))
+
+
+def test_the_advantage_stops_at_a_truncation():
+    pytest.importorskip("jax")
+    import jax.numpy as jnp
+
+    class Zero:
+        def value(self, w, x):
+            return jnp.zeros(x.shape[:-1])
+
+    # V = 0, r = 1, 2; the first transition ends a truncated episode
+    batch = {
+        "x": jnp.zeros((2, 1, 1)),
+        "x_next": jnp.zeros((2, 1, 1)),
+        "reward": jnp.array([[1.0], [2.0]]),
+        "terminated": jnp.zeros((2, 1)),
+        "done": jnp.array([[1.0], [0.0]]),
+    }
+    A, _ = advantages(Zero(), None, batch, 0.9, 0.8)
+    np.testing.assert_allclose(A[:, 0], [1.0, 2.0])
+
+
+def test_the_replay_buffer_draws_what_was_written():
+    pytest.importorskip("jax")
+    import jax
+
+    buffer = ReplayBuffer(100, 1, 1)
+    one = np.ones((2, 1))
+    buffer.add(
+        {
+            "x": one,
+            "a": one,
+            "reward": one[:, 0],
+            "x_next": one,
+            "terminated": one[:, 0],
+        }
+    )
+    assert np.all(buffer.sample(jax.random.PRNGKey(0), 50)["reward"] == 1.0)
+
+
+def test_the_terminal_cost_is_discounted_one_tick_past_the_last_stage():
+    # g = 0, h = x², x held at 2, e^{−ρ dt} = ½: the last reward is −½ · 4
+    plant = LTISystem([[0.0]], [[1.0]])
+    cost = QuadraticCost(np.zeros((1, 1)), np.zeros((1, 1)), S=np.eye(1))
+    problem = PlanningProblem(
+        plant, x0=[2.0], cost=cost, horizon=0.5, discount_rate=2.0 * np.log(2.0)
+    )
+    env = RolloutEnvironment(problem, dt=0.5, backend="numpy")
+    _, _, reward, terminated, _ = env.step(np.array([2.0]), np.zeros(1), 0.0, None)
+    assert terminated and reward == pytest.approx(-2.0)
+
+
+def test_a_finished_episode_restarts_its_clock():
+    pytest.importorskip("jax")
+    import jax
+
+    env = small_rl_planner().env
+    keys = jax.random.split(jax.random.PRNGKey(0), 3)
+    carry = (np.array([9.0, 9.0]), 7.0, -3.0, {}, 0)
+    x, t, ep_return, _, _ = restart_finished_episodes(env, carry, True, *keys)
+    assert float(t) == 0.0 and float(ep_return) == 0.0
+    np.testing.assert_allclose(x, [0.1, 0.0], atol=1e-6)

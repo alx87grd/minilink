@@ -34,7 +34,9 @@ FACADES = [
 @pytest.mark.parametrize("facade", FACADES)
 def test_an_exported_name_is_documented(facade):
     """Each name has a docstring, a page of ``docs/api``, and one object under its name."""
-    pages = "\n".join(p.read_text() for p in (REPO / "docs/api").glob("*.rst"))
+    pages = "\n".join(
+        p.read_text(encoding="utf-8") for p in (REPO / "docs/api").glob("*.rst")
+    )
     documented = set(re.findall(r"^\.\. automodule:: (\S+)", pages, re.M))
     module = importlib.import_module(facade)
 

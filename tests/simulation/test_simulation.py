@@ -1,7 +1,5 @@
 """The simulator: solvers, grids, events, records."""
 
-import contextlib
-import io
 import time
 import unittest
 import warnings
@@ -11,9 +9,9 @@ from unittest.mock import patch
 import numpy as np
 import pytest
 
-from minilink import PID, Gain, Pendulum
-from minilink.blocks.basic import Integrator
+from minilink import PID, Gain, Integrator, LTISystem, Pendulum
 from minilink.blocks.sources import Step
+from minilink.control import StateFeedback
 from minilink.control.modelbased import SlidingMode
 from minilink.core.backends import array_module
 from minilink.core.closed_loop import closed_loop
@@ -29,6 +27,7 @@ from minilink.simulation.realtime import (
     LiveSignalPlotOutput,
     RealtimeSimulator,
 )
+from minilink.simulation.realtime.steppers import ClockedStepper
 from minilink.simulation.simulator import Simulator
 from minilink.simulation.static_simulator import StaticSimulator
 from tests.helpers import HAS_JAX
@@ -95,17 +94,6 @@ class TestNewSimulator(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 sim.solve()
         self.assertIn("integration failed", str(ctx.exception))
-
-    def test_the_verbose_panel_prints_the_solvers_counters(self):
-        sim = Simulator(
-            StableLinearSystem(), tf=0.2, n_samples=3, solver="euler", verbose=True
-        )
-        with contextlib.redirect_stdout(io.StringIO()) as panel:
-            traj = sim.solve()
-        self.assertIn("integration_stats: {'solver': 'euler'", panel.getvalue())
-        self.assertIn("'nfev': 2", panel.getvalue())
-        self.assertEqual(traj.x.shape, (1, 3))
-        self.assertEqual(traj.u.shape, (1, 3))
 
     def test_solve_with_u_accepts_constant_vector(self):
         sim = Simulator(
@@ -214,27 +202,6 @@ class TestRealtimeSimulator(unittest.TestCase):
         else:
             self.assertEqual(rt_sim.backend, "numpy")
         self.assertEqual(rt_sim.evaluator.backend, rt_sim.backend)
-
-    def test_verbose_prints_compile_warmup_and_frame_status(self):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            RealtimeSimulator(
-                StableLinearSystem(),
-                frame_dt=0.01,
-                renderer=None,
-                backend="numpy",
-                max_steps=2,
-                verbose=True,
-            ).run()
-        out = buf.getvalue()
-        self.assertIn("Real-Time Simulation", out)
-        self.assertIn("compile:", out)
-        self.assertIn("warm-up:", out)
-        self.assertIn("Running live session", out)
-        self.assertIn("compute=", out)
-        self.assertIn("budget=", out)
-        self.assertIn("Completed in", out)
-        self.assertIn("n_frames:", out)
 
     def test_live_signal_plot_output_updates_rolling_window(self):
         import matplotlib.pyplot as plt
@@ -652,9 +619,6 @@ def test_every_solver_holds_a_sampled_input_and_reads_a_function_where_it_evalua
     np.testing.assert_allclose(run.x[0, -1], dt * np.sum(t[:-1]), rtol=1e-9)
 
 
-# --- a diagram run records the plant's input by default ---
-
-
 def _pid_pendulum():
     from minilink import PID, Pendulum
 
@@ -797,7 +761,7 @@ def test_a_sampled_input_off_the_runs_grid_names_the_grids_keywords():
 
 
 def test_a_sampled_loop_announces_an_end_off_its_ticks():
-    """A loop on a clock stops on a tick: a tf between two ticks warns with the end it reaches (the maintainer, 2026-11-11)."""
+    """A loop on a clock stops on a tick: a tf between two ticks warns with the end it reaches."""
     import warnings
 
     from minilink import PID, Pendulum
@@ -918,3 +882,36 @@ def test_the_live_plot_reads_the_signals_of_the_tick():
     assert np.allclose(window.signal("controller:u"), np.column_stack(command))
     assert window.signal("angle").shape[1] == 10
     assert plot.handle is not None
+
+
+@pytest.mark.parametrize("solver", ["scipy", "rk4", "euler"])
+def test_a_sampled_input_is_held_from_its_own_sample(solver):
+    # ẋ = u held: x_{k+1} = x_k + u_k Δ, the last sample unused
+    traj = Integrator().compute_trajectory(
+        3.0, u=np.array([[1.0, 2.0, 4.0, 100.0]]), n_samples=4, solver=solver
+    )
+    np.testing.assert_allclose(traj.x[0], [0.0, 1.0, 3.0, 7.0], atol=1e-6)
+
+
+@pytest.mark.parametrize("solver", ["scipy", "rk4"])
+def test_a_recorded_signal_reads_the_solves_params(solver):
+    loop = Integrator() >> Gain([[1.0]])
+    gain = list(loop.subsystems)[1]
+    loop.x0 = np.array([2.0])
+    sim = Simulator(loop, tf=1.0, n_samples=3, solver=solver)
+    p = sim.params
+    p[gain]["K"] = np.array([[5.0]])
+    traj = sim.solve(params=p, record=(f"{gain}:y",))
+    np.testing.assert_allclose(traj.signals[f"{gain}:y"], 10.0)
+
+
+def test_every_tick_of_a_frame_reads_the_loop_again():
+    # ẋ = u, u_k = −x_k held 0.1 s: x_{k+1} = 0.9 x_k, three ticks in a frame
+    loop = (StateFeedback([[1.0]]) % 0.1) @ LTISystem([[0.0]], [[1.0]])
+    stepper = ClockedStepper(loop, frame_dt=0.3, backend="numpy")
+    x = np.array([1.0])
+    u = np.zeros(loop.m)
+    stepper.start(x, u, 0.0)
+    stepper.read(x, u, 0.0)
+    _, xs = stepper.advance(x, u, 0.0)
+    np.testing.assert_allclose(np.ravel(xs), [0.9, 0.81, 0.729])

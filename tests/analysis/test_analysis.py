@@ -12,33 +12,19 @@ from minilink.analysis.discretization import discretize
 from minilink.analysis.equilibria import find_steady_motion
 from minilink.analysis.frequency import margins, pzmap
 from minilink.analysis.linearization import linearize
-from minilink.analysis.modal import animate_modal
 from minilink.analysis.structural import (
     controllability,
     controllability_matrix,
     observability,
     observability_matrix,
 )
-from minilink.control.design import (
-    lqr,
-    lqr_finite_horizon,
-    lqr_gain,
-    lqr_gain_schedule,
-    lqr_trajectory,
-)
-from minilink.control.impedance import Impedance, IntegralImpedance
-from minilink.control.siso import PD, PI, PID, P
-from minilink.control.state import (
-    TrajectoryFeedback,
-)
+from minilink.control.siso import PI, PID
 from minilink.core.discrete.sampled_system import DiscretizedSystem, SampledSystem
 from minilink.core.discrete.step_system import StepSystem
 from minilink.core.system import DynamicSystem
-from minilink.core.trajectory import Trajectory
 from minilink.dynamics.abstraction.state_space import LTISystem
 from minilink.dynamics.catalog.equations.integrators import DoubleIntegrator
-from minilink.dynamics.catalog.mass_spring_damper.linear import SingleMass
-from minilink.dynamics.catalog.pendulum.pendulum import InvertedPendulum, Pendulum
+from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 
 
 class TestStructural(unittest.TestCase):
@@ -65,108 +51,6 @@ class TestEquilibria(unittest.TestCase):
             find_steady_motion(Pendulum(), zero=("theta",), free=())
 
 
-class TestLQR(unittest.TestCase):
-    def test_a_design_takes_a_system(self):
-        lti = linearize(InvertedPendulum(), [0.0, 0.0])
-        Q, R = np.eye(2), np.eye(1)
-        with self.assertRaisesRegex(TypeError, r"lqr_gain\(A, B, Q, R\)"):
-            lqr(lti.A(), Q, R)  # arrays go to the gain
-        with self.assertRaisesRegex(TypeError, r"call it, sys\.A\(\)"):
-            lqr_gain(lti.A, lti.B(), Q, R)  # the method, not its matrix
-
-
-class TestTrajectoryLQR(unittest.TestCase):
-    A = np.array([[0.0, 1.0], [0.0, 0.0]])
-    B = np.array([[0.0], [1.0]])
-    Q = np.diag([10.0, 1.0])
-    R = np.array([[1.0]])
-
-    @staticmethod
-    def sinusoid(tf=8.0, n=161):
-        # x_d = [sin t, cos t] is a trajectory of the double integrator under u_d = -sin t
-        t = np.linspace(0.0, tf, n)
-        x_d = np.vstack([np.sin(t), np.cos(t)])
-        u_d = -np.sin(t).reshape(1, -1)
-        return Trajectory(t=t, x=x_d, u=u_d)
-
-    def test_equilibrium_reference_gives_the_stationary_gain_everywhere(self):
-        t = np.linspace(0.0, 5.0, 51)
-        rest = Trajectory(t=t, x=np.zeros((2, 51)), u=np.zeros((1, 51)))
-        ctl = lqr_trajectory(DoubleIntegrator(), rest, self.Q, self.R)
-        K_inf = lqr_gain(self.A, self.B, self.Q, self.R)
-        np.testing.assert_allclose(
-            ctl.params["K"], np.broadcast_to(K_inf, (51, 1, 2)), atol=1e-6
-        )
-
-    def test_block_interpolates_and_holds_the_end_point(self):
-        reference = self.sinusoid(tf=1.0, n=3)  # samples at t = 0, 0.5, 1
-        K = np.zeros((3, 1, 2))
-        K[:, 0, 0] = [1.0, 2.0, 3.0]
-        ctl = TrajectoryFeedback(reference, K)
-        x = reference.x[:, 1]  # on the reference at t = 0.5: only the feedforward acts
-        np.testing.assert_allclose(ctl.ctl(None, x, t=0.5), reference.u[:, 1])
-        x = reference.x[:, 2] + np.array(
-            [1.0, 0.0]
-        )  # one unit off the end point, past t_f
-        expected = reference.u[:, 2] - K[2] @ np.array([1.0, 0.0])
-        np.testing.assert_allclose(ctl.ctl(None, x, t=4.0), expected)
-        # between two samples, reference and gain are interpolated linearly
-        x_mid = (reference.x[:, 0] + reference.x[:, 1]) / 2.0
-        u_mid = (reference.u[:, 0] + reference.u[:, 1]) / 2.0
-        np.testing.assert_allclose(ctl.ctl(None, x_mid, t=0.25), u_mid)
-
-
-class TestFiniteHorizonLQR(unittest.TestCase):
-    A = np.array([[0.0, 1.0], [0.0, 0.0]])
-    B = np.array([[0.0], [1.0]])
-    Q = np.eye(2)
-    R = np.array([[1.0]])
-
-    def test_long_horizon_recovers_the_stationary_gain(self):
-        _, K, _ = lqr_gain_schedule(
-            self.A, self.B, self.Q, self.R, np.zeros((2, 2)), horizon=30.0
-        )
-        np.testing.assert_allclose(
-            K[0], lqr_gain(self.A, self.B, self.Q, self.R), atol=1e-6
-        )
-
-    def test_gain_schedule_plot_draws_on_plotly(self):
-        pytest.importorskip("plotly")
-        ctl = lqr_finite_horizon(
-            LTISystem(self.A, self.B), self.Q, self.R, S_f=np.zeros((2, 2)), horizon=1.0
-        )
-        result = ctl.plot_gain_schedule(renderer="plotly", show=False)
-        self.assertEqual([trace.type for trace in result.figure.data], ["scatter"] * 2)
-
-
-class TestP(unittest.TestCase):
-    def test_a_gain_of_another_size_is_reported_with_its_own_shape(self):
-        with self.assertRaisesRegex(ValueError, r"length-2 vector, got shape \(3, 1\)"):
-            P(np.ones((3, 1)), dim=2)
-
-
-class TestImpedanceIntegralController(unittest.TestCase):
-    def test_equations(self):
-        pid = IntegralImpedance()
-        np.testing.assert_allclose(
-            pid.f(np.array([0.0]), np.array([1.0, 0.2, 0.5])), [0.8]
-        )
-        np.testing.assert_allclose(
-            pid.ctl(np.array([0.5]), np.array([1.0, 0.2, 0.5])), [8.0]
-        )
-
-
-class TestImpedanceController(unittest.TestCase):
-    def test_a_full_stiffness_matrix_couples_the_axes(self):
-        Kp = np.array([[2.0, 1.0], [0.0, 3.0]])
-        ctl = Impedance(dim=2, Kp=Kp, Kd=0.0)
-        e = np.array([0.9, 1.8])
-        u = ctl.ctl(None, np.array([1.0, 2.0, 0.1, 0.2, 0.0, 0.0]))
-        np.testing.assert_allclose(u, Kp @ e)
-        with self.assertRaisesRegex(ValueError, r"\(2, 2\) matrix"):
-            Impedance(dim=2, Kp=np.ones((3, 3)))
-
-
 class TestPoles(unittest.TestCase):
     """``poles(sys, x_bar)``: the eigenvalues of the linear model's ``A``."""
 
@@ -178,14 +62,6 @@ class TestPoles(unittest.TestCase):
         np.testing.assert_allclose(np.sort(poles(model).real), [-2.0, -1.0])
         lin = linearize(Pendulum(), np.array([np.pi, 0.0]))
         np.testing.assert_array_equal(poles(lin), np.linalg.eigvals(lin.A()))
-
-
-class TestAnimateModal(unittest.TestCase):
-    def test_animate_one_mode_headless(self):
-        os.environ.setdefault("MPLBACKEND", "Agg")
-        result = animate_modal(Pendulum(), [0.0, 0.0], mode=0, show=False)
-        self.assertEqual(result.renderer, "matplotlib")
-        self.assertIsNotNone(result.animation)
 
 
 class TestModalFacade(unittest.TestCase):
@@ -296,36 +172,6 @@ class TestLTISystem(unittest.TestCase):
             LTISystem(np.eye(2), np.ones((2, 1)), C=np.ones((1, 2)), D=np.ones((2, 1)))
 
 
-class TestCompensatorStateLayout(unittest.TestCase):
-    """P / PI / PD carry only the states their terms need.
-
-    A gain is tunable, so ``PID`` cannot drop a state when ``Ki`` or ``Kd`` is
-    zero — the dead state would still show as an unobservable pole. The
-    dedicated forms make the absence structural, so pole and zero counts match
-    the hand calculation.
-    """
-
-    def setUp(self):
-        self.plant = Pendulum()
-        self.plant.params["d"] = 0.5
-        self.plant.x0 = np.zeros(2)
-
-    def test_pid_law_is_unchanged_by_the_split(self):
-        """The full form still computes what it did: u = Kp e + Ki e_int - Kd dm."""
-        ctl = PID(Kp=2.0, Ki=3.0, Kd=0.5, tau=0.1)
-        x, u = np.array([1.5, -0.25]), np.array([0.4])
-        dm = (-0.4 - (-0.25)) / 0.1
-        np.testing.assert_allclose(ctl.ctl(x, u), [2.0 * 0.4 + 3.0 * 1.5 - 0.5 * dm])
-        np.testing.assert_allclose(ctl.f(x, u), [0.4, dm])
-
-    def test_filter_time_constant_must_be_positive(self):
-        with self.assertRaises(ValueError):
-            PID(tau=0.0)
-        with self.assertRaises(ValueError):
-            PD(Kp=1.0, Kd=1.0, tau=-0.1)
-        PI(Kp=1.0, Ki=1.0)  # no filter, no tau to validate
-
-
 class TestFrequencyRangeBracketsCrossover(unittest.TestCase):
     """The automatic grid must contain the 0 dB crossing.
 
@@ -370,76 +216,6 @@ class TestMinreal(unittest.TestCase):
         zeros, poles, _ = pzmap(loop, minimal=False)
         np.testing.assert_allclose(zeros, [-1.0], atol=1e-9)
         self.assertEqual(len(poles), 3)
-
-
-class TestPolePlacement(unittest.TestCase):
-    """Ackermann with one input, the robust choice with several, both checked."""
-
-    DOUBLE = (np.array([[0.0, 1.0], [0.0, 0.0]]), np.array([[0.0], [1.0]]))
-    TRIPLE = (
-        np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, 0.0]]),
-        np.array([[0.0], [0.0], [1.0]]),
-    )
-
-    def test_honest_errors(self):
-        from minilink.control.design import place_gain
-
-        A, B = self.DOUBLE
-        B_mimo = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
-        for args, message in (
-            ((A, [[1.0], [0.0]], [-1.0, -2.0]), "not controllable"),
-            ((A, B, [-1.0]), "2 poles needed"),
-            ((A, B, [-1.0 + 1.0j, -2.0]), "conjugate pairs"),
-            ((np.diag([1.0, 2.0, 3.0]), B_mimo, [-1.0] * 3), "repeated at most"),
-        ):
-            with (
-                self.subTest(message=message),
-                self.assertRaisesRegex(ValueError, message),
-            ):
-                place_gain(*args)
-
-
-class TestOutputReference(unittest.TestCase):
-    """``OutputReference(K, N)``: the textbook output reference."""
-
-    def setUp(self):
-        from minilink.control.design import place_gain
-
-        self.plant = SingleMass()
-        self.plant.params["b"] = 0.5
-        lin = linearize(self.plant, np.zeros(2))
-        self.A, self.B, self.C = lin.A(), lin.B(), lin.C()
-        self.K = place_gain(self.A, self.B, [-2.0, -3.0])
-
-    def test_n_needs_one_row_per_command(self):
-        from minilink.control.state import OutputReference
-
-        with self.assertRaisesRegex(ValueError, "needs 1 row"):
-            OutputReference(self.K, np.ones((2, 1)))
-
-
-class TestPrint(unittest.TestCase):
-    """``print`` shows the mathematics under the system's summary."""
-
-    def test_transfer_function_prints_g_of_s(self):
-        from minilink.blocks.transfer_function import Lead, TransferFunction
-
-        self.assertIn(
-            "G(s) = (s + 2) / (s² + 3 s + 2)",
-            str(TransferFunction([1.0, 2.0], [1.0, 3.0, 2.0])),
-        )
-        self.assertIn("G(s) = (5 s + 5) / (s + 10)", str(Lead(5.0, 1.0, 10.0)))
-        self.assertIn(
-            "G(s) = (-2 s² + 1) / s²",
-            str(TransferFunction([-2.0, 0.0, 1.0], [1.0, 0.0, 0.0])),
-        )
-
-    def test_lti_system_prints_its_matrices(self):
-        text = str(linearize(Pendulum(), np.zeros(2)))
-        self.assertIn("inputs: u (1)", text)
-        for name in ("A = ", "B = ", "C = ", "D = "):
-            self.assertIn(name, text)
-        self.assertNotIn("-0. ", text)
 
 
 class TestSensitivity(unittest.TestCase):

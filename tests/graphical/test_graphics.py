@@ -782,9 +782,6 @@ class TestGifExport(unittest.TestCase):
         self.assertEqual(plt.get_fignums(), before)  # refused before any figure
 
 
-# --- the catalog's drawing pieces: skins keyed to frames, primitives as declared ---
-
-
 def test_a_rendered_frame_is_on_its_figure_and_saves_as_an_image(tmp_path):
     from minilink.dynamics.catalog.pendulum.pendulum import Pendulum
 
@@ -884,7 +881,9 @@ class TestMeshcatServer(unittest.TestCase):
         traj = pendulum.compute_trajectory(tf=0.3)
         result = pendulum.animate(traj, renderer="meshcat", show=False)
         with tempfile.TemporaryDirectory() as folder:
-            page = result.save(Path(folder, "pendulum.html")).read_text()
+            page = result.save(Path(folder, "pendulum.html")).read_text(
+                encoding="utf-8"
+            )
 
         commands = _page_commands(page)
         kinds = [command["type"] for command in commands]
