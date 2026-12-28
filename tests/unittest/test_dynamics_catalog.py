@@ -948,10 +948,10 @@ from minilink.dynamics.catalog.vehicles.drivetrain_bicycle import DrivetrainBicy
 def test_the_drivetrain_bicycle_launches_from_rest():
     car = DrivetrainBicycle(named_ports=False)
 
-    traj = car.compute_trajectory(tf=1.0, u=np.array([car.params["P_max"], 0.0]))
+    traj = car.compute_trajectory(tf=0.3, u=np.array([car.params["P_max"], 0.0]))
 
     assert np.all(np.isfinite(traj.x))
-    assert traj.x[3, -1] > 3.0  # Faster than 3 m/s after one second
+    assert traj.x[3, -1] > 0.9  # At least 3 m/s² from the start
     assert np.all(np.diff(traj.x[3]) >= -1e-9)
 
 

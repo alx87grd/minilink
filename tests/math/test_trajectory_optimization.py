@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy.integrate import trapezoid
 
 from minilink import (
     DoubleIntegrator,
@@ -10,6 +11,8 @@ from minilink import (
     SingletonSet,
     TrajectoryOptimizationPlanner,
 )
+from minilink.core.backends import array_module
+from minilink.core.costs import CostFunction
 
 T = 2.0  # [s]
 OPTIONS = {"ftol": 1e-12, "maxiter": 1000}
@@ -57,6 +60,37 @@ def test_the_optimal_cost_converges_to_the_closed_form_at_second_order(
 
     assert e_h > 0.0 and e_half > 0.0
     assert e_h / e_half == pytest.approx(4.0, rel=0.1)
+
+
+@pytest.mark.parametrize(
+    "transcription", ["direct_collocation", "multiple_shooting", "single_shooting"]
+)
+def test_a_plan_reads_the_absolute_time_and_discounts_from_its_start(transcription):
+    """``min ∫ e^{−ρ(t − t0)} w(t) u² dt + 3 e^{−ρT}`` from ``t0 = 1``, with ``w(t) = e^{σ(t − 1)}`` and ``ρ = 2σ``."""
+    sigma = 0.8
+
+    class GrowingEffort(CostFunction):
+        def g(self, x, u, t=0.0, params=None):
+            return array_module(u).exp(sigma * (t - 1.0)) * u[0] ** 2
+
+        def h(self, x, t=0.0, params=None):
+            return 3.0
+
+    problem = minimum_energy_problem().replace(
+        cost=GrowingEffort(), t0=1.0, discount_rate=2.0 * sigma
+    )
+    planner = TrajectoryOptimizationPlanner(
+        problem, transcription=transcription, n_steps=20, options=OPTIONS
+    )
+    J = planner.solve().record.J
+
+    # With s = t − t0 and φ = [1, T − s], the transfer asks ∫ φ u ds = [0, 1]; under the
+    # weight e^{−σs} the optimum is u = e^{σs} λᵀφ, and J* = [0, 1] G⁻¹ [0, 1]ᵀ
+    s = np.linspace(0.0, T, 2001)
+    phi = np.stack([np.ones_like(s), T - s])
+    G = trapezoid(np.exp(sigma * s) * phi[:, None] * phi[None, :], s)
+    J_star = np.linalg.inv(G)[1, 1] + 3.0 * np.exp(-2.0 * sigma * T)
+    assert J == pytest.approx(J_star, rel=0.02)
 
 
 def test_multiple_and_single_shooting_solve_the_same_discrete_program():

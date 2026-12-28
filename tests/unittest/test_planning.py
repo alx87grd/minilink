@@ -1344,6 +1344,14 @@ def test_rewire_false_is_at_least_as_costly():
     assert without_rewire.solve().record.reached_goal
     assert path_cost(with_rewire) <= path_cost(without_rewire) + 1e-09
 
+    # Every node's cost-to-come is the length of its branch, after the rewirings too
+    for node in with_rewire.tree.nodes:
+        length, below = 0.0, node
+        while below.parent is not None:
+            length += below.edge.cost
+            below = below.parent
+        assert node.cost_to_come == pytest.approx(length)
+
 
 def test_rrt_star_is_deterministic():
     problem, _ = make_holonomic_obstacle_problem()

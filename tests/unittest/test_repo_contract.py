@@ -98,6 +98,7 @@ TEACHING_EXAMPLE_ROOTS = (
 # missing jax may skip whole.  Elsewhere the ``jax`` marker skips the JAX tests
 # and the NumPy tests beside them still run.
 JAX_ONLY_TEST_MODULES = [
+    "tests/math/test_learning_targets.py",
     "tests/unittest/test_compile_once.py",
     "tests/unittest/test_imitation.py",
     "tests/unittest/test_imitation_plots.py",
@@ -134,7 +135,8 @@ class Collection:
 
 
 collection = Collection()
-pytest.main(["--collect-only", "-p", "no:cacheprovider", "tests/unittest"],
+pytest.main(["--collect-only", "-p", "no:cacheprovider",
+             "tests/math", "tests/unittest"],
             plugins=[collection])
 print(json.dumps(vars(collection)))
 """
