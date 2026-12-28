@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from minilink.core.backends import array_module
+from minilink.core.backends import array_module, guarded_norm
 from minilink.core.kinematics import SE2, translation
 from minilink.dynamics.abstraction.mechanical import MechanicalSystem
 from minilink.graphical.animation.primitives import (
@@ -73,9 +73,9 @@ class Plane2D(MechanicalSystem):
         vx = dq[0]
         vy = dq[1]
 
-        # V = √(ẋ² + ẏ²), γ = atan2(ẏ, ẋ), α = θ − γ
-        speed = xp.sqrt(vx**2 + vy**2)
-        gamma = xp.arctan2(vy, vx)
+        # V = √(ẋ² + ẏ²), γ = atan2(ẏ, ẋ), α = θ − γ; at rest γ = 0, with a finite gradient
+        speed = guarded_norm(dq[:2])
+        gamma = xp.arctan2(vy, xp.where(speed > 0.0, vx, 1.0))
         alpha = theta - gamma
 
         return speed, gamma, alpha

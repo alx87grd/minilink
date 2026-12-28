@@ -61,9 +61,16 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   same point is also singular: Adam's step divides by the gradient's size, which vanishes at
   rest (JAX and finite differences then differ by about 10⁵).
 - **Workaround:** linearize with the memory holding a plan (its entries off the default guess,
-  `1e-3` in `tests/unittest/test_differentiable_loops.py`), or `warm_start=False`; for poles,
+  `1e-3`), or `warm_start=False`; for poles,
   a gradient-descent MPC (`method="gd"`) rather than Adam.
 - **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
+
+### MPPI refuses a plant whose matrices are lists
+- **Symptom:** `MPPIPlanner(problem, dt=0.1).solve()` on `LTISystem([[0.0]], [[1.0]])`
+  raises JAX's `TracerArrayConversionError`: the lists stay lists in the plant's `params`,
+  and the traced solve cannot turn them into arrays. Trajectory optimization accepts the same plant.
+- **Workaround:** arrays: `LTISystem(np.array([[0.0]]), np.array([[1.0]]))`.
+- **Fix:** **A plant's list matrices under MPPI** (TODO §1.1).
 
 ### Value iteration on a precomputed grid freezes a time-varying plant
 - **Symptom:** `StateSpaceGrid` precomputes one transition table by default

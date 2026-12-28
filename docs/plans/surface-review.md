@@ -93,7 +93,7 @@ For the catalog, "library only" means only the catalog's own export tables name 
 - **In the kept library, serving only that tier:**
   - `Boat2D` and `Boat2DWithCurrent` (`dynamics/catalog/marine/boat.py`, 360 lines) and `graphical/catalog/boat_skin.py` (240 lines). Their only users are the three scripts of `experimental/boat/` and the tests, so the boat has to travel with those scripts.
   - `angle_features` (`control/neural.py`, 26 lines): one experimental script and one test.
-  - The wheel-exclusion guards that exist because the tier is in the tree (`tests/demo_checks/check_wheel.py`, `tests/unittest/test_packaging.py`, the two exclusion lines of `pyproject.toml`).
+  - The wheel-exclusion guards that exist because the tier is in the tree (`tests/demo_checks/check_wheel.py`, the two exclusion lines of `pyproject.toml`).
   - The public keyword `compile(flatten=True)`: passed by `experimental/compile/diagram_flatten.py` and two test files, by nothing else, and refused on a step diagram. The function `flatten_diagram` itself is used by the sampled plan and stays.
 - **Evidence.** 0 % of the tier's 1,326 statements run; no kept file and no teaching file imports it.
 - **Lost.** Nothing on the kept surface.
@@ -127,19 +127,13 @@ All 50 catalog plants are on the root prelude. 29 have no user in the kept examp
 
 ### 3.3 Tests that check words and conventions
 
-- **What.** Eleven files, 3,234 lines:
-  - `test_vocabulary.py` 1,091, `textbook_style.py` 506 and `test_textbook_style.py` 21;
-  - `test_teaching_surface.py` 475, `test_repo_contract.py` 399, `test_public_imports.py` 267;
-  - `test_last_answer.py` 175, `test_teaching_imports.py` 131, `test_demo_knobs.py` 98, `test_packaging.py` 58, `test_public_names.py` 13.
-- **Evidence.** Selected by their own module docstrings: a grep or an AST walk over names and files, no number computed. The consolidation plan already says these can go first; this list is 225 lines longer than its count. They were not audited test by test.
-- **Lost.** The automatic refusal of a retired word or a deep import. RULES and review hold them, which is the roadmap's own rule for which tests stay.
-- **Risk low, confidence medium-high. Internal.**
+Cut: [tests-and-benchmarks.md](tests-and-benchmarks.md) §2.
 
 ### 3.4 Benchmarks outside the gate
 
 Settled by the benchmarks' rebuild ([`benchmarks/README.md`](../../benchmarks/README.md)): the
 human-run studies are the comparisons, the host profiles are the host record, and the parity
-goldens moved to `tests/math/` and the scenarios' values.
+goldens moved to the tests and the scenarios' values.
 
 ### 3.5 The run-me blocks inside library modules
 

@@ -3,7 +3,7 @@
 **What it is:** everything the maintainer's pass needs in one place: the demos to add later
 (§4; the demo set itself is sorted), what the kept surface runs of the library (§5), one
 recommendation per area of the repository (§6, §7), the candidates behind the kept surface
-(§8), and the test layers of the clean slate that follows (§9). The sums, a suggested order
+(§8), and what the audit found on the tests (§9). The sums, a suggested order
 and the open questions close it (§10 to §12); §13 measures the candidates again on `dev`, by what every consumer runs. Its decision ids carry the `MS-` prefix
 (docs/plans/README.md). The row and its "done when": [TODO.md](TODO.md) §1.12; the size
 orientations: §1 below.
@@ -27,8 +27,8 @@ knows every demo and every test layer, and a CI that answers in minutes.
   they replay (`record_history=True`, `record.history`) is not separately removable: the
   animations read it.
 - **MS-D1, tests (2026-11-07):** at the end of v0.4 the maintainer rebuilds a minimalist
-  demo set himself; once the new demos are what he wants, the test infrastructure is rebuilt
-  from scratch around the new library (§9).
+  demo set himself; the tests, planned then to follow the new demos, are rebuilt before the
+  core cut (2026-12-28, which replaces this part of the ruling): [tests-and-benchmarks.md](tests-and-benchmarks.md).
 - **MS-D4, the demo set (2026-11-07):** the maintainer's; sorted on 2026-12-03 into the 11
   scripts and 4 games of `examples/` ([repository-structure.md](repository-structure.md) §4).
 - **The notebooks (2026-11-13):** the course and topic notebooks live in the teaching
@@ -52,10 +52,9 @@ enforces them.
 
 - **The order:** the list of examples, each naming the core tools it shows (the maintainer's);
   the core cut, one decision at a time, by what no example and no course notebook uses, with
-  the tests still in place; the tests rebuilt around the examples and each module's
-  mathematical contracts; the docs collapsed; the release.
-- **The tests are the net of the core cut:** rebuilt after it, not before. The ones that check
-  words and conventions rather than numbers can go first.
+  the rebuilt tests as the net; the docs collapsed; the release.
+- **The tests are the net of the core cut.** They are rebuilt before it (the maintainer,
+  2026-12-28): [tests-and-benchmarks.md](tests-and-benchmarks.md).
 - **"Reads like a textbook" is the bar of the core math objects** (the plants' equations, the
   control laws, the planners' algorithms), not of the whole library: the machinery and the
   drawing code are judged on robustness, and their size is not a concern.
@@ -330,8 +329,6 @@ to the workbench, the teaching repository, `examples/` or deletion.
 | --- | --- | --- | --- | --- | --- |
 | Showcase, basics, advanced tutorials | 9 notebooks | keep | 3 | H | Just brought up to date; one per audience. |
 | Core notebooks (`tutorials/core/`, 9) | 9 notebooks | keep until the API review, then turn into the developer docs or delete | 2 | H | Your working documents for that review. |
-| Unit tests (`tests/unittest/`, 80 files) | 41 400 lines | reduce, by rewriting around contracts | 2 | M | Half the size of the library. Five files over 1 500 lines. Not a deletion: each file is rewritten when its module passes the API review, keeping the contract tests and the textbook checks. |
-| Vocabulary test (`test_vocabulary.py`) | 1 090 lines | minimize | 2 | M | Guards the public names; shrinks with the surface. |
 | Demo and notebook checks (`tests/demo_checks/`, `tests/run/`) | 1 600 lines | keep | 3 | H | The gate that kept the tutorials honest in this run. |
 | Benchmarks (`benchmarks/`, 35 files) | 5 900 lines | reduce to core | 2 | M | Keep the regression gate CI runs and the speed claims the README makes (four suites). The scenarios and host profiles beyond that are the scratchpad's. |
 | Developer docs (`docs/dev/`) | 4 600 lines | reduce | 2 | M | DESIGN and RULES are law; ROADMAP and QUESTIONS shrink as v0.4 closes. |
@@ -474,54 +471,13 @@ core in a file a student can read in one sitting.
 
 ## 9. The tests' clean slate (MS-D1, MS-D2)
 
-### 9.1 What the audit found (2026-10-31)
-
-Kept for the clean slate:
-- six test files check the repository, not the library: `test_textbook_style`,
-  `test_repo_contract`, `test_public_names`, `test_teaching_imports`, `test_packaging`,
-  `test_demo_check_runners`;
+What the audit found (2026-10-31):
 - the demos held pyro ports (six robotics, two control), one-concept step toys (six),
   duplicates (six value-iteration demos, five racecar MPCs, two hybrid sliding modes, the
   closed loop wired three times), and few demos written for the v0.3 core;
 - about 40 tests made half of the suite's time.
 
-### 9.2 The test layers (MS-D2)
-
-**Taken (the maintainer, 2026-10-31):** the layers are cut by what they prove, one folder per
-layer; two are essential, the contract and the textbook math. The rest is decided at the
-clean slate (deferred 2026-11-07).
-
-| Layer | The question it answers | Status |
-| --- | --- | --- |
-| `tests/contract/` | Does every public object build, wire and run: each catalog plant, block, law, planner, solver, its ports and its `params`? | **essential** |
-| `tests/math/` | Are the numbers right against a textbook worked example or a closed form: Riccati and LQR gains, an RK4 convergence order, a known optimum, a value-iteration fixed point, a Kalman covariance? | **essential** |
-| Backend parity | Does NumPy equal JAX, and does a gradient exist through a loop, a planner, a solver? | open (MS-D2a) |
-| Composition | Do the pieces work together: diagrams, sampled loops, problem → evaluator → optimizer? | open (MS-D2b) |
-| Examples | Do the kept demos and the course notebooks run? | open (MS-D2c) |
-| Repo rules | Textbook style, prose, public names, imports, packaging | open (MS-D2d) |
-
-- **MS-D2a. Backend parity.** A. one clause of the contract (each object also runs on JAX, its
-  outputs equal to NumPy's on one input); B. its own layer; C. none beyond what the math
-  layer runs on both backends. *Agent:* A.
-- **MS-D2b. Composition.** A. the core's end-to-end scripts only (`test_v03_core.py`, a dozen
-  cases) as a third layer; B. inside the contract (a composition is a public object);
-  C. none, the demos show it. *Agent:* A.
-- **MS-D2c. Examples.** A. a runner, outside pytest, nightly and before a release; B. inside
-  pytest; C. none in CI, the maintainer runs them. *Agent:* A.
-- **MS-D2d. Repo rules.** A. a pre-commit and CI check outside pytest (seconds); B. a test
-  layer; C. drop the ones nobody acts on. *Agent:* A, with C for any rule the maintainer
-  does not want enforced.
-- **MS-D2e. When each runs.** *Agent's proposal:* contract and repo rules on every change, math
-  and composition on every pull request, examples nightly and before a release.
-
-Once the layers are answered, each file of `tests/unittest/` is sorted case by case into
-contract, math, the open layers, or deletion. The obvious ones: **repo rules**
-`test_textbook_style`, `test_repo_contract`, `test_public_names`, `test_public_imports`,
-`test_teaching_imports`, `test_teaching_surface`, `test_packaging`; **composition**
-`test_v03_core`, `test_loop_grammar`, `test_sampled_loop`; **contract** `test_contract`,
-`test_catalog_backends`, `test_blocks`; **deleted with their subject** `test_demo_check_runners`
-(MS-D2c), the pyro-port cases inside `test_mechanical_robotics` and `test_dynamics_catalog`.
-The slowest cases (`pytest --durations=40`) are flagged in the sort.
+The design that answers it: [tests-and-benchmarks.md](tests-and-benchmarks.md).
 
 ## 10. The sums
 
@@ -578,7 +534,7 @@ Each step waits for the maintainer's choice of its rows.
    keyword.
 8. **The two large twins** (the transcriptions, the step plan, §8.1): each is a refactor of
    its own with a baseline first, after the API review of that module.
-9. **The tests' clean slate** (§9), once the demos are what the maintainer wants.
+9. **The tests** (§9), on their own plan.
 10. **Priority 3 rows**: only when a file is opened for another reason.
 
 ## 12. What I need from you
@@ -589,8 +545,6 @@ Each step waits for the maintainer's choice of its rows.
 - **Gaussian policies:** deleted, or kept as the notes' stochastic-policy object?
 - **The reporting extras** (§8.2): which pictures will a course show (the search tree
   growing, the horizon over the car, the live trajectory-optimization plot)?
-- **The test layers** (§9.2): the four open layers (MS-D2a to MS-D2d) and when each runs
-  (MS-D2e).
 
 ## 13. Candidates by execution (measured 2026-12-15, on `dev`)
 
@@ -705,10 +659,9 @@ simplification round (RULES 7.7's bar, what a demo shows), not a deletion of a f
 The larger lever on the suite is the last row and its like: tests that hold options and
 branches no consumer reaches, in files whose code stays.
 
-### 13.7 What it asks of the maintainer
+### 13.7 The tests of the options no consumer reaches
 
-- Whether the tests of the options no consumer reaches (§13.5, §13.6) are cut before the test
-  layers are ruled (§9.2), as "the ones that check words and conventions" may be (§1).
+They leave with the option.
 
 ### 13.8 The cut (run 2026-12-15)
 

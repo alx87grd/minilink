@@ -199,7 +199,7 @@ benchmarks/                            benchmarks/README.md
   values.json                          the committed values
 
 tests/
-  unittest/                            (gains public_names.py, the public-name inventory)
+  core/ control/ …                     one folder per package
   demo_checks/
   …
 
@@ -216,7 +216,7 @@ deeper example is a notebook in the teaching repository (§4.3).
   scripts, picked by topic, run locally. `benchmarks/` answers how fast or how accurate
   minilink is; no student opens it.
 - **Position is meaning in `examples/`.** The top level holds the showcase and nothing else,
-  eleven scripts; a cap on the count would be a one-line test, like the knob allowlist.
+  eleven scripts.
 - **`examples/` holds scripts only**, so the rule "no `.ipynb` beside `.py`" holds by
   construction.
 - **`game_mode/` apart** because a game is a different kind of script: interactive, it needs a
@@ -245,7 +245,7 @@ The demos are sorted (2026-12-03): `examples/` holds the kept set and `tutorials
 notebooks; the projects, the old demos and the top-level `experimental/` went to the teaching
 repository (by topic), to the workbench log, or were deleted where a tutorial runs the same
 thing; C export's demos sit beside it in `minilink/experimental/c_export/`. The checks (the
-demo runners, the flagship list, the import and knob allowlists) read `examples/` and
+demo runners, the flagship list) read `examples/` and
 `tutorials/`. Left:
 
 - `benchmarks/public_names.py` moves beside the unit test that reads it: it is an inventory,

@@ -20,8 +20,6 @@ def main() -> int:
     match CHECK:
         case "contract_tests":
             return _common.run_pytest()
-        case "contract_tests_minimal":
-            return _common.run_pytest(marker="not optional")
         case "contract_tests_headless":
             return _common.run_pytest(headless_pygame=True)
         case "pre_push":

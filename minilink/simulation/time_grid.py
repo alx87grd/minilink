@@ -85,7 +85,7 @@ def build_time_grid(
 
 
 # Relative tolerance under which ``(tf - t0) / dt`` counts as a whole number of
-# steps, so float round-off (1.1 / 0.1 = 11.000000000000002) adds no sample.
+# steps, so float round-off ((0.9 - 0.7) / 0.1 = 2.0000000000000004) adds no sample.
 _WHOLE_STEPS_RTOL = 1e-9
 
 

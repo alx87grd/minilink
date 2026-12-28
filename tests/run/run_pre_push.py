@@ -1,4 +1,4 @@
-"""Pre-push gate — ruff + pytest (mirrors CI ``test`` job).
+"""Pre-push gate — ruff + pytest (mirrors CI ``fast`` job).
 
 **Human (IDE):** open this file and click **Run** before pushing.
 """
