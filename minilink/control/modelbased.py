@@ -32,8 +32,8 @@ class ComputedTorque(System):
 
     The embedded model (``inverse_dynamics``) reads the controller's own
     ``params["model"]``, a copy of the plant's numbers taken at construction:
-    a model mismatch is one edit of that subtree (DESIGN §4, *Embedded-model
-    params rule*).
+    a model mismatch is one edit of that subtree (DESIGN §4,
+    "Parameters").
     """
 
     plot_space = "absolute_qdq"  # plot_control_law sweeps the (q, dq) plane

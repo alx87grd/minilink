@@ -8,8 +8,7 @@ entry, written in the same change as the code it describes:
 - **Added:** new public names, one line each.
 - **Fixed:** defects a user could hit, one line each.
 
-The design behind a change is in its commit message; the contracts are in
-[docs/dev/DESIGN.md](docs/dev/DESIGN.md).
+The design behind a change is in its commit message; how an object works is its docstring.
 
 ## Unreleased
 

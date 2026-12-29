@@ -202,7 +202,7 @@ concrete formatting, ordered by the cost of being wrong:
 - **3.2 The dependency law.** Does a library import a peer library or catalog content outside
   the exceptions DESIGN names? Law: DESIGN §3, 'Dependency law'.
 - **3.3 Two lanes.** Which lane does it join, and does it meet that lane's rules? Contract:
-  [DESIGN.md §2, "Two lanes"](DESIGN.md#two-lanes-teaching-surface-vs-research-lane); philosophy: CONSTITUTION §3.
+  [DESIGN.md §2, "Two lanes"](DESIGN.md#two-lanes); philosophy: CONSTITUTION §3.
 - **3.4 Clean renaming:** When renaming a component or module, update all call sites across the
   entire repository in the same change. Do not leave deprecated aliases behind.
 - **3.5 Decoupled rendering & headless dynamics:** Classes in `minilink.dynamics` must never import
@@ -760,3 +760,7 @@ concrete formatting, ordered by the cost of being wrong:
   names the `System` and the core mathematical objects, and any other class only as an example
   (CONSTITUTION §6, "One home per fact"). When a rule's section is edited, the class and
   signature names it does not need leave it; there is no separate sweep.
+- **7.10 A decision has one place.** Is it readable in the code, with its docstring for the reader
+  and its commit message for the reason? Only what no single file can show goes in a document,
+  and no document repeats a signature, a default or a list of options. Law: AGENTS, 'Where a
+  decision is written'.

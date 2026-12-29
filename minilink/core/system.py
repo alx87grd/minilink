@@ -135,7 +135,8 @@ class System(SystemSimulation, SystemAnalysis, SystemPlotting, SystemAnimation):
         self.x0 = np.zeros(self.n)
         self.params = {}
 
-        # Solver hints: plain numbers, each written once by the block that knows it
+        # Solver hints: plain numbers, each written once by the block that knows it,
+        # as built (an edit of params does not move them)
         self.solver_info = {
             "smallest_time_constant": np.inf,
             "discontinuous_behavior": False,

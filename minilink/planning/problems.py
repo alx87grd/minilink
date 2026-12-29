@@ -147,7 +147,8 @@ class PlanningProblem:
     failure_cost : float, optional
         The finite stand-in for the infinite cost of a failure; ``None``
         (default) is :meth:`cost_bound`. Value iteration and the learners always
-        charge a failure this cost. A declared cost should exceed the cost-to-go
+        charge a failure this cost: ending at no cost would reward escaping the
+        running cost. A declared cost should exceed the cost-to-go
         of finishing the task from a typical start.
     distributions : mapping, optional
         Laws over the problem's parameters, in the tree's own shape

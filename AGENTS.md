@@ -7,9 +7,10 @@ reviews, and plans that do not touch code.
 and other Python that implements or exercises that code).
 
 This file is workflow: what to read, when to ask, and the local CI gate.
-User API: README.md. Contracts: docs/dev/DESIGN.md. Direction: docs/dev/ROADMAP.md.
+User API: README.md. Boundaries and shared conventions: docs/dev/DESIGN.md. Direction:
+docs/dev/ROADMAP.md.
 Which doc holds which fact: the table in docs/plans/README.md.
-The release plan, in reading order: ROADMAP §1 and §3 → TODO §1 → QUESTIONS (the open design
+The plan, in reading order: ROADMAP §1 and §3, TODO §1, then QUESTIONS (the open design
 questions) and TODO's **[ask]** rows.
 Pytest policy: tests/README.md. The examples tree: docs/plans/repository-structure.md §4.
 
@@ -129,8 +130,9 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 ## Non-negotiables
 
 - **Preserve user edits:** never revert or "clean up" the user's manual changes (see Workflow).
-- **Docs are contract:** update DESIGN / ROADMAP / README when public behavior or
-  maturity claims change; CONSTITUTION / RULES when identity or review law changes.
+- **The code is the design:** see "Where a decision is written" (Workflow). README and
+  CHANGELOG follow the public behavior; CONSTITUTION and RULES change only with the
+  maintainer.
 - **Coach the architecture:** name tradeoffs; steer toward the simplest clear interface.
 
 ## Doc map
@@ -140,20 +142,17 @@ copy and stays. The same rules hold in the teaching repository (RULES §6).
 | docs/dev/CONSTITUTION.md | Vision, contract invariants, conflict precedence — maintainer-owned |
 | docs/dev/RULES.md | Universal code and review ladder (humans and agents) |
 | README.md | User workflows, install (conda, Colab, pip), links |
-| docs/dev/DESIGN.md | Public contracts, package layout, evaluator behavior |
+| docs/dev/DESIGN.md | Only what no single file can show: a boundary between packages, a convention several files share, a limit and its reason. About three pages |
 | docs/dev/ROADMAP.md | **Direction only**: the direction, the features by chapter, the releases' goals, maturity, out of scope; never a step, a status, a count or course material |
-| docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when the ruling lands in the doc it changes. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options (TODO's header gives the grep that lists them) |
+| docs/dev/QUESTIONS.md | The design questions that wait for the maintainer: architecture, API and naming, vision, performance. Add one when such a decision is needed; delete it when it is ruled. Details, versions, process, tests and demos go in their TODO row as an **[ask]** with its options (TODO's header gives the grep that lists them) |
 | CHANGELOG.md | What a user must change between releases: one entry per release, written in the same change as the code it describes (breaking `old` → `new`, added, fixed) |
 | docs/dev/KNOWN_ISSUES.md | Defects a user can hit today, each reproduced, with a workaround and the row that fixes it: add one when you find a defect you do not fix, delete it when the fix lands |
 | AGENTS.md | Agent workflow, doc map, local CI gate |
 | CLAUDE.md | The `@AGENTS.md` import, nothing else |
 | .claude/settings.json | The project hooks: SessionStart warns when the branch is behind its upstream |
-| TODO §1 | `0.5.0`, then v0.6, the simplified core: the v0.3 core's leftovers by workstream, the core API proposals, the minimal surface, and the open rows. Update in place when a workstream's status or rows change |
-| docs/plans/ | The workboard (TODO.md), the design writeups and the parity table; its index holds the table of which doc answers what ("one fact, one home"). A plan doc holds design detail only, never a status or the order of work |
+| docs/plans/ | TODO.md, the one list of open work, updated when a row lands, changes or is dropped; a plan or a review, only while its work is under way; the index says which doc answers what |
 | docs/ | Sphinx autodoc of the teaching-lane API; the README figures are built by `docs/make_assets.py` (its docstring says how), the pipeline map (`docs/pipelines.md`, one figure, `docs/_static/pipeline_map.svg`) by `docs/pipeline_figures.py` |
 | tests/README.md | Marker policy, test philosophy, **entry points (human · agent · CI)**, the once-per-clone setup (hooks, notebook filter) |
-
-Keep DESIGN.md call chains minimal.
 
 ## Workflow
 
@@ -183,14 +182,23 @@ a course notebook does, and never report "notebook X should use feature Y" as a 
 **Agent-managed (decide, then report):** plotting interfaces, external
 interfaces (`interfaces/`), docs housekeeping, the maturity table (ROADMAP §4),
 `TODO.md`, recording a ruling the maintainer took (below), removing a landed step
-from TODO (one fact, one home:
-[docs/plans/README.md](docs/plans/README.md)), plan-doc housekeeping, tests, `RULES.md` wording that does not
+from TODO, plan-doc housekeeping, tests, `RULES.md` wording that does not
 change a public contract, and internal code structure that does not change a
 public contract. When you spot an opportunity outside your lane, ask — do not act.
 
-**A ruling lands in the docs it changes.** A ruling the maintainer takes updates the doc it
-changes (DESIGN, ROADMAP, TODO or the plan doc it shapes) in the same change; the commit
-message carries its why. It then leaves docs/dev/QUESTIONS.md. There is no separate record.
+**Where a decision is written:**
+
+1. The code shows what was decided. The docstring says what a user or a reader needs to know.
+   The commit message says why.
+2. A decision goes in a document only when no single file can show it: a boundary between
+   objects, a convention several files share, or a rejected idea that someone would propose
+   again.
+3. No document repeats a signature, a default or a list of options.
+4. A review may be saved in the repository while the work it serves is under way. It is deleted
+   when that work ends, and what the maintainer accepted becomes rows of TODO.
+5. There is one list of plans, TODO. A plan is deleted when it is done or dropped.
+
+A question the maintainer has ruled leaves docs/dev/QUESTIONS.md.
 
 **Scope:** stop and explain the smallest slice if a small request grows large. For larger work, write a concise plan and wait for approval. Chat conflicts with this file, CONSTITUTION.md, or RULES.md → ask before proceeding.
 

@@ -449,8 +449,8 @@ def gravity_feedforward(plant, gravity, q, model_params=None):
     """Gravity feedforward ``g(q)`` from the controller's embedded model.
 
     ``model_params`` is the controller's ``params["model"]``, its own copy of
-    the plant's numbers (``None``: the plant's own); see DESIGN §4
-    (*Embedded-model params rule*).
+    the plant's numbers (``None``: the plant's own); see DESIGN §4,
+    "Parameters".
 
     A custom hook is ``gravity(q)``, or ``gravity(q, params)`` when its
     signature requires the second argument. Only the signature is probed, so a
