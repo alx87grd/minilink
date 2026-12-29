@@ -38,7 +38,7 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   0.034 rad/s at `dt` = 1 ms, 0.1 ms and 0.01 ms. The wheel-slip mode near zero speed is far
   faster than the steps. Reproduced on NumPy, 2026-12-08.
 - **Workaround:** an adaptive solver, `solver="scipy"`, which gives 0.033 rad/s.
-- **Fix:** TODO §1.14, the row "`LongitudinalTorqueCar` near standstill".
+- **Fix:** TODO §3, the row "`LongitudinalTorqueCar` near standstill".
 
 ## Planning
 
@@ -63,14 +63,14 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
 - **Workaround:** linearize with the memory holding a plan (its entries off the default guess,
   `1e-3`), or `warm_start=False`; for poles,
   a gradient-descent MPC (`method="gd"`) rather than Adam.
-- **Fix:** **The MPC's "no plan yet" flag** (TODO §1.1).
+- **Fix:** **The MPC's "no plan yet" flag** (TODO §3).
 
 ### MPPI refuses a plant whose matrices are lists
 - **Symptom:** `MPPIPlanner(problem, dt=0.1).solve()` on `LTISystem([[0.0]], [[1.0]])`
   raises JAX's `TracerArrayConversionError`: the lists stay lists in the plant's `params`,
   and the traced solve cannot turn them into arrays. Trajectory optimization accepts the same plant.
 - **Workaround:** arrays: `LTISystem(np.array([[0.0]]), np.array([[1.0]]))`.
-- **Fix:** **A plant's list matrices under MPPI** (TODO §1.1).
+- **Fix:** **A plant's list matrices under MPPI** (TODO §3).
 
 ### Value iteration on a precomputed grid freezes a time-varying plant
 - **Symptom:** `StateSpaceGrid` precomputes one transition table by default
@@ -81,7 +81,7 @@ full reproduction, 2026-11-18 (NumPy 2.5, JAX 0.12).
   by `2 sin(3t)`, 2026-12-25.
 - **Workaround:** `precompute=False` on the grid, with a finite horizon: the tables are built
   at each stage's time, the same on both backends.
-- **Fix:** TODO §3, the D3 hardening row "The time a precomputed value-iteration grid is read
+- **Fix:** TODO §3, the row "The time a precomputed value-iteration grid is read
   at".
 
 ## Messages and small surprises

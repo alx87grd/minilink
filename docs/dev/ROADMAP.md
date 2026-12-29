@@ -2,7 +2,7 @@
 
 Where minilink is going and why. It holds the direction only: the open steps are the rows of
 [TODO.md](../plans/TODO.md), the open design questions [QUESTIONS.md](QUESTIONS.md), the
-contracts as they are [DESIGN.md](DESIGN.md), what changed for users
+boundaries and shared conventions [DESIGN.md](DESIGN.md), what changed for users
 [CHANGELOG.md](../../CHANGELOG.md), and the history git. This document links to those homes
 and never restates them: no step list, no status, no count. It plans library features only.
 The course notes are a source: they show what minilink lacks and set its style, its math and
@@ -29,7 +29,7 @@ comparison stated?").
 
 **One maintainer.** The repository stays manageable by one person: every release carries
 consolidation, its target is maintenance cost, never features, and the maintainer picks each
-item ([consolidation.md](../plans/consolidation.md) §1 says how it is judged).
+item (TODO §1 says how it is judged).
 
 **The order is the commitment, not the calendar.** Releases carry no dates; a breaking name
 lands in a release with its CHANGELOG entry.
@@ -63,8 +63,8 @@ is TODO's. *Now* is one phrase.
 | **v0.2** | Classical control: frequency analysis, PID, the sampled loop | shipped, `0.2.0` | — |
 | **v0.3** | The complete core: one architecture from the plant to the evaluation and the optimizer, stochastic problems and the sampled loop | shipped, `0.3.0` | — |
 | **v0.4.0** | **The new vocabulary**: one vocabulary and one shape per kind of object; breaking names since `0.3.0`, each in the CHANGELOG | shipped, `0.4.0` | — |
-| **v0.5.0** | **The core on fewer pieces**: one compiled form per tool on NumPy and JAX, one rule for the automatic step, the features no kept example, tutorial or teaching notebook uses removed, each in the CHANGELOG | `0.5.0` tagged | TODO §1.10 |
-| **v0.6** | **The simplified core**: the consolidation, measured in lines removed ([consolidation.md](../plans/consolidation.md) §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.6.0` tagged | TODO §1, §2 |
+| **v0.5.0** | **The core on fewer pieces**: one compiled form per tool on NumPy and JAX, one rule for the automatic step, the features no kept example, tutorial or teaching notebook uses removed, each in the CHANGELOG | shipped, `0.5.0` | — |
+| **v0.6** | **The simplified core**: the consolidation, measured in lines removed (TODO §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.6.0` tagged | TODO §1, §2 |
 | **Beside v0.6 and after** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
 | **v0.9** | **Freeze candidate**: every question that could still break a public name decided; the trust contract (deprecation policy, pinned export list, CHANGELOG, pinned installs); the docs site renders the tutorials | the maintainer judges the API mature | TODO §5 |
 | **v1.0** | **A stable API**: frozen under the deprecation policy, each tool checked against textbook worked examples, green on Windows, macOS and Linux | the maintainer judges it stable | TODO §5 |
@@ -75,7 +75,7 @@ is TODO's. *Now* is one phrase.
 Readiness on an internal scale, for planning and review: 0 no code yet, 1 the code works, 2 the maintainer
 checked it, 3 its architecture is approved, 4 its integration proposed, 5 its integration
 approved, 6 its tests pass, 7 its names and details approved, 8 a demo released, 9 complete.
-What each area does is DESIGN's; what is next is TODO's.
+What each area does is in its docstrings; what is next is TODO's.
 
 | Area | Lane | Level |
 | --- | --- | --- |
