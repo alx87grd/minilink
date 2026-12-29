@@ -128,7 +128,8 @@ class CompiledCall:
     ``t=np.float64(0.5)`` share a trace); ``params=None`` is the frozen form, the
     compiled values constants of the trace, or for a large tree that tree put on
     the device once and passed as an argument; a tree given is the parametric
-    form, each leaf in its compiled dtype and shape.
+    form, each leaf in its compiled dtype and shape. The frozen form is the
+    faster one: the compiler folds the algebra of the parameters out of a scan.
     """
 
     def __init__(self, jitted, evaluator, arguments, static, params_index):

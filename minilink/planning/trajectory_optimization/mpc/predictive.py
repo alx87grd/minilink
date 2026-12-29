@@ -55,7 +55,8 @@ class ModelPredictiveController(SampledDiagramSystem):
     named in ``inputs`` read from its input port (default ``{"x0": "y"}``:
     the measured state is the plan's start) and ``t0`` the tick's time.
     Delay compensation is the user's: a predictor block (``pv.predict_start``)
-    on the port that binds ``x0``.
+    on the port that binds ``x0``. The horizon has a fixed length and a solve
+    runs at every tick: no shrinking horizon, no event-triggered replanning.
 
     Parameters
     ----------

@@ -6,10 +6,8 @@ they sit in their workboard rows, marked **[ask]** when they wait for the mainta
 ([TODO.md](../plans/TODO.md)'s header gives the grep that lists them). Known defects are in
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO or the plan
-doc it shapes) in the same change; the commit message carries its why. It then leaves this
-file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
-2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
+A question the maintainer has ruled leaves this file: the code shows the decision and the commit
+message says why. Open here: three small names the API
 settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
 
 ## The API
@@ -56,7 +54,7 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Options:**
   1. *An open differential by default.* Each rear wheel turns at its own rate, the drive torque
      split evenly; `w_rear` stays the axle's mean rate, so the first nine states keep their
-     meaning (plan §4 already designs for it). The 3-D car then reduces to the bicycle at any
+     meaning (the other rate would come after them). The 3-D car then reduces to the bicycle at any
      track. Costs: the two rates are either two more states, or solved from the even torque
      split inside `f`.
   2. *Keep the locked axle,* and say in the class docstring and the tests that the car steers
@@ -282,5 +280,5 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Today:** no alias or shim ever. The frozen names are drawn at v0.9 from RULES 2.7.
 - **Options still open (after v1.0 only):** a shim of some length; a major version per rename;
   a snapshot test of the export list either way.
-- **Detail:** [TODO, V4](../plans/TODO.md#v09--the-trust-contract)
+- **Detail:** [TODO](../plans/TODO.md) §5, V4
 - **Answer:**
