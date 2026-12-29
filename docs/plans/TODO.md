@@ -228,6 +228,8 @@ QUESTIONS.md.
 - [ ] **The tutorials** **[ask]**: which 6 to 8 of the 18 notebooks stay, in one numbered sequence
   or grouped; then the sweep to the demo rules, one file at a time, each diff reviewed by the
   maintainer (D1.3). No kept demo names a plant `sys`.
+- [ ] **A tutorial section on writing a controller** **[ask]**: no tutorial teaches it. It needs three
+  facts: the port names, `dependencies=`, and `u` meaning this block's inputs.
 - [ ] **The balance of the demos** **[ask]**: five of the eleven run on the pendulum, two of them
   much alike. Move some to other plants, and add one that builds a custom system and its diagram.
 - [ ] **Teaching's cart-pole RL demo** **[ask]**: 1 seed of 8 swings up and balances (3 M steps,
