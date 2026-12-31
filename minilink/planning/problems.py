@@ -133,9 +133,8 @@ class PlanningProblem:
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
     horizon_set : BoxSet, optional
-        A free final time: the shortest and the longest duration ``T`` a planner may
-        choose, ``T_min ≤ T ≤ T_max``, in seconds from ``t0``, with ``horizon``
-        between them. Trajectory optimization then minimizes over ``T`` too, and
+        A free final time: the durations ``T`` a planner may choose, in seconds from
+        ``t0``. ``BoxSet(0.5, 8.0)`` is ``0.5 ≤ T ≤ 8``, and holds ``horizon``. Trajectory optimization then minimizes over ``T`` too, and
         its plan ends at ``solution.trajectory.tf``; the other planners take
         ``T = horizon`` and warn. An evaluation simulates ``horizon`` whatever the
         plan's duration, the last input held after it: score a plan on its own

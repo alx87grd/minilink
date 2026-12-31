@@ -436,3 +436,21 @@ def test_a_sparsity_without_a_derivative_of_the_program_is_refused():
         MathematicalProgram(
             n_z=2, J=lambda z: z @ z, h=lambda z: z - 1.0, sparsity={"hess_J": places}
         )
+
+
+@pytest.mark.ipopt
+@pytest.mark.jax
+def test_ipopt_takes_the_exact_second_derivatives_unless_told_not_to():
+    pytest.importorskip("cyipopt")
+    pytest.importorskip("jax")
+    program = MathematicalProgram(
+        n_z=2, J=lambda z: (z**4).sum(), h=lambda z: z[:1] * z[1:] - 1.0, backend="jax"
+    )
+
+    def takes_them(**settings):
+        compiled = Optimizer(program, z0=np.ones(2), **settings).compiled
+        return compiled.has_hessian and compiled.has_constraint_hessians
+
+    assert takes_them(method="ipopt")
+    assert not takes_them(method="ipopt", use_hessian=False)
+    assert not takes_them(method="slsqp")

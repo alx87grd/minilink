@@ -240,12 +240,13 @@ def knot_margin(set_, role, index, knots):
 def state_margins(X, knots):
     """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
 
+    def margin(x_k, t_k, params_X):
+        return native_concatenate([X.margin(x_k, t=t_k, params=params_X)], x_k)
+
     def margins(z, params):
         t, x, _ = knots(z, params)
-        values = [
-            X.margin(x[:, k], t=t[k], params=params["X"]) for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
+        c = knot_map(margin, (x, t), params["X"])
+        return c.T.reshape(-1)
 
     return margins
 
@@ -253,13 +254,13 @@ def state_margins(X, knots):
 def input_margins(U, knots):
     """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
 
+    def margin(u_k, x_k, t_k, params_U):
+        return native_concatenate([U.margin(u_k, x=x_k, t=t_k, params=params_U)], u_k)
+
     def margins(z, params):
         t, x, u = knots(z, params)
-        values = [
-            U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
-            for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
+        c = knot_map(margin, (u, x, t), params["U"])
+        return c.T.reshape(-1)
 
     return margins
 
