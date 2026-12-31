@@ -39,8 +39,8 @@ def compile_program_evaluator(
         Representative decision vector used for shape validation and JAX
         warm-start. If omitted, evaluators use ``zeros(n_z)``.
     use_hessian : bool, optional
-        On JAX, auto-generate a dense objective Hessian when no
-        explicit ``hess_J`` was supplied.
+        On JAX, generate the exact second derivatives: of the objective when no
+        ``hess_J`` was supplied, and of the constraints.
     verbose : bool, optional
         If True, print backend compilation diagnostics where supported.
     """

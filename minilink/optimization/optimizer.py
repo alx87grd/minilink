@@ -144,8 +144,10 @@ class Optimizer:
         the first-order loop on the program's array module). Defaults to
         ``program.backend`` (the native backend of the program's callables).
     use_hessian : bool, optional
-        For JAX program evaluators, auto-generate a dense objective Hessian
-        when no ``hess_J`` is supplied.
+        On JAX, take the exact second derivatives of the program, for the methods
+        that read them: ``"ipopt"`` the Hessian of the Lagrangian
+        ``J + λᵀ h + μᵀ g``, ``"trust-constr"`` the objective's. ``False``
+        (default) leaves the solver to estimate them from the gradients.
     scale : {"auto"} or array_like, optional
         Solve in scaled variables of order one, ``z = s w``, on the objective
         ``c J``. ``"auto"`` takes the typical sizes ``s`` from the box, else from

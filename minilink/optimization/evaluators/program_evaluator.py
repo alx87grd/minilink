@@ -31,8 +31,9 @@ class MathematicalProgramEvaluator:
     - **NumPy:** the program's functions as given, with the derivatives it
       supplies (no finite differences).
     - **JAX:** ``J``, ``h`` and ``g`` JIT-compiled, ``∇J`` and the constraint
-      Jacobians by autodiff when not supplied, a dense objective Hessian only
-      with ``use_hessian=True``. Each function has two compiled forms: the
+      Jacobians by autodiff when not supplied, the second derivatives (``∇²J``,
+      and those of the constraints weighted by their multipliers) only with
+      ``use_hessian=True``. Each function has two compiled forms: the
       frozen one, the defaults constants of the trace (the faster run of one
       fixed program, an offline solve), used while the defaults are bound; the
       parametric one, ``(z, params)`` with the bound tree a traced argument,
@@ -130,6 +131,13 @@ class MathematicalProgramEvaluator:
     def has_hessian(self) -> bool:
         """True when :meth:`hess_J` can be called."""
         return "hess_J" in self.raw_forms
+
+    @property
+    def has_constraint_hessians(self) -> bool:
+        """True when :meth:`hess_h` and :meth:`hess_g` can be called for the constraints the program has."""
+        return (self.n_h == 0 or "hess_h" in self.raw_forms) and (
+            self.n_g == 0 or "hess_g" in self.raw_forms
+        )
 
     @property
     def has_jacobian_h(self) -> bool:
@@ -297,6 +305,18 @@ class MathematicalProgramEvaluator:
         value = self.form("hess_J")(self.vector(z))
         return self.as_matrix(value, (self.n_z, self.n_z), "objective Hessian")
 
+    def hess_h(self, z, lam) -> np.ndarray:
+        """Return ``Σᵢ λᵢ ∇²hᵢ(z)``, the equalities' part of the Lagrangian's Hessian at the multipliers ``lam``."""
+        require_form(self, "hess_h")
+        value = self.form("hess_h")(self.vector(z), lam)
+        return self.as_matrix(value, (self.n_z, self.n_z), "equality Hessian")
+
+    def hess_g(self, z, lam) -> np.ndarray:
+        """Return ``Σᵢ λᵢ ∇²gᵢ(z)``, the inequalities' part of the Lagrangian's Hessian at the multipliers ``lam``."""
+        require_form(self, "hess_g")
+        value = self.form("hess_g")(self.vector(z), lam)
+        return self.as_matrix(value, (self.n_z, self.n_z), "inequality Hessian")
+
     def jac_h(self, z) -> np.ndarray:
         """Return equality Jacobian ``dh/dz``."""
         # With no equalities the Jacobian is the empty (0, n_z) matrix
@@ -340,7 +360,8 @@ class MathematicalProgramEvaluator:
         z_sample = self.jnp.asarray(self.sample_z)
 
         for name in self.raw_forms:
-            self.jax.block_until_ready(self.form(name)(z_sample))
+            lam = self.sample_multipliers(name)
+            self.jax.block_until_ready(self.form(name)(z_sample, *lam))
 
     def warm_parametric(self) -> None:
         """Compile every parametric form now, at the sample: a program built to be solved on bound values (an online tick) pays no compile inside its first solve. NumPy compiles nothing."""
@@ -348,26 +369,33 @@ class MathematicalProgramEvaluator:
             return
         z_sample = self.jnp.asarray(self.sample_z)
 
-        for parametric in self.parametric.values():
-            self.jax.block_until_ready(parametric(z_sample, self.params))
+        for name, parametric in self.parametric.items():
+            lam = self.sample_multipliers(name)
+            self.jax.block_until_ready(parametric(z_sample, self.params, *lam))
 
     ###########################################################################
     # Internal machinery
     ###########################################################################
 
     def form(self, name):
-        """The ``name`` function at the bound tree, a function of ``z``: on JAX the frozen form while :meth:`bind` found the compiled defaults, else the parametric one."""
+        """The ``name`` function at the bound tree, a function of ``z`` (and of the multipliers for a constraint's Hessian): on JAX the frozen form while :meth:`bind` found the compiled defaults, else the parametric one."""
         if self.backend == BACKEND_NUMPY or not self.frozen:
             parametric = self.parametric[name]
-            return lambda z: parametric(z, self.params)
+            return lambda z, *lam: parametric(z, self.params, *lam)
 
         # The defaults constants of the trace, compiled on first use
         if name not in self.frozen_forms:
             raw = self.raw_forms[name]
             tree = self.default_tree
-            self.frozen_forms[name] = self.jax.jit(lambda z: raw(z, tree))
+            self.frozen_forms[name] = self.jax.jit(lambda z, *lam: raw(z, tree, *lam))
 
         return self.frozen_forms[name]
+
+    def sample_multipliers(self, name):
+        """What the ``name`` form reads after ``z`` at the sample: one multiplier a row for a constraint's Hessian, else nothing."""
+        n_rows = {"hess_h": self.n_h, "hess_g": self.n_g}
+
+        return (np.ones(n_rows[name]),) if name in n_rows else ()
 
     def native_tree(self, tree):
         """The bound tree as the backend reads it: NumPy keeps it as given, JAX makes every numeric leaf a JAX array (``None`` kept), a traced argument of the compiled functions."""
@@ -401,12 +429,14 @@ class MathematicalProgramEvaluator:
             self.jac_residual(z)
 
     def check_traced_shapes(self, z_sample) -> None:
-        """Every derivative's shape at the sample, by tracing alone: ``∇J`` ``(n_z,)``, ``∂h/∂z`` ``(n_h, n_z)``, ``∂g/∂z`` ``(n_g, n_z)``, ``∇²J`` ``(n_z, n_z)``, ``∂r/∂z`` ``(n_r, n_z)``."""
+        """Every derivative's shape at the sample, by tracing alone: ``∇J`` ``(n_z,)``, ``∂h/∂z`` ``(n_h, n_z)``, ``∂g/∂z`` ``(n_g, n_z)``, ``∇²J`` and the constraints' ``Σᵢ λᵢ ∇²hᵢ``, ``Σᵢ λᵢ ∇²gᵢ`` ``(n_z, n_z)``, ``∂r/∂z`` ``(n_r, n_z)``."""
         n_z = int(np.asarray(self.sample_z).size)
         expected = {
             "J": (),
             "grad_J": (n_z,),
             "hess_J": (n_z, n_z),
+            "hess_h": (n_z, n_z),
+            "hess_g": (n_z, n_z),
             "jac_h": (self.n_h, n_z),
             "jac_g": (self.n_g, n_z),
             "jac_r": (self.n_r, n_z),
@@ -416,7 +446,8 @@ class MathematicalProgramEvaluator:
             raw = self.raw_forms.get(name)
             if raw is None or name in ("jac_h", "jac_g") and shape[0] == 0:
                 continue
-            traced = self.jax.eval_shape(raw, z_sample, self.params).shape
+            lam = self.sample_multipliers(name)
+            traced = self.jax.eval_shape(raw, z_sample, self.params, *lam).shape
             if int(np.prod(traced)) != int(np.prod(shape)):
                 raise ValueError(
                     f"the program's {name} has shape {tuple(traced)}; expected {shape}"
@@ -475,7 +506,8 @@ def raw_forms_of(program, xp, backend, use_hessian):
     A derivative is the program's own when it supplies one. On NumPy that is
     all; on JAX a missing ``∇J`` comes by reverse-mode autodiff in ``z``, a
     missing ``∂h/∂z``, ``∂g/∂z`` or ``∂r/∂z`` by forward mode (for a function
-    the program has), and a missing ``∇²J`` only when ``use_hessian`` asks.
+    the program has), and only when ``use_hessian`` asks a missing ``∇²J`` and the
+    constraints' ``Σᵢ λᵢ ∇²hᵢ`` and ``Σᵢ λᵢ ∇²gᵢ``, functions of ``(z, params, lam)``.
     """
 
     def own(function):
@@ -524,6 +556,12 @@ def raw_forms_of(program, xp, backend, use_hessian):
         forms["hess_J"] = own(program.hess_J)
     elif use_hessian:
         forms["hess_J"] = jax.hessian(J_raw)
+
+    # Σᵢ λᵢ ∇²hᵢ and Σᵢ λᵢ ∇²gᵢ: the Hessian of λᵀ h and of λᵀ g, the multipliers held
+    if use_hessian and program.h is not None:
+        forms["hess_h"] = jax.hessian(lambda z, p, lam: lam @ h_raw(z, p))
+    if use_hessian and program.g is not None:
+        forms["hess_g"] = jax.hessian(lambda z, p, lam: lam @ g_raw(z, p))
 
     # ∂h/∂z and ∂g/∂z: the program's own, else by forward-mode autodiff in z
     if "jac_h" in supplied:
@@ -587,6 +625,8 @@ def require_form(evaluator, name):
         label = {
             "grad_J": "objective gradient",
             "hess_J": "objective Hessian",
+            "hess_h": "equality Hessian",
+            "hess_g": "inequality Hessian",
             "jac_h": "equality Jacobian",
             "jac_g": "inequality Jacobian",
             "r": "least-squares residual",

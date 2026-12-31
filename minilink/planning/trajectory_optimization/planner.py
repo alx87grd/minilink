@@ -109,7 +109,7 @@ class TrajectoryOptimizationPlanner(Planner):
         method, backend, n_iterations, use_hessian, feasibility_tol, guess
             Structure: the optimizer's method, the array backend, a native
             method's exact step count (``None`` runs to its tolerance), the
-            dense Hessian, the plan's constraint tolerance (``success`` is the
+            exact second derivatives (:class:`~minilink.optimization.Optimizer`), the plan's constraint tolerance (``success`` is the
             returned plan satisfying the program to it, even after an iteration
             limit), and the default initial guess.
         scale : {"auto"} or array_like, optional

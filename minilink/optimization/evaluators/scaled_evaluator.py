@@ -22,7 +22,8 @@ class ScaledProgramEvaluator:
 
     ``s`` holds the typical size of each decision variable and ``c`` is the factor of
     the objective. The derivatives follow by the chain rule: ``∇J̃ = c s ∇J``,
-    ``∂h/∂w = (∂h/∂z) diag(s)``, ``∇²J̃ = c diag(s) ∇²J diag(s)``. The constraint rows
+    ``∂h/∂w = (∂h/∂z) diag(s)``, ``∇²J̃ = c diag(s) ∇²J diag(s)``, and the constraints'
+    Hessians as ``∇²J̃`` without ``c``. The constraint rows
     keep their units, so a solver's constraint tolerance is on ``h`` and ``g``
     themselves.
 
@@ -45,6 +46,7 @@ class ScaledProgramEvaluator:
         self.n_g = compiled.n_g
         self.has_gradient = compiled.has_gradient
         self.has_hessian = compiled.has_hessian
+        self.has_constraint_hessians = compiled.has_constraint_hessians
         self.has_jacobian_h = compiled.has_jacobian_h
         self.has_jacobian_g = compiled.has_jacobian_g
         self.has_residual = compiled.has_residual
@@ -127,6 +129,24 @@ class ScaledProgramEvaluator:
         jac = self.compiled.jac_g(s * w) * s
 
         return jac
+
+    def hess_h(self, w, lam) -> np.ndarray:
+        """``Σᵢ λᵢ ∇²hᵢ`` in ``w``: ``diag(s) (Σᵢ λᵢ ∇²hᵢ(s w)) diag(s)``."""
+        s = self.s
+
+        # H̃ = diag(s) H diag(s)
+        hess = s[:, None] * self.compiled.hess_h(s * w, lam) * s
+
+        return hess
+
+    def hess_g(self, w, lam) -> np.ndarray:
+        """``Σᵢ λᵢ ∇²gᵢ`` in ``w``: ``diag(s) (Σᵢ λᵢ ∇²gᵢ(s w)) diag(s)``."""
+        s = self.s
+
+        # H̃ = diag(s) H diag(s)
+        hess = s[:, None] * self.compiled.hess_g(s * w, lam) * s
+
+        return hess
 
     # The residual of a least-squares program, J̃ = ½ ‖√c r‖²
 
