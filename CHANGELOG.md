@@ -26,8 +26,8 @@ The design behind a change is in its commit message; how an object works is its 
 
 **Added:**
 
-- `PlanningProblem(..., horizon=8.0, horizon_bounds=(0.5, 8.0))`: a free final time. Trajectory
-  optimization (the collocations and multiple shooting) chooses the duration within the bounds,
+- `PlanningProblem(..., horizon=8.0, horizon_set=BoxSet(0.5, 8.0))`: a free final time. Trajectory
+  optimization (the collocations and multiple shooting) chooses the duration in the set,
   and the plan ends at `solution.trajectory.tf`; `horizon` stays the duration an evaluation
   simulates. The other planners plan on `horizon` and warn.
 - A warning when `problem.evaluate`, `compare`, `compile` or `program` integrates a continuous

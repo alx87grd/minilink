@@ -407,10 +407,10 @@ def stack_parametric(constraints):
 
 def require_fixed_duration(problem, method):
     """Refuse a problem whose final time is free, where ``method`` takes a fixed one."""
-    if problem.horizon_bounds is not None:
+    if problem.horizon_set is not None:
         raise NotImplementedError(
             f"{method} plans on a fixed horizon, and this problem's final time is "
-            "free: pass problem.replace(horizon_bounds=None)"
+            "free: pass problem.replace(horizon_set=None)"
         )
 
 

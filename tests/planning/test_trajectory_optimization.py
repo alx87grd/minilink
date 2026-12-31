@@ -132,7 +132,7 @@ def test_the_hermite_simpson_defect_is_of_fifth_order():
 
 
 @pytest.mark.jax
-@pytest.mark.parametrize("bounds", [None, (0.5, 2.0)])
+@pytest.mark.parametrize("horizon_set", [None, BoxSet(0.5, 2.0)])
 @pytest.mark.parametrize(
     "transcription",
     [
@@ -141,7 +141,7 @@ def test_the_hermite_simpson_defect_is_of_fifth_order():
         MultipleShootingTranscription,
     ],
 )
-def test_the_declared_sparsity_holds_every_derivative(transcription, bounds):
+def test_the_declared_sparsity_holds_every_derivative(transcription, horizon_set):
     # A nonlinear plant, coupled weights, and a constraint in every role
     pytest.importorskip("jax")
     plant = CartPole()
@@ -154,7 +154,7 @@ def test_the_declared_sparsity_holds_every_derivative(transcription, bounds):
         X=IntersectionSet([ball, BoxSet(-9.0 * np.ones(4), 9.0 * np.ones(4))]),
         cost=QuadraticCost.from_system(plant, Q=np.ones((4, 4)), R=np.eye(1)),
         horizon=1.0,
-        horizon_bounds=bounds,
+        horizon_set=horizon_set,
     )
     program = transcription(n_steps=5).transcribe(problem, backend="jax")
     full, sparse = (
@@ -188,7 +188,7 @@ def minimum_time_problem():
         U=BoxSet([-1.0], [1.0]),
         cost=TimeCost(np.zeros(2), radius=0.0),
         horizon=3.0,
-        horizon_bounds=(0.5, 4.0),
+        horizon_set=BoxSet(0.5, 4.0),
         t0=5.0,
     )
 
@@ -228,20 +228,20 @@ def test_a_free_final_time_is_refused_where_the_horizon_is_fixed():
         ).solve()
     with pytest.raises(NotImplementedError, match="fixed horizon"):
         TrajectoryOptimizationPlanner(problem, n_steps=4).compile()
-    with pytest.warns(UserWarning, match="not horizon_bounds"):
+    with pytest.warns(UserWarning, match="not horizon_set"):
         RRTPlanner(problem)
 
 
-def test_the_horizon_stays_within_its_bounds():
+def test_the_horizon_stays_in_its_set():
     problem = minimum_time_problem()
 
     for horizon in (9.0, None, np.inf):
-        with pytest.raises(ValueError, match="within horizon_bounds"):
+        with pytest.raises(ValueError, match="must be in horizon_set"):
             problem.horizon = horizon
     for bounds in ((0.0, 4.0), (3.0, 3.0)):
         with pytest.raises(ValueError, match="0 < T_min < T_max"):
-            problem.horizon_bounds = bounds
-    assert problem.horizon == 3.0 and problem.horizon_bounds == (0.5, 4.0)
+            problem.horizon_set = BoxSet(*bounds)
+    assert problem.horizon == 3.0 and problem.horizon_set.upper[0] == 4.0
 
 
 def test_multiple_and_single_shooting_solve_the_same_discrete_program():

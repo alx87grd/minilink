@@ -100,12 +100,12 @@ class Planner(ABC):
 
         # A planner on a fixed duration takes the horizon, not its bounds
         if (
-            getattr(problem, "horizon_bounds", None) is not None
+            getattr(problem, "horizon_set", None) is not None
             and not self.chooses_duration
         ):
             warnings.warn(
                 f"{type(self).__name__} plans on a fixed duration: it reads "
-                f"horizon={problem.horizon:g} s, not horizon_bounds.",
+                f"horizon={problem.horizon:g} s, not horizon_set.",
                 stacklevel=2,
             )
 
