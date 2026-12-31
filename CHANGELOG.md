@@ -14,6 +14,10 @@ The design behind a change is in its commit message; how an object works is its 
 
 **Breaking:**
 
+- *Ipopt on JAX takes the exact second derivatives.* The default of `use_hessian` is `None`, on
+  for `method="ipopt"` and off for the other methods; it was `False`. A solve takes fewer
+  iterations, and may end on another local minimum: `use_hessian=False` gives the last
+  behaviour.
 - *The sample a live simulation records.* Sample `k` of the trajectory of `game()` and
   `RealtimeSimulator` holds the state at `t_k` and the input applied from it, as
   `compute_rollout` does; it held the input that led to the state. The states and the times
