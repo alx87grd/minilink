@@ -85,7 +85,7 @@ class TrajectoryOptimizationPlanner(Planner):
         method: str = "slsqp",
         backend: str = BACKEND_NUMPY,
         n_iterations: int | None = None,
-        use_hessian: bool = False,
+        use_hessian: bool | None = None,
         scale=None,
         feasibility_tol: float = 1e-6,
         guess=None,
@@ -140,7 +140,7 @@ class TrajectoryOptimizationPlanner(Planner):
         self.method = method
         self.backend = backend
         self.n_iterations = n_iterations
-        self.use_hessian = bool(use_hessian)
+        self.use_hessian = use_hessian
         self.scale = scale
         self.feasibility_tol = float(feasibility_tol)
         self.guess = guess
