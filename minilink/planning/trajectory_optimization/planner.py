@@ -76,10 +76,12 @@ class TrajectoryOptimizationPlanner(Planner):
     :meth:`compile` is the planner's pure face, ``pv.solve(params, z0)``, which
     compiles once and never for new numbers.
 
-    On a problem with durations ``Tf`` the final time is an unknown too: the plan ends
+    On a problem with ``horizon_bounds`` the final time is an unknown too: the plan ends
     at ``solution.trajectory.tf``, and the solve starts from the duration of the guess
     (by default ``problem.horizon``).
     """
+
+    chooses_duration = True
 
     def __init__(
         self,
@@ -197,7 +199,7 @@ class TrajectoryOptimizationPlanner(Planner):
         ``backend`` defaults to the planner's. See
         :class:`~minilink.planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner`.
         """
-        require_fixed_duration(self.problem, "a compiled planner")
+        require_fixed_duration(self.problem, "a compiled planner (an MPC)")
 
         # Lazy import: the compiled face loads on first compile, not with the planner
         from minilink.planning.trajectory_optimization.compiled import (
@@ -443,6 +445,8 @@ class TrajectoryOptimizationPlanner(Planner):
         print("X0:", type_name(problem.X0))
         print("Xf:", type_name(problem.Xf))
         print("cost:", type_name(problem.cost))
+        if problem.horizon_bounds is not None:
+            print("horizon_bounds:", problem.horizon_bounds)
         print(DISP_RULE_DIV)
         print("transcription:", type(self.transcription).__name__)
         print("transcription_options:", self.transcription_options())
@@ -599,6 +603,8 @@ class TrajectoryOptimizationPlanner(Planner):
         print("max_bound:", record.max_bound_violation)
         print("x(0):", preview_vector(trajectory.x[:, 0]))
         print("x(tf):", preview_vector(trajectory.x[:, -1]))
+        if self.problem.horizon_bounds is not None:
+            print("tf:", trajectory.tf)
         if self.problem.Xf is not None:
             terminal_error = trajectory.x[:, -1] - self.problem.goal_point()
             print("terminal_error_inf:", float(np.max(np.abs(terminal_error))))

@@ -26,9 +26,10 @@ The design behind a change is in its commit message; how an object works is its 
 
 **Added:**
 
-- `PlanningProblem(..., horizon=8.0, Tf=BoxSet(0.5, 8.0))`: a free final time. Trajectory
-  optimization (the collocations and multiple shooting) chooses the duration in `Tf`, and the plan
-  ends at `solution.trajectory.tf`; `horizon` stays the duration an evaluation simulates.
+- `PlanningProblem(..., horizon=8.0, horizon_bounds=(0.5, 8.0))`: a free final time. Trajectory
+  optimization (the collocations and multiple shooting) chooses the duration within the bounds,
+  and the plan ends at `solution.trajectory.tf`; `horizon` stays the duration an evaluation
+  simulates. The other planners plan on `horizon` and warn.
 - A warning when `problem.evaluate`, `compare`, `compile` or `program` integrates a continuous
   loop with a step longer than the fastest time constant of the closed loop, linearized at its
   start: the cost may not represent the real behavior, and a smaller `dt=` corrects it. The

@@ -406,12 +406,11 @@ def stack_parametric(constraints):
 
 
 def require_fixed_duration(problem, method):
-    """Refuse a problem whose duration is free, where ``method`` takes a fixed one."""
-    if problem.Tf is not None:
+    """Refuse a problem whose final time is free, where ``method`` takes a fixed one."""
+    if problem.horizon_bounds is not None:
         raise NotImplementedError(
-            f"{method} takes a fixed duration, and the problem's is free (Tf): use "
-            "direct_collocation, hermite_simpson or multiple_shooting with "
-            "planner.solve(), or problem.replace(Tf=None)"
+            f"{method} plans on a fixed horizon, and this problem's final time is "
+            "free: pass problem.replace(horizon_bounds=None)"
         )
 
 

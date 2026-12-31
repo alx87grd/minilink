@@ -83,10 +83,11 @@ class PlanningProblem:
     ``X0``      the start constraint ``x(0) ∈ X0``          from ``x0``, else ``sys.x0``
     ``Xf``      the terminal constraint ``x(tf) ∈ Xf``      ``None``, a free end
     ``x0``      the evaluation start (a point or a law)     from ``X0``
-    ``Tf``      the duration constraint ``T ∈ Tf``          ``None``, ``T = horizon``
-    ``horizon`` the evaluation duration                     ``None``, unset
     ``x_bar``   the objective's target, the cost's number   the cost's
     =========== =========================================== =====================================
+
+    The duration has the same two: ``horizon``, what an evaluation simulates, and
+    ``horizon_bounds``, what a planner may choose (by default ``horizon`` alone).
 
     :meth:`goal_point` is the point a heuristic aims at (an initial guess's
     end, RRT's goal bias, a plot's anchor): ``Xf``'s point, else the cost's
@@ -131,13 +132,15 @@ class PlanningProblem:
         infinite-horizon. Finite trajopt / MPC grids require a finite
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
-    Tf : BoxSet, optional
-        The durations ``T ∈ Tf`` a planner may choose, in seconds from ``t0`` as
-        ``horizon``: ``Tf=BoxSet(0.5, 8.0)`` is a free final time, the minimum over
-        ``T`` too. ``horizon`` belongs to it, and stays the duration every
-        evaluation simulates, as ``x0`` beside ``X0``. Trajectory optimization
-        chooses ``T``; the other planners take ``T = horizon``. ``None`` (default)
-        is the fixed duration ``T = horizon``.
+    horizon_bounds : (float, float), optional
+        A free final time: the shortest and the longest duration ``T`` a planner may
+        choose, ``T_min ≤ T ≤ T_max``, in seconds from ``t0``, with ``horizon``
+        between them. Trajectory optimization then minimizes over ``T`` too, and
+        its plan ends at ``solution.trajectory.tf``; the other planners take
+        ``T = horizon`` and warn. An evaluation simulates ``horizon`` whatever the
+        plan's duration, the last input held after it: score a plan on its own
+        duration ``T`` with ``problem.replace(horizon=T).evaluate(solution)``.
+        ``None`` (default) fixes the duration at ``horizon``.
     t0 : float, optional
         The start time of the horizon, ``[t0, t0 + horizon]``: a trajectory
         starts at ``t0``, its costs, sets and references read absolute
@@ -187,7 +190,7 @@ class PlanningProblem:
         "X0",
         "Xf",
         "horizon",
-        "Tf",
+        "horizon_bounds",
         "t0",
         "penalize_failure",
         "failure_cost",
@@ -220,7 +223,7 @@ class PlanningProblem:
         X0: Set | None = None,
         Xf: Set | None = None,
         horizon: float | None = None,
-        Tf: BoxSet | None = None,
+        horizon_bounds: tuple[float, float] | None = None,
         t0: float = 0.0,
         penalize_failure: bool = False,
         failure_cost: float | None = None,
@@ -247,16 +250,15 @@ class PlanningProblem:
         self.U = U
         self.X0 = boundary_set_of(X0)
         self.Xf = boundary_set_of(Xf)
-        self.horizon = horizon
-        self.Tf = Tf
         self.t0 = coerce_start_time(t0)
         self.penalize_failure = penalize_failure
         self.failure_cost = failure_cost
         self.discount_rate = discount_rate
         n = int(self.sys.n)
 
-        # The horizon and the discount rate, and the failure's switch and cost
-        horizon = coerce_horizon(self.horizon)
+        # The horizon and its bounds, the discount rate, and the failure's switch and cost
+        self.duration = coerce_horizon(horizon)
+        self.duration_bounds = coerce_horizon_bounds(horizon_bounds, self.duration)
         self.discount_rate = coerce_rate(self.discount_rate)
         self.penalize_failure = coerce_switch(self.penalize_failure)
         self.failure_cost = coerce_failure_cost(self.failure_cost)
@@ -284,10 +286,6 @@ class PlanningProblem:
         if Xf is not None:
             require_type("Xf", Xf, Set)
 
-        # The durations: an interval that holds the horizon
-        if Tf is not None:
-            require_durations(Tf, horizon)
-
         # The start: a state of size n inside X0
         check_state_shape("x0", x0, n)
         require_member(
@@ -298,7 +296,6 @@ class PlanningProblem:
         )
 
         # The coerced fields
-        self.horizon = horizon
         self.held_params["x0"] = x0
         self.X = X
         self.U = U
@@ -366,6 +363,26 @@ class PlanningProblem:
             else:
                 # A set's numbers in place, its one home
                 getattr(self, role).params = entry
+
+    @property
+    def horizon(self) -> float | None:
+        """The duration an evaluation simulates, from ``t0``; assigning it keeps it within :attr:`horizon_bounds`."""
+        return self.duration
+
+    @horizon.setter
+    def horizon(self, value):
+        horizon = coerce_horizon(value)
+        coerce_horizon_bounds(self.duration_bounds, horizon)
+        self.duration = horizon
+
+    @property
+    def horizon_bounds(self) -> tuple[float, float] | None:
+        """The durations ``(T_min, T_max)`` a planner may choose, ``None`` when the duration is ``horizon``."""
+        return self.duration_bounds
+
+    @horizon_bounds.setter
+    def horizon_bounds(self, value):
+        self.duration_bounds = coerce_horizon_bounds(value, self.duration)
 
     @property
     def t0(self) -> float:
@@ -838,7 +855,7 @@ class PlanningProblem:
 
     def __str__(self):
         horizon = (
-            f"horizon={planning_horizon_text(self.horizon)}{durations_text(self.Tf)}, "
+            f"horizon={planning_horizon_text(self.horizon)}{horizon_bounds_text(self.horizon_bounds)}, "
             f"rho={self.discount_rate:g}"
         )
         if self.is_stochastic:
@@ -871,6 +888,27 @@ def coerce_horizon(horizon: object) -> float | None:
         )
 
     return value
+
+
+def coerce_horizon_bounds(bounds, horizon):
+    """The bounds ``(T_min, T_max)`` as floats, ``0 < T_min < T_max``, with ``horizon`` between them; ``None`` when unset."""
+    if bounds is None:
+        return None
+
+    T_min, T_max = (float(T) for T in bounds)
+    if not 0.0 < T_min < T_max:
+        raise ValueError(
+            "horizon_bounds=(T_min, T_max) needs 0 < T_min < T_max, got "
+            f"({T_min:g}, {T_max:g})"
+        )
+    if horizon is None or not T_min <= horizon <= T_max:
+        raise ValueError(
+            f"horizon={planning_horizon_text(horizon)} must be within "
+            f"horizon_bounds=({T_min:g}, {T_max:g}); horizon_bounds=None fixes the "
+            "duration at the horizon"
+        )
+
+    return T_min, T_max
 
 
 def coerce_state(
@@ -910,15 +948,6 @@ def require_member(
     """Refuse a representative point outside its boundary set."""
     if not set_.contains(point):
         raise ValueError(f"{point_label} must belong to {set_label}")
-
-
-def require_durations(Tf, horizon):
-    """Refuse durations that are not an interval of positive times holding ``horizon``."""
-    require_type("Tf", Tf, BoxSet)
-    if Tf.dim != 1 or Tf.lower[0] < 0.0:
-        raise ValueError("Tf is an interval of durations: Tf=BoxSet(T_min, T_max)")
-    if horizon is None or not Tf.contains(np.array([horizon])):
-        raise ValueError("horizon must belong to Tf")
 
 
 def default_x0_of(problem):
@@ -1516,12 +1545,12 @@ def criterion_text(criterion) -> str:
     return str(criterion)
 
 
-def durations_text(Tf) -> str:
-    """The durations as printed after the horizon: nothing when fixed."""
-    if Tf is None:
+def horizon_bounds_text(bounds) -> str:
+    """The bounds as printed after the horizon: nothing when the duration is fixed."""
+    if bounds is None:
         return ""
 
-    return f", Tf=[{Tf.lower[0]:g}, {Tf.upper[0]:g}]"
+    return f" within [{bounds[0]:g}, {bounds[1]:g}]"
 
 
 def planning_horizon_text(horizon):

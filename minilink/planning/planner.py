@@ -68,6 +68,10 @@ class Planner(ABC):
     #: the others read its start set ``X0`` and its ``x0``, and warn.
     accepts_stochastic = False
 
+    #: Planners that minimize over the duration too set this; the others plan on
+    #: ``horizon``, and warn.
+    chooses_duration = False
+
     #: The constructor keywords that are the method's numbers, ``params["method"]``
     number_names: tuple = ()
 
@@ -91,6 +95,17 @@ class Planner(ABC):
                 "law) and its x0, and plans on its parameters' means with its "
                 "random sources at their mean. Pass problem.nominal() to plan from "
                 "the mean start alone.",
+                stacklevel=2,
+            )
+
+        # A planner on a fixed duration takes the horizon, not its bounds
+        if (
+            getattr(problem, "horizon_bounds", None) is not None
+            and not self.chooses_duration
+        ):
+            warnings.warn(
+                f"{type(self).__name__} plans on a fixed duration: it reads "
+                f"horizon={problem.horizon:g} s, not horizon_bounds.",
                 stacklevel=2,
             )
 
