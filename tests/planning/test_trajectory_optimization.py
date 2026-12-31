@@ -10,6 +10,7 @@ from minilink import (
     PlanningProblem,
     QuadraticCost,
     SingletonSet,
+    TimeCost,
     TrajectoryOptimizationPlanner,
 )
 from minilink.core.backends import array_module
@@ -129,6 +130,7 @@ def test_the_hermite_simpson_defect_is_of_fifth_order():
 
 
 @pytest.mark.jax
+@pytest.mark.parametrize("Tf", [None, BoxSet(0.5, 2.0)])
 @pytest.mark.parametrize(
     "transcription",
     [
@@ -137,7 +139,7 @@ def test_the_hermite_simpson_defect_is_of_fifth_order():
         MultipleShootingTranscription,
     ],
 )
-def test_the_declared_sparsity_holds_every_derivative(transcription):
+def test_the_declared_sparsity_holds_every_derivative(transcription, Tf):
     # A nonlinear plant, coupled weights, and a constraint in every role
     pytest.importorskip("jax")
     plant = CartPole()
@@ -150,6 +152,7 @@ def test_the_declared_sparsity_holds_every_derivative(transcription):
         X=IntersectionSet([ball, BoxSet(-9.0 * np.ones(4), 9.0 * np.ones(4))]),
         cost=QuadraticCost.from_system(plant, Q=np.ones((4, 4)), R=np.eye(1)),
         horizon=1.0,
+        Tf=Tf,
     )
     program = transcription(n_steps=5).transcribe(problem, backend="jax")
     full, sparse = (
@@ -172,6 +175,46 @@ def test_the_declared_sparsity_holds_every_derivative(transcription):
         entries = getattr(sparse, name)(z, *lam)
         assert entries.nnz < expected.size
         np.testing.assert_allclose(entries.toarray(), expected, atol=1e-9)
+
+
+def minimum_time_problem():
+    """ÿ = u, |u| ≤ 1, from rest at 1 to rest at 0: T* = 2."""
+    return PlanningProblem(
+        DoubleIntegrator(),
+        x0=np.array([1.0, 0.0]),
+        Xf=np.zeros(2),
+        U=BoxSet([-1.0], [1.0]),
+        cost=TimeCost(np.zeros(2), radius=0.0),
+        horizon=3.0,
+        Tf=BoxSet(0.5, 4.0),
+        t0=5.0,
+    )
+
+
+@pytest.mark.parametrize(
+    "transcription", ["direct_collocation", "hermite_simpson", "multiple_shooting"]
+)
+def test_a_free_final_time_finds_the_minimum_time(transcription):
+    solution = TrajectoryOptimizationPlanner(
+        minimum_time_problem(), transcription=transcription, n_steps=10
+    ).solve()
+
+    assert solution.success
+    assert solution.trajectory.tf == pytest.approx(5.0 + 2.0, abs=0.03)
+    assert solution.record.J == pytest.approx(solution.trajectory.tf - 5.0)
+
+
+def test_a_free_final_time_is_refused_where_the_grid_is_fixed():
+    problem = minimum_time_problem()
+
+    with pytest.raises(NotImplementedError, match="fixed duration"):
+        TrajectoryOptimizationPlanner(
+            problem, transcription="single_shooting", n_steps=4
+        ).solve()
+    with pytest.raises(NotImplementedError, match="fixed duration"):
+        TrajectoryOptimizationPlanner(problem, n_steps=4).compile()
+    with pytest.raises(ValueError, match="horizon must belong to Tf"):
+        problem.replace(horizon=9.0)
 
 
 def test_multiple_and_single_shooting_solve_the_same_discrete_program():

@@ -83,6 +83,8 @@ class PlanningProblem:
     ``X0``      the start constraint ``x(0) ∈ X0``          from ``x0``, else ``sys.x0``
     ``Xf``      the terminal constraint ``x(tf) ∈ Xf``      ``None``, a free end
     ``x0``      the evaluation start (a point or a law)     from ``X0``
+    ``Tf``      the duration constraint ``T ∈ Tf``          ``None``, ``T = horizon``
+    ``horizon`` the evaluation duration                     ``None``, unset
     ``x_bar``   the objective's target, the cost's number   the cost's
     =========== =========================================== =====================================
 
@@ -129,6 +131,13 @@ class PlanningProblem:
         infinite-horizon. Finite trajopt / MPC grids require a finite
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
+    Tf : BoxSet, optional
+        The durations ``T ∈ Tf`` a planner may choose, in seconds from ``t0`` as
+        ``horizon``: ``Tf=BoxSet(0.5, 8.0)`` is a free final time, the minimum over
+        ``T`` too. ``horizon`` belongs to it, and stays the duration every
+        evaluation simulates, as ``x0`` beside ``X0``. Trajectory optimization
+        chooses ``T``; the other planners take ``T = horizon``. ``None`` (default)
+        is the fixed duration ``T = horizon``.
     t0 : float, optional
         The start time of the horizon, ``[t0, t0 + horizon]``: a trajectory
         starts at ``t0``, its costs, sets and references read absolute
@@ -178,6 +187,7 @@ class PlanningProblem:
         "X0",
         "Xf",
         "horizon",
+        "Tf",
         "t0",
         "penalize_failure",
         "failure_cost",
@@ -210,6 +220,7 @@ class PlanningProblem:
         X0: Set | None = None,
         Xf: Set | None = None,
         horizon: float | None = None,
+        Tf: BoxSet | None = None,
         t0: float = 0.0,
         penalize_failure: bool = False,
         failure_cost: float | None = None,
@@ -237,6 +248,7 @@ class PlanningProblem:
         self.X0 = boundary_set_of(X0)
         self.Xf = boundary_set_of(Xf)
         self.horizon = horizon
+        self.Tf = Tf
         self.t0 = coerce_start_time(t0)
         self.penalize_failure = penalize_failure
         self.failure_cost = failure_cost
@@ -271,6 +283,10 @@ class PlanningProblem:
         require_type("X0", X0, Set)
         if Xf is not None:
             require_type("Xf", Xf, Set)
+
+        # The durations: an interval that holds the horizon
+        if Tf is not None:
+            require_durations(Tf, horizon)
 
         # The start: a state of size n inside X0
         check_state_shape("x0", x0, n)
@@ -822,7 +838,8 @@ class PlanningProblem:
 
     def __str__(self):
         horizon = (
-            f"horizon={planning_horizon_text(self.horizon)}, rho={self.discount_rate:g}"
+            f"horizon={planning_horizon_text(self.horizon)}{durations_text(self.Tf)}, "
+            f"rho={self.discount_rate:g}"
         )
         if self.is_stochastic:
             return stochastic_problem_text(self, horizon)
@@ -893,6 +910,15 @@ def require_member(
     """Refuse a representative point outside its boundary set."""
     if not set_.contains(point):
         raise ValueError(f"{point_label} must belong to {set_label}")
+
+
+def require_durations(Tf, horizon):
+    """Refuse durations that are not an interval of positive times holding ``horizon``."""
+    require_type("Tf", Tf, BoxSet)
+    if Tf.dim != 1 or Tf.lower[0] < 0.0:
+        raise ValueError("Tf is an interval of durations: Tf=BoxSet(T_min, T_max)")
+    if horizon is None or not Tf.contains(np.array([horizon])):
+        raise ValueError("horizon must belong to Tf")
 
 
 def default_x0_of(problem):
@@ -1488,6 +1514,14 @@ def criterion_text(criterion) -> str:
         return f"cvar, alpha={float(criterion[1]):g}"
 
     return str(criterion)
+
+
+def durations_text(Tf) -> str:
+    """The durations as printed after the horizon: nothing when fixed."""
+    if Tf is None:
+        return ""
+
+    return f", Tf=[{Tf.lower[0]:g}, {Tf.upper[0]:g}]"
 
 
 def planning_horizon_text(horizon):

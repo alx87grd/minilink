@@ -44,6 +44,7 @@ from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
     plant_function,
+    require_fixed_duration,
 )
 
 # The least value of a guess read as the size of a state or an input: a start that is zero
@@ -74,6 +75,10 @@ class TrajectoryOptimizationPlanner(Planner):
     each call (``planner.solve(params=p, guess=previous)``); in real time,
     :meth:`compile` is the planner's pure face, ``pv.solve(params, z0)``, which
     compiles once and never for new numbers.
+
+    On a problem with durations ``Tf`` the final time is an unknown too: the plan ends
+    at ``solution.trajectory.tf``, and the solve starts from the duration of the guess
+    (by default ``problem.horizon``).
     """
 
     def __init__(
@@ -192,6 +197,8 @@ class TrajectoryOptimizationPlanner(Planner):
         ``backend`` defaults to the planner's. See
         :class:`~minilink.planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner`.
         """
+        require_fixed_duration(self.problem, "a compiled planner")
+
         # Lazy import: the compiled face loads on first compile, not with the planner
         from minilink.planning.trajectory_optimization.compiled import (
             CompiledTrajectoryPlanner,

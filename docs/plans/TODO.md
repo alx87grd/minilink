@@ -418,8 +418,7 @@ One line each, no plan and no promise.
 - Event-triggered replanning; a robust problem with bounded uncertainty and a minimax criterion.
 - A saved parameter tree read back; a sample stride on the fixed-step solvers; one record for the
   solver presets; a `library=` keyword on `Optimizer`.
-- On long horizons with Ipopt: a solve started from the last one's multipliers; the final time as
-  an unknown.
+- On long horizons with Ipopt: a solve started from the last one's multipliers.
 - A `ClippedCost`; `UnionSet` via `|`; `PlanningProblem.hamiltonian()` if the course teaches
   Pontryagin; the entry time into a set and the Bellman residual, for a homework (A5).
 - A plant that owns its noise ports, as a real example (a push on the cart-pole's tip, wind on the

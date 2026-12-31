@@ -52,7 +52,7 @@ class HermiteSimpsonTranscription(DirectCollocationTranscription):
         g_m = discounted_running_cost(cost, x_m, u_m, t_m, params)
 
         # J = Σ dt/6 (w_k g_k + 4 w_m g_m + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
-        running = dt / 6.0 * xp.sum(g[:-1] + 4.0 * g_m + g[1:])
+        running = xp.sum(dt / 6.0 * (g[:-1] + 4.0 * g_m + g[1:]))
         J = running + discounted_terminal_cost(cost, x, t, params)
 
         return J
