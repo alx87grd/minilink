@@ -14,9 +14,17 @@ from minilink import (
 )
 from minilink.core.backends import array_module
 from minilink.core.costs import CostFunction
-from minilink.core.sets import InputSet
+from minilink.core.sets import BallSet, BoxSet, InputSet, IntersectionSet
+from minilink.dynamics.catalog.pendulum.cartpole import CartPole
+from minilink.optimization.evaluators.compiler import compile_program_evaluator
 from minilink.planning.trajectory_optimization.direct_collocation import (
     DirectCollocationTranscription,
+)
+from minilink.planning.trajectory_optimization.hermite_simpson import (
+    HermiteSimpsonTranscription,
+)
+from minilink.planning.trajectory_optimization.multiple_shooting import (
+    MultipleShootingTranscription,
 )
 from tests.helpers import Clock
 
@@ -69,7 +77,8 @@ def test_the_optimal_cost_converges_to_the_closed_form_at_second_order(
 
 
 @pytest.mark.parametrize(
-    "transcription", ["direct_collocation", "multiple_shooting", "single_shooting"]
+    "transcription",
+    ["direct_collocation", "hermite_simpson", "multiple_shooting", "single_shooting"],
 )
 def test_a_plan_reads_the_absolute_time_and_discounts_from_its_start(transcription):
     """``min ∫ e^{−ρ(t − t0)} w(t) u² dt + 3 e^{−ρT}`` from ``t0 = 1``, with ``w(t) = e^{σ(t − 1)}`` and ``ρ = 2σ``."""
@@ -97,6 +106,72 @@ def test_a_plan_reads_the_absolute_time_and_discounts_from_its_start(transcripti
     G = trapezoid(np.exp(sigma * s) * phi[:, None] * phi[None, :], s)
     J_star = np.linalg.inv(G)[1, 1] + 3.0 * np.exp(-2.0 * sigma * T)
     assert J == pytest.approx(J_star, rel=0.02)
+
+
+def test_hermite_simpson_holds_the_closed_form_on_a_few_knots(backend):
+    # u* is linear in t and x* a cubic: both are in the transcription, whatever its step
+    J = optimal_cost("hermite_simpson", 4, backend)
+
+    assert J == pytest.approx(12.0 / T**3, rel=1e-8)
+
+
+def test_the_hermite_simpson_defect_is_of_fifth_order():
+    # ẋ = −x³ with x(t) = (1 + 2 t)^(−1/2): one step's defect on the true trajectory is O(h⁵)
+    defect = HermiteSimpsonTranscription(n_steps=1).defect
+
+    def one_step(h):
+        t = np.array([0.0, h])
+        x = (1.0 + 2.0 * t)[None] ** -0.5
+        d = defect(lambda x, u, t, plant: -(x**3), x, np.zeros((1, 2)), t, h, None)
+        return d[0, 0]
+
+    assert one_step(0.02) / one_step(0.01) == pytest.approx(32.0, rel=0.1)
+
+
+@pytest.mark.jax
+@pytest.mark.parametrize(
+    "transcription",
+    [
+        DirectCollocationTranscription,
+        HermiteSimpsonTranscription,
+        MultipleShootingTranscription,
+    ],
+)
+def test_the_declared_sparsity_holds_every_derivative(transcription):
+    # A nonlinear plant, coupled weights, and a constraint in every role
+    pytest.importorskip("jax")
+    plant = CartPole()
+    ball = BallSet(np.zeros(4), 5.0)
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(4),
+        X0=BallSet(np.zeros(4), 0.1),
+        Xf=SingletonSet(np.ones(4)),
+        X=IntersectionSet([ball, BoxSet(-9.0 * np.ones(4), 9.0 * np.ones(4))]),
+        cost=QuadraticCost.from_system(plant, Q=np.ones((4, 4)), R=np.eye(1)),
+        horizon=1.0,
+    )
+    program = transcription(n_steps=5).transcribe(problem, backend="jax")
+    full, sparse = (
+        compile_program_evaluator(program, "jax", use_hessian=True, sparse=sparse)
+        for sparse in (False, True)
+    )
+    rng = np.random.default_rng(0)
+    z = rng.normal(size=program.n_z)
+    lam_h, lam_g = rng.normal(size=full.n_h), rng.normal(size=full.n_g)
+
+    # The same matrices, from fewer places
+    for name, lam in (
+        ("jac_h", ()),
+        ("jac_g", ()),
+        ("hess_J", ()),
+        ("hess_h", (lam_h,)),
+        ("hess_g", (lam_g,)),
+    ):
+        expected = getattr(full, name)(z, *lam)
+        entries = getattr(sparse, name)(z, *lam)
+        assert entries.nnz < expected.size
+        np.testing.assert_allclose(entries.toarray(), expected, atol=1e-9)
 
 
 def test_multiple_and_single_shooting_solve_the_same_discrete_program():

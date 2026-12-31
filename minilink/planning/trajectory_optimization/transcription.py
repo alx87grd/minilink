@@ -108,26 +108,33 @@ class FixedGridTranscription(Transcription):
 # every fixed-grid transcription needs
 
 
-def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):
+def trajectory_cost(cost, x, u, t, dt, params):
     """Sampled Bolza objective on a uniform grid, discounted from the horizon's start.
 
-    ``x`` and ``u`` are knot matrices with shape ``(dim, N)``; the running
-    cost is integrated with the trapezoid rule. The discount is the
-    problem's, ``e^{−ρ(t − t0)}``; ``ρ = 0`` is the plain sum.
+    ``x`` and ``u`` are knot matrices with shape ``(dim, N)`` and ``params`` the
+    program's tree; the running cost is integrated with the trapezoid rule.
     """
-    xp = array_module(x, t)
-    rho = discount_rate
-
-    # w_k = e^{−ρ(t_k − t0)}, the discount at each knot
-    w = xp.exp(-rho * (t - t0))
-
     # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
-    g = w * per_sample(cost.g, x.T, u.T, t, params)
-    running = trapezoid_integral(g, dt)
-    terminal = w[-1] * cost.h(x[:, -1], t[-1], params=params)
-    J = running + terminal
+    g = discounted_running_cost(cost, x, u, t, params)
+    J = trapezoid_integral(g, dt) + discounted_terminal_cost(cost, x, t, params)
 
     return J
+
+
+def discounted_running_cost(cost, x, u, t, params):
+    """``w_k g(x_k, u_k, t_k)`` at each sample, the discount ``w_k = e^{−ρ(t_k − t0)}``."""
+    xp = array_module(x, t)
+    w = xp.exp(-params["discount_rate"] * (t - params["t0"]))
+
+    return w * per_sample(cost.g, x.T, u.T, t, params["cost"])
+
+
+def discounted_terminal_cost(cost, x, t, params):
+    """``w_N h(x_N, t_N)`` at the last knot, the discount ``w_N = e^{−ρ(t_N − t0)}``."""
+    xp = array_module(x, t)
+    w_N = xp.exp(-params["discount_rate"] * (t[-1] - params["t0"]))
+
+    return w_N * cost.h(x[:, -1], t[-1], params=params["cost"])
 
 
 def trapezoid_integral(values, dt):

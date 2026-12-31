@@ -51,7 +51,7 @@ from minilink.planning.trajectory_optimization.transcription import (
 SMALLEST_GUESS = 1e-3
 
 _TRANSCRIPTION_PRESETS = frozenset(
-    {"direct_collocation", "multiple_shooting", "single_shooting"}
+    {"direct_collocation", "hermite_simpson", "multiple_shooting", "single_shooting"}
 )
 
 
@@ -99,7 +99,7 @@ class TrajectoryOptimizationPlanner(Planner):
             Continuous-time planning task (requires a cost).
         transcription : Transcription or str, optional
             The transcription. ``None`` defaults to direct collocation.
-            String presets: ``\"direct_collocation\"``, ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
+            String presets: ``\"direct_collocation\"`` (the trapezoid rule), ``\"hermite_simpson\"`` (Simpson's rule: more accurate on the same knots), ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
             Teach demos should pass the string explicitly.
         n_steps : int, optional
             The intervals ``N`` of the grid on the horizon (``N + 1`` knots)
@@ -718,6 +718,15 @@ def resolve_transcription(
         )
 
         return DirectCollocationTranscription(n_steps=n_steps)
+
+    if name == "hermite_simpson":
+        # Lazy import: a preset's transcription loads when it is chosen, not with
+        # the planner
+        from minilink.planning.trajectory_optimization.hermite_simpson import (
+            HermiteSimpsonTranscription,
+        )
+
+        return HermiteSimpsonTranscription(n_steps=n_steps)
 
     if name == "multiple_shooting":
         # Lazy import: a preset's transcription loads when it is chosen, not with

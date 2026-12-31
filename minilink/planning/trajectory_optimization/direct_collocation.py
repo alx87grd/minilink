@@ -74,20 +74,11 @@ class DirectCollocationTranscription(FixedGridTranscription):
         def knots(z, params):
             return self.unpack(z, problem)
 
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t0 + k dt
+        # The cost on the knots t_k = t0 + k dt, by the transcription's integration rule
         def J(z, params):
             x, u = self.unpack(z, problem)
             t = params["t0"] + grid
-            return trajectory_cost(
-                cost,
-                x,
-                u,
-                t,
-                dt,
-                params["cost"],
-                discount_rate=params["discount_rate"],
-                t0=params["t0"],
-            )
+            return self.objective(cost, f, x, u, t, dt, params)
 
         # The dynamics: the defect of every interval vanishes, by the transcription's
         # defect law
@@ -119,6 +110,13 @@ class DirectCollocationTranscription(FixedGridTranscription):
             },
             params=self.program_params(problem),
         )
+
+    def objective(self, cost, f, x, u, t, dt, params):
+        """The discounted cost of the knots by the trapezoid rule. ``params`` is the program's tree, ``f(x, u, t, plant)`` the plant, for a rule that reads it between the knots."""
+        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
+        J = trajectory_cost(cost, x, u, t, dt, params)
+
+        return J
 
     def defect(self, f, x, u, t, dt, plant):
         """The trapezoidal defect of every interval, ``(n, N)``, the plant ``f(x, u, t, plant)`` at the knots ``x``, ``u``, ``t``."""

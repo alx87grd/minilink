@@ -82,3 +82,43 @@ def test_the_slsqp_preset_lets_the_cartpole_swing_up_converge():
 
     assert record.success
     assert 100 < record.n_iterations <= 500
+
+
+@pytest.mark.ipopt
+@pytest.mark.jax
+@pytest.mark.parametrize("transcription", ["direct_collocation", "hermite_simpson"])
+def test_ipopt_with_exact_second_derivatives_swings_the_cartpole_up(transcription):
+    pytest.importorskip("cyipopt")
+    pytest.importorskip("jax")
+    from minilink import (
+        CartPole,
+        PlanningProblem,
+        QuadraticCost,
+        SingletonSet,
+        TrajectoryOptimizationPlanner,
+    )
+
+    plant = CartPole()
+    problem = PlanningProblem(
+        plant,
+        x0=np.zeros(4),
+        Xf=SingletonSet(np.array([0.0, np.pi, 0.0, 0.0])),
+        cost=QuadraticCost.from_system(plant, Q=np.zeros((4, 4)), R=np.eye(1)),
+        horizon=3.0,
+    )
+
+    def solution(use_hessian):
+        return TrajectoryOptimizationPlanner(
+            problem,
+            transcription=transcription,
+            n_steps=60,
+            method="ipopt",
+            backend="jax",
+            use_hessian=use_hessian,
+            options={"print_level": 0, "max_iter": 2000},
+        ).solve()
+
+    exact, approximate = solution(True), solution(False)
+
+    assert exact.success
+    assert exact.record.stats["nit"] < approximate.record.stats["nit"]
