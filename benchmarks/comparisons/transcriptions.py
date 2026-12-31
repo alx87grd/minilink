@@ -10,7 +10,12 @@ from benchmarks.scenarios.trajopt_pendulum_shooting import swing_up_problem
 from minilink import TrajectoryOptimizationPlanner
 
 N_STEPS = 20  # intervals of the grid
-TRANSCRIPTIONS = ("direct_collocation", "multiple_shooting", "single_shooting")
+TRANSCRIPTIONS = (
+    "direct_collocation",
+    "hermite_simpson",
+    "multiple_shooting",
+    "single_shooting",
+)
 METHODS = ("slsqp", "ipopt")
 BACKENDS = ("numpy", "jax")
 

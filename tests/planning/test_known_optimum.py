@@ -68,6 +68,7 @@ def transcribed(transcription):
         (riccati, "numpy", 1e-3),
         (transcribed("direct_collocation"), "numpy", 1e-2),
         (transcribed("direct_collocation"), "jax", 1e-2),
+        (transcribed("hermite_simpson"), "jax", 1e-3),
         (transcribed("multiple_shooting"), "jax", 1e-2),
         (transcribed("single_shooting"), "numpy", 1e-2),
         (transcribed("single_shooting"), "jax", 1e-2),

@@ -18,6 +18,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     FixedGridTranscription,
     constraints_of,
     knot_map,
+    knots_read,
     plant_function,
     program_array_module,
     program_backend_for_compile,
@@ -73,20 +74,11 @@ class DirectCollocationTranscription(FixedGridTranscription):
         def knots(z, params):
             return self.unpack(z, problem)
 
-        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), t_k = t0 + k dt
+        # The cost on the knots t_k = t0 + k dt, by the transcription's integration rule
         def J(z, params):
             x, u = self.unpack(z, problem)
             t = params["t0"] + grid
-            return trajectory_cost(
-                cost,
-                x,
-                u,
-                t,
-                dt,
-                params["cost"],
-                discount_rate=params["discount_rate"],
-                t0=params["t0"],
-            )
+            return self.objective(cost, f, x, u, t, dt, params)
 
         # The dynamics: the defect of every interval vanishes, by the transcription's
         # defect law
@@ -110,6 +102,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
             g=stack_parametric(inequalities),
             lower=lower,
             upper=upper,
+            sparsity=self.sparsity(problem),
             backend=program_backend_for_compile(backend),
             metadata={
                 "transcription": self.name,
@@ -117,6 +110,13 @@ class DirectCollocationTranscription(FixedGridTranscription):
             },
             params=self.program_params(problem),
         )
+
+    def objective(self, cost, f, x, u, t, dt, params):
+        """The discounted cost of the knots by the trapezoid rule. ``params`` is the program's tree, ``f(x, u, t, plant)`` the plant, for a rule that reads it between the knots."""
+        # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
+        J = trajectory_cost(cost, x, u, t, dt, params)
+
+        return J
 
     def defect(self, f, x, u, t, dt, plant):
         """The trapezoidal defect of every interval, ``(n, N)``, the plant ``f(x, u, t, plant)`` at the knots ``x``, ``u``, ``t``."""
@@ -255,6 +255,45 @@ class DirectCollocationTranscription(FixedGridTranscription):
 
         return lower, upper
 
+    def sparsity(self, problem: PlanningProblem) -> dict:
+        """
+        Where the program's derivatives can differ from zero: a row reads one or two neighbouring knots.
+
+        The defect and the cost of an interval read its two knots, a boundary or a path
+        constraint the knot it is on. A transcription whose defect or cost reads
+        more than the two knots of its interval gives its own.
+        """
+        N = self.n_steps
+        n_knots = self.n_knots
+        n = int(problem.sys.n)
+        dim = n + int(problem.sys.m)
+        start = np.arange(N)
+
+        # The first and the last knot each row reads: d[i, k] the knots k and k + 1
+        defects = np.tile(np.column_stack([start, start + 1]), (n, 1))
+        equalities, inequalities = knots_read(
+            problem, constrained_roles(problem), N, pin_start=True
+        )
+        rows_h = np.vstack([defects, *equalities])
+
+        # J couples z[i, k] with the unknowns of the knots k − 1, k and k + 1
+        knot = np.tile(np.arange(n_knots), dim)
+        before = np.column_stack([np.maximum(knot - 1, 0), knot])
+        after = np.column_stack([knot, np.minimum(knot + 1, N)])
+        rows_J, columns_J = np.hstack(
+            [places_of(before, dim, n_knots), places_of(after, dim, n_knots)]
+        )
+
+        sparsity = {
+            "hess_J": (rows_J, columns_J),
+            "jac_h": places_of(rows_h, dim, n_knots),
+        }
+        if inequalities:
+            rows_g = np.vstack(inequalities)
+            sparsity["jac_g"] = places_of(rows_g, dim, n_knots)
+
+        return sparsity
+
     def program_params(self, problem: PlanningProblem) -> dict:
         """
         The program's tree: the problem's leaves it reads.
@@ -286,6 +325,16 @@ def constrained_roles(problem) -> tuple[str, ...]:
         roles.append("Xf")
 
     return tuple(roles)
+
+
+def places_of(knots, dim, n_knots):
+    """The places ``(rows, columns)`` of rows that read the knots ``knots`` ``(n_rows, 2)``: every entry ``z[i, k] = z[i n_knots + k]`` of theirs."""
+    n_rows, n_read = knots.shape
+
+    rows = np.repeat(np.arange(n_rows), n_read * dim)
+    columns = knots[:, :, None] + n_knots * np.arange(dim)
+
+    return rows, columns.reshape(-1)
 
 
 def require_initial_guess(guess):

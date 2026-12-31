@@ -144,8 +144,11 @@ class Optimizer:
         the first-order loop on the program's array module). Defaults to
         ``program.backend`` (the native backend of the program's callables).
     use_hessian : bool, optional
-        For JAX program evaluators, auto-generate a dense objective Hessian
-        when no ``hess_J`` is supplied.
+        On JAX, take the exact second derivatives of the program, for the methods
+        that read them: ``"ipopt"`` the Hessian of the Lagrangian
+        ``J + λᵀ h + μᵀ g``, ``"trust-constr"`` the objective's. ``False``
+        leaves the solver to estimate them from the gradients. ``None`` (default)
+        takes them for ``"ipopt"`` alone.
     scale : {"auto"} or array_like, optional
         Solve in scaled variables of order one, ``z = s w``, on the objective
         ``c J``. ``"auto"`` takes the typical sizes ``s`` from the box, else from
@@ -183,7 +186,7 @@ class Optimizer:
         *,
         method: str = "auto",
         backend: str | None = None,
-        use_hessian: bool = False,
+        use_hessian: bool | None = None,
         scale=None,
         options: dict | None = None,
         n_iterations: int | None = None,
@@ -192,6 +195,10 @@ class Optimizer:
         # The method: the class default for "auto", refused when the class does not admit it
         method = method_for(program, method)
         self.n_iterations = count_of(method, n_iterations)
+
+        # The exact second derivatives: the method's default unless given
+        if use_hessian is None:
+            use_hessian = method in HESSIAN_METHODS
 
         # The program, compiled once at the default start
         self.program = program
@@ -203,6 +210,7 @@ class Optimizer:
             backend=self.backend,
             sample_z=self.z0,
             use_hessian=use_hessian,
+            sparse=method in SPARSE_METHODS,
         )
 
         # What the solver calls: the compiled program, or its view in the scaled
@@ -416,6 +424,12 @@ def make_optimizer_backend(
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+# The methods that take the exact second derivatives by default
+HESSIAN_METHODS = ("ipopt",)
+
+# The methods that take sparse derivatives, from a program that declares its sparsity
+SPARSE_METHODS = ("ipopt",)
 
 
 class IterationSystem(StepSystem):

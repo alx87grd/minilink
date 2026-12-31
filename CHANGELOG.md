@@ -14,6 +14,10 @@ The design behind a change is in its commit message; how an object works is its 
 
 **Breaking:**
 
+- *Ipopt on JAX takes the exact second derivatives.* The default of `use_hessian` is `None`, on
+  for `method="ipopt"` and off for the other methods; it was `False`. A solve takes fewer
+  iterations, and may end on another local minimum: `use_hessian=False` gives the last
+  behaviour.
 - *The sample a live simulation records.* Sample `k` of the trajectory of `game()` and
   `RealtimeSimulator` holds the state at `t_k` and the input applied from it, as
   `compute_rollout` does; it held the input that led to the state. The states and the times
@@ -82,6 +86,14 @@ The design behind a change is in its commit message; how an object works is its 
   in variables and with an objective of order one, the sizes read from the bounds and the start (or
   given as an array); the program, the callback and the result keep their units. The default,
   `scale=None`, is unchanged.
+- `TrajectoryOptimizationPlanner(transcription="hermite_simpson")`, and
+  `HermiteSimpsonTranscription`: direct collocation with the defects and the cost by Simpson's
+  rule, fourth order in the step where `"direct_collocation"`, the default, is second order; the
+  unknowns are the same, the plant is evaluated about twice as often.
+- `MathematicalProgram(sparsity=)`: the places where the derivatives can differ from zero.
+  `method="ipopt"` then computes and stores these places alone. Collocation and multiple shooting
+  declare theirs, so a plan on many knots takes less time per iteration with nothing to set: 160
+  steps of a cart-pole swing-up, 15 ms an iteration instead of 1.2 s.
 - An example, `examples/new_features/car_tires_from_a_driving_log.py`: the grip, the tires and the
   yaw inertia of a car from two noisy logs.
 - `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
@@ -93,6 +105,10 @@ The design behind a change is in its commit message; how an object works is its 
 
 **Fixed:**
 
+- `use_hessian=True` with `method="ipopt"` solves a program with constraints on JAX, with their
+  exact second derivatives in the Hessian of the Lagrangian; it raised `NotImplementedError`. A
+  program that supplies `hess_J` and has constraints without second derivatives (on NumPy) is
+  solved with the solver's own approximation.
 - `RotatingCartPole` carries the centrifugal terms of its tilted pole, `m2 l2² sin² θ2` in the
   arm's inertia and the matching Coriolis terms; its arm turned too fast with the pole tilted.
 - `Plane2D().linearize()` works at its default start, at rest, with JAX installed; it raised on

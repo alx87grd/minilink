@@ -51,7 +51,7 @@ from minilink.planning.trajectory_optimization.transcription import (
 SMALLEST_GUESS = 1e-3
 
 _TRANSCRIPTION_PRESETS = frozenset(
-    {"direct_collocation", "multiple_shooting", "single_shooting"}
+    {"direct_collocation", "hermite_simpson", "multiple_shooting", "single_shooting"}
 )
 
 
@@ -85,7 +85,7 @@ class TrajectoryOptimizationPlanner(Planner):
         method: str = "slsqp",
         backend: str = BACKEND_NUMPY,
         n_iterations: int | None = None,
-        use_hessian: bool = False,
+        use_hessian: bool | None = None,
         scale=None,
         feasibility_tol: float = 1e-6,
         guess=None,
@@ -99,7 +99,7 @@ class TrajectoryOptimizationPlanner(Planner):
             Continuous-time planning task (requires a cost).
         transcription : Transcription or str, optional
             The transcription. ``None`` defaults to direct collocation.
-            String presets: ``\"direct_collocation\"``, ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
+            String presets: ``\"direct_collocation\"`` (the trapezoid rule), ``\"hermite_simpson\"`` (Simpson's rule: more accurate on the same knots), ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
             Teach demos should pass the string explicitly.
         n_steps : int, optional
             The intervals ``N`` of the grid on the horizon (``N + 1`` knots)
@@ -109,7 +109,7 @@ class TrajectoryOptimizationPlanner(Planner):
         method, backend, n_iterations, use_hessian, feasibility_tol, guess
             Structure: the optimizer's method, the array backend, a native
             method's exact step count (``None`` runs to its tolerance), the
-            dense Hessian, the plan's constraint tolerance (``success`` is the
+            exact second derivatives (:class:`~minilink.optimization.Optimizer`), the plan's constraint tolerance (``success`` is the
             returned plan satisfying the program to it, even after an iteration
             limit), and the default initial guess.
         scale : {"auto"} or array_like, optional
@@ -140,7 +140,7 @@ class TrajectoryOptimizationPlanner(Planner):
         self.method = method
         self.backend = backend
         self.n_iterations = n_iterations
-        self.use_hessian = bool(use_hessian)
+        self.use_hessian = use_hessian
         self.scale = scale
         self.feasibility_tol = float(feasibility_tol)
         self.guess = guess
@@ -718,6 +718,15 @@ def resolve_transcription(
         )
 
         return DirectCollocationTranscription(n_steps=n_steps)
+
+    if name == "hermite_simpson":
+        # Lazy import: a preset's transcription loads when it is chosen, not with
+        # the planner
+        from minilink.planning.trajectory_optimization.hermite_simpson import (
+            HermiteSimpsonTranscription,
+        )
+
+        return HermiteSimpsonTranscription(n_steps=n_steps)
 
     if name == "multiple_shooting":
         # Lazy import: a preset's transcription loads when it is chosen, not with

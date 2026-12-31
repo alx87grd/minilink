@@ -5,6 +5,8 @@ import pytest
 
 from minilink.core.backends import array_module
 from minilink.optimization import LeastSquaresProgram
+from minilink.optimization.evaluators.compiler import compile_program_evaluator
+from minilink.optimization.evaluators.scaled_evaluator import ScaledProgramEvaluator
 from minilink.optimization.mathematical_program import MathematicalProgram
 from minilink.optimization.optimizer import Optimizer
 from minilink.optimization.optimizers.first_order import GradientDescentLaw
@@ -396,3 +398,59 @@ def test_mathematical_program_validates_bounds_order():
         MathematicalProgram(
             n_z=1, J=lambda z: z[0] * z[0], lower=np.array([2.0]), upper=np.array([1.0])
         )
+
+
+@pytest.mark.jax
+def test_a_declared_sparsity_gives_the_same_derivatives():
+    # h_i = z_i z_{i+1} − 1: each row reads two neighbours, and ∂h/∂z is the program's own
+    jnp = pytest.importorskip("jax.numpy")
+    program = MathematicalProgram(
+        n_z=3,
+        J=lambda z: (z**4).sum(),
+        h=lambda z: z[:-1] * z[1:] - 1.0,
+        jac_h=lambda z: jnp.array([[z[1], z[0], 0.0], [0.0, z[2], z[1]]]),
+        sparsity={
+            "hess_J": (np.arange(3), np.arange(3)),
+            "jac_h": (np.array([0, 0, 1, 1]), np.array([0, 1, 1, 2])),
+        },
+        backend="jax",
+    )
+    full, sparse = (
+        ScaledProgramEvaluator(
+            compile_program_evaluator(program, "jax", use_hessian=True, sparse=sparse),
+            np.array([2.0, 0.5, 4.0]),
+            3.0,
+        )
+        for sparse in (False, True)
+    )
+    z, lam = np.array([1.0, 2.0, -0.5]), np.array([3.0, -2.0])
+
+    np.testing.assert_allclose(sparse.jac_h(z).toarray(), full.jac_h(z))
+    np.testing.assert_allclose(sparse.hess_J(z).toarray(), full.hess_J(z))
+    np.testing.assert_allclose(sparse.hess_h(z, lam).toarray(), full.hess_h(z, lam))
+
+
+def test_a_sparsity_without_a_derivative_of_the_program_is_refused():
+    places = (np.arange(2), np.arange(2))
+    with pytest.raises(ValueError, match="jac_h"):
+        MathematicalProgram(
+            n_z=2, J=lambda z: z @ z, h=lambda z: z - 1.0, sparsity={"hess_J": places}
+        )
+
+
+@pytest.mark.ipopt
+@pytest.mark.jax
+def test_ipopt_takes_the_exact_second_derivatives_unless_told_not_to():
+    pytest.importorskip("cyipopt")
+    pytest.importorskip("jax")
+    program = MathematicalProgram(
+        n_z=2, J=lambda z: (z**4).sum(), h=lambda z: z[:1] * z[1:] - 1.0, backend="jax"
+    )
+
+    def takes_them(**settings):
+        compiled = Optimizer(program, z0=np.ones(2), **settings).compiled
+        return compiled.has_hessian and compiled.has_constraint_hessians
+
+    assert takes_them(method="ipopt")
+    assert not takes_them(method="ipopt", use_hessian=False)
+    assert not takes_them(method="slsqp")

@@ -417,7 +417,9 @@ One line each, no plan and no promise.
   a tuning program solved again on new draws; a sweep crossed with draws.
 - Event-triggered replanning; a robust problem with bounded uncertainty and a minimax criterion.
 - A saved parameter tree read back; a sample stride on the fixed-step solvers; one record for the
-  solver presets; a `library=` keyword on `Optimizer`; Ipopt given the Lagrangian's Hessian.
+  solver presets; a `library=` keyword on `Optimizer`.
+- On long horizons with Ipopt: a solve started from the last one's multipliers; the final time as
+  an unknown.
 - A `ClippedCost`; `UnionSet` via `|`; `PlanningProblem.hamiltonian()` if the course teaches
   Pontryagin; the entry time into a set and the Bellman residual, for a homework (A5).
 - A plant that owns its noise ports, as a real example (a push on the cart-pole's tip, wind on the
@@ -427,7 +429,7 @@ One line each, no plan and no promise.
   suspension axis. A load-sensitive tire, a height map, a tracker written for the bicycle driving
   the 3-D car.
 - A 3-D still of any animation, and overlays left out of the automatic camera fit.
-- MJX, PyTorch and Flax wrappers, ROS 2, FMI, sparse long-horizon optimization, RRT-Connect.
+- MJX, PyTorch and Flax wrappers, ROS 2, FMI, RRT-Connect.
 
 **Declined, not to be proposed again:** scalar or list signal bounds; a coercing `x0`; scalar `Q`,
 `R` or `S` in `QuadraticCost.from_system`; `controller @ plant` matching every port by name.

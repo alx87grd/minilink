@@ -41,6 +41,9 @@ Planning
 .. automodule:: minilink.planning.trajectory_optimization.path_integral
    :members:
 
+.. automodule:: minilink.planning.trajectory_optimization.hermite_simpson
+   :members:
+
 .. automodule:: minilink.planning.trajectory_optimization.multiple_shooting
    :members:
 

@@ -108,26 +108,33 @@ class FixedGridTranscription(Transcription):
 # every fixed-grid transcription needs
 
 
-def trajectory_cost(cost, x, u, t, dt, params, *, discount_rate=0.0, t0=0.0):
+def trajectory_cost(cost, x, u, t, dt, params):
     """Sampled Bolza objective on a uniform grid, discounted from the horizon's start.
 
-    ``x`` and ``u`` are knot matrices with shape ``(dim, N)``; the running
-    cost is integrated with the trapezoid rule. The discount is the
-    problem's, ``e^{−ρ(t − t0)}``; ``ρ = 0`` is the plain sum.
+    ``x`` and ``u`` are knot matrices with shape ``(dim, N)`` and ``params`` the
+    program's tree; the running cost is integrated with the trapezoid rule.
     """
-    xp = array_module(x, t)
-    rho = discount_rate
-
-    # w_k = e^{−ρ(t_k − t0)}, the discount at each knot
-    w = xp.exp(-rho * (t - t0))
-
     # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N)
-    g = w * per_sample(cost.g, x.T, u.T, t, params)
-    running = trapezoid_integral(g, dt)
-    terminal = w[-1] * cost.h(x[:, -1], t[-1], params=params)
-    J = running + terminal
+    g = discounted_running_cost(cost, x, u, t, params)
+    J = trapezoid_integral(g, dt) + discounted_terminal_cost(cost, x, t, params)
 
     return J
+
+
+def discounted_running_cost(cost, x, u, t, params):
+    """``w_k g(x_k, u_k, t_k)`` at each sample, the discount ``w_k = e^{−ρ(t_k − t0)}``."""
+    xp = array_module(x, t)
+    w = xp.exp(-params["discount_rate"] * (t - params["t0"]))
+
+    return w * per_sample(cost.g, x.T, u.T, t, params["cost"])
+
+
+def discounted_terminal_cost(cost, x, t, params):
+    """``w_N h(x_N, t_N)`` at the last knot, the discount ``w_N = e^{−ρ(t_N − t0)}``."""
+    xp = array_module(x, t)
+    w_N = xp.exp(-params["discount_rate"] * (t[-1] - params["t0"]))
+
+    return w_N * cost.h(x[:, -1], t[-1], params=params["cost"])
 
 
 def trapezoid_integral(values, dt):
@@ -188,6 +195,39 @@ def constraints_of(problem, roles, knots, grid, *, pin_start):
     return equalities, inequalities
 
 
+def knots_read(problem, roles, n_steps, *, pin_start):
+    """The first and last knot each row of :func:`constraints_of` reads, in its order: ``(equalities, inequalities)``, an array ``(n_rows, 2)`` a constraint."""
+    x0 = np.asarray(problem.x0, dtype=float)
+    u0 = np.zeros(problem.sys.m)
+    t0 = problem.t0
+    Xf = problem.Xf
+    path = np.arange(n_steps + 1)
+
+    def rows_on(knots, value):
+        """A constraint of the size of ``value`` on each knot."""
+        rows = np.repeat(knots, np.size(value))
+        return np.column_stack([rows, rows])
+
+    equalities = []
+    inequalities = []
+    if pin_start and isinstance(problem.X0, SingletonSet):
+        equalities.append(rows_on(0, x0))
+    if "X0" in roles:
+        inequalities.append(rows_on(0, problem.X0.margin(x0, t=t0)))
+
+    if isinstance(Xf, SingletonSet):
+        equalities.append(rows_on(n_steps, Xf.residual(x0)))
+    elif Xf is not None:
+        inequalities.append(rows_on(n_steps, Xf.margin(x0, t=t0)))
+
+    if "X" in roles:
+        inequalities.append(rows_on(path, problem.X.margin(x0, t=t0)))
+    if "U" in roles:
+        inequalities.append(rows_on(path, problem.U.margin(u0, x=x0, t=t0)))
+
+    return equalities, inequalities
+
+
 def knot_margin(set_, role, index, knots, grid):
     """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
 
@@ -202,13 +242,14 @@ def knot_margin(set_, role, index, knots, grid):
 def state_margins(X, knots, grid):
     """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
 
+    def margin(x_k, t_k, params_X):
+        return native_concatenate([X.margin(x_k, t=t_k, params=params_X)], x_k)
+
     def margins(z, params):
         x, _ = knots(z, params)
         t = params["t0"] + grid
-        values = [
-            X.margin(x[:, k], t=t[k], params=params["X"]) for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
+        c = knot_map(margin, (x, t), params["X"])
+        return c.T.reshape(-1)
 
     return margins
 
@@ -216,14 +257,14 @@ def state_margins(X, knots, grid):
 def input_margins(U, knots, grid):
     """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
 
+    def margin(u_k, x_k, t_k, params_U):
+        return native_concatenate([U.margin(u_k, x=x_k, t=t_k, params=params_U)], u_k)
+
     def margins(z, params):
         x, u = knots(z, params)
         t = params["t0"] + grid
-        values = [
-            U.margin(u[:, k], x=x[:, k], t=t[k], params=params["U"])
-            for k in range(x.shape[1])
-        ]
-        return native_concatenate(values, z)
+        c = knot_map(margin, (u, x, t), params["U"])
+        return c.T.reshape(-1)
 
     return margins
 

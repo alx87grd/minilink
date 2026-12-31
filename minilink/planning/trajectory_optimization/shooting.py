@@ -80,16 +80,7 @@ class ShootingTranscription(FixedGridTranscription):
             u = self.unpack(z, problem)
             x = rollout(u, params)
             t = params["t0"] + grid
-            return trajectory_cost(
-                cost,
-                x,
-                u,
-                t,
-                dt,
-                params["cost"],
-                discount_rate=params["discount_rate"],
-                t0=params["t0"],
-            )
+            return trajectory_cost(cost, x, u, t, dt, params)
 
         # The terminal and path constraints on the rolled-out states (a state box too:
         # the states are not decision variables), the input box in the decision bounds
