@@ -205,6 +205,7 @@ class Optimizer:
             backend=self.backend,
             sample_z=self.z0,
             use_hessian=use_hessian,
+            sparse=method in SPARSE_METHODS,
         )
 
         # What the solver calls: the compiled program, or its view in the scaled
@@ -418,6 +419,9 @@ def make_optimizer_backend(
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+# The methods that take sparse derivatives, from a program that declares its sparsity
+SPARSE_METHODS = ("ipopt",)
 
 
 class IterationSystem(StepSystem):

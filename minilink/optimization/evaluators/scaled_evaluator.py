@@ -2,6 +2,7 @@
 
 import numpy as np
 from scipy.optimize import approx_fprime
+from scipy.sparse import coo_array, issparse
 
 # The largest entry of the scaled gradient at the start: the solvers' absolute
 # tolerances (a gradient of 1e-5, a decrease of 1e-6) then sit far below it
@@ -98,7 +99,7 @@ class ScaledProgramEvaluator:
         c = self.c
 
         # ∇²J̃ = c diag(s) ∇²J(s w) diag(s)
-        hess = c * s[:, None] * self.compiled.hess_J(s * w) * s
+        hess = scaled_matrix(c * s, self.compiled.hess_J(s * w), s)
 
         return hess
 
@@ -117,7 +118,7 @@ class ScaledProgramEvaluator:
         s = self.s
 
         # ∂h/∂w = (∂h/∂z) diag(s)
-        jac = self.compiled.jac_h(s * w) * s
+        jac = scaled_matrix(np.ones(self.n_h), self.compiled.jac_h(s * w), s)
 
         return jac
 
@@ -126,7 +127,7 @@ class ScaledProgramEvaluator:
         s = self.s
 
         # ∂g/∂w = (∂g/∂z) diag(s)
-        jac = self.compiled.jac_g(s * w) * s
+        jac = scaled_matrix(np.ones(self.n_g), self.compiled.jac_g(s * w), s)
 
         return jac
 
@@ -135,7 +136,7 @@ class ScaledProgramEvaluator:
         s = self.s
 
         # H̃ = diag(s) H diag(s)
-        hess = s[:, None] * self.compiled.hess_h(s * w, lam) * s
+        hess = scaled_matrix(s, self.compiled.hess_h(s * w, lam), s)
 
         return hess
 
@@ -144,7 +145,7 @@ class ScaledProgramEvaluator:
         s = self.s
 
         # H̃ = diag(s) H diag(s)
-        hess = s[:, None] * self.compiled.hess_g(s * w, lam) * s
+        hess = scaled_matrix(s, self.compiled.hess_g(s * w, lam), s)
 
         return hess
 
@@ -229,6 +230,16 @@ def typical_sizes(program, z0, n_knots=1):
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def scaled_matrix(left, A, right):
+    """``diag(left) A diag(right)``, on the same places when ``A`` is a sparse array."""
+    if issparse(A):
+        rows, columns = A.coords
+        values = left[rows] * A.data * right[columns]
+        return coo_array((values, (rows, columns)), shape=A.shape)
+
+    return left[:, None] * A * right
 
 
 def sizes_of(scale, program, z0):

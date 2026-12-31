@@ -1,6 +1,7 @@
 """The compiled program: a mathematical program bound to its NumPy or JAX evaluation, the solver-facing side."""
 
 import numpy as np
+from scipy.sparse import coo_array
 
 from minilink.core.backends import (
     BACKEND_JAX,
@@ -10,6 +11,10 @@ from minilink.core.backends import (
     require_jax_numpy,
 )
 from minilink.core.params import canonical_tree, merge_known, tree_digest
+from minilink.optimization.evaluators.sparsity import (
+    compressed_jacobian,
+    patterns_of,
+)
 from minilink.optimization.mathematical_program import (
     LeastSquaresProgram,
     MathematicalProgram,
@@ -40,6 +45,10 @@ class MathematicalProgramEvaluator:
       used after a :meth:`bind` of values, so a new value never recompiles. The
       derivatives are with respect to ``z``.
 
+    With ``sparse=True`` and a program that declares its ``sparsity``, the constraint
+    Jacobians and the Hessians are SciPy sparse arrays of the declared places, computed
+    without the others; the arrays are full in every other case.
+
     One body serves a program with parameters and one without: the
     evaluator holds the bound tree :attr:`params` (the program's defaults
     until :meth:`bind`), every call reads it, and the solver sees a function
@@ -53,6 +62,7 @@ class MathematicalProgramEvaluator:
         sample_z=None,
         *,
         use_hessian: bool = False,
+        sparse: bool = False,
         verbose: bool = False,
     ):
         # The backend; JAX an optional dependency, its float64 policy
@@ -92,6 +102,8 @@ class MathematicalProgramEvaluator:
             self.n_g = int(np.asarray(self.g(self.sample_z)).size)
             if self.has_residual:
                 self.n_r = int(np.asarray(self.form("r")(self.sample_z)).size)
+            self.patterns = self.declared_patterns(sparse)
+            self.raw_forms.update(sparse_forms_of(self))
             self.check_derivative_shapes(self.sample_z)
             return
 
@@ -100,13 +112,6 @@ class MathematicalProgramEvaluator:
         jax = self.jax
         z_sample = self.jnp.asarray(self.sample_z)
         self.require_traceable(z_sample)
-        self.parametric = {name: jax.jit(raw) for name, raw in self.raw_forms.items()}
-
-        # The frozen forms, each compiled on first use at the compiled defaults
-        self.frozen_forms = {}
-        self.default_tree = self.params
-        self.default_digest = tree_digest(self.params)
-
         if verbose:
             print("[compile] Warm-starting JAX mathematical-program evaluator.")
 
@@ -120,7 +125,16 @@ class MathematicalProgramEvaluator:
         if self.has_residual:
             r_raw = self.raw_forms["r"]
             self.n_r = int(np.prod(jax.eval_shape(r_raw, z_sample, self.params).shape))
+        self.patterns = self.declared_patterns(sparse)
+        self.raw_forms.update(sparse_forms_of(self))
         self.check_traced_shapes(z_sample)
+
+        self.parametric = {name: jax.jit(raw) for name, raw in self.raw_forms.items()}
+
+        # The frozen forms, each compiled on first use at the compiled defaults
+        self.frozen_forms = {}
+        self.default_tree = self.params
+        self.default_digest = tree_digest(self.params)
 
     @property
     def has_gradient(self) -> bool:
@@ -291,7 +305,8 @@ class MathematicalProgramEvaluator:
 
         return eq_inf, min_ineq, bound_inf
 
-    # The derivatives, as flat NumPy arrays; one the backend lacks raises
+    # The derivatives, as NumPy arrays (SciPy sparse arrays with sparse=True on a program
+    # that declares its sparsity); one the backend lacks raises
 
     def grad_J(self, z) -> np.ndarray:
         """Return objective gradient ``dJ/dz`` or raise if unavailable."""
@@ -303,19 +318,19 @@ class MathematicalProgramEvaluator:
         """Return objective Hessian ``d2J/dz2`` or raise if unavailable."""
         require_form(self, "hess_J")
         value = self.form("hess_J")(self.vector(z))
-        return self.as_matrix(value, (self.n_z, self.n_z), "objective Hessian")
+        return self.as_matrix(value, (self.n_z, self.n_z), "hess_J")
 
     def hess_h(self, z, lam) -> np.ndarray:
         """Return ``Σᵢ λᵢ ∇²hᵢ(z)``, the equalities' part of the Lagrangian's Hessian at the multipliers ``lam``."""
         require_form(self, "hess_h")
         value = self.form("hess_h")(self.vector(z), lam)
-        return self.as_matrix(value, (self.n_z, self.n_z), "equality Hessian")
+        return self.as_matrix(value, (self.n_z, self.n_z), "hess_h")
 
     def hess_g(self, z, lam) -> np.ndarray:
         """Return ``Σᵢ λᵢ ∇²gᵢ(z)``, the inequalities' part of the Lagrangian's Hessian at the multipliers ``lam``."""
         require_form(self, "hess_g")
         value = self.form("hess_g")(self.vector(z), lam)
-        return self.as_matrix(value, (self.n_z, self.n_z), "inequality Hessian")
+        return self.as_matrix(value, (self.n_z, self.n_z), "hess_g")
 
     def jac_h(self, z) -> np.ndarray:
         """Return equality Jacobian ``dh/dz``."""
@@ -324,7 +339,7 @@ class MathematicalProgramEvaluator:
             return np.zeros((0, self.n_z), dtype=float)
         require_form(self, "jac_h")
         value = self.form("jac_h")(self.vector(z))
-        return self.as_matrix(value, (self.n_h, self.n_z), "equality Jacobian")
+        return self.as_matrix(value, (self.n_h, self.n_z), "jac_h")
 
     def jac_g(self, z) -> np.ndarray:
         """Return inequality Jacobian ``dg/dz``."""
@@ -333,13 +348,13 @@ class MathematicalProgramEvaluator:
             return np.zeros((0, self.n_z), dtype=float)
         require_form(self, "jac_g")
         value = self.form("jac_g")(self.vector(z))
-        return self.as_matrix(value, (self.n_g, self.n_z), "inequality Jacobian")
+        return self.as_matrix(value, (self.n_g, self.n_z), "jac_g")
 
     def jac_residual(self, z) -> np.ndarray:
         """Return the residual Jacobian ``dr/dz`` or raise if unavailable."""
         require_form(self, "jac_r")
         value = self.form("jac_r")(self.vector(z))
-        return self.as_matrix(value, (self.n_r, self.n_z), "residual Jacobian")
+        return self.as_matrix(value, (self.n_r, self.n_z), "jac_r")
 
     def scipy_bounds(self):
         """Return SciPy ``minimize`` bounds or ``None``."""
@@ -397,6 +412,13 @@ class MathematicalProgramEvaluator:
 
         return (np.ones(n_rows[name]),) if name in n_rows else ()
 
+    def declared_patterns(self, sparse):
+        """The places of each sparse derivative, by name: empty for a program without ``sparsity``, or when the solver reads full arrays."""
+        if not sparse or self.program.sparsity is None:
+            return {}
+
+        return patterns_of(self.program, self.n_h, self.n_g)
+
     def native_tree(self, tree):
         """The bound tree as the backend reads it: NumPy keeps it as given, JAX makes every numeric leaf a JAX array (``None`` kept), a traced argument of the compiled functions."""
         if self.backend == BACKEND_NUMPY:
@@ -444,6 +466,8 @@ class MathematicalProgramEvaluator:
 
         for name, shape in expected.items():
             raw = self.raw_forms.get(name)
+            if name in self.patterns:
+                shape = (self.patterns[name].nnz,)
             if raw is None or name in ("jac_h", "jac_g") and shape[0] == 0:
                 continue
             lam = self.sample_multipliers(name)
@@ -486,9 +510,12 @@ class MathematicalProgramEvaluator:
             raise ValueError(f"{label} must have shape ({n_expected},)")
         return arr
 
-    def as_matrix(self, value, shape: tuple[int, int], label: str) -> np.ndarray:
-        """A native array as a float NumPy matrix of the given ``shape``."""
+    def as_matrix(self, value, shape: tuple[int, int], name: str):
+        """The ``name`` derivative as a float NumPy matrix of the given ``shape``, or as a sparse array of its declared places."""
+        label = FORM_LABELS[name]
         arr = np.asarray(value, dtype=float)
+        if name in self.patterns:
+            return coo_array((arr, self.patterns[name].coords), shape=shape)
         if arr.shape != shape:
             raise ValueError(f"{label} must have shape {shape}")
         return arr
@@ -583,6 +610,43 @@ def raw_forms_of(program, xp, backend, use_hessian):
     return forms
 
 
+def sparse_forms_of(evaluator):
+    """The derivatives of a program that declares its ``sparsity``, by name: each the entries at its declared places, in one vector."""
+    program = evaluator.program
+    raw = evaluator.raw_forms
+    patterns = evaluator.patterns
+
+    def entries_of(full, pattern):
+        """The entries of ``pattern`` in a derivative ``full(z, p)`` the program supplies."""
+        rows, columns = pattern.coords
+        return lambda z, p: full(z, p)[rows, columns]
+
+    names = [name for name in patterns if name in raw]
+    forms = {
+        name: entries_of(raw[name], patterns[name])
+        for name in names
+        if getattr(program, name, None) is not None
+    }
+    if evaluator.backend == BACKEND_NUMPY:
+        return forms
+
+    # The others by autodiff; a Hessian is the Jacobian of a gradient
+    grad = evaluator.jax.grad
+    J, h, g = raw["J"], raw["h"], raw["g"]
+    functions = {
+        "jac_h": h,
+        "jac_g": g,
+        "hess_J": grad(J),
+        "hess_h": grad(lambda z, p, lam: lam @ h(z, p)),
+        "hess_g": grad(lambda z, p, lam: lam @ g(z, p)),
+    }
+    for name in names:
+        if name not in forms:
+            forms[name] = compressed_jacobian(functions[name], patterns[name])
+
+    return forms
+
+
 def decision_vector(z, n_z: int) -> np.ndarray:
     """``z`` as a flat float array of shape ``(n_z,)``."""
     arr = np.asarray(z, dtype=float).reshape(-1)
@@ -622,17 +686,22 @@ def jax_modules():
 def require_form(evaluator, name):
     """Refuse a derivative the compiled program does not have."""
     if name not in evaluator.raw_forms:
-        label = {
-            "grad_J": "objective gradient",
-            "hess_J": "objective Hessian",
-            "hess_h": "equality Hessian",
-            "hess_g": "inequality Hessian",
-            "jac_h": "equality Jacobian",
-            "jac_g": "inequality Jacobian",
-            "r": "least-squares residual",
-            "jac_r": "residual Jacobian",
-        }[name]
-        raise ValueError(f"This mathematical-program evaluator has no {label}")
+        raise ValueError(
+            f"This mathematical-program evaluator has no {FORM_LABELS[name]}"
+        )
+
+
+# What a refusal calls each function of a compiled program
+FORM_LABELS = {
+    "grad_J": "objective gradient",
+    "hess_J": "objective Hessian",
+    "hess_h": "equality Hessian",
+    "hess_g": "inequality Hessian",
+    "jac_h": "equality Jacobian",
+    "jac_g": "inequality Jacobian",
+    "r": "least-squares residual",
+    "jac_r": "residual Jacobian",
+}
 
 
 def require_declared_params(defaults):

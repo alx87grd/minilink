@@ -84,6 +84,13 @@ class MathematicalProgram:
     jac_h, jac_g : callable, optional
         Constraint Jacobians ``dh/dz`` and ``dg/dz`` with shapes
         ``(n_h, n_z)`` and ``(n_g, n_z)``.
+    sparsity : dict, optional
+        Where the derivatives can differ from zero, for a program whose rows each read
+        a few entries of ``z``: ``{"jac_h": (rows, columns), "jac_g": (rows, columns),
+        "hess_J": (rows, columns)}``, an entry for each function the program has. The
+        solvers of large programs (``"ipopt"``) then compute and store these places
+        alone. A place left out is taken as zero. ``None`` (the default) takes the
+        derivatives as full.
     backend : str
         Native array backend of the callables (``"numpy"`` or ``"jax"``) —
         the program-evaluator backend they should be compiled with.
@@ -113,6 +120,7 @@ class MathematicalProgram:
     hess_J: ArrayFunction | None = None
     jac_h: ArrayFunction | None = None
     jac_g: ArrayFunction | None = None
+    sparsity: dict[str, tuple[np.ndarray, np.ndarray]] | None = None
     backend: str = BACKEND_NUMPY
     metadata: dict[str, object] = field(default_factory=dict)
     params: dict | None = None
@@ -136,6 +144,7 @@ class MathematicalProgram:
         object.__setattr__(self, "z0", z0)
         object.__setattr__(self, "metadata", dict(self.metadata))
         require_params_tree(self.params)
+        require_whole_sparsity(self)
 
         # A program with no read-back answers unpack(z) with what to do instead
         if self.unpack is None:
@@ -288,6 +297,22 @@ def require_params_tree(params):
     if params is not None and not isinstance(params, dict):
         raise TypeError(
             f"params must be a dict of the program's parameters, got {type(params).__name__}"
+        )
+
+
+def require_whole_sparsity(program):
+    """Refuse a sparsity that leaves out a derivative of the program, or names one it does not have."""
+    if program.sparsity is None:
+        return
+
+    needed = {"hess_J"}
+    if program.h is not None:
+        needed.add("jac_h")
+    if program.g is not None:
+        needed.add("jac_g")
+    if set(program.sparsity) != needed:
+        raise ValueError(
+            f"sparsity needs the entries {sorted(needed)}, got {sorted(program.sparsity)}"
         )
 
 

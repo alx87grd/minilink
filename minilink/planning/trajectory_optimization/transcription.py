@@ -188,6 +188,39 @@ def constraints_of(problem, roles, knots, grid, *, pin_start):
     return equalities, inequalities
 
 
+def knots_read(problem, roles, n_steps, *, pin_start):
+    """The first and last knot each row of :func:`constraints_of` reads, in its order: ``(equalities, inequalities)``, an array ``(n_rows, 2)`` a constraint."""
+    x0 = np.asarray(problem.x0, dtype=float)
+    u0 = np.zeros(problem.sys.m)
+    t0 = problem.t0
+    Xf = problem.Xf
+    path = np.arange(n_steps + 1)
+
+    def rows_on(knots, value):
+        """A constraint of the size of ``value`` on each knot."""
+        rows = np.repeat(knots, np.size(value))
+        return np.column_stack([rows, rows])
+
+    equalities = []
+    inequalities = []
+    if pin_start and isinstance(problem.X0, SingletonSet):
+        equalities.append(rows_on(0, x0))
+    if "X0" in roles:
+        inequalities.append(rows_on(0, problem.X0.margin(x0, t=t0)))
+
+    if isinstance(Xf, SingletonSet):
+        equalities.append(rows_on(n_steps, Xf.residual(x0)))
+    elif Xf is not None:
+        inequalities.append(rows_on(n_steps, Xf.margin(x0, t=t0)))
+
+    if "X" in roles:
+        inequalities.append(rows_on(path, problem.X.margin(x0, t=t0)))
+    if "U" in roles:
+        inequalities.append(rows_on(path, problem.U.margin(u0, x=x0, t=t0)))
+
+    return equalities, inequalities
+
+
 def knot_margin(set_, role, index, knots, grid):
     """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
 
