@@ -30,9 +30,17 @@ reopened part by part), then the other features of §4.
 **What v0.6 waits for:**
 
 - the maintainer's review of `dev-alex`: trajectory optimization on long horizons, imitation
-  learning, system identification, scaled solves;
-- the minimum-time example, a crane with a free final time, Hermite-Simpson and Ipopt (in
-  review).
+  learning, system identification, scaled solves, and the new examples below.
+
+**The examples to review** (all in `examples/new_features/`; a line leaves when it is reviewed):
+
+- trajectory optimization: `crane_minimum_time.py`;
+- system identification: `car_tires_from_a_driving_log.py`;
+- imitation learning: `car_imitates_a_driver.py`, `diffusion_policy_two_answers.py`,
+  `push_t_diffusion_policy.py`;
+- robot arms: `robot_arm_from_urdf.py`, `robot_arm_from_dh.py`,
+  `robot_arm_trajectory_tracking.py`;
+- live simulation: `game_pendulum_pid.py`, `game_push_t.py`.
 
 **The release that simplifies the core (v0.7).** Every name the kept examples, the
 tutorials and the teaching notebooks use keeps its name and behaviour; a name nothing kept uses
