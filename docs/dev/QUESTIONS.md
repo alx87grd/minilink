@@ -6,10 +6,8 @@ they sit in their workboard rows, marked **[ask]** when they wait for the mainta
 ([TODO.md](../plans/TODO.md)'s header gives the grep that lists them). Known defects are in
 [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
-A ruling the maintainer takes updates the doc it changes (DESIGN, ROADMAP, TODO or the plan
-doc it shapes) in the same change; the commit message carries its why. It then leaves this
-file. The core's architecture is of record: the v0.3 rulings and the v0.4 rulings of
-2026-11-04 to 2026-11-11 live in DESIGN and RULES. Open here: three small names the API
+A question the maintainer has ruled leaves this file: the code shows the decision and the commit
+message says why. Open here: three small names the API
 settlement (PR #139) left, three questions on the car ladder, four on the architecture, one on the vision and one toward v1.0.
 
 ## The API
@@ -56,7 +54,7 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Options:**
   1. *An open differential by default.* Each rear wheel turns at its own rate, the drive torque
      split evenly; `w_rear` stays the axle's mean rate, so the first nine states keep their
-     meaning (plan §4 already designs for it). The 3-D car then reduces to the bicycle at any
+     meaning (the other rate would come after them). The 3-D car then reduces to the bicycle at any
      track. Costs: the two rates are either two more states, or solved from the even torque
      split inside `f`.
   2. *Keep the locked axle,* and say in the class docstring and the tests that the car steers
@@ -74,8 +72,8 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
   1. tires and springs take their numbers at construction (`BrushTire(mu=1.6)`); terrains do
      not (`Bumps()`, then `car.params["terrain"]["amplitude"] = 0.8`);
   2. the parts are imported from their modules
-     (`from minilink.dynamics.catalog.vehicles.terrain import Bumps`), which the demos'
-     import check allowlists; the cars come from `minilink`;
+     (`from minilink.dynamics.catalog.vehicles.terrain import Bumps`),
+     while the cars come from `minilink`;
   3. `TerrainBlock` (ruled: "also exported as a static block") has no car port to wire to:
      no car outputs its contact positions or takes ground heights.
 - **Options,** per item:
@@ -201,16 +199,16 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Blocks:** nothing.
 - **Answer:**
 
-### A batch of runs as one `Trajectory`
+### A batch of trajectories as one `Trajectory`
 - **Context:** `t, xs = system.compute_rollout_batch(...)` returns arrays, `xs[member, sample,
-  state]`, while one run is a `Trajectory` whose `x` is `(n, N)`: the index order differs
+  state]`, while one trajectory is a `Trajectory` whose `x` is `(n, N)`: the index order differs
   between the two. `Evaluation.trajectories` is a list of `Trajectory`, one per trial, split
   from one batched pytree. Measured on a cloud CPU (warm, median of 7): building 1000
   `Trajectory` objects from a 1000 × 1001 batch costs 22 ms beside the 112 ms rollout.
 - **Options:** keep the arrays (ruled for now); a list of `Trajectory`; one batched
   `Trajectory` (`x` of shape `(B, n, N)`, `t` shared), which the plots and `with_cost` would
   learn to read.
-- **Recommendation:** reopen when a second tool needs batched runs; then the batched
+- **Recommendation:** reopen when a second tool needs batched trajectories; then the batched
   `Trajectory` for both `compute_rollout_batch` and `Evaluation.trajectories`.
 - **Blocks:** nothing.
 - **Answer:**
@@ -282,5 +280,5 @@ settlement (PR #139) left, three questions on the car ladder, four on the archit
 - **Today:** no alias or shim ever. The frozen names are drawn at v0.9 from RULES 2.7.
 - **Options still open (after v1.0 only):** a shim of some length; a major version per rename;
   a snapshot test of the export list either way.
-- **Detail:** [TODO, V4](../plans/TODO.md#v09--the-trust-contract)
+- **Detail:** [TODO](../plans/TODO.md) §5, V4
 - **Answer:**

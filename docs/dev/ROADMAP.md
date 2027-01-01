@@ -2,7 +2,7 @@
 
 Where minilink is going and why. It holds the direction only: the open steps are the rows of
 [TODO.md](../plans/TODO.md), the open design questions [QUESTIONS.md](QUESTIONS.md), the
-contracts as they are [DESIGN.md](DESIGN.md), what changed for users
+boundaries and shared conventions [DESIGN.md](DESIGN.md), what changed for users
 [CHANGELOG.md](../../CHANGELOG.md), and the history git. This document links to those homes
 and never restates them: no step list, no status, no count. It plans library features only.
 The course notes are a source: they show what minilink lacks and set its style, its math and
@@ -29,7 +29,7 @@ comparison stated?").
 
 **One maintainer.** The repository stays manageable by one person: every release carries
 consolidation, its target is maintenance cost, never features, and the maintainer picks each
-item ([consolidation.md](../plans/consolidation.md) §1 says how it is judged).
+item (TODO §1 says how it is judged).
 
 **The order is the commitment, not the calendar.** Releases carry no dates; a breaking name
 lands in a release with its CHANGELOG entry.
@@ -48,11 +48,11 @@ is TODO's. *Now* is one phrase.
 | **State-space control and estimation** | LQR (infinite, finite, along a trajectory), placement, observers, Kalman, LQG by role | LQG as a planner; the EKF, the time-varying and discrete Kalman filters; the estimation problem; online parameter estimators (recursive least squares, gradient laws); H∞ synthesis |
 | **Nonlinear and robot control** | computed torque, sliding mode, task and joint impedance, kinematic laws with a null space, path-tracking laws | the plan's acceleration fed forward (the textbook tracking law); the path-tracking laws closing on every car; adaptive control as a library law |
 | **Dynamic programming** | value iteration on a grid (infinite, finite, receding), policy evaluation, the lookup controller | policy iteration; approximate dynamic programming; the terminal set honoured (reachable sets); stochastic and minimax problems on the grid, belief states |
-| **Trajectory optimization and MPC** | collocation and shooting, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration; iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
+| **Trajectory optimization and MPC** | collocation (trapezoidal, Hermite-Simpson) and shooting, long horizons and a free final time with Ipopt, the MPC on the planner's compiled face, MPPI | polynomial trajectory generation (min-snap, differential flatness); the friction-aware MPC; MPPI's stochastic branch; the compiled faces of LQR and value iteration; iLQR / DDP from parts; CEM; MPC theory in tools (terminal sets, recursive feasibility) |
 | **Search and motion planning** | RRT, RRT*, Dubins steering, scenes and clearance fields | workspace geometry in the core (tracks, scenes, `mount`); tree search (A*, rollout, MCTS); the CBF safety filter |
 | **Reinforcement learning and imitation** | PPO and SAC in JAX, the Gymnasium bridge | deep Q-learning; SAC's update order; automatic reward scaling; behavior cloning end to end, then diffusion policies; policies transferred across robots by dimensional analysis |
-| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export | identification as the program export's first data consumer; experiment design (excitation inputs) |
-| **Optimization** | `MathematicalProgram`, SciPy and Ipopt, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, least squares, constraints; convergence as stability |
+| **Identification and the differentiable path** | the path from parameters to cost, `jax.grad` through any loop, the program export; a system's parameters fitted to its recorded trajectories by least squares | the identification problem, its solution and their methods; fits on measured outputs and unknown starts; experiment design (excitation inputs) |
+| **Optimization** | `MathematicalProgram`, SciPy and Ipopt (exact second derivatives, sparse programs), automatic scaling, the least-squares program, first-order methods, a native fixed-step solver | native solvers beyond the proof of concept: tolerances, implicit differentiation, Gauss–Newton, constraints; convergence as stability |
 | **Graphics and the reference site** | one plotting contract (matplotlib, Plotly), animation (matplotlib, Plotly, Meshcat, pygame) | the docs site renders the tutorials, a plant gallery, a short concept guide |
 
 ## 3. Releases
@@ -63,9 +63,11 @@ is TODO's. *Now* is one phrase.
 | **v0.2** | Classical control: frequency analysis, PID, the sampled loop | shipped, `0.2.0` | — |
 | **v0.3** | The complete core: one architecture from the plant to the evaluation and the optimizer, stochastic problems and the sampled loop | shipped, `0.3.0` | — |
 | **v0.4.0** | **The new vocabulary**: one vocabulary and one shape per kind of object; breaking names since `0.3.0`, each in the CHANGELOG | shipped, `0.4.0` | — |
-| **v0.5.0** | **The core on fewer pieces**: one compiled form per tool on NumPy and JAX, one rule for the automatic step, the features no kept example, tutorial or teaching notebook uses removed, each in the CHANGELOG | `0.5.0` tagged | TODO §1.10 |
-| **v0.6** | **The simplified core**: the consolidation, measured in lines removed ([consolidation.md](../plans/consolidation.md) §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the tests rebuilt, the numbers re-pinned, `0.6.0` tagged | TODO §1, §2 |
-| **Beside v0.6 and after** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
+| **v0.5.0** | **The core on fewer pieces**: one compiled form per tool on NumPy and JAX, one rule for the automatic step, the features no kept example, tutorial or teaching notebook uses removed, each in the CHANGELOG | shipped, `0.5.0` | — |
+| **v0.6** | **The finished features**: trajectories and serial arms, live sampled loops, imitation learning, system identification, scaled solves, and trajectory optimization on long horizons (exact second derivatives, sparsity, Hermite-Simpson, a free final time) | the maintainer's review, teaching checked on it, `0.6.0` tagged | TODO §1 |
+| **After v0.6, before v0.7** | **The fair comparison** (§1): `problem.compare` also reports what each approach was given and what it spent, beside its cost | one table says how good each approach is and what it cost | TODO §4 |
+| **v0.7** | **The simplified core**: the consolidation, measured in lines removed (TODO §1). Every name the kept examples, tutorials and teaching notebooks use keeps its name and behaviour; a name nothing kept uses may go, listed in the CHANGELOG | the maintainer's pass over the features, the core cut, the numbers re-pinned, `0.7.0` tagged | TODO §1, §2 |
+| **After v0.7** | **Features on the core**, each reading the core and never changing it: the planned features of §2, in the order the maintainer picks, each in a minor release | — | TODO §4, §6 |
 | **v0.9** | **Freeze candidate**: every question that could still break a public name decided; the trust contract (deprecation policy, pinned export list, CHANGELOG, pinned installs); the docs site renders the tutorials | the maintainer judges the API mature | TODO §5 |
 | **v1.0** | **A stable API**: frozen under the deprecation policy, each tool checked against textbook worked examples, green on Windows, macOS and Linux | the maintainer judges it stable | TODO §5 |
 | **1.x** | Additive features, from §2 | — | TODO §5, §6 |
@@ -75,7 +77,7 @@ is TODO's. *Now* is one phrase.
 Readiness on an internal scale, for planning and review: 0 no code yet, 1 the code works, 2 the maintainer
 checked it, 3 its architecture is approved, 4 its integration proposed, 5 its integration
 approved, 6 its tests pass, 7 its names and details approved, 8 a demo released, 9 complete.
-What each area does is DESIGN's; what is next is TODO's.
+What each area does is in its docstrings; what is next is TODO's.
 
 | Area | Lane | Level |
 | --- | --- | --- |
@@ -100,7 +102,7 @@ What each area does is DESIGN's; what is next is TODO's.
 | Analysis: region of attraction | research | 4 |
 | Interfaces (the Gymnasium bridge) | research | 4 |
 | Realtime simulation | provisional | 2 |
-| Identification | planned | 0 |
+| System identification | research | 2 |
 | C export | research | 1 |
 | External multibody leaf (MJX) | research | 0 |
 

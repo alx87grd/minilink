@@ -146,7 +146,7 @@ def block_html(node):
             port = node.inputs[j]
             html += (
                 f'<TD PORT="{graphviz_port_id(port.id, "in")}" align="left">'
-                f"{port.text}</TD>\n"
+                f"{escape(port.text, quote=False)}</TD>\n"
             )
         else:
             html += "<TD> </TD>\n"
@@ -155,7 +155,7 @@ def block_html(node):
             port = node.outputs[j]
             html += (
                 f'<TD PORT="{graphviz_port_id(port.id, "out")}" align="right">'
-                f"{port.text}</TD>\n"
+                f"{escape(port.text, quote=False)}</TD>\n"
             )
         else:
             html += "<TD> </TD>\n"
@@ -174,7 +174,8 @@ def boundary_html(node):
     for port in ports:
         html += (
             f'<TR><TD PORT="{graphviz_port_id(port.id, role)}">'
-            f'<FONT COLOR="{BOUNDARY_COLOR}">{port.text}</FONT></TD></TR>\n'
+            f'<FONT COLOR="{BOUNDARY_COLOR}">{escape(port.text, quote=False)}'
+            "</FONT></TD></TR>\n"
         )
     html += "</TABLE>"
 

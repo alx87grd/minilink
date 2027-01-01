@@ -384,13 +384,13 @@ def step_evaluation(
     """
     The :class:`~minilink.planning.evaluation.Evaluation` of a controller on a step problem: its model's rollouts, scored.
 
-    One run on a deterministic problem, ``n_trials`` draws of
+    One trajectory on a deterministic problem, ``n_trials`` draws of
     ``problem.realize(key, n_trials)`` otherwise, each the model's
     ``J = Σ γᵏ c_k + γᴺ h`` over its horizon (an infinite one over an episode
     of ``episode_length``, 10 by default, in the problem's time), with the judge's facts: the
     least margin of ``x_k`` to ``X`` and of ``u_k`` to ``U``, the margin of
     ``x_N`` to ``Xf``, and with ``penalize_failure`` the model's failure cost
-    (a run not finite: the model's cost bound and it).
+    (a trajectory not finite: the model's cost bound and it).
     """
     model = step_model_of(problem)
     N = episode_ticks_of(model, episode_length)
@@ -404,7 +404,7 @@ def step_evaluation(
     for i in range(n):
         params = member_params(draws, one_trial, i)
 
-        # The model's run: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
+        # The model's rollout: x_0 … x_N, u_0 … u_{N−1}, raw_cost = Σ γᵏ c_k + γᴺ h, the
         # running cost's last value
         traj = model.rollout(controller, params=params, n_steps=N)
         xs = traj.x.T
@@ -413,7 +413,7 @@ def step_evaluation(
         t = [model.time_of(k, params) for k in range(N + 1)]
 
         # The judge's facts: finite, the least margin to X and U, the margin to Xf,
-        # each set on the run's numbers
+        # each set on the simulation's numbers
         finite = bool(np.all(np.isfinite(xs)) and np.all(np.isfinite(us)))
         X_params = params["X"]
         U_params = params["U"]

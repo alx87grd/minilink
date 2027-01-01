@@ -23,6 +23,9 @@ class IpoptOptimizer(OptimizerBackend):
 
     Ipopt expects ``g(x) >= 0`` for inequality constraints, the same convention
     used by :class:`~minilink.optimization.mathematical_program.MathematicalProgram`.
+    With the second derivatives of the program it takes the exact Hessian of the
+    Lagrangian ``σ ∇²J + Σᵢ λᵢ ∇²hᵢ + Σᵢ μᵢ ∇²gᵢ``; without them it estimates that Hessian from
+    the gradients of the last iterates (its limited-memory update).
     Per-iterate callbacks are not supported by cyipopt's native path.
     """
 
@@ -50,12 +53,20 @@ class IpoptOptimizer(OptimizerBackend):
         # the evaluator has one
         constraints = scipy_constraints_of(program_evaluator)
 
+        # The Hessian of the Lagrangian, ∇²J and each constraint's part: all of them or none
+        hess_J = None
+        if program_evaluator.has_hessian and program_evaluator.has_constraint_hessians:
+            hess_J = program_evaluator.hess_J
+            parts = {"eq": program_evaluator.hess_h, "ineq": program_evaluator.hess_g}
+            for constraint in constraints:
+                constraint["hess"] = parts[constraint["type"]]
+
         # The interior-point solve from z0, inside the box bounds
         raw_result = minimize_ipopt(
             program_evaluator.objective,
             np.asarray(z0, dtype=float).reshape(program_evaluator.n_z),
             jac=program_evaluator.grad_J if program_evaluator.has_gradient else None,
-            hess=program_evaluator.hess_J if program_evaluator.has_hessian else None,
+            hess=hess_J,
             bounds=program_evaluator.scipy_bounds(),
             constraints=constraints,
             tol=self.tol,

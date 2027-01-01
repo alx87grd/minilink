@@ -213,7 +213,7 @@ class SampledSystem(StepSystem):
         """
         The state at the end of every substep of :meth:`update`: ``(substeps, n)``.
 
-        The last row is ``x(t + h)`` from the same steps; the dense run of a
+        The last row is ``x(t + h)`` from the same steps; the dense simulation of a
         loop (``compute_trajectory``) keeps them.
         """
         params = self.params if params is None else params

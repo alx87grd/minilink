@@ -17,7 +17,7 @@ from minilink.core.exports import lazy_facade
 # ``minilink.estimation``, ``minilink.analysis``, ``minilink.simulation``,
 # ``minilink.planning``, ``minilink.learning``, ``minilink.optimization``,
 # ``minilink.core``); the defining modules stay importable. The surface is tested as a
-# set in ``tests/unittest/test_teaching_surface.py``; research-lane names never appear
+# set in ``tests/repo/test_facades.py``; research-lane names never appear
 # here. Each exported name maps to its (module path, attribute); the catalog plants
 # resolve through ``minilink.catalog``.
 _EXPORTS: dict[str, tuple[str, str]] = {
@@ -39,6 +39,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "Sine": ("minilink.blocks.sources", "Sine"),
     "WhiteNoise": ("minilink.blocks.sources", "WhiteNoise"),
     "TrajectorySource": ("minilink.blocks.sources", "TrajectorySource"),
+    "PolynomialSource": ("minilink.blocks.polynomial", "PolynomialSource"),
     "Error": ("minilink.blocks.routing", "Error"),
     "Sum": ("minilink.blocks.routing", "Sum"),
     "Gain": ("minilink.blocks.routing", "Gain"),

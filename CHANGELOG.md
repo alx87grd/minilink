@@ -8,8 +8,144 @@ entry, written in the same change as the code it describes:
 - **Added:** new public names, one line each.
 - **Fixed:** defects a user could hit, one line each.
 
-The design behind a change is in its commit message; the contracts are in
-[docs/dev/DESIGN.md](docs/dev/DESIGN.md).
+The design behind a change is in its commit message; how an object works is its docstring.
+
+## Unreleased
+
+**Breaking:**
+
+- *Ipopt on JAX takes the exact second derivatives.* The default of `use_hessian` is `None`, on
+  for `method="ipopt"` and off for the other methods; it was `False`. A solve takes fewer
+  iterations, and may end on another local minimum: `use_hessian=False` gives the last
+  behaviour.
+- *The sample a live simulation records.* Sample `k` of the trajectory of `game()` and
+  `RealtimeSimulator` holds the state at `t_k` and the input applied from it, as
+  `compute_rollout` does; it held the input that led to the state. The states and the times
+  are unchanged, `traj.u` is shifted by one sample.
+- *The frame a `RealtimeOutput` receives and the view draws.* `publish(t, x, u, outputs)` is
+  called at the start of the frame, with the input about to be applied; it was called at its
+  end. The final state is on the trajectory and is not published.
+- *A late live simulation* catches up over the next frames, at most four frames of lag; it stayed
+  behind.
+
+**Added:**
+
+- `PlanningProblem(..., horizon=8.0, horizon_set=BoxSet(0.5, 8.0))`: a free final time. Trajectory
+  optimization (the collocations and multiple shooting) chooses the duration in the set,
+  and the plan ends at `solution.trajectory.tf`; `horizon` stays the duration an evaluation
+  simulates. The other planners plan on `horizon` and warn.
+- `examples/new_features/crane_minimum_time.py`: a hanging load moved from rest to rest in
+  minimum time, with a free final time, Hermite-Simpson and Ipopt.
+- A warning when `problem.evaluate`, `compare`, `compile` or `program` integrates a continuous
+  loop with a step longer than the fastest time constant of the closed loop, linearized at its
+  start: the cost may not represent the real behavior, and a smaller `dt=` corrects it. The
+  step and the scores are unchanged.
+- `PolynomialSource(t, waypoints, order=5)`: a reference block, the smooth motion through
+  waypoints at rest at both ends, `r = [q; dq]`, or `[q; dq; ddq]` with
+  `acceleration=True`; each derivative also has its own port, up to any order
+  (`derivatives=4` adds `jerk` and `snap`). Order 3 gives the least acceleration, 5 the
+  least jerk, 7 the least snap. The times and the waypoints are its `params`, so a
+  gradient reaches them; `to_trajectory()` samples it as a `Trajectory`.
+- `ComputedTorque(plant, acceleration=True)` and `SlidingMode(plant, acceleration=True)` read
+  the reference's acceleration, `r = [q_d; dq_d; ddq_d]`, and add it to the law. The default
+  (`acceleration=False`, `r = [q_d; dq_d]`) is unchanged.
+- `load_urdf(file, tool=)` (`minilink.interfaces`): a serial robot read from its URDF file, with
+  its limits, its masses and its shapes.
+- `dh_manipulator` and `dh_chain` (`minilink.dynamics`): the same arm from a standard
+  Denavit-Hartenberg table and its link data.
+- `SerialManipulator` and `SerialChain` (`minilink.dynamics`): any serial arm of revolute and
+  prismatic joints from the poses between its joints, with its accelerations from the
+  articulated-body algorithm and its inverse dynamics from the recursive Newton-Euler
+  algorithm; every number is a parameter.
+- `pose`, `skew`, `motion_cross` and `spatial_inertia` (`minilink.core.kinematics`): the pose of
+  a position and roll-pitch-yaw angles, and the spatial-vector algebra of rigid bodies.
+- `serial_arm_skin` (`minilink.graphical.catalog`): the arm drawn with cylinders.
+- `examples/new_features/robot_arm_from_urdf.py` (Franka Panda) and
+  `examples/new_features/robot_arm_from_dh.py` (PUMA 560).
+- `game()` and `RealtimeSimulator` run a sampled loop (`law % dt @ plant`) or a step diagram
+  live, one tick per frame, or several with `frame_dt=`. A step diagram, which has no clock,
+  takes `period=`; `blocks=` draws a loop's blocks beside its plant.
+- `overlays=` on `game()` and `RealtimeSimulator`: fixed drawings in the live view.
+- A live plot (`plot=`) of a loop on a clock shows any of its signals, as computed at the tick.
+- An example, `examples/new_features/game_pendulum_pid.py`: a sampled PID loop run live.
+- `collect_demonstrations(problem, expert, n_episodes, dt=)`: the successful trajectories of an expert
+  on a planning problem, a list of `Trajectory`. The expert is a controller, run in closed
+  loop, or an input device, run in game mode by a person (`EpisodeKeyboard`); `folder=` saves
+  the trajectories, and a later call plays the missing ones. A warning counts the trajectories dropped.
+- `ImitationLearningPlanner(problem, demonstrations, method=)`: a policy fitted to the
+  demonstrations, by least squares (`"regression"`, behavior cloning) or as a denoising
+  diffusion model (`"diffusion"`); on one input per state, or on a sequence of `n_steps`
+  inputs of which `n_applied` are applied before the next. A tenth of the trajectories is held out of
+  the training (`validation_fraction=`), and the record prints the loss on them beside the
+  training loss; a warning says when the state has no finite bounds to scale it.
+- `identify(sys, trajectories, wrt)` (`minilink.system_identification`): a copy of a continuous
+  system with the parameters `wrt` that best reproduce one or several recorded trajectories, by
+  least squares on the simulated states. `n_steps=` sets the length of the segments simulated,
+  `starts=` whether each starts from a state fitted with the parameters or from its first sample,
+  `hold=` how the recorded input is read between samples; warnings name the parameters the
+  trajectories do not separate or leave uncertain, and tell a fit that misses the trajectories by
+  more than noise.
+- `LeastSquaresProgram(n_z=, residual=)` (`minilink.optimization`): the mathematical program
+  `J(z) = ½ ‖r(z)‖²`, and `Optimizer(method="least-squares")`, its default method, which reads the
+  residual.
+- `Optimizer(program, scale="auto")` and `TrajectoryOptimizationPlanner(scale="auto")`: the solve
+  in variables and with an objective of order one, the sizes read from the bounds and the start (or
+  given as an array); the program, the callback and the result keep their units. The default,
+  `scale=None`, is unchanged.
+- `TrajectoryOptimizationPlanner(transcription="hermite_simpson")`, and
+  `HermiteSimpsonTranscription`: direct collocation with the defects and the cost by Simpson's
+  rule, fourth order in the step where `"direct_collocation"`, the default, is second order; the
+  unknowns are the same, the plant is evaluated about twice as often.
+- `MathematicalProgram(sparsity=)`: the places where the derivatives can differ from zero.
+  `method="ipopt"` then computes and stores these places alone. Collocation and multiple shooting
+  declare theirs, so a plan on many knots takes less time per iteration with nothing to set: 160
+  steps of a cart-pole swing-up, 15 ms an iteration instead of 1.2 s.
+- An example, `examples/new_features/car_tires_from_a_driving_log.py`: the grip, the tires and the
+  yaw inertia of a car from two noisy logs.
+- `PushT`: a disc pushes a T-shaped block to a goal pose on a table, by quasi-static contact.
+- Four views of a sequence policy: `plot_policy_draws` (its draws over the state, or their mean
+  and spread), `plot_sequence_draws` (its sequences from one state, beside the nearest
+  demonstrations), `plot_denoising_field` and `animate_denoising`.
+- Four examples, in `examples/new_features/`: `car_imitates_a_driver.py`,
+  `push_t_diffusion_policy.py`, `diffusion_policy_two_answers.py` and `game_push_t.py`.
+
+**Fixed:**
+
+- `use_hessian=True` with `method="ipopt"` solves a program with constraints on JAX, with their
+  exact second derivatives in the Hessian of the Lagrangian; it raised `NotImplementedError`. A
+  program that supplies `hess_J` and has constraints without second derivatives (on NumPy) is
+  solved with the solver's own approximation.
+- `RotatingCartPole` carries the centrifugal terms of its tilted pole, `m2 l2² sin² θ2` in the
+  arm's inertia and the matching Coriolis terms; its arm turned too fast with the pole tilted.
+- `Plane2D().linearize()` works at its default start, at rest, with JAX installed; it raised on
+  a NaN gradient.
+- On JAX, a plant simulated with 5 to 64 integration steps per sample period compiles in about a
+  second, where a gradient through it took up to a minute.
+- `Manipulator.inverse_kinematics` keeps the finite joint limits of an arm that also has a
+  joint without one; it ignored them all.
+- The pygame view drew a wider picture than the scene, its square fitted to the 800 × 600
+  window with two scales; one scale now serves both axes, and the wider side shows more of
+  the scene.
+- Value iteration on JAX, on a finite horizon with `precompute=False`, reads a plant or a cost
+  that depends on time at each stage's time, as NumPy does; it used the final time throughout.
+- Value iteration with `interpolation="nearest"` reads the same node on JAX as on NumPy for a
+  successor halfway between two nodes.
+- `record="all"` on a continuous loop records the plant's input, `plant:u`.
+- `problem.evaluate(solution)` scores an RRT or RRT* result that is its root alone; it raised
+  on the empty input.
+- A cost whose `g` or `h` is not a scalar is refused with its shape; JAX reported the cost as
+  not traceable.
+- A sampled loop wired around a discretized plant is refused with what to wire, the
+  continuous plant; the advice was a solver the plant already used.
+- A recorded tick rollout of zero steps is refused on both backends.
+- `jax.grad` reaches the frequency and the phase of `Sine`, and the time grid of a scheduled
+  `QuadraticField` or `GridField`, at a Python time.
+- `plot_region_of_attraction(..., basin=True)` without JAX simulates a 41 × 41 plane, under a
+  minute instead of about ten; with JAX the plane stays 201 × 201.
+- `.save("step_0.5")` writes `step_0.5.png`; the dot was read as a format.
+- A phase plane drawn on its default window, -10 to 10, warns that no bounds were given.
+- The Meshcat view prints nothing; in Colab, the note on third-party cookies is a warning.
+- A port name that holds `<`, `>` or `&` no longer breaks the diagram's drawing.
 
 ## 0.5.1
 

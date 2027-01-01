@@ -1,5 +1,5 @@
 """
-The compiled evaluators' base: the backend picked at construction, the parameters compiled in, the family runs.
+The compiled evaluators' base: the backend picked at construction, the parameters compiled in, the rollouts over a family.
 
 Two evaluators build on it, the flow evaluator (a continuous leaf, a static
 block, a flow diagram) and the step evaluator (a step leaf, a tick diagram, a
@@ -252,7 +252,7 @@ class Evaluator(JacobianMixin):
         x0s, batch, u_seq, u_axis = self.family_inputs_of(np, x0s, u_sequences, n_steps)
         require_family_size(params, self._frozen_params, batch)
 
-        runs = [
+        members = [
             run(
                 x0s[i],
                 u_seq if u_axis is None else u_seq[i],
@@ -262,7 +262,7 @@ class Evaluator(JacobianMixin):
             for i in range(batch)
         ]
 
-        return np.stack(runs, axis=0)
+        return np.stack(members, axis=0)
 
     def family_inputs_of(self, xp, x0s, u_sequences, n_steps):
         """``(x0s, B, u_seq, u_axis)``: the starts, their number, the inputs (the nominal one held for ``n_steps``) and the axis that carries one sequence per member (``None``: shared)."""
@@ -424,7 +424,7 @@ def batch_axes_of(params, reference):
     ``in_axes`` for ``params``: 0 on family leaves, ``None`` on shared ones.
 
     A leaf is a family when it has one more dimension than the value at the
-    same path of ``reference``, the tree of one run; a ``None`` there (a seed at
+    same path of ``reference``, the tree of one trial; a ``None`` there (a seed at
     its mean) is a scalar.
     """
     return map_leaves(

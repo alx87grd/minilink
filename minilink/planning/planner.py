@@ -59,7 +59,7 @@ class Planner(ABC):
     :class:`~minilink.planning.results.PlanningSolution`, and mirrors it:
     :attr:`controller` is its block, :meth:`cost_to_go` its cost-to-go at a
     state, :meth:`plot_trajectory`, :meth:`animate` and :meth:`plot_cost` its
-    plan or its controller's run (integrated on the planner's :attr:`dt`, the
+    plan or its controller's trajectory (integrated on the planner's :attr:`dt`, the
     step its solution carries), :meth:`plot_control_law` and
     :meth:`plot_cost_to_go` its law and cost-to-go.
     """
@@ -68,10 +68,14 @@ class Planner(ABC):
     #: the others read its start set ``X0`` and its ``x0``, and warn.
     accepts_stochastic = False
 
+    #: Planners that minimize over the duration too set this; the others plan on
+    #: ``horizon``, and warn.
+    chooses_duration = False
+
     #: The constructor keywords that are the method's numbers, ``params["method"]``
     number_names: tuple = ()
 
-    #: The planner's own step: the step its solution carries, and of its views' run
+    #: The planner's own step: the step its solution carries, and of its views' simulation
     #: of a feedback law (``None``: none, the loop's automatic step)
     dt = None
 
@@ -91,6 +95,17 @@ class Planner(ABC):
                 "law) and its x0, and plans on its parameters' means with its "
                 "random sources at their mean. Pass problem.nominal() to plan from "
                 "the mean start alone.",
+                stacklevel=2,
+            )
+
+        # A planner on a fixed duration takes the horizon, not its bounds
+        if (
+            getattr(problem, "horizon_set", None) is not None
+            and not self.chooses_duration
+        ):
+            warnings.warn(
+                f"{type(self).__name__} plans on a fixed duration: it reads "
+                f"horizon={problem.horizon:g} s, not horizon_set.",
                 stacklevel=2,
             )
 
@@ -165,7 +180,7 @@ class Planner(ABC):
         show=True,
         ax=None,
     ) -> PlotResult:
-        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_trajectory`)."""
+        """The latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_trajectory`)."""
         return require_solution(self).plot_trajectory(
             dt=self.dt if dt is None else dt,
             signals=signals,
@@ -187,7 +202,7 @@ class Planner(ABC):
         renderer="matplotlib",
         show=True,
     ):
-        """The latest solution's plan, else its controller's run on ``dt``, by default the planner's, animated (:meth:`PlanningSolution.animate`)."""
+        """The latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's, animated (:meth:`PlanningSolution.animate`)."""
         return require_solution(self).animate(
             dt=self.dt if dt is None else dt,
             speed=speed,
@@ -202,7 +217,7 @@ class Planner(ABC):
     def plot_cost(
         self, *, dt=None, figsize=None, renderer="matplotlib", show=True, ax=None
     ) -> PlotResult:
-        """The running cost along the latest solution's plan, else its controller's run on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_cost`)."""
+        """The running cost along the latest solution's plan, else its controller's trajectory on ``dt``, by default the planner's (:meth:`PlanningSolution.plot_cost`)."""
         return require_solution(self).plot_cost(
             dt=self.dt if dt is None else dt,
             figsize=figsize,

@@ -189,9 +189,56 @@ def ur5_skin(plant):
     return geometry
 
 
+def serial_arm_skin(plant):
+    """Schematic look of a :class:`~minilink.dynamics.abstraction.serial_manipulator.SerialManipulator`.
+
+    A blue cylinder lies on each joint axis, the frame's ``z``. Each link is drawn from
+    its joint to the next as a grey rod along ``z``, then one across it: the ``d`` and
+    the ``a`` of a Denavit-Hartenberg row. The frame keys are ``base``, ``link1`` …
+    ``linkn`` and ``tool``.
+    """
+    # The position of each next joint in its link, and a radius on the arm's scale
+    p = np.asarray(plant.params["chain"]["p"], dtype=float)
+    radius = 0.05 * max(np.linalg.norm(p, axis=1).max(), 1e-3)
+
+    geometry = {}
+    for i, (x, y, z) in enumerate(p):
+        parts = []
+
+        # The joint the frame turns about; the base has none
+        if i > 0:
+            ends = [0.0, 0.0, -2.0 * radius], [0.0, 0.0, 2.0 * radius]
+            parts.append(cylinder_between(*ends, 1.4 * radius, "#2b73b6"))
+
+        # The offset along z, then the length across it
+        if abs(z) > 1e-6:
+            ends = [0.0, 0.0, 0.0], [0.0, 0.0, z]
+            parts.append(cylinder_between(*ends, 0.8 * radius, "#c7c9cb"))
+        if np.hypot(x, y) > 1e-6:
+            ends = [0.0, 0.0, z], [x, y, z]
+            parts.append(cylinder_between(*ends, 0.8 * radius, "#c7c9cb"))
+
+        geometry[f"link{i}" if i > 0 else "base"] = parts
+
+    # The tool tip
+    geometry["tool"] = [Sphere(radius=radius, color="#3f4245", opacity=1.0)]
+
+    return geometry
+
+
 ###############################################################################
 # Internal machinery
 ###############################################################################
+
+
+def cylinder_between(p0, p1, radius, color):
+    """A cylinder of a link, from the point ``p0`` to the point ``p1`` of its frame."""
+    length = float(np.linalg.norm(np.subtract(p1, p0)))
+
+    cylinder = Rod(length=length, radius=radius, color=color, linewidth=3)
+    cylinder.local_transform = link_pose_3d(p0, p1)
+
+    return cylinder
 
 
 def axle_offsets(plant):

@@ -51,7 +51,7 @@ def plot_cost_to_go(
     the goal, else the start. ``jmax`` tops the colour scale, by default the
     field's value past its grid (the failure cost) when it has one; an
     infinite ``jmax`` hands the scale to the renderer. ``is_3d`` draws the
-    surface instead of the heatmap; ``trajectory`` overlays a run on the
+    surface instead of the heatmap; ``trajectory`` overlays a trajectory on the
     heatmap.
     """
     grid_plotting.require_flat_overlay(is_3d, trajectory)
@@ -95,12 +95,12 @@ def plot_cost_to_go(
         )
         return draw(surface, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
-    # The heatmap with the run over it
-    run = grid_plotting.trajectory_layers(
+    # The heatmap with the trajectory over it
+    path = grid_plotting.trajectory_layers(
         trajectory, x_axis, y_axis, ("trajectory", "start", "end")
     )
     panel = cost_to_go_panel(
-        problem, x_level, y_level, J, x_axis, y_axis, jmax, title, run
+        problem, x_level, y_level, J, x_axis, y_axis, jmax, title, path
     )
     heatmap = FigureSpec(panels=(panel,))
 
@@ -133,7 +133,7 @@ def plot_control_law(
     or the surface, the other axes at ``anchor``; any other law is the
     controller's own ``plot_control_law``, ``bounds`` from the problem's box
     and the colour limits from its inputs, the other coordinates at their
-    nominal values (``anchor`` refused). ``trajectory`` overlays a run on the
+    nominal values (``anchor`` refused). ``trajectory`` overlays a trajectory on the
     heatmap.
     """
     grid_plotting.require_flat_overlay(is_3d, trajectory)
@@ -165,7 +165,7 @@ def plot_control_law(
             ax=ax,
         )
 
-    # Else the controller's own law over the problem's box, with the run over it
+    # Else the controller's own law over the problem's box, with the trajectory over it
     require_no_anchor(anchor)
     law = controller_law_figure(
         solution,
@@ -178,10 +178,10 @@ def plot_control_law(
         is_3d=is_3d,
         title=title,
     )
-    run = grid_plotting.trajectory_layers(
+    path = grid_plotting.trajectory_layers(
         trajectory, i, j, ("trajectory", "start", "end")
     )
-    spec = overlay(law, [run])
+    spec = overlay(law, [path])
 
     return draw(spec, figsize=figsize, renderer=renderer, show=show, ax=ax)
 
@@ -196,11 +196,11 @@ def live_plot(
     renderer="matplotlib",
 ):
     """
-    A progress callback ``callback(z, J, t)`` for :meth:`Optimizer.solve` that redraws the closed loop's run every ``every``-th iterate of a tuning program.
+    A progress callback ``callback(z, J, t)`` for :meth:`Optimizer.solve` that redraws the closed loop's trajectory every ``every``-th iterate of a tuning program.
 
     ``J`` is the compiled loop (``problem.compile(controller)``) and
     ``program`` its tuning program: at each drawn step the callback reads
-    ``z`` back as the run's tree (``program.unpack(z)``), runs
+    ``z`` back as the simulation's tree (``program.unpack(z)``), runs
     ``J.trajectory`` on it, and updates the live figure of the plant's
     ``signals``, titled with the iteration, the cost and the tuned numbers.
     """

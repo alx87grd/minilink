@@ -73,9 +73,9 @@ class FlowEvaluator(Evaluator):
         )
 
     def record_layout(self, record):
-        """Refused on a lone block: its run holds its ``x`` and ``u``, it has no record."""
+        """Refused on a lone block: its trajectory holds its ``x`` and ``u``, it has no record."""
         raise TypeError(
-            "a lone block's run holds its x and u: record= names the internal "
+            "a lone block's trajectory holds its x and u: record= names the internal "
             "signals of a diagram"
         )
 
@@ -184,15 +184,15 @@ class DynamicEvaluator(FlowEvaluator):
         period; ``hold="linear"`` reads ``u_seq`` as ``N + 1`` knots, linear between
         them. ``u_seq=None`` holds the nominal input for ``n_steps`` periods.
         ``record`` (a diagram's) names signals kept from each step's own first
-        stage, ``"block:port"`` or a block's input ``"block:u"``: the run then
+        stage, ``"block:port"`` or a block's input ``"block:u"``: the trajectory then
         returns ``(x_samples, records)``, ``records`` ``(N, r)`` at the start of
         each period, the names' values stacked (:meth:`record_layout`); the
-        states are the unrecorded run's, bit for bit.
+        states are the unrecorded trajectory's, bit for bit.
 
         ``running_cost=g``, a function ``g(x_p, u_p, t)`` of the plant's own
         state and input (the block ``plant`` of a diagram, a leaf itself),
         integrates ``C(t) = ∫_{t0}^t g dτ`` beside the state by the same scheme
-        and substeps, the input held: the run returns ``(x_samples, C)``,
+        and substeps, the input held: the simulation returns ``(x_samples, C)``,
         ``C`` ``(N + 1,)`` with ``C_0 = 0``.
         """
         xp = self.xp
@@ -418,7 +418,7 @@ class DiagramEvaluator(DynamicEvaluator):
         ``"block:port"`` is an output port when the block has one by that name;
         ``"block:u"`` otherwise is the input the diagram feeds the block, every
         port stacked in port order. A block inside a nested diagram has no slice
-        here (the run reads it after, one level at a time).
+        here (the simulation reads it after, one level at a time).
         """
         outputs = self.plan.output_slices
         inputs = {op.sys_id: op for op in self.plan.state_ops}
@@ -615,7 +615,7 @@ class DiagramEvaluator(DynamicEvaluator):
 
 
 def require_held_run(hold, record):
-    """Refuse a running cost on a run with a linear input or a record: the cost run holds its input and records nothing."""
+    """Refuse a running cost on a rollout with a linear input or a record: the cost simulation holds its input and records nothing."""
     if hold != "zoh" or record:
         raise ValueError(
             "running_cost= integrates the cost over a held input and records "

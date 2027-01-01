@@ -103,7 +103,7 @@ class PygameInput(RealtimeInput):
     focus window is needed and no pygame display exists when :meth:`open`
     runs, this input opens a small window so SDL can deliver key events, and
     draws a ``u`` overlay on it. ESC, ``Ctrl+C``, or closing the window stops
-    the run. :meth:`open` sets ``SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`` in
+    the simulation. :meth:`open` sets ``SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1`` in
     the process environment, so SDL keeps reading a gamepad while a browser
     or a MeshCat window holds the OS focus.
     """

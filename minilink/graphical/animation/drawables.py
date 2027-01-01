@@ -102,11 +102,11 @@ class SceneHistory(Overlay):
 
 class BlockOverlay(Overlay):
     """
-    A block's own drawing along a run: its frames and geometry at the input and state it had at the frame's time.
+    A block's own drawing along a trajectory: its frames and geometry at the input and state it had at the frame's time.
 
     A sampled loop's animation draws its plant. Another block that draws (a
     sensor's field of view, a path it perceives, a target it tracks) is added as
-    this overlay, on the signals of the run it read::
+    this overlay, on the signals of the trajectory it read::
 
         traj = loop.compute_trajectory(tf=10.0, record=("plant:u", "plant:pose"))
         sensor_view = BlockOverlay(sensor, traj.t, traj.signal("plant:pose"))
@@ -122,7 +122,7 @@ class BlockOverlay(Overlay):
         The block, its ``tf``, ``get_kinematic_geometry`` and
         ``get_dynamic_geometry`` the drawing.
     t : array, shape ``(N,)``
-        The run's times.
+        The trajectory's times.
     u : array, shape ``(m, N)``
         The block's stacked input at each time.
     x : array, shape ``(n, N)``, optional
@@ -130,7 +130,7 @@ class BlockOverlay(Overlay):
     """
 
     def __init__(self, block, t, u, x=None):
-        # The block and its run: the times, its input and its state at each
+        # The block and its trajectory: the times, its input and its state at each
         self.block = block
         self.t = np.asarray(t, dtype=float)
         self.u = np.asarray(u, dtype=float)
@@ -139,7 +139,7 @@ class BlockOverlay(Overlay):
 
     def sample(self, t):
         """``(x_k, u_k, t_k)``: the block's state and input at the last sample at or before ``t``."""
-        # The last sample at or before t, the first one before the run starts
+        # The last sample at or before t, the first one before the simulation starts
         k = np.searchsorted(self.t, t, side="right") - 1
         k = int(np.clip(k, 0, self.t.size - 1))
 
@@ -180,7 +180,7 @@ class SceneVisualizer(Overlay):
 
 
 def require_block_run(block, t, u, x):
-    """Refuse a run whose input or state is not the block's size at each of the times."""
+    """Refuse a trajectory whose input or state is not the block's size at each of the times."""
     if u.shape != (block.m, t.size):
         raise ValueError(
             f"u is {u.shape}; {block.name!r} reads {block.m} inputs at {t.size} "

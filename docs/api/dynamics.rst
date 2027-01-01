@@ -13,6 +13,9 @@ Dynamics
 .. automodule:: minilink.dynamics.abstraction.manipulator
    :members:
 
+.. automodule:: minilink.dynamics.abstraction.serial_manipulator
+   :members:
+
 Catalog
 -------
 
@@ -89,4 +92,7 @@ Catalog
    :members:
 
 .. automodule:: minilink.dynamics.catalog.contact.bouncing_spheres
+   :members:
+
+.. automodule:: minilink.dynamics.catalog.contact.push_t
    :members:

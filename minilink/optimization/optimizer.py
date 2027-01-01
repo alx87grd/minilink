@@ -31,6 +31,7 @@ from minilink.optimization.evaluators.program_evaluator import (
     require_decision_shape,
     require_declared_params,
 )
+from minilink.optimization.evaluators.scaled_evaluator import scaled_evaluator
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
@@ -59,6 +60,7 @@ METHODS: dict[str, tuple[str, dict]] = {
         "scipy_minimize.ScipyMinimizeOptimizer",
         {"scipy_method": "trust-constr", "options": {}},
     ),
+    "least-squares": ("least_squares.LeastSquaresOptimizer", {"options": {}}),
     "ipopt": ("ipopt.IpoptOptimizer", {"options": {}, "tol": 1e-8}),
 }
 
@@ -68,6 +70,15 @@ NATIVE_METHODS = ("gd", "adam")
 # The program's class, read from its fields, and the methods each class admits
 # ("auto" picks the first).
 PROGRAM_CLASSES: dict[str, tuple[str, ...]] = {
+    "least squares": (
+        "least-squares",
+        "l-bfgs",
+        "gd",
+        "adam",
+        "slsqp",
+        "trust-constr",
+        "ipopt",
+    ),
     "unconstrained": (
         "l-bfgs",
         "gd",
@@ -118,11 +129,14 @@ class Optimizer:
     method : str, optional
         The algorithm: ``"gd"`` and ``"adam"`` (first-order, projected on the
         box), ``"l-bfgs"``, ``"slsqp"``, ``"trust-constr"`` (SciPy's
-        spellings), ``"ipopt"``; or ``"auto"``, the default of the
+        spellings), ``"ipopt"``, ``"least-squares"`` (Gauss–Newton steps in a
+        trust region, on the residual of a
+        :class:`~minilink.optimization.mathematical_program.LeastSquaresProgram`);
+        or ``"auto"``, the default of the
         program's class (see
         :func:`~minilink.optimization.mathematical_program.program_class`):
-        L-BFGS for an unconstrained or box-bounded program, SLSQP for a
-        constrained one. A method the class does not admit is refused (``gd``
+        ``"least-squares"`` for a least-squares program, L-BFGS for an
+        unconstrained or box-bounded one, SLSQP for a constrained one. A method the class does not admit is refused (``gd``
         on a program with constraint rows).
     backend : str, optional
         The array module the program is evaluated on, ``"numpy"`` or
@@ -130,8 +144,23 @@ class Optimizer:
         the first-order loop on the program's array module). Defaults to
         ``program.backend`` (the native backend of the program's callables).
     use_hessian : bool, optional
-        For JAX program evaluators, auto-generate a dense objective Hessian
-        when no ``hess_J`` is supplied.
+        On JAX, take the exact second derivatives of the program, for the methods
+        that read them: ``"ipopt"`` the Hessian of the Lagrangian
+        ``J + λᵀ h + μᵀ g``, ``"trust-constr"`` the objective's. ``False``
+        leaves the solver to estimate them from the gradients. ``None`` (default)
+        takes them for ``"ipopt"`` alone.
+    scale : {"auto"} or array_like, optional
+        Solve in scaled variables of order one, ``z = s w``, on the objective
+        ``c J``. ``"auto"`` takes the typical sizes ``s`` from the box, else from
+        ``z0`` (:func:`~minilink.optimization.evaluators.scaled_evaluator.typical_sizes`);
+        an array ``(n_z,)`` gives them, for a box much wider than the values the
+        solution takes. ``c`` makes the largest entry of ``c s ∇J(z0)`` 100, so the
+        solve does not depend on the unit of ``J`` (1 when ``z0`` is a stationary
+        point); both are rounded to a power of
+        two and fixed at construction. The program, ``z0``, the callback and the
+        result keep the program's units; a method's own numbers (a tolerance on
+        ``J``, a learning rate) and ``result.raw_result`` are the scaled ones.
+        ``None`` (default) solves the program as it is.
     options : dict, optional
         An external solver's own knobs (SciPy's ``maxiter``, ``ftol``; Ipopt's),
         merged into the method's default ``options`` (user keys win). Refused for
@@ -157,7 +186,8 @@ class Optimizer:
         *,
         method: str = "auto",
         backend: str | None = None,
-        use_hessian: bool = False,
+        use_hessian: bool | None = None,
+        scale=None,
         options: dict | None = None,
         n_iterations: int | None = None,
         **method_numbers,
@@ -165,6 +195,10 @@ class Optimizer:
         # The method: the class default for "auto", refused when the class does not admit it
         method = method_for(program, method)
         self.n_iterations = count_of(method, n_iterations)
+
+        # The exact second derivatives: the method's default unless given
+        if use_hessian is None:
+            use_hessian = method in HESSIAN_METHODS
 
         # The program, compiled once at the default start
         self.program = program
@@ -176,7 +210,16 @@ class Optimizer:
             backend=self.backend,
             sample_z=self.z0,
             use_hessian=use_hessian,
+            sparse=method in SPARSE_METHODS,
         )
+
+        # What the solver calls: the compiled program, or its view in the scaled
+        # variable w, z = s w, with the objective c J
+        self.evaluator = self.compiled
+        self.s, self.c = 1.0, 1.0
+        if scale is not None:
+            self.evaluator = scaled_evaluator(self.compiled, self.z0, scale)
+            self.s, self.c = self.evaluator.s, self.evaluator.c
 
         # A first-order method: the gradient, refused here, not at the solve; its
         # numbers come as keywords (max_iterations=, learning_rate=), its adapter's options
@@ -268,24 +311,28 @@ class Optimizer:
         if callback is not None:
             t_cb0 = time.perf_counter()
 
-            def backend_cb(z: np.ndarray) -> None:
-                z_arr = decision_vector(z, self.program.n_z)
+            def backend_cb(w: np.ndarray) -> None:
+                z_arr = decision_vector(self.s * w, self.program.n_z)
                 J = self.compiled.objective(z_arr)
                 t_elapsed = time.perf_counter() - t_cb0
                 callback(z_arr.copy(), J, t_elapsed)
 
-        # The backend solve, on the method's numbers when it has some
+        # The backend solve from w0 = z0 / s, on the method's numbers when it has some
         numbers = {"method": method} if method else {}
         result = self.adapter.solve(
-            self.compiled,
-            z_start,
+            self.evaluator,
+            z_start / self.s,
             callback=backend_cb,
             **numbers,
         )
 
         # The wall-clock time of the backend solve alone
         elapsed = time.perf_counter() - t0
-        result = replace(result, solve_time_s=elapsed)
+
+        # Back in the program's units: z = s w, J = J̃ / c
+        z = self.s * result.z
+        J = None if result.J is None else result.J / self.c
+        result = replace(result, z=z, J=J, solve_time_s=elapsed)
 
         if verbose:
             print_program_report(result)
@@ -296,8 +343,9 @@ class Optimizer:
         """
         The solve as a step system: the state the law's, one tick one iteration.
 
-        ``x`` is the law's state flattened (``z``; with Adam its moments and step
-        count after it), ``x0`` the law's start from :attr:`z0`, the update
+        ``x`` is the law's state flattened (``z``, or ``w = z / s`` on a scaled solve;
+        with Adam its moments and step count after it), ``x0`` the law's start from
+        :attr:`z0`, the update
         ``x_{k+1} = S(x_k, ∇J(z_k; p))`` and the output ``y = z``; ``params``
         the program's tree (``None`` its defaults). A view of the same kernel,
         so ``compute_rollout(K)`` gives the iterates of a ``K``-step solve.
@@ -312,15 +360,18 @@ class Optimizer:
 
     def solve_count(self, params, z0, method=None):
         """Exactly :attr:`n_iterations` native steps from ``z0`` on the merged tree and the method's numbers: a pure solve, its result traced or on the host."""
-        evaluator = self.compiled
         K = self.n_iterations
 
         # The start and the tree, merged once, bound to nothing
-        tree = evaluator.merged(params)
+        tree = self.compiled.merged(params)
         z_start = self.z0 if z0 is None else start_vector(self, z0)
 
-        # z_K = S^K(z0; p), and J(z_K; p)
-        z, J = self.adapter.run(evaluator, z_start, tree, K, method)
+        # w_K = S^K(z0 / s; p), then z_K = s w_K and J(z_K; p) = J̃ / c
+        w, J_scaled = self.adapter.run(
+            self.evaluator, z_start / self.s, tree, K, method
+        )
+        z = self.s * w
+        J = J_scaled / self.c
 
         return OptimizationResult(
             z=host_or_traced(z),
@@ -374,18 +425,25 @@ def make_optimizer_backend(
 # Internal machinery
 ###############################################################################
 
+# The methods that take the exact second derivatives by default
+HESSIAN_METHODS = ("ipopt",)
+
+# The methods that take sparse derivatives, from a program that declares its sparsity
+SPARSE_METHODS = ("ipopt",)
+
 
 class IterationSystem(StepSystem):
     """A native solve as a step system: the law's state flattened, one tick one step (:meth:`Optimizer.as_step_system`); ``params`` the program's tree and ``"method"``, the law's numbers."""
 
     def __init__(self, optimizer, tree, method=None):
-        evaluator = optimizer.compiled
+        evaluator = optimizer.evaluator
         law = optimizer.adapter.law(evaluator)
-        state0 = law.init(np.asarray(optimizer.z0, dtype=float))
+        state0 = law.init(np.asarray(optimizer.z0 / optimizer.s, dtype=float))
 
         # The state's layout: each entry of the law's state, flattened in order
         self.law = law
         self.evaluator = evaluator
+        self.s = optimizer.s
         self.keys = tuple(state0)
         self.shapes = tuple(np.shape(state0[key]) for key in self.keys)
         n = int(sum(int(np.prod(shape)) for shape in self.shapes))
@@ -412,7 +470,13 @@ class IterationSystem(StepSystem):
         return self.flat(state_next)
 
     def h(self, x, u, k=0, params=None):
-        return self.unflat(x)["z"]
+        s = self.s
+        w = self.unflat(x)["z"]
+
+        # z = s w, the program's own z when the solve is not scaled
+        z = s * w
+
+        return z
 
     def flat(self, state):
         """The law's state as one flat vector, its entries in order."""
@@ -629,6 +693,8 @@ def optimizer_text(opt):
         body_line("z0", preview_vector(opt.z0)),
         body_line("backend", opt.backend),
     ]
+    if opt.evaluator is not opt.compiled:
+        body.append(body_line("scale", f"z / {preview_vector(opt.s)}, J x {opt.c:g}"))
 
     return format_inspect(headline, body)
 

@@ -98,7 +98,9 @@ def run_flagship_demos(
             rows.append(DemoRow(demo_id, "fail", f"missing file {entry['path']}"))
             continue
 
-        status, message = _run_script(path, timeout=timeout)
+        # A long demo gives its own limit in the manifest
+        limit = max(timeout, entry.get("timeout", 0.0))
+        status, message = _run_script(path, timeout=limit)
         rows.append(DemoRow(demo_id, status, message))
     return rows
 

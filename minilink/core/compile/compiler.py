@@ -373,7 +373,7 @@ def warn_wide_holds(diagram):
                 warnings.warn(
                     f"the loop holds the output {port_id!r} of {block!r} "
                     f"({stop - start} numbers) as state, the block's clock being "
-                    "slower than the loop's base tick: a run carries and records it "
+                    "slower than the loop's base tick: a simulation carries and records it "
                     "at every sample. A static block needs no clock of its own (it "
                     "is read at its reader's ticks); otherwise record fewer signals "
                     "(record=[...])",

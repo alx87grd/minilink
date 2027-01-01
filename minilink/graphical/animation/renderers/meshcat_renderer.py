@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import warnings
 
 import matplotlib.colors as mcolors
 import numpy as np
@@ -1032,9 +1033,10 @@ class MeshcatRenderer(AnimationRenderer):
                 from google.colab import output
 
                 port = int(self.vis.url().split(":")[-1].split("/")[0])
-                print(f"[Colab] Rendering live Meshcat on Port {port}.")
-                print(
-                    "If you see a blank white box, you MUST allow Third-Party Cookies in your browser to view Colab iframes."
+                warnings.warn(
+                    "the 3-D view stays a blank box in Colab until the browser allows "
+                    "third-party cookies",
+                    stacklevel=2,
                 )
                 output.serve_kernel_port_as_iframe(port, path="/static/", height=500)
             else:
@@ -1071,10 +1073,8 @@ class MeshcatRenderer(AnimationRenderer):
             if detect_env() == "colab":
                 from IPython.display import display
 
-                print("Meshcat static frame built. Displaying offline standalone HTML.")
                 display(self.vis.render_static(height=500))
                 return
-            print("Meshcat static frame ready.")
             # Only gate on `input()` in bare scripts; IPython REPL, Jupyter,
             # and Colab keep the process / kernel alive so the browser tab
             # stays reachable without a blocking prompt.

@@ -85,7 +85,7 @@ def build_time_grid(
 
 
 # Relative tolerance under which ``(tf - t0) / dt`` counts as a whole number of
-# steps, so float round-off (1.1 / 0.1 = 11.000000000000002) adds no sample.
+# steps, so float round-off ((0.9 - 0.7) / 0.1 = 2.0000000000000004) adds no sample.
 _WHOLE_STEPS_RTOL = 1e-9
 
 
@@ -116,7 +116,7 @@ def require_dt(dt, *, label="dt"):
 
 
 def dt_grid(t0, tf, dt):
-    """``t0, t0 + dt, …``, ending at ``tf``: a ``dt`` that does not divide the run shortens the last step."""
+    """``t0, t0 + dt, …``, ending at ``tf``: a ``dt`` that does not divide the trajectory shortens the last step."""
     n_float = (tf - t0) / dt
     n = round(n_float)
 

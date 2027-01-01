@@ -23,6 +23,7 @@ def compile_program_evaluator(
     *,
     sample_z: np.ndarray | None = None,
     use_hessian: bool = False,
+    sparse: bool = False,
     verbose: bool = False,
 ):
     """
@@ -39,8 +40,11 @@ def compile_program_evaluator(
         Representative decision vector used for shape validation and JAX
         warm-start. If omitted, evaluators use ``zeros(n_z)``.
     use_hessian : bool, optional
-        On JAX, auto-generate a dense objective Hessian when no
-        explicit ``hess_J`` was supplied.
+        On JAX, generate the exact second derivatives: of the objective when no
+        ``hess_J`` was supplied, and of the constraints.
+    sparse : bool, optional
+        Give the constraint Jacobians and the Hessians of a program that declares its
+        ``sparsity`` as SciPy sparse arrays.
     verbose : bool, optional
         If True, print backend compilation diagnostics where supported.
     """
@@ -52,6 +56,7 @@ def compile_program_evaluator(
         key,
         sample_z=sample_z,
         use_hessian=use_hessian,
+        sparse=sparse,
         verbose=verbose,
     )
 

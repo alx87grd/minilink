@@ -119,9 +119,9 @@ class StepEvaluator(Evaluator):
         ``running_cost=g`` (a sampled loop's), a function ``g(x_p, u_p, t)``
         of the plant's own state and input, integrates the cost beside the
         plant's state over each period by its solver and substeps, the input
-        held: the run returns ``(x_samples, C)``, ``C_k`` the running sum of the
+        held: the simulation returns ``(x_samples, C)``, ``C_k`` the running sum of the
         periods' costs, ``C_0 = 0``. ``record`` names signals kept from the
-        cost's own signal pass, ``"path/block:port"`` or ``"plant:u"``: the run
+        cost's own signal pass, ``"path/block:port"`` or ``"plant:u"``: the trajectory
         then returns ``(x_samples, C, records)``, ``records`` ``(N + 1, r)``,
         each tick's values stacked in the order named, the end sample holding
         the last tick's.
@@ -151,7 +151,7 @@ class StepEvaluator(Evaluator):
     def rollout_batch(
         self, x0s, u_sequences=None, *, n_steps=None, params=None, t0=0.0
     ):
-        """Roll out a family of step runs in one ``jax.vmap`` call (JAX).
+        """Roll out a family of step rollouts in one ``jax.vmap`` call (JAX).
 
         ``x0s`` ``(B, n)``; ``u_sequences`` ``None`` (the nominal input for
         ``n_steps``), ``(N, m)`` shared or ``(B, N, m)``; a ``params`` leaf with one
@@ -175,7 +175,7 @@ class StepEvaluator(Evaluator):
         self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, record=()
     ):
         """
-        The run with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
+        The trajectory with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
 
         A leaf on a clock keeps its own substeps ``S``: each period is the
         tick of :meth:`rollout`, its state at the period's end the same, bit
@@ -183,7 +183,7 @@ class StepEvaluator(Evaluator):
         """
         if record:
             raise TypeError(
-                "a lone block's run holds its x and u: record= names the internal "
+                "a lone block's trajectory holds its x and u: record= names the internal "
                 "signals of a diagram"
             )
         xp = self.xp
@@ -265,7 +265,7 @@ class StepEvaluator(Evaluator):
 
     @property
     def dense_points(self) -> int:
-        """The points per period the dense run keeps: the block's substeps when it integrates, else 1."""
+        """The points per period the dense simulation keeps: the block's substeps when it integrates, else 1."""
         system = self._system
         return system.substeps if system.is_integrated else 1
 
@@ -344,7 +344,7 @@ class StepDiagramEvaluator(StepEvaluator):
         self, x0, u_seq=None, params=None, *, n_steps=None, t0=0.0, record=()
     ):
         """
-        The run with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
+        The trajectory with the plant's substeps kept: ``(N·S + 1, n)`` at ``t0 + (k + j/S)·Δ``, the ticks bit for bit.
 
         ``S`` is :attr:`~minilink.core.compile.plan.StepExecutionPlan.dense_points`.
         Each period is the tick of :meth:`rollout`, its state at the period's end
@@ -353,9 +353,9 @@ class StepDiagramEvaluator(StepEvaluator):
         block its state at the tick, the input held.
 
         ``record`` names signals to keep from the same signal
-        pass, so nothing is computed again after the run: ``"path/block:port"``
+        pass, so nothing is computed again after the simulation: ``"path/block:port"``
         (a block's output, by its nested path) or ``"plant:u"`` (the plant's
-        gathered input). With a record the run returns ``(x_samples, {name:
+        gathered input). With a record the simulation returns ``(x_samples, {name:
         (N·S + 1, dim)})``: each tick's value held over its period, the end
         sample holding the last tick's.
         """
@@ -462,7 +462,7 @@ class StepDiagramEvaluator(StepEvaluator):
 
     @property
     def dense_points(self) -> int:
-        """The points per period the dense run keeps: the plan's."""
+        """The points per period the dense simulation keeps: the plan's."""
         return self.plan.dense_points
 
     def require_params(self, params):
@@ -478,9 +478,10 @@ class StepDiagramEvaluator(StepEvaluator):
         cost's integrand ``rate(x_plant, u_plant, τ)`` integrated beside the
         plant's state by its solver and substeps, the input held; ``C_k`` is
         the running sum of the periods' costs, ``C_0 = 0``. The states are
-        :meth:`rollout`'s. With a ``record`` the run also returns each tick's
+        :meth:`rollout`'s. With a ``record`` the simulation also returns each tick's
         recorded signals from its own pass, ``(N + 1, r)``, the end sample
-        holding the last tick's: nothing is computed again to record it.
+        holding the last tick's: nothing is computed again to record it, and
+        a rollout of no step is refused.
         """
         xp = self.xp
         n = self.n
@@ -517,6 +518,7 @@ class StepDiagramEvaluator(StepEvaluator):
         if not layout:
             z_samples = iterate(self, transition, z0, (ks, u_seq))
             return z_samples[:, :n], z_samples[:, n]
+        require_one_period(ks)
         z_samples, records = iterate(self, transition, z0, (ks, u_seq), records=True)
         records = xp.concatenate([records, records[-1:]], axis=0)
 
@@ -579,7 +581,7 @@ class StepDiagramEvaluator(StepEvaluator):
 
         ``advance(system, x, u, t, params)``, when given, takes the loop's plant
         (a continuous plant on the base clock) over the period in place of its
-        own step: the dense run's substeps, the cost's quadrature.
+        own step: the dense simulation's substeps, the cost's quadrature.
         """
         xp = self.xp
         dtype = self.dtype
@@ -761,11 +763,11 @@ def record_layout(plan, record) -> tuple:
 
 
 def require_no_record(record):
-    """Refuse a record on a run without a running cost: the dense run records a plain run."""
+    """Refuse a record on a rollout without a running cost: the dense simulation records a plain rollout."""
     if record:
         raise ValueError(
             "record= on the per-tick rollout rides the running cost's signal pass: "
-            "give running_cost=, or record a plain run with rollout_dense(record=)"
+            "give running_cost=, or record a plain rollout with rollout_dense(record=)"
         )
 
 
@@ -780,10 +782,11 @@ def time_of(op, k, t_k):
 
 
 def require_one_period(ks):
-    """Refuse a recorded dense run of no period: a record needs one tick to hold at the end sample."""
+    """Refuse a recorded trajectory of no period: a record needs one tick to hold at the end sample."""
     if len(ks) < 1:
         raise ValueError(
-            "a run that records signals needs at least one period: give tf > t0"
+            "a trajectory that records signals needs at least one period: give tf > t0 "
+            "(n_steps >= 1)"
         )
 
 
@@ -791,9 +794,9 @@ def require_one_plant_period(costs, plant):
     """Refuse a sampled loop whose plant did not take its one period: its stage cost has no owner."""
     if not costs:
         raise ValueError(
-            "the loop has no plant integrated inside its period to carry the stage cost "
-            "(a plant held exactly, discretize(..., solver='exact'), or on a slower "
-            "clock): discretize the plant with solver='rk4' or 'euler' to score the loop"
+            "the loop has no continuous plant to carry the stage cost: a plant "
+            "discretized beforehand is one of its step blocks. Wire the continuous plant "
+            "into the loop, which integrates it inside each period"
         )
     if len(costs) != 1:
         raise ValueError(

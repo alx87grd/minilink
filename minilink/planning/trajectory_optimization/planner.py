@@ -18,6 +18,7 @@ from minilink.core.reporting import (
     preview_vector,
 )
 from minilink.core.trajectory import Trajectory
+from minilink.optimization.evaluators.scaled_evaluator import typical_sizes
 from minilink.optimization.mathematical_program import (
     MathematicalProgram,
     OptimizationResult,
@@ -38,15 +39,20 @@ from minilink.planning.planner import (
     planner_tree_parts,
     problem_with,
 )
-from minilink.planning.problems import PlanningProblem, require_cost
+from minilink.planning.problems import PlanningProblem, require_scalar_cost
 from minilink.planning.results import PlanningSolution
 from minilink.planning.trajectory_optimization.transcription import (
     Transcription,
     plant_function,
+    require_fixed_duration,
 )
 
+# The least value of a guess read as the size of a state or an input: a start that is zero
+# to rounding, or close to it, is no measure of the motion
+SMALLEST_GUESS = 1e-3
+
 _TRANSCRIPTION_PRESETS = frozenset(
-    {"direct_collocation", "multiple_shooting", "single_shooting"}
+    {"direct_collocation", "hermite_simpson", "multiple_shooting", "single_shooting"}
 )
 
 
@@ -69,7 +75,13 @@ class TrajectoryOptimizationPlanner(Planner):
     each call (``planner.solve(params=p, guess=previous)``); in real time,
     :meth:`compile` is the planner's pure face, ``pv.solve(params, z0)``, which
     compiles once and never for new numbers.
+
+    On a problem with ``horizon_set`` the final time is an unknown too: the plan ends
+    at ``solution.trajectory.tf``, and the solve starts from the duration of the guess
+    (by default ``problem.horizon``).
     """
+
+    chooses_duration = True
 
     def __init__(
         self,
@@ -80,7 +92,8 @@ class TrajectoryOptimizationPlanner(Planner):
         method: str = "slsqp",
         backend: str = BACKEND_NUMPY,
         n_iterations: int | None = None,
-        use_hessian: bool = False,
+        use_hessian: bool | None = None,
+        scale=None,
         feasibility_tol: float = 1e-6,
         guess=None,
         options: dict | None = None,
@@ -93,7 +106,7 @@ class TrajectoryOptimizationPlanner(Planner):
             Continuous-time planning task (requires a cost).
         transcription : Transcription or str, optional
             The transcription. ``None`` defaults to direct collocation.
-            String presets: ``\"direct_collocation\"``, ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
+            String presets: ``\"direct_collocation\"`` (the trapezoid rule), ``\"hermite_simpson\"`` (Simpson's rule: more accurate on the same knots), ``\"multiple_shooting\"``, ``\"single_shooting\"`` (box-bounded: the native methods solve it).
             Teach demos should pass the string explicitly.
         n_steps : int, optional
             The intervals ``N`` of the grid on the horizon (``N + 1`` knots)
@@ -103,9 +116,18 @@ class TrajectoryOptimizationPlanner(Planner):
         method, backend, n_iterations, use_hessian, feasibility_tol, guess
             Structure: the optimizer's method, the array backend, a native
             method's exact step count (``None`` runs to its tolerance), the
-            dense Hessian, the plan's constraint tolerance (``success`` is the
+            exact second derivatives (:class:`~minilink.optimization.Optimizer`), the plan's constraint tolerance (``success`` is the
             returned plan satisfying the program to it, even after an iteration
             limit), and the default initial guess.
+        scale : {"auto"} or array_like, optional
+            Solve with every state and input scaled to order one: a power of 1e5 W
+            then weighs as much in the solver's steps as an angle. ``"auto"`` takes one size
+            per state and per input, half its box in ``X`` or ``U``, else its largest
+            value in the guess (1 when that is under ``1e-3``); an array gives the
+            sizes, one per entry of the decision vector. The problem, the plan and the
+            controller keep their units; ``ftol`` is on the scaled cost
+            (:class:`~minilink.optimization.Optimizer`). ``None`` (default) does not
+            scale.
         options : dict, optional
             An external solver's own knobs (SciPy's ``maxiter``, ``ftol``;
             Ipopt's), passed through untouched; refused for a native method.
@@ -116,7 +138,7 @@ class TrajectoryOptimizationPlanner(Planner):
             (structure, as ``n_iterations``).
         """
         super().__init__(problem)
-        require_cost(self.problem)
+        require_scalar_cost(self.problem)
 
         # Discretization: a transcription instance, or a preset on n_steps intervals
         self.transcription = resolve_transcription(transcription, n_steps)
@@ -125,7 +147,8 @@ class TrajectoryOptimizationPlanner(Planner):
         self.method = method
         self.backend = backend
         self.n_iterations = n_iterations
-        self.use_hessian = bool(use_hessian)
+        self.use_hessian = use_hessian
+        self.scale = scale
         self.feasibility_tol = float(feasibility_tol)
         self.guess = guess
 
@@ -176,6 +199,8 @@ class TrajectoryOptimizationPlanner(Planner):
         ``backend`` defaults to the planner's. See
         :class:`~minilink.planning.trajectory_optimization.compiled.CompiledTrajectoryPlanner`.
         """
+        require_fixed_duration(self.problem, "a compiled planner (an MPC)")
+
         # Lazy import: the compiled face loads on first compile, not with the planner
         from minilink.planning.trajectory_optimization.compiled import (
             CompiledTrajectoryPlanner,
@@ -208,7 +233,7 @@ class TrajectoryOptimizationPlanner(Planner):
         planner's own guess, else the default. The solution's controller is the optimized
         input as a source block, ``controller >> plant``, and the solution
         carries the plan's own step: ``problem.evaluate(solution)`` replays the
-        plan on it over the problem's draws (one run when nothing is random).
+        plan on it over the problem's draws (one trajectory when nothing is random).
         The workflow: ``verbose`` prints the preamble and the report,
         ``callback(iteration)`` (a callable or a list of callables) sees every
         iterate, ``live_plot`` redraws the
@@ -376,11 +401,19 @@ class TrajectoryOptimizationPlanner(Planner):
         self, program: MathematicalProgram, z0: np.ndarray
     ) -> Optimizer:
         """The offline optimizer of ``program``, from the method preset and its options."""
+        # One size per state and input, the same at every knot; a guess close to zero is
+        # no size
+        scale = self.scale
+        if isinstance(scale, str) and scale == "auto":
+            guess = np.where(np.abs(z0) > SMALLEST_GUESS, z0, 0.0)
+            scale = typical_sizes(program, guess, self.transcription.n_knots)
+
         return Optimizer(
             program,
             z0=z0,
             method=self.method,
             use_hessian=self.use_hessian,
+            scale=scale,
             options=dict(self.options),
             n_iterations=self.n_iterations,
             **self.method_limits,
@@ -412,6 +445,9 @@ class TrajectoryOptimizationPlanner(Planner):
         print("X0:", type_name(problem.X0))
         print("Xf:", type_name(problem.Xf))
         print("cost:", type_name(problem.cost))
+        if problem.horizon_set is not None:
+            T = problem.horizon_set
+            print("horizon_set:", (float(T.lower[0]), float(T.upper[0])))
         print(DISP_RULE_DIV)
         print("transcription:", type(self.transcription).__name__)
         print("transcription_options:", self.transcription_options())
@@ -568,6 +604,8 @@ class TrajectoryOptimizationPlanner(Planner):
         print("max_bound:", record.max_bound_violation)
         print("x(0):", preview_vector(trajectory.x[:, 0]))
         print("x(tf):", preview_vector(trajectory.x[:, -1]))
+        if self.problem.horizon_set is not None:
+            print("tf:", trajectory.tf)
         if self.problem.Xf is not None:
             terminal_error = trajectory.x[:, -1] - self.problem.goal_point()
             print("terminal_error_inf:", float(np.max(np.abs(terminal_error))))
@@ -694,6 +732,15 @@ def resolve_transcription(
         )
 
         return DirectCollocationTranscription(n_steps=n_steps)
+
+    if name == "hermite_simpson":
+        # Lazy import: a preset's transcription loads when it is chosen, not with
+        # the planner
+        from minilink.planning.trajectory_optimization.hermite_simpson import (
+            HermiteSimpsonTranscription,
+        )
+
+        return HermiteSimpsonTranscription(n_steps=n_steps)
 
     if name == "multiple_shooting":
         # Lazy import: a preset's transcription loads when it is chosen, not with

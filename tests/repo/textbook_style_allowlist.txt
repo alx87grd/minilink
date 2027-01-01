@@ -1,0 +1,3 @@
+# The textbook-rule backlog: check, module::where, count.
+# Shrinks only. Regenerate: python tests/repo/textbook_style.py --write
+unnamed-matrix	minilink/dynamics/catalog/pendulum/pendulum.py::Pendulum.H	1

@@ -764,8 +764,7 @@ def require_finite_input_box(problem):
     box = problem.U.bounding_box()
     if box is None:
         raise ValueError(
-            "ReinforcementLearningPlanner needs an input set with a bounding box: "
-            "U=plant.input_box"
+            "a learned policy needs an input set with a bounding box: U=plant.input_box"
         )
 
     # The command port's slice of the problem's input box
@@ -773,7 +772,7 @@ def require_finite_input_box(problem):
     upper = np.asarray(box.upper, dtype=float)[command]
     if not (np.all(np.isfinite(lower)) and np.all(np.isfinite(upper))):
         raise ValueError(
-            "ReinforcementLearningPlanner needs finite input bounds on the problem, "
+            "a learned policy needs finite input bounds on the problem, "
             "the box its default policy's action spans: U=plant.input_box"
         )
 
@@ -781,7 +780,7 @@ def require_finite_input_box(problem):
 
 
 def snapshot_of(controller):
-    """The law at its current weights, as its own block: the plant it reads and its last run shared, everything else copied."""
+    """The law at its current weights, as its own block: the plant it reads and its last trajectory shared, everything else copied."""
     shared = [controller.sys, controller.traj]
     memo = {id(obj): obj for obj in shared if obj is not None}
 

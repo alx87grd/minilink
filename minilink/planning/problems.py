@@ -10,7 +10,7 @@ from copy import deepcopy
 import numpy as np
 
 from minilink.core.backends import is_jax_key, require_jax
-from minilink.core.costs import CostFunction
+from minilink.core.costs import CostFunction, StepCost
 from minilink.core.distributions import Distribution, child_seed, split_keys, tiled_mean
 from minilink.core.inspect import (
     body_line,
@@ -86,6 +86,9 @@ class PlanningProblem:
     ``x_bar``   the objective's target, the cost's number   the cost's
     =========== =========================================== =====================================
 
+    The duration has the same two: ``horizon``, what an evaluation simulates, and
+    ``horizon_set``, what a planner may choose (by default ``horizon`` alone).
+
     :meth:`goal_point` is the point a heuristic aims at (an initial guess's
     end, RRT's goal bias, a plot's anchor): ``Xf``'s point, else the cost's
     ``x_bar`` inside ``X``, else the start.
@@ -95,7 +98,7 @@ class PlanningProblem:
     sys : System
         Minilink system or diagram to plan for.
     x0 : array_like, Distribution or Set, optional
-        The evaluation start, where runs begin and what :meth:`realize` draws: a
+        The evaluation start, where trajectories begin and what :meth:`realize` draws: a
         point, or a law over ``x(0)`` (a set given here is the uniform law on
         it; no randomness unless a law is given). It must belong to ``X0``. By
         default: the point of a singleton ``X0``; for a region, the centre of its
@@ -129,8 +132,16 @@ class PlanningProblem:
         infinite-horizon. Finite trajopt / MPC grids require a finite
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
+    horizon_set : BoxSet, optional
+        A free final time: the durations ``T`` a planner may choose, in seconds from
+        ``t0``. ``BoxSet(0.5, 8.0)`` is ``0.5 ≤ T ≤ 8``, and holds ``horizon``. Trajectory optimization then minimizes over ``T`` too, and
+        its plan ends at ``solution.trajectory.tf``; the other planners take
+        ``T = horizon`` and warn. An evaluation simulates ``horizon`` whatever the
+        plan's duration, the last input held after it: score a plan on its own
+        duration ``T`` with ``problem.replace(horizon=T).evaluate(solution)``.
+        ``None`` (default) fixes the duration at ``horizon``.
     t0 : float, optional
-        The start time of the horizon, ``[t0, t0 + horizon]``: a run
+        The start time of the horizon, ``[t0, t0 + horizon]``: a trajectory
         starts at ``t0``, its costs, sets and references read absolute
         time, and the discount counts from it. ``0`` (default) is today's
         horizon; it is a leaf of :attr:`params`, so an MPC binds the time of its
@@ -141,13 +152,14 @@ class PlanningProblem:
         iteration's and reinforcement learning's ``γ`` are
         :meth:`discount_factor` of their step). ``0`` (default) is undiscounted.
     penalize_failure : bool, optional
-        Whether an evaluation charges a run that fails (leaves ``X`` or ``U``, or
+        Whether an evaluation charges a trajectory that fails (leaves ``X`` or ``U``, or
         stops being finite) or misses ``Xf``: ``False`` (default) reports the
         plain cost and the facts; ``True`` adds the failure cost to its ``J``.
     failure_cost : float, optional
         The finite stand-in for the infinite cost of a failure; ``None``
         (default) is :meth:`cost_bound`. Value iteration and the learners always
-        charge a failure this cost. A declared cost should exceed the cost-to-go
+        charge a failure this cost: ending at no cost would reward escaping the
+        running cost. A declared cost should exceed the cost-to-go
         of finishing the task from a typical start.
     distributions : mapping, optional
         Laws over the problem's parameters, in the tree's own shape
@@ -163,7 +175,7 @@ class PlanningProblem:
         is refused: a disturbance states its time behaviour as a block.
     criterion : {"expectation", "worst_case"} or ("cvar", alpha)
         What "optimal" means over the draws of a stochastic problem: the mean,
-        the worst, or the mean of the worst ``alpha`` fraction of the runs' ``J``
+        the worst, or the mean of the worst ``alpha`` fraction of the trajectories' ``J``
         (the conditional value at risk). An evaluation reports every statistic
         and its ``objective`` is this one.
     """
@@ -177,6 +189,7 @@ class PlanningProblem:
         "X0",
         "Xf",
         "horizon",
+        "horizon_set",
         "t0",
         "penalize_failure",
         "failure_cost",
@@ -209,6 +222,7 @@ class PlanningProblem:
         X0: Set | None = None,
         Xf: Set | None = None,
         horizon: float | None = None,
+        horizon_set: BoxSet | None = None,
         t0: float = 0.0,
         penalize_failure: bool = False,
         failure_cost: float | None = None,
@@ -235,15 +249,16 @@ class PlanningProblem:
         self.U = U
         self.X0 = boundary_set_of(X0)
         self.Xf = boundary_set_of(Xf)
-        self.horizon = horizon
         self.t0 = coerce_start_time(t0)
         self.penalize_failure = penalize_failure
         self.failure_cost = failure_cost
         self.discount_rate = discount_rate
         n = int(self.sys.n)
 
-        # The horizon and the discount rate, and the failure's switch and cost
-        horizon = coerce_horizon(self.horizon)
+        # The horizon and its bounds, the discount rate, and the failure's switch and cost
+        self.duration = coerce_horizon(horizon)
+        require_horizon_in(horizon_set, self.duration)
+        self.duration_set = horizon_set
         self.discount_rate = coerce_rate(self.discount_rate)
         self.penalize_failure = coerce_switch(self.penalize_failure)
         self.failure_cost = coerce_failure_cost(self.failure_cost)
@@ -281,7 +296,6 @@ class PlanningProblem:
         )
 
         # The coerced fields
-        self.horizon = horizon
         self.held_params["x0"] = x0
         self.X = X
         self.U = U
@@ -351,6 +365,27 @@ class PlanningProblem:
                 getattr(self, role).params = entry
 
     @property
+    def horizon(self) -> float | None:
+        """The duration an evaluation simulates, from ``t0``; assigning it keeps it within :attr:`horizon_set`."""
+        return self.duration
+
+    @horizon.setter
+    def horizon(self, value):
+        horizon = coerce_horizon(value)
+        require_horizon_in(self.duration_set, horizon)
+        self.duration = horizon
+
+    @property
+    def horizon_set(self) -> BoxSet | None:
+        """The durations ``(T_min, T_max)`` a planner may choose, ``None`` when the duration is ``horizon``."""
+        return self.duration_set
+
+    @horizon_set.setter
+    def horizon_set(self, value):
+        require_horizon_in(value, self.duration)
+        self.duration_set = value
+
+    @property
     def t0(self) -> float:
         """The start time of the horizon, the leaf ``params["t0"]``."""
         return self.held_params["t0"]
@@ -418,9 +453,9 @@ class PlanningProblem:
         (``child_seed(key, "x0")``, ``child_seed(key, "plant.m")``; a
         source's seed by its port and the trial): adding a law or a source
         leaves every other draw unchanged. An integer key draws on the host,
-        the same values for a NumPy and a JAX run; a JAX key draws
+        the same values for a NumPy and a JAX simulation; a JAX key draws
         traceable JAX arrays.
-        :meth:`drawn_paths` names the leaves with a run axis. A deterministic
+        :meth:`drawn_paths` names the leaves with a trial axis. A deterministic
         problem has one realization, its own start. ``key`` follows the draw
         convention of :class:`~minilink.core.distributions.Distribution`; the
         sources' seeds need an integer key. ``key=None`` draws nothing: every
@@ -456,7 +491,7 @@ class PlanningProblem:
         return tree
 
     def drawn_paths(self):
-        """The paths of the leaves :meth:`realize` draws with a run axis."""
+        """The paths of the leaves :meth:`realize` draws with a trial axis."""
         paths = [("x0",)]
         paths.extend(path for path, _ in flatten(self.distributions))
         for sys_id, block in sources_of(self).items():
@@ -552,11 +587,11 @@ class PlanningProblem:
 
     def cost_bound(self, horizon=None, *, discount_rate=None, dt=None, params=None):
         """
-        An upper bound of the cost of any run that stays in the boxes: always finite.
+        An upper bound of the cost of any trajectory that stays in the boxes: always finite.
 
         ``g_max ∫₀ᵀ e^{−ρt} dt + e^{−ρT} h_max``, with ``g_max`` and ``h_max`` the
         cost's bounds over the boxes of ``X`` and ``U`` (the declared sets', else
-        the plant's declared state and input ranges), ``T`` the run's length
+        the plant's declared state and input ranges), ``T`` the trajectory's length
         (``horizon``, default the problem's) and ``ρ`` the problem's rate (or
         ``discount_rate``, a planner's own). A stepped tool passes its period
         ``dt``: the integral is then its sum ``Σ_{k<N} γᵏ dt``, ``γ = e^{−ρ dt}``,
@@ -564,7 +599,7 @@ class PlanningProblem:
         with ``ρ = 0``, or boxes with no finite bound, falls back to ``1e6`` with
         a warning naming ``failure_cost``. ``params`` are the cost's numbers to
         bound (an evaluation's overridden weights); ``None`` reads its own.
-        Without a cost every run costs 0, so the bound is 0: a failure is then
+        Without a cost every trajectory costs 0, so the bound is 0: a failure is then
         charged only a ``failure_cost`` given to the problem.
         """
         cost = self.cost
@@ -640,7 +675,7 @@ class PlanningProblem:
         """
         The :class:`~minilink.planning.evaluation.Evaluation` of ``controller`` on this problem.
 
-        One run for a deterministic problem, ``n_trials`` draws from ``key`` for
+        One trajectory for a deterministic problem, ``n_trials`` draws from ``key`` for
         a stochastic one, which needs ``n_trials``: the compiled loop of
         :meth:`compile` at its ``realize(key, n_trials)``. ``controller`` is a
         block, a built loop, or a planner's answer,
@@ -649,7 +684,7 @@ class PlanningProblem:
         continuous controller runs on ``dt``, the period its loop is integrated
         and recorded on, and with ``dt`` omitted on its automatic step, a
         block and a solution alike.
-        ``trajectories=True`` keeps the runs in
+        ``trajectories=True`` keeps the trajectories in
         :attr:`~minilink.planning.evaluation.Evaluation.trajectories`.
         """
         J = self.compile(
@@ -687,7 +722,7 @@ class PlanningProblem:
         ``dt`` follows :meth:`evaluate`: a sampled controller (``pid % 0.01``)
         runs on its own clock, ``dt`` omitted; a continuous one runs on ``dt``,
         and with ``dt`` omitted on the evaluator's automatic step. The judge's
-        runs are kept, one per trial, so memory grows with ``n_trials`` (a
+        trajectories are kept, one per trial, so memory grows with ``n_trials`` (a
         pendulum's loop runs with their recorded signals, 5 s at ``dt = 0.01``:
         17 MB for 4 answers × 100 draws).
         """
@@ -725,12 +760,12 @@ class PlanningProblem:
         The tuning program of ``controller`` on this problem over the numbers ``wrt``: a :class:`~minilink.optimization.MathematicalProgram`.
 
         ``min_z J(z)``, ``J`` the objective of :meth:`evaluate` with the leaves
-        named by ``wrt`` (dotted paths into the run's parameter tree, as
+        named by ``wrt`` (dotted paths into the simulation's parameter tree, as
         ``"controller.Kp"``) read from ``z``, over the ``n_trials`` draws of
         ``key`` on a stochastic problem, fixed in the program; ``bounds`` maps a
         path to ``(lower, upper)``. An :class:`~minilink.optimization.Optimizer`
         solves it from its own start ``program.z0``, and ``program.unpack(z)``
-        reads the answer back as the run's tree, an entry of which assigns to
+        reads the answer back as the simulation's tree, an entry of which assigns to
         its object::
 
             program = problem.program(pid, ["controller.Kp", "controller.Kd"])
@@ -741,7 +776,8 @@ class PlanningProblem:
         loop's, ``J.program(wrt, bounds, params=J.realize(key, n_trials))``.
         """
         # Lazy import: the engine loads with its first evaluator
-        from minilink.planning.evaluator import paths_of, require_undrawn
+        from minilink.optimization.decision import paths_of
+        from minilink.planning.evaluator import require_undrawn
 
         J = self.compile(
             controller,
@@ -770,7 +806,7 @@ class PlanningProblem:
 
         The controller closed on the plant (or a built loop with a ``plant`` block),
         compiled once, structure and numbers only: ``J(p)`` is the objective at
-        the parameter tree ``p``, ``J.params`` holds every parameter of the run
+        the parameter tree ``p``, ``J.params`` holds every parameter of the trajectory
         (``jax.grad(J)(J.params)`` is the gradient), ``J.evaluate(p)`` the full
         score, ``J.program(wrt, params=p)`` the tuning program. The draws of a
         stochastic problem are a tree the caller holds, ``J.realize(key,
@@ -820,7 +856,8 @@ class PlanningProblem:
 
     def __str__(self):
         horizon = (
-            f"horizon={planning_horizon_text(self.horizon)}, rho={self.discount_rate:g}"
+            f"horizon={planning_horizon_text(self.horizon)}{horizon_set_text(self.horizon_set)}, "
+            f"rho={self.discount_rate:g}"
         )
         if self.is_stochastic:
             return stochastic_problem_text(self, horizon)
@@ -852,6 +889,25 @@ def coerce_horizon(horizon: object) -> float | None:
         )
 
     return value
+
+
+def require_horizon_in(horizon_set, horizon):
+    """Refuse an interval without ``0 < T_min < T_max``, or a ``horizon`` outside it."""
+    if horizon_set is None:
+        return
+
+    (T_min,), (T_max,) = horizon_set.lower, horizon_set.upper
+    if not 0.0 < T_min < T_max:
+        raise ValueError(
+            "horizon_set=BoxSet(T_min, T_max) needs 0 < T_min < T_max, got "
+            f"[{T_min:g}, {T_max:g}]"
+        )
+    if horizon is None or not T_min <= horizon <= T_max:
+        raise ValueError(
+            f"horizon={planning_horizon_text(horizon)} must be in horizon_set="
+            f"[{T_min:g}, {T_max:g}]; horizon_set=None fixes the duration at the "
+            "horizon"
+        )
 
 
 def coerce_state(
@@ -951,6 +1007,28 @@ def require_cost(problem) -> CostFunction:
         raise ValueError("This planner requires problem.cost")
 
     return problem.cost
+
+
+def require_scalar_cost(problem) -> CostFunction:
+    """Refuse a problem without a cost, or whose stage cost (``g``, or a step cost's ``c``) or ``h`` is not a scalar at the start and the nominal input; return the cost."""
+    cost = require_cost(problem)
+    x0 = np.asarray(problem.x0, dtype=float)
+    u_nominal = np.asarray(problem.sys.u_nominal, dtype=float)
+
+    # The stage and terminal costs at the start: a step cost reads the tick, 0
+    if isinstance(cost, StepCost):
+        values = {"c": cost.c(x0, u_nominal, 0), "h": cost.h(x0, 0)}
+    else:
+        values = {"g": cost.g(x0, u_nominal, problem.t0), "h": cost.h(x0, problem.t0)}
+
+    for name, value in values.items():
+        if np.shape(value) != ():
+            raise ValueError(
+                f"the cost's {name} returns an array of shape {np.shape(value)}, where a "
+                "planner needs a scalar: write x @ Q @ x, or read its one entry, value[0]"
+            )
+
+    return cost
 
 
 def require_finite_horizon(problem) -> float:
@@ -1464,6 +1542,14 @@ def criterion_text(criterion) -> str:
         return f"cvar, alpha={float(criterion[1]):g}"
 
     return str(criterion)
+
+
+def horizon_set_text(horizon_set) -> str:
+    """The set as printed after the horizon: nothing when the duration is fixed."""
+    if horizon_set is None:
+        return ""
+
+    return f" in [{horizon_set.lower[0]:g}, {horizon_set.upper[0]:g}]"
 
 
 def planning_horizon_text(horizon):

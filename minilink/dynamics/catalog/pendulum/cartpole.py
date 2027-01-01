@@ -297,7 +297,11 @@ class NoisyCartPole(CartPole):
 
 
 class RotatingCartPole(MechanicalSystem):
-    """Rotating cart-pole with both joints actuated."""
+    """Rotating cart-pole with both joints actuated.
+
+    The arm of length ``l1`` turns by ``theta1`` in the horizontal plane; the pole tilts by
+    ``theta2`` from the vertical, across the arm, with its mass ``m2`` at the tip.
+    """
 
     def __init__(self):
         super().__init__(dof=2, actuators=2)
@@ -344,9 +348,11 @@ class RotatingCartPole(MechanicalSystem):
 
         theta2 = q[1]
         c2 = xp.cos(theta2)
+        s2 = xp.sin(theta2)
 
-        # Coupled inertia of the rotating arm and the pole
-        H11 = m2 * l1**2 + I1
+        # Coupled inertia of the rotating arm and the pole: the tilted pole's tip is at
+        # √(l₁² + l₂² sin² θ₂) from the arm's axis
+        H11 = m2 * (l1**2 + l2**2 * s2**2) + I1
         H12 = m2 * l1 * l2 * c2
         H22 = m2 * l2**2 + I2
 
@@ -368,15 +374,23 @@ class RotatingCartPole(MechanicalSystem):
         l2 = params["l2"]
 
         theta2 = q[1]
+        dtheta1 = dq[0]
         dtheta2 = dq[1]
+        c2 = xp.cos(theta2)
+        s2 = xp.sin(theta2)
 
-        # Coriolis coupling, driven by the pole's rate
-        C12 = -m2 * l1 * l2 * xp.sin(theta2) * dtheta2
+        # Half the slope of the arm's inertia, ½ ∂H₁₁/∂θ₂
+        h = m2 * l2**2 * s2 * c2
+
+        # Coriolis and centrifugal coupling
+        C11 = h * dtheta2
+        C12 = h * dtheta1 - m2 * l1 * l2 * s2 * dtheta2
+        C21 = -h * dtheta1
 
         # fmt: off
         C = xp.array([
-            [0.0, C12],
-            [0.0, 0.0],
+            [C11, C12],
+            [C21, 0.0],
         ])
         # fmt: on
 

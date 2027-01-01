@@ -377,7 +377,7 @@ class CompiledMPPIPlanner:
         The same passes as :meth:`solve` on the same key (the seed and the
         tick), so the fan is the solve's own: ``{"t", "futures" (n_shown,
         N + 1, n), "weights" (n_shown,), "plan" (N + 1, n), "inputs" (N, m)}``,
-        the heaviest first. The MPC's overlays rebuild each tick's fan with it after a run.
+        the heaviest first. The MPC's overlays rebuild each tick's fan with it after a simulation.
         """
         P = self.merged(params)
         z0 = self.initial(P) if z0 is None else z0

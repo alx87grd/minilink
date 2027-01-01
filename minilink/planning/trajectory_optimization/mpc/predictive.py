@@ -55,7 +55,8 @@ class ModelPredictiveController(SampledDiagramSystem):
     named in ``inputs`` read from its input port (default ``{"x0": "y"}``:
     the measured state is the plan's start) and ``t0`` the tick's time.
     Delay compensation is the user's: a predictor block (``pv.predict_start``)
-    on the port that binds ``x0``.
+    on the port that binds ``x0``. The horizon has a fixed length and a solve
+    runs at every tick: no shrinking horizon, no event-triggered replanning.
 
     Parameters
     ----------
@@ -73,7 +74,7 @@ class ModelPredictiveController(SampledDiagramSystem):
         The face's backend (default the planner's).
     verbose : bool
         Print one line per solve: the tick's time, success, iterations, ``J``
-        and the solve's wall time (default off; host runs only, a traced run
+        and the solve's wall time (default off; host simulations only, a traced simulation
         prints nothing).
 
     Every block is pure and the loop computes each signal once per tick, so a
@@ -348,7 +349,7 @@ def warm_guess(pv, z, x, params, z_default):
 
 def report_solve(block, t, status, started):
     """
-    One line for a verbose block's solve: its tick's time, success, iteration count, ``J`` and wall time (host runs only).
+    One line for a verbose block's solve: its tick's time, success, iteration count, ``J`` and wall time (host simulations only).
 
     The planner's own account follows, any other number its status carries
     (MPPI: ``S_min``, ``S_weighted``, ``effective_rollouts`` of ``K``, ``exit_rate``).

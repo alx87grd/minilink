@@ -7,6 +7,9 @@ Blocks
 .. automodule:: minilink.blocks.sources
    :members:
 
+.. automodule:: minilink.blocks.polynomial
+   :members:
+
 .. automodule:: minilink.blocks.transfer_function
    :members:
 

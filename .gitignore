@@ -76,8 +76,7 @@ site/
 .idea/modules.xml
 .idea/pyro.iml
 .idea/vcs.xml
-.pytest_cache/v/cache/lastfailed
-.pytest_cache/v/cache/nodeids
+.pytest_cache/
 .coverage
 .idea/other.xml
 .idea/workspace.xml
@@ -95,7 +94,6 @@ venv.bak/
 # README assets built by docs/make_assets.py (kept in git so GitHub renders them)
 !docs/_static/*.gif
 !docs/_static/*.png
-!docs/plans/*.png
 !docs/_static/showcase/*.html
 
 # Benchmark reports of unshared machines, the CI gate's record and the comparisons

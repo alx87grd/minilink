@@ -23,10 +23,10 @@ import numpy as np
 
 class RealtimeInput(ABC):
     """
-    Live source of the boundary input vector ``u`` during a real-time run.
+    Live source of the boundary input vector ``u`` during a real-time simulation.
 
     Lifecycle: :meth:`open` once before the loop starts, :meth:`poll` once
-    per frame, :meth:`close` once when the run stops. Only :meth:`poll` is
+    per frame, :meth:`close` once when the simulation stops. Only :meth:`poll` is
     abstract; devices without setup/teardown keep the no-op defaults.
     """
 
@@ -54,7 +54,7 @@ class RealtimeInput(ABC):
         u : np.ndarray
             Input vector held over the coming frame (ZOH), shape ``(m,)``.
         should_stop : bool
-            True to end the run (device quit, connection closed).
+            True to end the simulation (device quit, connection closed).
         """
 
     def close(self):
@@ -63,7 +63,7 @@ class RealtimeInput(ABC):
 
 class RealtimeOutput(ABC):
     """
-    External consumer of per-frame samples during a real-time run.
+    External consumer of per-frame samples during a real-time simulation.
 
     Lifecycle mirrors :class:`RealtimeInput`: :meth:`open` before the loop,
     :meth:`publish` once per frame, :meth:`close` after the loop. The class
@@ -80,18 +80,19 @@ class RealtimeOutput(ABC):
     @abstractmethod
     def publish(self, t, x, u, outputs):
         """
-        Publish one frame sample.
+        Publish the sample of the frame starting at ``t``: the state, and the input applied from it.
 
         Parameters
         ----------
         t : float
-            Simulation time of the sample.
+            Simulation time of the frame.
         x : np.ndarray
             State with shape ``(n,)``.
         u : np.ndarray
-            Input held over the frame that produced ``x``, shape ``(m,)``.
+            Input held over the coming frame, shape ``(m,)``.
         outputs : dict of str to np.ndarray
-            Named boundary outputs from ``evaluator.outputs(x, u, t)``.
+            Named boundary outputs at ``(t, x, u)``; on a loop on a clock, also every
+            block's output of the tick (``"controller:u"``).
         """
 
     def close(self):
@@ -106,7 +107,7 @@ class CallbackInput(RealtimeInput):
     Adapt a plain input law ``u(t, x)`` to the :class:`RealtimeInput` contract.
 
     The callable never requests a stop; combine with ``max_steps`` or ``tf``
-    on the simulator to end the run.
+    on the simulator to end the simulation.
     """
 
     def __init__(self, fn):

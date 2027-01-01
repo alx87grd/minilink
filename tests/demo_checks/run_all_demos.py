@@ -29,7 +29,7 @@ FLAGSHIP_MANIFEST = CHECKS_DIR / "flagship_manifest.json"
 HEADLESS_DIR = CHECKS_DIR / "headless"
 # Live keyboard / wall-clock sessions hang until the user quits — not suitable
 # for an unattended subprocess sweep.
-INTERACTIVE_DEMO_PREFIXES = ("examples/game_mode/",)
+INTERACTIVE_DEMO_PREFIXES = ("examples/game_mode/", "examples/new_features/game_")
 
 
 @dataclass(frozen=True)

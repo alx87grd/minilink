@@ -31,7 +31,7 @@ class Check:
 
 
 PYTEST = ("python", "-m", "pytest")
-DEMO_BRIDGE = "tests/unittest/test_demo_check_runners.py"
+DEMO_BRIDGE = "tests/repo/test_demos.py"
 NOTEBOOKS = ("python", "tests/demo_checks/run_notebook_checks.py")
 
 CHECKS = (
@@ -68,9 +68,9 @@ CHECKS = (
     ),
     Check("demo-check bridge", "fast", (*PYTEST, DEMO_BRIDGE), jobs=("fast-basic",)),
     Check(
-        "document links and prose",
+        "document links",
         "fast",
-        (*PYTEST, "tests/unittest/test_repo_contract.py"),
+        (*PYTEST, "tests/repo/test_repository.py"),
         jobs=("markdown",),
         local=False,
     ),

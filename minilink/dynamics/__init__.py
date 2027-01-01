@@ -20,6 +20,22 @@ _EXPORTS: dict[str, tuple[str, str]] = {
         "GeneralizedMechanicalSystem",
     ),
     "Manipulator": ("minilink.dynamics.abstraction.manipulator", "Manipulator"),
+    "SerialChain": (
+        "minilink.dynamics.abstraction.serial_manipulator",
+        "SerialChain",
+    ),
+    "SerialManipulator": (
+        "minilink.dynamics.abstraction.serial_manipulator",
+        "SerialManipulator",
+    ),
+    "dh_chain": (
+        "minilink.dynamics.abstraction.serial_manipulator",
+        "dh_chain",
+    ),
+    "dh_manipulator": (
+        "minilink.dynamics.abstraction.serial_manipulator",
+        "dh_manipulator",
+    ),
     "StateSpaceSystem": (
         "minilink.dynamics.abstraction.state_space",
         "StateSpaceSystem",

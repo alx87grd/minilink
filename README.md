@@ -184,7 +184,7 @@ $$\dot{x} = f(x, u, t; p), \qquad u = -K_p\, \theta - K_d\, \dot{\theta}$$
 
 $$J(p) = \int_0^{t_f} \left(x^\top Q\, x + u^\top R\, u\right) dt$$
 
-Compiled on JAX, `J` is that function: at a tree `runs` that holds 20 draws of the mass, `J(runs)` is the expected cost over them, and `jax.grad` gives its gradient with respect to every parameter in the tree:
+Compiled on JAX, `J` is that function: at a tree `trials` that holds 20 draws of the mass, `J(trials)` is the expected cost over them, and `jax.grad` gives its gradient with respect to every parameter in the tree:
 
 $$\mathbb{E}_m\big[J(p)\big], \qquad \nabla_p\, \mathbb{E}_m\big[J(p)\big]$$
 
@@ -196,9 +196,9 @@ rest_cost = QuadraticCost.from_system(plant, R=0.1 * np.eye(1))
 rest = PlanningProblem(plant, x0=[2.0, 0.0], horizon=5.0, cost=rest_cost)
 task = rest.replace(distributions={"plant": {"m": Uniform(0.8, 1.2)}})
 J = task.compile(Impedance(Kp=1.0, Kd=1.0), backend="jax")  # J(p) of the closed loop
-runs = J.realize(key=0, n_trials=20)  # the parameter tree, the mass 20 draws deep
+trials = J.realize(key=0, n_trials=20)  # the parameter tree, the mass 20 draws deep
 
-gradient = jax.grad(J)(runs)
+gradient = jax.grad(J)(trials)
 ```
 
 The gains, named by their paths in the tree, become the decision variables $z = (K_p, K_d)$ of a program; an `Optimizer` solves it:
@@ -210,7 +210,7 @@ from minilink import Optimizer
 
 gains = ["controller.Kp", "controller.Kd"]
 bounds = {"controller.Kp": (0.0, 50.0), "controller.Kd": (0.0, 20.0)}
-program = J.program(gains, bounds=bounds, params=runs)
+program = J.program(gains, bounds=bounds, params=trials)
 best = Optimizer(program).solve()  # Kp = 0.78, Kd = 3.54; expected cost 19.3 → 11.0
 ```
 
@@ -224,7 +224,7 @@ With `backend="jax"`, catalog plants—and any custom `f` written with `array_mo
 
 ```python
 starts = np.column_stack([np.linspace(-3.0, 3.0, 1000), np.zeros(1000)])
-t, swings = plant.compute_rollout_batch(starts, tf=5.0, dt=0.005, backend="jax")  # 1000 runs × 1000 RK4 steps
+t, swings = plant.compute_rollout_batch(starts, tf=5.0, dt=0.005, backend="jax")  # 1000 rollouts × 1000 RK4 steps
 ```
 
 Each call compiles the batch first; for repeated batches, hold the compiled form, `ev = plant.compile(backend="jax")`, and call `ev.rollout_batch(starts, dt=0.005, n_steps=1000)`.
