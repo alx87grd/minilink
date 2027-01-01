@@ -32,9 +32,7 @@ reopened part by part), then the other features of §4.
 - the maintainer's review of `dev-alex`: trajectory optimization on long horizons, imitation
   learning, system identification, scaled solves;
 - the minimum-time example, a crane with a free final time, Hermite-Simpson and Ipopt (in
-  review);
-- teaching checked again: its last full check predates Ipopt's exact second derivatives by
-  default, which may end a solve on another local minimum.
+  review).
 
 **The release that simplifies the core (v0.7).** Every name the kept examples, the
 tutorials and the teaching notebooks use keeps its name and behaviour; a name nothing kept uses
