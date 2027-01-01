@@ -34,12 +34,17 @@ from minilink.planning.trajectory_optimization.transcription import (
 
 class DirectCollocationTranscription(FixedGridTranscription):
     """
-    Fixed-time-grid trapezoidal direct-collocation transcription.
+    Trapezoidal direct-collocation transcription on a uniform grid.
 
     The decision vector packs every sampled state followed by every sampled
     input, both in ``(dim, N)`` row-major order:
 
     ``z = [x[0, :], ..., x[n-1, :], u[0, :], ..., u[m-1, :]]``.
+
+    On a problem with ``horizon_set``, the duration ``T`` of the trajectory is an
+    unknown too and the knots are ``t_k = t0 + k T / N``. It is the last row of ``z``,
+    a copy ``T_k`` at each knot with ``T_{k+1} = T_k``, so every constraint still reads
+    two neighbouring knots.
     """
 
     # The transcription's name in a program's metadata
@@ -67,32 +72,61 @@ class DirectCollocationTranscription(FixedGridTranscription):
         f = plant_function(problem, backend) if dynamics is None else dynamics
 
         cost = require_cost(problem)
+        N = self.n_steps
         grid = xp.asarray(self.offsets(problem))
         dt = xp.asarray(self.dt(problem))
+        s = xp.linspace(0.0, 1.0, N + 1)
 
-        # The knots (x, u), read from z alone
+        # The times and the step: on the horizon, or on the duration in z, each knot
+        # reading its copy T_k
+        def times(z, params):
+            if problem.horizon_set is None:
+                t = params["t0"] + grid
+                return t, dt
+
+            # t_k = t0 + k T / N
+            T = z[-(N + 1) :]
+            t = params["t0"] + s * T
+            steps = T[:-1] / N
+
+            return t, steps
+
+        # The knots (t, x, u)
         def knots(z, params):
-            return self.unpack(z, problem)
+            x, u = self.unpack(z, problem)
+            t, _ = times(z, params)
+            return t, x, u
 
         # The cost on the knots t_k = t0 + k dt, by the transcription's integration rule
         def J(z, params):
             x, u = self.unpack(z, problem)
-            t = params["t0"] + grid
+            t, dt = times(z, params)
             return self.objective(cost, f, x, u, t, dt, params)
 
         # The dynamics: the defect of every interval vanishes, by the transcription's
         # defect law
         def dynamics_residual(z, params):
             x, u = self.unpack(z, problem)
-            t = params["t0"] + grid
+            t, dt = times(z, params)
             defect = self.defect(f, x, u, t, dt, params["plant"])
             return defect.reshape(-1)
 
         # Then the boundary and path constraints, and the box bounds on the knots
         equalities, inequalities = constraints_of(
-            problem, constrained_roles(problem), knots, grid, pin_start=True
+            problem, constrained_roles(problem), knots, pin_start=True
         )
         equalities = [dynamics_residual, *equalities]
+
+        # One duration for the whole trajectory: T_{k+1} − T_k = 0
+        if problem.horizon_set is not None:
+
+            def duration_residual(z, params):
+                T = z[-(N + 1) :]
+                residual = T[1:] - T[:-1]
+                return residual
+
+            equalities.append(duration_residual)
+
         lower, upper = self.decision_bounds(problem)
 
         return MathematicalProgram(
@@ -149,6 +183,11 @@ class DirectCollocationTranscription(FixedGridTranscription):
         x = np.asarray(x, dtype=float)
         u = np.asarray(u, dtype=float)
         t = np.asarray(self.t(problem), dtype=float)
+        if problem.horizon_set is not None:
+            # One duration, whatever the residual between its copies
+            T = np.mean(np.asarray(result.z[-self.n_knots :], dtype=float))
+            T = np.clip(T, problem.horizon_set.lower[0], problem.horizon_set.upper[0])
+            t = problem.t0 + np.linspace(0.0, T, self.n_knots)
         f = plant_function(problem, backend) if dynamics is None else dynamics
         plant = nominal_plant_params(problem)
 
@@ -176,7 +215,8 @@ class DirectCollocationTranscription(FixedGridTranscription):
         m = problem.sys.m
         n_knots = self.n_knots
 
-        n_z = int((n + m) * n_knots)
+        n_rows = n + m + int(problem.horizon_set is not None)
+        n_z = int(n_rows * n_knots)
 
         return n_z
 
@@ -201,7 +241,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The states row by row, then the inputs
         split = n * n_knots
         x = z[:split].reshape(n, n_knots)
-        u = z[split:].reshape(m, n_knots)
+        u = z[split : split + m * n_knots].reshape(m, n_knots)
 
         return x, u
 
@@ -213,7 +253,12 @@ class DirectCollocationTranscription(FixedGridTranscription):
         """Return a packed initial guess for the mathematical program."""
         require_initial_guess(guess)
 
-        # A trajectory is resampled on the knots
+        # A trajectory is resampled on the knots, over its own duration when it is free
+        if isinstance(guess, Trajectory) and problem.horizon_set is not None:
+            t = np.linspace(guess.t[0], guess.t[-1], self.n_knots)
+            resampled = guess.resample(t_new=t)
+            T = np.full(self.n_knots, t[-1] - t[0])
+            return np.append(self.pack(resampled.x, resampled.u, problem), T)
         if isinstance(guess, Trajectory):
             resampled = guess.resample(t_new=self.t(problem))
             return self.pack(resampled.x, resampled.u, problem)
@@ -228,7 +273,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         self, problem: PlanningProblem
     ) -> tuple[np.ndarray, np.ndarray]:
         """
-        The bounds ``lower ≤ z ≤ upper`` on the packed decision vector: the boxes ``X`` and ``U``.
+        The bounds ``lower ≤ z ≤ upper`` on the packed decision vector: the boxes ``X`` and ``U``, and ``horizon_set`` on a free duration.
 
         A set that is not a box puts no bound: it is a constraint of the
         program and a leaf of its tree, free to move with its numbers.
@@ -249,9 +294,14 @@ class DirectCollocationTranscription(FixedGridTranscription):
         # The input box on every input knot
         if isinstance(problem.U, BoxInputSet):
             U_box = problem.U.bounding_box()
-            start = n * n_knots
-            lower[start:] = np.repeat(U_box.lower, n_knots)
-            upper[start:] = np.repeat(U_box.upper, n_knots)
+            inputs = slice(n * n_knots, (n + int(problem.sys.m)) * n_knots)
+            lower[inputs] = np.repeat(U_box.lower, n_knots)
+            upper[inputs] = np.repeat(U_box.upper, n_knots)
+
+        # T_min ≤ T ≤ T_max
+        if problem.horizon_set is not None:
+            lower[-n_knots:] = problem.horizon_set.lower[0]
+            upper[-n_knots:] = problem.horizon_set.upper[0]
 
         return lower, upper
 
@@ -266,7 +316,7 @@ class DirectCollocationTranscription(FixedGridTranscription):
         N = self.n_steps
         n_knots = self.n_knots
         n = int(problem.sys.n)
-        dim = n + int(problem.sys.m)
+        dim = self.decision_dimension(problem) // n_knots
         start = np.arange(N)
 
         # The first and the last knot each row reads: d[i, k] the knots k and k + 1
@@ -274,6 +324,8 @@ class DirectCollocationTranscription(FixedGridTranscription):
         equalities, inequalities = knots_read(
             problem, constrained_roles(problem), N, pin_start=True
         )
+        if problem.horizon_set is not None:
+            equalities.append(np.column_stack([start, start + 1]))
         rows_h = np.vstack([defects, *equalities])
 
         # J couples z[i, k] with the unknowns of the knots k − 1, k and k + 1

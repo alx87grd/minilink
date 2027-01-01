@@ -23,6 +23,7 @@ from minilink.planning.trajectory_optimization.transcription import (
     program_array_module,
     program_backend_for_compile,
     program_tree,
+    require_fixed_duration,
     scan,
     stack_parametric,
     trajectory_cost,
@@ -60,6 +61,7 @@ class ShootingTranscription(FixedGridTranscription):
         ``dynamics`` is the plant's ``f(x, u, t, plant)`` when the caller holds
         one.
         """
+        require_fixed_duration(problem, "single shooting")
         xp = program_array_module(backend)
         f = plant_function(problem, backend) if dynamics is None else dynamics
 
@@ -68,24 +70,23 @@ class ShootingTranscription(FixedGridTranscription):
         dt = xp.asarray(self.dt(problem))
         rollout = self.rollout_function(problem, backend, f)
 
-        # The knots: the input knots of z and the states they roll out
+        # The knots (t, x, u): the input knots of z and the states they roll out
         def knots(z, params):
+            t = params["t0"] + grid
             u = self.unpack(z, problem)
             x = rollout(u, params)
-            return x, u
+            return t, x, u
 
         # J = Σ dt/2 (w_k g_k + w_{k+1} g_{k+1}) + w_N h(x_N, t_N), on the rolled-out
         # states, w_k = e^{−ρ(t_k − t0)}
         def J(z, params):
-            u = self.unpack(z, problem)
-            x = rollout(u, params)
-            t = params["t0"] + grid
+            t, x, u = knots(z, params)
             return trajectory_cost(cost, x, u, t, dt, params)
 
         # The terminal and path constraints on the rolled-out states (a state box too:
         # the states are not decision variables), the input box in the decision bounds
         equalities, inequalities = constraints_of(
-            problem, shooting_roles(problem), knots, grid, pin_start=False
+            problem, shooting_roles(problem), knots, pin_start=False
         )
         lower, upper = self.decision_bounds(problem)
 

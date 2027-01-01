@@ -147,17 +147,16 @@ def trapezoid_integral(values, dt):
     return integral
 
 
-def constraints_of(problem, roles, knots, grid, *, pin_start):
+def constraints_of(problem, roles, knots, *, pin_start):
     """
     The boundary and path constraints as functions of ``(z, params)``: ``(equalities, inequalities)``.
 
-    ``knots(z, params) -> (x, u)`` reads the state and input knots (the
-    decision vector's, or the states rolled out from it). With ``pin_start``
-    the start's singleton ``X0`` is ``x_0 − x0 = 0`` on the program's ``x0``;
-    the terminal set is ``x_N − point = 0`` for a singleton, else its margins;
-    then the margins of each set in ``roles`` (``X0``, ``X`` and ``U``, the
-    sets not lowered to the decision bounds). Each set reads its numbers from
-    ``params`` by role.
+    ``knots(z, params) -> (t, x, u)`` reads the times, the states and the inputs of the
+    knots (the decision vector's, or the states rolled out from it). With ``pin_start``
+    the start's singleton ``X0`` is ``x_0 − x0 = 0`` on the program's ``x0``; the
+    terminal set is ``x_N − point = 0`` for a singleton, else its margins; then the
+    margins of each set in ``roles`` (``X0``, ``X`` and ``U``, the sets not lowered to
+    the decision bounds). Each set reads its numbers from ``params`` by role.
     """
     equalities = []
     inequalities = []
@@ -166,31 +165,31 @@ def constraints_of(problem, roles, knots, grid, *, pin_start):
     if pin_start and isinstance(problem.X0, SingletonSet):
 
         def initial_residual(z, params):
-            x, _ = knots(z, params)
+            _, x, _ = knots(z, params)
             residual = x[:, 0] - params["x0"]
             return residual.reshape(-1)
 
         equalities.append(initial_residual)
     if "X0" in roles:
-        inequalities.append(knot_margin(problem.X0, "X0", 0, knots, grid))
+        inequalities.append(knot_margin(problem.X0, "X0", 0, knots))
 
     # The terminal set: x_N on its point, or inside it
     Xf = problem.Xf
     if isinstance(Xf, SingletonSet):
 
         def terminal_residual(z, params):
-            x, _ = knots(z, params)
+            _, x, _ = knots(z, params)
             return Xf.residual(x[:, -1], params["Xf"])
 
         equalities.append(terminal_residual)
     elif Xf is not None:
-        inequalities.append(knot_margin(Xf, "Xf", -1, knots, grid))
+        inequalities.append(knot_margin(Xf, "Xf", -1, knots))
 
     # The path: a set not lowered to the bounds contributes its margins
     if "X" in roles:
-        inequalities.append(state_margins(problem.X, knots, grid))
+        inequalities.append(state_margins(problem.X, knots))
     if "U" in roles:
-        inequalities.append(input_margins(problem.U, knots, grid))
+        inequalities.append(input_margins(problem.U, knots))
 
     return equalities, inequalities
 
@@ -228,41 +227,38 @@ def knots_read(problem, roles, n_steps, *, pin_start):
     return equalities, inequalities
 
 
-def knot_margin(set_, role, index, knots, grid):
+def knot_margin(set_, role, index, knots):
     """``margin(x_i, t_i) ≥ 0`` at one knot, the set's numbers from ``params[role]``."""
 
     def margin(z, params):
-        x, _ = knots(z, params)
-        t_i = params["t0"] + grid[index]
-        return set_.margin(x[:, index], t=t_i, params=params[role])
+        t, x, _ = knots(z, params)
+        return set_.margin(x[:, index], t=t[index], params=params[role])
 
     return margin
 
 
-def state_margins(X, knots, grid):
+def state_margins(X, knots):
     """``X.margin(x_k, t_k) ≥ 0`` at every knot, ``X``'s numbers from ``params["X"]``."""
 
     def margin(x_k, t_k, params_X):
         return native_concatenate([X.margin(x_k, t=t_k, params=params_X)], x_k)
 
     def margins(z, params):
-        x, _ = knots(z, params)
-        t = params["t0"] + grid
+        t, x, _ = knots(z, params)
         c = knot_map(margin, (x, t), params["X"])
         return c.T.reshape(-1)
 
     return margins
 
 
-def input_margins(U, knots, grid):
+def input_margins(U, knots):
     """``U.margin(u_k, x_k, t_k) ≥ 0`` at every knot, ``U``'s numbers from ``params["U"]``."""
 
     def margin(u_k, x_k, t_k, params_U):
         return native_concatenate([U.margin(u_k, x=x_k, t=t_k, params=params_U)], u_k)
 
     def margins(z, params):
-        x, u = knots(z, params)
-        t = params["t0"] + grid
+        t, x, u = knots(z, params)
         c = knot_map(margin, (u, x, t), params["U"])
         return c.T.reshape(-1)
 
@@ -408,6 +404,15 @@ def stack_parametric(constraints):
         return values
 
     return stacked
+
+
+def require_fixed_duration(problem, method):
+    """Refuse a problem whose final time is free, where ``method`` takes a fixed one."""
+    if problem.horizon_set is not None:
+        raise NotImplementedError(
+            f"{method} plans on a fixed horizon, and this problem's final time is "
+            "free: pass problem.replace(horizon_set=None)"
+        )
 
 
 def require_interval_count(n_steps):

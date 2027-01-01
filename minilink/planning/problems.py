@@ -86,6 +86,9 @@ class PlanningProblem:
     ``x_bar``   the objective's target, the cost's number   the cost's
     =========== =========================================== =====================================
 
+    The duration has the same two: ``horizon``, what an evaluation simulates, and
+    ``horizon_set``, what a planner may choose (by default ``horizon`` alone).
+
     :meth:`goal_point` is the point a heuristic aims at (an initial guess's
     end, RRT's goal bias, a plot's anchor): ``Xf``'s point, else the cost's
     ``x_bar`` inside ``X``, else the start.
@@ -129,6 +132,14 @@ class PlanningProblem:
         infinite-horizon. Finite trajopt / MPC grids require a finite
         ``horizon`` — demos should always set it explicitly. The interval count
         ``N`` lives on the transcription (``n_steps=``).
+    horizon_set : BoxSet, optional
+        A free final time: the durations ``T`` a planner may choose, in seconds from
+        ``t0``. ``BoxSet(0.5, 8.0)`` is ``0.5 ≤ T ≤ 8``, and holds ``horizon``. Trajectory optimization then minimizes over ``T`` too, and
+        its plan ends at ``solution.trajectory.tf``; the other planners take
+        ``T = horizon`` and warn. An evaluation simulates ``horizon`` whatever the
+        plan's duration, the last input held after it: score a plan on its own
+        duration ``T`` with ``problem.replace(horizon=T).evaluate(solution)``.
+        ``None`` (default) fixes the duration at ``horizon``.
     t0 : float, optional
         The start time of the horizon, ``[t0, t0 + horizon]``: a trajectory
         starts at ``t0``, its costs, sets and references read absolute
@@ -178,6 +189,7 @@ class PlanningProblem:
         "X0",
         "Xf",
         "horizon",
+        "horizon_set",
         "t0",
         "penalize_failure",
         "failure_cost",
@@ -210,6 +222,7 @@ class PlanningProblem:
         X0: Set | None = None,
         Xf: Set | None = None,
         horizon: float | None = None,
+        horizon_set: BoxSet | None = None,
         t0: float = 0.0,
         penalize_failure: bool = False,
         failure_cost: float | None = None,
@@ -236,15 +249,16 @@ class PlanningProblem:
         self.U = U
         self.X0 = boundary_set_of(X0)
         self.Xf = boundary_set_of(Xf)
-        self.horizon = horizon
         self.t0 = coerce_start_time(t0)
         self.penalize_failure = penalize_failure
         self.failure_cost = failure_cost
         self.discount_rate = discount_rate
         n = int(self.sys.n)
 
-        # The horizon and the discount rate, and the failure's switch and cost
-        horizon = coerce_horizon(self.horizon)
+        # The horizon and its bounds, the discount rate, and the failure's switch and cost
+        self.duration = coerce_horizon(horizon)
+        require_horizon_in(horizon_set, self.duration)
+        self.duration_set = horizon_set
         self.discount_rate = coerce_rate(self.discount_rate)
         self.penalize_failure = coerce_switch(self.penalize_failure)
         self.failure_cost = coerce_failure_cost(self.failure_cost)
@@ -282,7 +296,6 @@ class PlanningProblem:
         )
 
         # The coerced fields
-        self.horizon = horizon
         self.held_params["x0"] = x0
         self.X = X
         self.U = U
@@ -350,6 +363,27 @@ class PlanningProblem:
             else:
                 # A set's numbers in place, its one home
                 getattr(self, role).params = entry
+
+    @property
+    def horizon(self) -> float | None:
+        """The duration an evaluation simulates, from ``t0``; assigning it keeps it within :attr:`horizon_set`."""
+        return self.duration
+
+    @horizon.setter
+    def horizon(self, value):
+        horizon = coerce_horizon(value)
+        require_horizon_in(self.duration_set, horizon)
+        self.duration = horizon
+
+    @property
+    def horizon_set(self) -> BoxSet | None:
+        """The durations ``(T_min, T_max)`` a planner may choose, ``None`` when the duration is ``horizon``."""
+        return self.duration_set
+
+    @horizon_set.setter
+    def horizon_set(self, value):
+        require_horizon_in(value, self.duration)
+        self.duration_set = value
 
     @property
     def t0(self) -> float:
@@ -822,7 +856,8 @@ class PlanningProblem:
 
     def __str__(self):
         horizon = (
-            f"horizon={planning_horizon_text(self.horizon)}, rho={self.discount_rate:g}"
+            f"horizon={planning_horizon_text(self.horizon)}{horizon_set_text(self.horizon_set)}, "
+            f"rho={self.discount_rate:g}"
         )
         if self.is_stochastic:
             return stochastic_problem_text(self, horizon)
@@ -854,6 +889,25 @@ def coerce_horizon(horizon: object) -> float | None:
         )
 
     return value
+
+
+def require_horizon_in(horizon_set, horizon):
+    """Refuse an interval without ``0 < T_min < T_max``, or a ``horizon`` outside it."""
+    if horizon_set is None:
+        return
+
+    (T_min,), (T_max,) = horizon_set.lower, horizon_set.upper
+    if not 0.0 < T_min < T_max:
+        raise ValueError(
+            "horizon_set=BoxSet(T_min, T_max) needs 0 < T_min < T_max, got "
+            f"[{T_min:g}, {T_max:g}]"
+        )
+    if horizon is None or not T_min <= horizon <= T_max:
+        raise ValueError(
+            f"horizon={planning_horizon_text(horizon)} must be in horizon_set="
+            f"[{T_min:g}, {T_max:g}]; horizon_set=None fixes the duration at the "
+            "horizon"
+        )
 
 
 def coerce_state(
@@ -1488,6 +1542,14 @@ def criterion_text(criterion) -> str:
         return f"cvar, alpha={float(criterion[1]):g}"
 
     return str(criterion)
+
+
+def horizon_set_text(horizon_set) -> str:
+    """The set as printed after the horizon: nothing when the duration is fixed."""
+    if horizon_set is None:
+        return ""
+
+    return f" in [{horizon_set.lower[0]:g}, {horizon_set.upper[0]:g}]"
 
 
 def planning_horizon_text(horizon):
