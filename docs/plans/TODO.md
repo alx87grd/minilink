@@ -23,11 +23,20 @@ means the full text, read with `git show acbaab6a:docs/plans/x.md`.
 
 ## 1. The plan
 
-Features land on `dev` now. The simplification of the core is paused (the maintainer,
-2026-12-15) until he reopens it, part by part; the test suite and the documents were taken out
-of that pause.
+**The order** (the maintainer, 2027-01-01): the finished features ship as v0.6, the fair
+comparison follows (§4), then the simplified core as v0.7 (§2, paused since 2026-12-15 and
+reopened part by part), then the other features of §4.
 
-**The next release that simplifies the core (v0.6).** Every name the kept examples, the
+**What v0.6 waits for:**
+
+- the maintainer's review of `dev-alex`: trajectory optimization on long horizons, imitation
+  learning, system identification, scaled solves;
+- one example that uses Hermite-Simpson and a free final time, a short minimum-time problem
+  with Ipopt: no example uses either;
+- teaching checked again: its last full check predates Ipopt's exact second derivatives by
+  default, which may end a solve on another local minimum.
+
+**The release that simplifies the core (v0.7).** Every name the kept examples, the
 tutorials and the teaching notebooks use keeps its name and behaviour; a name nothing kept uses
 may go, listed in the CHANGELOG under "Removed". What waits for it:
 
@@ -83,7 +92,7 @@ simplified core is done.
   to `minilink/experimental/catalog/`, out of the wheel. Ruled 2026-11-07: a plant is supported
   if a kept demo, a course notebook or a tutorial uses it; the list goes to the maintainer. Then
   CI's gate imports nothing under `minilink/experimental/` but the C export's smoke test (K9).
-- [ ] **The root list** **[ask]**: at the end of v0.6 the agent drafts it from what the kept demos
+- [ ] **The root list** **[ask]**: at the end of v0.7 the agent drafts it from what the kept demos
   and the course notebooks import; a name that leaves the root stays on its band's facade.
 - [ ] **Leftovers with one caller or none**: `camera_eye_position`, `ensure_objects`,
   `get_system_block_html`, `spring_line` beside `spring_between`; **[ask]** `track_scene` and its
@@ -249,8 +258,16 @@ QUESTIONS.md.
 
 ## 4. Features on the core
 
-None carries a release and the order is free. **Which comes next** **[ask]** (parked): of the first
-three, the terminal set is recommended.
+The fair comparison comes first, after v0.6. The others carry no release and their order is free.
+**Which comes after it** **[ask]** (parked): of the small ones, the terminal set is recommended.
+
+### The fair comparison
+
+- [ ] **What each approach was given and spent** **[ask]**, in `problem.compare`: today its table
+  shows the cost, the goal and the constraints. To add: the model access (equations, gradients or
+  samples only), the compute time, the samples or iterations, the numbers a user tuned. The
+  shape of the record and its names are the maintainer's, shown to him before any code. Done when
+  one table says how good each approach is and what it cost.
 
 ### Small, ruled
 
