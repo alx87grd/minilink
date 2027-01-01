@@ -31,8 +31,8 @@ reopened part by part), then the other features of §4.
 
 - the maintainer's review of `dev-alex`: trajectory optimization on long horizons, imitation
   learning, system identification, scaled solves;
-- one example that uses Hermite-Simpson and a free final time, a short minimum-time problem
-  with Ipopt: no example uses either;
+- the minimum-time example, a crane with a free final time, Hermite-Simpson and Ipopt (in
+  review);
 - teaching checked again: its last full check predates Ipopt's exact second derivatives by
   default, which may end a solve on another local minimum.
 

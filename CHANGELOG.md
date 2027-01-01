@@ -34,6 +34,8 @@ The design behind a change is in its commit message; how an object works is its 
   optimization (the collocations and multiple shooting) chooses the duration in the set,
   and the plan ends at `solution.trajectory.tf`; `horizon` stays the duration an evaluation
   simulates. The other planners plan on `horizon` and warn.
+- `examples/new_features/crane_minimum_time.py`: a hanging load moved from rest to rest in
+  minimum time, with a free final time, Hermite-Simpson and Ipopt.
 - A warning when `problem.evaluate`, `compare`, `compile` or `program` integrates a continuous
   loop with a step longer than the fastest time constant of the closed loop, linearized at its
   start: the cost may not represent the real behavior, and a smaller `dt=` corrects it. The

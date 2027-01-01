@@ -36,6 +36,14 @@
     ]
   },
   {
+    "id": "crane_minimum_time",
+    "path": "examples/new_features/crane_minimum_time.py",
+    "requires": [
+      "jax",
+      "cyipopt"
+    ]
+  },
+  {
     "id": "drone_learns_to_fly_with_PPO",
     "path": "examples/drone_learns_to_fly_with_PPO.py",
     "requires": [
